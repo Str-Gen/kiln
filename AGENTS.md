@@ -54,6 +54,31 @@ Record upstream URL, exact revision, relevant files, license, and comparison
 procedure in tracked documentation. Recreate ignored directories as needed;
 a clean checkout must pass native tests without their contents.
 
+## Git workflow
+
+Adapted from [Modular's Git guidance](https://github.com/modular/modular/blob/main/.cursor/rules/git.mdc).
+
+- Use short-lived feature/fix branches and pull requests; avoid direct commits
+  to `main`. Keep branches current by merging or rebasing appropriately.
+  Consider a release-branch model when releases require it.
+- Commit working increments frequently and atomically. Use concise imperative
+  subjects and explain the reason for non-obvious changes. Signing is optional.
+- Before committing, inspect the staged diff, run `git diff --cached --check`,
+  and complete the applicable validation below. Automate checks in CI when configured.
+- Follow project formatting, module boundaries, interfaces, and documentation;
+  minimize global state. Review correctness, tests, scope, and maintainability;
+  address feedback constructively and collaborate on complex changes.
+- Respect `.gitignore`; exclude generated files and secrets. Use environment
+  variables or secret managers for credentials. Global ignores handle personal
+  artifacts; Git LFS handles necessary large versioned assets.
+- Prefer package management over submodules/subtrees unless their complexity is justified.
+- Preserve local work when resetting or checking out files. Undo published
+  changes with `git revert`; avoid rewriting shared history.
+- Understand both sides of conflicts, coordinate with affected collaborators,
+  and test resolutions. Use merge tools when helpful.
+- Mark releases with annotated SemVer tags. Prune obsolete references carefully;
+  use Git maintenance tools when needed.
+
 ## Implementation and acceptance
 
 Use traits and compile-time parameters for element types, operations, identities,
