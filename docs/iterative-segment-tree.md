@@ -1,10 +1,9 @@
-# Iterative segment tree experiment
+# Iterative segment tree
 
-Branch: `experiment/iterative-segment-tree`. Native scalar Mojo **1.1.0
-(8189361e)** experiment, with a compile-time monoid policy. Implementation,
-example, and tests live in ignored `experiments/iterative-segment-tree/`.
-This document is tracked; those local artifacts do not travel with the branch.
-The experiment is not exported by the library or included in `pixi run test`.
+Native scalar Mojo **1.1.0 (8189361e)** range aggregation with a compile-time
+monoid policy. `src/datastructures/segment_tree.mojo` exports `SegmentTree`,
+`Monoid`, `IntSum`, `IntMin`, and `IntMax` through `datastructures`. Durable
+contract tests and a public example are integrated into the default Pixi tasks.
 The compiler pin and Pixi lockfile are unchanged.
 
 ## Contract
@@ -110,8 +109,7 @@ revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`:
 - [`Mojo/stdlib/std/collections/list.mojo`](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/list.mojo): owning length/fill initialization, indexed access, and copy behavior.
 - `Mojo/stdlib/std/builtin/int.mojo`: machine-sized integer API.
 
-Inspection copies reside in ignored `sources/mojo-stdlib/` in the original
-checkout, retaining Apache 2.0 with LLVM Exceptions notices. No upstream source
+Inspection copies reside in ignored `sources/mojo-stdlib/`, retaining Apache 2.0 with LLVM Exceptions notices. No upstream source
 was copied into the implementation. Compile/run validation exercises the
 installed stdlib API. The roadmap's interval tree concerns intervals, not this
 monoid range-fold contract; the inventory is not a proof about every module.
@@ -123,31 +121,22 @@ the policy interface. The pinned compiler is authoritative for syntax.
 As already recorded in the [roadmap](roadmap.md), no suitable Boost segment-tree
 counterpart has been identified. External comparison is deferred; no alternative
 foreign library is introduced. There is no Boost comparison revision or result
-for this experiment. Native array/function models provide correctness evidence.
+for this implementation. Native array/function models provide correctness evidence.
 See the project's [reference policy](references.md).
 
-## Local validation and reproduction
+## Validation and reproduction
 
-All experiment code and tests are native Mojo. From a worktree containing the
-ignored experiment directory:
+Library code, tests, and examples are native Mojo. From a clean checkout:
 
 ```sh
-pixi run mojo format \
-  experiments/iterative-segment-tree/segment_tree.mojo \
-  experiments/iterative-segment-tree/tests/test_segment_tree.mojo \
-  experiments/iterative-segment-tree/examples/range_aggregates.mojo
-pixi run mojo run -I experiments/iterative-segment-tree \
-  experiments/iterative-segment-tree/tests/test_segment_tree.mojo
-pixi run mojo run -O0 -I experiments/iterative-segment-tree \
-  experiments/iterative-segment-tree/tests/test_segment_tree.mojo
-pixi run mojo run -I experiments/iterative-segment-tree \
-  experiments/iterative-segment-tree/examples/range_aggregates.mojo
 pixi run fmt
 pixi run test
 pixi run build
+pixi run example-segment-tree
+pixi run mojo run -O0 -I src tests/test_segment_tree.mojo
 ```
 
-The local runner contains seven test groups:
+`tests/test_segment_tree.mojo` contains seven test groups:
 
 - Sum, min, and max: sizes `0,1,2,3,4,5,7,8,9,15,16,17,31,32,33,63,64,65`.
   Check every valid range against independent linear scans after construction,
@@ -169,9 +158,8 @@ Generic numeric test helpers constrain `M.Value == Int` and explicitly `rebind`
 at the test boundary because Mojo 1.1.0 does not refine the associated type
 from that equality for overload resolution. Production code needs no rebind.
 
-Results: all seven experiment test groups passed with optimized and unoptimized
-Mojo 1.1.0 on Linux x86-64. The experiment example, repository formatting, full
-native test suite, and package build passed. Experiment tests remain outside the
-global test task. A clean checkout can run the native library suite without
-experiment sources; recreating this experiment requires restoring its local
-implementation, test runner, and example described above.
+Results: all seven segment-tree test groups passed with optimized and
+unoptimized Mojo 1.1.0 on Linux x86-64. The public example, repository formatting,
+full native test suite, and package build passed. Clean checkouts include the
+implementation and durable tests; ignored experiment/reference directories are
+not required.

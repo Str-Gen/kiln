@@ -34,6 +34,25 @@ nearest, k-nearest, and radius queries with stable input IDs. Its explicitly
 boundaries; returned distances are outward-rounded, not correctly rounded norms.
 Queries can visit every point. Compile consumers with `--fp-mode contract=off`.
 
+`FenwickTree[dtype]` provides fixed-size prefix sums and dense frequency tables
+with signed integer arithmetic. Build, copy, reset and snapshots take O(n);
+point updates and range queries take O(log(n+1)). See its
+[contract and validation](docs/fenwick-tree.md) for half-open ranges and wrapping
+arithmetic semantics.
+
+`SegmentTree[M]` provides configurable ordered range aggregates through a
+compile-time monoid policy. Build, copy, reset, and storage take O(n); point
+replacement and range queries take O(log(n+1)); get and whole-range aggregation
+take O(1), assuming constant-cost values and policy operations. See its
+[contract and validation](docs/iterative-segment-tree.md). Run
+`pixi run example-segment-tree` or `pixi run test-segment-tree`.
+
+`DynamicBitSet` provides runtime-sized dense membership with O(1) bit access
+and O(ceil(n/64)) bulk Boolean operations, shifts, and cardinality. See its
+[contract and validation](docs/dynamic-bitset.md), including a passing
+Boost.DynamicBitset comparison. Run `pixi run example-dynamic-bitset` or
+`pixi run test-dynamic-bitset`.
+
 ```sh
 pixi install --locked
 pixi run test
@@ -46,6 +65,7 @@ Run the BST example alone with `pixi run example-bst` and its tests with
 For the B-tree, use `pixi run example-btree`, `pixi run test-btree`, and
 `pixi run test-btree-owned`.
 For the balanced tree, use `pixi run example-rbtree` and `pixi run test-rbtree`.
+For prefix sums, use `pixi run example-fenwick-tree` and `pixi run test-fenwick-tree`.
 For spatial queries, use `pixi run example-ball-tree` and `pixi run test-ball-tree`.
 
 ```mojo

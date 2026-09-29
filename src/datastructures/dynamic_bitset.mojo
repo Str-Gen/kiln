@@ -1,0 +1,221 @@
+"""Scalar, runtime-sized dense bitsets. See docs/dynamic-bitset.md."""
+
+from std.bit import pop_count
+
+
+struct DynamicBitSet(Copyable, Movable, Sized):
+    """Own ceil(n/64) words with zero padding above n.
+
+    Copies are independent, O(k) time/space. No references or iterators escape;
+    mutations invalidate no public handles. Bounds below are worst-case, with
+    constant-time machine-word operations; empty operations take O(1).
+    """
+
+    var _words: List[UInt64]
+    var _size: Int
+
+    def __init__(out self, size: Int = 0, value: Bool = False) raises:
+        """Create size identical bits in O(k) time/space; reject size < 0."""
+        if size < 0:
+            raise Error("bitset size must be nonnegative")
+        self._size = size
+        self._words = List[UInt64]()
+        var k = size // 64 + Int(size % 64 != 0)
+        self._words.reserve(k)
+        var word = UInt64(0)
+        if value:
+            word = ~word
+        for _ in range(k):
+            self._words.append(word)
+        self._mask_tail()
+
+    def __len__(self) -> Int:
+        """Return the bit universe size (not cardinality), O(1)."""
+        return self._size
+
+    def _mask_tail(mut self):
+        var tail = self._size % 64
+        if tail != 0:
+            self._words[len(self._words) - 1] &= (UInt64(1) << UInt64(tail)) - 1
+
+    def _check_index(self, index: Int) raises:
+        if index < 0 or index >= self._size:
+            raise Error("bit index out of range")
+
+    def test(self, index: Int) raises -> Bool:
+        """Read a bit, O(1); raise unless 0 <= index < len(self)."""
+        self._check_index(index)
+        return (
+            self._words[index // 64] & (UInt64(1) << UInt64((index % 64)))
+        ) != 0
+
+    def set(mut self, index: Int, value: Bool = True) raises:
+        """Assign a bit, O(1); invalid indices raise before mutation."""
+        self._check_index(index)
+        var mask = UInt64(1) << UInt64((index % 64))
+        if value:
+            self._words[index // 64] |= mask
+        else:
+            self._words[index // 64] &= ~mask
+
+    def reset(mut self, index: Int) raises:
+        """Clear a bit, O(1); invalid indices raise before mutation."""
+        self.set(index, False)
+
+    def flip(mut self, index: Int) raises:
+        """Toggle a bit, O(1); invalid indices raise before mutation."""
+        self._check_index(index)
+        self._words[index // 64] ^= UInt64(1) << UInt64((index % 64))
+
+    def set_all(mut self):
+        """Set all logical bits, O(k), preserving size; empty is a no-op."""
+        for i in range(len(self._words)):
+            self._words[i] = ~UInt64(0)
+        self._mask_tail()
+
+    def reset_all(mut self):
+        """Clear all bits, O(k), preserving size; empty is a no-op."""
+        for i in range(len(self._words)):
+            self._words[i] = 0
+
+    def flip_all(mut self):
+        """Complement in place, O(k); empty is a no-op; padding stays zero."""
+        for i in range(len(self._words)):
+            self._words[i] = ~self._words[i]
+        self._mask_tail()
+
+    def __invert__(self) -> Self:
+        """Return an independent complement, O(k) time/space; empty stays empty.
+        """
+        var result = self.copy()
+        result.flip_all()
+        return result^
+
+    def count(self) -> Int:
+        """Return cardinality in O(k); empty returns zero."""
+        var total = 0
+        for i in range(len(self._words)):
+            total += Int(pop_count(self._words[i]))
+        return total
+
+    def any(self) -> Bool:
+        """Return whether a bit is set, O(k); empty returns False."""
+        for i in range(len(self._words)):
+            if self._words[i] != 0:
+                return True
+        return False
+
+    def all(self) -> Bool:
+        """Return whether every logical bit is set, O(k); empty returns True."""
+        return self.count() == self._size
+
+    def _check_size(self, other: Self) raises:
+        if self._size != other._size:
+            raise Error("bitset sizes must match")
+
+    def __and__(self, other: Self) raises -> Self:
+        """Return independent AND, O(k) time/space; require equal sizes.
+
+        Inputs may alias. Two empty inputs produce an empty result.
+        """
+        self._check_size(other)
+        var result = self.copy()
+        for i in range(len(self._words)):
+            result._words[i] &= other._words[i]
+        return result^
+
+    def __or__(self, other: Self) raises -> Self:
+        """Return independent OR, O(k) time/space; require equal sizes.
+
+        Inputs may alias. Two empty inputs produce an empty result.
+        """
+        self._check_size(other)
+        var result = self.copy()
+        for i in range(len(self._words)):
+            result._words[i] |= other._words[i]
+        return result^
+
+    def __xor__(self, other: Self) raises -> Self:
+        """Return independent XOR, O(k) time/space; require equal sizes.
+
+        Inputs may alias. Two empty inputs produce an empty result.
+        """
+        self._check_size(other)
+        var result = self.copy()
+        for i in range(len(self._words)):
+            result._words[i] ^= other._words[i]
+        return result^
+
+    def resize(mut self, size: Int, value: Bool = False) raises:
+        """Preserve the common prefix and fill new bits with value.
+
+        Reject negative size before mutation. O(ceil(max(old,size)/64)) time
+        and peak words; rebuild storage to avoid retaining a large capacity
+        after shrink. Resizing to zero releases all backing words.
+        """
+        var replacement = Self(size, value)
+        var common = min(len(self._words), len(replacement._words))
+        for i in range(common):
+            replacement._words[i] = self._words[i]
+        if size > self._size and value and self._size % 64 != 0:
+            replacement._words[self._size // 64] |= ~UInt64(0) << UInt64(
+                (self._size % 64)
+            )
+        replacement._mask_tail()
+        self = replacement^
+
+    def shift_left(mut self, amount: Int) raises:
+        """Move bits toward higher indices, zero fill, O(k), O(1) extra space.
+
+        Size is unchanged. Reject negative amounts before mutation; amounts
+        >= size clear all bits. Zero and empty shifts are no-ops.
+        """
+        if amount < 0:
+            raise Error("shift must be nonnegative")
+        if amount >= self._size:
+            self.reset_all()
+            return
+        var whole = amount // 64
+        var part = amount % 64
+        for i in range(len(self._words) - 1, -1, -1):
+            var word = UInt64(0)
+            if i >= whole:
+                word = self._words[i - whole] << UInt64(part)
+                if part != 0 and i > whole:
+                    word |= self._words[i - whole - 1] >> UInt64((64 - part))
+            self._words[i] = word
+        self._mask_tail()
+
+    def shift_right(mut self, amount: Int) raises:
+        """Move bits toward lower indices, zero fill, O(k), O(1) extra space.
+
+        Size is unchanged. Reject negative amounts before mutation; amounts
+        >= size clear all bits. Zero and empty shifts are no-ops.
+        """
+        if amount < 0:
+            raise Error("shift must be nonnegative")
+        if amount >= self._size:
+            self.reset_all()
+            return
+        var whole = amount // 64
+        var part = amount % 64
+        for i in range(len(self._words)):
+            var word = UInt64(0)
+            if i + whole < len(self._words):
+                word = self._words[i + whole] >> UInt64(part)
+                if part != 0 and i + whole + 1 < len(self._words):
+                    word |= self._words[i + whole + 1] << UInt64((64 - part))
+            self._words[i] = word
+
+    def __lshift__(self, amount: Int) raises -> Self:
+        """Return an independent left shift, O(k) time/space; see shift_left."""
+        var result = self.copy()
+        result.shift_left(amount)
+        return result^
+
+    def __rshift__(self, amount: Int) raises -> Self:
+        """Return an independent right shift, O(k) time/space; see shift_right.
+        """
+        var result = self.copy()
+        result.shift_right(amount)
+        return result^

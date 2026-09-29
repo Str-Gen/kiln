@@ -1,9 +1,11 @@
 # Native Mojo data structures and algorithms
 
 Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, RedBlackTree,
-BTree, and the static scalar BallTree are implemented and tested; remaining
+BTree, FenwickTree, SegmentTree, DynamicBitSet, and the static scalar BallTree are
+implemented and tested; remaining
 components are planned. BinarySearchTree and RedBlackTree pass Boost.Intrusive
 semantic comparisons; BTree passes a Boost.Container set semantic comparison.
+DynamicBitSet passes a Boost.DynamicBitset semantic comparison.
 BallTree uses an explicit outward-rounded distance contract and passes a
 Boost.Geometry R-tree semantic adapter comparison. Boost C++ is the sole external
 comparison target. No comparative performance results are claimed. See
@@ -45,11 +47,11 @@ All bounds below assume constant-time primitive arithmetic, element moves, compa
 |---|---|---|---|
 | Unbalanced binary search tree (first selected target) | Ordered unique keys, CLRS Chapter 12 foundation | O(h) search/removal, O(h) insertion plus amortized O(1) append; h can reach n. Occasional buffer growth costs O(n). [Implemented contract](binary-search-tree.md) | [Boost.Intrusive bstree](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/bstree.hpp) |
 | Disjoint-set union | Connectivity, Kruskal, component sizes | Union by size plus path compression; initialization/storage O(n); union/find O(α(n)) amortized, not worst-case O(1) | [Boost disjoint sets](https://github.com/boostorg/graph/blob/develop/include/boost/pending/disjoint_sets.hpp) |
-| Fenwick tree | Point updates, prefix/range sums, frequencies | O(log n) worst-case update/query and O(n) storage; zero initialization O(n). Range subtraction requires suitable inverses; document numeric overflow behavior | Deferred: suitable Boost counterpart not yet identified |
-| Iterative segment tree | Range min/max/sum and custom aggregates | Associative operation plus identity; O(n) build/storage, O(log n) worst-case point update/range query, O(1) whole-range aggregate. Preserve order for noncommutative operations | Deferred: suitable Boost counterpart not yet identified |
-| Dynamic bitset | Dense membership, subset DP, bulk set operations | Distinct from stdlib inline storage: runtime-sized backing words; fixed-size membership/update O(1), bulk Boolean operations/count O(ceil(U/w)); growing storage may copy all words | [Boost dynamic_bitset.hpp](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
+| Fenwick tree | Point updates, prefix/range sums, frequencies | O(log(n+1)) worst-case update/query; O(n) build/copy/reset/storage. Signed wrapping arithmetic, half-open ranges. [Implemented contract](fenwick-tree.md) | Deferred: suitable Boost counterpart not yet identified |
+| Iterative segment tree | Range min/max/sum and custom aggregates | Associative operation plus identity; O(n) build/storage, O(log n) worst-case point update/range query, O(1) whole-range aggregate. Preserve order for noncommutative operations. [Implemented contract](iterative-segment-tree.md) | Deferred: suitable Boost counterpart not yet identified |
+| Dynamic bitset | Dense membership, subset DP, bulk set operations | [Implemented scalar contract](dynamic-bitset.md): runtime-sized backing words; membership/update O(1), bulk Boolean operations/count O(ceil(U/w)); resize O(ceil(max(old,new)/w)) | [Boost dynamic_bitset.hpp](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
 
-The ordinary BST and the subsequently selected red-black tree are implemented with Boost semantic comparisons. BTree is also implemented as a scalar owning ordered set with compile-time minimum degree; see [its contract](b-tree.md) for variable-degree bounds and the Boost.Container semantic comparison. Further targets remain to be selected. Fenwick remains a capability idea. A [scalar iterative segment-tree experiment](iterative-segment-tree.md) now covers configurable ordered aggregates, point replacement, and half-open queries; its ignored implementation/tests are not part of the shipped library. External comparisons remain deferred until suitable Boost counterparts are identified.
+The ordinary BST and the subsequently selected red-black tree are implemented with Boost semantic comparisons. BTree is also implemented as a scalar owning ordered set with compile-time minimum degree; see [its contract](b-tree.md) for variable-degree bounds and the Boost.Container semantic comparison. FenwickTree is implemented with native exhaustive and model-based tests; its external comparison remains deferred because no suitable Boost counterpart is identified. SegmentTree is implemented with configurable monoid policies and native tests for ordered range aggregates; its external comparison has the same gap.
 
 ### Phase 2: range updates and ordered collections
 
