@@ -10,3 +10,6 @@ from .dynamic_bitset import DynamicBitSet
 from .segment_tree import SegmentTree, Monoid, IntSum, IntMin, IntMax
 from .graph import AdjacencyListGraph, CSRGraph
 from .order_statistic_tree import OrderStatisticTree
+
+from .hash_map import HashMap, HashEntry
+from .hash_set import HashSet

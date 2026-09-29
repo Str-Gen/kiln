@@ -482,3 +482,108 @@ On 2026-09-30 the integration worktree freshly matched all 3,335 operations with
 Mojo 1.1.0 (`8189361e`) and GCC 16.2.1 (20260810), Linux x86-64. Both output
 files have SHA-256 `ffa3ff69074bea2468c2a0123dd7288f85109cc92decda1f115e86990435e081`.
 This verifies semantics only; it provides no timing or memory-efficiency claim.
+
+## Scalar hash containers
+
+Foundation: CLRS, *Introduction to Algorithms*, **fourth edition, Chapter 11**,
+especially §11.4 open addressing. Native algorithms, invariant proofs, ownership,
+load assumptions, and worst/expected/amortized bounds are documented in
+[scalar-hash-containers.md](scalar-hash-containers.md).
+
+### Mojo 1.1.0 implementation inspection
+
+Installed compiler: **1.1.0 (`8189361e`)**; the distribution contains
+`lib/mojo/std.mojoc`, not its source. Inspected matching `mojo/v1.1.0` tag in
+https://github.com/modular/modular at exact commit
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Relevant files under `Mojo/stdlib/std/`:
+
+- [`collections/dict.mojo`](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/dict.mojo): Dict, KeyElement, ownership, insertion-order tracking, growth/cleanup.
+- [`collections/set.mojo`](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/set.mojo): Set wrapper around Dict.
+- [`collections/_swisstable.mojo`](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/_swisstable.mojo): 16-byte SIMD groups, metadata and probing.
+- `collections/__init__.mojo`, `collections/list.mojo`, and
+  `collections/optional.mojo`: exports, owning buffers, Optional.take/value.
+- `hashlib/hash.mojo` and `builtin/comparable.mojo`: Hashable/hash/Equatable and
+  their laws; `memory/arc_pointer.mojo`: test-only shared lifecycle counters.
+
+Inspection files remain under ignored `sources/mojo-stdlib/`, with upstream
+notices and LICENSE (Apache 2.0 with LLVM Exceptions for Mojo stdlib). No upstream
+implementation text is copied into the library. Compiler-run tests validate
+the installed APIs. The [current metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/)
+and [conceptual article](https://www.modular.com/blog/metaprogramming) informed
+compile-time function customization; the pinned compiler determines syntax.
+
+### Boost sources and dependencies
+
+- Repository: https://github.com/boostorg/unordered
+- Release: Boost **1.85.0**; module commit
+  **`5e6b9291deb55567d41416af1e77c2516dc1250f`**.
+- Relevant files:
+  [`include/boost/unordered/unordered_flat_map.hpp`](https://github.com/boostorg/unordered/blob/5e6b9291deb55567d41416af1e77c2516dc1250f/include/boost/unordered/unordered_flat_map.hpp),
+  [`include/boost/unordered/unordered_flat_set.hpp`](https://github.com/boostorg/unordered/blob/5e6b9291deb55567d41416af1e77c2516dc1250f/include/boost/unordered/unordered_flat_set.hpp),
+  `include/boost/unordered/detail/foa/core.hpp`, `flat_map_types.hpp`, and
+  `flat_set_types.hpp`. The inspected flat-map header was byte-compared against
+  the release archive.
+- All transitive Boost dependency headers are pinned together by the complete
+  release archive: https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2
+  with SHA-256 **`7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`**.
+  Use this archive for the entire header tree; do not mix system Boost headers.
+- License: Boost Software License 1.0; retain `LICENSE_1_0.txt` and all header
+  notices under `sources/boost_1_85_0/`. No foreign runtime dependency is added.
+
+Recreate using the archive download/check/extract commands in the Geometry
+reference above. The archive pin covers **all dependencies**, rather than
+leaving compatible module versions implicit. The local C++ compilation emits
+`profiling/scalar-hash/boost.d`; each referenced Boost header is checked against
+that archive, and no system Boost include is allowed.
+
+### Reproducible semantic protocol
+
+Reconstruct the ignored C++ runner at `sources/scalar-hash-comparison/compare.cpp`
+and native runner at `experiments/scalar-hash/tests/boost_trace.mojo` as follows.
+They are correctness adapters, not maintained benchmark drivers.
+
+1. Run twice with fresh empty integer map/set and seed `20260930`: first with
+   identity hashing (key converted to unsigned 64-bit), then constant hash 7.
+   Mojo types are `HashMap[Int,Int,h]` and `HashSet[Int,h]`; Boost types are
+   `unordered_flat_map<int,int,H>` and `unordered_flat_set<int,H>` with default
+   equality and allocators. All keys/values fit both integer representations.
+2. For steps 0..5999, update unsigned 64-bit wrapping state
+   `s = s*6364136223846793005 + 1442695040888963407`.
+   Set `key=((s>>32)%129)-64`, `op=(s>>16)%10`, and initialize a=b=False.
+3. op<4: map insert-or-replace `(key,step)` and set insert key; assign their
+   new-entry Boolean results to a,b. For Boost use `insert_or_assign(...).second`
+   and `insert(...).second` (plain map insert would not match replacement).
+4. op=4/5: remove key and set a,b to whether removed (`erase != 0` in Boost).
+   op=6: set a,b to map/set membership.
+5. op=7: independently copy both containers; insert `(999,-1)` / key 999 into
+   copies and remove key from copies. Set a,b to absence of 999 in the original
+   containers, then destroy copies. op=8: reserve `s%400` total entries in both;
+   leave a=b=False. op=9: clear both only if `step%29==0`; leave a=b=False.
+6. Emit a header line of five decimal integers: `step int(a) int(b) map_size
+   set_size`, separated by single spaces. Enumerate query keys q=-64..64 in
+   numeric order; whenever map q exists, emit `q value int(set_contains(q))`.
+   Emit a line containing -999. End every line with a newline. Concatenate the
+   identity run and then constant run without any additional header text.
+7. Compare **all bytes**, not a checksum alone. Enumerating the complete finite
+   key domain plus sizes and matching Boolean results validates logical contents
+   without comparing iteration order. Native tests separately check ownership,
+   invalid requests, full snapshots, and structural invariants.
+
+```sh
+mkdir -p profiling/scalar-hash
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/scalar-hash/boost.d \
+  sources/scalar-hash-comparison/compare.cpp -o profiling/scalar-hash/boost-compare
+profiling/scalar-hash/boost-compare > profiling/scalar-hash/boost.out
+pixi run mojo run -I src experiments/scalar-hash/tests/boost_trace.mojo \
+  > profiling/scalar-hash/mojo.out
+cmp profiling/scalar-hash/boost.out profiling/scalar-hash/mojo.out
+sha256sum profiling/scalar-hash/boost.out profiling/scalar-hash/mojo.out
+```
+
+On 2026-09-30, **12,000 operations / 665,680 output lines matched** with Mojo
+1.1.0 (`8189361e`) and GCC 16.2.1 (20260810), Linux x86-64. Both output files:
+`4cfb719d5d80a9226cddb8b1de61d4cc4bc9772e99b062fb3cced6eea51572f7`.
+Boost group probing, erasure metadata, load management, iterators/references,
+capacity, and layout are not equivalent to this scalar table. This result is
+semantic evidence only; no timing, memory-use comparison, or speedup is claimed.

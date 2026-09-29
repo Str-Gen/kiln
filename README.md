@@ -64,6 +64,13 @@ immutable O(V+E) snapshot that preserves outgoing insertion order. See the
 [API, invariants, and validation](docs/graph-storage.md). Run
 `pixi run test-graph` or the BFS example with `pixi run example-graph`.
 
+`HashMap[K,V]` and `HashSet[K]` provide owning scalar linear-probing
+containers with replacement, lookup, deletion, reserve, independent copies, and
+owned snapshots. Expected O(1) lookup/removal and amortized insertion require
+well-distributed hashing; tombstones and adversarial worst cases are detailed
+in the [contract and validation](docs/scalar-hash-containers.md). Run
+`pixi run example-hash-containers`.
+
 ```sh
 pixi install --locked
 pixi run test
