@@ -22,6 +22,11 @@ height. Lookup, insertion, and removal take O(log(n+1)) assuming constant-time
 key operations and single-node allocation/free. Individually allocated nodes
 avoid whole-buffer growth. See its [contract and validation](docs/red-black-tree.md).
 
+`OrderStatisticTree[T]` adds zero-based `select(k)` and lower-bound `rank(key)`
+to the owning red-black ordered-set API. Queries and updates take worst-case
+O(log(n+1)); storage is O(n). See its [contract and validation](docs/order-statistic-tree.md).
+Run `pixi run example-order-statistic-tree` or `pixi run test-order-statistic-tree`.
+
 `BTree[T, t]` provides the same owning ordered-set API with compile-time minimum
 degree `t >= 2`. It stores keys in internal nodes and leaves. Operations visit
 O(1 + log_t(n+1)) nodes and use O(t(1 + log_t(n+1))) comparisons/shifts; allocation

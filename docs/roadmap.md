@@ -1,11 +1,12 @@
 # Native Mojo data structures and algorithms
 
 Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, RedBlackTree,
-BTree, FenwickTree, SegmentTree, DynamicBitSet, and the static scalar BallTree are
-implemented and tested; remaining
-components are planned. BinarySearchTree and RedBlackTree pass Boost.Intrusive
+OrderStatisticTree, BTree, FenwickTree, SegmentTree, DynamicBitSet, and the
+static scalar BallTree are implemented and tested; remaining components are
+planned. BinarySearchTree and RedBlackTree pass Boost.Intrusive
 semantic comparisons; BTree passes a Boost.Container set semantic comparison.
 DynamicBitSet passes a Boost.DynamicBitset semantic comparison.
+OrderStatisticTree passes a Boost.MultiIndex ranked-index semantic comparison.
 BallTree uses an explicit outward-rounded distance contract and passes a
 Boost.Geometry R-tree semantic adapter comparison. Boost C++ is the sole external
 comparison target. No comparative performance results are claimed. See
@@ -59,7 +60,7 @@ The ordinary BST and the subsequently selected red-black tree are implemented wi
 |---|---|---|
 | Lazy segment tree | O(n) build/storage and O(log n) worst-case range update/query under constant-time mapping/composition; define action identity, composition order, and compatibility with aggregation | Deferred: suitable Boost counterpart not yet identified |
 | Ordered flat map/set | O(log n) search, O(n) worst-case insertion/erasure through shifts; useful when reads dominate. Do not present this as a balanced-tree replacement with logarithmic mutation | [Boost flat_map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/flat_map.hpp) |
-| Balanced ordered map/set | Ordered set implemented as RedBlackTree: logarithmic height and O(log(n+1)) operations under constant-time key/allocation assumptions; O(n) storage. [Contract](red-black-tree.md). Map and rank/select remain future work | [Boost map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/map.hpp), [tree implementation](https://github.com/boostorg/container/blob/develop/include/boost/container/detail/tree.hpp) |
+| Balanced ordered map/set | Ordered set implemented as RedBlackTree: logarithmic height and O(log(n+1)) operations under constant-time key/allocation assumptions; O(n) storage. [Contract](red-black-tree.md). [OrderStatisticTree](order-statistic-tree.md) adds zero-based select and lower-bound rank in O(log(n+1)), following CLRS fourth edition §§17.1–17.2; Boost.MultiIndex ranked indices are its comparison target. Maps remain future work | [Boost map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/map.hpp), [tree implementation](https://github.com/boostorg/container/blob/develop/include/boost/container/detail/tree.hpp) |
 
 Secondary backlog: static range-minimum sparse table, byte trie, rollback DSU, and indexed priority queue. Resolve their API need and specific reference before implementation. Sparse-table O(1) queries require idempotent operations; trie costs depend on alphabet and child representation; rollback DSU should not casually inherit path compression. A priority queue is already available in stdlib, so an indexed variant needs a concrete handle/decrease-key requirement.
 
