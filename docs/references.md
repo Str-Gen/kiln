@@ -224,3 +224,11 @@ Pinned primary sources: [set.hpp](https://github.com/boostorg/container/blob/293
 [detail/tree.hpp](https://github.com/boostorg/container/blob/29323399657194e8968656ab85b47139ca722ec2/include/boost/container/detail/tree.hpp).
 
 The production BTree contract and native validation commands are in [b-tree.md](b-tree.md).
+
+## Iterative segment tree experiment
+
+No suitable Boost segment-tree counterpart has been identified; external
+comparison remains deferred. The [experiment contract](iterative-segment-tree.md)
+records the CLRS fourth-edition foundation, inspected Mojo 1.1.0 stdlib revision
+and files, ownership/monoid assumptions, native model procedure, and local
+validation commands. It makes no external comparison or performance claim.
