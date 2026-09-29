@@ -224,3 +224,11 @@ Pinned primary sources: [set.hpp](https://github.com/boostorg/container/blob/293
 [detail/tree.hpp](https://github.com/boostorg/container/blob/29323399657194e8968656ab85b47139ca722ec2/include/boost/container/detail/tree.hpp).
 
 The production BTree contract and native validation commands are in [b-tree.md](b-tree.md).
+
+## Fenwick tree
+
+The native [FenwickTree contract and validation](fenwick-tree.md) records the
+Mojo 1.1.0 stdlib source revision, relevant files, license, invariant proof,
+and independent model procedure. No suitable Boost Fenwick counterpart has
+been identified; external semantic and performance comparisons remain deferred.
+No additional foreign implementation or runtime dependency is introduced.
