@@ -1,0 +1,83 @@
+# Native Mojo data structures and algorithms
+
+Target: pure Mojo 1.1.0, CPU first. DisjointSet is implemented and tested; remaining components are planned. Boost C++ is the sole external comparison target. No comparative performance results are claimed. See [references](references.md).
+
+## What actually needs filling
+
+Mojo 1.1.0 already documents `List`, `Dict`, `Set`, `Array`, `Span`, `Optional`, `Counter`, `Deque`, `BinaryHeap`, `LinkedList`, an inline `BitSet`, and a self-balancing interval tree. Do not start by rebuilding these under the assumption that they are absent. Use them as building blocks and baselines; add alternatives only for a specific missing contract or measured workload. The interval tree is not a segment tree for range aggregation. ([Mojo collections index](https://mojolang.org/docs/std/collections/))
+
+The documented collection index does not list disjoint sets, Fenwick trees, segment trees, generic ordered maps, or tries. These are candidate gaps inferred from the index, not an exhaustive proof of absence from every module. Before implementing each candidate, inspect the installed **1.1.0** APIs and source. The `algorithm` index currently emphasizes functional/vectorized operations rather than a complete programming-contest library. ([Mojo algorithm index](https://mojolang.org/docs/std/algorithm/))
+
+Boost C++ is the sole external design and comparison target for now, including SIMD work. Independent native models remain appropriate correctness oracles. Defer comparisons without an identified Boost counterpart. Pin revisions before benchmarking.
+
+## Track A: common structures and algorithms
+
+All bounds below assume constant-time primitive arithmetic, element moves, comparisons, and supplied operations unless stated otherwise. Account separately for expensive keys or user-defined operations. `n` is element count, `V` vertices, `E` edges, `U` the bit universe, and `w` machine-word bits.
+
+### Phase 1: a small, useful foundation
+
+| Component | Typical use | Required contract and complexity | C++ comparison source |
+|---|---|---|---|
+| Disjoint-set union | Connectivity, Kruskal, component sizes | Union by size plus path compression; initialization/storage O(n); union/find O(α(n)) amortized, not worst-case O(1) | [Boost disjoint sets](https://github.com/boostorg/graph/blob/develop/include/boost/pending/disjoint_sets.hpp) |
+| Fenwick tree | Point updates, prefix/range sums, frequencies | O(log n) worst-case update/query and O(n) storage; zero initialization O(n). Range subtraction requires suitable inverses; document numeric overflow behavior | Deferred: suitable Boost counterpart not yet identified |
+| Iterative segment tree | Range min/max/sum and custom aggregates | Associative operation plus identity; O(n) build/storage, O(log n) worst-case point update/range query, O(1) whole-range aggregate. Preserve order for noncommutative operations | Deferred: suitable Boost counterpart not yet identified |
+| Dynamic bitset | Dense membership, subset DP, bulk set operations | Distinct from stdlib inline storage: runtime-sized backing words; fixed-size membership/update O(1), bulk Boolean operations/count O(ceil(U/w)); growing storage may copy all words | [Boost dynamic_bitset.hpp](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
+
+Next: establish the Boost DSU comparison, then dynamic bitset. Fenwick and segment trees remain capability ideas with external comparisons deferred until a suitable Boost counterpart is identified.
+
+### Phase 2: range updates and ordered collections
+
+| Component | Contract and complexity target | Reference |
+|---|---|---|
+| Lazy segment tree | O(n) build/storage and O(log n) worst-case range update/query under constant-time mapping/composition; define action identity, composition order, and compatibility with aggregation | Deferred: suitable Boost counterpart not yet identified |
+| Ordered flat map/set | O(log n) search, O(n) worst-case insertion/erasure through shifts; useful when reads dominate. Do not present this as a balanced-tree replacement with logarithmic mutation | [Boost flat_map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/flat_map.hpp) |
+| Balanced ordered map/set | O(log n) worst-case search/insert/delete with a balanced tree; O(n) storage. Add rank/select only with explicit subtree-size invariants and tests | [Boost map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/map.hpp), [tree implementation](https://github.com/boostorg/container/blob/develop/include/boost/container/detail/tree.hpp) |
+
+Secondary backlog: static range-minimum sparse table, byte trie, rollback DSU, and indexed priority queue. Resolve their API need and specific reference before implementation. Sparse-table O(1) queries require idempotent operations; trie costs depend on alphabet and child representation; rollback DSU should not casually inherit path compression. A priority queue is already available in stdlib, so an indexed variant needs a concrete handle/decrease-key requirement.
+
+### Phase 3: algorithms built on the foundation
+
+Keep graph storage simple initially: dense integer vertex IDs with adjacency lists or immutable CSR. Proposed algorithm bounds assume those representations; they are not promises for arbitrary user graph accessors.
+
+| Algorithms | Target contract | C++ comparison source |
+|---|---|---|
+| BFS, iterative DFS, topological order | O(V+E) worst-case traversal; explicitly distinguish unreachable vertices and cycle failure | [Boost BFS](https://github.com/boostorg/graph/blob/develop/include/boost/graph/breadth_first_search.hpp), [DFS](https://github.com/boostorg/graph/blob/develop/include/boost/graph/depth_first_search.hpp), [topological sort](https://github.com/boostorg/graph/blob/develop/include/boost/graph/topological_sort.hpp) |
+| Dijkstra, Kruskal | Nonnegative weights for Dijkstra; with indexed binary heap O((V+E) log(V+1)); duplicate-entry heap instead costs O(V+E log(E+1)) and potentially O(E) heap storage. Kruskal O(V+E log(E+1)) including initialization/sorting | [Boost Dijkstra](https://github.com/boostorg/graph/blob/develop/include/boost/graph/dijkstra_shortest_paths.hpp), [Kruskal](https://github.com/boostorg/graph/blob/develop/include/boost/graph/kruskal_min_spanning_tree.hpp) |
+| Strongly connected components, 2-SAT | O(V+E) worst-case using linear graph algorithms; keep 2-SAT's literal encoding explicit | Deferred: suitable Boost counterpart not yet identified |
+| Z algorithm, then suffix array/LCP | Z and LCP construction O(n); suffix-array cost depends on overload/alphabet: don't generalize bounded-integer linear construction to arbitrary comparable symbols | Deferred: suitable Boost counterpart not yet identified |
+
+Later, demand-driven additions: max flow, modular arithmetic and convolution. Avoid starting with the entire Boost surface. The goal is a coherent library for frequent problems, with demonstrated contracts for each addition.
+
+## Track B: CPU SIMD opportunities
+
+SIMD usually accelerates a contiguous kernel or metadata layout; it does not automatically improve a data structure's asymptotic bound. Start with operations that have independent work across lanes. The sequence below is a project recommendation based on the referenced designs, not a benchmark result.
+
+| Order | Candidate | Vectorization opportunity and limits | Comparison target |
+|---|---|---|---|
+| 1 | Dynamic-bitset Boolean operations and cardinality | Adjacent words support wide AND/OR/XOR and reductions. Still O(ceil(U/w)) word work for fixed hardware width. Scalar population-count instructions may win at small sizes; tail bits must be masked | [Boost dynamic bitset](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
+| 2 | Flat hash map/set | Investigate metadata and group probing; expected O(1) lookup with suitable hashing/load, worst-case O(n), amortized resizing. Inspect SIMD paths before making claims | [Boost.Unordered](https://www.boost.org/doc/libs/latest/libs/unordered/doc/html/unordered/intro.html), [source](https://github.com/boostorg/unordered) |
+
+A new hash table must provide a missing contract or measured advantage relative to installed Mojo Dict/Set. Inspect their implementations first. Compare memory use, distributions, and operation mixes against Boost. Additional SIMD structures await a suitable Boost reference.
+
+Retain a native scalar path for every SIMD kernel. Test empty inputs, sizes below a vector width, exact widths, tails, unaligned starts, aliasing rules, and adversarial distributions. Begin with compile-time target selection; runtime ISA dispatch is a separate feature to justify and validate. Do not require AVX-512 or equate larger vector width with faster code.
+
+## Use metaprogramming to express contracts
+
+Mojo supports compile-time parameters, `comptime` evaluation/control flow and traits, with specialization into concrete implementations. Use these for element types, monoid policies, bitset word types and measured vector-width choices. Prefer the pinned compiler and [1.1.0 metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/) for syntax; the user's [Modular metaprogramming article](https://www.modular.com/blog/metaprogramming) provides additional context, but examples may reflect another language revision.
+
+A segment-tree policy should expose an identity and ordered combination; a lazy-tree policy additionally exposes mapping and composition. Traits can check available operations, but cannot prove associativity or the action laws: documentation and law-oriented tests remain necessary. Specialize only dimensions that eliminate real work; avoid a combinatorial family of public types before workloads justify it. Benchmark code size and compilation cost when specialization becomes substantial.
+
+## Evidence and reference workflow
+
+Production implementations and maintained tests/benchmarks are native Mojo. External Boost C++ harnesses may exchange deterministic traces and outputs with Mojo programs without becoming runtime dependencies.
+
+1. Keep upstream checkouts, their builds and licenses under gitignored `sources/`; pin commit IDs in tracked benchmark/reference documentation. Keep scratch code in gitignored `experiments/` and raw profiles/results in gitignored `profiling/`.
+2. For each feature, record its contract, upstream source/commit, deterministic seeds, and oracle protocol. Compare semantic results, not implementation details: DSU representatives and hash iteration order need not match.
+3. Test small exhaustive cases and randomized operation sequences against a simple model, then an upstream implementation. Include empty/singleton containers, duplicates, invalid boundaries, numeric limits and allocation/growth boundaries.
+4. Justify bounds from loops and invariants. Where useful, instrument operation counts across increasing sizes; timings alone do not prove O() correctness. Label worst-case, expected and amortized claims separately.
+5. Benchmark optimized Mojo and optimized references with the same data, semantic contract, target ISA and timed region. Separate construction/allocation from steady-state operations; record compiler versions, flags, CPU, sizes, seeds, warmup/repetition policy and variability. Consume results so dead-code elimination cannot remove work.
+6. Promote an optimization only after scalar parity and repeatable measurements. Publish concise tracked findings and reproduction commands; raw artifacts remain in `profiling/`. No speedup target is established by this research.
+
+Boost uses the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). Preserve applicable notices when adapting code. The Mojo project license has not yet been selected.
+
+Stable documentation can advance after this date. Recheck against installed Mojo **1.1.0** before adopting APIs or concluding a gap is still present; do not silently switch to nightly to make a design compile.

@@ -1,0 +1,11 @@
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# Local upstream checkouts, exploratory work, and profiling output.
+/sources/
+/experiments/
+/profiling/
+/build/
+*.mojoc
+*.mojopkg

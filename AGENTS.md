@@ -1,0 +1,78 @@
+# Project contract
+
+Build a CPU-first, pure Mojo 1.1.0 library of common data structures and
+algorithms that supplement the standard library, inspired by Boost's role in
+C++. Prioritize recurring programming-challenge and general software needs.
+Library code, examples, tests, and maintained benchmark drivers are native Mojo;
+foreign implementations are external comparison targets, never runtime dependencies.
+Keep the exact compiler pin and Pixi lockfile. Validate syntax with that compiler;
+installed skills and online examples can describe newer or older releases.
+
+## Two development tracks
+
+- Common structures: establish clear APIs, invariants, correct asymptotic bounds,
+  and scalar implementations first. SIMD is optional for this track.
+- CPU SIMD structures/algorithms: retain a scalar baseline, test equivalent
+  semantics, handle tails and alignment, and measure representative workloads.
+  A vectorized loop alone is not evidence of a faster data structure.
+
+Before choosing a structure or optimization, read [the roadmap](docs/roadmap.md)
+for the stdlib inventory, priorities, complexity targets, and upstream references.
+Check Mojo 1.1.0's actual stdlib before duplicating a facility; any replacement
+needs a documented capability or measured performance advantage.
+
+## Layout and references
+
+- `src/datastructures/`: reusable library; `tests/`: durable library tests;
+  `examples/`: runnable public API examples.
+- `sources/`: gitignored upstream Boost C++ source checkouts and comparison
+  harnesses. Keep upstream code and licenses here, outside the shipped library.
+- `experiments/`: gitignored exploratory implementations and scratch artifacts.
+- `profiling/`: gitignored traces, benchmark output, and machine-specific reports.
+- `build/`: gitignored generated packages and binaries.
+
+Keep experiment-specific tests in `experiments/<experiment>/tests/` and
+profile-specific tests in `profiling/<profile>/tests/`. Run them locally within
+their owning work area; exclude them from the global `tests/` scope and default
+test task. Promote a test into `tests/` only when it verifies a lasting library
+contract independently of the temporary experiment or profile.
+
+Use Boost C++ as the sole external design and comparison target for now,
+including SIMD work. If a component has no identified Boost counterpart, record
+that gap and defer its external comparison instead of selecting another library.
+Independent native correctness models remain appropriate for tests. Document
+matching semantics and configurations before comparing performance.
+
+Before introducing or updating a reference, read [references](docs/references.md).
+Record upstream URL, exact revision, relevant files, license, and comparison
+procedure in tracked documentation. Recreate ignored directories as needed;
+a clean checkout must pass native tests without their contents.
+
+## Implementation and acceptance
+
+Use traits and compile-time parameters for element types, operations, identities,
+comparators, capacities, and SIMD widths when the API benefits. Specialize with
+`comptime` rather than runtime dispatch where appropriate; avoid needless
+specializations and code-size growth. Prefer safe stdlib ownership primitives.
+
+For metaprogramming design, read the [current manual](https://mojolang.org/docs/manual/metaprogramming/)
+and [conceptual article](https://www.modular.com/blog/metaprogramming).
+The older article's syntax is not authoritative for 1.1.0. Consult the mojo-syntax
+skill when writing Mojo and compile every new specialization exercised by tests.
+
+For each public operation, document bounds, preconditions, empty-input behavior,
+ownership/mutation, and invalidation where relevant. Distinguish worst-case,
+amortized, and expected complexity; state memory usage and algebraic assumptions.
+Justify complexity from the algorithm and invariants, not elapsed-time plots.
+
+Test boundary cases, adversarial inputs, and deterministic operation sequences
+against an independent simple model or pinned reference. Include generic types
+and scalar/SIMD equivalence where applicable. Integrate durable library test runners into
+`pixi run test`. Run `pixi run fmt`, `pixi run test`, `pixi run build`, and affected
+examples before completing changes.
+
+For performance claims, record CPU/ISA, compiler and flags, reference revision,
+input distributions and sizes, seed, warmup, repetitions, timing statistics, and
+memory behavior. Compare optimized builds with matching semantics and consumed
+results. Separate construction from steady-state operations. Store raw results
+under `profiling/`; keep reproducible methodology and conclusions in tracked docs.
