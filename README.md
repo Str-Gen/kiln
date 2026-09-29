@@ -107,3 +107,7 @@ Upstream sources live in `sources/`, scratch work in `experiments/`, and profili
 outputs in `profiling/`. These directories are gitignored and unnecessary for
 building or testing the library. The library has no Python, C++, or Rust runtime
 dependency. Pixi manages the compiler/toolchain.
+
+Indexed scheduling: `IndexedPriorityQueue[T]` supports dense IDs, priority changes,
+removal, and deterministic minimum extraction. See [the contract](docs/indexed-priority-queue.md)
+and run `pixi run example-indexed-priority-queue`.
