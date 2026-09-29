@@ -40,6 +40,12 @@ point updates and range queries take O(log(n+1)). See its
 [contract and validation](docs/fenwick-tree.md) for half-open ranges and wrapping
 arithmetic semantics.
 
+`DynamicBitSet` provides runtime-sized dense membership with O(1) bit access
+and O(ceil(n/64)) bulk Boolean operations, shifts, and cardinality. See its
+[contract and validation](docs/dynamic-bitset.md), including a passing
+Boost.DynamicBitset comparison. Run `pixi run example-dynamic-bitset` or
+`pixi run test-dynamic-bitset`.
+
 ```sh
 pixi install --locked
 pixi run test

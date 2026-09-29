@@ -232,3 +232,63 @@ Mojo 1.1.0 stdlib source revision, relevant files, license, invariant proof,
 and independent model procedure. No suitable Boost Fenwick counterpart has
 been identified; external semantic and performance comparisons remain deferred.
 No additional foreign implementation or runtime dependency is introduced.
+
+
+## Boost.DynamicBitset: runtime-sized dense membership
+
+- Repository: https://github.com/boostorg/dynamic_bitset
+- Release: Boost 1.85.0; exact module revision:
+  `8e20aa1462bf6dcadc338835df529a6d568431b1`.
+- Relevant source:
+  [`include/boost/dynamic_bitset/dynamic_bitset.hpp`](https://github.com/boostorg/dynamic_bitset/blob/8e20aa1462bf6dcadc338835df529a6d568431b1/include/boost/dynamic_bitset/dynamic_bitset.hpp),
+  `include/boost/dynamic_bitset/detail/dynamic_bitset.hpp`,
+  `include/boost/dynamic_bitset/detail/lowest_bit.hpp`.
+- License: Boost Software License 1.0; preserve header notices and
+  `LICENSE_1_0.txt`. Inspected header and license are under ignored
+  `sources/boost-dynamic-bitset/`. No upstream code is copied into the library.
+- All dependency headers come from the complete Boost 1.85.0 release archive
+  specified above in the Geometry reference (same URL and SHA-256).
+  Extract its `boost/` directory and `LICENSE_1_0.txt` into
+  `sources/boost_1_85_0/`. The inspected module header was byte-compared with
+  the archive header; no system Boost headers were mixed in.
+
+Compare `boost::dynamic_bitset<std::uint64_t>` with `DynamicBitSet`.
+Both use low-index-first membership, equal-size Boolean operations,
+zero-filled shifts with counts >= size clearing the universe, prefix-preserving
+resize with a supplied fill value, and vacuous `all()` on empty input. Boost
+may retain capacity on shrink; Mojo rebuilds. The trace compares logical
+semantics only. Invalid inputs are checked by native tests; Boost assertion
+behavior is not used as an error-handling oracle.
+
+Reconstruct ignored native/C++ runners from this protocol:
+
+1. Start empty. Use unsigned 64-bit wraparound state, seed `20260930`,
+   multiplier `6364136223846793005`, increment `1442695040888963407`.
+2. For steps 0 through 5999 update state, then compute
+   `op=(state>>32)%10`, `arg=(state>>16)%300`, `value=(state&1)!=0`.
+3. op=0 resizes to arg with value. For op=1/2/3 and a nonempty bitset,
+   choose i=arg%size and respectively set(i,value), reset(i), flip(i).
+   op=4 complements all bits; op=5 shifts left by arg; op=6 shifts right.
+4. Otherwise create an equal-size other bitset with bit i set iff
+   `(i+step)%7 < 3`. op=7 takes AND, op=8 OR, all other cases XOR
+   (including op=1/2/3 on an empty bitset).
+5. After every step emit one line: step, size, count, any as 0/1, all as 0/1,
+   then a bit string from index 0 upward. Separate fields with one space;
+   an empty bitset ends with the space before the empty string, then newline.
+   Compare full text byte-for-byte. The native sequence in
+   `tests/test_dynamic_bitset.mojo` also provides the exact operation protocol.
+
+```sh
+mkdir -p profiling/dynamic-bitset
+c++ -std=c++17 -O2 -I sources/boost_1_85_0 \
+  sources/dynamic-bitset-comparison/compare.cpp \
+  -o profiling/dynamic-bitset/boost-compare
+profiling/dynamic-bitset/boost-compare > profiling/dynamic-bitset/boost.out
+pixi run mojo run -I src experiments/dynamic-bitset/tests/boost_trace.mojo \
+  > profiling/dynamic-bitset/mojo.out
+cmp profiling/dynamic-bitset/boost.out profiling/dynamic-bitset/mojo.out
+```
+
+All 6,000 lines matched on 2026-09-30 with Mojo 1.1.0 (`8189361e`) and
+GCC 16.2.1 (20260810), Linux x86-64. This is a semantic comparison, with no
+performance or memory-efficiency claim. See [the contract](dynamic-bitset.md).

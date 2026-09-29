@@ -6,3 +6,4 @@ from .red_black_tree import RedBlackTree
 from .b_tree import BTree
 from .ball_tree import BallTree
 from .fenwick_tree import FenwickTree
+from .dynamic_bitset import DynamicBitSet
