@@ -658,3 +658,55 @@ On 2026-09-30, **12,000 operations / 665,680 output lines matched** with Mojo
 Boost group probing, erasure metadata, load management, iterators/references,
 capacity, and layout are not equivalent to this scalar table. This result is
 semantic evidence only; no timing, memory-use comparison, or speedup is claimed.
+
+## Boost.Heap: indexed priority queue
+
+- Repository: https://github.com/boostorg/heap
+- Exact Boost 1.85.0 module revision: `dc2f19f8815cbe0654df61bfc5f31ad8b06fc883`.
+- Source: [`include/boost/heap/d_ary_heap.hpp`](https://github.com/boostorg/heap/blob/dc2f19f8815cbe0654df61bfc5f31ad8b06fc883/include/boost/heap/d_ary_heap.hpp),
+  `include/boost/heap/detail/mutable_heap.hpp`, `detail/stable_heap.hpp`.
+- All dependency headers: complete Boost 1.85.0 archive pinned above for
+  Geometry, SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Extract under `sources/boost_1_85_0/`; no system Boost includes.
+  `d_ary_heap.hpp` was byte-compared against the pinned module source.
+- Boost Software License 1.0; preserve `LICENSE_1_0.txt` and header notices.
+
+Use `boost::heap::d_ary_heap<Entry, arity<2>, mutable_<true>, compare<Later>>`,
+where Entry holds integer id/priority and Later compares descending priority,
+then descending ID, so Boost's top is the same deterministic minimum. Stability
+by insertion order is not requested. The adapter maintains U optional handles:
+insert saves push's handle, update uses `update(handle, entry)`, erase uses
+`erase(handle)`, pop invalidates the top ID's handle, and clear resets all.
+Never reuse stale handles. A copied Boost heap needs a rebuilt handle table;
+native copy tests independently check Mojo copies. Boost's list-backed mutable
+wrapper has different allocation behavior; this is semantic comparison only.
+Invalid operations are tested natively, not passed to Boost's unchecked API.
+
+Recreate ignored runners `sources/indexed-priority-queue/compare.cpp` and
+`experiments/indexed-priority-queue/tests/boost_trace.mojo` from this protocol:
+
+1. U=97, empty queue; UInt64 wrapping LCG state=20260930. At each of 6,000
+   steps advance `state=state*6364136223846793005+1442695040888963407`.
+2. Set `id=(state>>32)%97`, `priority=(state>>16)%31-15` (convert to signed
+   before subtracting), and `op=state%6`.
+3. op 0/1 inserts only if absent; op 2 changes only if present; op 3 removes
+   only if present; op 4 pops only if nonempty; op 5 clears if step%101==0.
+4. Emit step and size, followed by minimum ID/priority if nonempty, on one
+   space-separated line. Then emit each present ID and its priority on a line,
+   in ascending ID order. Compare full text, not only top or a checksum.
+   The native producer also calls validate after each step.
+
+```sh
+mkdir -p profiling/indexed-priority-queue
+c++ -std=c++17 -O2 -I sources/boost_1_85_0 \
+  sources/indexed-priority-queue/compare.cpp \
+  -o profiling/indexed-priority-queue/boost-compare
+profiling/indexed-priority-queue/boost-compare > profiling/indexed-priority-queue/boost.out
+pixi run mojo run -I src experiments/indexed-priority-queue/tests/boost_trace.mojo \
+  > profiling/indexed-priority-queue/mojo.out
+cmp profiling/indexed-priority-queue/boost.out profiling/indexed-priority-queue/mojo.out
+```
+
+The 6,000-step comparison passed on Linux x86-64 with Mojo 1.1.0 (`8189361e`)
+and GCC 16.2.1 on 2026-09-30. No timing or memory-efficiency claim is made.
+[API, invariants, allocation bounds and native validation](indexed-priority-queue.md).
