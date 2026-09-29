@@ -9,3 +9,4 @@ from .fenwick_tree import FenwickTree
 from .dynamic_bitset import DynamicBitSet
 from .segment_tree import SegmentTree, Monoid, IntSum, IntMin, IntMax
 from .order_statistic_tree import OrderStatisticTree
+from .interval_overlap_tree import IntervalOverlapTree, IntervalRecord

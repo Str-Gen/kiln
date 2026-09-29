@@ -94,3 +94,7 @@ Upstream sources live in `sources/`, scratch work in `experiments/`, and profili
 outputs in `profiling/`. These directories are gitignored and unnecessary for
 building or testing the library. The library has no Python, C++, or Rust runtime
 dependency. Pixi manages the compiler/toolchain.
+
+Closed interval scheduling: `IntervalOverlapTree[T]` preserves duplicate records
+and supports removal by stable ID. See [the contract](docs/interval-overlap-tree.md)
+and run `pixi run example-interval-overlap-tree`.
