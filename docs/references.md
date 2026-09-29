@@ -301,6 +301,77 @@ records the CLRS fourth-edition foundation, inspected Mojo 1.1.0 stdlib revision
 and files, ownership/monoid assumptions, native model procedure, and native
 validation commands. It makes no external comparison or performance claim.
 
+## Boost.Container: ordered map and multiset
+
+- Repository: https://github.com/boostorg/container
+- Release: Boost **1.85.0**, module revision
+  `6e697d796897b32b471b4f0740dcaa03d8ee57cc`.
+- Primary source files:
+  [map.hpp](https://github.com/boostorg/container/blob/6e697d796897b32b471b4f0740dcaa03d8ee57cc/include/boost/container/map.hpp),
+  [set.hpp](https://github.com/boostorg/container/blob/6e697d796897b32b471b4f0740dcaa03d8ee57cc/include/boost/container/set.hpp),
+  [detail/tree.hpp](https://github.com/boostorg/container/blob/6e697d796897b32b471b4f0740dcaa03d8ee57cc/include/boost/container/detail/tree.hpp),
+  [options.hpp](https://github.com/boostorg/container/blob/6e697d796897b32b471b4f0740dcaa03d8ee57cc/include/boost/container/options.hpp).
+- License: Boost Software License 1.0. Preserve header notices and
+  `LICENSE_1_0.txt` under ignored `sources/boost_1_85_0/`.
+- **All header dependencies** come from the complete Boost 1.85.0 archive
+  already pinned above (URL and SHA-256 in the Geometry section). No system
+  Boost headers or mixed module releases are used. The archive map header was
+  byte-compared against the exact module revision. Module source and release
+  headers were inspected for insert-or-assign, duplicate insertion, bounds and
+  default red-black-tree configuration.
+
+Use `boost::container::map<Key,int,Less>` and
+`boost::container::multiset<Key,Less>` with default allocator/tree options.
+Key has integer `rank` and `payload`; Less compares **rank only**. The Mojo Key's
+`==` compares both fields; its `<` compares rank only. Matching semantics:
+map `insert_or_assign` preserves the original key and overwrites only the mapped
+value; multiset unhinted insertion places a new value after existing equivalents.
+To match `remove_one`, erase the `lower_bound` iterator if its rank matches;
+do not erase all equivalents or select an arbitrary `find` result. `remove_all`
+corresponds to erase-by-key. Boost exposes references/iterators while the Mojo
+API copies query results; this comparison checks logical contents, not iterator
+stability, allocation costs, error behavior or performance.
+
+Reconstruct ignored runners `sources/ordered-collections/compare.cpp` and
+`experiments/ordered-collections/tests/trace.mojo` using this exact protocol:
+
+1. Start with an empty map and multiset. Unsigned 64-bit wraparound LCG seed
+   `20260930`, multiplier `6364136223846793005`, increment `1442695040888963407`.
+2. For step=0..5999 update state; q is Key(rank=`((state>>32)%33)-16`,
+   payload=step); op=`(state>>16)%6`. The mapped value on insertion is step*7.
+3. For op=0/1/2: map insert-or-assign; mr=1 if inserted, 0 if replaced;
+   multiset insert q and br=1. For op=3: map erase q (mr=0/1); multiset
+   remove oldest equivalent (br=0/1). For op=4: map erase q (mr=0/1);
+   multiset remove all equivalents (br=removed count). For op=5: mr is map
+   membership (0/1), br is multiset count; do not mutate.
+4. Emit `step mr br map_size multiset_size`. Next emit
+   `Q map_membership mapped_value multiset_membership multiset_count` for q,
+   using -1 for a missing mapped value (stored values are nonnegative).
+5. Emit map lower/upper bounds as `ML rank payload value` and `MU rank payload value`;
+   emit multiset bounds as `BL rank payload` and `BU rank payload`.
+   An absent bound emits only its tag and -1.
+6. Emit every sorted map entry as `M rank payload value`, then every sorted
+   multiset occurrence as `B rank payload`, including all equivalent payloads
+   in insertion order. All fields are separated by one ASCII space, no trailing
+   space; every record ends in newline. Then proceed to the next step.
+
+```sh
+mkdir -p profiling/ordered-collections
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  sources/ordered-collections/compare.cpp -o profiling/ordered-collections/boost-compare
+profiling/ordered-collections/boost-compare > profiling/ordered-collections/boost.out
+pixi run mojo run -I src experiments/ordered-collections/tests/trace.mojo \
+  > profiling/ordered-collections/mojo.out
+cmp profiling/ordered-collections/boost.out profiling/ordered-collections/mojo.out
+```
+
+On 2026-09-30, all **597,956 lines** for 6,000 operations matched with Mojo
+1.1.0 (`8189361e`), GCC 16.2.1 (20260810), Linux x86-64. Both SHA-256 hashes:
+`30d6c83e22929a9670053c885ecb23e65c948760e278bb3bf99d0e4d5036c632`.
+The [native contract and tests](ordered-map-multiset.md) separately check owned
+String/List payloads, missing errors, copies and structural invariants. All
+external files are ignored and are unnecessary for default build/test/example.
+
 ## Boost.Graph: directed graph storage
 
 Foundation: CLRS, *Introduction to Algorithms*, fourth edition §20.1.
