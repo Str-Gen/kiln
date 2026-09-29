@@ -1,9 +1,8 @@
 # Native Mojo data structures and algorithms
 
 Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, RedBlackTree,
-BTree, FenwickTree, SegmentTree, DynamicBitSet, and the static scalar BallTree are
-implemented and tested; remaining
-components are planned. BinarySearchTree and RedBlackTree pass Boost.Intrusive
+BTree, FenwickTree, SegmentTree, DynamicBitSet, static scalar BallTree, HashMap,
+and HashSet are implemented and tested; remaining components are planned. BinarySearchTree and RedBlackTree pass Boost.Intrusive
 semantic comparisons; BTree passes a Boost.Container set semantic comparison.
 DynamicBitSet passes a Boost.DynamicBitset semantic comparison.
 BallTree uses an explicit outward-rounded distance contract and passes a
@@ -52,6 +51,18 @@ All bounds below assume constant-time primitive arithmetic, element moves, compa
 | Dynamic bitset | Dense membership, subset DP, bulk set operations | [Implemented scalar contract](dynamic-bitset.md): runtime-sized backing words; membership/update O(1), bulk Boolean operations/count O(ceil(U/w)); resize O(ceil(max(old,new)/w)) | [Boost dynamic_bitset.hpp](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
 
 The ordinary BST and the subsequently selected red-black tree are implemented with Boost semantic comparisons. BTree is also implemented as a scalar owning ordered set with compile-time minimum degree; see [its contract](b-tree.md) for variable-degree bounds and the Boost.Container semantic comparison. FenwickTree is implemented with native exhaustive and model-based tests; its external comparison remains deferred because no suitable Boost counterpart is identified. SegmentTree is implemented with configurable monoid policies and native tests for ordered range aggregates; its external comparison has the same gap.
+
+### Scalar hash containers (implemented)
+
+`HashMap[K,V,hash_key]` and `HashSet[K,hash_key]` establish the CLRS fourth-edition
+Chapter 11 scalar baseline before SIMD work. Linear probing bounds live load to
+1/2 and occupied load to 3/4, with tombstones and same-capacity cleanup. Expected
+O(1) lookup/removal and amortized insertion depend on hash distribution; worst
+probe cost is O(n+d+1), and adversarial rehash can be quadratic. See the
+[contract and proofs](scalar-hash-containers.md) and pinned
+[Boost.Unordered flat-container semantic comparison](references.md#scalar-hash-containers).
+Mojo 1.1.0 Dict/Set already cover associative collections with SwissTable group
+probing; this scalar implementation makes no speed or capability-gap claim.
 
 ### Phase 2: range updates and ordered collections
 

@@ -53,6 +53,13 @@ and O(ceil(n/64)) bulk Boolean operations, shifts, and cardinality. See its
 Boost.DynamicBitset comparison. Run `pixi run example-dynamic-bitset` or
 `pixi run test-dynamic-bitset`.
 
+`HashMap[K,V]` and `HashSet[K]` provide owning scalar linear-probing
+containers with replacement, lookup, deletion, reserve, independent copies, and
+owned snapshots. Expected O(1) lookup/removal and amortized insertion require
+well-distributed hashing; tombstones and adversarial worst cases are detailed
+in the [contract and validation](docs/scalar-hash-containers.md). Run
+`pixi run test-hash-containers` or `pixi run example-hash-containers`.
+
 ```sh
 pixi install --locked
 pixi run test
