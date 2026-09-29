@@ -1,9 +1,10 @@
 # Native Mojo data structures and algorithms
 
 Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, RedBlackTree,
-OrderStatisticTree, BTree, FenwickTree, SegmentTree, DynamicBitSet, and the
-static scalar BallTree are implemented and tested; remaining components are
-planned. BinarySearchTree and RedBlackTree pass Boost.Intrusive
+OrderStatisticTree, BTree, FenwickTree, SegmentTree, DynamicBitSet,
+AdjacencyListGraph, CSRGraph, and the static scalar BallTree are implemented
+and tested; remaining components are planned. BinarySearchTree and
+RedBlackTree pass Boost.Intrusive
 semantic comparisons; BTree passes a Boost.Container set semantic comparison.
 DynamicBitSet passes a Boost.DynamicBitset semantic comparison.
 OrderStatisticTree passes a Boost.MultiIndex ranked-index semantic comparison.
@@ -80,7 +81,14 @@ storage; the inspected Mojo 1.1.0 collection exports do not list a ball tree.
 
 ### Phase 3: algorithms built on the foundation
 
-Keep graph storage simple initially: dense integer vertex IDs with adjacency lists or immutable CSR. Proposed algorithm bounds assume those representations; they are not promises for arbitrary user graph accessors.
+`AdjacencyListGraph` and immutable `CSRGraph` are implemented for fixed dense
+integer vertex IDs, loops, and parallel edges. They provide nonallocating
+read-only neighbor views, amortized O(1) insertion, and O(V+E) storage and
+order-preserving conversion. See [graph storage](graph-storage.md) for API,
+allocation bounds, CLRS fourth edition §20.1 invariants, and the passing pinned
+Boost.Graph comparison. BFS is a small example only; the algorithm suite below
+remains planned. Its bounds assume these representations, not arbitrary user
+graph accessors.
 
 | Algorithms | Target contract | C++ comparison source |
 |---|---|---|

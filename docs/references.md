@@ -301,6 +301,81 @@ records the CLRS fourth-edition foundation, inspected Mojo 1.1.0 stdlib revision
 and files, ownership/monoid assumptions, native model procedure, and native
 validation commands. It makes no external comparison or performance claim.
 
+## Boost.Graph: directed graph storage
+
+Foundation: CLRS, *Introduction to Algorithms*, fourth edition §20.1.
+The [native graph contract](graph-storage.md) records the representation proof,
+Mojo 1.1.0 stdlib inspection, API differences, and native validation.
+
+- Repository: https://github.com/boostorg/graph
+- Release: Boost 1.85.0; exact graph revision
+  `a649be53bd90ab3365c6c0c44414c80907cfd8a1`.
+- Primary sources:
+  [adjacency_list.hpp](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/adjacency_list.hpp),
+  `include/boost/graph/detail/adjacency_list.hpp`,
+  [compressed_sparse_row_graph.hpp](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/compressed_sparse_row_graph.hpp),
+  `include/boost/graph/detail/compressed_sparse_row_struct.hpp`.
+- All Boost headers/dependencies come from the complete 1.85.0 release archive
+  pinned in the Geometry section above: SHA-256
+  `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Both public graph headers were byte-compared against the pinned module source.
+  No system Boost headers are used. Sources and `LICENSE_1_0.txt` are retained
+  under ignored `sources/boost_1_85_0/`; the license is Boost Software License 1.0.
+- Versioned API documentation:
+  [adjacency list](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/adjacency_list.html)
+  and [CSR](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/compressed_sparse_row.html).
+
+Configurations are `boost::adjacency_list<boost::vecS, boost::vecS,
+boost::directedS>` and `boost::compressed_sparse_row_graph<boost::directedS>`,
+with default property, allocator, and index types. IDs in the trace fit both
+Boost's unsigned descriptors and Mojo Int. Keep the vertex set fixed, allow
+parallel edges and loops, and use outgoing neighbors only. Construct Boost CSR
+with `edges_are_unsorted_multi_pass` from the global edge insertion log. Boost's
+broader mutation/property surface is not part of the native scope. Mojo checks
+invalid endpoints explicitly; Boost assertion behavior is not an error oracle.
+
+Compare per-source destination **multisets**, sorted ascending with duplicates
+retained, for both adjacency and CSR. This normalization makes the comparison
+independent of any Boost row-order behavior; it does not certify insertion
+order. Native edge-list-model tests separately require exact insertion order
+and exact adjacency-to-CSR equivalence.
+
+Reconstruct ignored adapters from this protocol:
+
+1. Iterate vertex counts `[0,1,2,7,31,65]`, starting a new empty graph each time.
+   Initialize one UInt64 state to `20260930` before the outer loop; do not reset
+   it between sizes. Emit the initial empty snapshot for every size.
+2. For nonzero V, perform steps `0..1024`. Update unsigned wrapping state with
+   `state = state * 6364136223846793005 + 1442695040888963407`.
+   Choose `source=(state>>32)%V`, `destination=(state>>16)%V`, overriding source
+   with zero when `step%4 != 0`. Append the edge to the adjacency graph and log.
+3. After insertion, snapshot when `step<10`, `step%127==0`, or `step==1024`.
+   Construct native CSR from adjacency and Boost CSR from the edge log.
+   There are 101 snapshots total (including the empty graphs).
+4. For each snapshot emit the adjacency representation, then CSR. Emit a header
+   `kind V E`, kind=0 for adjacency and 1 for CSR. For vertices in increasing
+   ID order, emit `vertex outdegree`, then each sorted destination on its own
+   line. Separate fields with one space; terminate every line with newline.
+   Native normalization counts neighbors in a V-cell histogram; C++ sorts a
+   copied row. This is correctness machinery, not a measured storage operation.
+5. Compare all output bytes. Keep C++ at `sources/graph-storage/compare.cpp`,
+   native trace at `experiments/graph-storage/tests/boost_trace.mojo`, and
+   outputs/binaries in `profiling/graph-storage/`.
+
+```sh
+mkdir -p profiling/graph-storage
+c++ -std=c++17 -O2 -I sources/boost_1_85_0 \
+  sources/graph-storage/compare.cpp -o profiling/graph-storage/boost-compare
+profiling/graph-storage/boost-compare > profiling/graph-storage/boost.out
+pixi run mojo run -I src experiments/graph-storage/tests/boost_trace.mojo \
+  > profiling/graph-storage/mojo.out
+cmp profiling/graph-storage/boost.out profiling/graph-storage/mojo.out
+```
+
+All 61,042 lines matched on 2026-09-30, Linux x86-64, Mojo 1.1.0 (`8189361e`),
+GCC 16.2.1 (20260810). There is no performance or memory-efficiency claim.
+Default tests do not depend on these ignored adapters or Boost.
+
 ## Boost.MultiIndex: order-statistic tree
 
 Sole external target: Boost.MultiIndex `ranked_unique<identity<int>>`.

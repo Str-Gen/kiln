@@ -58,6 +58,12 @@ and O(ceil(n/64)) bulk Boolean operations, shifts, and cardinality. See its
 Boost.DynamicBitset comparison. Run `pixi run example-dynamic-bitset` or
 `pixi run test-dynamic-bitset`.
 
+`AdjacencyListGraph` provides fixed-vertex directed multigraph storage with
+amortized O(1) insertion and nonallocating neighbor views. `CSRGraph` owns an
+immutable O(V+E) snapshot that preserves outgoing insertion order. See the
+[API, invariants, and validation](docs/graph-storage.md). Run
+`pixi run test-graph` or the BFS example with `pixi run example-graph`.
+
 ```sh
 pixi install --locked
 pixi run test
