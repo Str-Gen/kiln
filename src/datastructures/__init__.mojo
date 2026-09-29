@@ -2,3 +2,4 @@
 
 from .disjoint_set import DisjointSet
 from .binary_search_tree import BinarySearchTree
+from .red_black_tree import RedBlackTree

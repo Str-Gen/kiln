@@ -17,6 +17,11 @@ be O(n); insertion also has amortized buffer-growth costs. See its
 [contract and validation](docs/binary-search-tree.md), including a passing
 Boost.Intrusive comparison. No performance comparison has been measured yet.
 
+`RedBlackTree[T]` provides the same ordered-set API with guaranteed logarithmic
+height. Lookup, insertion, and removal take O(log(n+1)) assuming constant-time
+key operations and single-node allocation/free. Individually allocated nodes
+avoid whole-buffer growth. See its [contract and validation](docs/red-black-tree.md).
+
 ```sh
 pixi install --locked
 pixi run test
@@ -26,6 +31,7 @@ pixi run build
 
 Run the BST example alone with `pixi run example-bst` and its tests with
 `pixi run test-bst`.
+For the balanced tree, use `pixi run example-rbtree` and `pixi run test-rbtree`.
 
 ```mojo
 from datastructures import DisjointSet

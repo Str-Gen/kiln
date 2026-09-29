@@ -63,6 +63,16 @@ License 1.0; preserve their notices. Primary sources:
 [bstree.hpp](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/bstree.hpp)
 and [bstree_algorithms.hpp](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/bstree_algorithms.hpp).
 
+### Boost.Intrusive: red-black tree
+
+The red-black tree comparison uses the same Intrusive/Config/Move/Assert
+revisions listed above, with `boost::intrusive::rbtree` and `set_base_hook<>`.
+Sources: [rbtree.hpp](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/rbtree.hpp)
+and [rbtree_algorithms.hpp](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/rbtree_algorithms.hpp).
+The 3,335-operation semantic comparison passed; [protocol and validation](red-black-tree.md)
+also document native invariant and memory-safety checks. This is not a timing
+comparison: Boost's intrusive ownership differs from the Mojo owning container.
+
 ### Future components
 
 The [roadmap](roadmap.md) identifies Boost.Container, Boost.DynamicBitset,

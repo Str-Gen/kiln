@@ -6,12 +6,14 @@ platforms = ["linux-64"]
 version = "0.1.0"
 
 [tasks]
-test = { depends-on = ["test-dsu", "test-bst"] }
+test = { depends-on = ["test-dsu", "test-bst", "test-rbtree"] }
 test-dsu = "mojo run -I src tests/test_disjoint_set.mojo"
 test-bst = "mojo run -I src tests/test_binary_search_tree.mojo"
-example = { depends-on = ["example-dsu", "example-bst"] }
+test-rbtree = "mojo run -I src tests/test_red_black_tree.mojo"
+example = { depends-on = ["example-dsu", "example-bst", "example-rbtree"] }
 example-dsu = "mojo run -I src examples/connectivity.mojo"
 example-bst = "mojo run -I src examples/ordered_keys.mojo"
+example-rbtree = "mojo run -I src examples/balanced_keys.mojo"
 build = "mkdir -p build && mojo precompile src/datastructures -o build/datastructures.mojoc"
 fmt = "mojo format src tests examples"
 

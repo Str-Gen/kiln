@@ -1,6 +1,6 @@
 # Native Mojo data structures and algorithms
 
-Target: pure Mojo 1.1.0, CPU first. DisjointSet and an unbalanced BinarySearchTree are implemented and tested; remaining components are planned. The BST also passes a Boost.Intrusive semantic comparison. Boost C++ is the sole external comparison target. No comparative performance results are claimed. See [references](references.md).
+Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, and RedBlackTree are implemented and tested; remaining components are planned. Both trees pass Boost.Intrusive semantic comparisons. Boost C++ is the sole external comparison target. No comparative performance results are claimed. See [references](references.md).
 
 ## What actually needs filling
 
@@ -12,7 +12,7 @@ enables an external comparison.
 
 Prioritize a practical subset: disjoint sets; balanced search trees and useful
 augmentations; graph traversal, connectivity, spanning trees, shortest paths,
-and flow. Audit sorting, selection, hashing, and heaps against the stdlib first.
+and flow. Record stdlib overlap for sorting, selection, hashing, and heaps; duplication is allowed.
 Dynamic programming and greedy techniques should inform concrete algorithms
 and examples. This is a proposed implementation order, not a chapter-by-chapter port.
 
@@ -22,7 +22,7 @@ A missing counterpart defers the external comparison, not necessarily native
 implementation or independent correctness tests. SIMD remains a separate
 optimization track after the scalar contract is established.
 
-Mojo 1.1.0 already documents `List`, `Dict`, `Set`, `Array`, `Span`, `Optional`, `Counter`, `Deque`, `BinaryHeap`, `LinkedList`, an inline `BitSet`, and a self-balancing interval tree. Do not start by rebuilding these under the assumption that they are absent. Use them as building blocks and baselines; add alternatives only for a specific missing contract or measured workload. The interval tree is not a segment tree for range aggregation. ([Mojo collections index](https://mojolang.org/docs/std/collections/))
+Mojo 1.1.0 already documents `List`, `Dict`, `Set`, `Array`, `Span`, `Optional`, `Counter`, `Deque`, `BinaryHeap`, `LinkedList`, an inline `BitSet`, and a self-balancing interval tree. Record this overlap accurately. These may serve as building blocks and baselines; duplication is allowed without proving a capability gap or speedup. The interval tree is not a segment tree for range aggregation. ([Mojo collections index](https://mojolang.org/docs/std/collections/))
 
 The documented collection index does not list disjoint sets, Fenwick trees, segment trees, generic ordered maps, or tries. These are candidate gaps inferred from the index, not an exhaustive proof of absence from every module. Before implementing each candidate, inspect the installed **1.1.0** APIs and source. The `algorithm` index currently emphasizes functional/vectorized operations rather than a complete programming-contest library. ([Mojo algorithm index](https://mojolang.org/docs/std/algorithm/))
 
@@ -42,7 +42,7 @@ All bounds below assume constant-time primitive arithmetic, element moves, compa
 | Iterative segment tree | Range min/max/sum and custom aggregates | Associative operation plus identity; O(n) build/storage, O(log n) worst-case point update/range query, O(1) whole-range aggregate. Preserve order for noncommutative operations | Deferred: suitable Boost counterpart not yet identified |
 | Dynamic bitset | Dense membership, subset DP, bulk set operations | Distinct from stdlib inline storage: runtime-sized backing words; fixed-size membership/update O(1), bulk Boolean operations/count O(ceil(U/w)); growing storage may copy all words | [Boost dynamic_bitset.hpp](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
 
-The user selected the ordinary BST as the first target; its initial implementation and Boost semantic comparison are complete. Further targets remain to be selected. Fenwick and segment trees remain capability ideas with external comparisons deferred until a suitable Boost counterpart is identified.
+The ordinary BST and the subsequently selected red-black tree are implemented with Boost semantic comparisons. Further targets remain to be selected. Fenwick and segment trees remain capability ideas with external comparisons deferred until a suitable Boost counterpart is identified.
 
 ### Phase 2: range updates and ordered collections
 
@@ -50,7 +50,7 @@ The user selected the ordinary BST as the first target; its initial implementati
 |---|---|---|
 | Lazy segment tree | O(n) build/storage and O(log n) worst-case range update/query under constant-time mapping/composition; define action identity, composition order, and compatibility with aggregation | Deferred: suitable Boost counterpart not yet identified |
 | Ordered flat map/set | O(log n) search, O(n) worst-case insertion/erasure through shifts; useful when reads dominate. Do not present this as a balanced-tree replacement with logarithmic mutation | [Boost flat_map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/flat_map.hpp) |
-| Balanced ordered map/set | O(log n) worst-case search/insert/delete with a balanced tree; O(n) storage. Add rank/select only with explicit subtree-size invariants and tests | [Boost map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/map.hpp), [tree implementation](https://github.com/boostorg/container/blob/develop/include/boost/container/detail/tree.hpp) |
+| Balanced ordered map/set | Ordered set implemented as RedBlackTree: logarithmic height and O(log(n+1)) operations under constant-time key/allocation assumptions; O(n) storage. [Contract](red-black-tree.md). Map and rank/select remain future work | [Boost map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/map.hpp), [tree implementation](https://github.com/boostorg/container/blob/develop/include/boost/container/detail/tree.hpp) |
 
 Secondary backlog: static range-minimum sparse table, byte trie, rollback DSU, and indexed priority queue. Resolve their API need and specific reference before implementation. Sparse-table O(1) queries require idempotent operations; trie costs depend on alphabet and child representation; rollback DSU should not casually inherit path compression. A priority queue is already available in stdlib, so an indexed variant needs a concrete handle/decrease-key requirement.
 
@@ -76,7 +76,7 @@ SIMD usually accelerates a contiguous kernel or metadata layout; it does not aut
 | 1 | Dynamic-bitset Boolean operations and cardinality | Adjacent words support wide AND/OR/XOR and reductions. Still O(ceil(U/w)) word work for fixed hardware width. Scalar population-count instructions may win at small sizes; tail bits must be masked | [Boost dynamic bitset](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
 | 2 | Flat hash map/set | Investigate metadata and group probing; expected O(1) lookup with suitable hashing/load, worst-case O(n), amortized resizing. Inspect SIMD paths before making claims | [Boost.Unordered](https://www.boost.org/doc/libs/latest/libs/unordered/doc/html/unordered/intro.html), [source](https://github.com/boostorg/unordered) |
 
-A new hash table must provide a missing contract or measured advantage relative to installed Mojo Dict/Set. Inspect their implementations first. Compare memory use, distributions, and operation mixes against Boost. Additional SIMD structures await a suitable Boost reference.
+Stdlib Dict/Set overlap does not block a new hash table. Inspect their implementations as useful context and document differences. Compare memory use, distributions, and operation mixes against Boost. Additional SIMD structures await a suitable Boost reference.
 
 Retain a native scalar path for every SIMD kernel. Test empty inputs, sizes below a vector width, exact widths, tails, unaligned starts, aliasing rules, and adversarial distributions. Begin with compile-time target selection; runtime ISA dispatch is a separate feature to justify and validate. Do not require AVX-512 or equate larger vector width with faster code.
 
