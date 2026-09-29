@@ -22,6 +22,12 @@ height. Lookup, insertion, and removal take O(log(n+1)) assuming constant-time
 key operations and single-node allocation/free. Individually allocated nodes
 avoid whole-buffer growth. See its [contract and validation](docs/red-black-tree.md).
 
+`BTree[T, t]` provides the same owning ordered-set API with compile-time minimum
+degree `t >= 2`. It stores keys in internal nodes and leaves. Operations visit
+O(1 + log_t(n+1)) nodes and use O(t(1 + log_t(n+1))) comparisons/shifts; allocation
+and key-copy costs are accounted for separately. See its
+[contract and validation](docs/b-tree.md).
+
 ```sh
 pixi install --locked
 pixi run test
@@ -31,6 +37,8 @@ pixi run build
 
 Run the BST example alone with `pixi run example-bst` and its tests with
 `pixi run test-bst`.
+For the B-tree, use `pixi run example-btree`, `pixi run test-btree`, and
+`pixi run test-btree-owned`.
 For the balanced tree, use `pixi run example-rbtree` and `pixi run test-rbtree`.
 
 ```mojo

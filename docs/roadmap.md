@@ -1,6 +1,6 @@
 # Native Mojo data structures and algorithms
 
-Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, and RedBlackTree are implemented and tested; remaining components are planned. Both trees pass Boost.Intrusive semantic comparisons. Boost C++ is the sole external comparison target. No comparative performance results are claimed. See [references](references.md).
+Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, RedBlackTree, and BTree are implemented and tested; remaining components are planned. BinarySearchTree and RedBlackTree pass Boost.Intrusive semantic comparisons; BTree passes a Boost.Container set semantic comparison. Boost C++ is the sole external comparison target. No comparative performance results are claimed. See [references](references.md).
 
 ## What actually needs filling
 
@@ -42,7 +42,7 @@ All bounds below assume constant-time primitive arithmetic, element moves, compa
 | Iterative segment tree | Range min/max/sum and custom aggregates | Associative operation plus identity; O(n) build/storage, O(log n) worst-case point update/range query, O(1) whole-range aggregate. Preserve order for noncommutative operations | Deferred: suitable Boost counterpart not yet identified |
 | Dynamic bitset | Dense membership, subset DP, bulk set operations | Distinct from stdlib inline storage: runtime-sized backing words; fixed-size membership/update O(1), bulk Boolean operations/count O(ceil(U/w)); growing storage may copy all words | [Boost dynamic_bitset.hpp](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
 
-The ordinary BST and the subsequently selected red-black tree are implemented with Boost semantic comparisons. Further targets remain to be selected. Fenwick and segment trees remain capability ideas with external comparisons deferred until a suitable Boost counterpart is identified.
+The ordinary BST and the subsequently selected red-black tree are implemented with Boost semantic comparisons. BTree is also implemented as a scalar owning ordered set with compile-time minimum degree; see [its contract](b-tree.md) for variable-degree bounds and the Boost.Container semantic comparison. Further targets remain to be selected. Fenwick and segment trees remain capability ideas with external comparisons deferred until a suitable Boost counterpart is identified.
 
 ### Phase 2: range updates and ordered collections
 
