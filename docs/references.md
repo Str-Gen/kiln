@@ -73,6 +73,86 @@ The 3,335-operation semantic comparison passed; [protocol and validation](red-bl
 also document native invariant and memory-safety checks. This is not a timing
 comparison: Boost's intrusive ownership differs from the Mojo owning container.
 
+### Boost.Geometry: spatial-query comparison
+
+BallTree uses Boost.Geometry's **R-tree** as an external semantic spatial-query
+oracle, not as a ball-tree implementation or performance-equivalent index. No
+ball-tree counterpart was established by searches for `ball.?tree` over Boost
+1.85.0 public headers/Geometry sources and the spatial-index documentation.
+
+| Repository / distribution | Exact revision |
+|---|---|
+| https://github.com/boostorg/boost | `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf` (1.85.0) |
+| https://github.com/boostorg/geometry | `f82eb32da79641697583a43be9988d7517d8553c` (1.85.0) |
+| All Boost header dependencies | Complete 1.85.0 release archive; no system Boost headers mixed in |
+
+Relevant Geometry files under `include/boost/geometry/index/`:
+[`rtree.hpp`](https://github.com/boostorg/geometry/blob/f82eb32da79641697583a43be9988d7517d8553c/include/boost/geometry/index/rtree.hpp),
+`predicates.hpp`, `detail/rtree/visitors/distance_query.hpp`, and
+`detail/rtree/visitors/spatial_query.hpp`. The release archive's `rtree.hpp` was
+byte-compared with the pinned source. Verified query semantics are described in
+[Boost 1.85 query documentation](https://www.boost.org/doc/libs/1_85_0/libs/geometry/doc/html/geometry/spatial_indexes/queries.html).
+
+Recreate the ignored reference source tree:
+
+```sh
+mkdir -p sources
+curl -fL https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2 \
+  -o sources/boost_1_85_0.tar.bz2
+sha256sum sources/boost_1_85_0.tar.bz2
+tar -xjf sources/boost_1_85_0.tar.bz2 -C sources
+```
+
+Verify SHA-256 before extracting:
+`7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+All Boost code uses Boost Software License 1.0. Retain `LICENSE_1_0.txt` and
+header notices. No upstream implementation is copied into the Mojo library.
+
+The local C++ adapter is `sources/ball-tree/compare.cpp`. Its native trace producer
+is `experiments/ball-tree/tests/production_trace.mojo`; both are deliberately
+ignored. Reconstruct them from this protocol when needed after a clean checkout:
+
+1. For i=0..128, append `(x,y)=((17*i)%31-15,(11*i)%23-11)` with ID i.
+   Append `(3,4)`, `(-3,-4)`, `(3,4)` with IDs 129,130,131. Mojo constructs
+   `BallTree[2,3]`; Boost bulk-constructs
+   `bgi::rtree<pair<Point,int>, bgi::quadratic<16>>` using Cartesian double points.
+2. For q=0..39, query `((7*q)%19-9,(13*q)%17-8)`, except q=0 uses `(0,0)`.
+   Query k values `[0,1,2,7,50,132,150]`, followed by radius values `[0,5,10,15,U(query,(3,4))]`.
+3. U is exactly the outward-rounded binary64 recurrence in
+   [the ball-tree numeric contract](ball-tree.md#exactness-and-floating-point-boundary-contract).
+   C++ implements outward steps with `std::nextafter` and sqrt with `std::sqrt`,
+   using contraction-disabled double arithmetic and no fast math.
+4. Boost nearest output is not guaranteed sorted or stable at equal distances.
+   For k>0, clamp k to n and obtain k seed records with `bgi::nearest(query,k)`.
+   Recompute U for them; let tau be their maximum. Any global kth U is <=tau.
+   Requery an axis-aligned box with endpoints `nextafter(q-tau,-inf)` and
+   `nextafter(q+tau,+inf)` using `bgi::intersects(box)`. **Filter every candidate
+   by U<=tau**, sort by `(U,ID)`, then truncate to k. k=0 directly returns empty.
+5. Radius queries retrieve the corresponding outward box, **filter by U<=radius**,
+   and sort by `(U,ID)`. Box membership alone is not a radius query. This protocol
+   intentionally tests small finite inputs; Boost extreme-coordinate behavior is
+   not assumed equivalent. Native tests separately exercise extreme inputs.
+6. Emit each request header as four space-separated integers: q, kind (0 kNN,
+   1 radius), argument (k or radius-list index), result count. Emit each hit as
+   `ID unsigned-binary64-bit-pattern`, one per line. Compare all text exactly.
+
+Commands after reconstructing those local runners:
+
+```sh
+mkdir -p profiling/ball-tree
+c++ -std=c++17 -O2 -ffp-contract=off -I sources/boost_1_85_0 \
+  sources/ball-tree/compare.cpp -o profiling/ball-tree/boost-compare
+profiling/ball-tree/boost-compare > profiling/ball-tree/boost.out
+pixi run mojo run --fp-mode contract=off -I src \
+  experiments/ball-tree/tests/production_trace.mojo > profiling/ball-tree/production-mojo.out
+diff -u profiling/ball-tree/boost.out profiling/ball-tree/production-mojo.out
+```
+
+The 480-request, 21,113-line comparison passed on Linux x86-64 Ryzen 9 5950X,
+Mojo 1.1.0 (`8189361e`) and GCC 16.2.1 (20260810), on 2026-09-30. The adapter is
+correctness machinery, not a fair performance benchmark; no speed claim is made.
+Native tests, builds, and examples do not require these ignored reference files.
+
 ### Future components
 
 The [roadmap](roadmap.md) identifies Boost.Container, Boost.DynamicBitset,

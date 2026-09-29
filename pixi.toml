@@ -6,17 +6,21 @@ platforms = ["linux-64"]
 version = "0.1.0"
 
 [tasks]
-test = { depends-on = ["test-dsu", "test-bst", "test-rbtree", "test-btree", "test-btree-owned"] }
+test = { depends-on = ["test-dsu", "test-bst", "test-rbtree", "test-btree", "test-btree-owned", "test-ball-tree"] }
 test-dsu = "mojo run -I src tests/test_disjoint_set.mojo"
 test-bst = "mojo run -I src tests/test_binary_search_tree.mojo"
 test-rbtree = "mojo run -I src tests/test_red_black_tree.mojo"
 test-btree = "mojo run -I src tests/test_b_tree.mojo"
 test-btree-owned = "mojo run -I src tests/test_b_tree_owned.mojo"
-example = { depends-on = ["example-dsu", "example-bst", "example-rbtree", "example-btree"] }
+test-ball-tree = { depends-on = ["test-ball-tree-invariants", "test-ball-tree-operations"] }
+test-ball-tree-invariants = "mojo run --fp-mode contract=off -I src tests/test_ball_tree.mojo"
+test-ball-tree-operations = "mojo run --fp-mode contract=off -I src tests/test_ball_tree_operations.mojo"
+example = { depends-on = ["example-dsu", "example-bst", "example-rbtree", "example-btree", "example-ball-tree"] }
 example-dsu = "mojo run -I src examples/connectivity.mojo"
 example-bst = "mojo run -I src examples/ordered_keys.mojo"
 example-rbtree = "mojo run -I src examples/balanced_keys.mojo"
 example-btree = "mojo run -I src examples/b_tree_keys.mojo"
+example-ball-tree = "mojo run --fp-mode contract=off -I src examples/spatial_queries.mojo"
 build = "mkdir -p build && mojo precompile src/datastructures -o build/datastructures.mojoc"
 fmt = "mojo format src tests examples"
 

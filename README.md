@@ -28,6 +28,12 @@ O(1 + log_t(n+1)) nodes and use O(t(1 + log_t(n+1))) comparisons/shifts; allocat
 and key-copy costs are accounted for separately. See its
 [contract and validation](docs/b-tree.md).
 
+`BallTree[D, leaf_capacity]` owns a static Float64 point snapshot and provides
+nearest, k-nearest, and radius queries with stable input IDs. Its explicitly
+[documented upper-distance contract](docs/ball-tree.md) determines radius
+boundaries; returned distances are outward-rounded, not correctly rounded norms.
+Queries can visit every point. Compile consumers with `--fp-mode contract=off`.
+
 ```sh
 pixi install --locked
 pixi run test
@@ -40,6 +46,7 @@ Run the BST example alone with `pixi run example-bst` and its tests with
 For the B-tree, use `pixi run example-btree`, `pixi run test-btree`, and
 `pixi run test-btree-owned`.
 For the balanced tree, use `pixi run example-rbtree` and `pixi run test-rbtree`.
+For spatial queries, use `pixi run example-ball-tree` and `pixi run test-ball-tree`.
 
 ```mojo
 from datastructures import DisjointSet
