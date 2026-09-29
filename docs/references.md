@@ -300,3 +300,110 @@ comparison remains deferred. The [implemented contract](iterative-segment-tree.m
 records the CLRS fourth-edition foundation, inspected Mojo 1.1.0 stdlib revision
 and files, ownership/monoid assumptions, native model procedure, and native
 validation commands. It makes no external comparison or performance claim.
+
+## Boost.MultiIndex: order-statistic tree
+
+Sole external target: Boost.MultiIndex `ranked_unique<identity<int>>`.
+Boost superproject URL: https://github.com/boostorg/boost
+
+- Release: Boost 1.90.0.
+- Superproject commit: `1bed2b0712b2119f20d66c5053def9173c8462a5`.
+- MultiIndex commit: `90697ee83e4a1c144dc54da891a0a4be61c4f8b9`.
+- All 25 fetched module revisions are recorded in the table below, also
+  pinned by that superproject's gitlinks. Module repository URLs are
+  `https://github.com/boostorg/<module>`. No system Boost fallback is permitted
+  by the comparison runner; its dependency output records included headers.
+- License: Boost Software License 1.0, retained at the superproject's
+  `LICENSE_1_0.txt` along with upstream source notices. Mojo augmentation follows
+  CLRS and existing project code; Boost implementation text was not copied.
+
+APIs were verified in the pinned
+[ranked-index reference](https://github.com/boostorg/multi_index/blob/90697ee83e4a1c144dc54da891a0a4be61c4f8b9/doc/reference/rnk_indices.html)
+and [ranked_index.hpp](https://github.com/boostorg/multi_index/blob/90697ee83e4a1c144dc54da891a0a4be61c4f8b9/include/boost/multi_index/ranked_index.hpp).
+Relevant implementation files also include `detail/ord_index_impl.hpp`,
+`detail/rnk_index_ops.hpp`, and `detail/ord_index_node.hpp`; the size policy
+itself is defined in `ranked_index.hpp`.
+`nth(k)` returns the zero-based element or end at/beyond size;
+`lower_bound_rank(key)` counts strictly smaller keys even when absent.
+The latter, not `find_rank` or iterator `rank`, matches the Mojo contract.
+Mojo returns owned copies and raises on invalid selection, whereas Boost returns
+iterators/end. Negative indices are explicitly rejected on the Mojo side and
+normalized to rejection by the comparison adapter; Boost's index is unsigned.
+
+
+| Module | Exact revision |
+|---|---|
+| assert | `e107bd7b556d72ef5273c17f4099198a28edaa4d` |
+| bind | `a541a8d5c16920e1836d09299915890d687efe36` |
+| concept_check | `0ef7f2b5daeaa125a53d98affba8f40091d24b17` |
+| config | `a7d5a9b05d70c9cfea980dc3539ca3d3461411b3` |
+| container_hash | `060d4aea6b5b59d2c9146b7d8e994735b2c0a582` |
+| conversion | `6632ca93098d80d8c42715481e9aa47512e8d32b` |
+| core | `239953da9f0f11883f96548032b13ff0fd6453bb` |
+| describe | `ee215421cb33a915620855cd892377e6d16c0fad` |
+| detail | `43238b75cee1a010d6ef6dc48dfc21c365d3796f` |
+| function_types | `6fba35ace59e9e7b1c3007ca6246a42ed6ead145` |
+| fusion | `53da4e0b2c8cd4969b09fa646d314ac0c414c1ff` |
+| integer | `4d702c79a45c1b204de864a5d11efa711e8713cf` |
+| iterator | `2a4dbd1d8df5cd516c2ac8dbd42a0e7cfd87430c` |
+| move | `754ef1f5ba347603cd2edd2d4659bc7bf978ff31` |
+| mp11 | `fe7447470d96b80eefed91b6206a4a240b664b73` |
+| mpl | `2358570f2d801dfd5a1b06701696f42b0d2e390a` |
+| multi_index | `90697ee83e4a1c144dc54da891a0a4be61c4f8b9` |
+| predef | `e1211a4ca467bb6512e99025772ca25afa8d6159` |
+| preprocessor | `cd1b1bd03900b68505822cfa25cb16851bd6caf1` |
+| smart_ptr | `2fcaa8818bf87c3c1c11fb86cb836cff1b127dd4` |
+| static_assert | `9a6a86efc8dea37083ed1a78fb0998673517cf4e` |
+| throw_exception | `74bea78a391ccbba61d5287925c31a4ead1114d1` |
+| tuple | `d04e4a692fda32f939edede89d67e4b2234f0da9` |
+| type_traits | `67a6c32499866ea4485e249e8e406fb1348eb5d2` |
+| utility | `dda83c5b60bfaa77d4d777a047197ae5e5922c49` |
+
+Recreate `sources/boost-order-statistic/` by cloning the superproject and
+checking out the pinned superproject commit. Initialize only the modules in
+the table using `git submodule update --init --depth 1 libs/MODULE`; verify
+each HEAD against the table. Preserve licenses and reject dirty checkouts.
+Build with explicit `-I sources/boost-order-statistic/libs/MODULE/include`
+for each module. GCC `-M` dependency output must contain no system Boost headers.
+
+Reconstruct the ignored C++ adapter at
+`sources/order-statistic-tree-comparison/compare.cpp` and native trace at
+`experiments/order-statistic-tree/tests/production_trace.mojo` from this protocol:
+
+1. Start with an empty unique integer set. Use UInt64 wraparound LCG seed
+   `0x12345678`, multiplier 6364136223846793005, increment 1442695040888963407.
+   For 3,000 steps, update state; operation is `(state >> 16) % 3`, key is
+   `(state >> 32) % 67`. Operations 0/1/2 mean insert/remove/membership.
+2. Follow with five 67-step phases: remove ascending, insert ascending,
+   remove descending, insert descending, remove ascending, all over 0..66.
+3. After each operation emit the Boolean result as 0/1, count, minimum and
+   maximum if nonempty, every ascending key, then -999. Emit lower-bound
+   ranks for queries -2..68, then every valid zero-based selection. Finally
+   emit rejection as 0/1 for indices -1, count, count+5, followed by -999.
+   Every emitted value occupies its own decimal line, including the final
+   newline. Compare all output bytes, not just a hash.
+4. Native calls use the public `datastructures.OrderStatisticTree` export.
+   C++ uses `ranked_unique<identity<int>>`, insert/erase/find, ordinary ascending
+   iteration, `lower_bound_rank` and `nth`. For negative selection the adapter
+   emits rejection without passing a negative integer to unsigned `nth`;
+   native tests independently require Error. No iterator/ownership equivalence
+   is inferred from this integer trace.
+
+After reconstructing the adapters, compile C++ with GCC
+`-std=c++17 -O2 -Wall -Wextra -pedantic` and the explicit include paths above,
+then run it to `profiling/order-statistic-tree/boost.txt`. Run:
+
+```sh
+pixi run mojo run -I src experiments/order-statistic-tree/tests/production_trace.mojo \
+  > profiling/order-statistic-tree/production-mojo.txt
+cmp profiling/order-statistic-tree/boost.txt profiling/order-statistic-tree/production-mojo.txt
+sha256sum profiling/order-statistic-tree/boost.txt profiling/order-statistic-tree/production-mojo.txt
+```
+
+The [native contract and validation](order-statistic-tree.md) describes CLRS
+fourth edition §§17.1–17.2, stdlib overlap, ownership, and complexity.
+
+On 2026-09-30 the integration worktree freshly matched all 3,335 operations with
+Mojo 1.1.0 (`8189361e`) and GCC 16.2.1 (20260810), Linux x86-64. Both output
+files have SHA-256 `ffa3ff69074bea2468c2a0123dd7288f85109cc92decda1f115e86990435e081`.
+This verifies semantics only; it provides no timing or memory-efficiency claim.
