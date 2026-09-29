@@ -22,6 +22,12 @@ height. Lookup, insertion, and removal take O(log(n+1)) assuming constant-time
 key operations and single-node allocation/free. Individually allocated nodes
 avoid whole-buffer growth. See its [contract and validation](docs/red-black-tree.md).
 
+`BallTree[D, leaf_capacity]` owns a static Float64 point snapshot and provides
+nearest, k-nearest, and radius queries with stable input IDs. Its explicitly
+[documented upper-distance contract](docs/ball-tree.md) determines radius
+boundaries; returned distances are outward-rounded, not correctly rounded norms.
+Queries can visit every point. Compile consumers with `--fp-mode contract=off`.
+
 ```sh
 pixi install --locked
 pixi run test
@@ -32,6 +38,7 @@ pixi run build
 Run the BST example alone with `pixi run example-bst` and its tests with
 `pixi run test-bst`.
 For the balanced tree, use `pixi run example-rbtree` and `pixi run test-rbtree`.
+For spatial queries, use `pixi run example-ball-tree` and `pixi run test-ball-tree`.
 
 ```mojo
 from datastructures import DisjointSet

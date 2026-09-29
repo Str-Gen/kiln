@@ -1,6 +1,6 @@
 # Native Mojo data structures and algorithms
 
-Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, and RedBlackTree are implemented and tested; remaining components are planned. Both trees pass Boost.Intrusive semantic comparisons. Boost C++ is the sole external comparison target. No comparative performance results are claimed. See [references](references.md).
+Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, RedBlackTree, and the static scalar BallTree are implemented and tested; remaining components are planned. BallTree uses an explicit outward-rounded distance contract and passes a Boost.Geometry R-tree semantic adapter comparison. Both trees pass Boost.Intrusive semantic comparisons. Boost C++ is the sole external comparison target. No comparative performance results are claimed. See [references](references.md).
 
 ## What actually needs filling
 
@@ -53,6 +53,20 @@ The ordinary BST and the subsequently selected red-black tree are implemented wi
 | Balanced ordered map/set | Ordered set implemented as RedBlackTree: logarithmic height and O(log(n+1)) operations under constant-time key/allocation assumptions; O(n) storage. [Contract](red-black-tree.md). Map and rank/select remain future work | [Boost map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/map.hpp), [tree implementation](https://github.com/boostorg/container/blob/develop/include/boost/container/detail/tree.hpp) |
 
 Secondary backlog: static range-minimum sparse table, byte trie, rollback DSU, and indexed priority queue. Resolve their API need and specific reference before implementation. Sparse-table O(1) queries require idempotent operations; trie costs depend on alphabet and child representation; rollback DSU should not casually inherit path compression. A priority queue is already available in stdlib, so an indexed variant needs a concrete handle/decrease-key requirement.
+
+### Static spatial queries (implemented)
+
+`BallTree[D, leaf_capacity]` owns a finite Float64 snapshot with original input
+IDs and exact queries under its documented upper-distance convention. Balanced
+count partitions guarantee termination, including identical points. Storage is
+O(nD); construction is O(nD log(n+1) + n log²(n+1)). Nearest may visit every point;
+kNN selection is O(nt) and radius-result ordering O(m²), where t=min(k,n) and m
+is output count. See the [full contract and validation](ball-tree.md).
+
+No direct Boost ball-tree counterpart was established. Boost.Geometry R-tree is
+used only for matching spatial-query semantics through tie/radius adapters, not
+as a ball-tree design or performance equivalent. Stdlib List/Array provide owning
+storage; the inspected Mojo 1.1.0 collection exports do not list a ball tree.
 
 ### Phase 3: algorithms built on the foundation
 
