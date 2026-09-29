@@ -111,3 +111,7 @@ dependency. Pixi manages the compiler/toolchain.
 Indexed scheduling: `IndexedPriorityQueue[T]` supports dense IDs, priority changes,
 removal, and deterministic minimum extraction. See [the contract](docs/indexed-priority-queue.md)
 and run `pixi run example-indexed-priority-queue`.
+
+Closed interval scheduling: `IntervalOverlapTree[T]` preserves duplicate records
+and supports removal by stable ID. See [the contract](docs/interval-overlap-tree.md)
+and run `pixi run example-interval-overlap-tree`.

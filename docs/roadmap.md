@@ -77,6 +77,17 @@ probing; this scalar implementation makes no speed or capability-gap claim.
 
 Secondary backlog: static range-minimum sparse table, byte trie, rollback DSU, and further indexed collection variants. Resolve their API need and specific reference before implementation. Sparse-table O(1) queries require idempotent operations; trie costs depend on alphabet and child representation; rollback DSU should not casually inherit path compression. The [indexed priority queue](indexed-priority-queue.md) is implemented for rescheduling and future shortest-path updates: fixed dense IDs, generic priorities, deterministic ties, O(U) index and O(n) live heap storage. Heap work is logarithmic; geometric buffer growth/shrink adds separately documented amortized allocation work. Boost.Heap mutable binary d_ary_heap supplies the semantic comparison.
 
+### Interval overlap (implemented)
+
+[IntervalOverlapTree](interval-overlap-tree.md) owns closed intervals and preserves
+duplicates with never-reused, tree-local integer IDs. Red-black max-high
+augmentation follows CLRS fourth edition §17.3. Insert, delete by ID and one-witness
+search are O(log(n+1)) worst-case under constant-cost endpoint/allocation
+assumptions. An auxiliary balanced ID index is included in O(n) total storage;
+all-overlaps uses O(n) traversal. Mojo's existing interval tree is half-open and
+has a different API. Boost.Geometry R-tree boxes paired with IDs provide a pinned
+semantic comparison; Boost.ICL merging semantics are not substituted.
+
 ### Static spatial queries (implemented)
 
 `BallTree[D, leaf_capacity]` owns a finite Float64 snapshot with original input

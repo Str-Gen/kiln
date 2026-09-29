@@ -639,3 +639,91 @@ cmp profiling/indexed-priority-queue/boost.out profiling/indexed-priority-queue/
 The 6,000-step comparison passed on Linux x86-64 with Mojo 1.1.0 (`8189361e`)
 and GCC 16.2.1 on 2026-09-30. No timing or memory-efficiency claim is made.
 [API, invariants, allocation bounds and native validation](indexed-priority-queue.md).
+
+## Boost.Geometry: record-preserving interval overlap
+
+The interval-overlap tree's foundation is CLRS fourth edition §17.3. Its
+[contract](interval-overlap-tree.md) records stdlib overlap, API, invariants,
+complexities including the auxiliary ID index, and native model validation.
+
+The inspected Mojo source is Modular tag `mojo/v1.1.0`, revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, file
+[`Mojo/stdlib/std/collections/interval.mojo`](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/interval.mojo).
+Inspection copies under `sources/mojo-stdlib/` retain Apache 2.0 with LLVM
+Exceptions notices. No upstream source is copied into this implementation.
+The [current metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/)
+and [conceptual article](https://www.modular.com/blog/metaprogramming) were read;
+Mojo 1.1.0 (`8189361e`) remains the syntax authority.
+
+Boost.ICL interval sets/maps combine overlapping coverage or split it into
+segments; they do not directly model independent original records with IDs.
+A direct Boost augmented red-black interval-tree counterpart was not identified.
+Instead **Boost.Geometry R-tree** is a suitable semantic target by storing each
+closed interval as a separate box paired with its unique ID. This does not claim
+an equivalent data structure or asymptotic/performance behavior.
+
+Use the exact Geometry revision and complete dependency distribution already
+pinned in the spatial-query reference above:
+
+- Boost superproject: `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf` (1.85.0).
+- Geometry module: `f82eb32da79641697583a43be9988d7517d8553c`.
+- Complete archive: https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2
+- Archive SHA-256: `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+- All Boost dependency headers come from `sources/boost_1_85_0/`; no system
+  Boost headers. Preserve Boost Software License 1.0 and `LICENSE_1_0.txt`.
+- Relevant files: `boost/geometry/index/rtree.hpp`, `index/predicates.hpp`,
+  `strategies/cartesian/disjoint_box_box.hpp`, and
+  `algorithms/detail/intersects/interface.hpp`. The R-tree header was
+  byte-compared with the pinned module source; C++ `-M` output verified includes.
+
+Represent `[low,high]` as the Cartesian integer 2D box from `(low,0)` to
+`(high,0)`. Instantiate `bgi::rtree<pair<Box,int>,bgi::quadratic<16>>` with
+`bg::model::point<int,2,bg::cs::cartesian>` and `bg::model::box<Point>`.
+`bgi::intersects(query_box)` uses closed box contact: disjointness requires a
+strict gap along some axis. Zero-height and point boxes therefore preserve the
+native closed semantics. IDs in each pair distinguish identical boxes; remove
+the exact pair, never all equal geometries. The adapter explicitly verifies two
+identical `[1,3]` records both match `[3,3]`, then erases only ID 0 and checks ID 1
+survives. These adapter assertions run before the main comparison.
+
+Reconstruct ignored C++ and Mojo runners from the following exact protocol:
+
+1. Start empty, next ID zero, UInt64 state=20260930, and an insertion-ordered
+   list of live records. For 4,000 steps advance wrapping state with multiplier
+   6364136223846793005 and increment 1442695040888963407.
+2. Set low=`Int((state>>32)%81)-40`, high=`low+Int((state>>24)%31)`,
+   op=`(state>>16)%5`. If op<2 or live list empty, insert and append its new ID.
+   Otherwise if op<4, remove live index `state%len(live)` from tree and list,
+   preserving the order of other list entries. op=4 does no update.
+3. If step%401==0, clear tree and live list, preserving next ID. This happens
+   after the chosen update, including step zero.
+4. Emit `step size` on one line. Query `[low,high]`, `[low,low]`, `[-50,80]`
+   in that order. For each, sort hits by ID, emit count, then one line per hit
+   with `id low high`. Compare all text bytes. There are 12,000 query bundles.
+5. Independently check native find-any is present exactly when hits are nonempty
+   and that its entire returned record belongs to those hits. Do not compare
+   which witness the two data structures happen to choose.
+
+```sh
+mkdir -p profiling/interval-overlap-tree
+c++ -std=c++17 -O2 -I sources/boost_1_85_0 \
+  sources/interval-overlap-tree/compare.cpp \
+  -o profiling/interval-overlap-tree/boost-compare
+profiling/interval-overlap-tree/boost-compare > profiling/interval-overlap-tree/boost.out
+pixi run mojo run -I src experiments/interval-overlap-tree/tests/boost_trace.mojo \
+  > profiling/interval-overlap-tree/mojo.out
+cmp profiling/interval-overlap-tree/boost.out profiling/interval-overlap-tree/mojo.out
+```
+
+All 4,000 steps/12,000 queries matched on Linux x86-64 with Mojo 1.1.0
+(`8189361e`) and GCC 16.2.1 on 2026-09-30. This is semantic evidence for the
+small integer configuration only; native tests cover generic ownership and
+extreme endpoints. No speed claim or foreign runtime dependency is introduced.
+
+The interval comparison produced 68,439 identical lines, SHA-256
+`63bda9e5867d708aa7fbddcf83ddd39cc4b8fde507d1925ff55ade1841d4a8c6`.
+ICL discovery inspected `boost/icl/interval_set.hpp` (joining) and
+`boost/icl/interval_map.hpp` (splitting/combining) in the same pinned archive;
+a filename search for interval-tree headers found no direct counterpart.
+This is a bounded inventory check, not proof that every Boost component lacks
+an adaptable interval representation.
