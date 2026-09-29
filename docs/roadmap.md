@@ -4,11 +4,29 @@ Target: pure Mojo 1.1.0, CPU first. DisjointSet is implemented and tested; remai
 
 ## What actually needs filling
 
+Use CLRS, [*Introduction to Algorithms*](https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/),
+as the starting curriculum and algorithmic foundation. Boost remains the sole
+external implementation comparison target. A topic's usefulness and algorithmic
+contract determine its place in the library; an identified Boost counterpart
+enables an external comparison.
+
+Prioritize a practical subset: disjoint sets; balanced search trees and useful
+augmentations; graph traversal, connectivity, spanning trees, shortest paths,
+and flow. Audit sorting, selection, hashing, and heaps against the stdlib first.
+Dynamic programming and greedy techniques should inform concrete algorithms
+and examples. This is a proposed implementation order, not a chapter-by-chapter port.
+
+For each selected topic, record the CLRS edition/section, preconditions,
+invariants, complexity argument, stdlib overlap, and Boost counterpart if known.
+A missing counterpart defers the external comparison, not necessarily native
+implementation or independent correctness tests. SIMD remains a separate
+optimization track after the scalar contract is established.
+
 Mojo 1.1.0 already documents `List`, `Dict`, `Set`, `Array`, `Span`, `Optional`, `Counter`, `Deque`, `BinaryHeap`, `LinkedList`, an inline `BitSet`, and a self-balancing interval tree. Do not start by rebuilding these under the assumption that they are absent. Use them as building blocks and baselines; add alternatives only for a specific missing contract or measured workload. The interval tree is not a segment tree for range aggregation. ([Mojo collections index](https://mojolang.org/docs/std/collections/))
 
 The documented collection index does not list disjoint sets, Fenwick trees, segment trees, generic ordered maps, or tries. These are candidate gaps inferred from the index, not an exhaustive proof of absence from every module. Before implementing each candidate, inspect the installed **1.1.0** APIs and source. The `algorithm` index currently emphasizes functional/vectorized operations rather than a complete programming-contest library. ([Mojo algorithm index](https://mojolang.org/docs/std/algorithm/))
 
-Boost C++ is the sole external design and comparison target for now, including SIMD work. Independent native models remain appropriate correctness oracles. Defer comparisons without an identified Boost counterpart. Pin revisions before benchmarking.
+Boost C++ is the sole external implementation design and comparison target for now, including SIMD work. Independent native models remain appropriate correctness oracles. Defer comparisons without an identified Boost counterpart. Pin revisions before benchmarking.
 
 ## Track A: common structures and algorithms
 

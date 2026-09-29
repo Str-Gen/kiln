@@ -1,6 +1,11 @@
 # Boost comparison references
 
-Boost C++ is the sole external design and comparison target for now, including
+CLRS, [*Introduction to Algorithms*](https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/),
+guides topic selection, algorithmic invariants, correctness, and complexity.
+Record the edition and section for specific claims; textbook guidance does not
+constitute an executable comparison or measured performance evidence.
+
+Boost C++ is the sole external implementation design and comparison target for now, including
 SIMD work. Independent native correctness models remain appropriate. If no
 suitable Boost counterpart is identified, record the gap and defer comparison.
 Reference sources and harnesses live in gitignored `sources/` and are never

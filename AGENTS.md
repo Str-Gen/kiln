@@ -37,7 +37,13 @@ their owning work area; exclude them from the global `tests/` scope and default
 test task. Promote a test into `tests/` only when it verifies a lasting library
 contract independently of the temporary experiment or profile.
 
-Use Boost C++ as the sole external design and comparison target for now,
+Use CLRS, *Introduction to Algorithms*, as the starting curriculum and
+algorithmic foundation: select useful topics, state invariants, and justify
+correctness and asymptotic bounds. Record the edition when citing sections.
+Translate algorithms into idiomatic Mojo APIs; check stdlib coverage before
+adding a textbook structure.
+
+Use Boost C++ as the sole external implementation design and comparison target for now,
 including SIMD work. If a component has no identified Boost counterpart, record
 that gap and defer its external comparison instead of selecting another library.
 Independent native correctness models remain appropriate for tests. Document
