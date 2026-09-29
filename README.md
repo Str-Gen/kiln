@@ -30,6 +30,11 @@ in insertion order. Bounds and sorted snapshots return copies. See their
 output-sensitive counting and repeated-removal bounds. Run
 `pixi run test-ordered-collections` or `pixi run example-ordered-collections`.
 
+`OrderStatisticTree[T]` adds zero-based `select(k)` and lower-bound `rank(key)`
+to the owning red-black ordered-set API. Queries and updates take worst-case
+O(log(n+1)); storage is O(n). See its [contract and validation](docs/order-statistic-tree.md).
+Run `pixi run example-order-statistic-tree` or `pixi run test-order-statistic-tree`.
+
 `BTree[T, t]` provides the same owning ordered-set API with compile-time minimum
 degree `t >= 2`. It stores keys in internal nodes and leaves. Operations visit
 O(1 + log_t(n+1)) nodes and use O(t(1 + log_t(n+1))) comparisons/shifts; allocation
@@ -60,6 +65,19 @@ and O(ceil(n/64)) bulk Boolean operations, shifts, and cardinality. See its
 [contract and validation](docs/dynamic-bitset.md), including a passing
 Boost.DynamicBitset comparison. Run `pixi run example-dynamic-bitset` or
 `pixi run test-dynamic-bitset`.
+
+`AdjacencyListGraph` provides fixed-vertex directed multigraph storage with
+amortized O(1) insertion and nonallocating neighbor views. `CSRGraph` owns an
+immutable O(V+E) snapshot that preserves outgoing insertion order. See the
+[API, invariants, and validation](docs/graph-storage.md). Run
+`pixi run test-graph` or the BFS example with `pixi run example-graph`.
+
+`HashMap[K,V]` and `HashSet[K]` provide owning scalar linear-probing
+containers with replacement, lookup, deletion, reserve, independent copies, and
+owned snapshots. Expected O(1) lookup/removal and amortized insertion require
+well-distributed hashing; tombstones and adversarial worst cases are detailed
+in the [contract and validation](docs/scalar-hash-containers.md). Run
+`pixi run example-hash-containers`.
 
 ```sh
 pixi install --locked

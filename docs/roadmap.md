@@ -1,11 +1,13 @@
 # Native Mojo data structures and algorithms
 
 Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, RedBlackTree,
-BTree, OrderedMap, OrderedMultiSet, FenwickTree, SegmentTree, DynamicBitSet, and
-the static scalar BallTree are implemented and tested; remaining components are
-planned. BinarySearchTree and RedBlackTree pass Boost.Intrusive
+OrderedMap, OrderedMultiSet, OrderStatisticTree, BTree, FenwickTree, SegmentTree, DynamicBitSet,
+AdjacencyListGraph, CSRGraph, HashMap, HashSet, and the static scalar BallTree are implemented
+and tested; remaining components are planned. BinarySearchTree and
+RedBlackTree pass Boost.Intrusive
 semantic comparisons; BTree passes a Boost.Container set semantic comparison.
 DynamicBitSet passes a Boost.DynamicBitset semantic comparison.
+OrderStatisticTree passes a Boost.MultiIndex ranked-index semantic comparison.
 BallTree uses an explicit outward-rounded distance contract and passes a
 Boost.Geometry R-tree semantic adapter comparison. Boost C++ is the sole external
 comparison target. No comparative performance results are claimed. See
@@ -53,13 +55,25 @@ All bounds below assume constant-time primitive arithmetic, element moves, compa
 
 The ordinary BST and the subsequently selected red-black tree are implemented with Boost semantic comparisons. BTree is also implemented as a scalar owning ordered set with compile-time minimum degree; see [its contract](b-tree.md) for variable-degree bounds and the Boost.Container semantic comparison. FenwickTree is implemented with native exhaustive and model-based tests; its external comparison remains deferred because no suitable Boost counterpart is identified. SegmentTree is implemented with configurable monoid policies and native tests for ordered range aggregates; its external comparison has the same gap.
 
+### Scalar hash containers (implemented)
+
+`HashMap[K,V,hash_key]` and `HashSet[K,hash_key]` establish the CLRS fourth-edition
+Chapter 11 scalar baseline before SIMD work. Linear probing bounds live load to
+1/2 and occupied load to 3/4, with tombstones and same-capacity cleanup. Expected
+O(1) lookup/removal and amortized insertion depend on hash distribution; worst
+probe cost is O(n+d+1), and adversarial rehash can be quadratic. See the
+[contract and proofs](scalar-hash-containers.md) and pinned
+[Boost.Unordered flat-container semantic comparison](references.md#scalar-hash-containers).
+Mojo 1.1.0 Dict/Set already cover associative collections with SwissTable group
+probing; this scalar implementation makes no speed or capability-gap claim.
+
 ### Phase 2: range updates and ordered collections
 
 | Component | Contract and complexity target | Reference |
 |---|---|---|
 | Lazy segment tree | O(n) build/storage and O(log n) worst-case range update/query under constant-time mapping/composition; define action identity, composition order, and compatibility with aggregation | Deferred: suitable Boost counterpart not yet identified |
 | Ordered flat map/set | O(log n) search, O(n) worst-case insertion/erasure through shifts; useful when reads dominate. Do not present this as a balanced-tree replacement with logarithmic mutation | [Boost flat_map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/flat_map.hpp) |
-| Balanced ordered map/set | Ordered set implemented as RedBlackTree: logarithmic height and O(log(n+1)) operations under constant-time key/allocation assumptions; O(n) storage. [Contract](red-black-tree.md). OrderedMap and OrderedMultiSet are implemented with shared red-black balancing; [contracts and bounds](ordered-map-multiset.md). Rank/select remains future work | [Boost map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/map.hpp), [tree implementation](https://github.com/boostorg/container/blob/develop/include/boost/container/detail/tree.hpp) |
+| Balanced ordered map/set | Ordered set implemented as RedBlackTree: logarithmic height and O(log(n+1)) operations under constant-time key/allocation assumptions; O(n) storage. [Contract](red-black-tree.md). [OrderStatisticTree](order-statistic-tree.md) adds zero-based select and lower-bound rank in O(log(n+1)), following CLRS fourth edition §§17.1–17.2; Boost.MultiIndex ranked indices are its comparison target. OrderedMap and OrderedMultiSet are implemented with shared red-black balancing; [contracts and bounds](ordered-map-multiset.md) | [Boost map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/map.hpp), [tree implementation](https://github.com/boostorg/container/blob/develop/include/boost/container/detail/tree.hpp) |
 
 Secondary backlog: static range-minimum sparse table, byte trie, rollback DSU, and indexed priority queue. Resolve their API need and specific reference before implementation. Sparse-table O(1) queries require idempotent operations; trie costs depend on alphabet and child representation; rollback DSU should not casually inherit path compression. A priority queue is already available in stdlib, so an indexed variant needs a concrete handle/decrease-key requirement.
 
@@ -79,7 +93,14 @@ storage; the inspected Mojo 1.1.0 collection exports do not list a ball tree.
 
 ### Phase 3: algorithms built on the foundation
 
-Keep graph storage simple initially: dense integer vertex IDs with adjacency lists or immutable CSR. Proposed algorithm bounds assume those representations; they are not promises for arbitrary user graph accessors.
+`AdjacencyListGraph` and immutable `CSRGraph` are implemented for fixed dense
+integer vertex IDs, loops, and parallel edges. They provide nonallocating
+read-only neighbor views, amortized O(1) insertion, and O(V+E) storage and
+order-preserving conversion. See [graph storage](graph-storage.md) for API,
+allocation bounds, CLRS fourth edition §20.1 invariants, and the passing pinned
+Boost.Graph comparison. BFS is a small example only; the algorithm suite below
+remains planned. Its bounds assume these representations, not arbitrary user
+graph accessors.
 
 | Algorithms | Target contract | C++ comparison source |
 |---|---|---|

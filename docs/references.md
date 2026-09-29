@@ -371,3 +371,290 @@ On 2026-09-30, all **597,956 lines** for 6,000 operations matched with Mojo
 The [native contract and tests](ordered-map-multiset.md) separately check owned
 String/List payloads, missing errors, copies and structural invariants. All
 external files are ignored and are unnecessary for default build/test/example.
+
+## Boost.Graph: directed graph storage
+
+Foundation: CLRS, *Introduction to Algorithms*, fourth edition §20.1.
+The [native graph contract](graph-storage.md) records the representation proof,
+Mojo 1.1.0 stdlib inspection, API differences, and native validation.
+
+- Repository: https://github.com/boostorg/graph
+- Release: Boost 1.85.0; exact graph revision
+  `a649be53bd90ab3365c6c0c44414c80907cfd8a1`.
+- Primary sources:
+  [adjacency_list.hpp](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/adjacency_list.hpp),
+  `include/boost/graph/detail/adjacency_list.hpp`,
+  [compressed_sparse_row_graph.hpp](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/compressed_sparse_row_graph.hpp),
+  `include/boost/graph/detail/compressed_sparse_row_struct.hpp`.
+- All Boost headers/dependencies come from the complete 1.85.0 release archive
+  pinned in the Geometry section above: SHA-256
+  `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Both public graph headers were byte-compared against the pinned module source.
+  No system Boost headers are used. Sources and `LICENSE_1_0.txt` are retained
+  under ignored `sources/boost_1_85_0/`; the license is Boost Software License 1.0.
+- Versioned API documentation:
+  [adjacency list](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/adjacency_list.html)
+  and [CSR](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/compressed_sparse_row.html).
+
+Configurations are `boost::adjacency_list<boost::vecS, boost::vecS,
+boost::directedS>` and `boost::compressed_sparse_row_graph<boost::directedS>`,
+with default property, allocator, and index types. IDs in the trace fit both
+Boost's unsigned descriptors and Mojo Int. Keep the vertex set fixed, allow
+parallel edges and loops, and use outgoing neighbors only. Construct Boost CSR
+with `edges_are_unsorted_multi_pass` from the global edge insertion log. Boost's
+broader mutation/property surface is not part of the native scope. Mojo checks
+invalid endpoints explicitly; Boost assertion behavior is not an error oracle.
+
+Compare per-source destination **multisets**, sorted ascending with duplicates
+retained, for both adjacency and CSR. This normalization makes the comparison
+independent of any Boost row-order behavior; it does not certify insertion
+order. Native edge-list-model tests separately require exact insertion order
+and exact adjacency-to-CSR equivalence.
+
+Reconstruct ignored adapters from this protocol:
+
+1. Iterate vertex counts `[0,1,2,7,31,65]`, starting a new empty graph each time.
+   Initialize one UInt64 state to `20260930` before the outer loop; do not reset
+   it between sizes. Emit the initial empty snapshot for every size.
+2. For nonzero V, perform steps `0..1024`. Update unsigned wrapping state with
+   `state = state * 6364136223846793005 + 1442695040888963407`.
+   Choose `source=(state>>32)%V`, `destination=(state>>16)%V`, overriding source
+   with zero when `step%4 != 0`. Append the edge to the adjacency graph and log.
+3. After insertion, snapshot when `step<10`, `step%127==0`, or `step==1024`.
+   Construct native CSR from adjacency and Boost CSR from the edge log.
+   There are 101 snapshots total (including the empty graphs).
+4. For each snapshot emit the adjacency representation, then CSR. Emit a header
+   `kind V E`, kind=0 for adjacency and 1 for CSR. For vertices in increasing
+   ID order, emit `vertex outdegree`, then each sorted destination on its own
+   line. Separate fields with one space; terminate every line with newline.
+   Native normalization counts neighbors in a V-cell histogram; C++ sorts a
+   copied row. This is correctness machinery, not a measured storage operation.
+5. Compare all output bytes. Keep C++ at `sources/graph-storage/compare.cpp`,
+   native trace at `experiments/graph-storage/tests/boost_trace.mojo`, and
+   outputs/binaries in `profiling/graph-storage/`.
+
+```sh
+mkdir -p profiling/graph-storage
+c++ -std=c++17 -O2 -I sources/boost_1_85_0 \
+  sources/graph-storage/compare.cpp -o profiling/graph-storage/boost-compare
+profiling/graph-storage/boost-compare > profiling/graph-storage/boost.out
+pixi run mojo run -I src experiments/graph-storage/tests/boost_trace.mojo \
+  > profiling/graph-storage/mojo.out
+cmp profiling/graph-storage/boost.out profiling/graph-storage/mojo.out
+```
+
+All 61,042 lines matched on 2026-09-30, Linux x86-64, Mojo 1.1.0 (`8189361e`),
+GCC 16.2.1 (20260810). There is no performance or memory-efficiency claim.
+Default tests do not depend on these ignored adapters or Boost.
+
+## Boost.MultiIndex: order-statistic tree
+
+Sole external target: Boost.MultiIndex `ranked_unique<identity<int>>`.
+Boost superproject URL: https://github.com/boostorg/boost
+
+- Release: Boost 1.90.0.
+- Superproject commit: `1bed2b0712b2119f20d66c5053def9173c8462a5`.
+- MultiIndex commit: `90697ee83e4a1c144dc54da891a0a4be61c4f8b9`.
+- All 25 fetched module revisions are recorded in the table below, also
+  pinned by that superproject's gitlinks. Module repository URLs are
+  `https://github.com/boostorg/<module>`. No system Boost fallback is permitted
+  by the comparison runner; its dependency output records included headers.
+- License: Boost Software License 1.0, retained at the superproject's
+  `LICENSE_1_0.txt` along with upstream source notices. Mojo augmentation follows
+  CLRS and existing project code; Boost implementation text was not copied.
+
+APIs were verified in the pinned
+[ranked-index reference](https://github.com/boostorg/multi_index/blob/90697ee83e4a1c144dc54da891a0a4be61c4f8b9/doc/reference/rnk_indices.html)
+and [ranked_index.hpp](https://github.com/boostorg/multi_index/blob/90697ee83e4a1c144dc54da891a0a4be61c4f8b9/include/boost/multi_index/ranked_index.hpp).
+Relevant implementation files also include `detail/ord_index_impl.hpp`,
+`detail/rnk_index_ops.hpp`, and `detail/ord_index_node.hpp`; the size policy
+itself is defined in `ranked_index.hpp`.
+`nth(k)` returns the zero-based element or end at/beyond size;
+`lower_bound_rank(key)` counts strictly smaller keys even when absent.
+The latter, not `find_rank` or iterator `rank`, matches the Mojo contract.
+Mojo returns owned copies and raises on invalid selection, whereas Boost returns
+iterators/end. Negative indices are explicitly rejected on the Mojo side and
+normalized to rejection by the comparison adapter; Boost's index is unsigned.
+
+
+| Module | Exact revision |
+|---|---|
+| assert | `e107bd7b556d72ef5273c17f4099198a28edaa4d` |
+| bind | `a541a8d5c16920e1836d09299915890d687efe36` |
+| concept_check | `0ef7f2b5daeaa125a53d98affba8f40091d24b17` |
+| config | `a7d5a9b05d70c9cfea980dc3539ca3d3461411b3` |
+| container_hash | `060d4aea6b5b59d2c9146b7d8e994735b2c0a582` |
+| conversion | `6632ca93098d80d8c42715481e9aa47512e8d32b` |
+| core | `239953da9f0f11883f96548032b13ff0fd6453bb` |
+| describe | `ee215421cb33a915620855cd892377e6d16c0fad` |
+| detail | `43238b75cee1a010d6ef6dc48dfc21c365d3796f` |
+| function_types | `6fba35ace59e9e7b1c3007ca6246a42ed6ead145` |
+| fusion | `53da4e0b2c8cd4969b09fa646d314ac0c414c1ff` |
+| integer | `4d702c79a45c1b204de864a5d11efa711e8713cf` |
+| iterator | `2a4dbd1d8df5cd516c2ac8dbd42a0e7cfd87430c` |
+| move | `754ef1f5ba347603cd2edd2d4659bc7bf978ff31` |
+| mp11 | `fe7447470d96b80eefed91b6206a4a240b664b73` |
+| mpl | `2358570f2d801dfd5a1b06701696f42b0d2e390a` |
+| multi_index | `90697ee83e4a1c144dc54da891a0a4be61c4f8b9` |
+| predef | `e1211a4ca467bb6512e99025772ca25afa8d6159` |
+| preprocessor | `cd1b1bd03900b68505822cfa25cb16851bd6caf1` |
+| smart_ptr | `2fcaa8818bf87c3c1c11fb86cb836cff1b127dd4` |
+| static_assert | `9a6a86efc8dea37083ed1a78fb0998673517cf4e` |
+| throw_exception | `74bea78a391ccbba61d5287925c31a4ead1114d1` |
+| tuple | `d04e4a692fda32f939edede89d67e4b2234f0da9` |
+| type_traits | `67a6c32499866ea4485e249e8e406fb1348eb5d2` |
+| utility | `dda83c5b60bfaa77d4d777a047197ae5e5922c49` |
+
+Recreate `sources/boost-order-statistic/` by cloning the superproject and
+checking out the pinned superproject commit. Initialize only the modules in
+the table using `git submodule update --init --depth 1 libs/MODULE`; verify
+each HEAD against the table. Preserve licenses and reject dirty checkouts.
+Build with explicit `-I sources/boost-order-statistic/libs/MODULE/include`
+for each module. GCC `-M` dependency output must contain no system Boost headers.
+
+Reconstruct the ignored C++ adapter at
+`sources/order-statistic-tree-comparison/compare.cpp` and native trace at
+`experiments/order-statistic-tree/tests/production_trace.mojo` from this protocol:
+
+1. Start with an empty unique integer set. Use UInt64 wraparound LCG seed
+   `0x12345678`, multiplier 6364136223846793005, increment 1442695040888963407.
+   For 3,000 steps, update state; operation is `(state >> 16) % 3`, key is
+   `(state >> 32) % 67`. Operations 0/1/2 mean insert/remove/membership.
+2. Follow with five 67-step phases: remove ascending, insert ascending,
+   remove descending, insert descending, remove ascending, all over 0..66.
+3. After each operation emit the Boolean result as 0/1, count, minimum and
+   maximum if nonempty, every ascending key, then -999. Emit lower-bound
+   ranks for queries -2..68, then every valid zero-based selection. Finally
+   emit rejection as 0/1 for indices -1, count, count+5, followed by -999.
+   Every emitted value occupies its own decimal line, including the final
+   newline. Compare all output bytes, not just a hash.
+4. Native calls use the public `datastructures.OrderStatisticTree` export.
+   C++ uses `ranked_unique<identity<int>>`, insert/erase/find, ordinary ascending
+   iteration, `lower_bound_rank` and `nth`. For negative selection the adapter
+   emits rejection without passing a negative integer to unsigned `nth`;
+   native tests independently require Error. No iterator/ownership equivalence
+   is inferred from this integer trace.
+
+After reconstructing the adapters, compile C++ with GCC
+`-std=c++17 -O2 -Wall -Wextra -pedantic` and the explicit include paths above,
+then run it to `profiling/order-statistic-tree/boost.txt`. Run:
+
+```sh
+pixi run mojo run -I src experiments/order-statistic-tree/tests/production_trace.mojo \
+  > profiling/order-statistic-tree/production-mojo.txt
+cmp profiling/order-statistic-tree/boost.txt profiling/order-statistic-tree/production-mojo.txt
+sha256sum profiling/order-statistic-tree/boost.txt profiling/order-statistic-tree/production-mojo.txt
+```
+
+The [native contract and validation](order-statistic-tree.md) describes CLRS
+fourth edition §§17.1–17.2, stdlib overlap, ownership, and complexity.
+
+On 2026-09-30 the integration worktree freshly matched all 3,335 operations with
+Mojo 1.1.0 (`8189361e`) and GCC 16.2.1 (20260810), Linux x86-64. Both output
+files have SHA-256 `ffa3ff69074bea2468c2a0123dd7288f85109cc92decda1f115e86990435e081`.
+This verifies semantics only; it provides no timing or memory-efficiency claim.
+
+## Scalar hash containers
+
+Foundation: CLRS, *Introduction to Algorithms*, **fourth edition, Chapter 11**,
+especially §11.4 open addressing. Native algorithms, invariant proofs, ownership,
+load assumptions, and worst/expected/amortized bounds are documented in
+[scalar-hash-containers.md](scalar-hash-containers.md).
+
+### Mojo 1.1.0 implementation inspection
+
+Installed compiler: **1.1.0 (`8189361e`)**; the distribution contains
+`lib/mojo/std.mojoc`, not its source. Inspected matching `mojo/v1.1.0` tag in
+https://github.com/modular/modular at exact commit
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Relevant files under `Mojo/stdlib/std/`:
+
+- [`collections/dict.mojo`](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/dict.mojo): Dict, KeyElement, ownership, insertion-order tracking, growth/cleanup.
+- [`collections/set.mojo`](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/set.mojo): Set wrapper around Dict.
+- [`collections/_swisstable.mojo`](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/_swisstable.mojo): 16-byte SIMD groups, metadata and probing.
+- `collections/__init__.mojo`, `collections/list.mojo`, and
+  `collections/optional.mojo`: exports, owning buffers, Optional.take/value.
+- `hashlib/hash.mojo` and `builtin/comparable.mojo`: Hashable/hash/Equatable and
+  their laws; `memory/arc_pointer.mojo`: test-only shared lifecycle counters.
+
+Inspection files remain under ignored `sources/mojo-stdlib/`, with upstream
+notices and LICENSE (Apache 2.0 with LLVM Exceptions for Mojo stdlib). No upstream
+implementation text is copied into the library. Compiler-run tests validate
+the installed APIs. The [current metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/)
+and [conceptual article](https://www.modular.com/blog/metaprogramming) informed
+compile-time function customization; the pinned compiler determines syntax.
+
+### Boost sources and dependencies
+
+- Repository: https://github.com/boostorg/unordered
+- Release: Boost **1.85.0**; module commit
+  **`5e6b9291deb55567d41416af1e77c2516dc1250f`**.
+- Relevant files:
+  [`include/boost/unordered/unordered_flat_map.hpp`](https://github.com/boostorg/unordered/blob/5e6b9291deb55567d41416af1e77c2516dc1250f/include/boost/unordered/unordered_flat_map.hpp),
+  [`include/boost/unordered/unordered_flat_set.hpp`](https://github.com/boostorg/unordered/blob/5e6b9291deb55567d41416af1e77c2516dc1250f/include/boost/unordered/unordered_flat_set.hpp),
+  `include/boost/unordered/detail/foa/core.hpp`, `flat_map_types.hpp`, and
+  `flat_set_types.hpp`. The inspected flat-map header was byte-compared against
+  the release archive.
+- All transitive Boost dependency headers are pinned together by the complete
+  release archive: https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2
+  with SHA-256 **`7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`**.
+  Use this archive for the entire header tree; do not mix system Boost headers.
+- License: Boost Software License 1.0; retain `LICENSE_1_0.txt` and all header
+  notices under `sources/boost_1_85_0/`. No foreign runtime dependency is added.
+
+Recreate using the archive download/check/extract commands in the Geometry
+reference above. The archive pin covers **all dependencies**, rather than
+leaving compatible module versions implicit. The local C++ compilation emits
+`profiling/scalar-hash/boost.d`; each referenced Boost header is checked against
+that archive, and no system Boost include is allowed.
+
+### Reproducible semantic protocol
+
+Reconstruct the ignored C++ runner at `sources/scalar-hash-comparison/compare.cpp`
+and native runner at `experiments/scalar-hash/tests/boost_trace.mojo` as follows.
+They are correctness adapters, not maintained benchmark drivers.
+
+1. Run twice with fresh empty integer map/set and seed `20260930`: first with
+   identity hashing (key converted to unsigned 64-bit), then constant hash 7.
+   Mojo types are `HashMap[Int,Int,h]` and `HashSet[Int,h]`; Boost types are
+   `unordered_flat_map<int,int,H>` and `unordered_flat_set<int,H>` with default
+   equality and allocators. All keys/values fit both integer representations.
+2. For steps 0..5999, update unsigned 64-bit wrapping state
+   `s = s*6364136223846793005 + 1442695040888963407`.
+   Set `key=((s>>32)%129)-64`, `op=(s>>16)%10`, and initialize a=b=False.
+3. op<4: map insert-or-replace `(key,step)` and set insert key; assign their
+   new-entry Boolean results to a,b. For Boost use `insert_or_assign(...).second`
+   and `insert(...).second` (plain map insert would not match replacement).
+4. op=4/5: remove key and set a,b to whether removed (`erase != 0` in Boost).
+   op=6: set a,b to map/set membership.
+5. op=7: independently copy both containers; insert `(999,-1)` / key 999 into
+   copies and remove key from copies. Set a,b to absence of 999 in the original
+   containers, then destroy copies. op=8: reserve `s%400` total entries in both;
+   leave a=b=False. op=9: clear both only if `step%29==0`; leave a=b=False.
+6. Emit a header line of five decimal integers: `step int(a) int(b) map_size
+   set_size`, separated by single spaces. Enumerate query keys q=-64..64 in
+   numeric order; whenever map q exists, emit `q value int(set_contains(q))`.
+   Emit a line containing -999. End every line with a newline. Concatenate the
+   identity run and then constant run without any additional header text.
+7. Compare **all bytes**, not a checksum alone. Enumerating the complete finite
+   key domain plus sizes and matching Boolean results validates logical contents
+   without comparing iteration order. Native tests separately check ownership,
+   invalid requests, full snapshots, and structural invariants.
+
+```sh
+mkdir -p profiling/scalar-hash
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/scalar-hash/boost.d \
+  sources/scalar-hash-comparison/compare.cpp -o profiling/scalar-hash/boost-compare
+profiling/scalar-hash/boost-compare > profiling/scalar-hash/boost.out
+pixi run mojo run -I src experiments/scalar-hash/tests/boost_trace.mojo \
+  > profiling/scalar-hash/mojo.out
+cmp profiling/scalar-hash/boost.out profiling/scalar-hash/mojo.out
+sha256sum profiling/scalar-hash/boost.out profiling/scalar-hash/mojo.out
+```
+
+On 2026-09-30, **12,000 operations / 665,680 output lines matched** with Mojo
+1.1.0 (`8189361e`) and GCC 16.2.1 (20260810), Linux x86-64. Both output files:
+`4cfb719d5d80a9226cddb8b1de61d4cc4bc9772e99b062fb3cced6eea51572f7`.
+Boost group probing, erasure metadata, load management, iterators/references,
+capacity, and layout are not equivalent to this scalar table. This result is
+semantic evidence only; no timing, memory-use comparison, or speedup is claimed.
