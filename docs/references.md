@@ -292,3 +292,11 @@ cmp profiling/dynamic-bitset/boost.out profiling/dynamic-bitset/mojo.out
 All 6,000 lines matched on 2026-09-30 with Mojo 1.1.0 (`8189361e`) and
 GCC 16.2.1 (20260810), Linux x86-64. This is a semantic comparison, with no
 performance or memory-efficiency claim. See [the contract](dynamic-bitset.md).
+
+## Iterative segment tree
+
+No suitable Boost segment-tree counterpart has been identified; external
+comparison remains deferred. The [implemented contract](iterative-segment-tree.md)
+records the CLRS fourth-edition foundation, inspected Mojo 1.1.0 stdlib revision
+and files, ownership/monoid assumptions, native model procedure, and native
+validation commands. It makes no external comparison or performance claim.

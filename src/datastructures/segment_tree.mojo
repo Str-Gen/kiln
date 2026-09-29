@@ -1,0 +1,184 @@
+"""Scalar iterative segment tree; see docs/iterative-segment-tree.md."""
+from std.sys import size_of
+
+
+trait Monoid:
+    """Pure, non-raising ordered combine with an associative law and identity.
+
+    Value copies must have independent value semantics. The caller supplies
+    and maintains the laws; the compiler only checks the signatures.
+    """
+
+    comptime Value: Copyable & Deinitable
+
+    @staticmethod
+    def identity() -> Self.Value:
+        ...
+
+    @staticmethod
+    def combine(left: Self.Value, right: Self.Value) -> Self.Value:
+        ...
+
+
+struct SegmentTree[M: Monoid](Copyable, Movable, Sized):
+    """Fixed-length owning snapshot, parameterized by a compile-time monoid.
+
+    Leaves are padded to a power of two with identities. Each internal node
+    combines its left child before its right child. Returned values are copies;
+    no references/iterators escape. All bounds assume constant-cost values and
+    policy operations. Storage/build/copy/reset are O(n+1), get/all are O(1),
+    and set/query are O(log(n+1)) worst-case.
+    """
+
+    var _nodes: List[Self.M.Value]
+    var _size: Int
+    var _base: Int
+
+    def __init__(out self):
+        """Construct an empty tree in O(1); its aggregate is the identity."""
+        self._size = 0
+        self._base = 1
+        self._nodes = List[Self.M.Value](length=2, fill=Self.M.identity())
+
+    def __init__(out self, values: List[Self.M.Value]) raises:
+        """Copy values and build bottom-up in O(n+1) time and space.
+
+        Input is borrowed and unchanged, including empty input. Reject sizes
+        whose padded storage count or byte size cannot fit in a signed Int.
+        Allocation failure follows stdlib List behavior.
+        """
+        self._size = len(values)
+        self._base = 1
+        comptime MAX_INT = ((1 << (size_of[Int]() * 8 - 2)) - 1) * 2 + 1
+        while self._base < self._size:
+            if self._base > MAX_INT // 4:
+                raise Error("segment tree is too large")
+            self._base *= 2
+        var slots = 2 * self._base
+        comptime if size_of[Self.M.Value]() > 0:
+            if slots > MAX_INT // size_of[Self.M.Value]():
+                raise Error("segment tree allocation is too large")
+        self._nodes = List[Self.M.Value](length=slots, fill=Self.M.identity())
+        for i in range(self._size):
+            self._nodes[self._base + i] = values[i].copy()
+        self._rebuild()
+
+    def __len__(self) -> Int:
+        """Return the fixed number of logical values in O(1)."""
+        return self._size
+
+    def _rebuild(mut self):
+        for node in range(self._base - 1, 0, -1):
+            self._nodes[node] = Self.M.combine(
+                self._nodes[2 * node], self._nodes[2 * node + 1]
+            )
+
+    def _check_index(self, index: Int) raises:
+        if index < 0 or index >= self._size:
+            raise Error("segment tree index out of range")
+
+    def get(self, index: Int) raises -> Self.M.Value:
+        """Return an independent leaf copy in O(1); require 0 <= index < n."""
+        self._check_index(index)
+        return self._nodes[self._base + index].copy()
+
+    def set(mut self, index: Int, value: Self.M.Value) raises:
+        """Copy value into one leaf and repair ancestors in O(log(n+1)).
+
+        Require 0 <= index < n. Invalid indices raise before mutation. The
+        borrowed input and all previously returned copies remain unchanged.
+        """
+        self._check_index(index)
+        var node = self._base + index
+        self._nodes[node] = value.copy()
+        node //= 2
+        while node > 0:
+            self._nodes[node] = Self.M.combine(
+                self._nodes[2 * node], self._nodes[2 * node + 1]
+            )
+            node //= 2
+
+    def query(self, start: Int, end: Int) raises -> Self.M.Value:
+        """Return ordered aggregate of [start,end) in O(log(n+1)).
+
+        Require 0 <= start <= end <= n; otherwise raise. Empty ranges return
+        identity, including [0,0) on an empty tree. No mutation. Constant extra
+        aggregate slots; policy allocation/copy costs are additional.
+        """
+        if start < 0 or end < start or end > self._size:
+            raise Error("invalid segment tree range")
+        var left = start + self._base
+        var right = end + self._base
+        var prefix = Self.M.identity()
+        var suffix = Self.M.identity()
+        while left < right:
+            if left % 2 != 0:
+                prefix = Self.M.combine(prefix, self._nodes[left])
+                left += 1
+            if right % 2 != 0:
+                right -= 1
+                suffix = Self.M.combine(self._nodes[right], suffix)
+            left //= 2
+            right //= 2
+        return Self.M.combine(prefix, suffix)
+
+    def aggregate_all(self) -> Self.M.Value:
+        """Return an independent root copy in O(1), or identity when empty."""
+        return self._nodes[1].copy()
+
+    def reset(mut self, value: Self.M.Value):
+        """Fill all logical leaves with copies of value and rebuild in O(n+1).
+
+        Preserve length and identity padding; empty trees stay empty. Borrow
+        value without consuming it. Previously returned copies remain valid.
+        """
+        for i in range(self._size):
+            self._nodes[self._base + i] = value.copy()
+        self._rebuild()
+
+    def reset(mut self):
+        """Reset every logical value to identity in O(n+1); preserve length."""
+        self.reset(Self.M.identity())
+
+
+struct IntSum(Monoid):
+    """Integer sum with zero identity; require representable intermediate sums.
+    """
+
+    comptime Value = Int
+
+    @staticmethod
+    def identity() -> Int:
+        return 0
+
+    @staticmethod
+    def combine(left: Int, right: Int) -> Int:
+        return left + right
+
+
+struct IntMin(Monoid):
+    """Integer minimum, with the largest signed Int as identity."""
+
+    comptime Value = Int
+
+    @staticmethod
+    def identity() -> Int:
+        return ((1 << (size_of[Int]() * 8 - 2)) - 1) * 2 + 1
+
+    @staticmethod
+    def combine(left: Int, right: Int) -> Int:
+        return min(left, right)
+
+
+struct IntMax(Monoid):
+    """Integer maximum, with the smallest signed Int as identity."""
+
+    comptime Value = Int
+
+    @staticmethod
+    def identity() -> Int:
+        return -IntMin.identity() - 1
+
+    @staticmethod
+    def combine(left: Int, right: Int) -> Int:
+        return max(left, right)
