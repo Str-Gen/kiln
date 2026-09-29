@@ -148,6 +148,11 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
 
         O(log(n+1)) time with one fixed-size allocation for a new key.
         """
+        return self._insert(key^, False)
+
+    def _insert(mut self, var key: Self.T, duplicates: Bool) -> Bool:
+        # Internal multiset path inserts at upper_bound: rotations preserve
+        # in-order occurrence order even when equivalent keys move left.
         var parent: _Link = None
         var current = self._root
         var right = False
@@ -156,6 +161,8 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
             if key < self._node(current)[].key:
                 right = False
             elif self._node(current)[].key < key:
+                right = True
+            elif duplicates:
                 right = True
             else:
                 return False
@@ -198,6 +205,12 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
         var victim = self._find(key)
         if not victim:
             return False
+        self._remove_link(victim)
+        return True
+
+    def _remove_link(mut self, var victim: _Link):
+        # Requires a live non-null link belonging to this tree. No caller may
+        # retain links across this operation: successor payloads can move.
         if self._child(victim, False) and self._child(victim, True):
             var successor = self._child(victim, True)
             while self._child(successor, False):
@@ -215,7 +228,6 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
             self._delete_fix(child, parent)
         self._destroy(victim)
         self._size -= 1
-        return True
 
     def _delete_fix(mut self, var current: _Link, var parent: _Link):
         # Missing children are black leaves. Carry their parent separately;
@@ -276,17 +288,36 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
             current = self._child(current, False)
         while current:
             result.append(self._node(current)[].key.copy())
-            if self._child(current, True):
-                current = self._child(current, True)
-                while self._child(current, False):
-                    current = self._child(current, False)
-            else:
-                var parent = self._node(current)[].parent
-                while parent and current == self._child(parent, True):
-                    current = parent
-                    parent = self._node(current)[].parent
-                current = parent
+            current = self._successor(current)
         return result^
+
+    def _bound(self, key: Self.T, upper: Bool) -> _Link:
+        var current = self._root
+        var result: _Link = None
+        while current:
+            var node = self._node(current)
+            var before = node[].key < key
+            if upper:
+                before = not (key < node[].key)
+            if before:
+                current = node[].right
+            else:
+                result = current
+                current = node[].left
+        return result
+
+    def _successor(self, var current: _Link) -> _Link:
+        # Requires a live non-null link, with no intervening mutation.
+        if self._child(current, True):
+            current = self._child(current, True)
+            while self._child(current, False):
+                current = self._child(current, False)
+            return current
+        var parent = self._node(current)[].parent
+        while parent and current == self._child(parent, True):
+            current = parent
+            parent = self._node(current)[].parent
+        return parent
 
     def clear(mut self):
         """Destroy keys and release all nodes in O(n) time, O(1) extra space."""
