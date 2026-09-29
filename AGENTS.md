@@ -18,8 +18,9 @@ installed skills and online examples can describe newer or older releases.
 
 Before choosing a structure or optimization, read [the roadmap](docs/roadmap.md)
 for the stdlib inventory, priorities, complexity targets, and upstream references.
-Check Mojo 1.1.0's actual stdlib before duplicating a facility; any replacement
-needs a documented capability or measured performance advantage.
+Inspect Mojo 1.1.0's stdlib to understand overlap and useful building blocks.
+Duplication is allowed; stdlib coverage does not block a selected target.
+Document differences without requiring a performance advantage to justify it.
 
 ## Layout and references
 
@@ -40,8 +41,7 @@ contract independently of the temporary experiment or profile.
 Use CLRS, *Introduction to Algorithms*, as the starting curriculum and
 algorithmic foundation: select useful topics, state invariants, and justify
 correctness and asymptotic bounds. Record the edition when citing sections.
-Translate algorithms into idiomatic Mojo APIs; check stdlib coverage before
-adding a textbook structure.
+Translate algorithms into idiomatic Mojo APIs and record relevant stdlib overlap.
 
 Use Boost C++ as the sole external implementation design and comparison target for now,
 including SIMD work. If a component has no identified Boost counterpart, record
