@@ -22,6 +22,14 @@ height. Lookup, insertion, and removal take O(log(n+1)) assuming constant-time
 key operations and single-node allocation/free. Individually allocated nodes
 avoid whole-buffer growth. See its [contract and validation](docs/red-black-tree.md).
 
+`OrderedMap[K,V]` and `OrderedMultiSet[T]` reuse red-black balancing for
+logarithmic lookup and single-element updates. Map replacement preserves the
+original equivalent key; multiset stores every payload and removes equivalents
+in insertion order. Bounds and sorted snapshots return copies. See their
+[contracts and validation](docs/ordered-map-multiset.md), including
+output-sensitive counting and repeated-removal bounds. Run
+`pixi run test-ordered-collections` or `pixi run example-ordered-collections`.
+
 `BTree[T, t]` provides the same owning ordered-set API with compile-time minimum
 degree `t >= 2`. It stores keys in internal nodes and leaves. Operations visit
 O(1 + log_t(n+1)) nodes and use O(t(1 + log_t(n+1))) comparisons/shifts; allocation
