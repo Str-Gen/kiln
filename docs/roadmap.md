@@ -1,6 +1,6 @@
 # Native Mojo data structures and algorithms
 
-Target: pure Mojo 1.1.0, CPU first. DisjointSet is implemented and tested; remaining components are planned. Boost C++ is the sole external comparison target. No comparative performance results are claimed. See [references](references.md).
+Target: pure Mojo 1.1.0, CPU first. DisjointSet and an unbalanced BinarySearchTree are implemented and tested; remaining components are planned. The BST also passes a Boost.Intrusive semantic comparison. Boost C++ is the sole external comparison target. No comparative performance results are claimed. See [references](references.md).
 
 ## What actually needs filling
 
@@ -36,12 +36,13 @@ All bounds below assume constant-time primitive arithmetic, element moves, compa
 
 | Component | Typical use | Required contract and complexity | C++ comparison source |
 |---|---|---|---|
+| Unbalanced binary search tree (first selected target) | Ordered unique keys, CLRS Chapter 12 foundation | O(h) search/removal, O(h) insertion plus amortized O(1) append; h can reach n. Occasional buffer growth costs O(n). [Implemented contract](binary-search-tree.md) | [Boost.Intrusive bstree](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/bstree.hpp) |
 | Disjoint-set union | Connectivity, Kruskal, component sizes | Union by size plus path compression; initialization/storage O(n); union/find O(α(n)) amortized, not worst-case O(1) | [Boost disjoint sets](https://github.com/boostorg/graph/blob/develop/include/boost/pending/disjoint_sets.hpp) |
 | Fenwick tree | Point updates, prefix/range sums, frequencies | O(log n) worst-case update/query and O(n) storage; zero initialization O(n). Range subtraction requires suitable inverses; document numeric overflow behavior | Deferred: suitable Boost counterpart not yet identified |
 | Iterative segment tree | Range min/max/sum and custom aggregates | Associative operation plus identity; O(n) build/storage, O(log n) worst-case point update/range query, O(1) whole-range aggregate. Preserve order for noncommutative operations | Deferred: suitable Boost counterpart not yet identified |
 | Dynamic bitset | Dense membership, subset DP, bulk set operations | Distinct from stdlib inline storage: runtime-sized backing words; fixed-size membership/update O(1), bulk Boolean operations/count O(ceil(U/w)); growing storage may copy all words | [Boost dynamic_bitset.hpp](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
 
-Next: establish the Boost DSU comparison, then dynamic bitset. Fenwick and segment trees remain capability ideas with external comparisons deferred until a suitable Boost counterpart is identified.
+The user selected the ordinary BST as the first target; its initial implementation and Boost semantic comparison are complete. Further targets remain to be selected. Fenwick and segment trees remain capability ideas with external comparisons deferred until a suitable Boost counterpart is identified.
 
 ### Phase 2: range updates and ordered collections
 

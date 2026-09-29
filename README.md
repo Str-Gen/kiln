@@ -3,12 +3,19 @@
 A CPU-first, pure Mojo **1.1.0** library of data structures and algorithms that
 supplement the standard library. Inspired by Boost, with two tracks: dependable
 common structures with documented complexity, and measured SIMD implementations.
-Boost C++ is the sole external design and comparison target for now.
+CLRS guides the algorithmic foundation; Boost C++ is the sole external
+implementation design and comparison target for now.
 
 This is an initial foundation, not a complete Boost equivalent. The first
 implementation is `DisjointSet`: union by size with iterative path compression,
 O(n) storage, and O(α(n)) amortized merge/connectivity/size operations. Invalid
 IDs raise errors; connectivity queries mutate storage to compress paths.
+
+`BinarySearchTree[T]` provides a generic, unbalanced ordered set: insert, remove,
+membership, extrema, and sorted snapshots. Queries/removal take O(h), which can
+be O(n); insertion also has amortized buffer-growth costs. See its
+[contract and validation](docs/binary-search-tree.md), including a passing
+Boost.Intrusive comparison. No performance comparison has been measured yet.
 
 ```sh
 pixi install --locked
@@ -16,6 +23,9 @@ pixi run test
 pixi run example
 pixi run build
 ```
+
+Run the BST example alone with `pixi run example-bst` and its tests with
+`pixi run test-bst`.
 
 ```mojo
 from datastructures import DisjointSet

@@ -43,6 +43,28 @@ differential test or comparative benchmark has been run yet.
 
 ## Additional targets
 
+### Boost.Intrusive: binary search tree
+
+`boost::intrusive::bstree` is explicitly unbalanced. Its intrusive node ownership
+differs from the Mojo tree's owning buffer; it is a semantic comparison target,
+not evidence of equal allocation costs. The local 3,335-operation comparison
+passed; [protocol and results](binary-search-tree.md) document reproduction.
+
+| Repository | Local directory | Pinned revision |
+|---|---|---|
+| https://github.com/boostorg/intrusive | `sources/boost-intrusive/` | `cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5` |
+| https://github.com/boostorg/config | `sources/boost-config/` | `1a75a3e2ed18a49b3257fa0ce93cde590d1efac4` |
+| https://github.com/boostorg/move | `sources/boost-move/` | `de5bd73ac4779aba2ef616917d7476f6970a66af` |
+| https://github.com/boostorg/assert | `sources/boost-assert/` | `612d35df55376c6412f0477ed62d4d241f8861b7` |
+
+Clone each repository into the listed directory and check out its revision with
+`git -C <directory> checkout --detach <revision>`. All use the Boost Software
+License 1.0; preserve their notices. Primary sources:
+[bstree.hpp](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/bstree.hpp)
+and [bstree_algorithms.hpp](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/bstree_algorithms.hpp).
+
+### Future components
+
 The [roadmap](roadmap.md) identifies Boost.Container, Boost.DynamicBitset,
 Boost.Graph, and Boost.Unordered candidates. Pin module revisions and build
 dependencies before reporting comparisons; moving links are discovery aids.
