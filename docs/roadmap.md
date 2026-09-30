@@ -77,6 +77,19 @@ probing; this scalar implementation makes no speed or capability-gap claim.
 
 Secondary backlog: static range-minimum sparse table, byte trie, rollback DSU, and further indexed collection variants. Resolve their API need and specific reference before implementation. Sparse-table O(1) queries require idempotent operations; trie costs depend on alphabet and child representation; rollback DSU should not casually inherit path compression. The [indexed priority queue](indexed-priority-queue.md) is implemented for rescheduling and future shortest-path updates: fixed dense IDs, generic priorities, deterministic ties, O(U) index and O(n) live heap storage. Heap work is logarithmic; geometric buffer growth/shrink adds separately documented amortized allocation work. Boost.Heap mutable binary d_ary_heap supplies the semantic comparison.
 
+### Heap variants (value API implemented)
+
+`DAryHeap`, `BinomialHeap`, `FibonacciHeap`, `PairingHeap`, and `SkewHeap`
+provide owning push/peek/pop/copy/clear/merge with compile-time ordering.
+[Contracts, invariants and bounds](heaps.md) distinguish algorithm work from
+arena transfer: node-heap merge moves/remaps donor storage and does not have
+constant-time public meld. Fibonacci currently exposes only lazy insertion and
+consolidating extraction; addressable decrease-key/cascading cuts, stable
+references, iterators and Boost API parity remain capability gaps. D-ary has
+compile-time arity and linear-time bottom-up construction. Stdlib BinaryHeap
+already supplies a binary max-heap. All variants have native model tests and
+pinned Boost.Heap semantic comparisons; no speed advantage is claimed.
+
 ### Interval overlap (implemented)
 
 [IntervalOverlapTree](interval-overlap-tree.md) owns closed intervals and preserves

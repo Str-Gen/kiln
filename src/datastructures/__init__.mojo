@@ -20,3 +20,12 @@ from .hash_set import HashSet
 from .indexed_priority_queue import IndexedPriorityQueue, PriorityEntry
 
 from .interval_overlap_tree import IntervalOverlapTree, IntervalRecord
+
+from .heaps import (
+    PriorityHeap,
+    DAryHeap,
+    BinomialHeap,
+    FibonacciHeap,
+    PairingHeap,
+    SkewHeap,
+)

@@ -79,6 +79,13 @@ well-distributed hashing; tombstones and adversarial worst cases are detailed
 in the [contract and validation](docs/scalar-hash-containers.md). Run
 `pixi run example-hash-containers`.
 
+`DAryHeap`, `BinomialHeap`, `FibonacciHeap`, `PairingHeap`, and `SkewHeap`
+provide scalar owning priority queues with compile-time ordering, independent
+copies, and donor-emptying merge. Fibonacci exposes the non-addressable subset;
+node-heap arena transfer makes public merge linear in donor retained storage,
+plus algorithm and growth costs. See [heap contracts](docs/heaps.md).
+Run `pixi run test-heaps` or `pixi run example-heaps`.
+
 ```sh
 pixi install --locked
 pixi run test
