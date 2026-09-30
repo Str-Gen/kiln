@@ -206,13 +206,15 @@ order-preserving conversion. See [graph storage](graph-storage.md) for API,
 allocation bounds, CLRS fourth edition §20.1 invariants, and the passing pinned
 Boost.Graph comparison. BFS, iterative DFS and topological ordering are now
 implemented through a shared `DirectedGraph` interface; see their
-[contracts and validation](graph-algorithms.md). The remaining algorithms below
-are planned. Bounds assume the documented constant-time graph accessors.
+[contracts and validation](graph-algorithms.md). Dijkstra and Kruskal now accept
+weighted edge lists with checked Int64 arithmetic; see their
+[contracts and validation](weighted-graph-algorithms.md). Remaining rows are
+planned. Bounds assume the documented constant-time graph accessors.
 
 | Algorithms | Target contract | C++ comparison source |
 |---|---|---|
 | BFS, iterative DFS, topological order (implemented) | O(V+E+1) worst-case time and O(V+1) output/auxiliary storage; owned distances/parents and DFS forests, explicit unreachable and cycle behavior. [Contract](graph-algorithms.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-traversal-algorithms) |
-| Dijkstra, Kruskal | Nonnegative weights for Dijkstra; with indexed binary heap O((V+E) log(V+1)); duplicate-entry heap instead costs O(V+E log(E+1)) and potentially O(E) heap storage. Kruskal O(V+E log(E+1)) including initialization/sorting | [Boost Dijkstra](https://github.com/boostorg/graph/blob/develop/include/boost/graph/dijkstra_shortest_paths.hpp), [Kruskal](https://github.com/boostorg/graph/blob/develop/include/boost/graph/kruskal_min_spanning_tree.hpp) |
+| Dijkstra, Kruskal (implemented) | Checked Int64 weights; Dijkstra O((V+E) log(V+1)) for nonempty graphs with indexed binary heap. Kruskal minimum spanning forest O(V+E log(E+1)+1), including initialization and ordering; O(V+E+1) total storage. [Contract](weighted-graph-algorithms.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-weighted-algorithms) |
 | Strongly connected components, 2-SAT | O(V+E) worst-case using linear graph algorithms; keep 2-SAT's literal encoding explicit | Deferred: suitable Boost counterpart not yet identified |
 | Z algorithm, then suffix array/LCP | Z and LCP construction O(n); suffix-array cost depends on overload/alphabet: don't generalize bounded-integer linear construction to arbitrary comparable symbols | Deferred: suitable Boost counterpart not yet identified |
 

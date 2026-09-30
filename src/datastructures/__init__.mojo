@@ -68,3 +68,11 @@ from .flat_set import FlatSet
 from .flat_map import FlatMap
 
 from .treap import Treap
+
+from .weighted_graph_algorithms import (
+    WeightedEdge,
+    DijkstraResult,
+    MinimumSpanningForest,
+    dijkstra,
+    kruskal,
+)

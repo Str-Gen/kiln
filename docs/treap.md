@@ -66,10 +66,10 @@ fixed seed, an arbitrary custom policy, or adversarially chosen inputs.
 ## Invariants, correctness and bounds
 
 CLRS, *Introduction to Algorithms*, **fourth edition**, Chapter 12 supplies BST
-search and ordered traversal, §13.2 supplies rotations, and §12.4 supplies the
-randomly built BST analysis. This is not a claim that CLRS directly implements
-this API. The inspected Boost.Intrusive treap is the external design/comparison
-target; see [pinned sources and procedure](references.md#treap).
+search and ordered traversal, §13.2 supplies rotations, and Chapter 5 supplies
+the probabilistic-analysis foundation for the conditional expected bound below.
+This is not a claim that CLRS directly implements this API. The inspected
+Boost.Intrusive treap is the external design/comparison target; see [pinned sources and procedure](references.md#treap).
 
 Every live slot is reachable exactly once from the root. Root parent is -1;
 child/parent links agree. Left subtree keys strictly precede a node, and right

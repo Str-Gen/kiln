@@ -189,3 +189,10 @@ and run `pixi run example-indexed-priority-queue`.
 Closed interval scheduling: `IntervalOverlapTree[T]` preserves duplicate records
 and supports removal by stable ID. See [the contract](docs/interval-overlap-tree.md)
 and run `pixi run example-interval-overlap-tree`.
+
+`dijkstra(V, edges, source)` computes directed shortest paths with nonnegative
+Int64 weights. `kruskal(V, edges)` returns an undirected minimum spanning forest,
+including disconnected graphs and negative weights. Both use `WeightedEdge`
+records, return owned results, and check numeric overflow. See the
+[contracts and validation](docs/weighted-graph-algorithms.md), and run
+`pixi run example-weighted-paths` or `pixi run test-weighted-graph-algorithms`.

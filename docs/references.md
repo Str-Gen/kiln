@@ -1602,3 +1602,111 @@ checksum and all 78 Boost dependency headers were verified against the release
 archive. The three treap headers also match the exact module revision.
 This establishes semantic agreement for this trace, not a timing or memory claim.
 Native tests and builds require none of these ignored directories.
+
+## Boost.Graph: weighted algorithms
+
+Foundation: CLRS, *Introduction to Algorithms*, **fourth edition §§21.1–21.2,
+22.3**, with disjoint-set forests from §19.3. See the
+[native contract](weighted-graph-algorithms.md) for proofs, arithmetic behavior,
+complexity, ownership and native validation. No upstream code was copied.
+
+- Repository: https://github.com/boostorg/graph
+- Boost **1.85.0**, exact graph module revision
+  **`a649be53bd90ab3365c6c0c44414c80907cfd8a1`**.
+- Relevant sources under `include/boost/graph/`:
+  [`dijkstra_shortest_paths.hpp`](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/dijkstra_shortest_paths.hpp),
+  [`kruskal_min_spanning_tree.hpp`](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/kruskal_min_spanning_tree.hpp),
+  `relax.hpp`, `adjacency_list.hpp`, and `detail/d_ary_heap.hpp`;
+  also `include/boost/pending/disjoint_sets.hpp`.
+  Inspected priority updates, negative-edge checks, strict relaxation and
+  Kruskal's ordered edge queue/component joins. The first three headers were
+  byte-compared to the exact module revision.
+- Full dependency distribution:
+  https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Superproject revision `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf`.
+  Recreate `sources/boost_1_85_0/` using the archive procedure above. Retain
+  `LICENSE_1_0.txt` and notices (Boost Software License 1.0). Use no system Boost.
+- Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Inspected
+  `Mojo/stdlib/std/collections/__init__.mojo`, `list.mojo`, `binary_heap.mojo`,
+  and `Mojo/stdlib/std/algorithm/__init__.mojo`. Copies/notices and Apache 2.0
+  with LLVM Exceptions license remain under `sources/mojo-stdlib/`.
+  The algorithm index exports functional/vectorized operations; it does not
+  export these graph algorithms. Native code reuses List and the binary heap
+  through existing library adapters. Compile-time specialization follows the
+  [manual](https://mojolang.org/docs/manual/metaprogramming/) and
+  [conceptual article](https://www.modular.com/blog/metaprogramming), with syntax
+  checked by pinned Mojo **1.1.0 (8189361e)**.
+
+### Matched semantics
+
+For Dijkstra use `boost::adjacency_list<vecS,vecS,directedS,no_property,
+property<edge_weight_t,int64_t>>`, default Dijkstra comparison/addition and an
+iterator distance map with the graph's dense vertex index. Boost uses Int64.MAX
+as infinity; map it to native -1 in output. Trace weights/distances are small,
+so that sentinel cannot coincide with a reachable distance and addition cannot
+overflow. Compare **distances only**: heap arity, tie order and predecessor choice
+can differ. Native tests independently audit predecessor edges and deterministic
+tie rules, and cover representable Int64.MAX, overflow, and global negative-edge
+rejection (Boost checks encountered edges, not every unreachable edge).
+
+For Kruskal use `boost::adjacency_list<vecS,vecS,undirectedS,no_property,
+property<edge_weight_t,pair<int64_t,int>>>`. The weight property is
+`(original weight, input index)`, aligning deterministic tie-breaking. Use
+`kruskal_minimum_spanning_tree` with default property maps and output iterator.
+Sum only each selected edge's first component; emit its second as native input
+index. Compare exact ordered edge indices, total original weight and component
+count `V-selected_count`, including disconnected graphs, loops and parallel
+edges. The composite comparator refines equal original weights; it does not
+change which forests have minimum original total weight. No layout, allocation,
+queue-arity or performance equivalence is claimed.
+
+### Deterministic protocol
+
+Recreate ignored `sources/weighted-graph-algorithms/compare.cpp` and
+`experiments/weighted-graph-algorithms/tests/boost_trace.mojo` as follows:
+
+1. Start UInt64 wrapping state 20261001 once for the entire trace. For samples
+   0..255, set `V=1+sample%13`, `E=sample%43`, and create fresh directed and
+   undirected graphs with V vertices.
+2. For input indices 0..E-1, advance
+   `state=state*6364136223846793005+1442695040888963407` modulo 2^64.
+   Set `u=(state>>32)%V`, `v=(state>>16)%V`, `w=state%31`.
+   Append directed edge `(u,v,w)` and undirected edge `(u,v,w-15)`.
+   Preserve generation order; do not deduplicate loops or parallel edges.
+3. Emit `sample V E` on one line. For sources 0..V-1, run Dijkstra and emit
+   all V distances in ascending vertex order, one decimal number per line,
+   with -1 for unreachable.
+4. Run Kruskal on the undirected graph. Emit `component_count total_weight
+   selected_count` on one line, then selected original indices in extraction
+   order, one per line. Every line has a final newline, fields use single spaces,
+   no extra headings. Compare every output byte.
+
+```sh
+mkdir -p profiling/weighted-graph-algorithms
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/weighted-graph-algorithms/boost.d \
+  sources/weighted-graph-algorithms/compare.cpp \
+  -o profiling/weighted-graph-algorithms/boost-compare
+profiling/weighted-graph-algorithms/boost-compare \
+  > profiling/weighted-graph-algorithms/boost.out
+pixi run mojo run -I src \
+  experiments/weighted-graph-algorithms/tests/boost_trace.mojo \
+  > profiling/weighted-graph-algorithms/mojo.out
+cmp profiling/weighted-graph-algorithms/boost.out \
+  profiling/weighted-graph-algorithms/mojo.out
+sha256sum profiling/weighted-graph-algorithms/{boost,mojo}.out
+```
+
+Validation on 2026-10-01: **256 graph pairs / 1,774 Dijkstra runs / 256 forests /
+17,642 output lines matched**.
+Both streams have SHA-256
+`9e9d6356c160376e7d55199c3e4c008bdf8f8f740597918f532d2814fd5d22aa`.
+Toolchain: Mojo 1.1.0 (`8189361e`), GCC 16.2.1 (20260810), Linux x86-64.
+GCC emitted an unused-variable warning in unmodified Boost concept-check code.
+The archive checksum was verified and all 1,028 Boost dependency headers were
+byte-compared against it, with no system Boost headers.
+The comparison does not establish equivalent extreme-value arithmetic; native
+boundary tests cover that contract separately. Native tests/builds do not depend
+on any ignored source, experiment or profiling directory. No benchmark was run.
