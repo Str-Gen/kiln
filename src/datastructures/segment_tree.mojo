@@ -20,6 +20,12 @@ trait Monoid:
         ...
 
 
+trait IdempotentMonoid(Monoid):
+    """Monoid additionally promising combine(x,x) == x; caller proves laws."""
+
+    pass
+
+
 struct SegmentTree[M: Monoid](Copyable, Movable, Sized):
     """Fixed-length owning snapshot, parameterized by a compile-time monoid.
 
@@ -156,7 +162,7 @@ struct IntSum(Monoid):
         return left + right
 
 
-struct IntMin(Monoid):
+struct IntMin(IdempotentMonoid):
     """Integer minimum, with the largest signed Int as identity."""
 
     comptime Value = Int
@@ -170,7 +176,7 @@ struct IntMin(Monoid):
         return min(left, right)
 
 
-struct IntMax(Monoid):
+struct IntMax(IdempotentMonoid):
     """Integer maximum, with the smallest signed Int as identity."""
 
     comptime Value = Int

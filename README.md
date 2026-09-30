@@ -6,6 +6,18 @@ common structures with documented complexity, and measured SIMD implementations.
 CLRS guides the algorithmic foundation; Boost C++ is the sole external
 implementation design and comparison target for now.
 
+`PriorityQueue[T,before]` adds custom priority ordering over stdlib `BinaryHeap`;
+`BoundedQueue[T]` adds fixed-capacity, rejecting FIFO semantics over stdlib
+`Deque`. Their [contracts](docs/queue-adapters.md) explain the stdlib overlap
+and storage guarantees. Use stdlib directly for ordinary max-heaps and evicting
+bounded deques. Run `pixi run example-queue-adapters`.
+
+`LazySegmentTree[A]` supports composable range updates and ordered range queries
+in O(log(n+1)); `IntAffineSum` supplies addition, assignment, and scaling.
+`SparseTable[M]` provides O(1) static range queries for idempotent monoids, with
+O(n log(n+1)) preprocessing/storage. See [contracts](docs/range-queries.md),
+`pixi run example-range-updates`, and `pixi run example-static-ranges`.
+
 This is an initial foundation, not a complete Boost equivalent. The first
 implementation is `DisjointSet`: union by size with iterative path compression,
 O(n) storage, and O(α(n)) amortized merge/connectivity/size operations. Invalid

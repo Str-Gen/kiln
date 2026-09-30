@@ -13,6 +13,14 @@ Boost.Geometry R-tree semantic adapter comparison. Boost C++ is the sole externa
 comparison target. No comparative performance results are claimed. See
 [references](references.md).
 
+Also implemented: `PriorityQueue` (comparator adapter over stdlib BinaryHeap),
+`BoundedQueue` (fixed-capacity rejecting FIFO over stdlib Deque),
+`LazySegmentTree` with affine sum updates, and `SparseTable` for static
+idempotent aggregates. See [queue adapters](queue-adapters.md) and
+[range queries](range-queries.md). For this addition, prioritize gaps and reuse
+stdlib engines: ordinary max-heaps and evicting circular deques remain stdlib
+responsibilities. The queue inspection records the exact 1.1.0 implementation.
+
 ## What actually needs filling
 
 Use CLRS, [*Introduction to Algorithms*](https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/),
@@ -71,11 +79,22 @@ probing; this scalar implementation makes no speed or capability-gap claim.
 
 | Component | Contract and complexity target | Reference |
 |---|---|---|
-| Lazy segment tree | O(n) build/storage and O(log n) worst-case range update/query under constant-time mapping/composition; define action identity, composition order, and compatibility with aggregation | Deferred: suitable Boost counterpart not yet identified |
+| Lazy segment tree (implemented) | O(n) build/storage and O(log n) worst-case range update/query under constant-time mapping/composition; [action laws and contracts](range-queries.md) | Deferred: suitable Boost counterpart not yet identified |
 | Ordered flat map/set | O(log n) search, O(n) worst-case insertion/erasure through shifts; useful when reads dominate. Do not present this as a balanced-tree replacement with logarithmic mutation | [Boost flat_map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/flat_map.hpp) |
 | Balanced ordered map/set | Ordered set implemented as RedBlackTree: logarithmic height and O(log(n+1)) operations under constant-time key/allocation assumptions; O(n) storage. [Contract](red-black-tree.md). [OrderStatisticTree](order-statistic-tree.md) adds zero-based select and lower-bound rank in O(log(n+1)), following CLRS fourth edition §§17.1–17.2; Boost.MultiIndex ranked indices are its comparison target. OrderedMap and OrderedMultiSet are implemented with shared red-black balancing; [contracts and bounds](ordered-map-multiset.md) | [Boost map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/map.hpp), [tree implementation](https://github.com/boostorg/container/blob/develop/include/boost/container/detail/tree.hpp) |
 
-Secondary backlog: static range-minimum sparse table, byte trie, rollback DSU, and further indexed collection variants. Resolve their API need and specific reference before implementation. Sparse-table O(1) queries require idempotent operations; trie costs depend on alphabet and child representation; rollback DSU should not casually inherit path compression. The [indexed priority queue](indexed-priority-queue.md) is implemented for rescheduling and future shortest-path updates: fixed dense IDs, generic priorities, deterministic ties, O(U) index and O(n) live heap storage. Heap work is logarithmic; geometric buffer growth/shrink adds separately documented amortized allocation work. Boost.Heap mutable binary d_ary_heap supplies the semantic comparison.
+The static [sparse table](range-queries.md) is implemented: O(1) queries require
+idempotent operations and O(n log(n+1)) preprocessing/storage. Secondary backlog:
+byte trie, rollback DSU, and further indexed collection variants. Resolve their
+API need and specific reference before implementation. Trie costs depend on
+alphabet and child representation; rollback DSU should not casually inherit
+path compression. The [indexed priority queue](indexed-priority-queue.md) is
+implemented for rescheduling and future shortest-path updates: fixed dense IDs,
+generic priorities, deterministic ties, O(U) index and O(n) live heap storage.
+Heap work is logarithmic; geometric buffer growth/shrink adds separately
+documented amortized allocation work. Boost.Heap mutable binary d_ary_heap
+supplies the semantic comparison. The new comparator PriorityQueue uses stdlib
+BinaryHeap directly for payloads without mutable IDs.
 
 ### Interval overlap (implemented)
 

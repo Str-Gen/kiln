@@ -798,3 +798,89 @@ ICL discovery inspected `boost/icl/interval_set.hpp` (joining) and
 a filename search for interval-tree headers found no direct counterpart.
 This is a bounded inventory check, not proof that every Boost component lacks
 an adaptable interval representation.
+
+## Queue adapters and range queries
+
+### Pinned stdlib inspection
+
+Compiler remains Mojo **1.1.0 (`8189361e`)**. Its installed distribution provides
+compiled `lib/mojo/std.mojoc`; matching source is Modular tag `mojo/v1.1.0`,
+revision **`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`**:
+
+- [binary_heap.mojo](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/binary_heap.mojo): ordinary List-backed binary max-heap, no comparator parameter.
+- [deque.mojo](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/deque.mojo): power-of-two circular storage, bounded eviction, optional shrink.
+- `Mojo/stdlib/std/collections/list.mojo`, `optional.mojo`, `__init__.mojo`:
+  owning buffers, copy/capacity behavior, pending tags, and collection inventory.
+
+Inspection copies in `sources/mojo-stdlib/` retain upstream notices and LICENSE
+(Apache 2.0 with LLVM Exceptions). The native queue adapters import stdlib
+engines rather than copying them. Compile-time policy design follows the
+[current manual](https://mojolang.org/docs/manual/metaprogramming/) and
+[conceptual article](https://www.modular.com/blog/metaprogramming), with syntax
+validated against the exact pinned compiler.
+
+### Boost comparison sources
+
+Use the complete Boost **1.85.0** distribution already pinned above:
+https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+SHA-256 **`7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`**.
+Its superproject revision is `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf`.
+Repositories: https://github.com/boostorg/heap and
+https://github.com/boostorg/circular_buffer. This full-distribution pin includes
+all transitive dependencies; use no system Boost headers. Retain
+`LICENSE_1_0.txt` and notices (Boost Software License 1.0).
+
+Relevant files: `boost/heap/d_ary_heap.hpp`, `boost/heap/detail/stable_heap.hpp`,
+`boost/circular_buffer.hpp`, `boost/circular_buffer/base.hpp`, and
+`boost/circular_buffer/details.hpp`. Heap module revision is additionally pinned
+in the indexed-priority-queue section. The archive checksum and every Boost
+header in the compiler dependency manifest were verified byte-for-byte.
+
+Use `boost::heap::d_ary_heap<int,arity<2>,compare<greater<int>>>` for min order
+and `compare<less<int>>` for max order, default nonmutable/nonstable settings.
+For the FIFO use `boost::circular_buffer<int>(capacity)` with an explicit
+`!full()` guard before push_back, and pop_front. Unguarded Boost push overwrites
+on full and therefore does **not** match our rejecting queue. Rejected pushes
+and empty-operation errors are covered independently by native tests.
+Allocation/copy layout is not compared.
+
+No suitable lazy range-aggregate segment tree or idempotent sparse-table
+counterpart was identified. A filename inventory of the pinned Boost public
+headers found no segment-tree or sparse-table implementation; this is a bounded
+inventory check, not proof of absence throughout Boost. Their external
+comparisons remain deferred; independent native scan models verify semantics.
+
+### Reproduce queue comparisons
+
+Recreate `sources/queue-adapters/compare.cpp` and
+`experiments/queue-adapters/tests/boost_trace.mojo` from this exact protocol:
+
+1. Each run starts empty with unsigned wrapping 64-bit state 123. At each step
+   0..999, advance `state = state*6364136223846793005+1442695040888963407`.
+2. First run a min heap, then a max heap. If step%101==0, clear. Otherwise,
+   if state%3!=0 or heap is empty, insert `Int((state>>32)%31)-15`.
+   Otherwise remove the top. Emit size followed by every value obtained by
+   draining an independent copy in priority order.
+3. Then run fresh FIFOs at capacities 0,1,3,8 in that order, resetting the seed
+   for each. If step%101==0, clear. Otherwise, if state%3!=0, append step only
+   when not full. Otherwise pop front only when nonempty. Emit size followed
+   by all live values oldest-first, using a drained native copy or Boost iteration.
+4. Every emitted integer occupies its own decimal line, including a final
+   newline; concatenate all six runs without headings. Compare full bytes.
+
+```sh
+mkdir -p profiling/queue-adapters
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/queue-adapters/boost.d sources/queue-adapters/compare.cpp \
+  -o profiling/queue-adapters/compare
+profiling/queue-adapters/compare > profiling/queue-adapters/boost.out
+pixi run mojo run -I src experiments/queue-adapters/tests/boost_trace.mojo \
+  > profiling/queue-adapters/mojo.out
+cmp profiling/queue-adapters/boost.out profiling/queue-adapters/mojo.out
+```
+
+On 2026-09-30 all **6,000 steps / 48,614 output lines matched** with Mojo
+1.1.0 (`8189361e`) and GCC 16.2.1, Linux x86-64. SHA-256 of both outputs:
+`0d70e7b0e19d5e356d31a693a692d922f152ee2f3a531a4fa8be6f38d65ce318`.
+This is semantic validation, with no performance claim. Native tests require
+none of the ignored comparison sources or artifacts.
