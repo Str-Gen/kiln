@@ -110,6 +110,13 @@ immutable O(V+E) snapshot that preserves outgoing insertion order. See the
 [API, invariants, and validation](docs/graph-storage.md). Run
 `pixi run test-graph` or the BFS example with `pixi run example-graph`.
 
+`breadth_first_search` returns unweighted distances and parents;
+`depth_first_search` returns a complete iterative forest with discovery/finish
+order and cycle detection. `topological_order` returns a deterministic DAG
+ordering or raises on a cycle. All support both graph types in O(V+E+1) time
+and O(V+1) output/auxiliary storage. See [contracts](docs/graph-algorithms.md);
+run `pixi run test-graph-algorithms` or `pixi run example-graph-traversal`.
+
 `HashMap[K,V]` and `HashSet[K]` provide owning scalar linear-probing
 containers with replacement, lookup, deletion, reserve, independent copies, and
 owned snapshots. Expected O(1) lookup/removal and amortized insertion require

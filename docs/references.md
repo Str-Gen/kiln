@@ -462,6 +462,95 @@ The [native contract and tests](ordered-map-multiset.md) separately check owned
 String/List payloads, missing errors, copies and structural invariants. All
 external files are ignored and are unnecessary for default build/test/example.
 
+## Boost.Graph: traversal algorithms
+
+Foundation: CLRS, *Introduction to Algorithms*, **fourth edition §§20.2–20.4**.
+The [native contract](graph-algorithms.md) records the shared graph interface,
+invariants, complexity proofs, ordering, result ownership and native tests.
+
+- Repository: https://github.com/boostorg/graph
+- Boost **1.85.0**, exact graph module revision
+  `a649be53bd90ab3365c6c0c44414c80907cfd8a1`.
+- Inspected algorithm files:
+  [breadth_first_search.hpp](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/breadth_first_search.hpp),
+  [depth_first_search.hpp](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/depth_first_search.hpp),
+  [topological_sort.hpp](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/topological_sort.hpp).
+  Also `adjacency_list.hpp`, `compressed_sparse_row_graph.hpp`, `visitors.hpp`,
+  and `exception.hpp` under the same `include/boost/graph/` prefix.
+- All dependencies: complete release archive
+  https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Recreate as documented in the spatial reference; preserve Boost Software
+  License 1.0 and notices under `sources/boost_1_85_0/`. No system Boost headers.
+- Stdlib source: Modular tag `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, https://github.com/modular/modular.
+  `Mojo/stdlib/std/collections/__init__.mojo` and `collections/list.mojo`
+  supply the inspected export inventory and preallocated List operations.
+  Copies and Apache 2.0 with LLVM Exceptions notices remain under
+  `sources/mojo-stdlib/`. Validation uses installed Mojo **1.1.0 (8189361e)**.
+
+### Matched configuration and trace
+
+Use `boost::adjacency_list<vecS,vecS,directedS>` and
+`boost::compressed_sparse_row_graph<directedS>` with default properties and
+allocators. Feed both representations identical edges sorted by source then
+destination, preserving duplicates; construct Boost CSR with `edges_are_sorted`.
+Native CSR is copied from native adjacency storage. Canonicalizing input order
+aligns tie-breaking for exact parent/discovery/finish comparisons; native tests
+separately check arbitrary insertion order. Vertex iteration is ascending ID.
+
+Boost BFS visitors record discovery order and tree-edge parents/distances;
+initialize distance/parent to -1 and source distance to zero. Boost DFS visitors
+record start vertices, tree-edge parents, discovery, finish and back-edge
+presence. No recursive-DFS macro is enabled. Boost topological sort writes reverse
+topological order to a back inserter; reverse it before comparison. A caught
+`boost::not_a_dag` corresponds to native cycle `Error`; discard any Boost partial
+output. For an empty Boost graph, emit empty DFS/topological results directly.
+
+Recreate `sources/graph-algorithms/compare.cpp` and
+`experiments/graph-algorithms/tests/boost_trace.mojo` with this protocol:
+
+1. Initialize wrapping UInt64 state **20261001** once. For trials `0..99`, create
+   a fresh graph with `V=trial%13`. For V=0 generate no edges or state advances.
+2. For V>0, perform `3*V+7` draws. Advance
+   `state=state*6364136223846793005+1442695040888963407` modulo 2^64;
+   source=`(state>>32)%V`, destination=`(state>>16)%V`. For even trials, discard
+   edges with source >= destination to produce DAGs; retain every draw in odd
+   trials. Sort retained edges by source/destination, retaining multiplicity.
+3. Emit trial then V. Emit adjacency results, then CSR results, as follows.
+4. For each source `0..V-1`, emit BFS distances, parents and discovery order.
+   Then emit DFS parents, roots, discovery order and finish order, followed by
+   cycle presence as 0/1. Emit topological success as 0/1; on success emit its
+   order. Each list emits its length then its elements. All integers are decimal,
+   one per line, with final newline and no headings.
+5. Compare the entire byte streams. Results/binaries live only under
+   `profiling/graph-algorithms/`; default native tests do not need these runners.
+
+```sh
+mkdir -p profiling/graph-algorithms
+c++ -std=c++17 -O2 -fno-strict-aliasing -Wall -Wextra -pedantic \
+  -I sources/boost_1_85_0 -MD -MF profiling/graph-algorithms/boost.d \
+  sources/graph-algorithms/compare.cpp -o profiling/graph-algorithms/compare
+pixi run mojo build -O3 -I src \
+  experiments/graph-algorithms/tests/boost_trace.mojo \
+  -o profiling/graph-algorithms/mojo-trace
+profiling/graph-algorithms/compare > profiling/graph-algorithms/boost.out
+profiling/graph-algorithms/mojo-trace > profiling/graph-algorithms/mojo.out
+cmp profiling/graph-algorithms/boost.out profiling/graph-algorithms/mojo.out
+sha256sum profiling/graph-algorithms/boost.out profiling/graph-algorithms/mojo.out
+pixi run mojo build -O3 --sanitize address -I src tests/test_graph_algorithms.mojo \
+  -o profiling/graph-algorithms/tests-asan
+profiling/graph-algorithms/tests-asan
+```
+
+Validation on 2026-09-30: both **34,546-line** streams matched with SHA-256
+`80d0cf7b525410d6d4dc7d1e7a9b6cbb342039d4755adb87cdd005ca5eb64ef8`.
+The source archive checksum and all **1,378 Boost dependency headers** were
+verified against the archive, without system Boost includes. C++ compiler:
+GCC **16.2.1 20260810**, using the explicit conservative aliasing flag above.
+All five native test groups also pass at `-O3 --sanitize address`. These are
+semantic/memory-safety checks; no performance comparison or speedup is claimed.
+
 ## Boost.Graph: directed graph storage
 
 Foundation: CLRS, *Introduction to Algorithms*, fourth edition §20.1.

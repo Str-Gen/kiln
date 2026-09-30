@@ -13,7 +13,32 @@ comptime _MAX_VERTICES = _MAX_INT // size_of[List[Int]]()
 comptime _MAX_EDGES = _MAX_INT // (2 * size_of[Int]())
 
 
-struct AdjacencyListGraph(Copyable, Movable):
+trait DirectedGraph:
+    """Read-only dense-ID directed graph interface for traversal.
+
+    vertex_count is nonnegative; neighbor_at yields valid IDs in [0,V), in a
+    stable order. Built-in implementations provide O(1) count/index access.
+    Custom implementations must uphold these laws and bounds for the traversal
+    guarantees to apply. Queries must not mutate the graph.
+    """
+
+    def vertex_count(self) -> Int:
+        """Return the fixed nonnegative vertex count in O(1)."""
+        ...
+
+    def out_degree(self, vertex: Int) raises -> Int:
+        """Return outgoing count in O(1); invalid vertex IDs raise."""
+        ...
+
+    def neighbor_at(self, vertex: Int, index: Int) raises -> Int:
+        """Read outgoing ID at index in O(1); invalid vertex/index raises.
+
+        Require index in [0,out_degree(vertex)); isolated rows reject all indices.
+        """
+        ...
+
+
+struct AdjacencyListGraph(Copyable, DirectedGraph, Movable):
     """Own a directed multigraph with fixed vertices and append-only edges.
 
     Storage and deep copy: O(V+E). Neighbor views immutably borrow this graph.
@@ -66,6 +91,22 @@ struct AdjacencyListGraph(Copyable, Movable):
         self._neighbors[source].append(destination)
         self._edge_count += 1
 
+    def out_degree(self, vertex: Int) raises -> Int:
+        """Return outgoing count in O(1); invalid vertex raises, isolated is zero.
+        """
+        return len(self.neighbors(vertex))
+
+    def neighbor_at(self, vertex: Int, index: Int) raises -> Int:
+        """Return outgoing ID at index in O(1), without mutation or allocation.
+
+        Require valid vertex and index in [0,out_degree(vertex)); otherwise
+        raise Error. Empty/isolated rows reject every index. No reference escapes.
+        """
+        var row = self.neighbors(vertex)
+        if index < 0 or index >= len(row):
+            raise Error("neighbor index out of range")
+        return row[index]
+
     def neighbors(
         self, vertex: Int
     ) raises -> Span[Int, origin_of(self._neighbors[0])]:
@@ -88,7 +129,7 @@ struct AdjacencyListGraph(Copyable, Movable):
         return CSRGraph(self)
 
 
-struct CSRGraph(Copyable, Movable):
+struct CSRGraph(Copyable, DirectedGraph, Movable):
     """Immutable directed snapshot with O(V+E) storage and deep copy.
 
     Offsets have length V+1, begin at zero, are monotone, and end at E.
@@ -120,6 +161,22 @@ struct CSRGraph(Copyable, Movable):
     def edge_count(self) -> Int:
         """Return edge count, including duplicates/loops, in O(1)."""
         return len(self._destinations)
+
+    def out_degree(self, vertex: Int) raises -> Int:
+        """Return outgoing count in O(1); invalid vertex raises, isolated is zero.
+        """
+        return len(self.neighbors(vertex))
+
+    def neighbor_at(self, vertex: Int, index: Int) raises -> Int:
+        """Return outgoing ID at index in O(1), without mutation or allocation.
+
+        Require valid vertex and index in [0,out_degree(vertex)); otherwise
+        raise Error. Empty/isolated rows reject every index. No reference escapes.
+        """
+        var row = self.neighbors(vertex)
+        if index < 0 or index >= len(row):
+            raise Error("neighbor index out of range")
+        return row[index]
 
     def neighbors(
         self, vertex: Int

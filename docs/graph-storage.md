@@ -11,8 +11,9 @@ one directed edge, including self-loops and repeated `(source,destination)`
 pairs. A self-loop appears once in its source's outgoing list. Parallel edges
 appear once per insertion and each contributes to E. Every row preserves its
 own insertion order, including through conversion; there is no public global
-edge-order API. Weights, removal, vertex insertion, undirected wrappers, SIMD,
-and a general graph-algorithm library are outside this implementation.
+edge-order API. Weights, removal, vertex insertion, undirected wrappers and SIMD
+are outside this storage implementation. Both types support the native
+[graph traversal algorithms](graph-algorithms.md) through `DirectedGraph`.
 
 ## API and complexity
 
@@ -28,6 +29,8 @@ allocator wall-clock latency.
 | `edge_count()` on either type | Return E with loops and multiplicity counted | O(1), no allocation |
 | `graph.add_edge(source,destination)` | Validate both endpoints before mutation; append one destination | O(1) amortized; O(d+1) worst-case growth work and transient space |
 | `neighbors(vertex)` on either type | Read-only, nonallocating `Span` in insertion order; invalid ID raises | O(1) view creation and indexed access; O(d) full traversal |
+| `out_degree(vertex)` on either type | Return outgoing count; invalid vertex raises | O(1), no allocation |
+| `neighbor_at(vertex,index)` on either type | Read destination; invalid vertex/index raises, including every index on an isolated row | O(1), no allocation |
 | `graph.to_csr()` or `CSRGraph(graph)` | Independently own an ordered snapshot; borrow input only during construction | O(V+E) worst-case time/output space; O(1) scratch beyond output |
 | `copy()` on either type | Deep owning copy; no buffers shared | O(V+E) worst-case time/output space |
 | Move `value^` | Consume source and transfer its buffers | O(1) |
@@ -156,12 +159,11 @@ For reproduction, retain a `var view = graph.neighbors(0)`, perform the forbidde
 write/mutation/replacement, then access `view[0]`; `mojo build -I src` must fail.
 These probes are local ownership checks, not part of default runtime tests.
 
-`examples/graph_bfs.mojo` traverses a snapshot using a stdlib List of distances
-and a preallocated List FIFO with a head cursor. Vertices are marked when
-queued, so each enters the queue once despite loops and duplicates. The example
-asserts distances `[0,1,1,2,3,4,-1]`, with -1 for the isolated vertex. Including
-initialization, BFS takes O(V+E) time and O(V) scratch. It is an example, not a
-public general graph-algorithm API.
+`examples/graph_bfs.mojo` now calls the public `breadth_first_search` on a CSR
+snapshot. It asserts distances `[0,1,1,2,3,4,-1]`, with -1 for the isolated
+vertex. See [graph algorithms](graph-algorithms.md) for the BFS/iterative-DFS/
+topological-order contracts and `examples/graph_traversal.mojo` for forest and
+cycle handling.
 
 ```sh
 pixi install --locked
