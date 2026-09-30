@@ -6,6 +6,18 @@ common structures with documented complexity, and measured SIMD implementations.
 CLRS guides the algorithmic foundation; Boost C++ is the sole external
 implementation design and comparison target for now.
 
+`PriorityQueue[T,before]` adds custom priority ordering over stdlib `BinaryHeap`;
+`BoundedQueue[T]` adds fixed-capacity, rejecting FIFO semantics over stdlib
+`Deque`. Their [contracts](docs/queue-adapters.md) explain the stdlib overlap
+and storage guarantees. Use stdlib directly for ordinary max-heaps and evicting
+bounded deques. Run `pixi run example-queue-adapters`.
+
+`LazySegmentTree[A]` supports composable range updates and ordered range queries
+in O(log(n+1)); `IntAffineSum` supplies addition, assignment, and scaling.
+`SparseTable[M]` provides O(1) static range queries for idempotent monoids, with
+O(n log(n+1)) preprocessing/storage. See [contracts](docs/range-queries.md),
+`pixi run example-range-updates`, and `pixi run example-static-ranges`.
+
 This is an initial foundation, not a complete Boost equivalent. The first
 implementation is `DisjointSet`: union by size with iterative path compression,
 O(n) storage, and O(α(n)) amortized merge/connectivity/size operations. Invalid
@@ -56,6 +68,16 @@ nearest, k-nearest, and radius queries with stable input IDs. Its explicitly
 [documented upper-distance contract](docs/ball-tree.md) determines radius
 boundaries; returned distances are outward-rounded, not correctly rounded norms.
 Queries can visit every point. Compile consumers with `--fp-mode contract=off`.
+
+`RTree[T,D,capacity=16]` owns dynamic closed boxes and generic payloads, with
+stable IDs, quadratic splits, deletion, and intersection queries. It passes
+native model/invariant tests and a pinned Boost.Geometry comparison. See its
+[contract and limits](docs/r-tree.md); run `pixi run example-r-tree`.
+
+`AVLTree[T]` provides owning ordered keys, worst-case logarithmic updates,
+nonmutating lookup, and lower/upper bounds. See its [contract](docs/avl-tree.md)
+and run `pixi run example-avl-tree`. Splay and scapegoat are also implemented;
+treap remains planned.
 
 `FenwickTree[dtype]` provides fixed-size prefix sums and dense frequency tables
 with signed integer arithmetic. Build, copy, reset and snapshots take O(n);

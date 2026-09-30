@@ -1099,3 +1099,251 @@ On 2026-09-30, Linux x86-64, Mojo 1.1.0 (`8189361e`) and GCC 16.2.1
 GCC emitted warnings in unmodified Boost headers (empty assert expansions and
 unused parameters). The native suite needs none of the ignored source or
 comparison directories. No speed or allocation-efficiency claim is made.
+
+## Queue adapters and range queries
+
+### Pinned stdlib inspection
+
+Compiler remains Mojo **1.1.0 (`8189361e`)**. Its installed distribution provides
+compiled `lib/mojo/std.mojoc`; matching source is Modular tag `mojo/v1.1.0`,
+revision **`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`**:
+
+- [binary_heap.mojo](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/binary_heap.mojo): ordinary List-backed binary max-heap, no comparator parameter.
+- [deque.mojo](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/deque.mojo): power-of-two circular storage, bounded eviction, optional shrink.
+- `Mojo/stdlib/std/collections/list.mojo`, `optional.mojo`, `__init__.mojo`:
+  owning buffers, copy/capacity behavior, pending tags, and collection inventory.
+
+Inspection copies in `sources/mojo-stdlib/` retain upstream notices and LICENSE
+(Apache 2.0 with LLVM Exceptions). The native queue adapters import stdlib
+engines rather than copying them. Compile-time policy design follows the
+[current manual](https://mojolang.org/docs/manual/metaprogramming/) and
+[conceptual article](https://www.modular.com/blog/metaprogramming), with syntax
+validated against the exact pinned compiler.
+
+### Boost comparison sources
+
+Use the complete Boost **1.85.0** distribution already pinned above:
+https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+SHA-256 **`7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`**.
+Its superproject revision is `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf`.
+Repositories: https://github.com/boostorg/heap and
+https://github.com/boostorg/circular_buffer. This full-distribution pin includes
+all transitive dependencies; use no system Boost headers. Retain
+`LICENSE_1_0.txt` and notices (Boost Software License 1.0).
+
+Relevant files: `boost/heap/d_ary_heap.hpp`, `boost/heap/detail/stable_heap.hpp`,
+`boost/circular_buffer.hpp`, `boost/circular_buffer/base.hpp`, and
+`boost/circular_buffer/details.hpp`. Heap module revision is additionally pinned
+in the indexed-priority-queue section. The archive checksum and every Boost
+header in the compiler dependency manifest were verified byte-for-byte.
+
+Use `boost::heap::d_ary_heap<int,arity<2>,compare<greater<int>>>` for min order
+and `compare<less<int>>` for max order, default nonmutable/nonstable settings.
+For the FIFO use `boost::circular_buffer<int>(capacity)` with an explicit
+`!full()` guard before push_back, and pop_front. Unguarded Boost push overwrites
+on full and therefore does **not** match our rejecting queue. Rejected pushes
+and empty-operation errors are covered independently by native tests.
+Allocation/copy layout is not compared.
+
+No suitable lazy range-aggregate segment tree or idempotent sparse-table
+counterpart was identified. A filename inventory of the pinned Boost public
+headers found no segment-tree or sparse-table implementation; this is a bounded
+inventory check, not proof of absence throughout Boost. Their external
+comparisons remain deferred; independent native scan models verify semantics.
+
+### Reproduce queue comparisons
+
+Recreate `sources/queue-adapters/compare.cpp` and
+`experiments/queue-adapters/tests/boost_trace.mojo` from this exact protocol:
+
+1. Each run starts empty with unsigned wrapping 64-bit state 123. At each step
+   0..999, advance `state = state*6364136223846793005+1442695040888963407`.
+2. First run a min heap, then a max heap. If step%101==0, clear. Otherwise,
+   if state%3!=0 or heap is empty, insert `Int((state>>32)%31)-15`.
+   Otherwise remove the top. Emit size followed by every value obtained by
+   draining an independent copy in priority order.
+3. Then run fresh FIFOs at capacities 0,1,3,8 in that order, resetting the seed
+   for each. If step%101==0, clear. Otherwise, if state%3!=0, append step only
+   when not full. Otherwise pop front only when nonempty. Emit size followed
+   by all live values oldest-first, using a drained native copy or Boost iteration.
+4. Every emitted integer occupies its own decimal line, including a final
+   newline; concatenate all six runs without headings. Compare full bytes.
+
+```sh
+mkdir -p profiling/queue-adapters
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/queue-adapters/boost.d sources/queue-adapters/compare.cpp \
+  -o profiling/queue-adapters/compare
+profiling/queue-adapters/compare > profiling/queue-adapters/boost.out
+pixi run mojo run -I src experiments/queue-adapters/tests/boost_trace.mojo \
+  > profiling/queue-adapters/mojo.out
+cmp profiling/queue-adapters/boost.out profiling/queue-adapters/mojo.out
+```
+
+On 2026-09-30 all **6,000 steps / 48,614 output lines matched** with Mojo
+1.1.0 (`8189361e`) and GCC 16.2.1, Linux x86-64. SHA-256 of both outputs:
+`0d70e7b0e19d5e356d31a693a692d922f152ee2f3a531a4fa8be6f38d65ce318`.
+This is semantic validation, with no performance claim. Native tests require
+none of the ignored comparison sources or artifacts.
+
+## Dynamic R-tree
+
+The [native R-tree contract](r-tree.md) derives occupancy reasoning from CLRS
+fourth edition Chapter 18 and spatial splitting/condensation from the following
+Boost design inspection. No upstream implementation text was copied.
+
+- Repository: https://github.com/boostorg/geometry
+- Exact module revision: `f82eb32da79641697583a43be9988d7517d8553c` (Boost 1.85.0).
+- Superproject: `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf`.
+- Relevant sources under `include/boost/geometry/index/`:
+  [`rtree.hpp`](https://github.com/boostorg/geometry/blob/f82eb32da79641697583a43be9988d7517d8553c/include/boost/geometry/index/rtree.hpp),
+  `parameters.hpp`, `predicates.hpp`,
+  `detail/rtree/quadratic/redistribute_elements.hpp`,
+  `detail/rtree/visitors/insert.hpp`, `detail/rtree/visitors/remove.hpp`.
+- Full dependency distribution: https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2
+  with SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Use the extraction procedure above, retaining `LICENSE_1_0.txt` and notices
+  (Boost Software License 1.0). All Boost headers must come from this archive.
+- Stdlib inspection: Modular `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`,
+  `Mojo/stdlib/std/collections/__init__.mojo`, `list.mojo`, and `optional.mojo`.
+  Source copies in `sources/mojo-stdlib/` preserve Apache 2.0 with LLVM Exceptions.
+  `Array`, `List`, and `Optional` supply native ownership; no R-tree export was
+  found in the inspected collection inventory.
+- The [current metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/)
+  and [conceptual article](https://www.modular.com/blog/metaprogramming) informed
+  dimension/capacity/type parameters; Mojo 1.1.0 is the syntax authority.
+
+Reconstruct the ignored comparison adapters at `sources/r-tree/compare.cpp`
+and `experiments/r-tree/tests/boost_trace.mojo` using this complete protocol:
+
+1. Run capacity M=4, then M=16. For each run start an empty `RTree[Int,2,M]`
+   and `bgi::rtree<pair<Box,int>,bgi::quadratic<M,M/2>>` respectively; Boost Box
+   uses Cartesian double points. Reset UInt64 state=20260930 and next ID=0.
+   Keep a live insertion-ordered list and an ID-to-payload table for Boost.
+2. For steps 0..3999, advance wrapping state with multiplier
+   6364136223846793005 and increment 1442695040888963407. Set
+   x=`Int((state>>32)%81)-40`, y=`Int((state>>24)%71)-35`,
+   w=`(state>>8)%9`, h=`state%7`. Current box is `[x,x+w] × [y,y+h]`.
+3. If step<400, or `(state>>16)%5<3`, or live list is empty: insert current box
+   with payload=step, issue next ID, append to live list. Otherwise remove
+   live index `state%len(live)` by ID in Mojo, by exact `(box,ID)` pair in Boost,
+   then erase that live entry preserving the order of others. Require Boost's
+   removal count to be one. Identical geometries remain separate by ID.
+4. After mutation, if `step%503==502`, clear tree and live list, preserving
+   next ID and payload table. Emit `step size` as space-separated integers.
+5. Query, in order, the current box, point box `(x,y)`, and
+   `[-100,100] × [-100,100]`. Use native query / Boost `bgi::intersects`.
+   Sort each result by ID; emit count on its own line, then one line per hit:
+   `id payload low_x low_y high_x high_y`. Coordinates are small exact integers
+   in binary64 and are printed as integers. Each line ends in a newline.
+6. Concatenate the two capacity runs without headers; compare every byte.
+   Topology, traversal order, volume rounding, and retained memory need not match.
+
+```sh
+mkdir -p profiling/r-tree
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/r-tree/boost.d sources/r-tree/compare.cpp \
+  -o profiling/r-tree/boost-compare
+profiling/r-tree/boost-compare > profiling/r-tree/boost.out
+pixi run mojo run -I src experiments/r-tree/tests/boost_trace.mojo \
+  > profiling/r-tree/mojo.out
+cmp profiling/r-tree/boost.out profiling/r-tree/mojo.out
+sha256sum profiling/r-tree/boost.out profiling/r-tree/mojo.out
+```
+
+On 2026-09-30, all **8,000 steps / 24,000 queries / 648,042 lines matched**
+using Mojo **1.1.0 (8189361e)** and GCC 16.2.1 on Linux x86-64. Both outputs:
+`8113be7b4bd6794505c2a9d6ab1069340ad2b20b32f7790ad06191dac11a35eb`.
+The source archive checksum was verified; all 1,787 Boost dependency headers
+were byte-compared against the archive, with no system Boost includes.
+Small-coordinate semantic evidence does not imply matching extreme-coordinate
+heuristics or performance. Native tests cover
+extremes separately. No benchmark or speed claim is made.
+
+## AVL tree
+
+The [AVL contract](avl-tree.md) uses CLRS fourth edition Chapters 12–13 for
+BST search/deletion and rotations. Boost is the sole external implementation
+design/comparison target. No Boost implementation text is copied into Mojo.
+
+- Repository: https://github.com/boostorg/intrusive
+- Boost 1.85.0 module revision: **`07ba0e376177409c396c109807c13b7181a98ebe`**.
+- Relevant files under `include/boost/intrusive/`:
+  [`avl_set.hpp`](https://github.com/boostorg/intrusive/blob/07ba0e376177409c396c109807c13b7181a98ebe/include/boost/intrusive/avl_set.hpp),
+  `avltree.hpp`, `avltree_algorithms.hpp`, `avl_set_hook.hpp`,
+  `detail/avltree_node.hpp`, and `bstree_algorithms.hpp`.
+- Full dependency distribution: https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Superproject revision `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf`.
+  Extract as documented above under `sources/boost_1_85_0/`, preserve
+  `LICENSE_1_0.txt` and notices (Boost Software License 1.0), and use no system
+  Boost headers. The algorithm header was byte-compared to the module revision;
+  all 80 Boost headers in the comparison dependency manifest were checked
+  against the checksum-verified complete release archive.
+- Stdlib: Modular `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, files
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/interval.mojo`,
+  and `memory/owned_pointer.mojo`. Inspection copies retain Apache 2.0 with
+  LLVM Exceptions notices. There is no AVL export in the inspected collection
+  inventory; the interval tree has a different API and endpoint trait.
+- The [metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/)
+  and [conceptual article](https://www.modular.com/blog/metaprogramming) inform
+  trait/type parameters. Mojo **1.1.0 (8189361e)** remains the syntax authority.
+
+Use `boost::intrusive::avl_set<Node>` with `avl_set_base_hook<>`, default safe
+link mode and constant-time size. Node contains signed integer key and payload;
+`operator<` compares **only key**. Each successful insert owns one separately
+allocated node in the C++ adapter; duplicates destroy the unused candidate.
+Erase and clear use disposers to unlink before deletion. Native uses a comparable
+record `(priority, label)` whose label is the decimal payload String, and whose
+ordering compares only priority. Equality may include the payload, but neither
+set uses equality for membership. Intrusive ownership, node layout, height vs
+balance metadata, iteration, and allocation behavior are not compared.
+
+Reconstruct ignored `sources/avl-tree/compare.cpp` and
+`experiments/avl-tree/tests/boost_trace.mojo` with this exact protocol:
+
+1. Start empty, UInt64 state=20260930. At steps 0..7999 advance wrapping state
+   `state=state*6364136223846793005+1442695040888963407`.
+   Set key=`Int((state>>32)%257)-128`, op=`(state>>16)%5`, result=False.
+2. op<2: insert `(key,step)` and set result to whether new. Existing equivalent
+   keys preserve their original payload. op=2: remove key, set result to
+   whether removed. op=3: set result to key membership. op=4: clear only if
+   `step%101==0`; leave result=False.
+3. Emit `step int(result) size`. Query lower_bound(key), then upper_bound(key).
+   For each, emit 0/1 presence on a line, then `key payload` on a line if present.
+   Emit all live `key payload` pairs in ascending key order, then a line -999.
+   Use single spaces and decimal integers with a final newline on every line.
+   The Mojo label String prints the same decimal payload. Compare every byte.
+4. The native producer also runs the independent structural audit after each
+   mutation. Native tests separately cover empty exceptions, copy/move,
+   ownership, descending order, extrema, and integer limits.
+
+```sh
+mkdir -p profiling/avl-tree
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/avl-tree/boost.d sources/avl-tree/compare.cpp \
+  -o profiling/avl-tree/boost-compare
+profiling/avl-tree/boost-compare > profiling/avl-tree/boost.out
+pixi run mojo run -I src -I tests experiments/avl-tree/tests/boost_trace.mojo \
+  > profiling/avl-tree/mojo.out
+cmp profiling/avl-tree/boost.out profiling/avl-tree/mojo.out
+sha256sum profiling/avl-tree/boost.out profiling/avl-tree/mojo.out
+```
+
+On 2026-09-30, all **8,000 operations / 16,000 bounds / 659,981 lines matched**
+with Mojo 1.1.0 (`8189361e`) and GCC 16.2.1 (20260810), Linux x86-64.
+Both outputs: `a95db936753b06af6ecae2a200c16109a3e87f041cbc351c12ae4f442ea76be6`.
+No timings or comparative performance claims are made.
+
+Reproduce the additional local memory check (Valgrind is optional tooling,
+not a dependency of native tests):
+
+```sh
+mkdir -p build profiling/avl-tree
+pixi run mojo build -I src tests/test_avl_tree.mojo -o build/test-avl-tree
+valgrind --error-exitcode=99 --leak-check=full --show-leak-kinds=definite \
+  --errors-for-leak-kinds=definite --log-file=profiling/avl-tree/valgrind.log \
+  build/test-avl-tree > profiling/avl-tree/valgrind-tests.out
+```

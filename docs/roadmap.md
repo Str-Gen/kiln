@@ -13,6 +13,14 @@ Boost.Geometry R-tree semantic adapter comparison. Boost C++ is the sole externa
 comparison target. No comparative performance results are claimed. See
 [references](references.md).
 
+Also implemented: `PriorityQueue` (comparator adapter over stdlib BinaryHeap),
+`BoundedQueue` (fixed-capacity rejecting FIFO over stdlib Deque),
+`LazySegmentTree` with affine sum updates, and `SparseTable` for static
+idempotent aggregates. See [queue adapters](queue-adapters.md) and
+[range queries](range-queries.md). For this addition, prioritize gaps and reuse
+stdlib engines: ordinary max-heaps and evicting circular deques remain stdlib
+responsibilities. The queue inspection records the exact 1.1.0 implementation.
+
 ## What actually needs filling
 
 Use CLRS, [*Introduction to Algorithms*](https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/),
@@ -71,11 +79,22 @@ probing; this scalar implementation makes no speed or capability-gap claim.
 
 | Component | Contract and complexity target | Reference |
 |---|---|---|
-| Lazy segment tree | O(n) build/storage and O(log n) worst-case range update/query under constant-time mapping/composition; define action identity, composition order, and compatibility with aggregation | Deferred: suitable Boost counterpart not yet identified |
+| Lazy segment tree (implemented) | O(n) build/storage and O(log n) worst-case range update/query under constant-time mapping/composition; [action laws and contracts](range-queries.md) | Deferred: suitable Boost counterpart not yet identified |
 | Ordered flat map/set | O(log n) search, O(n) worst-case insertion/erasure through shifts; useful when reads dominate. Do not present this as a balanced-tree replacement with logarithmic mutation | [Boost flat_map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/flat_map.hpp) |
 | Balanced ordered map/set | Ordered set implemented as RedBlackTree: logarithmic height and O(log(n+1)) operations under constant-time key/allocation assumptions; O(n) storage. [Contract](red-black-tree.md). [OrderStatisticTree](order-statistic-tree.md) adds zero-based select and lower-bound rank in O(log(n+1)), following CLRS fourth edition §§17.1–17.2; Boost.MultiIndex ranked indices are its comparison target. OrderedMap and OrderedMultiSet are implemented with shared red-black balancing; [contracts and bounds](ordered-map-multiset.md) | [Boost map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/map.hpp), [tree implementation](https://github.com/boostorg/container/blob/develop/include/boost/container/detail/tree.hpp) |
 
-Secondary backlog: static range-minimum sparse table, byte trie, rollback DSU, and further indexed collection variants. Resolve their API need and specific reference before implementation. Sparse-table O(1) queries require idempotent operations; trie costs depend on alphabet and child representation; rollback DSU should not casually inherit path compression. The [indexed priority queue](indexed-priority-queue.md) is implemented for rescheduling and future shortest-path updates: fixed dense IDs, generic priorities, deterministic ties, O(U) index and O(n) live heap storage. Heap work is logarithmic; geometric buffer growth/shrink adds separately documented amortized allocation work. Boost.Heap mutable binary d_ary_heap supplies the semantic comparison.
+The static [sparse table](range-queries.md) is implemented: O(1) queries require
+idempotent operations and O(n log(n+1)) preprocessing/storage. Secondary backlog:
+byte trie, rollback DSU, and further indexed collection variants. Resolve their
+API need and specific reference before implementation. Trie costs depend on
+alphabet and child representation; rollback DSU should not casually inherit
+path compression. The [indexed priority queue](indexed-priority-queue.md) is
+implemented for rescheduling and future shortest-path updates: fixed dense IDs,
+generic priorities, deterministic ties, O(U) index and O(n) live heap storage.
+Heap work is logarithmic; geometric buffer growth/shrink adds separately
+documented amortized allocation work. Boost.Heap mutable binary d_ary_heap
+supplies the semantic comparison. The new comparator PriorityQueue uses stdlib
+BinaryHeap directly for payloads without mutable IDs.
 
 ### Self-adjusting ordered set (implemented)
 
@@ -146,6 +165,39 @@ used only for matching spatial-query semantics through tie/radius adapters, not
 as a ball-tree design or performance equivalent. Stdlib List/Array provide owning
 storage; the inspected Mojo 1.1.0 collection exports do not list a ball tree.
 
+### Dynamic spatial indexing (implemented)
+
+`RTree[T,D,capacity]` adds owning dynamic closed boxes with duplicate-preserving
+IDs, generic payloads, quadratic splitting, same-level reinsertion on deletion,
+and intersection queries. See [contract, bounds, and validation](r-tree.md).
+It passes a pinned Boost.Geometry comparison. This complements BallTree's
+static point/distance API; neither replaces the other. Nearest, bulk packing,
+and additional Boost R-tree policies remain follow-ups.
+
+### Search-tree variants
+
+**AVL, splay, and scapegoat are implemented**, with owning keys, native
+invariant tests and pinned Boost.Intrusive semantic comparisons. See their
+[AVL](avl-tree.md), [splay](splay-tree.md), and [scapegoat](scapegoat-tree.md)
+contracts. **Treap remains planned**.
+Use the owning ordered-set API
+established by BinarySearchTree/RedBlackTree as the baseline; intrusive Boost
+ownership is a comparison difference, not a native API requirement.
+
+| Variant | Required contract | Boost.Intrusive target |
+|---|---|---|
+| AVL (implemented) | Height balance; worst-case O(log(n+1)) search/update; [contract](avl-tree.md) | `avl_set.hpp`, `avltree_algorithms.hpp` |
+| Splay (implemented) | Access restructuring; amortized O(log(n+1)), single operation O(n); document mutating lookup | `splay_set.hpp`, `splaytree_algorithms.hpp` |
+| Scapegoat (implemented) | Rebuilding balance; worst-case logarithmic lookup, amortized logarithmic updates with O(n) individual rebuild; explicit balance parameter | `sg_set.hpp`, `sgtree_algorithms.hpp` |
+| Treap | Search-key order plus priority heap order; expected logarithmic operations only with independent random priorities, worst-case O(n); explicit deterministic seed/tie contract | `treap_set.hpp`, `treap_algorithms.hpp` |
+
+Before implementing treap, inspect pinned Boost.Intrusive sources and stdlib
+overlap; record exact priority/seed semantics, CLRS foundations and ownership
+tests. The complete Boost 1.85.0 archive pinned in
+[references](references.md#dynamic-r-tree) contains all four target public
+headers. Treap comparison remains pending; no comparative performance result
+is claimed for any variant.
+
 ### Phase 3: algorithms built on the foundation
 
 `AdjacencyListGraph` and immutable `CSRGraph` are implemented for fixed dense
@@ -165,6 +217,31 @@ graph accessors.
 | Z algorithm, then suffix array/LCP | Z and LCP construction O(n); suffix-array cost depends on overload/alphabet: don't generalize bounded-integer linear construction to arbitrary comparable symbols | Deferred: suitable Boost counterpart not yet identified |
 
 Later, demand-driven additions: max flow, modular arithmetic and convolution. Avoid starting with the entire Boost surface. The goal is a coherent library for frequent problems, with demonstrated contracts for each addition.
+
+## Boost family coverage after integration
+
+This is the same scoped inventory of 26 previously missing families, compared
+with Boost 1.85.0 and counting Mojo stdlib coverage. Map/set variants are grouped;
+algorithms, allocators, numerical matrices, specialized graph representations,
+and ownership/API variants are excluded. It is not an exhaustive Boost census.
+
+| Category | Previously absent | Still absent | Remaining families |
+|---|---:|---:|---|
+| Sequence and flat containers | 6 | 6 | Flat ordered map/set, small vector, static vector, stable vector, devector, singly linked list |
+| Associative capabilities | 4 | 4 | Ordered multimap, hash multimap/multiset, bimap, multi-index container |
+| Heap variants | 5 | 0 | All five have value-queue APIs; important capability gaps below |
+| Search-tree variants | 4 | 1 | Treap; AVL, splay and scapegoat are implemented |
+| Interval algebra | 2 | 0 | Joining interval sets/maps implemented for half-open bounds |
+| Spatial indexing | 1 | 0 | Dynamic quadratic R-tree implemented |
+| Concurrent containers | 4 | 4 | Lock-free stack, queue, SPSC queue, concurrent hash map/set |
+| **Total** | **26** | **15** | **11 families now represented** |
+
+Presence is not Boost API/performance parity. Fibonacci supports lazy insertion
+and extract-min consolidation but not addressable decrease-key or cascading
+cuts; node-heap public merge includes donor arena transfer. R-tree nearest,
+bulk packing and alternate splitting policies remain absent. Interval algebra
+currently covers joining, identity-absorbing half-open ranges; its flat storage
+has linear single-range updates. Contracts above specify these limitations.
 
 ## Track B: CPU SIMD opportunities
 
