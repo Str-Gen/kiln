@@ -798,3 +798,54 @@ ICL discovery inspected `boost/icl/interval_set.hpp` (joining) and
 a filename search for interval-tree headers found no direct counterpart.
 This is a bounded inventory check, not proof that every Boost component lacks
 an adaptable interval representation.
+
+## Boost.Intrusive: splay tree
+
+- Repository: https://github.com/boostorg/intrusive
+- Exact revision: `cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5`.
+- Sources: [splaytree.hpp](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/splaytree.hpp),
+  [splaytree_algorithms.hpp](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/splaytree_algorithms.hpp),
+  `bstree_algorithms.hpp`, `bs_set_hook.hpp`.
+- Dependencies: the exact Config, Move and Assert revisions in the BST table
+  above, from their `sources/boost-*/include` directories. No system Boost
+  headers are required. Preserve Boost Software License 1.0 and source notices.
+- Native foundation/contract: [SplayTree](splay-tree.md). Mojo source inspection
+  uses the Modular 1.1.0 revision and files recorded there, retaining Apache
+  2.0 with LLVM Exceptions notices in ignored inspection copies.
+
+Reconstruct `sources/splay-tree-comparison/trace.cpp` and
+`experiments/splay-tree/tests/trace.mojo` using the exact five-step
+[BST trace protocol](binary-search-tree.md#validation): seed `0x12345678`,
+3,000 wrapping-LCG operations over keys 0–66, then five 67-operation ordered
+insertion/removal phases. Substitute `boost::intrusive::splaytree<Node>` with
+`bs_set_base_hook<>` for `bstree`, and `SplayTree[Int]` for BinarySearchTree.
+The native membership call is `tree.contains(key)`. For Boost, call non-const
+`find` before every operation, insert only unlinked nodes with `insert_unique`,
+and erase a found iterator. Node storage is a stable array destroyed after the
+tree. Emit Boolean result (0/1), size, extrema when nonempty, every ascending
+key and -1 sentinel, each on a separate line, after each operation.
+
+This matches unique-key ordering and operation results. Boost uses intrusive
+ownership and can choose different root shapes, search/erase algorithms and
+allocation behavior. Native extrema splay; Boost begin/rbegin inspection does
+not. Therefore topology is deliberately not compared; native tests separately
+verify our root movement and rotation contracts. No timing inference follows.
+
+```sh
+mkdir -p profiling/splay-tree
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic \
+  -I sources/boost-intrusive/include -I sources/boost-config/include \
+  -I sources/boost-move/include -I sources/boost-assert/include \
+  sources/splay-tree-comparison/trace.cpp -o profiling/splay-tree/boost-trace
+profiling/splay-tree/boost-trace > profiling/splay-tree/boost.out
+pixi run mojo run -I src experiments/splay-tree/tests/trace.mojo \
+  > profiling/splay-tree/mojo.out
+cmp profiling/splay-tree/boost.out profiling/splay-tree/mojo.out
+sha256sum profiling/splay-tree/boost.out profiling/splay-tree/mojo.out
+```
+
+All **3,335 operations / 123,159 output lines matched** on 2026-09-30 with
+Mojo 1.1.0 (`8189361e`) and GCC 16.2.1, Linux x86-64. Both outputs have SHA-256
+`1a4beb02b47cf5fc1b03a5752ce9a3f68d43ea96f1c5bfff6f69d12e170e7b9d`.
+External sources/runners and raw outputs are ignored; clean native builds and
+tests do not need them. No upstream code is copied into the shipped library.

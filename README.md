@@ -17,6 +17,11 @@ be O(n); insertion also has amortized buffer-growth costs. See its
 [contract and validation](docs/binary-search-tree.md), including a passing
 Boost.Intrusive comparison. No performance comparison has been measured yet.
 
+`SplayTree[T]` provides a self-adjusting ordered set with mutating `contains()`
+queries. Accesses, insertions, and removals take amortized O(log(n+1)) time,
+with O(n+1) worst cases. See its [contract and validation](docs/splay-tree.md).
+Run `pixi run test-splay-tree` or `pixi run example-splay-tree`.
+
 `RedBlackTree[T]` provides the same ordered-set API with guaranteed logarithmic
 height. Lookup, insertion, and removal take O(log(n+1)) assuming constant-time
 key operations and single-node allocation/free. Individually allocated nodes
