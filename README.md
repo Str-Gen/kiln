@@ -63,7 +63,10 @@ Queries can visit every point. Compile consumers with `--fp-mode contract=off`.
 stable IDs, quadratic splits, deletion, and intersection queries. It passes
 native model/invariant tests and a pinned Boost.Geometry comparison. See its
 [contract and limits](docs/r-tree.md); run `pixi run example-r-tree`.
-AVL, splay, scapegoat, and treap are the next selected roadmap targets.
+
+`AVLTree[T]` provides owning ordered keys, worst-case logarithmic updates,
+nonmutating lookup, and lower/upper bounds. See its [contract](docs/avl-tree.md)
+and run `pixi run example-avl-tree`. Splay, scapegoat, and treap are next.
 
 `FenwickTree[dtype]` provides fixed-size prefix sums and dense frequency tables
 with signed integer arithmetic. Build, copy, reset and snapshots take O(n);

@@ -959,3 +959,90 @@ were byte-compared against the archive, with no system Boost includes.
 Small-coordinate semantic evidence does not imply matching extreme-coordinate
 heuristics or performance. Native tests cover
 extremes separately. No benchmark or speed claim is made.
+
+## AVL tree
+
+The [AVL contract](avl-tree.md) uses CLRS fourth edition Chapters 12–13 for
+BST search/deletion and rotations. Boost is the sole external implementation
+design/comparison target. No Boost implementation text is copied into Mojo.
+
+- Repository: https://github.com/boostorg/intrusive
+- Boost 1.85.0 module revision: **`07ba0e376177409c396c109807c13b7181a98ebe`**.
+- Relevant files under `include/boost/intrusive/`:
+  [`avl_set.hpp`](https://github.com/boostorg/intrusive/blob/07ba0e376177409c396c109807c13b7181a98ebe/include/boost/intrusive/avl_set.hpp),
+  `avltree.hpp`, `avltree_algorithms.hpp`, `avl_set_hook.hpp`,
+  `detail/avltree_node.hpp`, and `bstree_algorithms.hpp`.
+- Full dependency distribution: https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Superproject revision `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf`.
+  Extract as documented above under `sources/boost_1_85_0/`, preserve
+  `LICENSE_1_0.txt` and notices (Boost Software License 1.0), and use no system
+  Boost headers. The algorithm header was byte-compared to the module revision;
+  all 80 Boost headers in the comparison dependency manifest were checked
+  against the checksum-verified complete release archive.
+- Stdlib: Modular `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, files
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/interval.mojo`,
+  and `memory/owned_pointer.mojo`. Inspection copies retain Apache 2.0 with
+  LLVM Exceptions notices. There is no AVL export in the inspected collection
+  inventory; the interval tree has a different API and endpoint trait.
+- The [metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/)
+  and [conceptual article](https://www.modular.com/blog/metaprogramming) inform
+  trait/type parameters. Mojo **1.1.0 (8189361e)** remains the syntax authority.
+
+Use `boost::intrusive::avl_set<Node>` with `avl_set_base_hook<>`, default safe
+link mode and constant-time size. Node contains signed integer key and payload;
+`operator<` compares **only key**. Each successful insert owns one separately
+allocated node in the C++ adapter; duplicates destroy the unused candidate.
+Erase and clear use disposers to unlink before deletion. Native uses a comparable
+record `(priority, label)` whose label is the decimal payload String, and whose
+ordering compares only priority. Equality may include the payload, but neither
+set uses equality for membership. Intrusive ownership, node layout, height vs
+balance metadata, iteration, and allocation behavior are not compared.
+
+Reconstruct ignored `sources/avl-tree/compare.cpp` and
+`experiments/avl-tree/tests/boost_trace.mojo` with this exact protocol:
+
+1. Start empty, UInt64 state=20260930. At steps 0..7999 advance wrapping state
+   `state=state*6364136223846793005+1442695040888963407`.
+   Set key=`Int((state>>32)%257)-128`, op=`(state>>16)%5`, result=False.
+2. op<2: insert `(key,step)` and set result to whether new. Existing equivalent
+   keys preserve their original payload. op=2: remove key, set result to
+   whether removed. op=3: set result to key membership. op=4: clear only if
+   `step%101==0`; leave result=False.
+3. Emit `step int(result) size`. Query lower_bound(key), then upper_bound(key).
+   For each, emit 0/1 presence on a line, then `key payload` on a line if present.
+   Emit all live `key payload` pairs in ascending key order, then a line -999.
+   Use single spaces and decimal integers with a final newline on every line.
+   The Mojo label String prints the same decimal payload. Compare every byte.
+4. The native producer also runs the independent structural audit after each
+   mutation. Native tests separately cover empty exceptions, copy/move,
+   ownership, descending order, extrema, and integer limits.
+
+```sh
+mkdir -p profiling/avl-tree
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/avl-tree/boost.d sources/avl-tree/compare.cpp \
+  -o profiling/avl-tree/boost-compare
+profiling/avl-tree/boost-compare > profiling/avl-tree/boost.out
+pixi run mojo run -I src -I tests experiments/avl-tree/tests/boost_trace.mojo \
+  > profiling/avl-tree/mojo.out
+cmp profiling/avl-tree/boost.out profiling/avl-tree/mojo.out
+sha256sum profiling/avl-tree/boost.out profiling/avl-tree/mojo.out
+```
+
+On 2026-09-30, all **8,000 operations / 16,000 bounds / 659,981 lines matched**
+with Mojo 1.1.0 (`8189361e`) and GCC 16.2.1 (20260810), Linux x86-64.
+Both outputs: `a95db936753b06af6ecae2a200c16109a3e87f041cbc351c12ae4f442ea76be6`.
+No timings or comparative performance claims are made.
+
+Reproduce the additional local memory check (Valgrind is optional tooling,
+not a dependency of native tests):
+
+```sh
+mkdir -p build profiling/avl-tree
+pixi run mojo build -I src tests/test_avl_tree.mojo -o build/test-avl-tree
+valgrind --error-exitcode=99 --leak-check=full --show-leak-kinds=definite \
+  --errors-for-leak-kinds=definite --log-file=profiling/avl-tree/valgrind.log \
+  build/test-avl-tree > profiling/avl-tree/valgrind-tests.out
+```

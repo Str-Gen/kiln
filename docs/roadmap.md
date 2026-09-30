@@ -130,26 +130,30 @@ It passes a pinned Boost.Geometry comparison. This complements BallTree's
 static point/distance API; neither replaces the other. Nearest, bulk packing,
 and additional Boost R-tree policies remain follow-ups.
 
-### Next: search-tree variants
+### Search-tree variants
 
-The next selected structures, in order, are **AVL, splay, scapegoat, and treap**,
-working toward Boost's data-structure breadth. Use the owning ordered-set API
+**AVL is implemented** with owning keys, lower/upper bounds, independent
+height/balance audits and a passing Boost.Intrusive semantic comparison; see
+[contract and validation](avl-tree.md). The next selected structures are
+**splay, scapegoat, and treap**, working toward Boost's data-structure breadth.
+Use the owning ordered-set API
 established by BinarySearchTree/RedBlackTree as the baseline; intrusive Boost
 ownership is a comparison difference, not a native API requirement.
 
 | Variant | Required contract | Boost.Intrusive target |
 |---|---|---|
-| AVL | Height balance; worst-case O(log(n+1)) search/update | `avl_set.hpp`, `avltree_algorithms.hpp` |
+| AVL (implemented) | Height balance; worst-case O(log(n+1)) search/update; [contract](avl-tree.md) | `avl_set.hpp`, `avltree_algorithms.hpp` |
 | Splay | Access restructuring; amortized O(log(n+1)), single operation O(n); document mutating lookup | `splay_set.hpp`, `splaytree_algorithms.hpp` |
 | Scapegoat | Rebuilding balance; worst-case logarithmic lookup, amortized logarithmic updates with O(n) individual rebuild; explicit balance parameter | `sg_set.hpp`, `sgtree_algorithms.hpp` |
 | Treap | Search-key order plus priority heap order; expected logarithmic operations only with independent random priorities, worst-case O(n); explicit deterministic seed/tie contract | `treap_set.hpp`, `treap_algorithms.hpp` |
 
-These four remain planned. Inspect the pinned Boost.Intrusive sources and
+The remaining three are planned. Inspect the pinned Boost.Intrusive sources and
 stdlib overlap before each implementation; record exact comparison semantics,
 CLRS fourth-edition foundations, and balance/ownership tests. The complete
 Boost 1.85.0 archive pinned in [references](references.md#dynamic-r-tree)
-contains all four target public headers. No external comparison or performance
-result for these variants is claimed yet.
+contains all four target public headers. AVL has semantic comparison evidence;
+no performance result is claimed.
+External comparisons for the other three remain pending.
 
 ### Phase 3: algorithms built on the foundation
 
