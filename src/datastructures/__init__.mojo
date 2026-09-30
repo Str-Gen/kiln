@@ -22,3 +22,5 @@ from .indexed_priority_queue import IndexedPriorityQueue, PriorityEntry
 from .interval_overlap_tree import IntervalOverlapTree, IntervalRecord
 
 from .splay_tree import SplayTree
+
+from .scapegoat_tree import ScapegoatTree

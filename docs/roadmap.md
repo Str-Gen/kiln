@@ -1,6 +1,6 @@
 # Native Mojo data structures and algorithms
 
-Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, SplayTree, RedBlackTree,
+Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, SplayTree, ScapegoatTree, RedBlackTree,
 OrderedMap, OrderedMultiSet, OrderStatisticTree, BTree, FenwickTree, SegmentTree, DynamicBitSet,
 AdjacencyListGraph, CSRGraph, HashMap, HashSet, and the static scalar BallTree are implemented
 and tested; remaining components are planned. BinarySearchTree and
@@ -85,6 +85,16 @@ with O(n+1) worst cases and no height guarantee. Dense owning storage retains
 historical capacity; appending adds amortized O(1) allocation work. See the
 [contract, potential argument and validation](splay-tree.md). Boost.Intrusive
 `splaytree` is the pinned semantic target. No speed advantage is claimed.
+
+### Scapegoat ordered set (implemented)
+
+`ScapegoatTree[T]` adds read-only O(log(n+1)) worst-case lookup with partial
+rebuilding instead of rotations or per-node balance metadata. Fixed
+alpha=1/sqrt(2) gives exact integer thresholds; insertion/removal are
+O(log(n+1)) amortized and O(n+1) worst case. Rebuilding uses O(n) temporary
+indices; retained capacity may reflect historical size. See the
+[contract, proofs and validation](scapegoat-tree.md) and pinned Boost.Intrusive
+`sgtree` semantic comparison. No comparative performance claim is made.
 
 ### Interval overlap (implemented)
 

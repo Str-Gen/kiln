@@ -22,6 +22,11 @@ queries. Accesses, insertions, and removals take amortized O(log(n+1)) time,
 with O(n+1) worst cases. See its [contract and validation](docs/splay-tree.md).
 Run `pixi run test-splay-tree` or `pixi run example-splay-tree`.
 
+`ScapegoatTree[T]` provides read-only ordered lookup with occasional subtree
+rebuilding: O(log(n+1)) worst-case lookup and amortized updates, with O(n+1)
+worst-case updates. See its [contract and validation](docs/scapegoat-tree.md).
+Run `pixi run test-scapegoat-tree` or `pixi run example-scapegoat-tree`.
+
 `RedBlackTree[T]` provides the same ordered-set API with guaranteed logarithmic
 height. Lookup, insertion, and removal take O(log(n+1)) assuming constant-time
 key operations and single-node allocation/free. Individually allocated nodes

@@ -849,3 +849,61 @@ Mojo 1.1.0 (`8189361e`) and GCC 16.2.1, Linux x86-64. Both outputs have SHA-256
 `1a4beb02b47cf5fc1b03a5752ce9a3f68d43ea96f1c5bfff6f69d12e170e7b9d`.
 External sources/runners and raw outputs are ignored; clean native builds and
 tests do not need them. No upstream code is copied into the shipped library.
+
+## Boost.Intrusive: scapegoat tree
+
+- Repository: https://github.com/boostorg/intrusive
+- Exact revision: `cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5`.
+- Sources: [sgtree.hpp](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/sgtree.hpp),
+  [sgtree_algorithms.hpp](https://github.com/boostorg/intrusive/blob/cefbd8c0c0540dffd9c03299b96c88c7a6ab80b5/include/boost/intrusive/sgtree_algorithms.hpp),
+  `bstree_algorithms.hpp`, `bs_set_hook.hpp`, `detail/math.hpp`, and the
+  scapegoat section of `doc/intrusive.qbk`.
+- Dependencies: exact Config, Move and Assert revisions in the BST table above.
+  Include from `sources/boost-*/include`; dependency output was checked for
+  system Boost paths and found none.
+- License: Boost Software License 1.0; preserve license and header notices.
+  No upstream implementation is copied into the shipped library.
+- Native API, CLRS foundation, stdlib source pin and proof:
+  [ScapegoatTree contract](scapegoat-tree.md).
+
+Reconstruct `sources/scapegoat-tree-comparison/trace.cpp` and
+`experiments/scapegoat-tree/tests/trace.mojo` using the exact five-step
+[BST trace protocol](binary-search-tree.md#validation). Use
+`boost::intrusive::sgtree<Node, boost::intrusive::floating_point<false>>`
+with `bs_set_base_hook<>`, and native `ScapegoatTree[Int]`. The fixed Boost
+configuration uses alpha=1/sqrt(2) and deletion below floor(3q/4), matching our
+balance constants. Native height computation uses scalar UInt128 rather than
+Boost's threshold table; native packing uses median reconstruction rather than
+Boost's in-place rebalance. Native insertion checks depth against H(q), while
+Boost checks H(n); exact rebuild timing and topology are not compared.
+
+The trace starts empty with UInt64 state `0x12345678`. For 3,000 steps advance
+wrapping state by `state*6364136223846793005+1442695040888963407`, with key
+`(state>>32)%67` and op `(state>>16)%3` (insert, remove, contains). Then remove
+0–66 ascending, insert ascending, remove descending, insert descending, remove
+ascending. In Boost, find before insertion to avoid linking an already-linked
+node, use `insert_unique`, and erase a found iterator. Node storage is a stable
+array destroyed after the tree. After each step emit, each on its own line:
+Boolean result as 0/1, size, minimum/maximum if nonempty, every ascending key,
+and sentinel -1. Compare all output bytes. Native tests separately verify the
+height invariant, threshold arithmetic, owned keys and copies.
+
+```sh
+mkdir -p profiling/scapegoat-tree
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic \
+  -I sources/boost-intrusive/include -I sources/boost-config/include \
+  -I sources/boost-move/include -I sources/boost-assert/include \
+  sources/scapegoat-tree-comparison/trace.cpp -o profiling/scapegoat-tree/boost-trace
+profiling/scapegoat-tree/boost-trace > profiling/scapegoat-tree/boost.out
+pixi run mojo run -I src experiments/scapegoat-tree/tests/trace.mojo \
+  > profiling/scapegoat-tree/mojo.out
+cmp profiling/scapegoat-tree/boost.out profiling/scapegoat-tree/mojo.out
+sha256sum profiling/scapegoat-tree/boost.out profiling/scapegoat-tree/mojo.out
+```
+
+All **3,335 operations / 123,159 output lines matched** on 2026-09-30 with
+Mojo 1.1.0 (`8189361e`) and GCC 16.2.1, Linux x86-64. Both files have SHA-256
+`1a4beb02b47cf5fc1b03a5752ce9a3f68d43ea96f1c5bfff6f69d12e170e7b9d`.
+Boost's intrusive ownership and allocation differ from the owning Mojo arena;
+this is semantic evidence, not a timing or memory comparison. Ignored sources,
+runners and output are not required by clean-checkout native tests or builds.
