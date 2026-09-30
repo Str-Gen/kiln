@@ -1005,3 +1005,97 @@ Mojo 1.1.0 (`8189361e`) and GCC 16.2.1 (20260810), Linux x86-64. Both outputs
 have SHA-256 `08a6fed548cfbe9341292fc09ea766a0e01549107295e3a76ea30f858e0b2519`.
 This is semantic evidence only; no speed or memory-efficiency claim is made.
 Native tests and builds require none of the ignored comparison artifacts.
+
+## Boost.Heap: five value-heap variants
+
+The [native heap contract](heaps.md) records scope, CLRS third-edition Chapters
+6 and 19, invariants, stdlib overlap, ownership, and worst/amortized bounds.
+The current [metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/)
+and [conceptual article](https://www.modular.com/blog/metaprogramming) were read;
+Mojo **1.1.0 (`8189361e`)** determines syntax and specialization behavior.
+
+Inspected stdlib source is Modular tag `mojo/v1.1.0`, exact revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce` in
+https://github.com/modular/modular. Relevant files under `Mojo/stdlib/std/`:
+`collections/binary_heap.mojo`, `collections/list.mojo`,
+`collections/optional.mojo`, and `collections/__init__.mojo`.
+Sources remain under ignored `sources/mojo-stdlib/`, with Apache 2.0 with LLVM
+Exceptions notices and LICENSE. The installed distribution contains compiled
+stdlib; compiler-run tests verify APIs against that distribution.
+
+External reference configuration:
+
+- Repository: https://github.com/boostorg/heap
+- Boost 1.85.0 module revision: **`dc2f19f8815cbe0654df61bfc5f31ad8b06fc883`**.
+- Files under `include/boost/heap/`:
+  [`d_ary_heap.hpp`](https://github.com/boostorg/heap/blob/dc2f19f8815cbe0654df61bfc5f31ad8b06fc883/include/boost/heap/d_ary_heap.hpp),
+  `binomial_heap.hpp`, `fibonacci_heap.hpp`, `pairing_heap.hpp`, `skew_heap.hpp`,
+  and supporting `detail/heap_node.hpp`, `detail/stable_heap.hpp`.
+- Complete dependency distribution:
+  https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 **`7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`**.
+  Recreate `sources/boost_1_85_0/` using the archive procedure above. All five
+  heap headers were byte-compared with the exact module revision. All Boost
+  headers in compiler dependency output were byte-compared with the verified
+  archive; no system Boost headers are permitted.
+- License: Boost Software License 1.0; retain `LICENSE_1_0.txt` and notices.
+  No implementation text was copied into the native library.
+
+Use Boost `d_ary_heap<int,arity<D>,compare<C>>`, `binomial_heap<int,compare<C>>`,
+`fibonacci_heap<int,compare<C>>`, `pairing_heap<int,compare<C>>`, and
+`skew_heap<int,compare<C>>`, default allocators, unstable ties and no mutable
+handles. C is `std::greater<int>` for native default min-order and
+`std::less<int>` for native `less(a,b)=b<a`. All values fit signed C++ int.
+Boost's comparator convention is opposite to the native `less` priority test.
+Boost d-ary lacks native meld: emulate the value contract by repeatedly moving
+top values from donor into receiver. The four node variants use Boost merge.
+This is semantic adaptation, not an assertion of equivalent complexity.
+
+Native Fibonacci omits the addressable operations; native pairing uses two
+passes whereas this Boost release recursively pairs successive lists. Native
+arenas remap donor indices; Boost links individually allocated nodes. These
+are material layout/algorithm/API differences and preclude interpreting this
+comparison as a memory or timing result.
+
+Reconstruct ignored `sources/heaps/compare.cpp` and
+`experiments/heaps/tests/boost_trace.mojo` from this exact protocol:
+
+1. Run seven fresh configurations in order: d-ary arities 2, 3, 8, then
+   binomial, Fibonacci, pairing, skew. Run all seven min-order, then max-order.
+2. Each configuration starts with empty heap and unsigned 64-bit state
+   20260930. For steps 0..1499 advance with wrapping arithmetic:
+   `s=s*6364136223846793005+1442695040888963407`.
+   Let index=`(s>>32)%101`, value=`Int(index)-50`, op=`(s>>16)%8`.
+3. op<4: push value. op=4 and nonempty: emit top as one decimal line and pop.
+   op=5: create a fresh donor, push `((index+i)%101)-50` for i=0..8 (signed
+   subtraction), then pop three values. Merge donor into receiver; emit donor
+   size (zero) as one line. Check donor reuse by pushing/popping one value.
+   Native reuse value is -50; Boost reuse value is 123; neither is emitted or
+   enters receiver. op=6: clear only when step%13==0. op=7: merge an empty heap;
+   Boost d-ary does nothing, matching an empty emulated donor.
+4. Emit `step size` on one space-separated line. Independently copy the heap,
+   then repeatedly emit copy's top and pop until empty. Emit -999 on one line.
+   Every line, including the final one, has a newline. Native producer validates
+   structure after each mutation bundle and the reused donor. Never call empty
+   Boost pop/top; native tests separately cover checked empty errors.
+5. Compare every output byte. Each snapshot includes all duplicate values,
+   so top/size agreement alone cannot hide lost internal entries.
+
+```sh
+mkdir -p profiling/heaps
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/heaps/boost.d sources/heaps/compare.cpp \
+  -o profiling/heaps/boost-compare
+profiling/heaps/boost-compare > profiling/heaps/boost.out
+pixi run mojo run -I src experiments/heaps/tests/boost_trace.mojo \
+  > profiling/heaps/mojo.out
+cmp profiling/heaps/boost.out profiling/heaps/mojo.out
+sha256sum profiling/heaps/boost.out profiling/heaps/mojo.out
+```
+
+On 2026-09-30, Linux x86-64, Mojo 1.1.0 (`8189361e`) and GCC 16.2.1
+(20260810), **21,000 steps / 1,972,964 output lines matched**. Both SHA-256:
+`e4cef99d775a04a9a2430550d69389f19e6a8543bbbab4a8566075cf22bfbd82`.
+GCC emitted warnings in unmodified Boost headers (empty assert expansions and
+unused parameters). The native suite needs none of the ignored source or
+comparison directories. No speed or allocation-efficiency claim is made.

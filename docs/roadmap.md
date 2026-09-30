@@ -108,6 +108,19 @@ combination. See [contracts, invariants and tests](interval-algebra.md).
 Boost.ICL joining interval_set/interval_map supplies the pinned semantic
 comparison; the stdlib interval tree preserves a different contract.
 
+### Heap variants (value API implemented)
+
+`DAryHeap`, `BinomialHeap`, `FibonacciHeap`, `PairingHeap`, and `SkewHeap`
+provide owning push/peek/pop/copy/clear/merge with compile-time ordering.
+[Contracts, invariants and bounds](heaps.md) distinguish algorithm work from
+arena transfer: node-heap merge moves/remaps donor storage and does not have
+constant-time public meld. Fibonacci currently exposes only lazy insertion and
+consolidating extraction; addressable decrease-key/cascading cuts, stable
+references, iterators and Boost API parity remain capability gaps. D-ary has
+compile-time arity and linear-time bottom-up construction. Stdlib BinaryHeap
+already supplies a binary max-heap. All variants have native model tests and
+pinned Boost.Heap semantic comparisons; no speed advantage is claimed.
+
 ### Interval overlap (implemented)
 
 [IntervalOverlapTree](interval-overlap-tree.md) owns closed intervals and preserves

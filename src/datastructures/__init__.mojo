@@ -32,3 +32,12 @@ from .interval_map import (
     IntervalValuePolicy,
     IntIntervalSum,
 )
+
+from .heaps import (
+    PriorityHeap,
+    DAryHeap,
+    BinomialHeap,
+    FibonacciHeap,
+    PairingHeap,
+    SkewHeap,
+)

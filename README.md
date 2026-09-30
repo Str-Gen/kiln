@@ -97,6 +97,13 @@ sorted scalar storage with O(log(s+1)) point lookup and O(s+1) range mutation.
 See [interval algebra](docs/interval-algebra.md) and run
 `pixi run example-interval-algebra`.
 
+`DAryHeap`, `BinomialHeap`, `FibonacciHeap`, `PairingHeap`, and `SkewHeap`
+provide scalar owning priority queues with compile-time ordering, independent
+copies, and donor-emptying merge. Fibonacci exposes the non-addressable subset;
+node-heap arena transfer makes public merge linear in donor retained storage,
+plus algorithm and growth costs. See [heap contracts](docs/heaps.md).
+Run `pixi run test-heaps` or `pixi run example-heaps`.
+
 ```sh
 pixi install --locked
 pixi run test
