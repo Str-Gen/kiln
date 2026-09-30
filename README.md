@@ -18,6 +18,12 @@ in O(log(n+1)); `IntAffineSum` supplies addition, assignment, and scaling.
 O(n log(n+1)) preprocessing/storage. See [contracts](docs/range-queries.md),
 `pixi run example-range-updates`, and `pixi run example-static-ranges`.
 
+`FlatSet[T]` and `FlatMap[K,V]` provide sorted owning flat collections with
+O(log(n+1)) lookup and O(n+1) worst-case insertion/removal. Duplicate keys
+preserve the original representative; queries return owned copies. See the
+[contract and validation](docs/flat-containers.md), and run
+`pixi run example-flat-containers` or `pixi run test-flat-containers`.
+
 This is an initial foundation, not a complete Boost equivalent. The first
 implementation is `DisjointSet`: union by size with iterative path compression,
 O(n) storage, and O(α(n)) amortized merge/connectivity/size operations. Invalid

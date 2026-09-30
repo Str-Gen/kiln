@@ -11,6 +11,96 @@ suitable Boost counterpart is identified, record the gap and defer comparison.
 Reference sources and harnesses live in gitignored `sources/` and are never
 runtime dependencies of the Mojo library.
 
+## Boost.Container: flat ordered containers
+
+- Repository: https://github.com/boostorg/container
+- Boost **1.85.0**, exact Container module revision:
+  `6e697d796897b32b471b4f0740dcaa03d8ee57cc`.
+- Inspected files:
+  [flat_set.hpp](https://github.com/boostorg/container/blob/6e697d796897b32b471b4f0740dcaa03d8ee57cc/include/boost/container/flat_set.hpp),
+  [flat_map.hpp](https://github.com/boostorg/container/blob/6e697d796897b32b471b4f0740dcaa03d8ee57cc/include/boost/container/flat_map.hpp),
+  [detail/flat_tree.hpp](https://github.com/boostorg/container/blob/6e697d796897b32b471b4f0740dcaa03d8ee57cc/include/boost/container/detail/flat_tree.hpp).
+- Complete dependency distribution:
+  https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Use the archive recreation procedure below; preserve Boost Software License
+  1.0 and notices under `sources/boost_1_85_0/`. No system Boost headers.
+- Stdlib: Modular tag `mojo/v1.1.0`, exact revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, repository
+  https://github.com/modular/modular. Inspected
+  `Mojo/stdlib/std/collections/__init__.mojo` and `collections/list.mojo`;
+  inspection copies and Apache 2.0 with LLVM Exceptions notices remain in
+  `sources/mojo-stdlib/`. The installed package contains `std.mojoc`; compiler
+  validation uses Mojo **1.1.0 (8189361e)**.
+
+The [native contract](flat-containers.md) records CLRS fourth-edition
+§§2.1, 2.3 (exercise 2.3-6), 10.1 and 16.4, invariants, bounds, ownership,
+stdlib overlap and durable native tests. The publisher's
+[selected solutions](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/11599/selected_solutions.pdf)
+and [table of contents](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/11599/4e_toc.pdf)
+verify exercise/section numbering. No textbook code is copied.
+
+### Matching semantics and deterministic trace
+
+Compare `FlatSet[Key]`/`FlatMap[Key,Int]` against
+`boost::container::flat_set<Key,Less>`/`flat_map<Key,int,Less>` using default
+vector-backed storage. `Key` has integer `rank` and `stamp`; comparison uses
+only rank while native equality compares both fields. Duplicate set insertions
+and map replacements must preserve the first key's stamp. Compare operation
+results, membership, bounds, mapped values, sorted snapshots and independent
+copies, not capacity, iterator invalidation or allocator behavior.
+
+Recreate ignored runners `sources/flat-containers/compare.cpp` and
+`experiments/flat-containers/tests/boost_trace.mojo` using this protocol:
+
+1. Start empty set/map and wrapping UInt64 state **20260930**. Emit an initial
+   snapshot using the emission procedure below.
+2. For `step=0..1999`, advance
+   `state=state*6364136223846793005+1442695040888963407` modulo 2^64.
+   Set `rank=Int((state>>32)%65)-32`, key `(rank,step)`, value `-step`.
+   Emit step. If `state%3==0`, remove that key from both containers; otherwise
+   insert into the set and insert-or-assign into the map. Emit the set then map
+   operation result as 0/1 (Boost erase count or insertion Boolean).
+3. If `step%233==0`, clear both containers. Emit a snapshot.
+4. If `step%97==0`, copy both containers, clear the originals, emit the copies,
+   then move the copies back into the originals.
+
+Snapshot emission: emit set size then `(rank,stamp)` for each sorted key;
+map size then `(rank,stamp,value)` for each sorted entry. For each query rank
+`-33..33` and stamp `-1`, emit set membership, then map presence and its value
+when present. Next emit set lower bound, set upper bound, map lower bound, map
+upper bound: for each emit a presence flag followed, when present, by
+`(rank,stamp)` for set results or `(rank,stamp,value)` for map results. All
+integers are decimal, one per line with a final newline; no headings.
+Native missing optionals correspond to Boost end iterators. Full byte streams
+must agree. Native tests separately cover numeric limits, strings and owning
+nested values outside this trace.
+
+```sh
+mkdir -p profiling/flat-containers
+c++ -std=c++17 -O2 -fno-strict-aliasing -Wall -Wextra -pedantic \
+  -I sources/boost_1_85_0 -MD -MF profiling/flat-containers/boost.d \
+  sources/flat-containers/compare.cpp -o profiling/flat-containers/compare
+pixi run mojo build -O3 -I src \
+  experiments/flat-containers/tests/boost_trace.mojo \
+  -o profiling/flat-containers/mojo-trace
+profiling/flat-containers/compare > profiling/flat-containers/boost.out
+profiling/flat-containers/mojo-trace > profiling/flat-containers/mojo.out
+cmp profiling/flat-containers/boost.out profiling/flat-containers/mojo.out
+sha256sum profiling/flat-containers/boost.out profiling/flat-containers/mojo.out
+```
+
+Validation on 2026-09-30: both **2,472,305-line** streams matched with SHA-256
+`cb8bebbf9a4b627b4b124b090a8cdfdc967f4b3b9b05952e943836c3b46393dc`.
+The archive checksum was verified and all **110 Boost dependency headers** in
+the C++ dependency manifest were byte-compared against it; none were system
+Boost headers. GCC **16.2.1 20260810** requires the recorded
+`-fno-strict-aliasing` configuration for this comparison: ordinary `-O2` produced
+inconsistent flat-map iteration even in a single-entry reproducer. The complete
+trace also matched at `-O0`. This observation does not identify a root cause in
+GCC or Boost and is not a Mojo performance result. All raw outputs, binaries
+and the reproducer remain ignored under `profiling/` and `sources/`.
+
 ## Boost.Graph disjoint sets
 
 - Repository: https://github.com/boostorg/graph

@@ -1,7 +1,7 @@
 # Native Mojo data structures and algorithms
 
 Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, SplayTree, ScapegoatTree, RedBlackTree,
-OrderedMap, OrderedMultiSet, OrderStatisticTree, BTree, FenwickTree, SegmentTree, DynamicBitSet,
+FlatMap, FlatSet, OrderedMap, OrderedMultiSet, OrderStatisticTree, BTree, FenwickTree, SegmentTree, DynamicBitSet,
 AdjacencyListGraph, CSRGraph, HashMap, HashSet, and the static scalar BallTree are implemented
 and tested; remaining components are planned. BinarySearchTree and
 RedBlackTree pass Boost.Intrusive
@@ -80,7 +80,7 @@ probing; this scalar implementation makes no speed or capability-gap claim.
 | Component | Contract and complexity target | Reference |
 |---|---|---|
 | Lazy segment tree (implemented) | O(n) build/storage and O(log n) worst-case range update/query under constant-time mapping/composition; [action laws and contracts](range-queries.md) | Deferred: suitable Boost counterpart not yet identified |
-| Ordered flat map/set | O(log n) search, O(n) worst-case insertion/erasure through shifts; useful when reads dominate. Do not present this as a balanced-tree replacement with logarithmic mutation | [Boost flat_map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/flat_map.hpp) |
+| Ordered flat map/set (implemented) | `FlatMap` and `FlatSet`: O(log(n+1)) search, O(n+1) worst-case insertion/erasure through shifts; O(C+1) retained-capacity storage. Owning snapshots and comparator-unique keys. [Contract and tests](flat-containers.md) | [Pinned Boost.Container flat_map/flat_set comparison](references.md#boostcontainer-flat-ordered-containers) |
 | Balanced ordered map/set | Ordered set implemented as RedBlackTree: logarithmic height and O(log(n+1)) operations under constant-time key/allocation assumptions; O(n) storage. [Contract](red-black-tree.md). [OrderStatisticTree](order-statistic-tree.md) adds zero-based select and lower-bound rank in O(log(n+1)), following CLRS fourth edition §§17.1–17.2; Boost.MultiIndex ranked indices are its comparison target. OrderedMap and OrderedMultiSet are implemented with shared red-black balancing; [contracts and bounds](ordered-map-multiset.md) | [Boost map.hpp](https://github.com/boostorg/container/blob/develop/include/boost/container/map.hpp), [tree implementation](https://github.com/boostorg/container/blob/develop/include/boost/container/detail/tree.hpp) |
 
 The static [sparse table](range-queries.md) is implemented: O(1) queries require
@@ -227,14 +227,14 @@ and ownership/API variants are excluded. It is not an exhaustive Boost census.
 
 | Category | Previously absent | Still absent | Remaining families |
 |---|---:|---:|---|
-| Sequence and flat containers | 6 | 6 | Flat ordered map/set, small vector, static vector, stable vector, devector, singly linked list |
+| Sequence and flat containers | 6 | 5 | Small vector, static vector, stable vector, devector, singly linked list |
 | Associative capabilities | 4 | 4 | Ordered multimap, hash multimap/multiset, bimap, multi-index container |
 | Heap variants | 5 | 0 | All five have value-queue APIs; important capability gaps below |
 | Search-tree variants | 4 | 1 | Treap; AVL, splay and scapegoat are implemented |
 | Interval algebra | 2 | 0 | Joining interval sets/maps implemented for half-open bounds |
 | Spatial indexing | 1 | 0 | Dynamic quadratic R-tree implemented |
 | Concurrent containers | 4 | 4 | Lock-free stack, queue, SPSC queue, concurrent hash map/set |
-| **Total** | **26** | **15** | **11 families now represented** |
+| **Total** | **26** | **14** | **12 families now represented** |
 
 Presence is not Boost API/performance parity. Fibonacci supports lazy insertion
 and extract-min consolidation but not addressable decrease-key or cascading
