@@ -1526,3 +1526,79 @@ valgrind --error-exitcode=99 --leak-check=full --show-leak-kinds=definite \
   --errors-for-leak-kinds=definite --log-file=profiling/avl-tree/valgrind.log \
   build/test-avl-tree > profiling/avl-tree/valgrind-tests.out
 ```
+
+## Treap
+
+Native contract and proof: [treap.md](treap.md). No upstream implementation text
+was copied into the Mojo library. Boost is the sole external implementation
+comparison target.
+
+- Repository: https://github.com/boostorg/intrusive
+- Exact Boost 1.85.0 module revision:
+  **`07ba0e376177409c396c109807c13b7181a98ebe`**.
+- Relevant files under `include/boost/intrusive/`:
+  [`treap_set.hpp`](https://github.com/boostorg/intrusive/blob/07ba0e376177409c396c109807c13b7181a98ebe/include/boost/intrusive/treap_set.hpp),
+  `treap.hpp`, `treap_algorithms.hpp`, `bs_set_hook.hpp`, `bstree_algorithms.hpp`.
+  Inspected insertion rotations, priority comparator and rotate-to-leaf erasure.
+- Complete dependency distribution:
+  https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Superproject revision `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf`.
+  Recreate `sources/boost_1_85_0/` using the archive procedure above. Preserve
+  `LICENSE_1_0.txt` and notices (Boost Software License 1.0). Use no system Boost.
+- Stdlib source repository: https://github.com/modular/modular,
+  `mojo/v1.1.0` revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`.
+  Relevant files: `Mojo/stdlib/std/collections/__init__.mojo`, `list.mojo`.
+  Local inspection copies in `sources/mojo-stdlib/` retain the Apache 2.0 with
+  LLVM Exceptions license and notices. List owns native storage; no treap is
+  exported by the inspected collections inventory.
+
+Use `boost::intrusive::treap_set<Node>` with default `bs_set_base_hook<>`, safe
+links and constant-time size. Node contains signed integer key/payload and
+uint64 priority. `operator<` compares only key. ADL `priority_order(a,b)` compares
+priority first, then key, both ascending. Own each node separately in the adapter;
+erase/clear unlink and delete via disposers. Native Record compares only its
+integer key and owns a decimal String payload. Boost's intrusive lifetime and
+allocation layout differ from native dense ownership and are not compared.
+
+Reconstruct ignored `sources/treap/compare.cpp` and
+`experiments/treap/tests/boost_trace.mojo` from this exact protocol:
+
+1. Run three fresh configurations: default priority with seed 0, default with
+   seed UInt64.MAX, constant-zero priority with seed 0. Use the fully specified
+   stream and mixer in [treap.md](treap.md). Increment the stream only when a key
+   is actually inserted. Clear preserves the stream. Boost generates priorities
+   in the adapter after checking for an existing key.
+2. Each configuration starts empty with independent UInt64 operation state
+   20260930. At steps 0..3999 advance with wrapping arithmetic:
+   `state=state*6364136223846793005+1442695040888963407`.
+   Let key=`Int((state>>32)%257)-128`, op=`(state>>16)%5`, result=False.
+3. op<2: insert key with payload=step, preserving existing equivalent payload;
+   result is whether newly inserted. op=2: remove key; result is whether present.
+   op=3: result is membership. op=4: clear only when `step%101==0`.
+4. Emit `step int(result) size` on one line. Then emit every live record sorted
+   by key as `key payload priority`, one per line, then -999 on its own line.
+   Use decimal numbers, single spaces, a final newline on every line, and no
+   headings between configurations. Compare every output byte. The native
+   producer additionally runs the structural auditor after each operation.
+
+```sh
+mkdir -p profiling/treap
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/treap/boost.d sources/treap/compare.cpp \
+  -o profiling/treap/boost-compare
+profiling/treap/boost-compare > profiling/treap/boost.out
+pixi run mojo run -I src -I tests experiments/treap/tests/boost_trace.mojo \
+  > profiling/treap/mojo.out
+cmp profiling/treap/boost.out profiling/treap/mojo.out
+sha256sum profiling/treap/boost.out profiling/treap/mojo.out
+```
+
+On 2026-09-30, all **12,000 operations / 988,443 output lines matched**, including
+assigned priorities and retained duplicate payloads. Both outputs have SHA-256
+`a515afcf6ecabbfc7602c53f2dc0223acf94c350068f52fbf200e543b1e83be7`.
+Toolchain: Mojo 1.1.0 (`8189361e`), GCC 16.2.1, Linux x86-64. The full archive
+checksum and all 78 Boost dependency headers were verified against the release
+archive. The three treap headers also match the exact module revision.
+This establishes semantic agreement for this trace, not a timing or memory claim.
+Native tests and builds require none of these ignored directories.

@@ -45,6 +45,12 @@ rebuilding: O(log(n+1)) worst-case lookup and amortized updates, with O(n+1)
 worst-case updates. See its [contract and validation](docs/scapegoat-tree.md).
 Run `pixi run test-scapegoat-tree` or `pixi run example-scapegoat-tree`.
 
+`Treap[T]` provides an owning ordered set with deterministic seeded priorities,
+read-only lookup and iterative rotations. Worst-case operations are O(n+1);
+expected logarithmic tree work requires random-priority assumptions. See the
+[contract and Boost validation](docs/treap.md). Run `pixi run test-treap` or
+`pixi run example-treap`.
+
 `RedBlackTree[T]` provides the same ordered-set API with guaranteed logarithmic
 height. Lookup, insertion, and removal take O(log(n+1)) assuming constant-time
 key operations and single-node allocation/free. Individually allocated nodes

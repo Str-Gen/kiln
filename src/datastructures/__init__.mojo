@@ -66,3 +66,5 @@ from .avl_tree import AVLTree
 
 from .flat_set import FlatSet
 from .flat_map import FlatMap
+
+from .treap import Treap

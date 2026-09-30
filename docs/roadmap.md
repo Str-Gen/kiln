@@ -176,10 +176,11 @@ and additional Boost R-tree policies remain follow-ups.
 
 ### Search-tree variants
 
-**AVL, splay, and scapegoat are implemented**, with owning keys, native
+**AVL, splay, scapegoat, and treap are implemented**, with owning keys, native
 invariant tests and pinned Boost.Intrusive semantic comparisons. See their
 [AVL](avl-tree.md), [splay](splay-tree.md), and [scapegoat](scapegoat-tree.md)
-contracts. **Treap remains planned**.
+contracts. The [treap contract](treap.md) specifies deterministic seeds, priority
+ties, iterative ownership and conditional expected bounds.
 Use the owning ordered-set API
 established by BinarySearchTree/RedBlackTree as the baseline; intrusive Boost
 ownership is a comparison difference, not a native API requirement.
@@ -189,14 +190,12 @@ ownership is a comparison difference, not a native API requirement.
 | AVL (implemented) | Height balance; worst-case O(log(n+1)) search/update; [contract](avl-tree.md) | `avl_set.hpp`, `avltree_algorithms.hpp` |
 | Splay (implemented) | Access restructuring; amortized O(log(n+1)), single operation O(n); document mutating lookup | `splay_set.hpp`, `splaytree_algorithms.hpp` |
 | Scapegoat (implemented) | Rebuilding balance; worst-case logarithmic lookup, amortized logarithmic updates with O(n) individual rebuild; explicit balance parameter | `sg_set.hpp`, `sgtree_algorithms.hpp` |
-| Treap | Search-key order plus priority heap order; expected logarithmic operations only with independent random priorities, worst-case O(n); explicit deterministic seed/tie contract | `treap_set.hpp`, `treap_algorithms.hpp` |
+| Treap (implemented) | Search-key and priority heap order; O(h+1) tree work, conditional expected logarithmic bounds, worst-case O(n+1); amortized buffer growth tracked separately. [Contract](treap.md) | `treap_set.hpp`, `treap_algorithms.hpp` |
 
-Before implementing treap, inspect pinned Boost.Intrusive sources and stdlib
-overlap; record exact priority/seed semantics, CLRS foundations and ownership
-tests. The complete Boost 1.85.0 archive pinned in
-[references](references.md#dynamic-r-tree) contains all four target public
-headers. Treap comparison remains pending; no comparative performance result
-is claimed for any variant.
+Treap was checked against the pinned Boost.Intrusive treap with matching key,
+priority and duplicate semantics; see [the comparison](references.md#treap).
+The complete Boost 1.85.0 archive contains all four target public headers.
+No comparative performance result is claimed for any variant.
 
 ### Phase 3: algorithms built on the foundation
 
@@ -231,11 +230,11 @@ and ownership/API variants are excluded. It is not an exhaustive Boost census.
 | Sequence and flat containers | 6 | 5 | Small vector, static vector, stable vector, devector, singly linked list |
 | Associative capabilities | 4 | 4 | Ordered multimap, hash multimap/multiset, bimap, multi-index container |
 | Heap variants | 5 | 0 | All five have value-queue APIs; important capability gaps below |
-| Search-tree variants | 4 | 1 | Treap; AVL, splay and scapegoat are implemented |
+| Search-tree variants | 4 | 0 | AVL, splay, scapegoat and treap are implemented |
 | Interval algebra | 2 | 0 | Joining interval sets/maps implemented for half-open bounds |
 | Spatial indexing | 1 | 0 | Dynamic quadratic R-tree implemented |
 | Concurrent containers | 4 | 4 | Lock-free stack, queue, SPSC queue, concurrent hash map/set |
-| **Total** | **26** | **14** | **12 families now represented** |
+| **Total** | **26** | **13** | **13 families now represented** |
 
 Presence is not Boost API/performance parity. Fibonacci supports lazy insertion
 and extract-min consolidation but not addressable decrease-key or cascading
