@@ -31,3 +31,5 @@ from .lazy_segment_tree import (
     AffineUpdate,
     IntAffineSum,
 )
+
+from .r_tree import RTree, Box, SpatialRecord

@@ -884,3 +884,78 @@ On 2026-09-30 all **6,000 steps / 48,614 output lines matched** with Mojo
 `0d70e7b0e19d5e356d31a693a692d922f152ee2f3a531a4fa8be6f38d65ce318`.
 This is semantic validation, with no performance claim. Native tests require
 none of the ignored comparison sources or artifacts.
+
+## Dynamic R-tree
+
+The [native R-tree contract](r-tree.md) derives occupancy reasoning from CLRS
+fourth edition Chapter 18 and spatial splitting/condensation from the following
+Boost design inspection. No upstream implementation text was copied.
+
+- Repository: https://github.com/boostorg/geometry
+- Exact module revision: `f82eb32da79641697583a43be9988d7517d8553c` (Boost 1.85.0).
+- Superproject: `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf`.
+- Relevant sources under `include/boost/geometry/index/`:
+  [`rtree.hpp`](https://github.com/boostorg/geometry/blob/f82eb32da79641697583a43be9988d7517d8553c/include/boost/geometry/index/rtree.hpp),
+  `parameters.hpp`, `predicates.hpp`,
+  `detail/rtree/quadratic/redistribute_elements.hpp`,
+  `detail/rtree/visitors/insert.hpp`, `detail/rtree/visitors/remove.hpp`.
+- Full dependency distribution: https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2
+  with SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Use the extraction procedure above, retaining `LICENSE_1_0.txt` and notices
+  (Boost Software License 1.0). All Boost headers must come from this archive.
+- Stdlib inspection: Modular `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`,
+  `Mojo/stdlib/std/collections/__init__.mojo`, `list.mojo`, and `optional.mojo`.
+  Source copies in `sources/mojo-stdlib/` preserve Apache 2.0 with LLVM Exceptions.
+  `Array`, `List`, and `Optional` supply native ownership; no R-tree export was
+  found in the inspected collection inventory.
+- The [current metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/)
+  and [conceptual article](https://www.modular.com/blog/metaprogramming) informed
+  dimension/capacity/type parameters; Mojo 1.1.0 is the syntax authority.
+
+Reconstruct the ignored comparison adapters at `sources/r-tree/compare.cpp`
+and `experiments/r-tree/tests/boost_trace.mojo` using this complete protocol:
+
+1. Run capacity M=4, then M=16. For each run start an empty `RTree[Int,2,M]`
+   and `bgi::rtree<pair<Box,int>,bgi::quadratic<M,M/2>>` respectively; Boost Box
+   uses Cartesian double points. Reset UInt64 state=20260930 and next ID=0.
+   Keep a live insertion-ordered list and an ID-to-payload table for Boost.
+2. For steps 0..3999, advance wrapping state with multiplier
+   6364136223846793005 and increment 1442695040888963407. Set
+   x=`Int((state>>32)%81)-40`, y=`Int((state>>24)%71)-35`,
+   w=`(state>>8)%9`, h=`state%7`. Current box is `[x,x+w] × [y,y+h]`.
+3. If step<400, or `(state>>16)%5<3`, or live list is empty: insert current box
+   with payload=step, issue next ID, append to live list. Otherwise remove
+   live index `state%len(live)` by ID in Mojo, by exact `(box,ID)` pair in Boost,
+   then erase that live entry preserving the order of others. Require Boost's
+   removal count to be one. Identical geometries remain separate by ID.
+4. After mutation, if `step%503==502`, clear tree and live list, preserving
+   next ID and payload table. Emit `step size` as space-separated integers.
+5. Query, in order, the current box, point box `(x,y)`, and
+   `[-100,100] × [-100,100]`. Use native query / Boost `bgi::intersects`.
+   Sort each result by ID; emit count on its own line, then one line per hit:
+   `id payload low_x low_y high_x high_y`. Coordinates are small exact integers
+   in binary64 and are printed as integers. Each line ends in a newline.
+6. Concatenate the two capacity runs without headers; compare every byte.
+   Topology, traversal order, volume rounding, and retained memory need not match.
+
+```sh
+mkdir -p profiling/r-tree
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/r-tree/boost.d sources/r-tree/compare.cpp \
+  -o profiling/r-tree/boost-compare
+profiling/r-tree/boost-compare > profiling/r-tree/boost.out
+pixi run mojo run -I src experiments/r-tree/tests/boost_trace.mojo \
+  > profiling/r-tree/mojo.out
+cmp profiling/r-tree/boost.out profiling/r-tree/mojo.out
+sha256sum profiling/r-tree/boost.out profiling/r-tree/mojo.out
+```
+
+On 2026-09-30, all **8,000 steps / 24,000 queries / 648,042 lines matched**
+using Mojo **1.1.0 (8189361e)** and GCC 16.2.1 on Linux x86-64. Both outputs:
+`8113be7b4bd6794505c2a9d6ab1069340ad2b20b32f7790ad06191dac11a35eb`.
+The source archive checksum was verified; all 1,787 Boost dependency headers
+were byte-compared against the archive, with no system Boost includes.
+Small-coordinate semantic evidence does not imply matching extreme-coordinate
+heuristics or performance. Native tests cover
+extremes separately. No benchmark or speed claim is made.

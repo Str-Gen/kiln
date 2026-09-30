@@ -59,6 +59,12 @@ nearest, k-nearest, and radius queries with stable input IDs. Its explicitly
 boundaries; returned distances are outward-rounded, not correctly rounded norms.
 Queries can visit every point. Compile consumers with `--fp-mode contract=off`.
 
+`RTree[T,D,capacity=16]` owns dynamic closed boxes and generic payloads, with
+stable IDs, quadratic splits, deletion, and intersection queries. It passes
+native model/invariant tests and a pinned Boost.Geometry comparison. See its
+[contract and limits](docs/r-tree.md); run `pixi run example-r-tree`.
+AVL, splay, scapegoat, and treap are the next selected roadmap targets.
+
 `FenwickTree[dtype]` provides fixed-size prefix sums and dense frequency tables
 with signed integer arithmetic. Build, copy, reset and snapshots take O(n);
 point updates and range queries take O(log(n+1)). See its

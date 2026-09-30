@@ -1,0 +1,354 @@
+"""Dynamic scalar quadratic R-tree. See docs/r-tree.md for full contracts."""
+from std.collections import Array
+from std.memory import bitcast
+
+comptime _MAX = bitcast[DType.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+
+
+@fieldwise_init
+struct Box[D: Int](Copyable, Movable):
+    """Closed Cartesian Float64 bounds; degenerate axes are allowed.
+
+    Fields are owned. validate() and tree inputs reject nonfinite or reversed
+    bounds. Other geometry methods require valid boxes and cost O(D) time.
+    """
+
+    var low: Array[Float64, Self.D]
+    var high: Array[Float64, Self.D]
+
+    def validate(self) raises:
+        """O(D), no mutation; raise Error for invalid bounds, require D>0."""
+        comptime assert Self.D > 0, "dimension must be positive"
+        for d in range(Self.D):
+            if not (
+                abs(self.low[d]) <= _MAX
+                and abs(self.high[d]) <= _MAX
+                and self.low[d] <= self.high[d]
+            ):
+                raise Error("box bounds must be finite and ordered")
+
+    def intersects(self, other: Self) -> Bool:
+        """Closed contact counts; borrow two valid boxes, O(1) scratch."""
+        for d in range(Self.D):
+            if self.high[d] < other.low[d] or other.high[d] < self.low[d]:
+                return False
+        return True
+
+    def contains(self, other: Self) -> Bool:
+        """Inclusive containment of a valid box; O(1) scratch, no mutation."""
+        for d in range(Self.D):
+            if self.low[d] > other.low[d] or self.high[d] < other.high[d]:
+                return False
+        return True
+
+    def union(self, other: Self) -> Self:
+        """Return owned minimal enclosing box; O(D) result space."""
+        var result = self.copy()
+        for d in range(Self.D):
+            result.low[d] = min(self.low[d], other.low[d])
+            result.high[d] = max(self.high[d], other.high[d])
+        return result^
+
+    def _content(self) -> Float64:
+        # Saturated volume is only a placement heuristic, never a query bound.
+        for d in range(Self.D):
+            if self.low[d] == self.high[d]:
+                return 0
+        var result = Float64(1)
+        for d in range(Self.D):
+            result = min(_MAX, result * min(_MAX, self.high[d] - self.low[d]))
+        return result
+
+
+@fieldwise_init
+struct SpatialRecord[T: Copyable & Deinitable, D: Int](Copyable, Movable):
+    """Owned snapshot: stable tree-local ID, box and generic payload."""
+
+    var id: Int
+    var box: Box[Self.D]
+    var value: Self.T
+
+
+@fieldwise_init
+struct _Entry[T: Copyable & Deinitable, D: Int](Copyable, Movable):
+    var box: Box[Self.D]
+    var child: Int
+    var record: Optional[SpatialRecord[Self.T, Self.D]]
+
+
+@fieldwise_init
+struct _Node[T: Copyable & Deinitable, D: Int](Copyable, Movable):
+    var level: Int
+    var entries: List[_Entry[Self.T, Self.D]]
+
+
+@fieldwise_init
+struct _Orphan[T: Copyable & Deinitable, D: Int](Movable):
+    var level: Int
+    var entry: _Entry[Self.T, Self.D]
+
+
+struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
+    Copyable, Movable, Sized
+):
+    """Owning dynamic box multiset with quadratic splits and level reinsertion.
+
+    D>0, capacity>=4; minimum occupancy is capacity//2. IDs are never reused
+    within a tree, even after clear. Copies fork the ID namespace. Results are
+    independent copies, in unspecified order; no borrowed views escape.
+    See docs/r-tree.md for variable-capacity and allocation bounds.
+    """
+
+    var _nodes: List[_Node[Self.T, Self.D]]
+    var _free: List[Int]
+    var _root: Int
+    var _size: Int
+    var _next_id: Int
+
+    def __init__(out self):
+        """Construct empty in O(1); compile-time check dimension/capacity."""
+        comptime assert Self.D > 0, "dimension must be positive"
+        comptime assert Self.capacity >= 4, "capacity must be at least four"
+        self._nodes = List[_Node[Self.T, Self.D]]()
+        self._free = List[Int]()
+        self._root = -1
+        self._size = 0
+        self._next_id = 0
+
+    def __len__(self) -> Int:
+        """Live record count in O(1), including duplicates; empty returns 0."""
+        return self._size
+
+    def clear(mut self):
+        """Release all records and arena storage; preserve next ID, O(A+nD)."""
+        self._nodes = List[_Node[Self.T, Self.D]]()
+        self._free = List[Int]()
+        self._root = -1
+        self._size = 0
+
+    def _allocate(mut self, level: Int) -> Int:
+        var node = _Node[Self.T, Self.D](level, List[_Entry[Self.T, Self.D]]())
+        if len(self._free):
+            var index = self._free.pop()
+            self._nodes[index] = node^
+            return index
+        self._nodes.append(node^)
+        return len(self._nodes) - 1
+
+    def _release(mut self, index: Int):
+        self._nodes[index].entries = List[_Entry[Self.T, Self.D]]()
+        self._free.append(index)
+
+    def _bounds(self, index: Int) -> Box[Self.D]:
+        var result = self._nodes[index].entries[0].box.copy()
+        for i in range(1, len(self._nodes[index].entries)):
+            result = result.union(self._nodes[index].entries[i].box)
+        return result^
+
+    def _branch(self, index: Int) -> _Entry[Self.T, Self.D]:
+        return _Entry[Self.T, Self.D](self._bounds(index), index, None)
+
+    def _split(mut self, index: Int) -> Int:
+        var pending = List[_Entry[Self.T, Self.D]]()
+        while len(self._nodes[index].entries):
+            pending.append(self._nodes[index].entries.pop())
+        var sibling = self._allocate(self._nodes[index].level)
+        var a = 0
+        var b = 1
+        var waste = -_MAX
+        for i in range(len(pending)):
+            for j in range(i + 1, len(pending)):
+                var score = (
+                    pending[i].box.union(pending[j].box)._content()
+                    - pending[i].box._content()
+                ) - pending[j].box._content()
+                if score > waste:
+                    waste = score
+                    a = i
+                    b = j
+        # a < b; pop the larger index first.
+        self._nodes[sibling].entries.append(pending.pop(b))
+        self._nodes[index].entries.append(pending.pop(a))
+        var left = self._bounds(index)
+        var right = self._bounds(sibling)
+        while len(pending):
+            var selected = 0
+            var to_left = True
+            var nl = len(self._nodes[index].entries)
+            var nr = len(self._nodes[sibling].entries)
+            if nl + len(pending) == Self.capacity // 2:
+                to_left = True
+            elif nr + len(pending) == Self.capacity // 2:
+                to_left = False
+            else:
+                var difference = Float64(-1)
+                var lc = left._content()
+                var rc = right._content()
+                for i in range(len(pending)):
+                    var dl = left.union(pending[i].box)._content() - lc
+                    var dr = right.union(pending[i].box)._content() - rc
+                    if abs(dl - dr) > difference:
+                        selected = i
+                        difference = abs(dl - dr)
+                        to_left = dl < dr or (
+                            dl == dr and (lc < rc or (lc == rc and nl <= nr))
+                        )
+            var entry = pending.pop(selected)
+            if to_left:
+                left = left.union(entry.box)
+                self._nodes[index].entries.append(entry^)
+            else:
+                right = right.union(entry.box)
+                self._nodes[sibling].entries.append(entry^)
+        return sibling
+
+    def _insert_at(
+        mut self, index: Int, var entry: _Entry[Self.T, Self.D], level: Int
+    ) -> Int:
+        if self._nodes[index].level == level:
+            self._nodes[index].entries.append(entry^)
+        else:
+            var selected = 0
+            var best_growth = _MAX
+            var best_content = _MAX
+            for i in range(len(self._nodes[index].entries)):
+                var content = self._nodes[index].entries[i].box._content()
+                var growth = (
+                    self._nodes[index]
+                    .entries[i]
+                    .box.union(entry.box)
+                    ._content()
+                    - content
+                )
+                if growth < best_growth or (
+                    growth == best_growth and content < best_content
+                ):
+                    selected = i
+                    best_growth = growth
+                    best_content = content
+            var child = self._nodes[index].entries[selected].child
+            var split = self._insert_at(child, entry^, level)
+            self._nodes[index].entries[selected].box = self._bounds(child)
+            if split >= 0:
+                self._nodes[index].entries.append(self._branch(split))
+        if len(self._nodes[index].entries) > Self.capacity:
+            return self._split(index)
+        return -1
+
+    def _insert_entry(mut self, var entry: _Entry[Self.T, Self.D], level: Int):
+        if self._root < 0:
+            self._root = self._allocate(level)
+        if not len(self._nodes[self._root].entries):
+            self._nodes[self._root].level = level
+        var sibling = self._insert_at(self._root, entry^, level)
+        if sibling >= 0:
+            var old = self._root
+            var new_root = self._allocate(self._nodes[old].level + 1)
+            self._nodes[new_root].entries.append(self._branch(old))
+            self._nodes[new_root].entries.append(self._branch(sibling))
+            self._root = new_root
+
+    def insert(mut self, box: Box[Self.D], var value: Self.T) raises -> Int:
+        """Own value, copy valid box, return fresh ID; duplicates are retained.
+
+        Raise before mutation for invalid box or exhausted IDs. For fixed D/M,
+        O(log(n+1)) tree work plus amortized arena growth; individual growth O(A).
+        """
+        box.validate()
+        if self._next_id == Int.MAX:
+            raise Error("spatial record IDs exhausted")
+        var id = self._next_id
+        var record = SpatialRecord[Self.T, Self.D](id, box.copy(), value^)
+        self._insert_entry(_Entry[Self.T, Self.D](box.copy(), -1, record^), 0)
+        self._next_id += 1
+        self._size += 1
+        return id
+
+    def _remove_at(
+        mut self,
+        index: Int,
+        id: Int,
+        mut orphans: List[_Orphan[Self.T, Self.D]],
+    ) -> Bool:
+        for i in range(len(self._nodes[index].entries)):
+            if self._nodes[index].level == 0:
+                if self._nodes[index].entries[i].record.value().id == id:
+                    _ = self._nodes[index].entries.pop(i)
+                    return True
+            else:
+                var child = self._nodes[index].entries[i].child
+                if self._remove_at(child, id, orphans):
+                    if len(self._nodes[child].entries) < Self.capacity // 2:
+                        var level = self._nodes[child].level
+                        while len(self._nodes[child].entries):
+                            orphans.append(
+                                _Orphan[Self.T, Self.D](
+                                    level, self._nodes[child].entries.pop()
+                                )
+                            )
+                        self._release(child)
+                        _ = self._nodes[index].entries.pop(i)
+                    else:
+                        self._nodes[index].entries[i].box = self._bounds(child)
+                    return True
+        return False
+
+    def remove(mut self, id: Int) -> Bool:
+        """Erase exactly one ID; unknown/negative IDs return False unchanged.
+
+        ID search is O(n); condense reinserts orphan entries at original levels.
+        Fixed D/M worst-case O(n + log²(n+1)) tree work, plus arena allocation.
+        """
+        if id < 0 or id >= self._next_id or self._root < 0:
+            return False
+        var orphans = List[_Orphan[Self.T, Self.D]]()
+        if not self._remove_at(self._root, id, orphans):
+            return False
+        self._size -= 1
+        # Collected bottom-up; highest levels must be reinserted first.
+        while len(orphans):
+            var orphan = orphans.pop()
+            var level = orphan.level
+            self._insert_entry(orphan.entry.copy(), level)
+        while (
+            self._nodes[self._root].level > 0
+            and len(self._nodes[self._root].entries) == 1
+        ):
+            var old = self._root
+            self._root = self._nodes[old].entries[0].child
+            self._release(old)
+        if self._size == 0:
+            self.clear()
+        return True
+
+    def query(
+        self, box: Box[Self.D]
+    ) raises -> List[SpatialRecord[Self.T, Self.D]]:
+        """Return copied records intersecting a valid closed box, unsorted.
+
+        Invalid boxes raise even on empty trees. Worst-case O((n+1)D + output-copy
+        cost); traversal scratch O(Mh), result O(kD) plus payload storage.
+        """
+        box.validate()
+        var result = List[SpatialRecord[Self.T, Self.D]]()
+        var stack = List[Int]()
+        if self._root >= 0:
+            stack.append(self._root)
+        while len(stack):
+            var index = stack.pop()
+            for entry in self._nodes[index].entries:
+                if entry.box.intersects(box):
+                    if self._nodes[index].level == 0:
+                        result.append(entry.record.value().copy())
+                    else:
+                        stack.append(entry.child)
+        return result^
+
+    def to_list(self) -> List[SpatialRecord[Self.T, Self.D]]:
+        """Copy all live records, unsorted; empty gives []. O(A+nD+copies)."""
+        var result = List[SpatialRecord[Self.T, Self.D]]()
+        for node in self._nodes:
+            if node.level == 0:
+                for entry in node.entries:
+                    result.append(entry.record.value().copy())
+        return result^

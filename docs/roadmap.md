@@ -121,6 +121,36 @@ used only for matching spatial-query semantics through tie/radius adapters, not
 as a ball-tree design or performance equivalent. Stdlib List/Array provide owning
 storage; the inspected Mojo 1.1.0 collection exports do not list a ball tree.
 
+### Dynamic spatial indexing (implemented)
+
+`RTree[T,D,capacity]` adds owning dynamic closed boxes with duplicate-preserving
+IDs, generic payloads, quadratic splitting, same-level reinsertion on deletion,
+and intersection queries. See [contract, bounds, and validation](r-tree.md).
+It passes a pinned Boost.Geometry comparison. This complements BallTree's
+static point/distance API; neither replaces the other. Nearest, bulk packing,
+and additional Boost R-tree policies remain follow-ups.
+
+### Next: search-tree variants
+
+The next selected structures, in order, are **AVL, splay, scapegoat, and treap**,
+working toward Boost's data-structure breadth. Use the owning ordered-set API
+established by BinarySearchTree/RedBlackTree as the baseline; intrusive Boost
+ownership is a comparison difference, not a native API requirement.
+
+| Variant | Required contract | Boost.Intrusive target |
+|---|---|---|
+| AVL | Height balance; worst-case O(log(n+1)) search/update | `avl_set.hpp`, `avltree_algorithms.hpp` |
+| Splay | Access restructuring; amortized O(log(n+1)), single operation O(n); document mutating lookup | `splay_set.hpp`, `splaytree_algorithms.hpp` |
+| Scapegoat | Rebuilding balance; worst-case logarithmic lookup, amortized logarithmic updates with O(n) individual rebuild; explicit balance parameter | `sg_set.hpp`, `sgtree_algorithms.hpp` |
+| Treap | Search-key order plus priority heap order; expected logarithmic operations only with independent random priorities, worst-case O(n); explicit deterministic seed/tie contract | `treap_set.hpp`, `treap_algorithms.hpp` |
+
+These four remain planned. Inspect the pinned Boost.Intrusive sources and
+stdlib overlap before each implementation; record exact comparison semantics,
+CLRS fourth-edition foundations, and balance/ownership tests. The complete
+Boost 1.85.0 archive pinned in [references](references.md#dynamic-r-tree)
+contains all four target public headers. No external comparison or performance
+result for these variants is claimed yet.
+
 ### Phase 3: algorithms built on the foundation
 
 `AdjacencyListGraph` and immutable `CSRGraph` are implemented for fixed dense
