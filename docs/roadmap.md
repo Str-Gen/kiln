@@ -96,6 +96,18 @@ indices; retained capacity may reflect historical size. See the
 [contract, proofs and validation](scapegoat-tree.md) and pinned Boost.Intrusive
 `sgtree` semantic comparison. No comparative performance claim is made.
 
+### Interval algebra (implemented)
+
+`IntervalSet[T]` joins overlapping/touching half-open coverage and implements
+union, intersection, difference and symmetric difference. `IntervalMap[T,P]`
+splits on updates, combines overlapping values and joins equal neighbors,
+absorbing identity-valued segments. It also supports assignment, erasure,
+clipping and pointwise whole-map combination. The scalar flat baseline has
+O(log(s+1)) point lookup, O(s+1) single-range mutation and O(s+t+1) binary
+combination. See [contracts, invariants and tests](interval-algebra.md).
+Boost.ICL joining interval_set/interval_map supplies the pinned semantic
+comparison; the stdlib interval tree preserves a different contract.
+
 ### Interval overlap (implemented)
 
 [IntervalOverlapTree](interval-overlap-tree.md) owns closed intervals and preserves

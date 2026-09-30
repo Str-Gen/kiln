@@ -89,6 +89,14 @@ well-distributed hashing; tombstones and adversarial worst cases are detailed
 in the [contract and validation](docs/scalar-hash-containers.md). Run
 `pixi run example-hash-containers`.
 
+`IntervalSet[T]` joins half-open coverage and supports union, intersection,
+difference, and symmetric difference. `IntervalMap[T,P]` combines overlapping
+values, splits on assignment/erasure, and joins equal neighbors; its default
+policy sums integer contributions and removes zero-valued segments. Both use
+sorted scalar storage with O(log(s+1)) point lookup and O(s+1) range mutation.
+See [interval algebra](docs/interval-algebra.md) and run
+`pixi run example-interval-algebra`.
+
 ```sh
 pixi install --locked
 pixi run test

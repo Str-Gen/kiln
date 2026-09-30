@@ -24,3 +24,11 @@ from .interval_overlap_tree import IntervalOverlapTree, IntervalRecord
 from .splay_tree import SplayTree
 
 from .scapegoat_tree import ScapegoatTree
+
+from .interval_set import IntervalSet, IntervalRange
+from .interval_map import (
+    IntervalMap,
+    IntervalMapEntry,
+    IntervalValuePolicy,
+    IntIntervalSum,
+)

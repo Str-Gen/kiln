@@ -907,3 +907,101 @@ Mojo 1.1.0 (`8189361e`) and GCC 16.2.1, Linux x86-64. Both files have SHA-256
 Boost's intrusive ownership and allocation differ from the owning Mojo arena;
 this is semantic evidence, not a timing or memory comparison. Ignored sources,
 runners and output are not required by clean-checkout native tests or builds.
+
+## Boost.ICL: interval algebra
+
+Native contracts, representation invariants, CLRS fourth-edition §2.3
+sorted-merge foundation, complexity proofs and validation are documented in
+[interval-algebra.md](interval-algebra.md).
+
+### Stdlib overlap
+
+Inspected Modular tag `mojo/v1.1.0`, exact revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, file
+[`Mojo/stdlib/std/collections/interval.mojo`](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/collections/interval.mojo).
+It provides half-open single-interval operations and an interval tree; neither
+implements joining coverage sets or identity-absorbing piecewise-value maps.
+`collections/list.mojo` supplies owning storage. Inspection files and upstream
+Apache 2.0 with LLVM Exceptions notices remain under `sources/mojo-stdlib/`.
+Compiler 1.1.0 (`8189361e`) validates syntax; the current metaprogramming manual
+and conceptual article linked above informed compile-time policy design.
+
+### Exact Boost sources
+
+- Repository: https://github.com/boostorg/icl
+- Module revision: **`2741c3a1b7b79f7326360c26c3e1588b385c9e53`**
+  (`boost-1.85.0` tag).
+- Primary files: [interval_set.hpp](https://github.com/boostorg/icl/blob/2741c3a1b7b79f7326360c26c3e1588b385c9e53/include/boost/icl/interval_set.hpp),
+  [interval_map.hpp](https://github.com/boostorg/icl/blob/2741c3a1b7b79f7326360c26c3e1588b385c9e53/include/boost/icl/interval_map.hpp),
+  `interval_base_set.hpp`, `interval_base_map.hpp`, `concept/interval_set.hpp`,
+  `concept/interval_map.hpp`, `detail/interval_set_algo.hpp`,
+  `detail/interval_map_algo.hpp`, `functors.hpp`, and `interval.hpp`.
+- Complete dependency distribution: Boost **1.85.0**, superproject
+  `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf`;
+  https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 **`7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`**.
+- License: Boost Software License 1.0; retain `LICENSE_1_0.txt` and notices.
+  Extract under ignored `sources/boost_1_85_0/` using the archive procedure above.
+  No upstream implementation text is copied into the native modules.
+
+The set/map headers were byte-compared against the exact module revision.
+The archive checksum and all **559 Boost dependency headers** in the compiler
+manifest were verified; no system Boost headers were used.
+
+### Matched semantics and protocol
+
+Use `boost::icl::interval_set<int>` and
+`boost::icl::interval_map<int,int>` with default `partial_absorber`,
+`inplace_plus`, ordering and allocation policies. Every interval is constructed
+with `boost::icl::interval<int>::right_open(low,high)`. Empty intervals do
+nothing. Adjacent set ranges join; adjacent equal-valued map segments join;
+zero map values are absorbed. `iterative_size()` is segment count, whereas
+Boost `size()` can mean cardinality and must not replace it in this protocol.
+
+Native add/remove correspond to Boost set add/subtract. Map add/assign/erase
+correspond to Boost add/set/erase(interval). Map clipping uses `&= interval`,
+and whole-map combination uses `+= other`. Compare canonical segments, not
+original inserted records. Generic/noncommutative policies, owned types,
+invalid reversed ranges and endpoint extremes are verified natively; they are
+outside this integer Boost trace. Tree topology, iterators and allocation
+behavior do not match the native flat representation and are not compared.
+
+Recreate ignored runners `sources/interval-algebra/compare.cpp` and
+`experiments/interval-algebra/tests/boost_trace.mojo` as follows:
+
+1. Start with empty sets left/right and maps a/b. UInt64 wrapping state starts
+   at 20261001. For steps 0..1999 advance
+   `state = state*6364136223846793005+1442695040888963407`.
+2. `low=Int((state>>32)%41)-20`, `high=Int((state>>16)%41)-20`; swap if reversed.
+   `value=Int((state>>24)%9)-4`, `op=state%3`. Select left/a when
+   `(state>>8)%2==0`, otherwise right/b.
+3. op 0: set.add(range), map.add(range,value). op 1: set.remove(range),
+   map.erase(range). op 2: set.add(range), map.assign(range,value).
+   After that operation, if step%97==0, clear left and a only.
+4. Emit step. Then emit the sets left, right, union, intersection,
+   left-minus-right, symmetric difference. For each emit segment count followed
+   by low,high for each canonical segment in ascending order.
+5. Emit maps a, b, a.combined(b), a.clipped(low,high). For each emit segment count
+   followed by low,high,value for every canonical segment in ascending order.
+6. For each integer point -21..21, emit left.contains(point) as 0/1, then a.get(point)
+   (Boost `a(point)`, identity zero when absent). Each emitted integer is on its
+   own decimal line, including the final newline; no headings or blank lines.
+   Compare the complete byte streams.
+
+```sh
+mkdir -p profiling/interval-algebra
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/interval-algebra/boost.d sources/interval-algebra/compare.cpp \
+  -o profiling/interval-algebra/compare
+profiling/interval-algebra/compare > profiling/interval-algebra/boost.out
+pixi run mojo run -I src experiments/interval-algebra/tests/boost_trace.mojo \
+  > profiling/interval-algebra/mojo.out
+cmp profiling/interval-algebra/boost.out profiling/interval-algebra/mojo.out
+sha256sum profiling/interval-algebra/boost.out profiling/interval-algebra/mojo.out
+```
+
+On 2026-09-30, **2,000 update steps / 371,735 output lines matched** with
+Mojo 1.1.0 (`8189361e`) and GCC 16.2.1 (20260810), Linux x86-64. Both outputs
+have SHA-256 `08a6fed548cfbe9341292fc09ea766a0e01549107295e3a76ea30f858e0b2519`.
+This is semantic evidence only; no speed or memory-efficiency claim is made.
+Native tests and builds require none of the ignored comparison artifacts.
