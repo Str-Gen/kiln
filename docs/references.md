@@ -2022,3 +2022,42 @@ text is copied. Compile-time associated genome types follow the
 validated by the pinned compiler. No benchmark or comparative quality claim is
 made. Reproduce native validation with `pixi run test-nsga-ii` and
 `pixi run example-nsga-ii`.
+
+## NSGA-III
+
+Algorithmic reading (not external implementation comparison):
+
+- Deb and Jain, *An Evolutionary Many-Objective Optimization Algorithm Using
+  Reference-point Based Non-dominated Sorting Approach, Part I: Solving Problems
+  with Box Constraints*, authors' accepted manuscript, 2013 IEEE copyright.
+  https://www.egr.msu.edu/~kdeb/papers/k2012009.pdf, Section IV, Algorithms 1–4.
+  Downloaded 2026-10-04; SHA-256
+  `4c240f7368799f9dbf77ea85c1c86cc524597291811922b422b31fcb7fc6f7a6`.
+- The user-supplied companion paper is Jain and Deb, *Part II: Handling
+  Constraints and Extending to an Adaptive Approach*:
+  https://www.egr.msu.edu/~kdeb/papers/k2012010.pdf, Section III overview;
+  constraint and adaptive-reference extensions are deferred.
+  Authors' accepted manuscript, 2013 IEEE copyright; downloaded 2026-10-04;
+  SHA-256 `b5c28f98858c84522f59ec4369b8cfbd630fc34094cbddb87ffc88efe9c72f07`.
+- Ignored reading copies: `sources/nsga-iii/k2012009.pdf` and `k2012010.pdf`.
+  These are IEEE-copyright manuscripts with a personal-use notice, not Boost
+  licensed code; preserve their notices and do not ship them with the library.
+  Native code/tests are independently written; no paper text or code is copied.
+  To recreate, download the URLs to those filenames and verify SHA-256 values.
+
+No suitable Boost NSGA-III implementation is identified in this inventory.
+External semantic/performance comparison is deferred; no other implementation
+is substituted. The [native contract](nsga-iii.md) records current-set
+normalization, numerical fallbacks, and all departures/remaining extensions.
+Independent geometry fixtures and front-removal models are reproduced with
+`pixi run test-nsga-iii`; run `pixi run example-nsga-iii` for the public API.
+
+Stdlib inspection reuses repository https://github.com/modular/modular,
+tag `mojo/v1.1.0`, revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`:
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo` in the existing ignored `sources/mojo-stdlib/` copies.
+Their Apache 2.0 with LLVM Exceptions notices remain there. The implementation
+uses owning List buffers and existing NSGA-II/DE helpers, with the random-module
+provenance recorded above. Compiler: Mojo 1.1.0 (8189361e). Associated genome
+types follow the current metaprogramming manual and conceptual article linked
+in the NSGA-II entry; pinned-compiler tests determine accepted syntax.

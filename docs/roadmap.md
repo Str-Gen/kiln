@@ -230,6 +230,7 @@ Later, demand-driven additions: modular arithmetic and convolution. Avoid starti
 | 2 | Binary genetic algorithm | Planned: selection, crossover, mutation and elitism for subset selection; consider existing bitset genomes | Not established; external comparison deferred |
 | 3 | Simulated annealing | Planned: one candidate plus neighborhood operations for scheduling and permutations | Not established; external comparison deferred |
 | 4 | NSGA-II | Implemented scalar generic population solver, Pareto ranking and crowding selection with independent native validation. [Contract](nsga-ii.md) | Not established; external comparison deferred |
+| 5 | NSGA-III | After NSGA-II: scalar fixed-reference solver and standalone selection implemented, with current-set normalization. [Contract and remaining extensions](nsga-iii.md) | Not established; external comparison deferred |
 
 The initial solver specializes objective types and reuses stdlib owning buffers
 and explicit Philox state. NSGA-II adds associated genome types and variation policies; fixed dimensions

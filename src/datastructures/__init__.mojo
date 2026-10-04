@@ -99,3 +99,5 @@ from .nsga_ii import (
     nsga_ii,
     pareto_ranking,
 )
+
+from .nsga_iii import nsga_iii, nsga_iii_select

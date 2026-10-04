@@ -218,3 +218,8 @@ minimum-cut certificate using scalar Edmonds–Karp. Results include per-edge fl
 paired residual arcs and the source-side partition. See the
 [contract](docs/maximum-flow.md), and run `pixi run example-network-flow` or
 `pixi run test-maximum-flow`.
+
+`nsga_iii` adds scalar fixed-reference many-objective selection using the
+`NSGAProblem` genome/variation interface. `nsga_iii_select` exposes survivor
+indices independently. See [normalization, niching, and limits](docs/nsga-iii.md);
+run `pixi run test-nsga-iii` and `pixi run example-nsga-iii`.
