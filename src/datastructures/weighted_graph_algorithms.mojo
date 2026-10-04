@@ -13,7 +13,7 @@ from .priority_queue import PriorityQueue
 struct WeightedEdge(Copyable, Movable):
     """Scalar edge record (source, destination, Int64 weight); O(1) copy/move.
 
-    Functions validate endpoints in [0,V). Dijkstra interprets direction;
+    Functions validate endpoints in [0,V). Shortest paths interpret direction;
     Kruskal ignores direction. List position identifies loops/parallel edges
     independently. Constructing/editing this record performs no validation.
     """
@@ -208,3 +208,87 @@ def kruskal(
             selected.append(entry.index)
     var total = _forest_weight(edges, selected)
     return MinimumSpanningForest(selected^, total, components.component_count())
+
+
+@fieldwise_init
+struct BellmanFordResult(Copyable, Movable):
+    """Owned shortest-path snapshot; copy/storage/destruction O(V+1), move O(1).
+
+    If has_negative_cycle is true, a source-reachable negative cycle exists
+    and all lists are empty. Otherwise lists have length V: reachable marks
+    finite distances, distances is zero for unreachable vertices, and parents
+    and parent_edges are -1 for source/unreachable vertices. Other entries give
+    predecessor vertices and original input edge indices. Parent chains end at
+    source. No input references escape; caller edits may break these invariants.
+    """
+
+    var has_negative_cycle: Bool
+    var distances: List[Int64]
+    var reachable: List[Bool]
+    var parents: List[Int]
+    var parent_edges: List[Int]
+
+
+def bellman_ford(
+    vertex_count: Int, edges: List[WeightedEdge], source: Int
+) raises -> BellmanFordResult:
+    """Borrow directed Int64 edges; find shortest paths or a negative cycle.
+
+    Validate vertex count and every endpoint as for dijkstra. Invalid source
+    (including V=0) raises. All Int64 weights, loops and parallel edges are valid.
+    Only source-reachable negative cycles set has_negative_cycle; in that case
+    return empty lists, even if a finite distance elsewhere would overflow.
+    Otherwise raise if any shortest distance lies outside Int64. Intermediate
+    walks outside Int64 do not raise. Input is unchanged; no references escape.
+    Synchronous relaxation scans input order and retains the first equal path.
+    O(V+VE+1) worst-case time, O(V+1) auxiliary/output storage. Allocation failure
+    follows stdlib behavior. See docs/weighted-graph-algorithms.md for proof.
+    """
+    _check_weighted_input(vertex_count, edges, False)
+    if source < 0 or source >= vertex_count:
+        raise Error("Bellman-Ford source out of range")
+    # Synchronous rounds consider at most V edges per walk. With V < 2^63
+    # and Int64 weights, exact walk sums fit int128; MAX is a safe infinity.
+    comptime Wide = SIMD[DType.int128, 1]
+    var n = vertex_count
+    var distances = List[Wide](length=n, fill=Wide.MAX)
+    distances[source] = 0
+    var pending = distances.copy()
+    var parents = List[Int](length=n, fill=-1)
+    var parent_edges = List[Int](length=n, fill=-1)
+    var changed = List[Int](capacity=n)
+    for round_index in range(n):
+        for index in range(len(edges)):
+            var u = edges[index].source
+            var v = edges[index].destination
+            if distances[u] == Wide.MAX:
+                continue
+            var candidate = distances[u] + Wide(edges[index].weight)
+            if candidate < pending[v]:
+                if pending[v] == distances[v]:
+                    changed.append(v)
+                pending[v] = candidate
+                parents[v] = u
+                parent_edges[v] = index
+        if not len(changed):
+            break
+        if round_index == n - 1:
+            return BellmanFordResult(
+                True, List[Int64](), List[Bool](), List[Int](), List[Int]()
+            )
+        # Commit only touched vertices, avoiding an O(V) copy in every round.
+        for v in changed:
+            distances[v] = pending[v]
+        changed.clear()
+    var output = List[Int64](length=n, fill=0)
+    var reachable = List[Bool](length=n, fill=False)
+    for v in range(n):
+        if distances[v] == Wide.MAX:
+            continue
+        if distances[v] < Wide(Int64.MIN) or distances[v] > Wide(Int64.MAX):
+            raise Error("Bellman-Ford shortest distance is outside Int64")
+        output[v] = Int64(distances[v])
+        reachable[v] = True
+    return BellmanFordResult(
+        False, output^, reachable^, parents^, parent_edges^
+    )

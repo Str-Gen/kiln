@@ -77,6 +77,8 @@ from .treap import Treap
 from .weighted_graph_algorithms import (
     WeightedEdge,
     DijkstraResult,
+    BellmanFordResult,
+    bellman_ford,
     MinimumSpanningForest,
     dijkstra,
     kruskal,
