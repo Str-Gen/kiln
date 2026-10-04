@@ -16,6 +16,11 @@ with tournament selection, crossover, mutation and elitism. See the
 [contract](docs/binary-genetic-algorithm.md) and run
 `pixi run example-subset-selection`.
 
+`simulated_annealing` adds seeded minimization over generic candidates and
+user-defined neighborhoods, with geometric cooling and a strict evaluation
+budget. See the [contract](docs/simulated-annealing.md) and run
+`pixi run example-simulated-annealing` for a job-permutation example.
+
 `PriorityQueue[T,before]` adds custom priority ordering over stdlib `BinaryHeap`;
 `BoundedQueue[T]` adds fixed-capacity, rejecting FIFO semantics over stdlib
 `Deque`. Their [contracts](docs/queue-adapters.md) explain the stdlib overlap

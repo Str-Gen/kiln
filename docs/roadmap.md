@@ -228,12 +228,13 @@ Later, demand-driven additions: modular arithmetic and convolution. Avoid starti
 |---|---|---|---|
 | 1 | Differential evolution | Scalar DE/rand/1/bin implemented for bounded continuous parameter fitting, with explicit seeds, strict evaluation budgets and owned results. [Contract](differential-evolution.md) | [Pinned Boost.Math](references.md#boostmath-differential-evolution); multi-seed quality checks, no trajectory or performance parity claim |
 | 2 | Binary genetic algorithm | Scalar bitset minimizer implemented with tournament selection, one-point crossover, bit mutation, one elite, explicit seeds and evaluation budgets. [Contract](binary-genetic-algorithm.md) | Not established; external comparison deferred |
-| 3 | Simulated annealing | Planned: one candidate plus neighborhood operations for scheduling and permutations | Not established; external comparison deferred |
+| 3 | Simulated annealing | Implemented: generic owning candidates, seeded neighborhoods, geometric cooling, strict budgets and best-so-far results. [Contract](simulated-annealing.md) | Not established; external comparison deferred |
 | 4 | NSGA-II | Deferred until population machinery and validation are established; multiobjective Pareto search | Not established; external comparison deferred |
 
 The initial solver specializes objective types and reuses stdlib owning buffers
-and explicit Philox state. General genome/operator traits and fixed dimensions
-remain demand-driven. Solution quality is tested across fixed seeds without
+and explicit Philox state. Simulated annealing now supplies an associated
+candidate type and a neighborhood callback; population genome/operator traits
+and fixed dimensions remain demand-driven. Solution quality is tested across fixed seeds without
 claiming a global optimum. CLRS fourth edition Chapter 5 informs randomized
 analysis; the DE design target is Boost.Math, not a CLRS algorithm.
 

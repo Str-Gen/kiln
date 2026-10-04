@@ -97,3 +97,9 @@ from .binary_genetic_algorithm import (
     BinaryGAResult,
     binary_genetic_algorithm,
 )
+
+from .simulated_annealing import (
+    AnnealingProblem,
+    AnnealingResult,
+    simulated_annealing,
+)
