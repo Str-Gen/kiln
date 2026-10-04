@@ -6,6 +6,11 @@ common structures with documented complexity, and measured SIMD implementations.
 CLRS guides the algorithmic foundation; Boost C++ is the sole external
 implementation design and comparison target for now.
 
+`ByteTrie[T]` adds uncompressed byte-keyed storage, exact lookup, erase,
+lexicographic prefix enumeration and longest-prefix matching. See the
+[contract](docs/byte-trie.md), `pixi run example-byte-trie` and
+`pixi run test-byte-trie`.
+
 `RoaringBitmap` adds compressed UInt32 membership with sparse array and dense
 bitmap containers, insertion/removal, union, intersection, and sorted snapshots.
 See the [contract](docs/roaring-bitmap.md) and run

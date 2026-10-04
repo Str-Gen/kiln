@@ -104,7 +104,7 @@ probing; this scalar implementation makes no speed or capability-gap claim.
 
 The static [sparse table](range-queries.md) is implemented: O(1) queries require
 idempotent operations and O(n log(n+1)) preprocessing/storage. Secondary backlog:
-byte trie, rollback DSU, and further indexed collection variants. Resolve their
+rollback DSU and further indexed collection variants. Resolve their
 API need and specific reference before implementation. Trie costs depend on
 alphabet and child representation; rollback DSU should not casually inherit
 path compression. The [indexed priority queue](indexed-priority-queue.md) is
@@ -114,6 +114,16 @@ Heap work is logarithmic; geometric buffer growth/shrink adds separately
 documented amortized allocation work. Boost.Heap mutable binary d_ary_heap
 supplies the semantic comparison. The new comparator PriorityQueue uses stdlib
 BinaryHeap directly for payloads without mutable IDs.
+
+### Byte trie (implemented scalar baseline)
+
+`ByteTrie[T]` stores arbitrary byte keys with owning values, exact lookup,
+erase, sorted prefix enumeration and longest-prefix lengths. Sorted sparse
+sibling chains have at most 256 children: lookup/erase are O(L+1), insertion
+is amortized O(L+1) with arena growth accounted separately. See the
+[contract, invariants and tests](byte-trie.md). Compression remains deferred.
+No suitable Boost trie counterpart is identified; external comparison is
+deferred, with an independent native linear model checking semantics.
 
 ### Self-adjusting ordered set (implemented)
 

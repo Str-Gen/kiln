@@ -2505,3 +2505,31 @@ Validation: all **16,065** comparison lines matched Boost 1.85.0 exactly.
 - Native procedure: `pixi run test-tree-queries` compares paths with independent
   parent walks, then verifies ordered range expansion, aggregates, ancestor
   results, subtree membership, mutation and copies. No timing claim.
+
+## Byte trie
+
+- Algorithmic starting point: CLRS, *Introduction to Algorithms*, fourth
+  edition, Problem 12-2, “Radix trees” (byte-alphabet adaptation).
+  [Publisher](https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/).
+  No textbook code or diagrams are reproduced.
+- Stdlib repository: https://github.com/modular/modular, tag `mojo/v1.1.0`,
+  exact revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; inspected
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`,
+  `collections/optional.mojo` and `collections/string/string.mojo` (local
+  inspection copy `sources/mojo-stdlib/string.mojo`). List's geometric growth,
+  capacity-preserving copy and owning destruction inform the bounds.
+  License: Apache 2.0 with LLVM Exceptions; inspection copies/notices remain
+  under ignored `sources/mojo-stdlib/`. Compiler: **1.1.0 (8189361e)**.
+- Boost gap: no suitable byte-trie implementation counterpart identified.
+  Filename inspection of the existing pinned Boost **1.85.0** distribution
+  finds radix-sort machinery, which is not a prefix-query container. This is
+  not an exhaustive absence claim. No new foreign implementation is adopted;
+  external semantic/performance comparison remains deferred. The archive
+  provenance and Boost Software License 1.0 are recorded above.
+- Native comparison procedure: `pixi run test-byte-trie` executes seed
+  **20261005**, 3000 updates against a linear list model over all byte keys
+  of lengths 0–3 on alphabet `{0,128,255}`. Every 17 steps and at completion,
+  compare size, exact membership/values, every prefix's sorted full-key list
+  and longest-prefix length. Every 499 steps copy, clear, validate the copy
+  and move it back. Boundary/ownership/structural tests complement this trace.
+  [Contract and bounds](byte-trie.md). No benchmark claims.

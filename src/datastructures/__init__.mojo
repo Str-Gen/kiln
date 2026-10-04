@@ -179,3 +179,5 @@ from .tree_queries import (
     HeavyLightDecomposition,
     HeavyLightTree,
 )
+
+from .byte_trie import ByteTrie
