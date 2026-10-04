@@ -2443,3 +2443,46 @@ https://mojolang.org/docs/manual/metaprogramming/ and conceptual article
 https://www.modular.com/blog/metaprogramming were consulted; all objective-type
 specializations are compiled with **Mojo 1.1.0 (8189361e)**. Native validation
 requires none of the ignored reference sources.
+
+## KMP matching
+
+- Foundation: CLRS, *Introduction to Algorithms*, third edition, §32.4.
+- Boost repository: https://github.com/boostorg/algorithm, tag `boost-1.85.0`,
+  exact revision `32c5a6327cfdca5d41ce0f1d8849b811886daa2f`.
+  Relevant files: `include/boost/algorithm/searching/knuth_morris_pratt.hpp`
+  and `include/boost/algorithm/searching/detail/debugging.hpp`.
+  [Pinned header](https://github.com/boostorg/algorithm/blob/32c5a6327cfdca5d41ce0f1d8849b811886daa2f/include/boost/algorithm/searching/knuth_morris_pratt.hpp).
+  Inspected from the complete Boost 1.85.0 archive documented above (SHA-256
+  `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`).
+  Preserve Boost Software License 1.0 and notices in `sources/boost_1_85_0/`.
+- Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Inspected paths under
+  `Mojo/stdlib/std/`: `collections/list.mojo`, `collections/span.mojo`,
+  `collections/string/string.mojo`, `collections/string/string_span.mojo`,
+  and `algorithm/__init__.mojo`. Copies and Apache 2.0 with LLVM Exceptions
+  notices remain in `sources/mojo-stdlib/`. Compiler: 1.1.0 (8189361e).
+
+Recreate `sources/kmp/compare.cpp` and
+`experiments/kmp/tests/boost_trace.mojo` with this deterministic protocol:
+
+1. For m=0..5 and p=0..2^m-1, create integer pattern element i=(p>>i)&1.
+   Compile once per pattern, retaining the Boost pattern unchanged.
+2. For n=0..7 and c=0..2^n-1, create corpus element i=(c>>i)&1.
+3. Native: call `find_first` and `find_all`. Boost: call the compiled
+   `boost::algorithm::knuth_morris_pratt<vector<int>::iterator>` for first
+   match. For all matches, repeatedly search from one position past the
+   previous match start, preserving overlaps. Convert iterator positions to
+   corpus-relative offsets. This repeated-search adapter has no linear-time
+   claim. Empty patterns are explicitly adapted to offsets 0..n; first is 0,
+   including when both sequences are empty. Nonempty absence becomes -1.
+4. Emit one line per pair: first offset (or -1), match count, then all match
+   offsets, separated by single spaces and terminated with a newline.
+5. Compile C++ with `c++ -std=c++17 -O2 -I sources/boost_1_85_0`; run native
+   with `pixi run mojo run -I src experiments/kmp/tests/boost_trace.mojo`.
+   Compare complete output bytes. There are 16,065 lines.
+
+The [native contract](kmp.md) records ownership/API differences, invariants,
+complexity, and tests. External comparison checks semantics only; no timings
+or comparative performance claims are made.
+
+Validation: all **16,065** comparison lines matched Boost 1.85.0 exactly.

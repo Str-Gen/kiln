@@ -47,6 +47,14 @@ The documented collection index does not list disjoint sets, Fenwick trees, segm
 
 Boost C++ is the sole external implementation design and comparison target for now, including SIMD work. Independent native models remain appropriate correctness oracles. Defer comparisons without an identified Boost counterpart. Pin revisions before benchmarking.
 
+## KMP matching (implemented)
+
+`KMPPattern[T]` and `KMPStringPattern` own reusable compiled patterns, with
+first/all overlapping matches and explicit empty-pattern boundary semantics.
+Preprocessing plus search is O(m+n+1); persistent storage O(m+1). String offsets
+are UTF-8 bytes. See the [contract and tests](kmp.md) and
+[pinned Boost.Algorithm comparison](references.md#kmp-matching).
+
 ## Track A: common structures and algorithms
 
 All bounds below assume constant-time primitive arithmetic, element moves, comparisons, and supplied operations unless stated otherwise. Account separately for expensive keys or user-defined operations. `n` is element count, `V` vertices, `E` edges, `U` the bit universe, and `w` machine-word bits.
