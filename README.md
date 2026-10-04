@@ -11,6 +11,11 @@ bitmap containers, insertion/removal, union, intersection, and sorted snapshots.
 See the [contract](docs/roaring-bitmap.md) and run
 `pixi run example-roaring-bitmap` or `pixi run test-roaring-bitmap`.
 
+`lbfgs` adds unconstrained gradient-based minimization with limited-memory
+updates, a strong-Wolfe line search and explicit failure statuses. Supply a
+value and gradient through `DifferentiableObjective`; see the
+[contract](docs/lbfgs.md) and run `pixi run example-lbfgs`.
+
 `differential_evolution` adds seeded, bounded continuous minimization with
 classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
 objective types, and owned results. See the [contract](docs/differential-evolution.md)

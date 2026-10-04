@@ -265,6 +265,18 @@ Fixed dimensions remain demand-driven. Solution quality is tested across fixed s
 claiming a global optimum. CLRS fourth edition Chapter 5 informs randomized
 analysis; the DE design target is Boost.Math, not a CLRS algorithm.
 
+### Gradient-based optimization (implemented)
+
+`lbfgs` adds scalar unconstrained Float64 minimization with user-supplied value
+and gradient, limited-memory inverse-Hessian updates, strong-Wolfe bracketed
+line search and explicit failure statuses. See [contract and bounds](lbfgs.md).
+Per iteration: O((m+L)n) arithmetic plus callbacks; O(mn+n) storage. Mojo 1.1.0
+List supplies owned storage; inspected algorithm exports have no L-BFGS.
+CLRS fourth edition §§2.1, 3.1 provide invariant/asymptotic foundations;
+Nocedal–Wright second edition supplies numerical background. No suitable Boost
+counterpart identified: external comparison deferred. L-BFGS-B remains future
+work. This complements the existing derivative-free minimizers.
+
 ### Expression-tree genetic programming (implemented)
 
 Scalar arithmetic expression trees and a seeded elitist GP minimizer now support

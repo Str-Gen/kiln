@@ -152,3 +152,5 @@ from .moea_d import MOEADResult, moea_d
 from .minimum_cost_flow import CostEdge, MinCostFlowResult, min_cost_flow
 
 from .roaring_bitmap import RoaringBitmap
+
+from .lbfgs import DifferentiableObjective, LBFGSResult, lbfgs
