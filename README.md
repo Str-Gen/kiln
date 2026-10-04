@@ -16,6 +16,11 @@ with tournament selection, crossover, mutation and elitism. See the
 [contract](docs/binary-genetic-algorithm.md) and run
 `pixi run example-subset-selection`.
 
+`simulated_annealing` adds seeded minimization over generic candidates and
+user-defined neighborhoods, with geometric cooling and a strict evaluation
+budget. See the [contract](docs/simulated-annealing.md) and run
+`pixi run example-simulated-annealing` for a job-permutation example.
+
 `PriorityQueue[T,before]` adds custom priority ordering over stdlib `BinaryHeap`;
 `BoundedQueue[T]` adds fixed-capacity, rejecting FIFO semantics over stdlib
 `Deque`. Their [contracts](docs/queue-adapters.md) explain the stdlib overlap
@@ -224,16 +229,23 @@ paired residual arcs and the source-side partition. See the
 [contract](docs/maximum-flow.md), and run `pixi run example-network-flow` or
 `pixi run test-maximum-flow`.
 
+`nsga_iii` adds scalar fixed-reference many-objective selection using the
+`NSGAProblem` genome/variation interface. `nsga_iii_select` exposes survivor
+indices independently. See [normalization, niching, and limits](docs/nsga-iii.md);
+run `pixi run test-nsga-iii` and `pixi run example-nsga-iii`.
+
+`compact_genetic_algorithm` adds a scalar estimation-of-distribution minimizer
+for bitsets, with an explicit seed, exact evaluation budget and an owned
+probability-model snapshot. For dimension D it uses O(D+1) storage without
+an explicit population. See [the contract](docs/compact-genetic-algorithm.md); run
+`pixi run test-compact-genetic-algorithm` or
+`pixi run example-compact-genetic-algorithm`.
+
 NEAT network genomes and operators are available separately from selection:
 shared innovations, structural mutations, homologous crossover, compatibility
 and species grouping, plus synchronous recurrent execution. See the
 [NEAT contract](docs/neat.md); `pixi run example-neat` combines genome variation
 with NSGA-II. Species-based reproduction scheduling remains separate.
-
-`nsga_iii` adds scalar fixed-reference many-objective selection using the
-`NSGAProblem` genome/variation interface. `nsga_iii_select` exposes survivor
-indices independently. See [normalization, niching, and limits](docs/nsga-iii.md);
-run `pixi run test-nsga-iii` and `pixi run example-nsga-iii`.
 
 MAP-Elites adds a generic behavioral grid archive and seeded quality-diversity
 search. It retains the best candidate in each occupied cell, supports maximizing

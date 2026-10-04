@@ -239,13 +239,16 @@ is deferred. Native correctness tests establish the scalar baseline.
 |---|---|---|---|
 | 1 | Differential evolution | Scalar DE/rand/1/bin implemented for bounded continuous parameter fitting, with explicit seeds, strict evaluation budgets and owned results. [Contract](differential-evolution.md) | [Pinned Boost.Math](references.md#boostmath-differential-evolution); multi-seed quality checks, no trajectory or performance parity claim |
 | 2 | Binary genetic algorithm | Scalar bitset minimizer implemented with tournament selection, one-point crossover, bit mutation, one elite, explicit seeds and evaluation budgets. [Contract](binary-genetic-algorithm.md) | Not established; external comparison deferred |
-| 3 | Simulated annealing | Planned: one candidate plus neighborhood operations for scheduling and permutations | Not established; external comparison deferred |
+| 3 | Simulated annealing | Implemented: generic owning candidates, seeded neighborhoods, geometric cooling, strict budgets and best-so-far results. [Contract](simulated-annealing.md) | Not established; external comparison deferred |
 | 4 | NSGA-II | Implemented scalar generic population solver, Pareto ranking and crowding selection with independent native validation. [Contract](nsga-ii.md) | Not established; external comparison deferred |
 | 5 | NSGA-III | After NSGA-II: scalar fixed-reference solver and standalone selection implemented, with current-set normalization. [Contract and remaining extensions](nsga-iii.md) | Not established; external comparison deferred |
-| 6 | MAP-Elites | Implemented scalar generic grid archive and seeded search with NEAT integration, uniform occupied-cell sampling, and strict per-cell elitism. [Contract](map-elites.md) | Not established; external comparison deferred |
+| 6 | Estimation-of-distribution algorithms | Scalar compact GA implemented: seeded independent-bit model, pairwise updates, optional margins and exact call budgets. [Contract](compact-genetic-algorithm.md). UMDA remains future work. | Not established; external comparison deferred |
+| 7 | MAP-Elites | Implemented scalar generic grid archive and seeded search with NEAT integration, uniform occupied-cell sampling, and strict per-cell elitism. [Contract](map-elites.md) | Not established; external comparison deferred |
 
 The initial solver specializes objective types and reuses stdlib owning buffers
-and explicit Philox state. NSGA-II supplies associated genome types and variation policies; fixed dimensions remain demand-driven. Solution quality is tested across fixed seeds without
+and explicit Philox state. Simulated annealing supplies associated candidate
+types and neighborhoods; NSGA-II adds genome types and variation policies.
+Fixed dimensions remain demand-driven. Solution quality is tested across fixed seeds without
 claiming a global optimum. CLRS fourth edition Chapter 5 informs randomized
 analysis; the DE design target is Boost.Math, not a CLRS algorithm.
 

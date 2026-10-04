@@ -98,12 +98,26 @@ from .binary_genetic_algorithm import (
     binary_genetic_algorithm,
 )
 
+from .simulated_annealing import (
+    AnnealingProblem,
+    AnnealingResult,
+    simulated_annealing,
+)
+
 from .nsga_ii import (
     NSGAProblem,
     NSGAResult,
     ParetoRanking,
     nsga_ii,
     pareto_ranking,
+)
+
+from .nsga_iii import nsga_iii, nsga_iii_select
+
+from .compact_genetic_algorithm import (
+    CompactGAObjective,
+    CGAResult,
+    compact_genetic_algorithm,
 )
 
 from .neat import (
@@ -115,7 +129,6 @@ from .neat import (
     neat_species,
 )
 
-from .nsga_iii import nsga_iii, nsga_iii_select
 from .map_elites import (
     MAPElite,
     MAPElitesArchive,
