@@ -161,3 +161,11 @@ from .monte_carlo_tree_search import (
     MCTSResult,
     monte_carlo_tree_search,
 )
+
+from .bayesian_optimization import (
+    GPPrediction,
+    GaussianProcess,
+    expected_improvement,
+    BayesianOptimizationResult,
+    bayesian_optimization,
+)

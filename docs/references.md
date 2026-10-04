@@ -2408,3 +2408,38 @@ https://mojolang.org/docs/manual/metaprogramming/ and conceptual article
 https://www.modular.com/blog/metaprogramming were read for associated-type
 specialization; Mojo **1.1.0** is the syntax authority. No new external
 implementation is vendored and no performance comparison is claimed.
+
+## Bayesian optimization
+
+Algorithmic reading: Peter I. Frazier, *A Tutorial on Bayesian Optimization*,
+fixed revision **arXiv:1807.02811v1**, 8 July 2018,
+https://arxiv.org/abs/1807.02811v1 and
+https://arxiv.org/html/1807.02811v1, §§2–4.1 (sequential optimization, Gaussian
+process regression and expected improvement). Read 2026-10-05. The paper carries
+arXiv's perpetual non-exclusive distribution license, not a source-code license;
+no paper text, figures or implementation code are vendored. The native
+[contract](bayesian-optimization.md) uses minimization, fixed isotropic kernel
+parameters and an independently implemented scalar Cholesky solve. CLRS fourth
+edition Chapter 28 is the linear-system foundation, not a BO reference.
+
+No suitable Boost GP/Bayesian-optimization implementation counterpart has been
+identified; external comparison is deferred. Before a future comparison, pin
+Boost revision, files and license and match kernel/mean, regularization, latent
+variance, input/output scaling, acquisition sign/margin, initialization, budgets
+and recommendation semantics. Current correctness procedure:
+`pixi run test-bayesian-optimization`, using native analytic posterior oracles and
+EI quadrature. DE provenance remains in its existing reference entry. No speed
+claim or comparative benchmark is made.
+
+Stdlib inspection: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; relevant files
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`,
+`algorithm/__init__.mojo` (existing ignored source copies) and
+`Mojo/stdlib/std/math/__init__.mojo` (pinned upstream exports).
+License: Apache 2.0 with LLVM Exceptions. List supplies owning snapshots; math
+supplies exp, sqrt and erfc. No GP/BO was identified in inspected collection or
+algorithm exports. The current metaprogramming manual
+https://mojolang.org/docs/manual/metaprogramming/ and conceptual article
+https://www.modular.com/blog/metaprogramming were consulted; all objective-type
+specializations are compiled with **Mojo 1.1.0 (8189361e)**. Native validation
+requires none of the ignored reference sources.

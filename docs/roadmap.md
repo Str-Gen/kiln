@@ -298,6 +298,20 @@ No suitable Boost counterpart is identified; external comparison is deferred.
 Stochastic transitions, transpositions, tree reuse and SIMD remain future work.
 
 
+### Bayesian optimization (implemented)
+
+Scalar `bayesian_optimization` composes a small dense fixed-parameter Gaussian
+process, expected improvement, and existing DE acquisition search for expensive
+deterministic continuous objectives. It has separate objective/acquisition
+budgets and normalized box coordinates. `GaussianProcess` and
+`expected_improvement` are reusable independently. See the
+[contract, numerical limits and bounds](bayesian-optimization.md).
+CLRS fourth edition Chapter 28 supplies linear-system foundations; Frazier's
+pinned tutorial supplies GP/BO background. Stdlib List/math/Philox supply building
+blocks. No suitable Boost counterpart is identified; external comparison is
+deferred. Hyperparameter fitting, noisy EI, incremental factorizations and SIMD
+remain future work; no performance advantage is claimed.
+
 ## Boost family coverage after integration
 
 This is the same scoped inventory of 26 previously missing families, compared
