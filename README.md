@@ -312,3 +312,9 @@ See the [contract](docs/tree-queries.md), `pixi run test-tree-queries`, and
 `RollbackDisjointSet` adds reversible connectivity with union by size,
 read-only queries, snapshots and rollback. See [the contract](docs/rollback-disjoint-set.md)
 and run `pixi run example-rollback-dsu` or `pixi run test-rollback-dsu`.
+
+`hopcroft_karp(left_count, right_count, edges)` returns maximum bipartite
+matching pairs, mate arrays and a minimum vertex cover using separate dense
+partition IDs. Worst-case O((V+E) sqrt(V)+1) time and O(V+E+1) storage. See the
+[contract](docs/bipartite-matching.md), `pixi run test-bipartite-matching`,
+and `pixi run example-job-assignment`.

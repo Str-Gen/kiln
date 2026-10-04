@@ -182,3 +182,9 @@ from .tree_queries import (
 )
 
 from .byte_trie import ByteTrie
+
+from .bipartite_matching import (
+    BipartiteEdge,
+    BipartiteMatchingResult,
+    hopcroft_karp,
+)

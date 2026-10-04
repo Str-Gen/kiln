@@ -2557,3 +2557,48 @@ partitions, sizes and counts, not representative IDs; rebuilding is not a
 matching rollback-performance workload. No external comparison or benchmark
 is claimed. Native tests instead restore copies of independent partition
 labels at snapshot depths; seed 1729, 13 IDs, 600 operations.
+
+## Boost.Graph: bipartite matching
+
+- Foundation: CLRS, *Introduction to Algorithms*, **fourth edition §24.3**
+  (bipartite matching and unit-capacity flow), §20.2 (BFS). The
+  [native contract](bipartite-matching.md) gives the Hopcroft–Karp phase and
+  minimum-cover proofs; no textbook or Boost implementation code is copied.
+- Repository: https://github.com/boostorg/graph, Boost **1.85.0**, exact revision
+  **`a649be53bd90ab3365c6c0c44414c80907cfd8a1`**. Inspected
+  `include/boost/graph/max_cardinality_matching.hpp`, especially `matching`,
+  `edmonds_maximum_cardinality_matching` and `matching_size`; harness also uses
+  `adjacency_list.hpp`. [Versioned documentation](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/maximum_matching.html).
+  Boost Software License 1.0; source and notices remain in ignored
+  `sources/boost_1_85_0/`. Recreate from the Boost archive and SHA-256 recorded
+  above. This general-graph Edmonds implementation is a cardinality oracle,
+  not a Hopcroft–Karp implementation or minimum-vertex-cover oracle.
+- Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; inspected
+  `Mojo/stdlib/std/collections/{__init__,list}.mojo` and
+  `Mojo/stdlib/std/algorithm/__init__.mojo` via `sources/mojo-stdlib/` copies.
+  Apache 2.0 with LLVM Exceptions; notices remain with those copies.
+  Native builds/tests need no ignored files or foreign runtime dependencies.
+
+Recreate ignored `sources/bipartite-matching/compare.cpp` and
+`experiments/bipartite-matching/tests/boost_trace.mojo` as follows:
+
+1. Initialize wrapping UInt64 state **20261005** once for the full trace.
+2. For sample 0..999 use L=`sample%31`, R=`(sample*7)%37`.
+3. If both partitions are nonempty, generate `sample%301` edges. For each,
+   update state=`state*6364136223846793005+1442695040888963407` modulo 2^64;
+   endpoints are `(state>>32)%L` and `(state>>16)%R`. Preserve duplicates.
+4. Native calls `hopcroft_karp(L,R,edges)`. Boost constructs
+   `adjacency_list<vecS,vecS,undirectedS>` with L+R vertices, translating
+   `(u,v)` to `(u,L+v)`, uses a vector-backed mate property map, calls
+   `edmonds_maximum_cardinality_matching`, then `matching_size`. For V=0
+   emit zero directly. Compare cardinalities, not mate choices.
+5. Emit `sample cardinality`, space-separated, one line per sample.
+
+Compile C++ using `c++ -std=c++17 -O2 -I sources/boost_1_85_0` and run Mojo
+using `pixi run mojo run -I src experiments/bipartite-matching/tests/boost_trace.mojo`.
+Capture outputs under `profiling/bipartite-matching/` and compare with `diff -u`.
+This is a semantic comparison, not a benchmark.
+
+Validation: all **1,000** matching cardinalities agreed with Boost 1.85.0.
+No comparative performance result is claimed.
