@@ -229,6 +229,13 @@ paired residual arcs and the source-side partition. See the
 [contract](docs/maximum-flow.md), and run `pixi run example-network-flow` or
 `pixi run test-maximum-flow`.
 
+`min_cost_flow(V, edges, source, sink, flow_limit=...)` adds minimum costs
+and optional flow limits with nonnegative Int64 `CostEdge` capacities/costs.
+It returns owned per-edge flows and paired residual arcs, using successive
+shortest paths with potentials and checked result arithmetic. See the
+[contract](docs/minimum-cost-flow.md), `pixi run example-minimum-cost-flow`,
+and `pixi run test-minimum-cost-flow`.
+
 `nsga_iii` adds scalar fixed-reference many-objective selection using the
 `NSGAProblem` genome/variation interface. `nsga_iii_select` exposes survivor
 indices independently. See [normalization, niching, and limits](docs/nsga-iii.md);
