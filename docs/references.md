@@ -2222,3 +2222,66 @@ buffers; the existing DE Philox helper and random-module provenance above are
 reused. The current metaprogramming manual and conceptual article linked in the
 DE section were read for the objective trait design; pinned Mojo 1.1.0 determines
 accepted syntax. Native tests and builds require no ignored reference files.
+
+## Boost.Graph: minimum-cost flow
+
+- Foundation: CLRS, *Introduction to Algorithms*, **fourth edition §§24.1–24.2**
+  (residual networks), §22.3 (Dijkstra), §23.3 (Johnson reweighting).
+  See [native contract and proof](minimum-cost-flow.md).
+- Repository: https://github.com/boostorg/graph, Boost **1.85.0**, exact revision
+  **`a649be53bd90ab3365c6c0c44414c80907cfd8a1`**.
+- Inspected [successive_shortest_path_nonnegative_weights.hpp](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/successive_shortest_path_nonnegative_weights.hpp)
+  for reduced costs, residual initialization, Dijkstra, potential updates and
+  augmentation. Comparison also uses `find_flow_cost.hpp`, `adjacency_list.hpp`
+  and `detail/augment.hpp`. [Versioned documentation](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/successive_shortest_path_nonnegative_weights.html).
+- Distribution: https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Follow the archive recreation procedure above; preserve Boost Software License
+  1.0 and all notices under ignored `sources/boost_1_85_0/`.
+- Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; inspected
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo` and
+  `algorithm/__init__.mojo`. Inspection copies and Apache 2.0 with LLVM
+  Exceptions notices are under `sources/mojo-stdlib/`. Compiler validation:
+  Mojo **1.1.0 (8189361e)**. No foreign runtime dependency or copied code.
+
+### Matching semantics and reproduction
+
+Compare value and total cost only; optimal per-edge flow choices may differ.
+Use a fresh `boost::adjacency_list<vecS,vecS,directedS>` per solve, with bundled
+Int64 capacity/residual, double cost and edge-descriptor reverse fields. Add
+separate paired descriptors for every original, capacities `c,0`, costs `w,-w`,
+and mutual reverse links. Preserve loops, zero capacities, parallel and
+antiparallel originals. Call `successive_shortest_path_nonnegative_weights`
+with those property maps, then `find_flow_cost` with matching maps.
+
+Boost 1.85 adds infinity distances to unreachable potentials unconditionally.
+The comparison uses double costs/distances to avoid signed integer overflow in
+that bookkeeping; all finite weights, distances and output costs in this small
+trace are exactly represented integers. Native code instead uses bounded Int128
+and updates only reached potentials. The native Int64-limit contract is tested
+independently, not delegated to Boost.
+
+Recreate `sources/minimum-cost-flow/compare.cpp` and
+`experiments/minimum-cost-flow/tests/boost_trace.mojo` with this protocol:
+
+1. Initialize wrapping UInt64 state **20261004** once for the entire trace.
+2. For samples 0..199 set V=`2+sample%7`, E=`sample%41`.
+3. For each edge update state=`state*6364136223846793005+1442695040888963407`
+   modulo 2^64; append `(u,v,capacity,cost)` with `u=(state>>32)%V`,
+   `v=(state>>16)%V`, `capacity=state%17`, `cost=(state>>8)%23`.
+4. For source 0..V-1 use sink=`(source+1)%V`. For modes 0..3 use limits
+   0, 7, 14, unlimited respectively. Native calls `min_cost_flow` directly.
+   Boost adds vertex V and a zero-cost edge from V to source with the limit
+   capacity (10000 for unlimited, greater than all input capacity), then solves
+   from V to sink. Flow is the added edge's capacity minus its residual.
+5. Emit `sample source mode value total_cost`, single spaces, final newline.
+
+Compile C++ with `c++ -std=c++17 -O2 -I sources/boost_1_85_0`, and run Mojo
+with `pixi run mojo run -I src experiments/minimum-cost-flow/tests/boost_trace.mojo`.
+Capture both outputs under `profiling/minimum-cost-flow/` and use `diff -u`.
+Harnesses, source archives and raw outputs remain ignored and are unnecessary
+for clean-checkout native tests. This is a semantic comparison, not a benchmark.
+
+Validation: all **3,976** value/cost pairs matched Boost 1.85.0 exactly.
+No comparative performance result is claimed.
