@@ -196,3 +196,8 @@ including disconnected graphs and negative weights. Both use `WeightedEdge`
 records, return owned results, and check numeric overflow. See the
 [contracts and validation](docs/weighted-graph-algorithms.md), and run
 `pixi run example-weighted-paths` or `pixi run test-weighted-graph-algorithms`.
+
+`bellman_ford(V, edges, source)` adds signed Int64 shortest paths and an explicit
+source-reachable negative-cycle flag. Its owned result separates reachability
+from distance values. See the [contract](docs/weighted-graph-algorithms.md#bellmanford)
+and run `pixi run example-bellman-ford` or `pixi run test-bellman-ford`.

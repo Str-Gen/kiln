@@ -1710,3 +1710,73 @@ byte-compared against it, with no system Boost headers.
 The comparison does not establish equivalent extreme-value arithmetic; native
 boundary tests cover that contract separately. Native tests/builds do not depend
 on any ignored source, experiment or profiling directory. No benchmark was run.
+
+## Boost.Graph: Bellman–Ford
+
+- Repository: https://github.com/boostorg/graph, Boost **1.85.0**, graph revision
+  **`a649be53bd90ab3365c6c0c44414c80907cfd8a1`**, as in the weighted-algorithm
+  reference above. Relevant files: `include/boost/graph/relax.hpp`,
+  `include/boost/graph/adjacency_list.hpp`, and
+  [`include/boost/graph/bellman_ford_shortest_paths.hpp`](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/bellman_ford_shortest_paths.hpp).
+  Inspected strict relaxation, early termination and the final minimization scan.
+  [Versioned API documentation](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/bellman_ford_shortest.html).
+- Use the **same checksum-pinned 1.85.0 archive and recreation procedure** as
+  [weighted algorithms](#boostgraph-weighted-algorithms). Keep upstream sources,
+  notices and Boost Software License 1.0 in `sources/boost_1_85_0/`.
+  Native implementation is independent; no upstream implementation was copied.
+- Stdlib revision remains **`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`** from
+  https://github.com/modular/modular, tag `mojo/v1.1.0`. Reinspected
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+  `Mojo/stdlib/std/algorithm/__init__.mojo`; Apache 2.0 with LLVM Exceptions
+  sources/notices are in `sources/mojo-stdlib/`. No graph algorithm is exported
+  by those indexes. The scalar int128 specialization compiles on pinned
+  Mojo **1.1.0 (8189361e)**.
+
+### Matched semantics and recreation
+
+Use `adjacency_list<vecS,vecS,directedS,no_property,
+property<edge_weight_t,int64_t>>`, an iterator distance map over dense vertex
+IDs, and `bellman_ford_shortest_paths(graph,V,...)`. Initialize source to zero,
+all other distances to Int64.MAX, with no root parameter. Supply
+`distance_combine` returning infinity when its first argument is infinity,
+otherwise ordinary addition. This prevents negative edges in unreachable
+components from turning infinity into a finite value. The small trace weights
+cannot overflow or collide with infinity. Compare the inverse Boost success
+Boolean with native `has_negative_cycle`; compare reachability/distances only
+on success. Predecessor tie order differs because Boost relaxes in place and
+native rounds are synchronous. Native tests audit parent paths and extreme
+arithmetic separately. Neither visitor compatibility nor performance equivalence
+is claimed.
+
+Recreate `sources/bellman-ford/compare.cpp` and the native runner
+`experiments/bellman-ford/tests/boost_trace.mojo` with this exact protocol:
+
+1. Initialize wrapping UInt64 state **20261004** once. For samples 0..255,
+   create a fresh graph with `V=1+sample%9` and `E=sample%31`.
+2. For each edge advance `state=state*6364136223846793005+1442695040888963407`
+   modulo 2^64; append `(u,v,w)` where `u=(state>>32)%V`, `v=(state>>16)%V`,
+   and signed `w=state%17-8`. Retain loops and duplicates in generation order.
+3. Run each source 0..V-1. Emit the negative-cycle flag as decimal 0/1 on one
+   line. On success only, emit each vertex's `reachable distance` in vertex
+   order, with 0 for unreachable distance. Use single spaces, final newlines,
+   and no headings. Compare complete byte streams.
+
+```sh
+mkdir -p profiling/bellman-ford
+c++ -std=c++17 -O2 -Wall -Wextra -I sources/boost_1_85_0 \
+  -MD -MF profiling/bellman-ford/boost.d sources/bellman-ford/compare.cpp \
+  -o profiling/bellman-ford/boost-compare
+profiling/bellman-ford/boost-compare > profiling/bellman-ford/boost.out
+pixi run mojo run -I src experiments/bellman-ford/tests/boost_trace.mojo \
+  > profiling/bellman-ford/mojo.out
+cmp profiling/bellman-ford/boost.out profiling/bellman-ford/mojo.out
+sha256sum profiling/bellman-ford/{boost,mojo}.out
+```
+
+Validation on 2026-10-04: **256 graphs, 1,270 source runs, 4,373 output lines**
+matched. Both streams have SHA-256
+`4b2475b598735797ee3bf5ec626268abb170a20d7b2b33332f47101ab50f117e`.
+The archive checksum and all Boost dependency files were checked against the
+archive, excluding system Boost headers. GCC reports deprecated-copy warnings
+in unmodified Boost code. This is a semantic comparison, not a benchmark.
+Native tests/builds need none of the ignored directories.

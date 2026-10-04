@@ -1,6 +1,7 @@
 # Weighted shortest paths and spanning forests
 
-`dijkstra(V, edges, source)` and `kruskal(V, edges)` add scalar CPU algorithms
+`dijkstra(V, edges, source)`, `bellman_ford(V, edges, source)` and
+`kruskal(V, edges)` add scalar CPU algorithms
 using native Mojo 1.1.0 storage, IndexedPriorityQueue, PriorityQueue and DisjointSet.
 Weights are explicitly **Int64**. This establishes exact integer arithmetic and
 error semantics before considering generic algebra or floating-point weights.
@@ -10,10 +11,10 @@ There is no SIMD implementation or comparative performance claim.
 
 `WeightedEdge(source, destination, weight)` is a copyable/movable record with
 Int vertex IDs and an Int64 weight. Field construction/editing does not validate
-it. Both algorithms borrow a `List[WeightedEdge]`, validate it, and leave it
+it. These algorithms borrow a `List[WeightedEdge]`, validate it, and leave it
 unchanged. Vertices are fixed dense IDs in `[0,V)`, including isolated vertices.
 List positions identify distinct edges, including duplicates and reversed pairs.
-Dijkstra interprets each edge as directed. Kruskal interprets the same record as
+Dijkstra and Bellman–Ford interpret each edge as directed. Kruskal interprets the same record as
 one undirected edge; callers need not insert both orientations.
 
 Negative vertex counts, invalid endpoints, and unrepresentable internal buffer
@@ -160,3 +161,89 @@ passed normally and at `-O3 --sanitize address`. Formatting, the full repository
 test task, package build and weighted-paths example passed. The pinned Boost
 comparison matched 256 graph pairs and 17,642 output lines. Local artifacts and
 logs remain under `profiling/weighted-graph-algorithms/`.
+
+## Bellman–Ford
+
+`bellman_ford(V, edges, source)` accepts all signed Int64 weights, interpreting
+edges as directed, including loops and parallel edges. It uses the same vertex,
+endpoint and allocation-size validation as Dijkstra; an invalid source, including
+any source for V=0, raises Error. It borrows inputs without mutation.
+
+`BellmanFordResult` owns these public fields:
+
+- `has_negative_cycle`: true exactly when a negative-weight cycle is reachable
+  from the source. In this case **all four lists are empty**; no partial shortest
+  paths or cycle witness are returned. Unreachable negative cycles are ignored.
+- Otherwise `distances`, `reachable`, `parents` and `parent_edges` each have V
+  entries. Reachable distances are exact Int64 shortest-path weights, including
+  -1 and either Int64 limit. Unreachable distances are zero placeholders and
+  must be interpreted with `reachable`. Source distance is zero.
+- `parents` and `parent_edges` identify predecessor vertices and original input
+  edge indices. Both are -1 for source and unreachable vertices. Other chains
+  terminate at source, distinguish parallel edges, and sum to the distance.
+
+If no reachable negative cycle exists but any shortest distance is outside
+Int64, raise Error without returning a partial result. Cycle detection takes
+precedence over this range check, including overflow on a separate reachable
+branch. Arithmetic never wraps or saturates. Every computed walk contains at
+most V edges: synchronous rounds read the previous round's distances, while
+pending distances accumulate strict improvements. Since validated V < 2^63 and
+edge magnitudes are at most 2^63, scalar `SIMD[DType.int128, 1]` holds every walk
+sum exactly. Its maximum is an internal infinity strictly outside this range.
+This is scalar wide-integer arithmetic, not a SIMD optimization.
+
+After round k, each distance is the minimum weight of a walk using at most k
+edges, by induction on the last edge. With no reachable negative cycle, removing
+nonnegative cycles yields a simple shortest path with at most V-1 edges. An
+improvement on round V therefore proves a reachable negative cycle. Conversely,
+if a reachable negative cycle exists, distances cannot satisfy all relaxation
+inequalities: summing them around the cycle would imply its weight is
+nonnegative. An unchanged round is a fixed point and permits early termination.
+This is the CLRS *Introduction to Algorithms*, **fourth edition §22.1**
+Bellman–Ford foundation, adapted to synchronous rounds for bounded arithmetic.
+
+Edges are scanned in original input order, and only strict improvements replace
+parents. Equal candidates retain the earlier assignment; complete paths are not
+lexicographically ranked. At termination each predecessor edge is tight. If the
+parent improved after its child's last assignment, a subsequent round would
+strictly improve that child too. Around a hypothetical parent cycle, tightness
+would require zero total weight, but last strict assignment rounds would have
+to strictly increase along every parent edge, an impossibility. Thus successful
+parent chains are acyclic and terminate at the source.
+
+A list records only changed destinations, once per round. Committing and clearing
+that list costs O(E) per nonempty round; no O(V) per-round buffer copy is needed.
+Initialization/final conversion costs O(V+1), at most V edge scans cost O(VE),
+and validation costs O(E+1). Total worst-case time is **O(V+VE+1)** for valid
+nonempty graphs; total auxiliary/output storage is **O(V+1)**. The changed list
+reserves V slots once. All loops are iterative. Bounds exclude allocator latency
+and assume constant-cost fixed-width arithmetic. List ownership, independent
+copy, move and edge-index invalidation follow the shared contract above; caller
+field edits can invalidate result invariants. No generic weight algebra or
+floating-point behavior is promised.
+
+The pinned Mojo 1.1.0 collection/algorithm indexes and List implementation were
+inspected again: List supplies owning buffers and capacity-preserving `clear`;
+the indexes export no shortest-path algorithm. Compiler validation includes the
+int128 scalar specialization. The existing stdlib and Boost revisions/licenses
+are recorded in [references](references.md#boostgraph-bellmanford).
+
+Six native test groups cover all 4,096 three-vertex directed loop-free graphs
+with absent/-2/0/+3 edges, all sources, using an independent Floyd–Warshall
+oracle. They also cover 256 seeded multigraphs, self-loops, parallel edges,
+reachable/unreachable cycles, zero cycles, invalid and empty inputs, copy/move
+ownership, Int64 extremes and overflowing optima, and a reverse-ordered long
+path. Successful predecessor chains are independently audited. There are no
+foreign runtime or native-test dependencies.
+
+```sh
+pixi run test-bellman-ford
+pixi run example-bellman-ford
+```
+
+Validation on 2026-10-04 with Mojo 1.1.0 (`8189361e`): all six Bellman–Ford
+native groups passed normally and with `-O3 --sanitize address` (including leak
+checking). `pixi run fmt`, `pixi run test`, `pixi run build`, and both
+`example-bellman-ford` and `example-weighted-paths` passed. The Boost comparison
+matched 256 graphs / 1,270 source runs. Local logs and comparison outputs are
+under `profiling/bellman-ford/`; no performance benchmark was run.

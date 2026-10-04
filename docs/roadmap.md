@@ -215,6 +215,7 @@ planned. Bounds assume the documented constant-time graph accessors.
 |---|---|---|
 | BFS, iterative DFS, topological order (implemented) | O(V+E+1) worst-case time and O(V+1) output/auxiliary storage; owned distances/parents and DFS forests, explicit unreachable and cycle behavior. [Contract](graph-algorithms.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-traversal-algorithms) |
 | Dijkstra, Kruskal (implemented) | Checked Int64 weights; Dijkstra O((V+E) log(V+1)) for nonempty graphs with indexed binary heap. Kruskal minimum spanning forest O(V+E log(E+1)+1), including initialization and ordering; O(V+E+1) total storage. [Contract](weighted-graph-algorithms.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-weighted-algorithms) |
+| Bellman–Ford (implemented) | Signed Int64 shortest paths, source-reachable negative-cycle flag, exact intermediate arithmetic; O(V+VE+1) worst-case time, O(V+1) auxiliary/output space. [Contract](weighted-graph-algorithms.md#bellmanford) | [Pinned Boost.Graph comparison](references.md#boostgraph-bellmanford) |
 | Strongly connected components, 2-SAT | O(V+E) worst-case using linear graph algorithms; keep 2-SAT's literal encoding explicit | Deferred: suitable Boost counterpart not yet identified |
 | Z algorithm, then suffix array/LCP | Z and LCP construction O(n); suffix-array cost depends on overload/alphabet: don't generalize bounded-integer linear construction to arbitrary comparable symbols | Deferred: suitable Boost counterpart not yet identified |
 
