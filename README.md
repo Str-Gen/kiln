@@ -293,3 +293,9 @@ run `pixi run test-moea-d` and `pixi run example-moea-d`.
 planning and two-player games, with generic state/action types and max/min turns.
 See the [contract](docs/monte-carlo-tree-search.md); run `pixi run test-mcts`
 and `pixi run example-take-away` for a game-search example.
+
+`hopcroft_karp(left_count, right_count, edges)` returns maximum bipartite
+matching pairs, mate arrays and a minimum vertex cover using separate dense
+partition IDs. Worst-case O((V+E) sqrt(V)+1) time and O(V+E+1) storage. See the
+[contract](docs/bipartite-matching.md), `pixi run test-bipartite-matching`,
+and `pixi run example-job-assignment`.

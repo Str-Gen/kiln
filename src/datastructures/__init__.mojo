@@ -169,3 +169,9 @@ from .bayesian_optimization import (
     BayesianOptimizationResult,
     bayesian_optimization,
 )
+
+from .bipartite_matching import (
+    BipartiteEdge,
+    BipartiteMatchingResult,
+    hopcroft_karp,
+)
