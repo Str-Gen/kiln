@@ -16,6 +16,8 @@ test-tree-queries = "mojo run -I src tests/test_tree_queries.mojo"
 example-tree-paths = "mojo run -I src examples/tree_paths.mojo"
 test-kmp = "mojo run -I src tests/test_kmp.mojo"
 example-kmp = "mojo run -I src examples/kmp_matching.mojo"
+benchmark-dynamic-bitset-build = "mkdir -p build && mojo build -O3 -I src benchmarks/dynamic_bitset.mojo -o build/benchmark-dynamic-bitset"
+benchmark-dynamic-bitset = { cmd = "build/benchmark-dynamic-bitset", depends-on = ["benchmark-dynamic-bitset-build"] }
 test-bayesian-optimization = "mojo run --fp-mode contract=off -I src tests/test_bayesian_optimization.mojo"
 example-bayesian-optimization = "mojo run --fp-mode contract=off -I src examples/bayesian_optimization.mojo"
 test-mcts = "mojo run --fp-mode contract=off -I src tests/test_monte_carlo_tree_search.mojo"
@@ -111,7 +113,7 @@ example-rbtree = "mojo run -I src examples/balanced_keys.mojo"
 example-btree = "mojo run -I src examples/b_tree_keys.mojo"
 example-ball-tree = "mojo run --fp-mode contract=off -I src examples/spatial_queries.mojo"
 build = "mkdir -p build && mojo precompile src/datastructures -o build/datastructures.mojoc"
-fmt = "mojo format src tests examples"
+fmt = "mojo format src tests examples benchmarks"
 
 [dependencies]
 mojo = "==1.1.0"

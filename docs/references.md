@@ -383,6 +383,38 @@ All 6,000 lines matched on 2026-09-30 with Mojo 1.1.0 (`8189361e`) and
 GCC 16.2.1 (20260810), Linux x86-64. This is a semantic comparison, with no
 performance or memory-efficiency claim. See [the contract](dynamic-bitset.md).
 
+### SIMD kernels and fused intersection count
+
+The SIMD work reuses the same Boost 1.85.0 module revision, archive, relevant
+headers, and Boost Software License 1.0 above. Inspected the `count()`, Boolean
+operators and block-storage implementation: this version has no public fused
+intersection-count operation. Compare native fused count semantically with
+`(a & b).count()`, while explicitly accounting for Boost's temporary allocation.
+Also time native materialized AND+count to separate fusion from SIMD effects.
+
+The SIMD semantic trace extends the original 6,000-step protocol by replacing
+`arg=(state>>16)%300` with `%4099`. Run the same Boost operations; on the native
+side use `bit_and[4]`, `bit_or[4]`, `bit_xor[4]` and `count[4]`, then repeat with
+width 8. All other steps and the complete bit-string output remain unchanged.
+Both 6,000-line native outputs matched Boost byte-for-byte on 2026-10-05.
+Runners live in `experiments/simd-bitset/tests/` and `sources/simd-bitset/`;
+outputs live in `profiling/simd-bitset/`.
+
+The maintained native driver is `benchmarks/dynamic_bitset.mojo`; the external
+C++ runner is reconstructed under `sources/simd-bitset/` from the complete
+[benchmark protocol](dynamic-bitset-simd.md). Both use UInt64 blocks, equal
+logical universes, identical seeded inputs, masked padding, owning Boolean
+results, and consumed outputs. Width 1 is the native scalar baseline, with
+compiler optimizations still enabled. No comparison treats SIMD width alone as
+evidence of a faster container. Raw CSV, environment details and binaries stay
+under `profiling/simd-bitset/`; native tests require none of them.
+
+The pinned Mojo 1.1.0 stdlib inspection also covers `std/bit.mojo` (`pop_count`
+uses `llvm.ctpop` for scalar or vector input), `std/collections/list.mojo`
+(contiguous owning words), and `std/sys`'s compile-target `simd_width_of` API.
+Only word alignment is assumed; no vector alignment promise is made for List
+storage. All exercised widths compile with Mojo 1.1.0 (`8189361e`).
+
 ## Iterative segment tree
 
 No suitable Boost segment-tree counterpart has been identified; external
