@@ -11,6 +11,11 @@ classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
 objective types, and owned results. See the [contract](docs/differential-evolution.md)
 and run `pixi run example-differential-evolution` for parameter fitting.
 
+`simulated_annealing` adds seeded minimization over generic candidates and
+user-defined neighborhoods, with geometric cooling and a strict evaluation
+budget. See the [contract](docs/simulated-annealing.md) and run
+`pixi run example-simulated-annealing` for a job-permutation example.
+
 `PriorityQueue[T,before]` adds custom priority ordering over stdlib `BinaryHeap`;
 `BoundedQueue[T]` adds fixed-capacity, rejecting FIFO semantics over stdlib
 `Deque`. Their [contracts](docs/queue-adapters.md) explain the stdlib overlap

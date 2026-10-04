@@ -2002,3 +2002,24 @@ CR=0.5 separately and validate crossover endpoints with an independent model.
 Binary GA, simulated annealing and NSGA-II have no established Boost counterparts;
 their external comparisons remain deferred. Clean native tests/builds require
 none of these ignored files.
+
+## Simulated annealing
+
+No suitable Boost implementation counterpart has been identified; external
+comparison is deferred. No other external implementation is substituted, and
+no performance or global-convergence claim is made. Native validation uses an
+independent transition model and exhaustive tiny permutation optima; see the
+[contract and procedure](simulated-annealing.md#validation-and-example).
+CLRS fourth edition Chapter 5 informs randomized reasoning, not the annealing
+transition itself. No upstream annealing implementation code is copied.
+
+Stdlib provenance: https://github.com/modular/modular, tag `mojo/v1.1.0`, exact
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Inspected
+`Mojo/stdlib/std/algorithm/__init__.mojo`, `collections/list.mojo`, and
+[random/philox.mojo](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/random/philox.mojo).
+License: Apache 2.0 with LLVM Exceptions. `Random[]` defaults to ten rounds;
+`step()` advances explicit state and returns four UInt32 words. Reuse that
+stdlib engine and owning copies; do not introduce a foreign runtime dependency.
+The metaprogramming manual and conceptual article linked in the preceding DE
+reference inform associated-type specialization; syntax is validated with
+Mojo **1.1.0 (8189361e)**. A clean checkout needs no ignored reference sources.

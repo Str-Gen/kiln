@@ -91,3 +91,9 @@ from .differential_evolution import (
     DEResult,
     differential_evolution,
 )
+
+from .simulated_annealing import (
+    AnnealingProblem,
+    AnnealingResult,
+    simulated_annealing,
+)
