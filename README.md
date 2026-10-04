@@ -196,3 +196,9 @@ including disconnected graphs and negative weights. Both use `WeightedEdge`
 records, return owned results, and check numeric overflow. See the
 [contracts and validation](docs/weighted-graph-algorithms.md), and run
 `pixi run example-weighted-paths` or `pixi run test-weighted-graph-algorithms`.
+
+`strongly_connected_components(graph)` returns component membership and a
+deduplicated condensation DAG with topologically ordered IDs in O(V+E+1).
+`TwoSAT(N)` accepts signed one-based literals through `add_clause(a,b)` and
+returns an assignment or `None` in O(N+C+1). See the [contract](docs/scc-two-sat.md)
+and run `pixi run example-scc-two-sat` or `pixi run test-scc-two-sat`.

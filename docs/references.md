@@ -1710,3 +1710,63 @@ byte-compared against it, with no system Boost headers.
 The comparison does not establish equivalent extreme-value arithmetic; native
 boundary tests cover that contract separately. Native tests/builds do not depend
 on any ignored source, experiment or profiling directory. No benchmark was run.
+
+## Boost.Graph: SCC and 2-SAT
+
+Foundation: CLRS fourth edition §§20.3–20.5; [native contract and
+proofs](scc-two-sat.md). No external implementation text is copied into Mojo.
+
+- Repository: https://github.com/boostorg/graph; Boost **1.85.0** graph revision
+  **`a649be53bd90ab3365c6c0c44414c80907cfd8a1`**.
+- Inspected `include/boost/graph/strong_components.hpp` (Tarjan DFS visitor),
+  `depth_first_search.hpp` and `adjacency_list.hpp`. Mojo uses iterative
+  Kosaraju instead of Tarjan, with an explicit source-to-sink numbering promise.
+- Complete dependency archive:
+  https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Superproject revision `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf`.
+  Recreate `sources/boost_1_85_0/` using the earlier archive procedure; preserve
+  `LICENSE_1_0.txt` and all notices (Boost Software License 1.0).
+- Stdlib repository https://github.com/modular/modular, `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; inspected
+  `Mojo/stdlib/std/collections/__init__.mojo`, `list.mojo`, `optional.mojo`,
+  and `Mojo/stdlib/std/algorithm/__init__.mojo`. Inspection copies under
+  `sources/mojo-stdlib/` preserve Apache 2.0 with LLVM Exceptions notices.
+  List/Optional provide native ownership; these exports contain no SCC/2-SAT.
+
+Reconstruct ignored `sources/scc/compare.cpp` and
+`experiments/scc/tests/boost_trace.mojo` with this complete protocol:
+
+1. For N=0,1,2,3 in that order, enumerate masks from 0 through `2^(N*N)-1`.
+   Create a fresh N-vertex directed graph. For e=0..N*N-1, if bit e is set,
+   append edge `(e/N,e%N)`. N=0 has no edges or divisions.
+2. C++ uses `boost::adjacency_list<vecS,vecS,directedS>` and
+   `boost::strong_components` with an iterator component map over a vector
+   of N integers using the graph's vertex-index map. Mojo uses
+   `AdjacencyListGraph` and `strongly_connected_components`.
+3. Emit `N mask component_count` on one line. For i=0..N-1, j=0..N-1 in
+   nested order, emit integer 1 if IDs of i and j match, otherwise 0, one per
+   line. Use decimal integers, single spaces and final newlines, no headings.
+   Compare every byte. This matches partition semantics while deliberately
+   ignoring component numbering, traversal order, allocation, and algorithm.
+
+```sh
+mkdir -p profiling/scc
+c++ -std=c++17 -O2 -I sources/boost_1_85_0 -MD -MF profiling/scc/boost.d \
+  sources/scc/compare.cpp -o profiling/scc/boost-compare
+profiling/scc/boost-compare > profiling/scc/boost.out
+pixi run mojo run -I src experiments/scc/tests/boost_trace.mojo \
+  > profiling/scc/mojo.out
+cmp profiling/scc/boost.out profiling/scc/mojo.out
+sha256sum profiling/scc/boost.out profiling/scc/mojo.out
+```
+
+On 2026-10-04 all **531 graphs / 5,205 output lines matched**, using Mojo
+**1.1.0 (8189361e)** and GCC 16.2.1, Linux x86-64. Both streams hash to
+`ecdfe27f616421ebebd2a77d5cfba89a19ca62c9c2af1a29d55d13102272dd63`.
+The complete source archive checksum and all Boost dependency headers in the
+compiler manifest were verified; no system Boost headers were used.
+This is semantic evidence only, not a speed or memory comparison. No direct
+Boost 2-SAT solver counterpart was identified; its external comparison remains
+deferred. Native truth-table tests validate 2-SAT independently. Native builds
+and tests require none of these ignored sources or comparison artifacts.

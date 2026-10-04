@@ -12,6 +12,11 @@ from .ordered_map import OrderedMap, MapEntry
 from .ordered_multiset import OrderedMultiSet
 
 from .graph import AdjacencyListGraph, CSRGraph, DirectedGraph
+from .strongly_connected_components import (
+    SCCResult,
+    strongly_connected_components,
+)
+from .two_sat import TwoSAT
 from .graph_algorithms import (
     BFSResult,
     DFSResult,
