@@ -2022,3 +2022,33 @@ text is copied. Compile-time associated genome types follow the
 validated by the pinned compiler. No benchmark or comparative quality claim is
 made. Reproduce native validation with `pixi run test-nsga-ii` and
 `pixi run example-nsga-ii`.
+
+## CMA-ES
+
+No suitable Boost CMA-ES counterpart is identified in the current reference
+inventory; external comparison is deferred. No substitute external implementation
+or benchmark is used. Native algebraic models and quality tests are described in
+[the contract](cma-es.md); reproduce with `pixi run test-cma-es` and
+`pixi run example-cma-es`.
+
+Mathematical background: Nikolaus Hansen, *The CMA Evolution Strategy: A
+Tutorial*, pinned **arXiv:1604.00772v2**, 10 March 2023,
+https://arxiv.org/abs/1604.00772v2 (HTML:
+https://arxiv.org/html/1604.00772v2), §§2–4 and Appendix A, with **positive
+weights only**. The [author's overview](https://cma-es.github.io/) is the user's
+entry point, not a versioned implementation target. The tutorial is distributed
+under the arXiv perpetual non-exclusive license; no source code or article text
+is copied into the library. Appendix C implementations are not comparison
+sources. CLRS fourth edition Chapter 5 and §2.1 inform randomness and stable
+insertion ranking, not CMA-ES equations.
+
+Stdlib reference remains https://github.com/modular/modular, tag `mojo/v1.1.0`,
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, Apache 2.0 with LLVM
+Exceptions. Inspected files: `Mojo/stdlib/std/collections/__init__.mojo`,
+`collections/list.mojo`, and `algorithm/__init__.mojo`, from the existing
+`sources/mojo-stdlib/` copies with notices retained. Reuse the existing DE
+Philox adapter and its random-module provenance above. The installed 1.1.0
+math API provides log, exp, sqrt, cos and finite checks, validated by compilation.
+The metaprogramming manual and conceptual article linked in the DE section
+inform the shared objective trait; the compiler pin, not evolving examples,
+is authoritative. No reference checkout is needed for native builds/tests.

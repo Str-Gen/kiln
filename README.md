@@ -6,6 +6,10 @@ common structures with documented complexity, and measured SIMD implementations.
 CLRS guides the algorithmic foundation; Boost C++ is the sole external
 implementation design and comparison target for now.
 
+`cma_es` adds seeded, unconstrained full-covariance continuous minimization,
+with adaptive step size, strict evaluation budgets and owned best results.
+See the [contract](docs/cma-es.md) and run `pixi run example-cma-es`.
+
 `differential_evolution` adds seeded, bounded continuous minimization with
 classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
 objective types, and owned results. See the [contract](docs/differential-evolution.md)

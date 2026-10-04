@@ -99,3 +99,5 @@ from .nsga_ii import (
     nsga_ii,
     pareto_ranking,
 )
+
+from .cma_es import CMAESResult, cma_es
