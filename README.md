@@ -11,6 +11,12 @@ classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
 objective types, and owned results. See the [contract](docs/differential-evolution.md)
 and run `pixi run example-differential-evolution` for parameter fitting.
 
+`bayesian_optimization` adds budgeted expensive-objective minimization using a
+small dense Gaussian process, fixed kernel parameters, expected improvement,
+and DE acquisition search. The GP and EI are also reusable independently. See
+the [contract](docs/bayesian-optimization.md) and run
+`pixi run example-bayesian-optimization`.
+
 `binary_genetic_algorithm` adds seeded subset optimization over DynamicBitSet
 with tournament selection, crossover, mutation and elitism. See the
 [contract](docs/binary-genetic-algorithm.md) and run
