@@ -293,3 +293,7 @@ run `pixi run test-moea-d` and `pixi run example-moea-d`.
 planning and two-player games, with generic state/action types and max/min turns.
 See the [contract](docs/monte-carlo-tree-search.md); run `pixi run test-mcts`
 and `pixi run example-take-away` for a game-search example.
+
+`KMPPattern[T]` and `KMPStringPattern` provide reusable compiled sequence/UTF-8
+matching, including overlapping matches and explicit empty-pattern semantics.
+See the [KMP contract](docs/kmp.md); run `pixi run example-kmp`.
