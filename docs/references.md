@@ -2634,3 +2634,67 @@ This is a semantic comparison, not a benchmark.
 
 Validation: all **1,000** matching cardinalities agreed with Boost 1.85.0.
 No comparative performance result is claimed.
+
+## Boost.Graph: Floyd–Warshall
+
+- Repository: https://github.com/boostorg/graph, Boost **1.85.0**, exact module
+  revision **`a649be53bd90ab3365c6c0c44414c80907cfd8a1`**.
+- Inspected `include/boost/graph/floyd_warshall_shortest.hpp`: initialization,
+  parallel-edge minimum, reachability guards, pivot recurrence and diagonal
+  negative-cycle test. Comparison also uses `boost/graph/adjacency_list.hpp`
+  and `boost/graph/relax.hpp` from the complete distribution.
+- Complete dependency distribution and recreation: use the checksum-pinned
+  Boost 1.85.0 archive in [weighted algorithms](#boostgraph-weighted-algorithms),
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Preserve Boost Software License 1.0 and notices in `sources/boost_1_85_0/`.
+- Stdlib inspection: https://github.com/modular/modular, `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Reinspected
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+  `algorithm/__init__.mojo` using the inspection copies under
+  `sources/mojo-stdlib/`; Apache 2.0 with LLVM Exceptions. See the
+  [native contract](floyd-warshall.md) for overlap and CLRS fourth-edition §23.2.
+
+### Matched semantics and recreation
+
+Use `adjacency_list<vecS,vecS,directedS,no_property,
+property<edge_weight_t,int64_t>>` with `floyd_warshall_all_pairs_shortest_paths`,
+a `vector<vector<int64_t>>` distance matrix, default comparison/combine and
+`distance_inf(int64_t(1000000))`. The small test domain keeps all intermediate
+sums representable and finite distances distinct from infinity. Compare the
+negated Boost success flag with the native global negative-cycle flag. If a
+cycle exists, ignore all distances. Otherwise emit each row-major reachability
+flag followed by distance (zero if unreachable). Native full-range Int64
+arithmetic and route reconstruction are tested separately: Boost's distance-only
+API and sentinel default do not supply those contracts. No speed claim is made.
+
+Recreate ignored runners at `sources/floyd-warshall/compare.cpp` and
+`experiments/floyd-warshall/tests/boost_trace.mojo`:
+
+1. Initialize wrapping UInt64 state to **20261005**. For samples `0..239`,
+   use `V=1+sample%8` and generate `sample%35` edges.
+2. For each edge advance `state=state*6364136223846793005+
+   1442695040888963407` modulo 2^64. Let `u=(state>>32)%V`,
+   `v=(state>>16)%V`, and signed `weight=(state%17)-8`. For even samples instead
+   use `weight=(state%5)+v-u`, a potential-derived graph without negative cycles.
+   Preserve edge order, loops and parallel edges.
+3. Emit the negative-cycle flag, then (only if false) row-major reachability and
+   distance pairs. Emit decimal integers one per line, Boolean flags as 0/1,
+   and a final newline. Compare complete streams byte-for-byte.
+
+```sh
+mkdir -p profiling/floyd-warshall
+c++ -std=c++17 -O2 -I sources/boost_1_85_0 \
+  -MD -MF profiling/floyd-warshall/boost.d \
+  sources/floyd-warshall/compare.cpp -o profiling/floyd-warshall/compare
+pixi run mojo build -O3 -I src \
+  experiments/floyd-warshall/tests/boost_trace.mojo \
+  -o profiling/floyd-warshall/native
+profiling/floyd-warshall/compare > profiling/floyd-warshall/boost.txt
+profiling/floyd-warshall/native > profiling/floyd-warshall/native.txt
+cmp profiling/floyd-warshall/boost.txt profiling/floyd-warshall/native.txt
+```
+
+All **240** graphs matched on Mojo **1.1.0 (8189361e)**. The archive checksum
+and all **993** Boost headers in the compiler dependency manifest were verified
+against the archive, with no system Boost headers. Upstream code and comparison
+artifacts remain ignored; clean native tests require neither.

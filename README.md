@@ -324,3 +324,8 @@ matching pairs, mate arrays and a minimum vertex cover using separate dense
 partition IDs. Worst-case O((V+E) sqrt(V)+1) time and O(V+E+1) storage. See the
 [contract](docs/bipartite-matching.md), `pixi run test-bipartite-matching`,
 and `pixi run example-job-assignment`.
+
+`floyd_warshall` builds all-pairs signed distance tables with separate reachability,
+path reconstruction and explicit global negative-cycle behavior. See the
+[contract](docs/floyd-warshall.md); run `pixi run test-floyd-warshall` or
+`pixi run example-floyd-warshall`.
