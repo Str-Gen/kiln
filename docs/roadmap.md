@@ -222,19 +222,30 @@ planned. Bounds assume the documented constant-time graph accessors.
 
 Later, demand-driven additions: modular arithmetic and convolution. Avoid starting with the entire Boost surface. The goal is a coherent library for frequent problems, with demonstrated contracts for each addition.
 
+### Neural-network evolution machinery (implemented)
+
+[NEAT](neat.md) adds scalar owning network genomes, persistent historical
+markings, structural/weight mutations, homologous crossover, compatibility
+and deterministic species grouping, with synchronous recurrent execution.
+Selection remains separate; examples compose variation with NSGA-II and
+[MAP-Elites](map-elites.md) behavioral archive selection.
+Species fitness sharing, reproduction quotas and stagnation control remain
+future work. No suitable Boost counterpart is identified; external comparison
+is deferred. Native correctness tests establish the scalar baseline.
+
 ### Stochastic optimization
 
 | Order | Algorithm | Status and intended use | Boost target |
 |---|---|---|---|
 | 1 | Differential evolution | Scalar DE/rand/1/bin implemented for bounded continuous parameter fitting, with explicit seeds, strict evaluation budgets and owned results. [Contract](differential-evolution.md) | [Pinned Boost.Math](references.md#boostmath-differential-evolution); multi-seed quality checks, no trajectory or performance parity claim |
-| 2 | Binary genetic algorithm | Planned: selection, crossover, mutation and elitism for subset selection; consider existing bitset genomes | Not established; external comparison deferred |
+| 2 | Binary genetic algorithm | Scalar bitset minimizer implemented with tournament selection, one-point crossover, bit mutation, one elite, explicit seeds and evaluation budgets. [Contract](binary-genetic-algorithm.md) | Not established; external comparison deferred |
 | 3 | Simulated annealing | Planned: one candidate plus neighborhood operations for scheduling and permutations | Not established; external comparison deferred |
 | 4 | NSGA-II | Implemented scalar generic population solver, Pareto ranking and crowding selection with independent native validation. [Contract](nsga-ii.md) | Not established; external comparison deferred |
 | 5 | NSGA-III | After NSGA-II: scalar fixed-reference solver and standalone selection implemented, with current-set normalization. [Contract and remaining extensions](nsga-iii.md) | Not established; external comparison deferred |
+| 6 | MAP-Elites | Implemented scalar generic grid archive and seeded search with NEAT integration, uniform occupied-cell sampling, and strict per-cell elitism. [Contract](map-elites.md) | Not established; external comparison deferred |
 
 The initial solver specializes objective types and reuses stdlib owning buffers
-and explicit Philox state. NSGA-II adds associated genome types and variation policies; fixed dimensions
-remain demand-driven. Solution quality is tested across fixed seeds without
+and explicit Philox state. NSGA-II supplies associated genome types and variation policies; fixed dimensions remain demand-driven. Solution quality is tested across fixed seeds without
 claiming a global optimum. CLRS fourth edition Chapter 5 informs randomized
 analysis; the DE design target is Boost.Math, not a CLRS algorithm.
 

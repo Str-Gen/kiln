@@ -11,6 +11,11 @@ classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
 objective types, and owned results. See the [contract](docs/differential-evolution.md)
 and run `pixi run example-differential-evolution` for parameter fitting.
 
+`binary_genetic_algorithm` adds seeded subset optimization over DynamicBitSet
+with tournament selection, crossover, mutation and elitism. See the
+[contract](docs/binary-genetic-algorithm.md) and run
+`pixi run example-subset-selection`.
+
 `PriorityQueue[T,before]` adds custom priority ordering over stdlib `BinaryHeap`;
 `BoundedQueue[T]` adds fixed-capacity, rejecting FIFO semantics over stdlib
 `Deque`. Their [contracts](docs/queue-adapters.md) explain the stdlib overlap
@@ -219,7 +224,21 @@ paired residual arcs and the source-side partition. See the
 [contract](docs/maximum-flow.md), and run `pixi run example-network-flow` or
 `pixi run test-maximum-flow`.
 
+NEAT network genomes and operators are available separately from selection:
+shared innovations, structural mutations, homologous crossover, compatibility
+and species grouping, plus synchronous recurrent execution. See the
+[NEAT contract](docs/neat.md); `pixi run example-neat` combines genome variation
+with NSGA-II. Species-based reproduction scheduling remains separate.
+
 `nsga_iii` adds scalar fixed-reference many-objective selection using the
 `NSGAProblem` genome/variation interface. `nsga_iii_select` exposes survivor
 indices independently. See [normalization, niching, and limits](docs/nsga-iii.md);
 run `pixi run test-nsga-iii` and `pixi run example-nsga-iii`.
+
+MAP-Elites adds a generic behavioral grid archive and seeded quality-diversity
+search. It retains the best candidate in each occupied cell, supports maximizing
+or minimizing fitness, and samples parents uniformly across occupied cells.
+Run `pixi run example-map-elites-neat` to evolve structurally varying NEAT
+networks grouped by their responses to two inputs. See the
+[MAP-Elites API and bounds](docs/map-elites.md); run `pixi run test-map-elites`
+for archive, independent-model, and NEAT integration tests.

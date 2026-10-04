@@ -2003,6 +2003,30 @@ Binary GA, simulated annealing and NSGA-II have no established Boost counterpart
 their external comparisons remain deferred. Clean native tests/builds require
 none of these ignored files.
 
+
+## Binary genetic algorithm
+
+No suitable Boost binary genetic algorithm counterpart is identified. External
+comparison is deferred; no foreign implementation, trajectory parity or
+performance superiority is claimed. The native Boolean-list reference model
+compares full evaluation traces under the draw protocol and configurations in
+[the contract](binary-genetic-algorithm.md). It is a correctness model, not an
+external implementation target. CLRS fourth edition Chapter 5 informs randomized
+cost reasoning, not the specific genetic operators.
+
+The stdlib reference remains https://github.com/modular/modular, tag
+`mojo/v1.1.0`, revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, under
+Apache 2.0 with LLVM Exceptions. Collection/algorithm export and BitSet/List
+inspection uses `Mojo/stdlib/std/collections/__init__.mojo`,
+`collections/bitset.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo` from the existing `sources/mojo-stdlib/` copies.
+The solver shares the existing DE Philox adapter, now in
+`src/datastructures/_optimization_random.mojo`; its random source reference and
+license are recorded in the DE section above. No random stream behavior changes
+are intended. The linked metaprogramming manual and conceptual article there
+inform objective traits; all new specializations compile with Mojo
+**1.1.0 (8189361e)**. No new external reference checkout is required.
+
 ## NSGA-II
 
 No suitable Boost counterpart is identified in the current reference inventory;
@@ -2022,6 +2046,33 @@ text is copied. Compile-time associated genome types follow the
 validated by the pinned compiler. No benchmark or comparative quality claim is
 made. Reproduce native validation with `pixi run test-nsga-ii` and
 `pixi run example-nsga-ii`.
+
+## NEAT genome operators
+
+Algorithmic source (not an external implementation comparison): Kenneth O.
+Stanley and Risto Miikkulainen, *Evolving Neural Networks through Augmenting
+Topologies*, Evolutionary Computation 10(2), 99–127, published 2002,
+DOI `10.1162/106365602320169811`, §§3.1–3.3.
+Publisher-version PDF: https://nn.cs.utexas.edu/downloads/papers/stanley.ec02.pdf
+(copyright 2002 Massachusetts Institute of Technology; no source text/code
+copied). This fixed published edition is the reference revision. Persistent
+run-wide history, tied-parent union, tanh synchronous execution and toolkit
+scope are explicit differences in [the contract](neat.md).
+
+No suitable Boost NEAT implementation has been identified. External comparison
+is deferred; no alternative foreign implementation is introduced. Future
+comparisons must pin Boost revision/files/license and match history lifetime,
+activation/timing, crossover, mutation and grouping semantics before measuring.
+
+Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; inspected
+`Mojo/stdlib/std/collections/__init__.mojo` and `collections/list.mojo` via
+`sources/mojo-stdlib/collections___init__.mojo` and `collections_list.mojo`.
+Apache 2.0 with LLVM Exceptions notices remain with inspection copies.
+Reuse the optimizer Philox helper and its random-module provenance above.
+No ignored source directory is needed at runtime or for native tests.
+Reproduce with `pixi run test-neat` and `pixi run example-neat` on the exact
+pinned compiler. Native recurrence models are the execution oracle.
 
 ## NSGA-III
 
@@ -2061,3 +2112,33 @@ uses owning List buffers and existing NSGA-II/DE helpers, with the random-module
 provenance recorded above. Compiler: Mojo 1.1.0 (8189361e). Associated genome
 types follow the current metaprogramming manual and conceptual article linked
 in the NSGA-II entry; pinned-compiler tests determine accepted syntax.
+
+## MAP-Elites
+
+Algorithmic source (not an external implementation comparison): Mouret and
+Clune, *Illuminating search spaces by mapping elites*, arXiv **1504.04909v1**,
+submitted 2015-04-20, Figure 2 and §3. Exact version URL:
+https://arxiv.org/abs/1504.04909v1; inspected rendering:
+https://arxiv.org/html/1504.04909v1, accessed 2026-10-04. The rendering lists the
+arXiv perpetual non-exclusive distribution license; this is not a code reuse
+license. No paper text, code, or figures are incorporated into the library.
+The [native contract](map-elites.md) records explicit ties, binning, budget,
+ownership, and one-parent variation semantics.
+
+No suitable Boost MAP-Elites implementation has been identified. External
+comparison is deferred; future comparisons must pin a Boost revision, files,
+and license, and match bins, boundary/tie handling, quality direction, initial
+candidates, evaluation budgets, variation and sampling before measuring.
+Independent native models are reproduced with `pixi run test-map-elites`;
+`pixi run example-map-elites-neat` exercises structural NEAT variation.
+
+Stdlib inspection reuses https://github.com/modular/modular, tag `mojo/v1.1.0`,
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`: files
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo`, inspected in `sources/mojo-stdlib/`. Apache 2.0 with
+LLVM Exceptions notices remain with those ignored copies. The random helper's
+Philox provenance is recorded in the optimizer entries above. Generic policies
+use the current https://mojolang.org/docs/manual/metaprogramming/ and conceptual
+https://www.modular.com/blog/metaprogramming (accessed 2026-10-04); compilation
+with Mojo 1.1.0 (8189361e) determines accepted syntax. Native builds/tests need
+no ignored reference files. No performance comparison is claimed.

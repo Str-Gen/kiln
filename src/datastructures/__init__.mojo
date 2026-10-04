@@ -92,6 +92,12 @@ from .differential_evolution import (
     differential_evolution,
 )
 
+from .binary_genetic_algorithm import (
+    BinaryObjective,
+    BinaryGAResult,
+    binary_genetic_algorithm,
+)
+
 from .nsga_ii import (
     NSGAProblem,
     NSGAResult,
@@ -100,4 +106,22 @@ from .nsga_ii import (
     pareto_ranking,
 )
 
+from .neat import (
+    NEATConnection,
+    NEATGenome,
+    NEATInnovationTracker,
+    neat_crossover,
+    neat_distance,
+    neat_species,
+)
+
 from .nsga_iii import nsga_iii, nsga_iii_select
+from .map_elites import (
+    MAPElite,
+    MAPElitesArchive,
+    MAPElitesEvaluation,
+    MAPElitesGrid,
+    MAPElitesProblem,
+    MAPElitesResult,
+    map_elites,
+)
