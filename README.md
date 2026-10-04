@@ -11,6 +11,11 @@ classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
 objective types, and owned results. See the [contract](docs/differential-evolution.md)
 and run `pixi run example-differential-evolution` for parameter fitting.
 
+`binary_genetic_algorithm` adds seeded subset optimization over DynamicBitSet
+with tournament selection, crossover, mutation and elitism. See the
+[contract](docs/binary-genetic-algorithm.md) and run
+`pixi run example-subset-selection`.
+
 `PriorityQueue[T,before]` adds custom priority ordering over stdlib `BinaryHeap`;
 `BoundedQueue[T]` adds fixed-capacity, rejecting FIFO semantics over stdlib
 `Deque`. Their [contracts](docs/queue-adapters.md) explain the stdlib overlap

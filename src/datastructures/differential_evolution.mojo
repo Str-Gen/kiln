@@ -1,5 +1,5 @@
 """Seeded scalar DE/rand/1/bin; see docs/differential-evolution.md."""
-from std.random import Random
+from ._optimization_random import _OptimizationRandom as _DERandom
 from std.math import isfinite
 from std.sys import size_of
 
@@ -31,28 +31,6 @@ struct DEResult(Copyable, Movable):
     var evaluations: Int
     var generations: Int
     var termination: String
-
-
-struct _DERandom:
-    var _generator: Random[]
-
-    def __init__(out self, seed: UInt64):
-        self._generator = Random[](seed=seed)
-
-    def bits(mut self) -> UInt64:
-        var words = self._generator.step()
-        return (UInt64(words[0]) << 32) | UInt64(words[1])
-
-    def unit(mut self) -> Float64:
-        return Float64(self.bits() >> 11) * Float64(1.0 / 9007199254740992.0)
-
-    def below(mut self, bound: Int) -> Int:
-        var n = UInt64(bound)
-        var threshold = (UInt64(0) - n) % n
-        var value = self.bits()
-        while value < threshold:
-            value = self.bits()
-        return Int(value % n)
 
 
 def _de_donors(

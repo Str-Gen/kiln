@@ -227,7 +227,7 @@ Later, demand-driven additions: modular arithmetic and convolution. Avoid starti
 | Order | Algorithm | Status and intended use | Boost target |
 |---|---|---|---|
 | 1 | Differential evolution | Scalar DE/rand/1/bin implemented for bounded continuous parameter fitting, with explicit seeds, strict evaluation budgets and owned results. [Contract](differential-evolution.md) | [Pinned Boost.Math](references.md#boostmath-differential-evolution); multi-seed quality checks, no trajectory or performance parity claim |
-| 2 | Binary genetic algorithm | Planned: selection, crossover, mutation and elitism for subset selection; consider existing bitset genomes | Not established; external comparison deferred |
+| 2 | Binary genetic algorithm | Scalar bitset minimizer implemented with tournament selection, one-point crossover, bit mutation, one elite, explicit seeds and evaluation budgets. [Contract](binary-genetic-algorithm.md) | Not established; external comparison deferred |
 | 3 | Simulated annealing | Planned: one candidate plus neighborhood operations for scheduling and permutations | Not established; external comparison deferred |
 | 4 | NSGA-II | Deferred until population machinery and validation are established; multiobjective Pareto search | Not established; external comparison deferred |
 

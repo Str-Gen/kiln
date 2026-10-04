@@ -2002,3 +2002,27 @@ CR=0.5 separately and validate crossover endpoints with an independent model.
 Binary GA, simulated annealing and NSGA-II have no established Boost counterparts;
 their external comparisons remain deferred. Clean native tests/builds require
 none of these ignored files.
+
+
+## Binary genetic algorithm
+
+No suitable Boost binary genetic algorithm counterpart is identified. External
+comparison is deferred; no foreign implementation, trajectory parity or
+performance superiority is claimed. The native Boolean-list reference model
+compares full evaluation traces under the draw protocol and configurations in
+[the contract](binary-genetic-algorithm.md). It is a correctness model, not an
+external implementation target. CLRS fourth edition Chapter 5 informs randomized
+cost reasoning, not the specific genetic operators.
+
+The stdlib reference remains https://github.com/modular/modular, tag
+`mojo/v1.1.0`, revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, under
+Apache 2.0 with LLVM Exceptions. Collection/algorithm export and BitSet/List
+inspection uses `Mojo/stdlib/std/collections/__init__.mojo`,
+`collections/bitset.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo` from the existing `sources/mojo-stdlib/` copies.
+The solver shares the existing DE Philox adapter, now in
+`src/datastructures/_optimization_random.mojo`; its random source reference and
+license are recorded in the DE section above. No random stream behavior changes
+are intended. The linked metaprogramming manual and conceptual article there
+inform objective traits; all new specializations compile with Mojo
+**1.1.0 (8189361e)**. No new external reference checkout is required.
