@@ -282,3 +282,8 @@ for its native tests).
 and neighboring subproblems, using the same `NSGAProblem` genome/variation
 interface. See [contracts and numerical limits](docs/moea-d.md);
 run `pixi run test-moea-d` and `pixi run example-moea-d`.
+
+`monte_carlo_tree_search` adds bounded, seeded UCT for deterministic sequential
+planning and two-player games, with generic state/action types and max/min turns.
+See the [contract](docs/monte-carlo-tree-search.md); run `pixi run test-mcts`
+and `pixi run example-take-away` for a game-search example.

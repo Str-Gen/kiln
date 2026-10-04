@@ -286,6 +286,18 @@ See [contracts, scope and validation](genetic-programming.md). General programs,
 Boolean rule grammars, automatic subroutines and SIMD remain future extensions.
 No suitable Boost counterpart is identified; external comparison is deferred.
 
+### Monte Carlo tree search (implemented)
+
+Scalar `monte_carlo_tree_search` adds generic deterministic state/action policies,
+UCT selection, seeded uniform rollouts, fixed-perspective max/min turns and
+bounded node storage/depth. See [contract and bounds](monte-carlo-tree-search.md).
+CLRS fourth edition §10.3 and Chapter 5 supply tree/randomization foundations;
+Kocsis–Szepesvári 2006 supplies UCT. Stdlib List/Optional/Philox provide building
+blocks, with no MCTS API identified in inspected collection/algorithm exports.
+No suitable Boost counterpart is identified; external comparison is deferred.
+Stochastic transitions, transpositions, tree reuse and SIMD remain future work.
+
+
 ## Boost family coverage after integration
 
 This is the same scoped inventory of 26 previously missing families, compared

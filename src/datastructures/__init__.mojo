@@ -154,3 +154,10 @@ from .minimum_cost_flow import CostEdge, MinCostFlowResult, min_cost_flow
 from .roaring_bitmap import RoaringBitmap
 
 from .lbfgs import DifferentiableObjective, LBFGSResult, lbfgs
+
+from .monte_carlo_tree_search import (
+    MCTSProblem,
+    MCTSActionStats,
+    MCTSResult,
+    monte_carlo_tree_search,
+)

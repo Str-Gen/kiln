@@ -2379,3 +2379,32 @@ exports do not provide L-BFGS. Trait design also consulted
 https://mojolang.org/docs/manual/metaprogramming/ and
 https://www.modular.com/blog/metaprogramming on 2026-10-04. Pinned Mojo 1.1.0
 compilation governs syntax. No ignored files are required for native builds.
+
+## Monte Carlo tree search
+
+Algorithmic reading: Levente Kocsis and Csaba Szepesvári, *Bandit based
+Monte-Carlo Planning*, ECML **2006**, pp. 282–293, DOI
+`10.1007/11871842_29`, fixed published edition, §2 (UCT and rollout planning).
+User-supplied PDF: https://www.lri.fr/~sebag/Examens_2008/UCT_ecml06.pdf,
+read 2026-10-04. This copyrighted paper is an algorithmic reference, not a
+source-code license; no text, figures or code are copied into the library.
+The [native contract](monte-carlo-tree-search.md) limits this implementation to
+deterministic transitions, fixed-perspective terminal/cutoff rewards and bounded
+storage/depth; the paper's general MDP convergence guarantees are not claimed.
+
+No suitable Boost MCTS counterpart has been identified. External comparison is
+deferred. Before comparing, pin Boost revision/files/license and match reward
+perspective, UCT coefficient, tie rules, horizon, expansion/rollout policies,
+recommendation rule and budgets. Native independent UCB/minimax and RNG models
+are reproducible with `pixi run test-mcts`; no foreign dependency is required.
+
+Stdlib inspection reuses https://github.com/modular/modular, tag `mojo/v1.1.0`,
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, files
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo`, via existing `sources/mojo-stdlib/` copies under
+Apache 2.0 with LLVM Exceptions. Reuse the optimizer Philox helper; its provenance
+is recorded above. The current metaprogramming manual
+https://mojolang.org/docs/manual/metaprogramming/ and conceptual article
+https://www.modular.com/blog/metaprogramming were read for associated-type
+specialization; Mojo **1.1.0** is the syntax authority. No new external
+implementation is vendored and no performance comparison is claimed.
