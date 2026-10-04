@@ -1,0 +1,155 @@
+"""Exact scalar maximum flow and minimum cut; CLRS fourth edition §§24.1–24.2.
+
+See docs/maximum-flow.md for the residual-network contract and proofs.
+"""
+
+from std.sys import size_of
+
+
+@fieldwise_init
+struct CapacityEdge(Copyable, Movable):
+    """Directed (source, destination, capacity) record; O(1) copy/move.
+
+    Construction does not validate. max_flow requires dense Int endpoints and
+    nonnegative Int64 capacity. Each input position is a distinct edge.
+    """
+
+    var source: Int
+    var destination: Int
+    var capacity: Int64
+
+
+@fieldwise_init
+struct ResidualArc(Copyable, Movable):
+    """Owned scalar (source, destination, remaining) snapshot; O(1) copy/move.
+
+    In a result, arcs 2*i and 2*i+1 are the forward and reverse arcs of input
+    edge i; reverse index is a ^ 1. Antiparallel originals have separate pairs.
+    remaining is nonnegative; each pair sums to its original capacity.
+    """
+
+    var source: Int
+    var destination: Int
+    var remaining: Int64
+
+
+@fieldwise_init
+struct MaxFlowResult(Copyable, Movable):
+    """Owned flow/cut certificate; O(V+E+1) storage/copy, O(1) move.
+
+    value is exact maximum flow and cut capacity. edge_flows follows input
+    order. source_side marks residual reachability. cut_edge_indices lists
+    every original edge from source_side to its complement, in input order,
+    including zero-capacity edges. residual_arcs contains paired arc snapshots.
+    No references escape. Caller edits may invalidate the certificate; editing
+    the input later does not update the result or its original edge indices.
+    """
+
+    var value: Int64
+    var edge_flows: List[Int64]
+    var residual_arcs: List[ResidualArc]
+    var source_side: List[Bool]
+    var cut_edge_indices: List[Int]
+
+
+def max_flow(
+    vertex_count: Int, edges: List[CapacityEdge], source: Int, sink: Int
+) raises -> MaxFlowResult:
+    """Borrow edges and return an Edmonds–Karp maximum-flow/minimum-cut snapshot.
+
+    Validate all endpoints/capacities and storage bounds before allocation.
+    Invalid/equal terminals raise, including all terminals when V=0. Empty
+    edge lists with valid distinct terminals return zero. Loops, parallel and
+    antiparallel edges are accepted; loop flow is zero. Start from zero on each
+    call; no warm start or mutation of input. Raise without a partial result
+    exactly when the maximum value exceeds Int64.MAX. Allocation failure uses
+    stdlib behavior. Worst-case O(V+E+VE²+1) time, O(V+E+1) total space.
+    BFS examines paired arcs in input order; equal optima are deterministic
+    but not promised to match other solvers' edge flows or cut partitions.
+    """
+    if vertex_count < 0 or vertex_count > Int.MAX // (2 * size_of[Int]()):
+        raise Error("invalid flow vertex count")
+    if len(edges) > Int.MAX // (4 * size_of[ResidualArc]()):
+        raise Error("flow edge storage is too large")
+    if source < 0 or source >= vertex_count:
+        raise Error("flow source out of range")
+    if sink < 0 or sink >= vertex_count or source == sink:
+        raise Error("flow sink must be valid and distinct from source")
+    for edge in edges:
+        if edge.source < 0 or edge.source >= vertex_count:
+            raise Error("capacity edge source out of range")
+        if edge.destination < 0 or edge.destination >= vertex_count:
+            raise Error("capacity edge destination out of range")
+        if edge.capacity < 0:
+            raise Error("flow requires nonnegative capacities")
+
+    var arcs = List[ResidualArc](capacity=2 * len(edges))
+    var offsets = List[Int](length=vertex_count + 1, fill=0)
+    for edge in edges:
+        arcs.append(ResidualArc(edge.source, edge.destination, edge.capacity))
+        arcs.append(ResidualArc(edge.destination, edge.source, 0))
+        offsets[edge.source + 1] += 1
+        offsets[edge.destination + 1] += 1
+    for v in range(vertex_count):
+        offsets[v + 1] += offsets[v]
+    var cursor = offsets.copy()
+    var indices = List[Int](length=len(arcs), fill=0)
+    for a in range(len(arcs)):
+        var u = arcs[a].source
+        indices[cursor[u]] = a
+        cursor[u] += 1
+
+    var parent = List[Int](length=vertex_count, fill=-1)
+    var queue = List[Int](length=vertex_count, fill=0)
+    var count = 0
+    var value = Int64(0)
+    while True:
+        # Reset only reached vertices: isolated vertices must not add O(V)
+        # work to every augmentation.
+        for i in range(count):
+            parent[queue[i]] = -1
+        parent[source] = -2
+        queue[0] = source
+        count = 1
+        var head = 0
+        while head < count:
+            var u = queue[head]
+            head += 1
+            for position in range(offsets[u], offsets[u + 1]):
+                var a = indices[position]
+                var v = arcs[a].destination
+                if arcs[a].remaining > 0 and parent[v] == -1:
+                    parent[v] = a
+                    queue[count] = v
+                    count += 1
+        if parent[sink] == -1:
+            break
+        var amount = Int64.MAX
+        var v = sink
+        while v != source:
+            var a = parent[v]
+            amount = min(amount, arcs[a].remaining)
+            v = arcs[a].source
+        if value > Int64.MAX - amount:
+            raise Error("maximum flow exceeds Int64.MAX")
+        value += amount
+        v = sink
+        while v != source:
+            var a = parent[v]
+            arcs[a].remaining -= amount
+            arcs[a ^ 1].remaining += amount
+            v = arcs[a].source
+
+    var source_side = List[Bool](length=vertex_count, fill=False)
+    for i in range(count):
+        source_side[queue[i]] = True
+    var flows = List[Int64](capacity=len(edges))
+    var cut = List[Int](capacity=len(edges))
+    for i in range(len(edges)):
+        flows.append(arcs[2 * i + 1].remaining)
+        if (
+            source_side[edges[i].source]
+            and not source_side[edges[i].destination]
+        ):
+            cut.append(i)
+    return MaxFlowResult(value, flows^, arcs^, source_side^, cut^)

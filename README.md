@@ -196,3 +196,9 @@ including disconnected graphs and negative weights. Both use `WeightedEdge`
 records, return owned results, and check numeric overflow. See the
 [contracts and validation](docs/weighted-graph-algorithms.md), and run
 `pixi run example-weighted-paths` or `pixi run test-weighted-graph-algorithms`.
+
+`max_flow(V, edges, source, sink)` computes exact Int64 maximum flow and a
+minimum-cut certificate using scalar Edmonds–Karp. Results include per-edge flows,
+paired residual arcs and the source-side partition. See the
+[contract](docs/maximum-flow.md), and run `pixi run example-network-flow` or
+`pixi run test-maximum-flow`.

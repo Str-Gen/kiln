@@ -1710,3 +1710,73 @@ byte-compared against it, with no system Boost headers.
 The comparison does not establish equivalent extreme-value arithmetic; native
 boundary tests cover that contract separately. Native tests/builds do not depend
 on any ignored source, experiment or profiling directory. No benchmark was run.
+
+## Boost.Graph: maximum flow
+
+- Foundation: CLRS, *Introduction to Algorithms*, **fourth edition §§24.1–24.2**
+  (flow/residual networks, Ford–Fulkerson/Edmonds–Karp), §24.3 (matching reduction).
+  See [native contracts and proofs](maximum-flow.md). No upstream code is copied.
+- Repository: https://github.com/boostorg/graph, Boost **1.85.0**, exact module
+  revision **`a649be53bd90ab3365c6c0c44414c80907cfd8a1`**.
+  Relevant source: [push_relabel_max_flow.hpp](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/push_relabel_max_flow.hpp),
+  `adjacency_list.hpp` and `properties.hpp`. Inspected the paired reverse map,
+  residual initialization, flow conversion and optimality checks in the archive.
+  [Versioned API documentation](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/push_relabel_max_flow.html)
+  specifies reverse edges and zero reverse capacity. Native Edmonds–Karp is a
+  different algorithm with the same flow-value objective.
+- Complete archive: https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Use the archive recreation procedure above; retain Boost Software License 1.0,
+  `LICENSE_1_0.txt` and notices in `sources/boost_1_85_0/`.
+- Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, exact revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Inspected
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo` and
+  `algorithm/__init__.mojo`; source copies and Apache 2.0 with LLVM Exceptions
+  notices remain under `sources/mojo-stdlib/`. Native code uses owning List
+  buffers and an indexed FIFO. Compiler: Mojo **1.1.0 (8189361e)**.
+
+### Matching semantics and reproduction
+
+Use `boost::adjacency_list<vecS,vecS,directedS,no_property, property<edge_capacity_t,
+int64_t,property<edge_residual_capacity_t,int64_t,property<edge_reverse_t,
+adjacency_list_traits<vecS,vecS,directedS>::edge_descriptor>>>>`.
+For each original edge, add separate forward/reverse descriptors, set capacities
+`c,0`, and set both reverse-map entries. Keep loops, zero capacities, parallel and
+antiparallel originals. For each terminal pair build a fresh graph and use default
+property maps with `boost::push_relabel_max_flow`. Compare **flow values only**;
+per-edge flow and cut tie choices may differ. Native tests independently verify
+all certificate fields. Small capacities keep all Boost intermediate arithmetic
+representable; native limit/error semantics are tested separately.
+
+Recreate ignored `sources/maximum-flow/compare.cpp` and
+`experiments/maximum-flow/tests/boost_trace.mojo` using this exact protocol:
+
+1. Start wrapping UInt64 state **20261004**, once for the complete trace.
+2. For samples 0..199, use V=`2+sample%7`, E=`sample%41`.
+3. For each edge advance `state=state*6364136223846793005+1442695040888963407`
+   modulo 2^64. Append `(u,v,c)` where `u=(state>>32)%V`, `v=(state>>16)%V`,
+   `c=state%17`, preserving generation order.
+4. For each source 0..V-1, sink is `(source+1)%V`. Emit
+   `sample source maximum_flow` on one line with single spaces and final newline.
+   The native runner calls `max_flow` independently for each pair.
+
+```sh
+mkdir -p profiling/maximum-flow
+c++ -std=c++17 -O2 -Wall -Wextra -pedantic -I sources/boost_1_85_0 \
+  -MD -MF profiling/maximum-flow/boost.d sources/maximum-flow/compare.cpp \
+  -o profiling/maximum-flow/boost-compare
+profiling/maximum-flow/boost-compare > profiling/maximum-flow/boost.out
+pixi run mojo run -I src experiments/maximum-flow/tests/boost_trace.mojo \
+  > profiling/maximum-flow/mojo.out
+cmp profiling/maximum-flow/boost.out profiling/maximum-flow/mojo.out
+sha256sum profiling/maximum-flow/boost.out profiling/maximum-flow/mojo.out
+```
+
+Validation on 2026-10-04: **200 multigraphs / 994 terminal pairs** matched.
+Both 994-line streams have SHA-256
+`c72a9b74fa055afc34ae52d5a5cefe439222268cfcd447c6ccd4fa33ff52fd1a`.
+Mojo 1.1.0 (`8189361e`), GCC 16.2.1 (20260810), Linux x86-64.
+The archive checksum and all **993 Boost dependency headers** were verified
+against the archive; no system Boost headers were used.
+This is a semantic comparison, not a benchmark; no performance claim is made.
+Clean native tests/builds do not require any ignored reference artifacts.
