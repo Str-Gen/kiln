@@ -260,3 +260,8 @@ seeded evolution, subtree crossover/mutation and bounded tree growth.
 See the [API contract](docs/genetic-programming.md) and run
 `pixi run example-symbolic-regression` (`pixi run test-genetic-programming`
 for its native tests).
+
+`monte_carlo_tree_search` adds bounded, seeded UCT for deterministic sequential
+planning and two-player games, with generic state/action types and max/min turns.
+See the [contract](docs/monte-carlo-tree-search.md); run `pixi run test-mcts`
+and `pixi run example-take-away` for a game-search example.

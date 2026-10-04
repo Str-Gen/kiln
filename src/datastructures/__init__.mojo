@@ -146,3 +146,10 @@ from .genetic_programming import (
     GPResult,
     genetic_programming,
 )
+
+from .monte_carlo_tree_search import (
+    MCTSProblem,
+    MCTSActionStats,
+    MCTSResult,
+    monte_carlo_tree_search,
+)
