@@ -308,3 +308,7 @@ queries. `HeavyLightTree[M]` supports ordered path/subtree aggregates and point
 assignment using SegmentTree; decomposition ranges also work with FenwickTree.
 See the [contract](docs/tree-queries.md), `pixi run test-tree-queries`, and
 `pixi run example-tree-paths`.
+
+`RollbackDisjointSet` adds reversible connectivity with union by size,
+read-only queries, snapshots and rollback. See [the contract](docs/rollback-disjoint-set.md)
+and run `pixi run example-rollback-dsu` or `pixi run test-rollback-dsu`.

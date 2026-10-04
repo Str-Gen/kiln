@@ -1,6 +1,7 @@
 """Native CPU data structures supplementing the Mojo standard library."""
 
 from .disjoint_set import DisjointSet
+from .rollback_disjoint_set import RollbackDisjointSet
 from .binary_search_tree import BinarySearchTree
 from .red_black_tree import RedBlackTree
 from .b_tree import BTree
