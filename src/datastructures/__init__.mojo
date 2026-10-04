@@ -146,3 +146,5 @@ from .genetic_programming import (
     GPResult,
     genetic_programming,
 )
+
+from .roaring_bitmap import RoaringBitmap

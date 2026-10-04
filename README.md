@@ -6,6 +6,11 @@ common structures with documented complexity, and measured SIMD implementations.
 CLRS guides the algorithmic foundation; Boost C++ is the sole external
 implementation design and comparison target for now.
 
+`RoaringBitmap` adds compressed UInt32 membership with sparse array and dense
+bitmap containers, insertion/removal, union, intersection, and sorted snapshots.
+See the [contract](docs/roaring-bitmap.md) and run
+`pixi run example-roaring-bitmap` or `pixi run test-roaring-bitmap`.
+
 `differential_evolution` adds seeded, bounded continuous minimization with
 classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
 objective types, and owned results. See the [contract](docs/differential-evolution.md)
