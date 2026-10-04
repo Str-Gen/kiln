@@ -1910,3 +1910,95 @@ The archive checksum and all **993 Boost dependency headers** were verified
 against the archive; no system Boost headers were used.
 This is a semantic comparison, not a benchmark; no performance claim is made.
 Clean native tests/builds do not require any ignored reference artifacts.
+
+## Boost.Math: differential evolution
+
+- Repository: https://github.com/boostorg/math, Boost **1.85.0**, exact module
+  revision **`434a017db4c7abc115d8a8ae08a446b70feb34f2`**.
+- Inspected [optimization/differential_evolution.hpp](https://github.com/boostorg/math/blob/434a017db4c7abc115d8a8ae08a446b70feb34f2/include/boost/math/optimization/differential_evolution.hpp)
+  and `include/boost/math/optimization/detail/common.hpp`: parameter validation,
+  uniform initialization, synchronous survivor updates, donor selection,
+  crossover, clamping and stopping. [Versioned documentation](https://www.boost.org/doc/libs/1_85_0/libs/math/doc/html/math_toolkit/differential_evolution.html).
+- Complete dependency archive and recreation procedure are the same pinned
+  Boost **1.85.0** archive above: SHA-256
+  `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`,
+  superproject revision `ab7968a0bbcf574a7859240d1d8443f58ed6f6cf`.
+  Retain Boost Software License 1.0, notices and `LICENSE_1_0.txt` under
+  `sources/`. Native implementation is independent; no upstream source text
+  is copied into the shipped library.
+- Stdlib repository https://github.com/modular/modular, `mojo/v1.1.0`, revision
+  **`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`**. Inspected
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`,
+  `algorithm/__init__.mojo`, `random/__init__.mojo`, and `random/philox.mojo`.
+  List/Optional and the explicit Philox generator are reused. Sources/notices
+  under `sources/mojo-stdlib/` retain Apache 2.0 with LLVM Exceptions.
+  The [metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/)
+  and [conceptual article](https://www.modular.com/blog/metaprogramming) inform
+  objective-type specialization; Mojo **1.1.0 (8189361e)** validates syntax.
+
+### Differences and comparison scope
+
+Both solvers minimize, initialize uniformly, use distinct donors excluding the
+target, clamp mutants, preserve parents on ties and update generations
+synchronously. This Boost revision draws `guaranteed_changed_idx` **inside** its
+coordinate loop. It therefore does not guarantee one mutant contribution for
+each trial. Native draws one forced coordinate per trial. The comparison below
+uses **CR=1**, where all coordinates cross and that difference has no effect on
+crossover membership (random streams still differ).
+
+Boost uses a caller-supplied generator plus a seeded per-thread generator and
+modulo index sampling; native uses one explicit Philox stream with unbiased
+bounded-index rejection. Equal seed numbers do not mean matching trajectories.
+Boost accepts F in (0,1), native (0,2]; comparison F is 0.65. Boost's stop budget
+is generations; native counts individual objective calls including initialization.
+With no target, 30 parents and 199 trial generations map to 6000 calls in both.
+Native has stricter finite-width/finite-score validation and an owned result with
+termination metadata. Do not infer API, pathological-input, or bitwise parity.
+
+### Reproducible solution-quality protocol
+
+Recreate ignored `sources/differential-evolution/quality.cpp` and
+`experiments/differential-evolution/tests/quality.mojo` with this protocol:
+
+1. For problem 0 then 1, run seeds 0..7 independently. Problem 0 is
+   `x[0]*x[0] + x[1]*x[1]`. Problem 1 sets `a=x[1]-x[0]*x[0]`,
+   `b=1-x[0]`, and returns `100*a*a+b*b` (Rosenbrock).
+2. Use Float64/double, bounds [-3,3]^2, P=30, F=0.65, CR=1, uniform
+   initialization, no initial guess, no target and no cancellation.
+   Native uses B=6000; Boost uses `max_generations=199`, `threads=1`,
+   `std::vector<double>` and `std::mt19937_64(seed)`.
+3. Each objective increments a counter and asserts all coordinates are finite
+   and in bounds. Assert exactly 6000 calls. Compute the returned point's score
+   without incrementing the counter. Require score <1e-12 for problem 0 and
+   <1e-8 for problem 1. Native also asserts result.evaluations equals the counter.
+4. Emit `problem seed calls score`, one line per run. Compare each implementation
+   against the feasibility/budget/quality checks, **not output bytes**. Preserve
+   the individual scores; this small seed suite establishes no quality ranking.
+
+```sh
+mkdir -p profiling/differential-evolution
+c++ -std=c++17 -O2 -ffp-contract=off -pthread -I sources/boost_1_85_0 \
+  -MD -MF profiling/differential-evolution/boost.d \
+  sources/differential-evolution/quality.cpp \
+  -o profiling/differential-evolution/boost-quality
+profiling/differential-evolution/boost-quality \
+  > profiling/differential-evolution/boost-quality.txt
+pixi run mojo run --fp-mode contract=off -I src \
+  experiments/differential-evolution/tests/quality.mojo \
+  > profiling/differential-evolution/mojo-quality.txt
+```
+
+On 2026-10-04 all **16 runs per implementation** passed the bounds, budget and
+quality checks. Sphere maximum final scores were approximately **5.54e-38 native**
+and **3.47e-39 Boost**; both produced floating-point zero on these Rosenbrock runs.
+These are finite-precision observations, not proofs of global convergence.
+Toolchains: Mojo **1.1.0 (8189361e)** and GCC **16.2.1 (20260810)**, Linux x86-64.
+The archive checksum and both Boost dependency headers in the compiler manifest
+were verified; no system Boost headers were used. The DE header also matches
+the exact Math module revision.
+Raw per-seed outputs remain in `profiling/differential-evolution/`. This was a
+solution-quality check, not a timed benchmark. Native regression tests use
+CR=0.5 separately and validate crossover endpoints with an independent model.
+Binary GA, simulated annealing and NSGA-II have no established Boost counterparts;
+their external comparisons remain deferred. Clean native tests/builds require
+none of these ignored files.
