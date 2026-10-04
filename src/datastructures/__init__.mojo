@@ -91,3 +91,11 @@ from .differential_evolution import (
     DEResult,
     differential_evolution,
 )
+
+from .nsga_ii import (
+    NSGAProblem,
+    NSGAResult,
+    ParetoRanking,
+    nsga_ii,
+    pareto_ranking,
+)

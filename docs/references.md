@@ -2002,3 +2002,23 @@ CR=0.5 separately and validate crossover endpoints with an independent model.
 Binary GA, simulated annealing and NSGA-II have no established Boost counterparts;
 their external comparisons remain deferred. Clean native tests/builds require
 none of these ignored files.
+
+## NSGA-II
+
+No suitable Boost counterpart is identified in the current reference inventory;
+external NSGA-II comparison is deferred, with no substitute external library.
+The native implementation and tests are independent. Validation protocol and
+selection conventions are recorded in [the contract](nsga-ii.md).
+
+Stdlib repository: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Inspected
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo` and
+`algorithm/__init__.mojo` via the existing `sources/mojo-stdlib/` source copies;
+Apache 2.0 with LLVM Exceptions notices remain there. Reuse the existing DE
+Philox helper and its pinned random-module provenance above. No upstream source
+text is copied. Compile-time associated genome types follow the
+[manual](https://mojolang.org/docs/manual/metaprogramming/) and
+[conceptual article](https://www.modular.com/blog/metaprogramming), with syntax
+validated by the pinned compiler. No benchmark or comparative quality claim is
+made. Reproduce native validation with `pixi run test-nsga-ii` and
+`pixi run example-nsga-ii`.
