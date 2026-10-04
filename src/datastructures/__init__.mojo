@@ -103,3 +103,19 @@ from .simulated_annealing import (
     AnnealingResult,
     simulated_annealing,
 )
+
+from .nsga_ii import (
+    NSGAProblem,
+    NSGAResult,
+    ParetoRanking,
+    nsga_ii,
+    pareto_ranking,
+)
+
+from .nsga_iii import nsga_iii, nsga_iii_select
+
+from .compact_genetic_algorithm import (
+    CompactGAObjective,
+    CGAResult,
+    compact_genetic_algorithm,
+)
