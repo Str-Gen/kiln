@@ -223,3 +223,10 @@ paired residual arcs and the source-side partition. See the
 `NSGAProblem` genome/variation interface. `nsga_iii_select` exposes survivor
 indices independently. See [normalization, niching, and limits](docs/nsga-iii.md);
 run `pixi run test-nsga-iii` and `pixi run example-nsga-iii`.
+
+`compact_genetic_algorithm` adds a scalar estimation-of-distribution minimizer
+for bitsets, with an explicit seed, exact evaluation budget and an owned
+probability-model snapshot. For dimension D it uses O(D+1) storage without
+an explicit population. See [the contract](docs/compact-genetic-algorithm.md); run
+`pixi run test-compact-genetic-algorithm` or
+`pixi run example-compact-genetic-algorithm`.

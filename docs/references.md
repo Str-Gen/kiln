@@ -2061,3 +2061,32 @@ uses owning List buffers and existing NSGA-II/DE helpers, with the random-module
 provenance recorded above. Compiler: Mojo 1.1.0 (8189361e). Associated genome
 types follow the current metaprogramming manual and conceptual article linked
 in the NSGA-II entry; pinned-compiler tests determine accepted syntax.
+
+## Compact genetic algorithm
+
+Algorithmic reference (not an implementation comparison): Martin S. Krejca
+and Carsten Witt, *Theory of Estimation-of-Distribution Algorithms*,
+https://arxiv.org/abs/1806.05392v1, exact revision **v1, 14 June 2018**,
+§2.2.1, Algorithm 5 (cGA). Full text:
+https://arxiv.org/html/1806.05392v1. Distribution license: arXiv perpetual
+non-exclusive license, https://arxiv.org/licenses/nonexclusive-distrib/1.0/.
+No paper text or source code is copied into the library. The native
+[contract](compact-genetic-algorithm.md) records numerical/stopping conventions.
+
+No suitable Boost compact-GA or UMDA counterpart is identified in the current
+inventory. External comparison is deferred, with no substitute external
+implementation. Before comparing, pin Boost files/revision/license and match
+minimization, pair tie selection, probability margins, K, evaluation budget and
+stopping behavior. Native validation uses an independent integer-frequency
+model and fixed-seed objective checks; it requires no ignored source checkout.
+
+Stdlib repository https://github.com/modular/modular, tag `mojo/v1.1.0`,
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Inspected existing
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo` and
+`algorithm/__init__.mojo` copies in `sources/mojo-stdlib/`; retain their
+Apache 2.0 with LLVM Exceptions notices there. Reuse `_DERandom` and the
+random-module provenance in the DE section above, without changing DE.
+The metaprogramming manual and conceptual article linked there inform the
+objective trait; syntax is validated with Mojo **1.1.0 (8189361e)**.
+Reproduce validation with `pixi run test-compact-genetic-algorithm` and
+`pixi run example-compact-genetic-algorithm`; no performance claim is made.

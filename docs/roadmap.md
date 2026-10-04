@@ -231,6 +231,7 @@ Later, demand-driven additions: modular arithmetic and convolution. Avoid starti
 | 3 | Simulated annealing | Planned: one candidate plus neighborhood operations for scheduling and permutations | Not established; external comparison deferred |
 | 4 | NSGA-II | Implemented scalar generic population solver, Pareto ranking and crowding selection with independent native validation. [Contract](nsga-ii.md) | Not established; external comparison deferred |
 | 5 | NSGA-III | After NSGA-II: scalar fixed-reference solver and standalone selection implemented, with current-set normalization. [Contract and remaining extensions](nsga-iii.md) | Not established; external comparison deferred |
+| 6 | Estimation-of-distribution algorithms | Scalar compact GA implemented: seeded independent-bit model, pairwise updates, optional margins and exact call budgets. [Contract](compact-genetic-algorithm.md). UMDA remains future work. | Not established; external comparison deferred |
 
 The initial solver specializes objective types and reuses stdlib owning buffers
 and explicit Philox state. NSGA-II adds associated genome types and variation policies; fixed dimensions

@@ -101,3 +101,9 @@ from .nsga_ii import (
 )
 
 from .nsga_iii import nsga_iii, nsga_iii_select
+
+from .compact_genetic_algorithm import (
+    CompactGAObjective,
+    CGAResult,
+    compact_genetic_algorithm,
+)
