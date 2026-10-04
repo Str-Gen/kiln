@@ -2061,3 +2061,37 @@ uses owning List buffers and existing NSGA-II/DE helpers, with the random-module
 provenance recorded above. Compiler: Mojo 1.1.0 (8189361e). Associated genome
 types follow the current metaprogramming manual and conceptual article linked
 in the NSGA-II entry; pinned-compiler tests determine accepted syntax.
+
+## MOEA/D
+
+Algorithmic source (not an external implementation comparison): Qingfu Zhang
+and Hui Li, *MOEA/D: A Multiobjective Evolutionary Algorithm Based on
+Decomposition*, IEEE Transactions on Evolutionary Computation 11(6), 712–731,
+December 2007, DOI https://doi.org/10.1109/TEVC.2007.892759.
+The fixed published 2007 edition is the reference revision; relevant portions
+are §II.B (Tchebycheff), §III.A (neighborhood framework) and §III.C (variants).
+Read the publisher-version PDF hosted by Central South University:
+https://faculty.csu.edu.cn/_resources/group1/M00/00/65/wKiylWHsB8eABncgABjeCL_K05s052.pdf.
+Copyright © 2007 IEEE; not a permissively licensed implementation. No source
+text or code is copied into the library. The [native contract](moea-d.md)
+specifies the selected variant, numerical rules and limits. It uses a supplied
+population, finite evaluation budget and internal-population output without
+an external archive; the framework permits the latter choice.
+
+No suitable Boost MOEA/D counterpart is identified in the current inventory.
+External comparison is deferred; no other foreign implementation is substituted.
+Native correctness uses an independent integer recurrence and neighborhood
+rank-count model, reproduced with `pixi run test-moea-d`. No performance or
+cross-implementation trajectory claim is made. Future Boost comparisons must
+pin revision/files/license and match weights, neighborhoods, variation, ideal,
+scalar ties, budget and archive settings first.
+
+Stdlib inspection reuses https://github.com/modular/modular, tag `mojo/v1.1.0`,
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`:
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo`, via the existing `sources/mojo-stdlib/` copies.
+Apache 2.0 with LLVM Exceptions notices remain with those inspection copies.
+The existing DE Philox adapter and NSGAProblem trait are reused; their provenance
+is recorded above. The metaprogramming manual and conceptual article linked
+in the NSGA-II section inform associated genome types. The exact pinned
+Mojo 1.1.0 compiler validates all exercised specializations.

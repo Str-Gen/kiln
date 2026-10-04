@@ -223,3 +223,8 @@ paired residual arcs and the source-side partition. See the
 `NSGAProblem` genome/variation interface. `nsga_iii_select` exposes survivor
 indices independently. See [normalization, niching, and limits](docs/nsga-iii.md);
 run `pixi run test-nsga-iii` and `pixi run example-nsga-iii`.
+
+`moea_d` adds scalar multiobjective optimization through Tchebycheff decomposition
+and neighboring subproblems, using the same `NSGAProblem` genome/variation
+interface. See [contracts and numerical limits](docs/moea-d.md);
+run `pixi run test-moea-d` and `pixi run example-moea-d`.
