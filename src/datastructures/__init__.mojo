@@ -169,3 +169,11 @@ from .bayesian_optimization import (
     BayesianOptimizationResult,
     bayesian_optimization,
 )
+
+from .tree_queries import (
+    RootedForest,
+    BinaryLiftingLCA,
+    PathRange,
+    HeavyLightDecomposition,
+    HeavyLightTree,
+)

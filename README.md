@@ -293,3 +293,9 @@ run `pixi run test-moea-d` and `pixi run example-moea-d`.
 planning and two-player games, with generic state/action types and max/min turns.
 See the [contract](docs/monte-carlo-tree-search.md); run `pixi run test-mcts`
 and `pixi run example-take-away` for a game-search example.
+
+`BinaryLiftingLCA` and `HeavyLightDecomposition` add validated static forest
+queries. `HeavyLightTree[M]` supports ordered path/subtree aggregates and point
+assignment using SegmentTree; decomposition ranges also work with FenwickTree.
+See the [contract](docs/tree-queries.md), `pixi run test-tree-queries`, and
+`pixi run example-tree-paths`.

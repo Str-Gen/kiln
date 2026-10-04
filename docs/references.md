@@ -2443,3 +2443,22 @@ https://mojolang.org/docs/manual/metaprogramming/ and conceptual article
 https://www.modular.com/blog/metaprogramming were consulted; all objective-type
 specializations are compiled with **Mojo 1.1.0 (8189361e)**. Native validation
 requires none of the ignored reference sources.
+
+## Static forest queries
+
+- Foundation: CLRS, *Introduction to Algorithms*, fourth edition, §10.3 and
+  §20.3. Binary lifting/HLD are extensions, not attributed to these sections.
+- Stdlib inspection uses https://github.com/modular/modular at Mojo 1.1.0
+  revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`: files
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+  `algorithm/__init__.mojo`, Apache 2.0 with LLVM Exceptions. Local inspection
+  copies live under ignored `sources/mojo-stdlib/`; List provides owning
+  storage, and no LCA/HLD export was identified. Compiler: 1.1.0 (8189361e).
+- Boost comparison deferred: no suitable public binary-lifting LCA or HLD
+  component identified in the pinned Boost 1.85.0 Graph headers. Internal
+  matching-algorithm ancestor helpers do not provide the static forest API.
+  The Boost archive/revision/license remain those recorded above; no new
+  external source dependency or comparison harness is introduced.
+- Native procedure: `pixi run test-tree-queries` compares paths with independent
+  parent walks, then verifies ordered range expansion, aggregates, ancestor
+  results, subtree membership, mutation and copies. No timing claim.
