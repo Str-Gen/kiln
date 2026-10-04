@@ -293,3 +293,8 @@ run `pixi run test-moea-d` and `pixi run example-moea-d`.
 planning and two-player games, with generic state/action types and max/min turns.
 See the [contract](docs/monte-carlo-tree-search.md); run `pixi run test-mcts`
 and `pixi run example-take-away` for a game-search example.
+
+`floyd_warshall` builds all-pairs signed distance tables with separate reachability,
+path reconstruction and explicit global negative-cycle behavior. See the
+[contract](docs/floyd-warshall.md); run `pixi run test-floyd-warshall` or
+`pixi run example-floyd-warshall`.

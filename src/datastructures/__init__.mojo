@@ -169,3 +169,5 @@ from .bayesian_optimization import (
     BayesianOptimizationResult,
     bayesian_optimization,
 )
+
+from .floyd_warshall import FloydWarshallResult, floyd_warshall
