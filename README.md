@@ -141,6 +141,12 @@ and O(ceil(n/64)) bulk Boolean operations, shifts, and cardinality. See its
 Boost.DynamicBitset comparison. Run `pixi run example-dynamic-bitset` or
 `pixi run test-dynamic-bitset`.
 
+Bitset Boolean operations and cardinality now have opt-in compile-time SIMD
+widths: e.g. `count[4]()` and `bit_and[4](other)`. Defaults retain scalar paths.
+`intersection_count(other)` counts common bits without allocating a result.
+See [the SIMD benchmark and its limits](docs/dynamic-bitset-simd.md); build the
+native driver with `pixi run benchmark-dynamic-bitset-build`.
+
 `AdjacencyListGraph` provides fixed-vertex directed multigraph storage with
 amortized O(1) insertion and nonallocating neighbor views. `CSRGraph` owns an
 immutable O(V+E) snapshot that preserves outgoing insertion order. See the

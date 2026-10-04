@@ -2,7 +2,7 @@
 
 `DynamicBitSet` owns a runtime-sized dense universe `[0, n)` in a
 `List[UInt64]`. Bit `i` is the low-to-high bit `i % 64` of word `i // 64`.
-This is the scalar baseline implementation.
+Bulk operations have scalar and SIMD paths with compile-time width selection.
 
 CLRS, *Introduction to Algorithms*, fourth edition, section 11.1
 (direct-address tables), motivates membership by universe index. Packing Boolean
@@ -24,8 +24,10 @@ costs. Empty operations take constant time: formally use `O(1+k)` when `k=0`.
 | `test(i)` | O(1) | Read membership |
 | `set(i, value=True)`, `reset(i)`, `flip(i)` | O(1) | Assign, clear, toggle one bit |
 | `a & b`, `a \| b`, `a ^ b` | O(k) | Independent result; equal sizes required; inputs may alias |
+| `bit_and[width](b)`, `bit_or[width](b)`, `bit_xor[width](b)` | O(k) | Same owning semantics as the corresponding operators; explicit width selection |
+| `intersection_count[width](b)` | O(k) | Count common bits without allocating a result; equal sizes required, inputs may alias |
 | `~bits` | O(k) | Independent complement over `[0,n)` |
-| `count()`, `any()`, `all()` | O(k) | Cardinality, existence, universal membership |
+| `count[width]()`, `any()`, `all()` | O(k) | Cardinality, existence, universal membership |
 | `set_all()`, `reset_all()`, `flip_all()` | O(k) | Mutate all logical bits, preserving n |
 | `shift_left(s)`, `shift_right(s)` | O(k) | Mutate, preserving n; vacated bits are zero |
 | `bits << s`, `bits >> s` | O(k) | Independent shifted copy |
@@ -48,9 +50,16 @@ iterators or mutable storage views to invalidate. Underscore fields are private
 implementation details by convention. Allocation exhaustion follows stdlib
 allocation behavior; it is not promised to be a recoverable `Error`.
 
-The first version deliberately fixes the word type to UInt64: there is no
-arbitrary element type, SIMD width, or generic specialization to validate.
-There is no explicit SIMD kernel or comparative speed claim.
+The word type remains UInt64. The optional compile-time `width` is a positive
+power of two in **words**, defaulting to 1 (the scalar algorithm). `&`, `|`, and
+`^` retain scalar execution. To select a compile-target SIMD width, use e.g.
+`bits.count[simd_width_of[UInt64]()]()` with `simd_width_of` from `std.sys`.
+SIMD remains explicit pending controlled performance measurements. Below two
+vectors the kernels use the scalar path; full vectors use 8-byte-aligned accesses, followed by a scalar word tail.
+This is size-based selection, with no runtime ISA dispatch. Scratch uses
+O(width) words, hence O(1) at fixed width. Inputs remain unchanged and no handles
+are invalidated. Empty intersection count is zero; size mismatch raises before
+reading words or allocating. See [SIMD methodology and measurements](dynamic-bitset-simd.md).
 
 ## Invariants and correctness
 
@@ -70,8 +79,13 @@ Resize initializes the replacement to the fill value, copies common words,
 sets the old partial word's newly exposed suffix when growing with True, then
 masks the new tail. This preserves the common logical prefix even when either
 size lies inside a word. Each bulk algorithm makes a constant number of passes
-over words; no bulk operation loops over individual bits. Counting uses the
-stdlib scalar `pop_count`. These facts establish the bounds above.
+over words; no bulk operation loops over individual bits. Counting uses stdlib
+`pop_count` on scalar words or SIMD lanes. The vector prefix and scalar suffix partition the live words, with no access beyond the
+live span. Lane totals cannot exceed the bitset cardinality, which is bounded
+by its nonnegative Int size. Boolean kernels preserve zero padding, and fused
+intersection count applies AND before population count without materializing a
+bitset. These facts establish the bounds above; vectorization changes constant
+factors, not the asymptotic bound.
 
 ## Standard-library overlap
 
@@ -82,8 +96,9 @@ Inspected the Mojo 1.1.0 source at Modular revision
 its `len()` counts set bits. Here size is a runtime value, `len()` reports the
 universe size, and resize changes it on the same object. Both offer dense
 membership and bulk Boolean operations. This is a semantic/storage distinction,
-not evidence of a speed advantage. Safe owning `List` and scalar `pop_count`
-are the stdlib building blocks, compiled with installed Mojo 1.1.0 (`8189361e`).
+not evidence of a speed advantage. Safe owning `List`, borrowed `Span`, SIMD
+loads/stores, and `pop_count` are the stdlib building blocks, compiled with
+installed Mojo 1.1.0 (`8189361e`).
 
 ## Validation
 
@@ -94,11 +109,15 @@ pixi run build
 pixi run example-dynamic-bitset
 ```
 
-The five durable tests exercise boundary sizes 0/1/63/64/65/127/128/129 and
+The seven durable tests exercise boundary sizes 0/1/63/64/65/127/128/129 and
 larger partial words, large and word-aligned shifts, a resize/fill matrix,
 shrink/regrow, independent copies, self-aliasing Boolean inputs, all Boolean
 pairs for sizes 0 through 5, invalid inputs, and 6,000 deterministic updates
-against an independent unpacked `List[Bool]`. Representation checks verify
+against an independent unpacked `List[Bool]`. Additional scalar/SIMD tests
+instantiate widths 1/2/4/8, exercise every word-tail residue, partial logical
+words, zero/full/alternating/sparse/seeded data, empty
+inputs, aliasing and mismatch errors. Internal span tests cover eight word
+offsets with guard words around destinations. Representation checks verify
 zero padding as well as public results. All pass, as do the existing library
 tests and package build. Tests require no ignored files or foreign runtime.
 

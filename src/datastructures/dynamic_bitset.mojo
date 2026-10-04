@@ -1,6 +1,78 @@
-"""Scalar, runtime-sized dense bitsets. See docs/dynamic-bitset.md."""
+"""Runtime-sized dense bitsets with scalar and SIMD bulk kernels. See docs/dynamic-bitset.md."""
 
 from std.bit import pop_count
+from std.collections import ImmSpan, MutSpan, Span
+
+
+def _combine_words[
+    operation: Int, width: Int
+](
+    lhs: ImmSpan[UInt64, _],
+    rhs: ImmSpan[UInt64, _],
+    destination: MutSpan[UInt64, _],
+):
+    """Equal-length spans; destination must not overlap either input.
+
+    Inputs may alias each other. Only 8-byte alignment is required. Each full
+    vector is in bounds; remaining words use scalar loads/stores.
+    """
+    comptime assert width > 0 and (width & (width - 1)) == 0
+    comptime assert 0 <= operation <= 2
+    comptime if width > 1:
+        if len(lhs) < 2 * width:
+            _combine_words[operation, 1](lhs, rhs, destination)
+            return
+    var end = len(lhs) - len(lhs) % width
+    var a = lhs.unsafe_ptr()
+    var b = rhs.unsafe_ptr()
+    var dst = destination.unsafe_ptr()
+    for i in range(0, end, width):
+        var av = a.unsafe_load[width=width, alignment=8](i)
+        var bv = b.unsafe_load[width=width, alignment=8](i)
+        var result: SIMD[DType.uint64, width]
+        comptime if operation == 0:
+            result = av & bv
+        elif operation == 1:
+            result = av | bv
+        else:
+            result = av ^ bv
+        dst.unsafe_store[width=width, alignment=8](i, result)
+    for i in range(end, len(lhs)):
+        comptime if operation == 0:
+            destination[i] = lhs[i] & rhs[i]
+        elif operation == 1:
+            destination[i] = lhs[i] | rhs[i]
+        else:
+            destination[i] = lhs[i] ^ rhs[i]
+
+
+def _count_words[
+    width: Int, intersection: Bool
+](lhs: ImmSpan[UInt64, _], rhs: ImmSpan[UInt64, _]) -> Int:
+    """Count words (or pairwise AND); equal lengths, total fits Int.
+
+    Read-only spans may alias and need only 8-byte alignment. No allocation.
+    """
+    comptime assert width > 0 and (width & (width - 1)) == 0
+    comptime if width > 1:
+        if len(lhs) < 2 * width:
+            return _count_words[1, intersection](lhs, rhs)
+    var end = len(lhs) - len(lhs) % width
+    var a = lhs.unsafe_ptr()
+    var b = rhs.unsafe_ptr()
+    var totals = SIMD[DType.uint64, width](0)
+    for i in range(0, end, width):
+        var word = a.unsafe_load[width=width, alignment=8](i)
+        comptime if intersection:
+            word &= b.unsafe_load[width=width, alignment=8](i)
+        totals += pop_count(word)
+    var total = Int(totals.reduce_add())
+    for i in range(end, len(lhs)):
+        var word = lhs[i]
+        comptime if intersection:
+            word &= rhs[i]
+        total += Int(pop_count(word))
+    return total
 
 
 struct DynamicBitSet(Copyable, Movable, Sized):
@@ -91,12 +163,22 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         result.flip_all()
         return result^
 
-    def count(self) -> Int:
-        """Return cardinality in O(k); empty returns zero."""
-        var total = 0
-        for i in range(len(self._words)):
-            total += Int(pop_count(self._words[i]))
-        return total
+    def count[width: Int = 1](self) -> Int:
+        """Cardinality, O(k) time/O(width) scratch; empty returns zero.
+
+        Width is a positive power of two; width=1 retains the scalar baseline.
+        The default is scalar. Does not mutate or allocate.
+        """
+        return _count_words[width, False](Span(self._words), Span(self._words))
+
+    def intersection_count[width: Int = 1](self, other: Self) raises -> Int:
+        """Count common bits without allocation, O(k) time/O(width) scratch.
+
+        Require equal sizes; inputs may alias and are unchanged. Empty returns
+        zero. Width is a positive power of two; width=1 is the scalar baseline.
+        """
+        self._check_size(other)
+        return _count_words[width, True](Span(self._words), Span(other._words))
 
     def any(self) -> Bool:
         """Return whether a bit is set, O(k); empty returns False."""
@@ -113,38 +195,59 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         if self._size != other._size:
             raise Error("bitset sizes must match")
 
-    def __and__(self, other: Self) raises -> Self:
-        """Return independent AND, O(k) time/space; require equal sizes.
+    def bit_and[width: Int = 1](self, other: Self) raises -> Self:
+        """Independent AND, O(k) time/space; require equal sizes.
 
-        Inputs may alias. Two empty inputs produce an empty result.
+        Inputs may alias; neither is mutated. Empty produces an empty result.
+        Width is a positive power of two; width=1 retains the scalar baseline.
+        No public handles are invalidated. Scratch uses O(width) words.
         """
         self._check_size(other)
         var result = self.copy()
-        for i in range(len(self._words)):
-            result._words[i] &= other._words[i]
+        _combine_words[0, width](
+            Span(self._words), Span(other._words), Span(result._words)
+        )
+        return result^
+
+    def __and__(self, other: Self) raises -> Self:
+        """Independent AND at scalar width; see bit_and."""
+        return self.bit_and(other)
+
+    def bit_or[width: Int = 1](self, other: Self) raises -> Self:
+        """Independent OR, O(k) time/space; require equal sizes.
+
+        Inputs may alias; neither is mutated. Empty produces an empty result.
+        Width is a positive power of two; width=1 retains the scalar baseline.
+        No public handles are invalidated. Scratch uses O(width) words.
+        """
+        self._check_size(other)
+        var result = self.copy()
+        _combine_words[1, width](
+            Span(self._words), Span(other._words), Span(result._words)
+        )
         return result^
 
     def __or__(self, other: Self) raises -> Self:
-        """Return independent OR, O(k) time/space; require equal sizes.
+        """Independent OR at scalar width; see bit_or."""
+        return self.bit_or(other)
 
-        Inputs may alias. Two empty inputs produce an empty result.
+    def bit_xor[width: Int = 1](self, other: Self) raises -> Self:
+        """Independent XOR, O(k) time/space; require equal sizes.
+
+        Inputs may alias; neither is mutated. Empty produces an empty result.
+        Width is a positive power of two; width=1 retains the scalar baseline.
+        No public handles are invalidated. Scratch uses O(width) words.
         """
         self._check_size(other)
         var result = self.copy()
-        for i in range(len(self._words)):
-            result._words[i] |= other._words[i]
+        _combine_words[2, width](
+            Span(self._words), Span(other._words), Span(result._words)
+        )
         return result^
 
     def __xor__(self, other: Self) raises -> Self:
-        """Return independent XOR, O(k) time/space; require equal sizes.
-
-        Inputs may alias. Two empty inputs produce an empty result.
-        """
-        self._check_size(other)
-        var result = self.copy()
-        for i in range(len(self._words)):
-            result._words[i] ^= other._words[i]
-        return result^
+        """Independent XOR at scalar width; see bit_xor."""
+        return self.bit_xor(other)
 
     def resize(mut self, size: Int, value: Bool = False) raises:
         """Preserve the common prefix and fill new bits with value.
