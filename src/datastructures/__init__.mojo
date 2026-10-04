@@ -169,3 +169,5 @@ from .bayesian_optimization import (
     BayesianOptimizationResult,
     bayesian_optimization,
 )
+
+from .byte_trie import ByteTrie
