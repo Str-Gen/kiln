@@ -146,3 +146,5 @@ from .genetic_programming import (
     GPResult,
     genetic_programming,
 )
+
+from .lbfgs import DifferentiableObjective, LBFGSResult, lbfgs

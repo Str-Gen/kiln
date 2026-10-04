@@ -2222,3 +2222,36 @@ buffers; the existing DE Philox helper and random-module provenance above are
 reused. The current metaprogramming manual and conceptual article linked in the
 DE section were read for the objective trait design; pinned Mojo 1.1.0 determines
 accepted syntax. Native tests and builds require no ignored reference files.
+
+## L-BFGS
+
+Conceptual numerical reference: Jorge Nocedal and Stephen J. Wright,
+*Numerical Optimization*, **second edition, 2006**, Springer,
+DOI https://doi.org/10.1007/978-0-387-40065-5. Relevant sections are §§3.1,
+3.5 (line search), 6.1 (BFGS), and 7.2 (limited memory). Author-maintained
+edition and contents pages inspected 2026-10-04:
+https://users.iems.northwestern.edu/~nocedal/book/index.html and
+https://users.iems.northwestern.edu/~nocedal/book/toc.html.
+This fixed bibliographic edition is a copyrighted conceptual reference, not a
+source-code dependency; no book text or implementation is copied. CLRS fourth
+edition §§2.1, 3.1 inform invariant and complexity analysis, not L-BFGS itself.
+
+The user's https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html
+was inspected as API context only (rendered v1.18.0 on 2026-10-04); SciPy is
+neither an implementation reference nor an external comparison target.
+No suitable Boost L-BFGS counterpart is identified. External comparison is
+deferred until a Boost URL, exact revision, files and license are established.
+Any future comparison must match initial points, gradients, correction history,
+Wolfe constants, tolerances, budgets and failure handling. Native validation uses
+analytic optima and an independent dense inverse-BFGS oracle, reproducible with
+`pixi run test-lbfgs`. See [the native contract](lbfgs.md). No performance claim.
+
+Stdlib inspection reuses https://github.com/modular/modular at tag `mojo/v1.1.0`,
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, files
+`Mojo/stdlib/std/collections/list.mojo`, `collections/__init__.mojo`, and
+`algorithm/__init__.mojo`, through ignored `sources/mojo-stdlib/` copies.
+License: Apache 2.0 with LLVM Exceptions. List provides owned storage; those
+exports do not provide L-BFGS. Trait design also consulted
+https://mojolang.org/docs/manual/metaprogramming/ and
+https://www.modular.com/blog/metaprogramming on 2026-10-04. Pinned Mojo 1.1.0
+compilation governs syntax. No ignored files are required for native builds.
