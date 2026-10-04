@@ -244,6 +244,7 @@ is deferred. Native correctness tests establish the scalar baseline.
 | 5 | NSGA-III | After NSGA-II: scalar fixed-reference solver and standalone selection implemented, with current-set normalization. [Contract and remaining extensions](nsga-iii.md) | Not established; external comparison deferred |
 | 6 | Estimation-of-distribution algorithms | Scalar compact GA implemented: seeded independent-bit model, pairwise updates, optional margins and exact call budgets. [Contract](compact-genetic-algorithm.md). UMDA remains future work. | Not established; external comparison deferred |
 | 7 | MAP-Elites | Implemented scalar generic grid archive and seeded search with NEAT integration, uniform occupied-cell sampling, and strict per-cell elitism. [Contract](map-elites.md) | Not established; external comparison deferred |
+| 8 | MOEA/D | Implemented scalar Tchebycheff decomposition with fixed weight neighborhoods and immediate replacement. Setup O(P²*(M+T)), per child O(T*M), storage O(P*(M+T)), plus genome/callback costs and expected constant-time random draws. [Contract and extensions](moea-d.md) | Not established; external comparison deferred |
 
 The initial solver specializes objective types and reuses stdlib owning buffers
 and explicit Philox state. Simulated annealing supplies associated candidate

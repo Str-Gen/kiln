@@ -260,3 +260,8 @@ seeded evolution, subtree crossover/mutation and bounded tree growth.
 See the [API contract](docs/genetic-programming.md) and run
 `pixi run example-symbolic-regression` (`pixi run test-genetic-programming`
 for its native tests).
+
+`moea_d` adds scalar multiobjective optimization through Tchebycheff decomposition
+and neighboring subproblems, using the same `NSGAProblem` genome/variation
+interface. See [contracts and numerical limits](docs/moea-d.md);
+run `pixi run test-moea-d` and `pixi run example-moea-d`.
