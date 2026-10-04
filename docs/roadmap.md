@@ -215,10 +215,11 @@ planned. Bounds assume the documented constant-time graph accessors.
 |---|---|---|
 | BFS, iterative DFS, topological order (implemented) | O(V+E+1) worst-case time and O(V+1) output/auxiliary storage; owned distances/parents and DFS forests, explicit unreachable and cycle behavior. [Contract](graph-algorithms.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-traversal-algorithms) |
 | Dijkstra, Kruskal (implemented) | Checked Int64 weights; Dijkstra O((V+E) log(V+1)) for nonempty graphs with indexed binary heap. Kruskal minimum spanning forest O(V+E log(E+1)+1), including initialization and ordering; O(V+E+1) total storage. [Contract](weighted-graph-algorithms.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-weighted-algorithms) |
+| Maximum flow / minimum cut (implemented) | Checked Int64 capacities, explicit paired residual arcs, per-edge flows and cut certificate; Edmonds–Karp O(V+E+VE²+1) worst-case time, O(V+E+1) storage. [Contract](maximum-flow.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-maximum-flow) |
 | Strongly connected components, 2-SAT (implemented) | Iterative SCC with a deduplicated condensation DAG in O(V+E+1); signed-literal 2-SAT assignments or explicit UNSAT in O(N+C+1). [Contract](scc-two-sat.md) | [Pinned Boost.Graph SCC comparison](references.md#boostgraph-scc-and-2-sat); direct Boost 2-SAT counterpart not identified |
 | Z algorithm, then suffix array/LCP | Z and LCP construction O(n); suffix-array cost depends on overload/alphabet: don't generalize bounded-integer linear construction to arbitrary comparable symbols | Deferred: suitable Boost counterpart not yet identified |
 
-Later, demand-driven additions: max flow, modular arithmetic and convolution. Avoid starting with the entire Boost surface. The goal is a coherent library for frequent problems, with demonstrated contracts for each addition.
+Later, demand-driven additions: modular arithmetic and convolution. Avoid starting with the entire Boost surface. The goal is a coherent library for frequent problems, with demonstrated contracts for each addition.
 
 ## Boost family coverage after integration
 

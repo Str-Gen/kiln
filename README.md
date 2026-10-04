@@ -202,3 +202,9 @@ deduplicated condensation DAG with topologically ordered IDs in O(V+E+1).
 `TwoSAT(N)` accepts signed one-based literals through `add_clause(a,b)` and
 returns an assignment or `None` in O(N+C+1). See the [contract](docs/scc-two-sat.md)
 and run `pixi run example-scc-two-sat` or `pixi run test-scc-two-sat`.
+
+`max_flow(V, edges, source, sink)` computes exact Int64 maximum flow and a
+minimum-cut certificate using scalar Edmonds–Karp. Results include per-edge flows,
+paired residual arcs and the source-side partition. See the
+[contract](docs/maximum-flow.md), and run `pixi run example-network-flow` or
+`pixi run test-maximum-flow`.

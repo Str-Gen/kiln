@@ -81,3 +81,5 @@ from .weighted_graph_algorithms import (
     dijkstra,
     kruskal,
 )
+
+from .maximum_flow import CapacityEdge, ResidualArc, MaxFlowResult, max_flow
