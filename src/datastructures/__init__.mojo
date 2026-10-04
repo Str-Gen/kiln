@@ -91,3 +91,9 @@ from .differential_evolution import (
     DEResult,
     differential_evolution,
 )
+
+from .binary_genetic_algorithm import (
+    BinaryObjective,
+    BinaryGAResult,
+    binary_genetic_algorithm,
+)
