@@ -293,3 +293,7 @@ run `pixi run test-moea-d` and `pixi run example-moea-d`.
 planning and two-player games, with generic state/action types and max/min turns.
 See the [contract](docs/monte-carlo-tree-search.md); run `pixi run test-mcts`
 and `pixi run example-take-away` for a game-search example.
+
+`SmallVector[T,N]` provides owning inline storage with heap spill, checked
+indexing, amortized append, and move-only element support. See the
+[contract](docs/small-vector.md), or run `pixi run example-small-vector`.

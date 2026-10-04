@@ -2443,3 +2443,53 @@ https://mojolang.org/docs/manual/metaprogramming/ and conceptual article
 https://www.modular.com/blog/metaprogramming were consulted; all objective-type
 specializations are compiled with **Mojo 1.1.0 (8189361e)**. Native validation
 requires none of the ignored reference sources.
+
+## Boost.Container: SmallVector
+
+- Repository: https://github.com/boostorg/container, Boost **1.85.0**, exact
+  revision **`6e697d796897b32b471b4f0740dcaa03d8ee57cc`**.
+- Inspected `include/boost/container/small_vector.hpp` (inline allocation,
+  capacity, moves, retained dynamic mode) and `include/boost/container/vector.hpp`
+  (reserve and inherited sequence operations), under ignored
+  `sources/boost_1_85_0/boost/container/`. Source URL:
+  https://github.com/boostorg/container/blob/6e697d796897b32b471b4f0740dcaa03d8ee57cc/include/boost/container/small_vector.hpp.
+  License: Boost Software License 1.0. Reuse the verified 1.85.0 archive and
+  recreation procedure in the flat-container entry above; retain notices.
+- Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+  **`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`**. Inspected
+  `Mojo/stdlib/std/collections/{__init__,list,array}.mojo` and
+  `Mojo/stdlib/std/memory/maybe_uninit.mojo` in `sources/mojo-stdlib/`.
+  License: Apache 2.0 with LLVM Exceptions. Those inspection files are not
+  build dependencies. Compiler: Mojo **1.1.0 (8189361e)**.
+- Foundation: CLRS **fourth edition §16.4**, dynamic tables; invariant and
+  geometric-growth proof in [the contract](small-vector.md).
+  Metaprogramming reading (2026-10-05):
+  https://mojolang.org/docs/manual/metaprogramming/ and
+  https://www.modular.com/blog/metaprogramming; the pinned compiler determines
+  syntax for conditional copying and capacity/type specialization.
+
+### Matching semantics and comparison procedure
+
+Compare `SmallVector[Int,N]` with `boost::container::small_vector<int64_t,N>`
+for N=0,1,4,13. Match values, size, append, back/pop, indexed replacement,
+reserve requests, clear, copy, and move. Do not compare capacity, allocation
+counts, or C++ iterator rules: Boost may exploit padding for extra inline slots,
+and growth policies differ. No performance comparison is claimed.
+
+For each N independently, seed wrapping UInt64 state with **20261005**.
+For steps 0..2999 advance `state=state*6364136223846793005+1442695040888963407`
+modulo 2^64; let op=`(state>>32)%11`. If op<6 or empty, append `state%1001-500`.
+Otherwise op=6 pops the last value, op=7 assigns step at index `state%size`,
+op=8 reserves size+7, op=9 copies the vector, clears the original and moves the
+copy back, and op=10 clears. After every step emit size followed by all values,
+one integer per line. Run capacities in the order above and compare complete
+outputs. C++ uses `-std=c++17 -O2 -I sources/boost_1_85_0`; Mojo uses
+`pixi run mojo build -O3 -I src`. Harnesses live in
+`sources/small-vector/` and `experiments/small-vector/tests/`, raw results in
+`profiling/small-vector/`. Native durable tests additionally verify lifecycle,
+invalid-index, storage-mode and capacity contracts independently of Boost.
+
+Validation on 2026-10-05: all **12,000** operation snapshots matched exactly
+(**75,576** output lines), SHA-256
+`590dedc675daf6fb567601894b058a7aed94ede5548f8e38f71fb007ae89cb88`.
+This is semantic evidence only, not a speed or allocation comparison.
