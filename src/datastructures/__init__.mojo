@@ -101,3 +101,11 @@ from .nsga_ii import (
 )
 
 from .nsga_iii import nsga_iii, nsga_iii_select
+
+from .genetic_programming import (
+    GPNode,
+    ExpressionTree,
+    GPObjective,
+    GPResult,
+    genetic_programming,
+)

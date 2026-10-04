@@ -238,6 +238,15 @@ remain demand-driven. Solution quality is tested across fixed seeds without
 claiming a global optimum. CLRS fourth edition Chapter 5 informs randomized
 analysis; the DE design target is Boost.Math, not a CLRS algorithm.
 
+### Expression-tree genetic programming (implemented)
+
+Scalar arithmetic expression trees and a seeded elitist GP minimizer now support
+symbolic regression, with tournament selection, subtree crossover/mutation,
+protected arithmetic, strict evaluation budgets and node/depth limits.
+See [contracts, scope and validation](genetic-programming.md). General programs,
+Boolean rule grammars, automatic subroutines and SIMD remain future extensions.
+No suitable Boost counterpart is identified; external comparison is deferred.
+
 ## Boost family coverage after integration
 
 This is the same scoped inventory of 26 previously missing families, compared

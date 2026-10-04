@@ -223,3 +223,9 @@ paired residual arcs and the source-side partition. See the
 `NSGAProblem` genome/variation interface. `nsga_iii_select` exposes survivor
 indices independently. See [normalization, niching, and limits](docs/nsga-iii.md);
 run `pixi run test-nsga-iii` and `pixi run example-nsga-iii`.
+
+Expression-tree **genetic programming** supports symbolic regression with
+seeded evolution, subtree crossover/mutation and bounded tree growth.
+See the [API contract](docs/genetic-programming.md) and run
+`pixi run example-symbolic-regression` (`pixi run test-genetic-programming`
+for its native tests).

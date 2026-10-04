@@ -2061,3 +2061,33 @@ uses owning List buffers and existing NSGA-II/DE helpers, with the random-module
 provenance recorded above. Compiler: Mojo 1.1.0 (8189361e). Associated genome
 types follow the current metaprogramming manual and conceptual article linked
 in the NSGA-II entry; pinned-compiler tests determine accepted syntax.
+
+## Genetic programming
+
+Algorithmic context: John R. Koza, *Genetic Programming: On the Programming of
+Computers by Means of Natural Selection*, MIT Press, **1992 first edition**.
+The user-supplied [author overview](https://www.genetic-programming.com/johnkoza.html),
+Scientific Books and Papers section, was inspected 2026-10-04. It is an unversioned
+copyrighted webpage, not an implementation or licensed source distribution;
+no upstream text or code is copied. The exact bibliographic edition above is
+the fixed conceptual reference. Native bounded-grow/protected-arithmetic and
+elitist solver choices are specified in [the contract](genetic-programming.md),
+without a claim to reproduce all of Koza's system. CLRS fourth edition §§10.1,
+10.3 inform stacks and rooted-tree invariants; Chapter 5 informs randomized
+analysis, not genetic operators.
+
+No suitable Boost expression-tree GP counterpart is identified. External
+comparison is deferred; no other foreign library is substituted. Future
+comparisons must identify Boost revision/files/license and match primitive
+semantics, fitness, initialization, variation limits and call budgets first.
+The native recursive test evaluator is an independent correctness model.
+
+Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; inspected
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo` through existing `sources/mojo-stdlib/` copies.
+Apache 2.0 with LLVM Exceptions notices remain there. List provides safe owned
+buffers; the existing DE Philox helper and random-module provenance above are
+reused. The current metaprogramming manual and conceptual article linked in the
+DE section were read for the objective trait design; pinned Mojo 1.1.0 determines
+accepted syntax. Native tests and builds require no ignored reference files.
