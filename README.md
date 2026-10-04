@@ -6,6 +6,11 @@ common structures with documented complexity, and measured SIMD implementations.
 CLRS guides the algorithmic foundation; Boost C++ is the sole external
 implementation design and comparison target for now.
 
+`differential_evolution` adds seeded, bounded continuous minimization with
+classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
+objective types, and owned results. See the [contract](docs/differential-evolution.md)
+and run `pixi run example-differential-evolution` for parameter fitting.
+
 `PriorityQueue[T,before]` adds custom priority ordering over stdlib `BinaryHeap`;
 `BoundedQueue[T]` adds fixed-capacity, rejecting FIFO semantics over stdlib
 `Deque`. Their [contracts](docs/queue-adapters.md) explain the stdlib overlap

@@ -85,3 +85,9 @@ from .weighted_graph_algorithms import (
 )
 
 from .maximum_flow import CapacityEdge, ResidualArc, MaxFlowResult, max_flow
+
+from .differential_evolution import (
+    ContinuousObjective,
+    DEResult,
+    differential_evolution,
+)
