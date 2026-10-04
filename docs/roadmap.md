@@ -63,6 +63,15 @@ All bounds below assume constant-time primitive arithmetic, element moves, compa
 
 The ordinary BST and the subsequently selected red-black tree are implemented with Boost semantic comparisons. BTree is also implemented as a scalar owning ordered set with compile-time minimum degree; see [its contract](b-tree.md) for variable-degree bounds and the Boost.Container semantic comparison. FenwickTree is implemented with native exhaustive and model-based tests; its external comparison remains deferred because no suitable Boost counterpart is identified. SegmentTree is implemented with configurable monoid policies and native tests for ordered range aggregates; its external comparison has the same gap.
 
+### Rollback connectivity (implemented)
+
+`RollbackDisjointSet` complements the path-compressing DSU with union by size,
+read-only O(log(n+1)) queries/merges, snapshot depths and O(1) undo per logged
+merge. Preallocated history preserves worst-case bounds; component sizes and
+counts restore exactly. See [the contract and token lifetime rules](rollback-disjoint-set.md).
+Native partition-model tests are implemented; a suitable Boost rollback
+counterpart is not identified, so external comparison is deferred.
+
 ### Compressed integer sets (implemented scalar baseline)
 
 `RoaringBitmap` complements dense DynamicBitSet with a full UInt32 domain and
@@ -96,10 +105,9 @@ probing; this scalar implementation makes no speed or capability-gap claim.
 
 The static [sparse table](range-queries.md) is implemented: O(1) queries require
 idempotent operations and O(n log(n+1)) preprocessing/storage. Secondary backlog:
-byte trie, rollback DSU, and further indexed collection variants. Resolve their
+byte trie and further indexed collection variants. Resolve their
 API need and specific reference before implementation. Trie costs depend on
-alphabet and child representation; rollback DSU should not casually inherit
-path compression. The [indexed priority queue](indexed-priority-queue.md) is
+alphabet and child representation. The [indexed priority queue](indexed-priority-queue.md) is
 implemented for rescheduling and future shortest-path updates: fixed dense IDs,
 generic priorities, deterministic ties, O(U) index and O(n) live heap storage.
 Heap work is logarithmic; geometric buffer growth/shrink adds separately

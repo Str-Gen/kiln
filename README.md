@@ -293,3 +293,7 @@ run `pixi run test-moea-d` and `pixi run example-moea-d`.
 planning and two-player games, with generic state/action types and max/min turns.
 See the [contract](docs/monte-carlo-tree-search.md); run `pixi run test-mcts`
 and `pixi run example-take-away` for a game-search example.
+
+`RollbackDisjointSet` adds reversible connectivity with union by size,
+read-only queries, snapshots and rollback. See [the contract](docs/rollback-disjoint-set.md)
+and run `pixi run example-rollback-dsu` or `pixi run test-rollback-dsu`.

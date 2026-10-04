@@ -2443,3 +2443,27 @@ https://mojolang.org/docs/manual/metaprogramming/ and conceptual article
 https://www.modular.com/blog/metaprogramming were consulted; all objective-type
 specializations are compiled with **Mojo 1.1.0 (8189361e)**. Native validation
 requires none of the ignored reference sources.
+
+## Rollback disjoint-set union
+
+Foundation: CLRS fourth edition §19.3, extended with a LIFO merge history.
+See [the native contract](rollback-disjoint-set.md).
+
+Stdlib inspection reuses Modular `mojo/v1.1.0`, revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`,
+https://github.com/modular/modular, files
+`Mojo/stdlib/std/collections/__init__.mojo` and
+`Mojo/stdlib/std/collections/list.mojo`. Local copies are under
+`sources/mojo-stdlib/`; license: Apache 2.0 with LLVM Exceptions.
+List indexing, reserve and owning copy support the fixed history storage;
+collection exports provide no DSU. Validation uses Mojo 1.1.0 (8189361e).
+
+The existing [Boost.Graph disjoint-set reference](#boostgraph-disjoint-sets)
+pins repository, exact revision, source files and Boost Software License 1.0.
+Its inspected `disjoint_sets.hpp` has no snapshot/rollback API. No suitable
+Boost rollback counterpart is identified; external comparison is deferred.
+A future semantic adapter must replay the retained merge prefix and compare
+partitions, sizes and counts, not representative IDs; rebuilding is not a
+matching rollback-performance workload. No external comparison or benchmark
+is claimed. Native tests instead restore copies of independent partition
+labels at snapshot depths; seed 1729, 13 IDs, 600 operations.
