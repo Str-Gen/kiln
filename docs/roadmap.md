@@ -216,6 +216,17 @@ priority and duplicate semantics; see [the comparison](references.md#treap).
 The complete Boost 1.85.0 archive contains all four target public headers.
 No comparative performance result is claimed for any variant.
 
+### Static forest queries (implemented)
+
+`RootedForest` validates parent forests with iterative traversal;
+`BinaryLiftingLCA` provides O(n log(n+1)+1) preprocessing/storage and
+O(log(n+1)) queries. `HeavyLightDecomposition` maps vertex paths and subtrees
+to ranges; `HeavyLightTree[M]` reuses SegmentTree for ordered, noncommutative
+path aggregates in O(log²(n+1)), subtree queries and point assignment in
+O(log(n+1)). See [contracts and validation](tree-queries.md). Boost comparison
+is deferred pending a suitable public counterpart; no speed claim is made.
+
+
 ### Phase 3: algorithms built on the foundation
 
 `AdjacencyListGraph` and immutable `CSRGraph` are implemented for fixed dense

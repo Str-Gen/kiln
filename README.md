@@ -297,3 +297,9 @@ and `pixi run example-take-away` for a game-search example.
 `KMPPattern[T]` and `KMPStringPattern` provide reusable compiled sequence/UTF-8
 matching, including overlapping matches and explicit empty-pattern semantics.
 See the [KMP contract](docs/kmp.md); run `pixi run example-kmp`.
+
+`BinaryLiftingLCA` and `HeavyLightDecomposition` add validated static forest
+queries. `HeavyLightTree[M]` supports ordered path/subtree aggregates and point
+assignment using SegmentTree; decomposition ranges also work with FenwickTree.
+See the [contract](docs/tree-queries.md), `pixi run test-tree-queries`, and
+`pixi run example-tree-paths`.

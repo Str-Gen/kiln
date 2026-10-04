@@ -171,3 +171,11 @@ from .bayesian_optimization import (
 )
 
 from .kmp import KMPPattern, KMPStringPattern
+
+from .tree_queries import (
+    RootedForest,
+    BinaryLiftingLCA,
+    PathRange,
+    HeavyLightDecomposition,
+    HeavyLightTree,
+)
