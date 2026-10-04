@@ -2319,3 +2319,30 @@ for clean-checkout native tests. This is a semantic comparison, not a benchmark.
 
 Validation: all **3,976** value/cost pairs matched Boost 1.85.0 exactly.
 No comparative performance result is claimed.
+
+## Compressed integer sets
+
+`RoaringBitmap` is an independent scalar native implementation with array and
+bitmap containers. No suitable Boost compressed/Roaring implementation has
+been identified; its external implementation comparison is deferred. Existing
+Boost.DynamicBitset references describe dense semantics, not a compressed
+container counterpart. No CRoaring or other non-Boost implementation is used
+as a design source, executable oracle, or performance comparison.
+
+- User-supplied research: Lemire et al., *Roaring Bitmaps: Implementation of an
+  Optimized Software Library*, exact version **arXiv:1709.07821v6**, 7 February
+  2022, https://arxiv.org/abs/1709.07821v6. Relevant portions: §1's container
+  overview, §2's sorted-array operations, and §3's bit operations. Article
+  license: **CC BY 4.0**. No article text or implementation code is copied.
+- Algorithmic foundation: CLRS fourth edition §§2.1, 2.3, 10.1, 11.1;
+  [contract](roaring-bitmap.md) records invariants and bounds.
+- Stdlib inspection: https://github.com/modular/modular, tag `mojo/v1.1.0`,
+  exact revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`;
+  `Mojo/stdlib/std/collections/{__init__,bitset,list}.mojo` and
+  `Mojo/stdlib/std/bit.mojo`. Apache 2.0 with LLVM Exceptions; inspection
+  copies/notices remain under ignored `sources/mojo-stdlib/`.
+- Native comparison procedure: `pixi run test-roaring-bitmap` checks unpacked
+  Boolean models, full-container distribution pairs and deterministic updates
+  with seed 20261004. This is correctness evidence, not benchmarking. A future
+  Boost comparison must pin a suitable source and match UInt32 membership,
+  cardinality, Boolean results and ascending snapshots before timing.

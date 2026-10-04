@@ -63,6 +63,17 @@ All bounds below assume constant-time primitive arithmetic, element moves, compa
 
 The ordinary BST and the subsequently selected red-black tree are implemented with Boost semantic comparisons. BTree is also implemented as a scalar owning ordered set with compile-time minimum degree; see [its contract](b-tree.md) for variable-degree bounds and the Boost.Container semantic comparison. FenwickTree is implemented with native exhaustive and model-based tests; its external comparison remains deferred because no suitable Boost counterpart is identified. SegmentTree is implemented with configurable monoid policies and native tests for ordered range aggregates; its external comparison has the same gap.
 
+### Compressed integer sets (implemented scalar baseline)
+
+`RoaringBitmap` complements dense DynamicBitSet with a full UInt32 domain and
+allocated containers only for occupied high-16-bit prefixes. Sorted arrays and
+bitmaps convert at 4096/4097 members. Membership, insertion/removal, ascending
+snapshots, union and intersection are implemented; see the
+[contract, pair-specific bounds and tests](roaring-bitmap.md). Run containers,
+serialization and SIMD remain future work. No suitable Boost compressed-set
+counterpart has been identified, so external comparison is deferred. Native
+Boolean-model tests establish semantics; no performance advantage is claimed.
+
 ### Scalar hash containers (implemented)
 
 `HashMap[K,V,hash_key]` and `HashSet[K,hash_key]` establish the CLRS fourth-edition
