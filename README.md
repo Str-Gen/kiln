@@ -254,3 +254,9 @@ Run `pixi run example-map-elites-neat` to evolve structurally varying NEAT
 networks grouped by their responses to two inputs. See the
 [MAP-Elites API and bounds](docs/map-elites.md); run `pixi run test-map-elites`
 for archive, independent-model, and NEAT integration tests.
+
+Expression-tree **genetic programming** supports symbolic regression with
+seeded evolution, subtree crossover/mutation and bounded tree growth.
+See the [API contract](docs/genetic-programming.md) and run
+`pixi run example-symbolic-regression` (`pixi run test-genetic-programming`
+for its native tests).

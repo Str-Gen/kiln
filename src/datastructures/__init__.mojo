@@ -138,3 +138,11 @@ from .map_elites import (
     MAPElitesResult,
     map_elites,
 )
+
+from .genetic_programming import (
+    GPNode,
+    ExpressionTree,
+    GPObjective,
+    GPResult,
+    genetic_programming,
+)
