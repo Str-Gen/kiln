@@ -329,3 +329,7 @@ and `pixi run example-job-assignment`.
 path reconstruction and explicit global negative-cycle behavior. See the
 [contract](docs/floyd-warshall.md); run `pixi run test-floyd-warshall` or
 `pixi run example-floyd-warshall`.
+
+`SmallVector[T,N]` provides owning inline storage with heap spill, checked
+indexing, amortized append, and move-only element support. See the
+[contract](docs/small-vector.md), or run `pixi run example-small-vector`.

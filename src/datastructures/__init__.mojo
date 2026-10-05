@@ -190,3 +190,5 @@ from .bipartite_matching import (
 )
 
 from .floyd_warshall import FloydWarshallResult, floyd_warshall
+
+from .small_vector import SmallVector

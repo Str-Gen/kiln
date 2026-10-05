@@ -409,3 +409,11 @@ Production implementations and maintained tests/benchmarks are native Mojo. Exte
 Boost uses the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). Preserve applicable notices when adapting code. The Mojo project license has not yet been selected.
 
 Stable documentation can advance after this date. Recheck against installed Mojo **1.1.0** before adopting APIs or concluding a gap is still present; do not silently switch to nightly to make a design compile.
+
+### SmallVector with inline capacity (implemented)
+
+`SmallVector[T,N]` owns contiguous inline storage with heap spill: O(1) checked
+indexing and amortized O(1) append, with O(n) growth. Move-only elements,
+conditional copying, retained capacity, and explicit invalidation are covered
+by [the contract and native tests](small-vector.md). Pinned Boost.Container
+`small_vector` is the external semantic counterpart. No speed claim is made.
