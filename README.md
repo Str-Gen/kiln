@@ -10,10 +10,41 @@ implementation design and comparison target for now.
 with adaptive step size, strict evaluation budgets and owned best results.
 See the [contract](docs/cma-es.md) and run `pixi run example-cma-es`.
 
+`ByteTrie[T]` adds uncompressed byte-keyed storage, exact lookup, erase,
+lexicographic prefix enumeration and longest-prefix matching. See the
+[contract](docs/byte-trie.md), `pixi run example-byte-trie` and
+`pixi run test-byte-trie`.
+
+`RoaringBitmap` adds compressed UInt32 membership with sparse array and dense
+bitmap containers, insertion/removal, union, intersection, and sorted snapshots.
+See the [contract](docs/roaring-bitmap.md) and run
+`pixi run example-roaring-bitmap` or `pixi run test-roaring-bitmap`.
+
+`lbfgs` adds unconstrained gradient-based minimization with limited-memory
+updates, a strong-Wolfe line search and explicit failure statuses. Supply a
+value and gradient through `DifferentiableObjective`; see the
+[contract](docs/lbfgs.md) and run `pixi run example-lbfgs`.
+
 `differential_evolution` adds seeded, bounded continuous minimization with
 classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
 objective types, and owned results. See the [contract](docs/differential-evolution.md)
 and run `pixi run example-differential-evolution` for parameter fitting.
+
+`bayesian_optimization` adds budgeted expensive-objective minimization using a
+small dense Gaussian process, fixed kernel parameters, expected improvement,
+and DE acquisition search. The GP and EI are also reusable independently. See
+the [contract](docs/bayesian-optimization.md) and run
+`pixi run example-bayesian-optimization`.
+
+`binary_genetic_algorithm` adds seeded subset optimization over DynamicBitSet
+with tournament selection, crossover, mutation and elitism. See the
+[contract](docs/binary-genetic-algorithm.md) and run
+`pixi run example-subset-selection`.
+
+`simulated_annealing` adds seeded minimization over generic candidates and
+user-defined neighborhoods, with geometric cooling and a strict evaluation
+budget. See the [contract](docs/simulated-annealing.md) and run
+`pixi run example-simulated-annealing` for a job-permutation example.
 
 `PriorityQueue[T,before]` adds custom priority ordering over stdlib `BinaryHeap`;
 `BoundedQueue[T]` adds fixed-capacity, rejecting FIFO semantics over stdlib
@@ -119,6 +150,12 @@ and O(ceil(n/64)) bulk Boolean operations, shifts, and cardinality. See its
 Boost.DynamicBitset comparison. Run `pixi run example-dynamic-bitset` or
 `pixi run test-dynamic-bitset`.
 
+Bitset Boolean operations and cardinality now have opt-in compile-time SIMD
+widths: e.g. `count[4]()` and `bit_and[4](other)`. Defaults retain scalar paths.
+`intersection_count(other)` counts common bits without allocating a result.
+See [the SIMD benchmark and its limits](docs/dynamic-bitset-simd.md); build the
+native driver with `pixi run benchmark-dynamic-bitset-build`.
+
 `AdjacencyListGraph` provides fixed-vertex directed multigraph storage with
 amortized O(1) insertion and nonallocating neighbor views. `CSRGraph` owns an
 immutable O(V+E) snapshot that preserves outgoing insertion order. See the
@@ -222,3 +259,81 @@ minimum-cut certificate using scalar Edmonds–Karp. Results include per-edge fl
 paired residual arcs and the source-side partition. See the
 [contract](docs/maximum-flow.md), and run `pixi run example-network-flow` or
 `pixi run test-maximum-flow`.
+
+`min_cost_flow(V, edges, source, sink, flow_limit=...)` adds minimum costs
+and optional flow limits with nonnegative Int64 `CostEdge` capacities/costs.
+It returns owned per-edge flows and paired residual arcs, using successive
+shortest paths with potentials and checked result arithmetic. See the
+[contract](docs/minimum-cost-flow.md), `pixi run example-minimum-cost-flow`,
+and `pixi run test-minimum-cost-flow`.
+
+`nsga_iii` adds scalar fixed-reference many-objective selection using the
+`NSGAProblem` genome/variation interface. `nsga_iii_select` exposes survivor
+indices independently. See [normalization, niching, and limits](docs/nsga-iii.md);
+run `pixi run test-nsga-iii` and `pixi run example-nsga-iii`.
+
+`compact_genetic_algorithm` adds a scalar estimation-of-distribution minimizer
+for bitsets, with an explicit seed, exact evaluation budget and an owned
+probability-model snapshot. For dimension D it uses O(D+1) storage without
+an explicit population. See [the contract](docs/compact-genetic-algorithm.md); run
+`pixi run test-compact-genetic-algorithm` or
+`pixi run example-compact-genetic-algorithm`.
+
+NEAT network genomes and operators are available separately from selection:
+shared innovations, structural mutations, homologous crossover, compatibility
+and species grouping, plus synchronous recurrent execution. See the
+[NEAT contract](docs/neat.md); `pixi run example-neat` combines genome variation
+with NSGA-II. Species-based reproduction scheduling remains separate.
+
+MAP-Elites adds a generic behavioral grid archive and seeded quality-diversity
+search. It retains the best candidate in each occupied cell, supports maximizing
+or minimizing fitness, and samples parents uniformly across occupied cells.
+Run `pixi run example-map-elites-neat` to evolve structurally varying NEAT
+networks grouped by their responses to two inputs. See the
+[MAP-Elites API and bounds](docs/map-elites.md); run `pixi run test-map-elites`
+for archive, independent-model, and NEAT integration tests.
+
+Expression-tree **genetic programming** supports symbolic regression with
+seeded evolution, subtree crossover/mutation and bounded tree growth.
+See the [API contract](docs/genetic-programming.md) and run
+`pixi run example-symbolic-regression` (`pixi run test-genetic-programming`
+for its native tests).
+
+`moea_d` adds scalar multiobjective optimization through Tchebycheff decomposition
+and neighboring subproblems, using the same `NSGAProblem` genome/variation
+interface. See [contracts and numerical limits](docs/moea-d.md);
+run `pixi run test-moea-d` and `pixi run example-moea-d`.
+
+`monte_carlo_tree_search` adds bounded, seeded UCT for deterministic sequential
+planning and two-player games, with generic state/action types and max/min turns.
+See the [contract](docs/monte-carlo-tree-search.md); run `pixi run test-mcts`
+and `pixi run example-take-away` for a game-search example.
+
+`KMPPattern[T]` and `KMPStringPattern` provide reusable compiled sequence/UTF-8
+matching, including overlapping matches and explicit empty-pattern semantics.
+See the [KMP contract](docs/kmp.md); run `pixi run example-kmp`.
+
+`BinaryLiftingLCA` and `HeavyLightDecomposition` add validated static forest
+queries. `HeavyLightTree[M]` supports ordered path/subtree aggregates and point
+assignment using SegmentTree; decomposition ranges also work with FenwickTree.
+See the [contract](docs/tree-queries.md), `pixi run test-tree-queries`, and
+`pixi run example-tree-paths`.
+
+`RollbackDisjointSet` adds reversible connectivity with union by size,
+read-only queries, snapshots and rollback. See [the contract](docs/rollback-disjoint-set.md)
+and run `pixi run example-rollback-dsu` or `pixi run test-rollback-dsu`.
+
+`hopcroft_karp(left_count, right_count, edges)` returns maximum bipartite
+matching pairs, mate arrays and a minimum vertex cover using separate dense
+partition IDs. Worst-case O((V+E) sqrt(V)+1) time and O(V+E+1) storage. See the
+[contract](docs/bipartite-matching.md), `pixi run test-bipartite-matching`,
+and `pixi run example-job-assignment`.
+
+`floyd_warshall` builds all-pairs signed distance tables with separate reachability,
+path reconstruction and explicit global negative-cycle behavior. See the
+[contract](docs/floyd-warshall.md); run `pixi run test-floyd-warshall` or
+`pixi run example-floyd-warshall`.
+
+`SmallVector[T,N]` provides owning inline storage with heap spill, checked
+indexing, amortized append, and move-only element support. See the
+[contract](docs/small-vector.md), or run `pixi run example-small-vector`.

@@ -1,6 +1,7 @@
 """Native CPU data structures supplementing the Mojo standard library."""
 
 from .disjoint_set import DisjointSet
+from .rollback_disjoint_set import RollbackDisjointSet
 from .binary_search_tree import BinarySearchTree
 from .red_black_tree import RedBlackTree
 from .b_tree import BTree
@@ -92,6 +93,18 @@ from .differential_evolution import (
     differential_evolution,
 )
 
+from .binary_genetic_algorithm import (
+    BinaryObjective,
+    BinaryGAResult,
+    binary_genetic_algorithm,
+)
+
+from .simulated_annealing import (
+    AnnealingProblem,
+    AnnealingResult,
+    simulated_annealing,
+)
+
 from .nsga_ii import (
     NSGAProblem,
     NSGAResult,
@@ -99,5 +112,85 @@ from .nsga_ii import (
     nsga_ii,
     pareto_ranking,
 )
+
+from .nsga_iii import nsga_iii, nsga_iii_select
+
+from .compact_genetic_algorithm import (
+    CompactGAObjective,
+    CGAResult,
+    compact_genetic_algorithm,
+)
+
+from .neat import (
+    NEATConnection,
+    NEATGenome,
+    NEATInnovationTracker,
+    neat_crossover,
+    neat_distance,
+    neat_species,
+)
+
+from .map_elites import (
+    MAPElite,
+    MAPElitesArchive,
+    MAPElitesEvaluation,
+    MAPElitesGrid,
+    MAPElitesProblem,
+    MAPElitesResult,
+    map_elites,
+)
+
+from .genetic_programming import (
+    GPNode,
+    ExpressionTree,
+    GPObjective,
+    GPResult,
+    genetic_programming,
+)
+
+from .moea_d import MOEADResult, moea_d
+
+from .minimum_cost_flow import CostEdge, MinCostFlowResult, min_cost_flow
+
+from .roaring_bitmap import RoaringBitmap
+
+from .lbfgs import DifferentiableObjective, LBFGSResult, lbfgs
+
+from .monte_carlo_tree_search import (
+    MCTSProblem,
+    MCTSActionStats,
+    MCTSResult,
+    monte_carlo_tree_search,
+)
+
+from .bayesian_optimization import (
+    GPPrediction,
+    GaussianProcess,
+    expected_improvement,
+    BayesianOptimizationResult,
+    bayesian_optimization,
+)
+
+from .kmp import KMPPattern, KMPStringPattern
+
+from .tree_queries import (
+    RootedForest,
+    BinaryLiftingLCA,
+    PathRange,
+    HeavyLightDecomposition,
+    HeavyLightTree,
+)
+
+from .byte_trie import ByteTrie
+
+from .bipartite_matching import (
+    BipartiteEdge,
+    BipartiteMatchingResult,
+    hopcroft_karp,
+)
+
+from .floyd_warshall import FloydWarshallResult, floyd_warshall
+
+from .small_vector import SmallVector
 
 from .cma_es import CMAESResult, cma_es

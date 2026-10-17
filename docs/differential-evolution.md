@@ -134,6 +134,6 @@ These are empirical regression cases, not success guarantees for other inputs.
 Native tests/builds require no ignored source or comparison files.
 
 No timing, memory-performance, SIMD speedup, or relative optimizer superiority
-is claimed. Binary genetic algorithms, simulated annealing, then NSGA-II remain
-later work in that order. Their Boost counterparts have not been established;
-external comparisons for those three remain deferred.
+is claimed. [Binary genetic algorithms](binary-genetic-algorithm.md) are now implemented.
+Simulated annealing, then NSGA-II remain later work. Boost counterparts for
+these three have not been established; their external comparisons remain deferred.

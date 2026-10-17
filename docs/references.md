@@ -383,6 +383,38 @@ All 6,000 lines matched on 2026-09-30 with Mojo 1.1.0 (`8189361e`) and
 GCC 16.2.1 (20260810), Linux x86-64. This is a semantic comparison, with no
 performance or memory-efficiency claim. See [the contract](dynamic-bitset.md).
 
+### SIMD kernels and fused intersection count
+
+The SIMD work reuses the same Boost 1.85.0 module revision, archive, relevant
+headers, and Boost Software License 1.0 above. Inspected the `count()`, Boolean
+operators and block-storage implementation: this version has no public fused
+intersection-count operation. Compare native fused count semantically with
+`(a & b).count()`, while explicitly accounting for Boost's temporary allocation.
+Also time native materialized AND+count to separate fusion from SIMD effects.
+
+The SIMD semantic trace extends the original 6,000-step protocol by replacing
+`arg=(state>>16)%300` with `%4099`. Run the same Boost operations; on the native
+side use `bit_and[4]`, `bit_or[4]`, `bit_xor[4]` and `count[4]`, then repeat with
+width 8. All other steps and the complete bit-string output remain unchanged.
+Both 6,000-line native outputs matched Boost byte-for-byte on 2026-10-05.
+Runners live in `experiments/simd-bitset/tests/` and `sources/simd-bitset/`;
+outputs live in `profiling/simd-bitset/`.
+
+The maintained native driver is `benchmarks/dynamic_bitset.mojo`; the external
+C++ runner is reconstructed under `sources/simd-bitset/` from the complete
+[benchmark protocol](dynamic-bitset-simd.md). Both use UInt64 blocks, equal
+logical universes, identical seeded inputs, masked padding, owning Boolean
+results, and consumed outputs. Width 1 is the native scalar baseline, with
+compiler optimizations still enabled. No comparison treats SIMD width alone as
+evidence of a faster container. Raw CSV, environment details and binaries stay
+under `profiling/simd-bitset/`; native tests require none of them.
+
+The pinned Mojo 1.1.0 stdlib inspection also covers `std/bit.mojo` (`pop_count`
+uses `llvm.ctpop` for scalar or vector input), `std/collections/list.mojo`
+(contiguous owning words), and `std/sys`'s compile-target `simd_width_of` API.
+Only word alignment is assumed; no vector alignment promise is made for List
+storage. All exercised widths compile with Mojo 1.1.0 (`8189361e`).
+
 ## Iterative segment tree
 
 No suitable Boost segment-tree counterpart has been identified; external
@@ -2003,6 +2035,51 @@ Binary GA, simulated annealing and NSGA-II have no established Boost counterpart
 their external comparisons remain deferred. Clean native tests/builds require
 none of these ignored files.
 
+
+## Binary genetic algorithm
+
+No suitable Boost binary genetic algorithm counterpart is identified. External
+comparison is deferred; no foreign implementation, trajectory parity or
+performance superiority is claimed. The native Boolean-list reference model
+compares full evaluation traces under the draw protocol and configurations in
+[the contract](binary-genetic-algorithm.md). It is a correctness model, not an
+external implementation target. CLRS fourth edition Chapter 5 informs randomized
+cost reasoning, not the specific genetic operators.
+
+The stdlib reference remains https://github.com/modular/modular, tag
+`mojo/v1.1.0`, revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, under
+Apache 2.0 with LLVM Exceptions. Collection/algorithm export and BitSet/List
+inspection uses `Mojo/stdlib/std/collections/__init__.mojo`,
+`collections/bitset.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo` from the existing `sources/mojo-stdlib/` copies.
+The solver shares the existing DE Philox adapter, now in
+`src/datastructures/_optimization_random.mojo`; its random source reference and
+license are recorded in the DE section above. No random stream behavior changes
+are intended. The linked metaprogramming manual and conceptual article there
+inform objective traits; all new specializations compile with Mojo
+**1.1.0 (8189361e)**. No new external reference checkout is required.
+
+## Simulated annealing
+
+No suitable Boost implementation counterpart has been identified; external
+comparison is deferred. No other external implementation is substituted, and
+no performance or global-convergence claim is made. Native validation uses an
+independent transition model and exhaustive tiny permutation optima; see the
+[contract and procedure](simulated-annealing.md#validation-and-example).
+CLRS fourth edition Chapter 5 informs randomized reasoning, not the annealing
+transition itself. No upstream annealing implementation code is copied.
+
+Stdlib provenance: https://github.com/modular/modular, tag `mojo/v1.1.0`, exact
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Inspected
+`Mojo/stdlib/std/algorithm/__init__.mojo`, `collections/list.mojo`, and
+[random/philox.mojo](https://github.com/modular/modular/blob/c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce/Mojo/stdlib/std/random/philox.mojo).
+License: Apache 2.0 with LLVM Exceptions. `Random[]` defaults to ten rounds;
+`step()` advances explicit state and returns four UInt32 words. Reuse that
+stdlib engine and owning copies; do not introduce a foreign runtime dependency.
+The metaprogramming manual and conceptual article linked in the preceding DE
+reference inform associated-type specialization; syntax is validated with
+Mojo **1.1.0 (8189361e)**. A clean checkout needs no ignored reference sources.
+
 ## NSGA-II
 
 No suitable Boost counterpart is identified in the current reference inventory;
@@ -2022,6 +2099,655 @@ text is copied. Compile-time associated genome types follow the
 validated by the pinned compiler. No benchmark or comparative quality claim is
 made. Reproduce native validation with `pixi run test-nsga-ii` and
 `pixi run example-nsga-ii`.
+
+## NSGA-III
+
+Algorithmic reading (not external implementation comparison):
+
+- Deb and Jain, *An Evolutionary Many-Objective Optimization Algorithm Using
+  Reference-point Based Non-dominated Sorting Approach, Part I: Solving Problems
+  with Box Constraints*, authors' accepted manuscript, 2013 IEEE copyright.
+  https://www.egr.msu.edu/~kdeb/papers/k2012009.pdf, Section IV, Algorithms 1–4.
+  Downloaded 2026-10-04; SHA-256
+  `4c240f7368799f9dbf77ea85c1c86cc524597291811922b422b31fcb7fc6f7a6`.
+- The user-supplied companion paper is Jain and Deb, *Part II: Handling
+  Constraints and Extending to an Adaptive Approach*:
+  https://www.egr.msu.edu/~kdeb/papers/k2012010.pdf, Section III overview;
+  constraint and adaptive-reference extensions are deferred.
+  Authors' accepted manuscript, 2013 IEEE copyright; downloaded 2026-10-04;
+  SHA-256 `b5c28f98858c84522f59ec4369b8cfbd630fc34094cbddb87ffc88efe9c72f07`.
+- Ignored reading copies: `sources/nsga-iii/k2012009.pdf` and `k2012010.pdf`.
+  These are IEEE-copyright manuscripts with a personal-use notice, not Boost
+  licensed code; preserve their notices and do not ship them with the library.
+  Native code/tests are independently written; no paper text or code is copied.
+  To recreate, download the URLs to those filenames and verify SHA-256 values.
+
+No suitable Boost NSGA-III implementation is identified in this inventory.
+External semantic/performance comparison is deferred; no other implementation
+is substituted. The [native contract](nsga-iii.md) records current-set
+normalization, numerical fallbacks, and all departures/remaining extensions.
+Independent geometry fixtures and front-removal models are reproduced with
+`pixi run test-nsga-iii`; run `pixi run example-nsga-iii` for the public API.
+
+Stdlib inspection reuses repository https://github.com/modular/modular,
+tag `mojo/v1.1.0`, revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`:
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo` in the existing ignored `sources/mojo-stdlib/` copies.
+Their Apache 2.0 with LLVM Exceptions notices remain there. The implementation
+uses owning List buffers and existing NSGA-II/DE helpers, with the random-module
+provenance recorded above. Compiler: Mojo 1.1.0 (8189361e). Associated genome
+types follow the current metaprogramming manual and conceptual article linked
+in the NSGA-II entry; pinned-compiler tests determine accepted syntax.
+
+## Compact genetic algorithm
+
+Algorithmic reference (not an implementation comparison): Martin S. Krejca
+and Carsten Witt, *Theory of Estimation-of-Distribution Algorithms*,
+https://arxiv.org/abs/1806.05392v1, exact revision **v1, 14 June 2018**,
+§2.2.1, Algorithm 5 (cGA). Full text:
+https://arxiv.org/html/1806.05392v1. Distribution license: arXiv perpetual
+non-exclusive license, https://arxiv.org/licenses/nonexclusive-distrib/1.0/.
+No paper text or source code is copied into the library. The native
+[contract](compact-genetic-algorithm.md) records numerical/stopping conventions.
+
+No suitable Boost compact-GA or UMDA counterpart is identified in the current
+inventory. External comparison is deferred, with no substitute external
+implementation. Before comparing, pin Boost files/revision/license and match
+minimization, pair tie selection, probability margins, K, evaluation budget and
+stopping behavior. Native validation uses an independent integer-frequency
+model and fixed-seed objective checks; it requires no ignored source checkout.
+
+Stdlib repository https://github.com/modular/modular, tag `mojo/v1.1.0`,
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Inspected existing
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo` and
+`algorithm/__init__.mojo` copies in `sources/mojo-stdlib/`; retain their
+Apache 2.0 with LLVM Exceptions notices there. Reuse `_DERandom` and the
+random-module provenance in the DE section above, without changing DE.
+The metaprogramming manual and conceptual article linked there inform the
+objective trait; syntax is validated with Mojo **1.1.0 (8189361e)**.
+Reproduce validation with `pixi run test-compact-genetic-algorithm` and
+`pixi run example-compact-genetic-algorithm`; no performance claim is made.
+
+## NEAT genome operators
+
+Algorithmic source (not an external implementation comparison): Kenneth O.
+Stanley and Risto Miikkulainen, *Evolving Neural Networks through Augmenting
+Topologies*, Evolutionary Computation 10(2), 99–127, published 2002,
+DOI `10.1162/106365602320169811`, §§3.1–3.3.
+Publisher-version PDF: https://nn.cs.utexas.edu/downloads/papers/stanley.ec02.pdf
+(copyright 2002 Massachusetts Institute of Technology; no source text/code
+copied). This fixed published edition is the reference revision. Persistent
+run-wide history, tied-parent union, tanh synchronous execution and toolkit
+scope are explicit differences in [the contract](neat.md).
+
+No suitable Boost NEAT implementation has been identified. External comparison
+is deferred; no alternative foreign implementation is introduced. Future
+comparisons must pin Boost revision/files/license and match history lifetime,
+activation/timing, crossover, mutation and grouping semantics before measuring.
+
+Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; inspected
+`Mojo/stdlib/std/collections/__init__.mojo` and `collections/list.mojo` via
+`sources/mojo-stdlib/collections___init__.mojo` and `collections_list.mojo`.
+Apache 2.0 with LLVM Exceptions notices remain with inspection copies.
+Reuse the optimizer Philox helper and its random-module provenance above.
+No ignored source directory is needed at runtime or for native tests.
+Reproduce with `pixi run test-neat` and `pixi run example-neat` on the exact
+pinned compiler. Native recurrence models are the execution oracle.
+
+## MAP-Elites
+
+Algorithmic source (not an external implementation comparison): Mouret and
+Clune, *Illuminating search spaces by mapping elites*, arXiv **1504.04909v1**,
+submitted 2015-04-20, Figure 2 and §3. Exact version URL:
+https://arxiv.org/abs/1504.04909v1; inspected rendering:
+https://arxiv.org/html/1504.04909v1, accessed 2026-10-04. The rendering lists the
+arXiv perpetual non-exclusive distribution license; this is not a code reuse
+license. No paper text, code, or figures are incorporated into the library.
+The [native contract](map-elites.md) records explicit ties, binning, budget,
+ownership, and one-parent variation semantics.
+
+No suitable Boost MAP-Elites implementation has been identified. External
+comparison is deferred; future comparisons must pin a Boost revision, files,
+and license, and match bins, boundary/tie handling, quality direction, initial
+candidates, evaluation budgets, variation and sampling before measuring.
+Independent native models are reproduced with `pixi run test-map-elites`;
+`pixi run example-map-elites-neat` exercises structural NEAT variation.
+
+Stdlib inspection reuses https://github.com/modular/modular, tag `mojo/v1.1.0`,
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`: files
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo`, inspected in `sources/mojo-stdlib/`. Apache 2.0 with
+LLVM Exceptions notices remain with those ignored copies. The random helper's
+Philox provenance is recorded in the optimizer entries above. Generic policies
+use the current https://mojolang.org/docs/manual/metaprogramming/ and conceptual
+https://www.modular.com/blog/metaprogramming (accessed 2026-10-04); compilation
+with Mojo 1.1.0 (8189361e) determines accepted syntax. Native builds/tests need
+no ignored reference files. No performance comparison is claimed.
+
+## Genetic programming
+
+Algorithmic context: John R. Koza, *Genetic Programming: On the Programming of
+Computers by Means of Natural Selection*, MIT Press, **1992 first edition**.
+The user-supplied [author overview](https://www.genetic-programming.com/johnkoza.html),
+Scientific Books and Papers section, was inspected 2026-10-04. It is an unversioned
+copyrighted webpage, not an implementation or licensed source distribution;
+no upstream text or code is copied. The exact bibliographic edition above is
+the fixed conceptual reference. Native bounded-grow/protected-arithmetic and
+elitist solver choices are specified in [the contract](genetic-programming.md),
+without a claim to reproduce all of Koza's system. CLRS fourth edition §§10.1,
+10.3 inform stacks and rooted-tree invariants; Chapter 5 informs randomized
+analysis, not genetic operators.
+
+No suitable Boost expression-tree GP counterpart is identified. External
+comparison is deferred; no other foreign library is substituted. Future
+comparisons must identify Boost revision/files/license and match primitive
+semantics, fitness, initialization, variation limits and call budgets first.
+The native recursive test evaluator is an independent correctness model.
+
+Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; inspected
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo` through existing `sources/mojo-stdlib/` copies.
+Apache 2.0 with LLVM Exceptions notices remain there. List provides safe owned
+buffers; the existing DE Philox helper and random-module provenance above are
+reused. The current metaprogramming manual and conceptual article linked in the
+DE section were read for the objective trait design; pinned Mojo 1.1.0 determines
+accepted syntax. Native tests and builds require no ignored reference files.
+
+## MOEA/D
+
+Algorithmic source (not an external implementation comparison): Qingfu Zhang
+and Hui Li, *MOEA/D: A Multiobjective Evolutionary Algorithm Based on
+Decomposition*, IEEE Transactions on Evolutionary Computation 11(6), 712–731,
+December 2007, DOI https://doi.org/10.1109/TEVC.2007.892759.
+The fixed published 2007 edition is the reference revision; relevant portions
+are §II.B (Tchebycheff), §III.A (neighborhood framework) and §III.C (variants).
+Read the publisher-version PDF hosted by Central South University:
+https://faculty.csu.edu.cn/_resources/group1/M00/00/65/wKiylWHsB8eABncgABjeCL_K05s052.pdf.
+Copyright © 2007 IEEE; not a permissively licensed implementation. No source
+text or code is copied into the library. The [native contract](moea-d.md)
+specifies the selected variant, numerical rules and limits. It uses a supplied
+population, finite evaluation budget and internal-population output without
+an external archive; the framework permits the latter choice.
+
+No suitable Boost MOEA/D counterpart is identified in the current inventory.
+External comparison is deferred; no other foreign implementation is substituted.
+Native correctness uses an independent integer recurrence and neighborhood
+rank-count model, reproduced with `pixi run test-moea-d`. No performance or
+cross-implementation trajectory claim is made. Future Boost comparisons must
+pin revision/files/license and match weights, neighborhoods, variation, ideal,
+scalar ties, budget and archive settings first.
+
+Stdlib inspection reuses https://github.com/modular/modular, tag `mojo/v1.1.0`,
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`:
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo`, via the existing `sources/mojo-stdlib/` copies.
+Apache 2.0 with LLVM Exceptions notices remain with those inspection copies.
+The existing DE Philox adapter and NSGAProblem trait are reused; their provenance
+is recorded above. The metaprogramming manual and conceptual article linked
+in the NSGA-II section inform associated genome types. The exact pinned
+Mojo 1.1.0 compiler validates all exercised specializations.
+
+## Boost.Graph: minimum-cost flow
+
+- Foundation: CLRS, *Introduction to Algorithms*, **fourth edition §§24.1–24.2**
+  (residual networks), §22.3 (Dijkstra), §23.3 (Johnson reweighting).
+  See [native contract and proof](minimum-cost-flow.md).
+- Repository: https://github.com/boostorg/graph, Boost **1.85.0**, exact revision
+  **`a649be53bd90ab3365c6c0c44414c80907cfd8a1`**.
+- Inspected [successive_shortest_path_nonnegative_weights.hpp](https://github.com/boostorg/graph/blob/a649be53bd90ab3365c6c0c44414c80907cfd8a1/include/boost/graph/successive_shortest_path_nonnegative_weights.hpp)
+  for reduced costs, residual initialization, Dijkstra, potential updates and
+  augmentation. Comparison also uses `find_flow_cost.hpp`, `adjacency_list.hpp`
+  and `detail/augment.hpp`. [Versioned documentation](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/successive_shortest_path_nonnegative_weights.html).
+- Distribution: https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Follow the archive recreation procedure above; preserve Boost Software License
+  1.0 and all notices under ignored `sources/boost_1_85_0/`.
+- Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; inspected
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo` and
+  `algorithm/__init__.mojo`. Inspection copies and Apache 2.0 with LLVM
+  Exceptions notices are under `sources/mojo-stdlib/`. Compiler validation:
+  Mojo **1.1.0 (8189361e)**. No foreign runtime dependency or copied code.
+
+### Matching semantics and reproduction
+
+Compare value and total cost only; optimal per-edge flow choices may differ.
+Use a fresh `boost::adjacency_list<vecS,vecS,directedS>` per solve, with bundled
+Int64 capacity/residual, double cost and edge-descriptor reverse fields. Add
+separate paired descriptors for every original, capacities `c,0`, costs `w,-w`,
+and mutual reverse links. Preserve loops, zero capacities, parallel and
+antiparallel originals. Call `successive_shortest_path_nonnegative_weights`
+with those property maps, then `find_flow_cost` with matching maps.
+
+Boost 1.85 adds infinity distances to unreachable potentials unconditionally.
+The comparison uses double costs/distances to avoid signed integer overflow in
+that bookkeeping; all finite weights, distances and output costs in this small
+trace are exactly represented integers. Native code instead uses bounded Int128
+and updates only reached potentials. The native Int64-limit contract is tested
+independently, not delegated to Boost.
+
+Recreate `sources/minimum-cost-flow/compare.cpp` and
+`experiments/minimum-cost-flow/tests/boost_trace.mojo` with this protocol:
+
+1. Initialize wrapping UInt64 state **20261004** once for the entire trace.
+2. For samples 0..199 set V=`2+sample%7`, E=`sample%41`.
+3. For each edge update state=`state*6364136223846793005+1442695040888963407`
+   modulo 2^64; append `(u,v,capacity,cost)` with `u=(state>>32)%V`,
+   `v=(state>>16)%V`, `capacity=state%17`, `cost=(state>>8)%23`.
+4. For source 0..V-1 use sink=`(source+1)%V`. For modes 0..3 use limits
+   0, 7, 14, unlimited respectively. Native calls `min_cost_flow` directly.
+   Boost adds vertex V and a zero-cost edge from V to source with the limit
+   capacity (10000 for unlimited, greater than all input capacity), then solves
+   from V to sink. Flow is the added edge's capacity minus its residual.
+5. Emit `sample source mode value total_cost`, single spaces, final newline.
+
+Compile C++ with `c++ -std=c++17 -O2 -I sources/boost_1_85_0`, and run Mojo
+with `pixi run mojo run -I src experiments/minimum-cost-flow/tests/boost_trace.mojo`.
+Capture both outputs under `profiling/minimum-cost-flow/` and use `diff -u`.
+Harnesses, source archives and raw outputs remain ignored and are unnecessary
+for clean-checkout native tests. This is a semantic comparison, not a benchmark.
+
+Validation: all **3,976** value/cost pairs matched Boost 1.85.0 exactly.
+No comparative performance result is claimed.
+
+## Compressed integer sets
+
+`RoaringBitmap` is an independent scalar native implementation with array and
+bitmap containers. No suitable Boost compressed/Roaring implementation has
+been identified; its external implementation comparison is deferred. Existing
+Boost.DynamicBitset references describe dense semantics, not a compressed
+container counterpart. No CRoaring or other non-Boost implementation is used
+as a design source, executable oracle, or performance comparison.
+
+- User-supplied research: Lemire et al., *Roaring Bitmaps: Implementation of an
+  Optimized Software Library*, exact version **arXiv:1709.07821v6**, 7 February
+  2022, https://arxiv.org/abs/1709.07821v6. Relevant portions: §1's container
+  overview, §2's sorted-array operations, and §3's bit operations. Article
+  license: **CC BY 4.0**. No article text or implementation code is copied.
+- Algorithmic foundation: CLRS fourth edition §§2.1, 2.3, 10.1, 11.1;
+  [contract](roaring-bitmap.md) records invariants and bounds.
+- Stdlib inspection: https://github.com/modular/modular, tag `mojo/v1.1.0`,
+  exact revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`;
+  `Mojo/stdlib/std/collections/{__init__,bitset,list}.mojo` and
+  `Mojo/stdlib/std/bit.mojo`. Apache 2.0 with LLVM Exceptions; inspection
+  copies/notices remain under ignored `sources/mojo-stdlib/`.
+- Native comparison procedure: `pixi run test-roaring-bitmap` checks unpacked
+  Boolean models, full-container distribution pairs and deterministic updates
+  with seed 20261004. This is correctness evidence, not benchmarking. A future
+  Boost comparison must pin a suitable source and match UInt32 membership,
+  cardinality, Boolean results and ascending snapshots before timing.
+
+## L-BFGS
+
+Conceptual numerical reference: Jorge Nocedal and Stephen J. Wright,
+*Numerical Optimization*, **second edition, 2006**, Springer,
+DOI https://doi.org/10.1007/978-0-387-40065-5. Relevant sections are §§3.1,
+3.5 (line search), 6.1 (BFGS), and 7.2 (limited memory). Author-maintained
+edition and contents pages inspected 2026-10-04:
+https://users.iems.northwestern.edu/~nocedal/book/index.html and
+https://users.iems.northwestern.edu/~nocedal/book/toc.html.
+This fixed bibliographic edition is a copyrighted conceptual reference, not a
+source-code dependency; no book text or implementation is copied. CLRS fourth
+edition §§2.1, 3.1 inform invariant and complexity analysis, not L-BFGS itself.
+
+The user's https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html
+was inspected as API context only (rendered v1.18.0 on 2026-10-04); SciPy is
+neither an implementation reference nor an external comparison target.
+No suitable Boost L-BFGS counterpart is identified. External comparison is
+deferred until a Boost URL, exact revision, files and license are established.
+Any future comparison must match initial points, gradients, correction history,
+Wolfe constants, tolerances, budgets and failure handling. Native validation uses
+analytic optima and an independent dense inverse-BFGS oracle, reproducible with
+`pixi run test-lbfgs`. See [the native contract](lbfgs.md). No performance claim.
+
+Stdlib inspection reuses https://github.com/modular/modular at tag `mojo/v1.1.0`,
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, files
+`Mojo/stdlib/std/collections/list.mojo`, `collections/__init__.mojo`, and
+`algorithm/__init__.mojo`, through ignored `sources/mojo-stdlib/` copies.
+License: Apache 2.0 with LLVM Exceptions. List provides owned storage; those
+exports do not provide L-BFGS. Trait design also consulted
+https://mojolang.org/docs/manual/metaprogramming/ and
+https://www.modular.com/blog/metaprogramming on 2026-10-04. Pinned Mojo 1.1.0
+compilation governs syntax. No ignored files are required for native builds.
+
+## Monte Carlo tree search
+
+Algorithmic reading: Levente Kocsis and Csaba Szepesvári, *Bandit based
+Monte-Carlo Planning*, ECML **2006**, pp. 282–293, DOI
+`10.1007/11871842_29`, fixed published edition, §2 (UCT and rollout planning).
+User-supplied PDF: https://www.lri.fr/~sebag/Examens_2008/UCT_ecml06.pdf,
+read 2026-10-04. This copyrighted paper is an algorithmic reference, not a
+source-code license; no text, figures or code are copied into the library.
+The [native contract](monte-carlo-tree-search.md) limits this implementation to
+deterministic transitions, fixed-perspective terminal/cutoff rewards and bounded
+storage/depth; the paper's general MDP convergence guarantees are not claimed.
+
+No suitable Boost MCTS counterpart has been identified. External comparison is
+deferred. Before comparing, pin Boost revision/files/license and match reward
+perspective, UCT coefficient, tie rules, horizon, expansion/rollout policies,
+recommendation rule and budgets. Native independent UCB/minimax and RNG models
+are reproducible with `pixi run test-mcts`; no foreign dependency is required.
+
+Stdlib inspection reuses https://github.com/modular/modular, tag `mojo/v1.1.0`,
+revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, files
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+`algorithm/__init__.mojo`, via existing `sources/mojo-stdlib/` copies under
+Apache 2.0 with LLVM Exceptions. Reuse the optimizer Philox helper; its provenance
+is recorded above. The current metaprogramming manual
+https://mojolang.org/docs/manual/metaprogramming/ and conceptual article
+https://www.modular.com/blog/metaprogramming were read for associated-type
+specialization; Mojo **1.1.0** is the syntax authority. No new external
+implementation is vendored and no performance comparison is claimed.
+
+## Bayesian optimization
+
+Algorithmic reading: Peter I. Frazier, *A Tutorial on Bayesian Optimization*,
+fixed revision **arXiv:1807.02811v1**, 8 July 2018,
+https://arxiv.org/abs/1807.02811v1 and
+https://arxiv.org/html/1807.02811v1, §§2–4.1 (sequential optimization, Gaussian
+process regression and expected improvement). Read 2026-10-05. The paper carries
+arXiv's perpetual non-exclusive distribution license, not a source-code license;
+no paper text, figures or implementation code are vendored. The native
+[contract](bayesian-optimization.md) uses minimization, fixed isotropic kernel
+parameters and an independently implemented scalar Cholesky solve. CLRS fourth
+edition Chapter 28 is the linear-system foundation, not a BO reference.
+
+No suitable Boost GP/Bayesian-optimization implementation counterpart has been
+identified; external comparison is deferred. Before a future comparison, pin
+Boost revision, files and license and match kernel/mean, regularization, latent
+variance, input/output scaling, acquisition sign/margin, initialization, budgets
+and recommendation semantics. Current correctness procedure:
+`pixi run test-bayesian-optimization`, using native analytic posterior oracles and
+EI quadrature. DE provenance remains in its existing reference entry. No speed
+claim or comparative benchmark is made.
+
+Stdlib inspection: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; relevant files
+`Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`,
+`algorithm/__init__.mojo` (existing ignored source copies) and
+`Mojo/stdlib/std/math/__init__.mojo` (pinned upstream exports).
+License: Apache 2.0 with LLVM Exceptions. List supplies owning snapshots; math
+supplies exp, sqrt and erfc. No GP/BO was identified in inspected collection or
+algorithm exports. The current metaprogramming manual
+https://mojolang.org/docs/manual/metaprogramming/ and conceptual article
+https://www.modular.com/blog/metaprogramming were consulted; all objective-type
+specializations are compiled with **Mojo 1.1.0 (8189361e)**. Native validation
+requires none of the ignored reference sources.
+
+## KMP matching
+
+- Foundation: CLRS, *Introduction to Algorithms*, third edition, §32.4.
+- Boost repository: https://github.com/boostorg/algorithm, tag `boost-1.85.0`,
+  exact revision `32c5a6327cfdca5d41ce0f1d8849b811886daa2f`.
+  Relevant files: `include/boost/algorithm/searching/knuth_morris_pratt.hpp`
+  and `include/boost/algorithm/searching/detail/debugging.hpp`.
+  [Pinned header](https://github.com/boostorg/algorithm/blob/32c5a6327cfdca5d41ce0f1d8849b811886daa2f/include/boost/algorithm/searching/knuth_morris_pratt.hpp).
+  Inspected from the complete Boost 1.85.0 archive documented above (SHA-256
+  `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`).
+  Preserve Boost Software License 1.0 and notices in `sources/boost_1_85_0/`.
+- Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Inspected paths under
+  `Mojo/stdlib/std/`: `collections/list.mojo`, `collections/span.mojo`,
+  `collections/string/string.mojo`, `collections/string/string_span.mojo`,
+  and `algorithm/__init__.mojo`. Copies and Apache 2.0 with LLVM Exceptions
+  notices remain in `sources/mojo-stdlib/`. Compiler: 1.1.0 (8189361e).
+
+Recreate `sources/kmp/compare.cpp` and
+`experiments/kmp/tests/boost_trace.mojo` with this deterministic protocol:
+
+1. For m=0..5 and p=0..2^m-1, create integer pattern element i=(p>>i)&1.
+   Compile once per pattern, retaining the Boost pattern unchanged.
+2. For n=0..7 and c=0..2^n-1, create corpus element i=(c>>i)&1.
+3. Native: call `find_first` and `find_all`. Boost: call the compiled
+   `boost::algorithm::knuth_morris_pratt<vector<int>::iterator>` for first
+   match. For all matches, repeatedly search from one position past the
+   previous match start, preserving overlaps. Convert iterator positions to
+   corpus-relative offsets. This repeated-search adapter has no linear-time
+   claim. Empty patterns are explicitly adapted to offsets 0..n; first is 0,
+   including when both sequences are empty. Nonempty absence becomes -1.
+4. Emit one line per pair: first offset (or -1), match count, then all match
+   offsets, separated by single spaces and terminated with a newline.
+5. Compile C++ with `c++ -std=c++17 -O2 -I sources/boost_1_85_0`; run native
+   with `pixi run mojo run -I src experiments/kmp/tests/boost_trace.mojo`.
+   Compare complete output bytes. There are 16,065 lines.
+
+The [native contract](kmp.md) records ownership/API differences, invariants,
+complexity, and tests. External comparison checks semantics only; no timings
+or comparative performance claims are made.
+
+Validation: all **16,065** comparison lines matched Boost 1.85.0 exactly.
+
+## Static forest queries
+
+- Foundation: CLRS, *Introduction to Algorithms*, fourth edition, §10.3 and
+  §20.3. Binary lifting/HLD are extensions, not attributed to these sections.
+- Stdlib inspection uses https://github.com/modular/modular at Mojo 1.1.0
+  revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`: files
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+  `algorithm/__init__.mojo`, Apache 2.0 with LLVM Exceptions. Local inspection
+  copies live under ignored `sources/mojo-stdlib/`; List provides owning
+  storage, and no LCA/HLD export was identified. Compiler: 1.1.0 (8189361e).
+- Boost comparison deferred: no suitable public binary-lifting LCA or HLD
+  component identified in the pinned Boost 1.85.0 Graph headers. Internal
+  matching-algorithm ancestor helpers do not provide the static forest API.
+  The Boost archive/revision/license remain those recorded above; no new
+  external source dependency or comparison harness is introduced.
+- Native procedure: `pixi run test-tree-queries` compares paths with independent
+  parent walks, then verifies ordered range expansion, aggregates, ancestor
+  results, subtree membership, mutation and copies. No timing claim.
+
+## Byte trie
+
+- Algorithmic starting point: CLRS, *Introduction to Algorithms*, fourth
+  edition, Problem 12-2, “Radix trees” (byte-alphabet adaptation).
+  [Publisher](https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/).
+  No textbook code or diagrams are reproduced.
+- Stdlib repository: https://github.com/modular/modular, tag `mojo/v1.1.0`,
+  exact revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; inspected
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`,
+  `collections/optional.mojo` and `collections/string/string.mojo` (local
+  inspection copy `sources/mojo-stdlib/string.mojo`). List's geometric growth,
+  capacity-preserving copy and owning destruction inform the bounds.
+  License: Apache 2.0 with LLVM Exceptions; inspection copies/notices remain
+  under ignored `sources/mojo-stdlib/`. Compiler: **1.1.0 (8189361e)**.
+- Boost gap: no suitable byte-trie implementation counterpart identified.
+  Filename inspection of the existing pinned Boost **1.85.0** distribution
+  finds radix-sort machinery, which is not a prefix-query container. This is
+  not an exhaustive absence claim. No new foreign implementation is adopted;
+  external semantic/performance comparison remains deferred. The archive
+  provenance and Boost Software License 1.0 are recorded above.
+- Native comparison procedure: `pixi run test-byte-trie` executes seed
+  **20261005**, 3000 updates against a linear list model over all byte keys
+  of lengths 0–3 on alphabet `{0,128,255}`. Every 17 steps and at completion,
+  compare size, exact membership/values, every prefix's sorted full-key list
+  and longest-prefix length. Every 499 steps copy, clear, validate the copy
+  and move it back. Boundary/ownership/structural tests complement this trace.
+  [Contract and bounds](byte-trie.md). No benchmark claims.
+
+## Rollback disjoint-set union
+
+Foundation: CLRS fourth edition §19.3, extended with a LIFO merge history.
+See [the native contract](rollback-disjoint-set.md).
+
+Stdlib inspection reuses Modular `mojo/v1.1.0`, revision
+`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`,
+https://github.com/modular/modular, files
+`Mojo/stdlib/std/collections/__init__.mojo` and
+`Mojo/stdlib/std/collections/list.mojo`. Local copies are under
+`sources/mojo-stdlib/`; license: Apache 2.0 with LLVM Exceptions.
+List indexing, reserve and owning copy support the fixed history storage;
+collection exports provide no DSU. Validation uses Mojo 1.1.0 (8189361e).
+
+The existing [Boost.Graph disjoint-set reference](#boostgraph-disjoint-sets)
+pins repository, exact revision, source files and Boost Software License 1.0.
+Its inspected `disjoint_sets.hpp` has no snapshot/rollback API. No suitable
+Boost rollback counterpart is identified; external comparison is deferred.
+A future semantic adapter must replay the retained merge prefix and compare
+partitions, sizes and counts, not representative IDs; rebuilding is not a
+matching rollback-performance workload. No external comparison or benchmark
+is claimed. Native tests instead restore copies of independent partition
+labels at snapshot depths; seed 1729, 13 IDs, 600 operations.
+
+## Boost.Graph: bipartite matching
+
+- Foundation: CLRS, *Introduction to Algorithms*, **fourth edition §24.3**
+  (bipartite matching and unit-capacity flow), §20.2 (BFS). The
+  [native contract](bipartite-matching.md) gives the Hopcroft–Karp phase and
+  minimum-cover proofs; no textbook or Boost implementation code is copied.
+- Repository: https://github.com/boostorg/graph, Boost **1.85.0**, exact revision
+  **`a649be53bd90ab3365c6c0c44414c80907cfd8a1`**. Inspected
+  `include/boost/graph/max_cardinality_matching.hpp`, especially `matching`,
+  `edmonds_maximum_cardinality_matching` and `matching_size`; harness also uses
+  `adjacency_list.hpp`. [Versioned documentation](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/maximum_matching.html).
+  Boost Software License 1.0; source and notices remain in ignored
+  `sources/boost_1_85_0/`. Recreate from the Boost archive and SHA-256 recorded
+  above. This general-graph Edmonds implementation is a cardinality oracle,
+  not a Hopcroft–Karp implementation or minimum-vertex-cover oracle.
+- Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`; inspected
+  `Mojo/stdlib/std/collections/{__init__,list}.mojo` and
+  `Mojo/stdlib/std/algorithm/__init__.mojo` via `sources/mojo-stdlib/` copies.
+  Apache 2.0 with LLVM Exceptions; notices remain with those copies.
+  Native builds/tests need no ignored files or foreign runtime dependencies.
+
+Recreate ignored `sources/bipartite-matching/compare.cpp` and
+`experiments/bipartite-matching/tests/boost_trace.mojo` as follows:
+
+1. Initialize wrapping UInt64 state **20261005** once for the full trace.
+2. For sample 0..999 use L=`sample%31`, R=`(sample*7)%37`.
+3. If both partitions are nonempty, generate `sample%301` edges. For each,
+   update state=`state*6364136223846793005+1442695040888963407` modulo 2^64;
+   endpoints are `(state>>32)%L` and `(state>>16)%R`. Preserve duplicates.
+4. Native calls `hopcroft_karp(L,R,edges)`. Boost constructs
+   `adjacency_list<vecS,vecS,undirectedS>` with L+R vertices, translating
+   `(u,v)` to `(u,L+v)`, uses a vector-backed mate property map, calls
+   `edmonds_maximum_cardinality_matching`, then `matching_size`. For V=0
+   emit zero directly. Compare cardinalities, not mate choices.
+5. Emit `sample cardinality`, space-separated, one line per sample.
+
+Compile C++ using `c++ -std=c++17 -O2 -I sources/boost_1_85_0` and run Mojo
+using `pixi run mojo run -I src experiments/bipartite-matching/tests/boost_trace.mojo`.
+Capture outputs under `profiling/bipartite-matching/` and compare with `diff -u`.
+This is a semantic comparison, not a benchmark.
+
+Validation: all **1,000** matching cardinalities agreed with Boost 1.85.0.
+No comparative performance result is claimed.
+
+## Boost.Graph: Floyd–Warshall
+
+- Repository: https://github.com/boostorg/graph, Boost **1.85.0**, exact module
+  revision **`a649be53bd90ab3365c6c0c44414c80907cfd8a1`**.
+- Inspected `include/boost/graph/floyd_warshall_shortest.hpp`: initialization,
+  parallel-edge minimum, reachability guards, pivot recurrence and diagonal
+  negative-cycle test. Comparison also uses `boost/graph/adjacency_list.hpp`
+  and `boost/graph/relax.hpp` from the complete distribution.
+- Complete dependency distribution and recreation: use the checksum-pinned
+  Boost 1.85.0 archive in [weighted algorithms](#boostgraph-weighted-algorithms),
+  SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
+  Preserve Boost Software License 1.0 and notices in `sources/boost_1_85_0/`.
+- Stdlib inspection: https://github.com/modular/modular, `mojo/v1.1.0`, revision
+  `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`. Reinspected
+  `Mojo/stdlib/std/collections/__init__.mojo`, `collections/list.mojo`, and
+  `algorithm/__init__.mojo` using the inspection copies under
+  `sources/mojo-stdlib/`; Apache 2.0 with LLVM Exceptions. See the
+  [native contract](floyd-warshall.md) for overlap and CLRS fourth-edition §23.2.
+
+### Matched semantics and recreation
+
+Use `adjacency_list<vecS,vecS,directedS,no_property,
+property<edge_weight_t,int64_t>>` with `floyd_warshall_all_pairs_shortest_paths`,
+a `vector<vector<int64_t>>` distance matrix, default comparison/combine and
+`distance_inf(int64_t(1000000))`. The small test domain keeps all intermediate
+sums representable and finite distances distinct from infinity. Compare the
+negated Boost success flag with the native global negative-cycle flag. If a
+cycle exists, ignore all distances. Otherwise emit each row-major reachability
+flag followed by distance (zero if unreachable). Native full-range Int64
+arithmetic and route reconstruction are tested separately: Boost's distance-only
+API and sentinel default do not supply those contracts. No speed claim is made.
+
+Recreate ignored runners at `sources/floyd-warshall/compare.cpp` and
+`experiments/floyd-warshall/tests/boost_trace.mojo`:
+
+1. Initialize wrapping UInt64 state to **20261005**. For samples `0..239`,
+   use `V=1+sample%8` and generate `sample%35` edges.
+2. For each edge advance `state=state*6364136223846793005+
+   1442695040888963407` modulo 2^64. Let `u=(state>>32)%V`,
+   `v=(state>>16)%V`, and signed `weight=(state%17)-8`. For even samples instead
+   use `weight=(state%5)+v-u`, a potential-derived graph without negative cycles.
+   Preserve edge order, loops and parallel edges.
+3. Emit the negative-cycle flag, then (only if false) row-major reachability and
+   distance pairs. Emit decimal integers one per line, Boolean flags as 0/1,
+   and a final newline. Compare complete streams byte-for-byte.
+
+```sh
+mkdir -p profiling/floyd-warshall
+c++ -std=c++17 -O2 -I sources/boost_1_85_0 \
+  -MD -MF profiling/floyd-warshall/boost.d \
+  sources/floyd-warshall/compare.cpp -o profiling/floyd-warshall/compare
+pixi run mojo build -O3 -I src \
+  experiments/floyd-warshall/tests/boost_trace.mojo \
+  -o profiling/floyd-warshall/native
+profiling/floyd-warshall/compare > profiling/floyd-warshall/boost.txt
+profiling/floyd-warshall/native > profiling/floyd-warshall/native.txt
+cmp profiling/floyd-warshall/boost.txt profiling/floyd-warshall/native.txt
+```
+
+All **240** graphs matched on Mojo **1.1.0 (8189361e)**. The archive checksum
+and all **993** Boost headers in the compiler dependency manifest were verified
+against the archive, with no system Boost headers. Upstream code and comparison
+artifacts remain ignored; clean native tests require neither.
+
+## Boost.Container: SmallVector
+
+- Repository: https://github.com/boostorg/container, Boost **1.85.0**, exact
+  revision **`6e697d796897b32b471b4f0740dcaa03d8ee57cc`**.
+- Inspected `include/boost/container/small_vector.hpp` (inline allocation,
+  capacity, moves, retained dynamic mode) and `include/boost/container/vector.hpp`
+  (reserve and inherited sequence operations), under ignored
+  `sources/boost_1_85_0/boost/container/`. Source URL:
+  https://github.com/boostorg/container/blob/6e697d796897b32b471b4f0740dcaa03d8ee57cc/include/boost/container/small_vector.hpp.
+  License: Boost Software License 1.0. Reuse the verified 1.85.0 archive and
+  recreation procedure in the flat-container entry above; retain notices.
+- Stdlib: https://github.com/modular/modular, tag `mojo/v1.1.0`, revision
+  **`c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`**. Inspected
+  `Mojo/stdlib/std/collections/{__init__,list,array}.mojo` and
+  `Mojo/stdlib/std/memory/maybe_uninit.mojo` in `sources/mojo-stdlib/`.
+  License: Apache 2.0 with LLVM Exceptions. Those inspection files are not
+  build dependencies. Compiler: Mojo **1.1.0 (8189361e)**.
+- Foundation: CLRS **fourth edition §16.4**, dynamic tables; invariant and
+  geometric-growth proof in [the contract](small-vector.md).
+  Metaprogramming reading (2026-10-05):
+  https://mojolang.org/docs/manual/metaprogramming/ and
+  https://www.modular.com/blog/metaprogramming; the pinned compiler determines
+  syntax for conditional copying and capacity/type specialization.
+
+### Matching semantics and comparison procedure
+
+Compare `SmallVector[Int,N]` with `boost::container::small_vector<int64_t,N>`
+for N=0,1,4,13. Match values, size, append, back/pop, indexed replacement,
+reserve requests, clear, copy, and move. Do not compare capacity, allocation
+counts, or C++ iterator rules: Boost may exploit padding for extra inline slots,
+and growth policies differ. No performance comparison is claimed.
+
+For each N independently, seed wrapping UInt64 state with **20261005**.
+For steps 0..2999 advance `state=state*6364136223846793005+1442695040888963407`
+modulo 2^64; let op=`(state>>32)%11`. If op<6 or empty, append `state%1001-500`.
+Otherwise op=6 pops the last value, op=7 assigns step at index `state%size`,
+op=8 reserves size+7, op=9 copies the vector, clears the original and moves the
+copy back, and op=10 clears. After every step emit size followed by all values,
+one integer per line. Run capacities in the order above and compare complete
+outputs. C++ uses `-std=c++17 -O2 -I sources/boost_1_85_0`; Mojo uses
+`pixi run mojo build -O3 -I src`. Harnesses live in
+`sources/small-vector/` and `experiments/small-vector/tests/`, raw results in
+`profiling/small-vector/`. Native durable tests additionally verify lifecycle,
+invalid-index, storage-mode and capacity contracts independently of Boost.
+
+Validation on 2026-10-05: all **12,000** operation snapshots matched exactly
+(**75,576** output lines), SHA-256
+`590dedc675daf6fb567601894b058a7aed94ede5548f8e38f71fb007ae89cb88`.
+This is semantic evidence only, not a speed or allocation comparison.
 
 ## CMA-ES
 

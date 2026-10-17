@@ -47,6 +47,14 @@ The documented collection index does not list disjoint sets, Fenwick trees, segm
 
 Boost C++ is the sole external implementation design and comparison target for now, including SIMD work. Independent native models remain appropriate correctness oracles. Defer comparisons without an identified Boost counterpart. Pin revisions before benchmarking.
 
+## KMP matching (implemented)
+
+`KMPPattern[T]` and `KMPStringPattern` own reusable compiled patterns, with
+first/all overlapping matches and explicit empty-pattern boundary semantics.
+Preprocessing plus search is O(m+n+1); persistent storage O(m+1). String offsets
+are UTF-8 bytes. See the [contract and tests](kmp.md) and
+[pinned Boost.Algorithm comparison](references.md#kmp-matching).
+
 ## Track A: common structures and algorithms
 
 All bounds below assume constant-time primitive arithmetic, element moves, comparisons, and supplied operations unless stated otherwise. Account separately for expensive keys or user-defined operations. `n` is element count, `V` vertices, `E` edges, `U` the bit universe, and `w` machine-word bits.
@@ -59,9 +67,29 @@ All bounds below assume constant-time primitive arithmetic, element moves, compa
 | Disjoint-set union | Connectivity, Kruskal, component sizes | Union by size plus path compression; initialization/storage O(n); union/find O(α(n)) amortized, not worst-case O(1) | [Boost disjoint sets](https://github.com/boostorg/graph/blob/develop/include/boost/pending/disjoint_sets.hpp) |
 | Fenwick tree | Point updates, prefix/range sums, frequencies | O(log(n+1)) worst-case update/query; O(n) build/copy/reset/storage. Signed wrapping arithmetic, half-open ranges. [Implemented contract](fenwick-tree.md) | Deferred: suitable Boost counterpart not yet identified |
 | Iterative segment tree | Range min/max/sum and custom aggregates | Associative operation plus identity; O(n) build/storage, O(log n) worst-case point update/range query, O(1) whole-range aggregate. Preserve order for noncommutative operations. [Implemented contract](iterative-segment-tree.md) | Deferred: suitable Boost counterpart not yet identified |
-| Dynamic bitset | Dense membership, subset DP, bulk set operations | [Implemented scalar contract](dynamic-bitset.md): runtime-sized backing words; membership/update O(1), bulk Boolean operations/count O(ceil(U/w)); resize O(ceil(max(old,new)/w)) | [Boost dynamic_bitset.hpp](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
+| Dynamic bitset | Dense membership, subset DP, bulk set operations | [Implemented scalar/SIMD contract](dynamic-bitset.md): runtime-sized backing words; membership/update O(1), bulk Boolean operations/count O(ceil(U/w)); resize O(ceil(max(old,new)/w)) | [Boost dynamic_bitset.hpp](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
 
 The ordinary BST and the subsequently selected red-black tree are implemented with Boost semantic comparisons. BTree is also implemented as a scalar owning ordered set with compile-time minimum degree; see [its contract](b-tree.md) for variable-degree bounds and the Boost.Container semantic comparison. FenwickTree is implemented with native exhaustive and model-based tests; its external comparison remains deferred because no suitable Boost counterpart is identified. SegmentTree is implemented with configurable monoid policies and native tests for ordered range aggregates; its external comparison has the same gap.
+
+### Rollback connectivity (implemented)
+
+`RollbackDisjointSet` complements the path-compressing DSU with union by size,
+read-only O(log(n+1)) queries/merges, snapshot depths and O(1) undo per logged
+merge. Preallocated history preserves worst-case bounds; component sizes and
+counts restore exactly. See [the contract and token lifetime rules](rollback-disjoint-set.md).
+Native partition-model tests are implemented; a suitable Boost rollback
+counterpart is not identified, so external comparison is deferred.
+
+### Compressed integer sets (implemented scalar baseline)
+
+`RoaringBitmap` complements dense DynamicBitSet with a full UInt32 domain and
+allocated containers only for occupied high-16-bit prefixes. Sorted arrays and
+bitmaps convert at 4096/4097 members. Membership, insertion/removal, ascending
+snapshots, union and intersection are implemented; see the
+[contract, pair-specific bounds and tests](roaring-bitmap.md). Run containers,
+serialization and SIMD remain future work. No suitable Boost compressed-set
+counterpart has been identified, so external comparison is deferred. Native
+Boolean-model tests establish semantics; no performance advantage is claimed.
 
 ### Scalar hash containers (implemented)
 
@@ -85,16 +113,25 @@ probing; this scalar implementation makes no speed or capability-gap claim.
 
 The static [sparse table](range-queries.md) is implemented: O(1) queries require
 idempotent operations and O(n log(n+1)) preprocessing/storage. Secondary backlog:
-byte trie, rollback DSU, and further indexed collection variants. Resolve their
+further indexed collection variants. Resolve their
 API need and specific reference before implementation. Trie costs depend on
-alphabet and child representation; rollback DSU should not casually inherit
-path compression. The [indexed priority queue](indexed-priority-queue.md) is
+alphabet and child representation. The [indexed priority queue](indexed-priority-queue.md) is
 implemented for rescheduling and future shortest-path updates: fixed dense IDs,
 generic priorities, deterministic ties, O(U) index and O(n) live heap storage.
 Heap work is logarithmic; geometric buffer growth/shrink adds separately
 documented amortized allocation work. Boost.Heap mutable binary d_ary_heap
 supplies the semantic comparison. The new comparator PriorityQueue uses stdlib
 BinaryHeap directly for payloads without mutable IDs.
+
+### Byte trie (implemented scalar baseline)
+
+`ByteTrie[T]` stores arbitrary byte keys with owning values, exact lookup,
+erase, sorted prefix enumeration and longest-prefix lengths. Sorted sparse
+sibling chains have at most 256 children: lookup/erase are O(L+1), insertion
+is amortized O(L+1) with arena growth accounted separately. See the
+[contract, invariants and tests](byte-trie.md). Compression remains deferred.
+No suitable Boost trie counterpart is identified; external comparison is
+deferred, with an independent native linear model checking semantics.
 
 ### Self-adjusting ordered set (implemented)
 
@@ -197,6 +234,17 @@ priority and duplicate semantics; see [the comparison](references.md#treap).
 The complete Boost 1.85.0 archive contains all four target public headers.
 No comparative performance result is claimed for any variant.
 
+### Static forest queries (implemented)
+
+`RootedForest` validates parent forests with iterative traversal;
+`BinaryLiftingLCA` provides O(n log(n+1)+1) preprocessing/storage and
+O(log(n+1)) queries. `HeavyLightDecomposition` maps vertex paths and subtrees
+to ranges; `HeavyLightTree[M]` reuses SegmentTree for ordered, noncommutative
+path aggregates in O(log²(n+1)), subtree queries and point assignment in
+O(log(n+1)). See [contracts and validation](tree-queries.md). Boost comparison
+is deferred pending a suitable public counterpart; no speed claim is made.
+
+
 ### Phase 3: algorithms built on the foundation
 
 `AdjacencyListGraph` and immutable `CSRGraph` are implemented for fixed dense
@@ -216,11 +264,25 @@ planned. Bounds assume the documented constant-time graph accessors.
 | BFS, iterative DFS, topological order (implemented) | O(V+E+1) worst-case time and O(V+1) output/auxiliary storage; owned distances/parents and DFS forests, explicit unreachable and cycle behavior. [Contract](graph-algorithms.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-traversal-algorithms) |
 | Dijkstra, Kruskal (implemented) | Checked Int64 weights; Dijkstra O((V+E) log(V+1)) for nonempty graphs with indexed binary heap. Kruskal minimum spanning forest O(V+E log(E+1)+1), including initialization and ordering; O(V+E+1) total storage. [Contract](weighted-graph-algorithms.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-weighted-algorithms) |
 | Bellman–Ford (implemented) | Signed Int64 shortest paths, source-reachable negative-cycle flag, exact intermediate arithmetic; O(V+VE+1) worst-case time, O(V+1) auxiliary/output space. [Contract](weighted-graph-algorithms.md#bellmanford) | [Pinned Boost.Graph comparison](references.md#boostgraph-bellmanford) |
+| Floyd–Warshall (implemented) | Checked signed Int64 all-pairs distances, separate reachability, path reconstruction and global negative-cycle flag; O(V³+E+1) time, O(V²+1) work/output storage. [Contract](floyd-warshall.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-floydwarshall) |
 | Maximum flow / minimum cut (implemented) | Checked Int64 capacities, explicit paired residual arcs, per-edge flows and cut certificate; Edmonds–Karp O(V+E+VE²+1) worst-case time, O(V+E+1) storage. [Contract](maximum-flow.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-maximum-flow) |
+| Bipartite matching (implemented) | Hopcroft–Karp matching pairs, mutual mate arrays and minimum vertex cover; O((V+E) sqrt(V)+1) time, O(V+E+1) storage. [Contract](bipartite-matching.md) | [Pinned Boost.Graph cardinality comparison](references.md#boostgraph-bipartite-matching) |
+| Minimum-cost flow (implemented) | Nonnegative Int64 costs/capacities; successive shortest paths with potentials and optional flow limit, checked output arithmetic. O(V+E+(A+1)(V+E) log(V+1)) time, O(V+E+1) space for A augmentations. [Contract](minimum-cost-flow.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-minimum-cost-flow) |
 | Strongly connected components, 2-SAT (implemented) | Iterative SCC with a deduplicated condensation DAG in O(V+E+1); signed-literal 2-SAT assignments or explicit UNSAT in O(N+C+1). [Contract](scc-two-sat.md) | [Pinned Boost.Graph SCC comparison](references.md#boostgraph-scc-and-2-sat); direct Boost 2-SAT counterpart not identified |
 | Z algorithm, then suffix array/LCP | Z and LCP construction O(n); suffix-array cost depends on overload/alphabet: don't generalize bounded-integer linear construction to arbitrary comparable symbols | Deferred: suitable Boost counterpart not yet identified |
 
 Later, demand-driven additions: modular arithmetic and convolution. Avoid starting with the entire Boost surface. The goal is a coherent library for frequent problems, with demonstrated contracts for each addition.
+
+### Neural-network evolution machinery (implemented)
+
+[NEAT](neat.md) adds scalar owning network genomes, persistent historical
+markings, structural/weight mutations, homologous crossover, compatibility
+and deterministic species grouping, with synchronous recurrent execution.
+Selection remains separate; examples compose variation with NSGA-II and
+[MAP-Elites](map-elites.md) behavioral archive selection.
+Species fitness sharing, reproduction quotas and stagnation control remain
+future work. No suitable Boost counterpart is identified; external comparison
+is deferred. Native correctness tests establish the scalar baseline.
 
 ### Stochastic optimization
 
@@ -228,15 +290,67 @@ Later, demand-driven additions: modular arithmetic and convolution. Avoid starti
 |---|---|---|---|
 | High | CMA-ES | Implemented scalar positive-weight full-covariance solver with cumulative step-size adaptation, explicit seeds and evaluation budgets. [Contract](cma-es.md) | Not established; external comparison deferred |
 | 1 | Differential evolution | Scalar DE/rand/1/bin implemented for bounded continuous parameter fitting, with explicit seeds, strict evaluation budgets and owned results. [Contract](differential-evolution.md) | [Pinned Boost.Math](references.md#boostmath-differential-evolution); multi-seed quality checks, no trajectory or performance parity claim |
-| 2 | Binary genetic algorithm | Planned: selection, crossover, mutation and elitism for subset selection; consider existing bitset genomes | Not established; external comparison deferred |
-| 3 | Simulated annealing | Planned: one candidate plus neighborhood operations for scheduling and permutations | Not established; external comparison deferred |
+| 2 | Binary genetic algorithm | Scalar bitset minimizer implemented with tournament selection, one-point crossover, bit mutation, one elite, explicit seeds and evaluation budgets. [Contract](binary-genetic-algorithm.md) | Not established; external comparison deferred |
+| 3 | Simulated annealing | Implemented: generic owning candidates, seeded neighborhoods, geometric cooling, strict budgets and best-so-far results. [Contract](simulated-annealing.md) | Not established; external comparison deferred |
 | 4 | NSGA-II | Implemented scalar generic population solver, Pareto ranking and crowding selection with independent native validation. [Contract](nsga-ii.md) | Not established; external comparison deferred |
+| 5 | NSGA-III | After NSGA-II: scalar fixed-reference solver and standalone selection implemented, with current-set normalization. [Contract and remaining extensions](nsga-iii.md) | Not established; external comparison deferred |
+| 6 | Estimation-of-distribution algorithms | Scalar compact GA implemented: seeded independent-bit model, pairwise updates, optional margins and exact call budgets. [Contract](compact-genetic-algorithm.md). UMDA remains future work. | Not established; external comparison deferred |
+| 7 | MAP-Elites | Implemented scalar generic grid archive and seeded search with NEAT integration, uniform occupied-cell sampling, and strict per-cell elitism. [Contract](map-elites.md) | Not established; external comparison deferred |
+| 8 | MOEA/D | Implemented scalar Tchebycheff decomposition with fixed weight neighborhoods and immediate replacement. Setup O(P²*(M+T)), per child O(T*M), storage O(P*(M+T)), plus genome/callback costs and expected constant-time random draws. [Contract and extensions](moea-d.md) | Not established; external comparison deferred |
 
 The initial solver specializes objective types and reuses stdlib owning buffers
-and explicit Philox state. NSGA-II adds associated genome types and variation policies; fixed dimensions
-remain demand-driven. Solution quality is tested across fixed seeds without
+and explicit Philox state. Simulated annealing supplies associated candidate
+types and neighborhoods; NSGA-II adds genome types and variation policies.
+Fixed dimensions remain demand-driven. Solution quality is tested across fixed seeds without
 claiming a global optimum. CLRS fourth edition Chapter 5 informs randomized
 analysis; the DE design target is Boost.Math, not a CLRS algorithm.
+
+### Gradient-based optimization (implemented)
+
+`lbfgs` adds scalar unconstrained Float64 minimization with user-supplied value
+and gradient, limited-memory inverse-Hessian updates, strong-Wolfe bracketed
+line search and explicit failure statuses. See [contract and bounds](lbfgs.md).
+Per iteration: O((m+L)n) arithmetic plus callbacks; O(mn+n) storage. Mojo 1.1.0
+List supplies owned storage; inspected algorithm exports have no L-BFGS.
+CLRS fourth edition §§2.1, 3.1 provide invariant/asymptotic foundations;
+Nocedal–Wright second edition supplies numerical background. No suitable Boost
+counterpart identified: external comparison deferred. L-BFGS-B remains future
+work. This complements the existing derivative-free minimizers.
+
+### Expression-tree genetic programming (implemented)
+
+Scalar arithmetic expression trees and a seeded elitist GP minimizer now support
+symbolic regression, with tournament selection, subtree crossover/mutation,
+protected arithmetic, strict evaluation budgets and node/depth limits.
+See [contracts, scope and validation](genetic-programming.md). General programs,
+Boolean rule grammars, automatic subroutines and SIMD remain future extensions.
+No suitable Boost counterpart is identified; external comparison is deferred.
+
+### Monte Carlo tree search (implemented)
+
+Scalar `monte_carlo_tree_search` adds generic deterministic state/action policies,
+UCT selection, seeded uniform rollouts, fixed-perspective max/min turns and
+bounded node storage/depth. See [contract and bounds](monte-carlo-tree-search.md).
+CLRS fourth edition §10.3 and Chapter 5 supply tree/randomization foundations;
+Kocsis–Szepesvári 2006 supplies UCT. Stdlib List/Optional/Philox provide building
+blocks, with no MCTS API identified in inspected collection/algorithm exports.
+No suitable Boost counterpart is identified; external comparison is deferred.
+Stochastic transitions, transpositions, tree reuse and SIMD remain future work.
+
+
+### Bayesian optimization (implemented)
+
+Scalar `bayesian_optimization` composes a small dense fixed-parameter Gaussian
+process, expected improvement, and existing DE acquisition search for expensive
+deterministic continuous objectives. It has separate objective/acquisition
+budgets and normalized box coordinates. `GaussianProcess` and
+`expected_improvement` are reusable independently. See the
+[contract, numerical limits and bounds](bayesian-optimization.md).
+CLRS fourth edition Chapter 28 supplies linear-system foundations; Frazier's
+pinned tutorial supplies GP/BO background. Stdlib List/math/Philox supply building
+blocks. No suitable Boost counterpart is identified; external comparison is
+deferred. Hyperparameter fitting, noisy EI, incremental factorizations and SIMD
+remain future work; no performance advantage is claimed.
 
 ## Boost family coverage after integration
 
@@ -269,7 +383,7 @@ SIMD usually accelerates a contiguous kernel or metadata layout; it does not aut
 
 | Order | Candidate | Vectorization opportunity and limits | Comparison target |
 |---|---|---|---|
-| 1 | Dynamic-bitset Boolean operations and cardinality | Adjacent words support wide AND/OR/XOR and reductions. Still O(ceil(U/w)) word work for fixed hardware width. Scalar population-count instructions may win at small sizes; tail bits must be masked | [Boost dynamic bitset](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
+| 1 | Dynamic-bitset Boolean operations, cardinality and fused intersection count (implemented) | Scalar default and explicit SIMD widths; scalar small-input path and word tails. Still O(ceil(U/w)) work at fixed width. [Contract and measured limits](dynamic-bitset-simd.md) | [Boost dynamic bitset](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
 | 2 | Flat hash map/set | Investigate metadata and group probing; expected O(1) lookup with suitable hashing/load, worst-case O(n), amortized resizing. Inspect SIMD paths before making claims | [Boost.Unordered](https://www.boost.org/doc/libs/latest/libs/unordered/doc/html/unordered/intro.html), [source](https://github.com/boostorg/unordered) |
 
 Stdlib Dict/Set overlap does not block a new hash table. Inspect their implementations as useful context and document differences. Compare memory use, distributions, and operation mixes against Boost. Additional SIMD structures await a suitable Boost reference.
@@ -296,3 +410,11 @@ Production implementations and maintained tests/benchmarks are native Mojo. Exte
 Boost uses the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). Preserve applicable notices when adapting code. The Mojo project license has not yet been selected.
 
 Stable documentation can advance after this date. Recheck against installed Mojo **1.1.0** before adopting APIs or concluding a gap is still present; do not silently switch to nightly to make a design compile.
+
+### SmallVector with inline capacity (implemented)
+
+`SmallVector[T,N]` owns contiguous inline storage with heap spill: O(1) checked
+indexing and amortized O(1) append, with O(n) growth. Move-only elements,
+conditional copying, retained capacity, and explicit invalidation are covered
+by [the contract and native tests](small-vector.md). Pinned Boost.Container
+`small_vector` is the external semantic counterpart. No speed claim is made.

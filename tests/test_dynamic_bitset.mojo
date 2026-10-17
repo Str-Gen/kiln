@@ -201,5 +201,133 @@ def test_invalid_arguments() raises:
         _ = empty.test(0)
 
 
+def check_width[width: Int](n: Int, pattern: Int) raises:
+    var lhs = DynamicBitSet(n)
+    var rhs = DynamicBitSet(n)
+    var am = List[Bool]()
+    var om = List[Bool]()
+    var xm = List[Bool]()
+    var expected_lhs = 0
+    var expected_and = 0
+    var state = UInt64(20261005)
+    for i in range(n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var a = (state >> 63) != 0
+        var b = ((state >> 32) & 1) != 0
+        if pattern == 0:
+            a = False
+            b = False
+        elif pattern == 1:
+            a = True
+            b = True
+        elif pattern == 2:
+            a = i % 2 == 0
+            b = not a
+        elif pattern == 3:
+            a = i % 67 == 0
+            b = i % 71 == 0
+        lhs.set(i, a)
+        rhs.set(i, b)
+        am.append(a and b)
+        om.append(a or b)
+        xm.append(a != b)
+        expected_lhs += Int(a)
+        expected_and += Int(a and b)
+    var intersection = lhs.bit_and[width](rhs)
+    var union = lhs.bit_or[width](rhs)
+    var difference = lhs.bit_xor[width](rhs)
+    check(intersection, am)
+    check(union, om)
+    check(difference, xm)
+    assert_equal(lhs.count[width](), expected_lhs)
+    assert_equal(lhs.count[1](), expected_lhs)
+    assert_equal(lhs.intersection_count[width](rhs), expected_and)
+    assert_equal(lhs.intersection_count[1](rhs), expected_and)
+    assert_equal(lhs.intersection_count(rhs), expected_and)
+    assert_equal(lhs.intersection_count[width](lhs), expected_lhs)
+    var same_and = lhs.bit_and[width](lhs)
+    var same_or = lhs.bit_or[width](lhs)
+    var same_xor = lhs.bit_xor[width](lhs)
+    assert_equal(same_and.count[width](), expected_lhs)
+    assert_equal(same_or.count[width](), expected_lhs)
+    assert_equal(same_xor.count[width](), 0)
+    # Returned storage is independent; read-only inputs remain unchanged.
+    intersection.flip_all()
+    assert_equal(lhs.count[width](), expected_lhs)
+    var wrong_size = DynamicBitSet(n + 1)
+    with assert_raises():
+        _ = lhs.intersection_count[width](wrong_size)
+    with assert_raises():
+        _ = lhs.bit_and[width](wrong_size)
+    with assert_raises():
+        _ = lhs.bit_or[width](wrong_size)
+    with assert_raises():
+        _ = lhs.bit_xor[width](wrong_size)
+
+
+def test_simd_widths_and_bit_tails() raises:
+    comptime for exponent in range(4):
+        comptime width = 1 << exponent
+        for words in range(26):
+            for tail in [0, 1, 31, 63]:
+                for pattern in range(5):
+                    check_width[width](words * 64 + tail, pattern)
+
+
+def test_simd_unaligned_word_spans() raises:
+    from std.collections import Span
+    from std.bit import pop_count
+    from datastructures.dynamic_bitset import _combine_words, _count_words
+
+    # Test every vector residue, with guards immediately outside each span.
+    # Word-aligned offsets intentionally need not be vector-aligned.
+    comptime for exponent in range(4):
+        comptime width = 1 << exponent
+        for offset in range(8):
+            for n in range(3 * width + 2):
+                var a = List[UInt64]()
+                var b = List[UInt64]()
+                var dst = List[UInt64]()
+                for i in range(offset + n + 8):
+                    a.append(UInt64(i) * 0x9E3779B97F4A7C15)
+                    b.append(~UInt64(i * 17))
+                    dst.append(0xDEADBEEF)
+                var expected = 0
+                var expected_intersection = 0
+                for i in range(offset, offset + n):
+                    expected += Int(pop_count(a[i]))
+                    expected_intersection += Int(pop_count(a[i] & b[i]))
+                assert_equal(
+                    _count_words[width, False](
+                        Span(a)[offset : offset + n],
+                        Span(b)[offset : offset + n],
+                    ),
+                    expected,
+                )
+                assert_equal(
+                    _count_words[width, True](
+                        Span(a)[offset : offset + n],
+                        Span(b)[offset : offset + n],
+                    ),
+                    expected_intersection,
+                )
+                comptime for op in range(3):
+                    _combine_words[op, width](
+                        Span(a)[offset : offset + n],
+                        Span(b)[offset : offset + n],
+                        Span(dst)[offset : offset + n],
+                    )
+                    for i in range(len(dst)):
+                        var value = UInt64(0xDEADBEEF)
+                        if offset <= i < offset + n:
+                            comptime if op == 0:
+                                value = a[i] & b[i]
+                            elif op == 1:
+                                value = a[i] | b[i]
+                            else:
+                                value = a[i] ^ b[i]
+                        assert_equal(dst[i], value)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
