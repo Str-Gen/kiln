@@ -12,7 +12,7 @@ There is no SIMD or comparative performance claim.
 `CapacityEdge(source, destination, capacity)` contains Int vertex IDs and an
 Int64 capacity. Records are mutable, copyable and movable in O(1); construction
 itself does not validate. List position identifies each original directed edge.
-The solver borrows `List[CapacityEdge]` and leaves it unchanged on success or
+The solver borrows a `List[CapacityEdge]` or read-only edge span and leaves it unchanged on success or
 error. Vertices are fixed dense IDs `[0,V)`. Parallel edges, antiparallel edges,
 self-loops, zero capacities, isolated vertices and disconnected graphs are legal.
 Loops carry zero flow. Incoming source edges and outgoing sink edges are legal.

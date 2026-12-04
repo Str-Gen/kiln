@@ -4,7 +4,7 @@ Compile consumers with --fp-mode contract=off. See docs/ball-tree.md for the
 numeric contract: exact query results refer to the specified upper distance,
 not a correctly rounded real norm. Radius boundaries use that upper distance.
 """
-from std.collections import Array
+from std.collections import Array, ImmSpan, Span
 from std.math import sqrt
 from std.memory import bitcast
 
@@ -133,6 +133,10 @@ struct BallTree[D: Int, leaf_capacity: Int = 16](Copyable, Movable, Sized):
     var _nodes: List[_Node[Self.D]]
 
     def __init__(out self, points: List[Point[Self.D]]) raises:
+        """Borrow List input with the same contract as the span overload."""
+        self = Self(Span(points))
+
+    def __init__(out self, points: ImmSpan[Point[Self.D], _]) raises:
         """Copy finite input into a static snapshot; accept empty and duplicates.
 
         D and leaf_capacity must be positive at compile time. Nonfinite input
@@ -142,16 +146,17 @@ struct BallTree[D: Int, leaf_capacity: Int = 16](Copyable, Movable, Sized):
         """
         comptime assert Self.D > 0, "dimension must be positive"
         comptime assert Self.leaf_capacity > 0, "leaf capacity must be positive"
-        self._points = points.copy()
+        self._points = List[Point[Self.D]](capacity=len(points))
         self._ids = List[Int]()
         self._nodes = List[_Node[Self.D]]()
         for i in range(len(points)):
             points[i].validate()
+            self._points.append(points[i].copy())
             self._ids.append(i)
         var scratch = self._ids.copy()
         if len(points) > 0:
             _ = self._build(0, len(points), 0, scratch)
-        var packed = List[Point[Self.D]]()
+        var packed = List[Point[Self.D]](capacity=len(points))
         for i in range(len(points)):
             packed.append(self._points[self._ids[i]].copy())
         self._points = packed^

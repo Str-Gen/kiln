@@ -11,7 +11,7 @@ There is no SIMD implementation or comparative performance claim.
 
 `WeightedEdge(source, destination, weight)` is a copyable/movable record with
 Int vertex IDs and an Int64 weight. Field construction/editing does not validate
-it. These algorithms borrow a `List[WeightedEdge]`, validate it, and leave it
+it. These algorithms borrow a `List[WeightedEdge]` or read-only edge span, validate it, and leave it
 unchanged. Vertices are fixed dense IDs in `[0,V)`, including isolated vertices.
 List positions identify distinct edges, including duplicates and reversed pairs.
 Dijkstra and Bellman–Ford interpret each edge as directed. Kruskal interprets the same record as

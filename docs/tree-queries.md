@@ -6,7 +6,7 @@ Run `pixi run test-tree-queries` and `pixi run example-tree-paths`.
 
 ## Input, ownership and API
 
-Input is a parent list indexed by dense vertex IDs `[0,n)`. `-1` means root;
+Input is a parent list or read-only span indexed by dense vertex IDs `[0,n)`. `-1` means root;
 every other parent must be in `[0,n)`. Multiple roots and empty forests are
 valid. Constructors reject invalid parents and all cycles, including self-loops.
 A parent array explicitly chooses the roots and contains one parent per vertex;

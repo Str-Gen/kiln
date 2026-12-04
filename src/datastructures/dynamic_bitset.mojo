@@ -4,8 +4,31 @@ from std.bit import pop_count
 from std.collections import ImmSpan, MutSpan, Span
 
 
+@fieldwise_init
+struct _WordOperation(ImplicitlyCopyable):
+    comptime AND = Self(0)
+    comptime OR = Self(1)
+    comptime XOR = Self(2)
+
+    var _kind: Int
+
+    @staticmethod
+    def apply[
+        op: Self, width: Int
+    ](a: SIMD[DType.uint64, width], b: SIMD[DType.uint64, width]) -> type_of(a):
+        comptime match op._kind:
+            case 0:
+                return a & b
+            case 1:
+                return a | b
+            case 2:
+                return a ^ b
+            case _:
+                comptime assert False, "invalid word operation"
+
+
 def _combine_words[
-    operation: Int, width: Int
+    operation: _WordOperation, width: Int
 ](
     lhs: ImmSpan[UInt64, _],
     rhs: ImmSpan[UInt64, _],
@@ -17,7 +40,6 @@ def _combine_words[
     vector is in bounds; remaining words use scalar loads/stores.
     """
     comptime assert width > 0 and (width & (width - 1)) == 0
-    comptime assert 0 <= operation <= 2
     comptime if width > 1:
         if len(lhs) < 2 * width:
             _combine_words[operation, 1](lhs, rhs, destination)
@@ -29,21 +51,10 @@ def _combine_words[
     for i in range(0, end, width):
         var av = a.unsafe_load[width=width, alignment=8](i)
         var bv = b.unsafe_load[width=width, alignment=8](i)
-        var result: SIMD[DType.uint64, width]
-        comptime if operation == 0:
-            result = av & bv
-        elif operation == 1:
-            result = av | bv
-        else:
-            result = av ^ bv
+        var result = _WordOperation.apply[operation](av, bv)
         dst.unsafe_store[width=width, alignment=8](i, result)
     for i in range(end, len(lhs)):
-        comptime if operation == 0:
-            destination[i] = lhs[i] & rhs[i]
-        elif operation == 1:
-            destination[i] = lhs[i] | rhs[i]
-        else:
-            destination[i] = lhs[i] ^ rhs[i]
+        destination[i] = _WordOperation.apply[operation, 1](lhs[i], rhs[i])
 
 
 def _count_words[
@@ -204,7 +215,7 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         """
         self._check_size(other)
         var result = self.copy()
-        _combine_words[0, width](
+        _combine_words[_WordOperation.AND, width](
             Span(self._words), Span(other._words), Span(result._words)
         )
         return result^
@@ -222,7 +233,7 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         """
         self._check_size(other)
         var result = self.copy()
-        _combine_words[1, width](
+        _combine_words[_WordOperation.OR, width](
             Span(self._words), Span(other._words), Span(result._words)
         )
         return result^
@@ -240,7 +251,7 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         """
         self._check_size(other)
         var result = self.copy()
-        _combine_words[2, width](
+        _combine_words[_WordOperation.XOR, width](
             Span(self._words), Span(other._words), Span(result._words)
         )
         return result^

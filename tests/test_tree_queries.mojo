@@ -233,5 +233,20 @@ def test_deep_iterative_chain() raises:
     assert_equal(tree.query_subtree(123), 50000 - 123)
 
 
+def test_sliced_forest_inputs_are_snapshotted() raises:
+    var parents = [99, -1, 0, 0, 99]
+    var values = [99, 5, 6, 7, 99]
+    var hld = HeavyLightDecomposition(parents[1:4])
+    var tree = HeavyLightTree[IntSum](parents[1:4], values[1:4])
+    var snapshot = hld.forest()
+    parents[1] = 77
+    values[2] = 88
+    assert_equal(snapshot.parent(2), 0)
+    assert_equal(tree.query_path(1, 2), 18)
+    hld = HeavyLightDecomposition([])
+    assert_equal(len(hld.forest()), 0)
+    assert_equal(len(snapshot), 3)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

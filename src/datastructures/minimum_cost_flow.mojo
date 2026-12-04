@@ -1,5 +1,6 @@
 """Successive shortest paths with potentials; see docs/minimum-cost-flow.md."""
 
+from std.collections import ImmSpan, Span
 from std.sys import size_of
 from .maximum_flow import ResidualArc
 from .indexed_priority_queue import IndexedPriorityQueue, PriorityEntry
@@ -41,6 +42,20 @@ struct MinCostFlowResult(Copyable, Movable):
 def min_cost_flow(
     vertex_count: Int,
     edges: List[CostEdge],
+    source: Int,
+    sink: Int,
+    *,
+    flow_limit: Optional[Int64] = None,
+) raises -> MinCostFlowResult:
+    """Borrow a List with the same contract as the span overload."""
+    return min_cost_flow(
+        vertex_count, Span(edges), source, sink, flow_limit=flow_limit
+    )
+
+
+def min_cost_flow(
+    vertex_count: Int,
+    edges: ImmSpan[CostEdge, _],
     source: Int,
     sink: Int,
     *,

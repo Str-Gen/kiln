@@ -1,6 +1,6 @@
 # All-pairs shortest paths: Floyd–Warshall
 
-`floyd_warshall(V, edges)` borrows the existing `List[WeightedEdge]` directed
+`floyd_warshall(V, edges)` borrows a `List[WeightedEdge]` or read-only span of directed
 edge format and returns an owning `FloydWarshallResult`. Vertices are dense IDs
 in `[0,V)`. Signed Int64 weights, parallel edges, self-loops, isolated vertices
 and empty graphs are supported. For an undirected graph, supply both directions;

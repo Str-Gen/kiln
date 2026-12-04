@@ -1,5 +1,7 @@
 """Owning scalar Knuth–Morris–Pratt patterns for sequences and UTF-8 bytes."""
 
+from std.collections import ImmSpan, Span
+
 
 struct KMPPattern[T: Copyable & Deinitable & Equatable](
     Copyable, Movable, Sized
@@ -15,7 +17,11 @@ struct KMPPattern[T: Copyable & Deinitable & Equatable](
     var _pattern: List[Self.T]
     var _prefix: List[Int]
 
-    def __init__(out self, pattern: Span[Self.T, _]):
+    def __init__(out self, pattern: List[Self.T]):
+        """Borrow List input with the same contract as the span overload."""
+        self = Self(Span(pattern))
+
+    def __init__(out self, pattern: ImmSpan[Self.T, _]):
         """Copy live elements and compile in O(m+1) time/space; empty allowed.
         """
         self._pattern = List[Self.T](capacity=len(pattern))
@@ -26,11 +32,6 @@ struct KMPPattern[T: Copyable & Deinitable & Equatable](
         for i in range(1, len(pattern)):
             matched = self._advance(matched, self._pattern[i])
             self._prefix[i] = matched
-
-    def __init__(out self, pattern: List[Self.T]):
-        """Borrow/copy a list in O(m+1); unused source capacity is not copied.
-        """
-        self = Self(Span(pattern))
 
     def __len__(self) -> Int:
         """Return pattern element count in O(1), including zero when empty."""
@@ -44,7 +45,11 @@ struct KMPPattern[T: Copyable & Deinitable & Equatable](
                 return 0
             matched = self._prefix[matched - 1]
 
-    def find_first(self, corpus: Span[Self.T, _]) -> Optional[Int]:
+    def find_first(self, corpus: List[Self.T]) -> Optional[Int]:
+        """Borrow List input with the same contract as the span overload."""
+        return self.find_first(Span(corpus))
+
+    def find_first(self, corpus: ImmSpan[Self.T, _]) -> Optional[Int]:
         """First zero-based offset, or None; empty pattern returns Some(0).
 
         O(n+1) worst-case time, O(1) auxiliary space; no mutation/allocation
@@ -59,11 +64,11 @@ struct KMPPattern[T: Copyable & Deinitable & Equatable](
                 return Optional[Int](i + 1 - matched)
         return None
 
-    def find_first(self, corpus: List[Self.T]) -> Optional[Int]:
-        """List overload; same semantics/bounds as the Span overload."""
-        return self.find_first(Span(corpus))
+    def find_all(self, corpus: List[Self.T]) -> List[Int]:
+        """Borrow List input with the same contract as the span overload."""
+        return self.find_all(Span(corpus))
 
-    def find_all(self, corpus: Span[Self.T, _]) -> List[Int]:
+    def find_all(self, corpus: ImmSpan[Self.T, _]) -> List[Int]:
         """Owned ascending offsets, including overlaps; absent gives [].
 
         Empty pattern matches every boundary 0..n, including inside UTF-8
@@ -85,10 +90,6 @@ struct KMPPattern[T: Copyable & Deinitable & Equatable](
                 matched = self._prefix[matched - 1]
         return result^
 
-    def find_all(self, corpus: List[Self.T]) -> List[Int]:
-        """List overload; same semantics/bounds as the Span overload."""
-        return self.find_all(Span(corpus))
-
 
 struct KMPStringPattern(Copyable, Movable, Sized):
     """UTF-8 byte matching without normalization or case folding.
@@ -99,7 +100,7 @@ struct KMPStringPattern(Copyable, Movable, Sized):
 
     var _compiled: KMPPattern[UInt8]
 
-    def __init__(out self, pattern: StringSlice):
+    def __init__(out self, pattern: StringSpan):
         """Copy/compile m UTF-8 bytes in O(m+1) time/space; empty allowed."""
         self._compiled = KMPPattern[UInt8](pattern.as_bytes())
 
@@ -107,14 +108,14 @@ struct KMPStringPattern(Copyable, Movable, Sized):
         """Return the pattern's byte length in O(1)."""
         return len(self._compiled)
 
-    def find_first(self, corpus: StringSlice) -> Optional[Int]:
+    def find_first(self, corpus: StringSpan) -> Optional[Int]:
         """First byte offset or None; empty returns 0. O(n+1) time/O(1) space.
 
         Borrow bytes without copying; no mutation or escaping references.
         """
         return self._compiled.find_first(corpus.as_bytes())
 
-    def find_all(self, corpus: StringSlice) -> List[Int]:
+    def find_all(self, corpus: StringSpan) -> List[Int]:
         """All overlapping byte offsets; empty matches all n+1 byte boundaries.
 
         O(n+k+1) time/O(k+1) output space; borrow corpus, return owned offsets.

@@ -1,5 +1,6 @@
 """Dense all-pairs shortest paths; CLRS fourth edition §23.2."""
 
+from std.collections import ImmSpan, Span
 from std.sys import size_of
 from .weighted_graph_algorithms import WeightedEdge, _check_weighted_input
 
@@ -70,6 +71,13 @@ def _negative_result(n: Int) -> FloydWarshallResult:
 def floyd_warshall(
     vertex_count: Int, edges: List[WeightedEdge]
 ) raises -> FloydWarshallResult:
+    """Borrow a List with the same contract as the span overload."""
+    return floyd_warshall(vertex_count, Span(edges))
+
+
+def floyd_warshall(
+    vertex_count: Int, edges: ImmSpan[WeightedEdge, _]
+) raises -> FloydWarshallResult:
     """Borrow directed Int64 edges and compute all-pairs shortest paths.
 
     Validate V, matrix byte/index bounds and every endpoint before allocation.
@@ -81,7 +89,7 @@ def floyd_warshall(
     borrowed input. Allocation failure follows stdlib behavior. See the
     contract for the recurrence, arithmetic proof and path tie policy.
     """
-    _check_weighted_input(vertex_count, edges, False)
+    _check_weighted_input(vertex_count, edges)
     comptime Wide = SIMD[DType.int128, 1]
     var n = vertex_count
     if n > 0 and n > (Int.MAX // size_of[Wide]()) // n:

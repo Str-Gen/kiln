@@ -3,6 +3,7 @@
 See docs/maximum-flow.md for the residual-network contract and proofs.
 """
 
+from std.collections import ImmSpan, Span
 from std.sys import size_of
 
 
@@ -54,6 +55,13 @@ struct MaxFlowResult(Copyable, Movable):
 
 def max_flow(
     vertex_count: Int, edges: List[CapacityEdge], source: Int, sink: Int
+) raises -> MaxFlowResult:
+    """Borrow a List with the same contract as the span overload."""
+    return max_flow(vertex_count, Span(edges), source, sink)
+
+
+def max_flow(
+    vertex_count: Int, edges: ImmSpan[CapacityEdge, _], source: Int, sink: Int
 ) raises -> MaxFlowResult:
     """Borrow edges and return an Edmonds–Karp maximum-flow/minimum-cut snapshot.
 

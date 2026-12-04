@@ -3,6 +3,7 @@
 See docs/tree-queries.md for contracts, invariants and complexity proofs.
 """
 from .segment_tree import Monoid, SegmentTree
+from std.collections import ImmSpan, Span
 from std.sys import size_of
 
 
@@ -22,13 +23,17 @@ struct RootedForest(Copyable, Movable, Sized):
     var _vertices: List[Int]
 
     def __init__(out self, parents: List[Int]) raises:
+        """Borrow List input with the same contract as the span overload."""
+        self = Self(Span(parents))
+
+    def __init__(out self, parents: ImmSpan[Int, _]) raises:
         """Copy parents; -1 denotes a root, other entries must be in [0,n).
 
         Reject cycles (including self-parenting) and invalid IDs. Empty input
         is a valid empty forest. No recursion or borrowed storage survives.
         """
         var n = len(parents)
-        self._parents = parents.copy()
+        self._parents = List[Int](capacity=n)
         self._depth = List[Int](length=n, fill=0)
         self._root = List[Int](length=n, fill=-1)
         self._size = List[Int](length=n, fill=1)
@@ -41,6 +46,7 @@ struct RootedForest(Copyable, Movable, Sized):
             children.append(List[Int]())
         for v in range(n):
             var p = parents[v]
+            self._parents.append(p)
             if p < -1 or p >= n:
                 raise Error("invalid forest parent")
             if p == -1:
@@ -136,6 +142,10 @@ struct BinaryLiftingLCA(Copyable, Movable):
     var _levels: Int
 
     def __init__(out self, parents: List[Int]) raises:
+        """Borrow List input with the same contract as the span overload."""
+        self = Self(Span(parents))
+
+    def __init__(out self, parents: ImmSpan[Int, _]) raises:
         """Validate/copy parent forest and build jumps; empty input is valid."""
         self._forest = RootedForest(parents)
         var n = len(parents)
@@ -218,6 +228,10 @@ struct HeavyLightDecomposition(Copyable, Movable):
     var _forest: RootedForest
 
     def __init__(out self, parents: List[Int]) raises:
+        """Borrow List input with the same contract as the span overload."""
+        self = Self(Span(parents))
+
+    def __init__(out self, parents: ImmSpan[Int, _]) raises:
         """Validate and copy a parent forest in O(n+1); empty input is valid."""
         self._forest = RootedForest(parents)
 
@@ -291,9 +305,15 @@ struct HeavyLightTree[M: Monoid](Copyable, Movable, Sized):
     def __init__(
         out self, parents: List[Int], values: List[Self.M.Value]
     ) raises:
+        """Borrow List inputs with the same contract as the span overload."""
+        self = Self(Span(parents), Span(values))
+
+    def __init__(
+        out self, parents: ImmSpan[Int, _], values: ImmSpan[Self.M.Value, _]
+    ) raises:
         """Validate forest and copy one value per vertex; lengths must match.
 
-        Empty lists are valid. Values are indexed by vertex ID, not preorder.
+        Empty inputs are valid. Values are indexed by vertex ID, not preorder.
         """
         if len(parents) != len(values):
             raise Error("one value per forest vertex is required")

@@ -1,5 +1,6 @@
 """Hopcroft–Karp matching and König cover; see docs/bipartite-matching.md."""
 
+from std.collections import ImmSpan, Span
 from std.sys import size_of
 
 
@@ -32,6 +33,13 @@ struct BipartiteMatchingResult(Copyable, Movable):
 
 def hopcroft_karp(
     left_count: Int, right_count: Int, edges: List[BipartiteEdge]
+) raises -> BipartiteMatchingResult:
+    """Borrow a List with the same contract as the span overload."""
+    return hopcroft_karp(left_count, right_count, Span(edges))
+
+
+def hopcroft_karp(
+    left_count: Int, right_count: Int, edges: ImmSpan[BipartiteEdge, _]
 ) raises -> BipartiteMatchingResult:
     """Borrow an edge list and solve from empty without mutating input.
 

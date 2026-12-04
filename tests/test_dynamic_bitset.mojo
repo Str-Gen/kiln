@@ -277,7 +277,11 @@ def test_simd_widths_and_bit_tails() raises:
 def test_simd_unaligned_word_spans() raises:
     from std.collections import Span
     from std.bit import pop_count
-    from datastructures.dynamic_bitset import _combine_words, _count_words
+    from datastructures.dynamic_bitset import (
+        _combine_words,
+        _count_words,
+        _WordOperation,
+    )
 
     # Test every vector residue, with guards immediately outside each span.
     # Word-aligned offsets intentionally need not be vector-aligned.
@@ -311,8 +315,14 @@ def test_simd_unaligned_word_spans() raises:
                     ),
                     expected_intersection,
                 )
+                comptime operations = [
+                    _WordOperation.AND,
+                    _WordOperation.OR,
+                    _WordOperation.XOR,
+                ]
                 comptime for op in range(3):
-                    _combine_words[op, width](
+                    comptime operation = operations[op]
+                    _combine_words[operation, width](
                         Span(a)[offset : offset + n],
                         Span(b)[offset : offset + n],
                         Span(dst)[offset : offset + n],

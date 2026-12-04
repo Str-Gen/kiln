@@ -38,7 +38,7 @@ are exported from `datastructures.ball_tree`.
 
 `Point[D]` stores an `Array[Float64, D]`; construct it with, for example,
 `Point[2]([3.0, 4.0])`. `BallTree[D, leaf_capacity=16](points)` borrows a
-`List[Point[D]]` and owns a deep snapshot. D and leaf capacity are positive compile-time
+`List[Point[D]]` or read-only point span and owns a deep snapshot. D and leaf capacity are positive compile-time
 integers. Invalid specializations fail compilation. Non-finite coordinates raise
 `Error`. Empty inputs and duplicate records are supported. IDs are original,
 zero-based input indices, including a separate ID for each duplicate.

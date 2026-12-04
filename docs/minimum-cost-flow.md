@@ -10,6 +10,9 @@ error. Omit the limit for minimum-cost maximum flow.
 
 ## Contract
 
+The solver borrows a `List[CostEdge]` or a read-only edge span. Output edge
+indices are relative to the supplied sequence.
+
 - Vertex IDs are dense in `[0,V)` and terminals must be valid and distinct.
   Negative or unrepresentable storage sizes raise. Thus a zero-vertex graph
   cannot have valid terminals. With valid terminals an empty edge list returns

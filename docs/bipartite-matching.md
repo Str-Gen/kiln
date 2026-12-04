@@ -6,7 +6,7 @@ Hopcroft–Karp. `BipartiteEdge(left, right)` uses separate dense Int ID domains
 they are different vertices. Arbitrary application labels stay in caller-owned
 lookup tables. This concrete index algorithm needs no type or policy parameters.
 
-The input is borrowed and never mutated. Sizes must be nonnegative; every edge
+The solver borrows a `List[BipartiteEdge]` or read-only edge span. Sizes must be nonnegative; every edge
 must have valid endpoints. Invalid input and sizes exceeding conservative
 representable storage limits raise before allocation. Allocation failure follows
 stdlib behavior. Duplicate edges are accepted and counted in E; each vertex can

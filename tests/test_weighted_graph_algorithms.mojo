@@ -316,5 +316,22 @@ def test_deep_paths_and_repeated_decreases() raises:
     assert_equal(len(forest.edge_indices), 4095)
 
 
+def test_borrow_edge_subrange() raises:
+    var edges = [
+        WeightedEdge(-1, -1, -1),
+        WeightedEdge(0, 1, 2),
+        WeightedEdge(1, 2, 3),
+        WeightedEdge(-1, -1, -1),
+    ]
+    var result = dijkstra(3, edges[1:3], 0)
+    assert_equal(result.distances[2], 5)
+    assert_equal(result.parent_edges[2], 1)
+    var forest = kruskal(3, edges[1:3])
+    assert_equal(forest.total_weight, 5)
+    assert_equal(len(forest.edge_indices), 2)
+    assert_equal(forest.edge_indices[0], 0)
+    assert_equal(forest.edge_indices[1], 1)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

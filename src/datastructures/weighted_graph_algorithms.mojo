@@ -3,6 +3,7 @@
 See docs/weighted-graph-algorithms.md for invariants and arithmetic contracts.
 """
 
+from std.collections import ImmSpan, Span
 from std.sys import size_of
 from .disjoint_set import DisjointSet
 from .indexed_priority_queue import IndexedPriorityQueue, PriorityEntry
@@ -14,7 +15,7 @@ struct WeightedEdge(Copyable, Movable):
     """Scalar edge record (source, destination, Int64 weight); O(1) copy/move.
 
     Functions validate endpoints in [0,V). Shortest paths interpret direction;
-    Kruskal ignores direction. List position identifies loops/parallel edges
+    Kruskal ignores direction. Input position identifies loops/parallel edges
     independently. Constructing/editing this record performs no validation.
     """
 
@@ -64,9 +65,9 @@ def _edge_before(a: _RankedEdge, b: _RankedEdge) -> Bool:
     return a.weight < b.weight or (a.weight == b.weight and a.index < b.index)
 
 
-def _check_weighted_input(
-    n: Int, edges: List[WeightedEdge], nonnegative: Bool
-) raises:
+def _check_weighted_input[
+    nonnegative: Bool = False
+](n: Int, edges: ImmSpan[WeightedEdge, _]) raises:
     # Conservative limits keep offsets, queue growth and buffer bytes in Int.
     if n < 0 or n > Int.MAX // (2 * size_of[PriorityEntry[Int64]]()):
         raise Error("invalid weighted graph vertex count")
@@ -77,12 +78,20 @@ def _check_weighted_input(
             raise Error("weighted edge source out of range")
         if edge.destination < 0 or edge.destination >= n:
             raise Error("weighted edge destination out of range")
-        if nonnegative and edge.weight < 0:
-            raise Error("Dijkstra requires nonnegative weights")
+        comptime if nonnegative:
+            if edge.weight < 0:
+                raise Error("Dijkstra requires nonnegative weights")
 
 
 def dijkstra(
     vertex_count: Int, edges: List[WeightedEdge], source: Int
+) raises -> DijkstraResult:
+    """Borrow a List with the same contract as the span overload."""
+    return dijkstra(vertex_count, Span(edges), source)
+
+
+def dijkstra(
+    vertex_count: Int, edges: ImmSpan[WeightedEdge, _], source: Int
 ) raises -> DijkstraResult:
     """Borrow directed edges; compute exact nonnegative Int64 shortest paths.
 
@@ -96,7 +105,7 @@ def dijkstra(
     Indexed heap holds at most V entries; buffer relocation totals O(V+1).
     No references escape; allocation failure follows stdlib behavior.
     """
-    _check_weighted_input(vertex_count, edges, True)
+    _check_weighted_input[nonnegative=True](vertex_count, edges)
     if source < 0 or source >= vertex_count:
         raise Error("Dijkstra source out of range")
     var n = vertex_count
@@ -151,7 +160,7 @@ def dijkstra(
 
 
 def _forest_weight(
-    edges: List[WeightedEdge], selected: List[Int]
+    edges: ImmSpan[WeightedEdge, _], selected: List[Int]
 ) raises -> Int64:
     # Selected weights are sorted. Add opposite signs whenever available so
     # intermediate overflow cannot reject a representable final sum.
@@ -180,6 +189,13 @@ def _forest_weight(
 def kruskal(
     vertex_count: Int, edges: List[WeightedEdge]
 ) raises -> MinimumSpanningForest:
+    """Borrow a List with the same contract as the span overload."""
+    return kruskal(vertex_count, Span(edges))
+
+
+def kruskal(
+    vertex_count: Int, edges: ImmSpan[WeightedEdge, _]
+) raises -> MinimumSpanningForest:
     """Borrow edges as undirected; return a minimum spanning forest.
 
     Validate V and all endpoints before allocation. All Int64 weights allowed;
@@ -189,10 +205,10 @@ def kruskal(
     does not fit Int64, regardless of intermediate cancellation. Input unchanged.
     O(V+E log(E+1)+1) total worst-case time and O(V+E+1) work/result storage;
     DSU and geometric heap allocation costs are included over the whole run.
-    Result indices refer to the original list order, with no borrowed references.
+    Result indices refer to the input order, with no borrowed references.
     Allocation failure follows stdlib behavior.
     """
-    _check_weighted_input(vertex_count, edges, False)
+    _check_weighted_input(vertex_count, edges)
     var components = DisjointSet(vertex_count)
     var queue = PriorityQueue[_RankedEdge, _edge_before]()
     for i in range(len(edges)):
@@ -232,6 +248,13 @@ struct BellmanFordResult(Copyable, Movable):
 def bellman_ford(
     vertex_count: Int, edges: List[WeightedEdge], source: Int
 ) raises -> BellmanFordResult:
+    """Borrow a List with the same contract as the span overload."""
+    return bellman_ford(vertex_count, Span(edges), source)
+
+
+def bellman_ford(
+    vertex_count: Int, edges: ImmSpan[WeightedEdge, _], source: Int
+) raises -> BellmanFordResult:
     """Borrow directed Int64 edges; find shortest paths or a negative cycle.
 
     Validate vertex count and every endpoint as for dijkstra. Invalid source
@@ -244,7 +267,7 @@ def bellman_ford(
     O(V+VE+1) worst-case time, O(V+1) auxiliary/output storage. Allocation failure
     follows stdlib behavior. See docs/weighted-graph-algorithms.md for proof.
     """
-    _check_weighted_input(vertex_count, edges, False)
+    _check_weighted_input(vertex_count, edges)
     if source < 0 or source >= vertex_count:
         raise Error("Bellman-Ford source out of range")
     # Synchronous rounds consider at most V edges per walk. With V < 2^63
