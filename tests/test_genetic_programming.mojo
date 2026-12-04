@@ -1,3 +1,4 @@
+from std.collections import Span
 from std.testing import assert_equal, assert_true, assert_raises, TestSuite
 from std.math import isfinite
 from std.memory import bitcast
@@ -84,6 +85,25 @@ def test_trees() raises:
     var tall = ExpressionTree(deep)
     assert_equal(tall.depth(), 2000)
     assert_equal(tall.evaluate(empty), 2001)
+
+
+def test_borrowed_tree_tokens_and_inputs() raises:
+    var tokens: List[GPNode] = [
+        GPNode(GPNode.ADD),
+        GPNode(GPNode.VARIABLE),
+        GPNode(GPNode.CONSTANT, 2),
+        GPNode(GPNode.CONSTANT, 99),
+    ]
+    var tree = ExpressionTree(Span(tokens).as_imm()[0:3])
+    tokens[2] = GPNode(GPNode.CONSTANT, 80)
+    var view = tree.nodes_view()
+    assert_equal(len(view), 3)
+    assert_equal(view[2].value, 2)
+    var inputs: Array[Float64, 3] = [99.0, 3.0, 80.0]
+    assert_equal(tree.evaluate(Span(inputs).as_imm()[1:2]), 5)
+    assert_equal(tree.subtree(2).evaluate(Span(inputs).as_imm()[0:0]), 2)
+    with assert_raises():
+        _ = ExpressionTree(view[0:0])
 
 
 def test_errors() raises:

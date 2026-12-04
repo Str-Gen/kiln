@@ -32,7 +32,7 @@ def main() raises:
         "Evaluations:", result.evaluations, "termination:", result.termination
     )
     print("Prefix tokens (operation, constant, variable index):")
-    for node in result.candidate.nodes():
+    for node in result.candidate.nodes_view():
         print(node.operation, node.value, node.variable)
     var held_out: List[Float64] = [1.25]
     print("Prediction at x=1.25:", result.candidate.evaluate(held_out))

@@ -1,5 +1,6 @@
 """Scalar arithmetic expression-tree GP; see docs/genetic-programming.md."""
 
+from std.collections import ImmSpan, Span
 from std.math import isfinite
 from std.sys import size_of
 from .differential_evolution import _DERandom
@@ -43,6 +44,10 @@ struct ExpressionTree(Copyable, Movable):
     var _depth: Int
 
     def __init__(out self, nodes: List[GPNode]) raises:
+        """Copy and validate a token list; malformed or empty input raises."""
+        self = Self(Span(nodes))
+
+    def __init__(out self, nodes: ImmSpan[GPNode, _]) raises:
         """Copy/validate prefix tokens in O(n) time/space; malformed/empty raises.
         Depth counts edges (a terminal has depth zero). No recursive calls.
         """
@@ -66,7 +71,8 @@ struct ExpressionTree(Copyable, Movable):
         if len(depths) != 1:
             raise Error("require exactly one nonempty expression")
         self._depth = depths[0]
-        self._nodes = nodes.copy()
+        self._nodes = List[GPNode](capacity=len(nodes))
+        self._nodes.extend(nodes)
 
     def size(self) -> Int:
         """Return node count in O(1)."""
@@ -79,6 +85,10 @@ struct ExpressionTree(Copyable, Movable):
     def nodes(self) -> List[GPNode]:
         """Return an independent prefix snapshot in O(n) time/space."""
         return self._nodes.copy()
+
+    def nodes_view(self) -> ImmSpan[GPNode, origin_of(self._nodes[0])]:
+        """Borrow all prefix tokens in O(1); the view borrows the tree."""
+        return self._nodes[:]
 
     def _end(self, index: Int) raises -> Int:
         if index < 0 or index >= self.size():
@@ -96,10 +106,7 @@ struct ExpressionTree(Copyable, Movable):
         """Copy subtree at prefix index; invalid index raises. O(k) time/space.
         """
         var end = self._end(index)
-        var tokens = List[GPNode]()
-        for i in range(index, end):
-            tokens.append(self._nodes[i])
-        return Self(tokens)
+        return Self(self.nodes_view()[index:end])
 
     def replace_subtree(self, index: Int, replacement: Self) raises -> Self:
         """Return independent tree replacing indexed subtree; bad index raises.
@@ -117,6 +124,10 @@ struct ExpressionTree(Copyable, Movable):
         return Self(tokens)
 
     def evaluate(self, inputs: List[Float64]) raises -> Float64:
+        """Evaluate against a borrowed list of input values."""
+        return self.evaluate(Span(inputs))
+
+    def evaluate(self, inputs: ImmSpan[Float64, _]) raises -> Float64:
         """Evaluate in O(n) time/space, borrowing inputs; never mutates either.
         Empty inputs work for constant-only trees. Missing/nonfinite referenced
         inputs raise (unused inputs ignored). Division by abs(rhs)<=1e-12 gives

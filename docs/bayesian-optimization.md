@@ -8,8 +8,8 @@ remain fixed; there is no hyperparameter fitting, batch selection, noisy EI,
 SIMD path, or claim of faster execution or guaranteed global convergence.
 
 Run `pixi run example-bayesian-optimization` and `pixi run test-bayesian-optimization`.
-All code and tests are native Mojo **1.1.0**; ignored reference directories are
-unnecessary. Public symbols are exported from `datastructures`.
+Code and tests use the pinned Mojo toolchain. Public symbols are exported from
+`datastructures`.
 
 ## Public contract
 
@@ -29,9 +29,10 @@ with signal variance must remain finite. Standalone GP coordinates are used as
 supplied. The GP does not infer dimension, standardize observations, or fit its
 parameters. Choose scales consistent with the data.
 
-`predict(point)` accepts a finite D-vector and returns an owned `GPPrediction`
-with `mean` and latent `variance`. Prediction variance excludes both observation
-noise and jitter. Duplicate points are allowed when the regularized covariance
+`predict(point)` borrows a finite D-vector as a list or immutable span and
+returns an owned `GPPrediction` with `mean` and latent `variance`. Prediction
+variance excludes observation noise and jitter. Duplicate points are allowed
+when the regularized covariance
 can be factored. With zero regularization, duplicates generally raise a
 nonpositive-pivot error. A positive jitter that rounds away can still fail.
 There are no automatic jitter retries. Nonfinite solve/prediction results raise;

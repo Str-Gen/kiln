@@ -1,5 +1,6 @@
 """Scalar NEAT genome operators, independent of selection; see docs/neat.md."""
 
+from std.collections import ImmSpan, Span
 from std.math import isfinite, tanh
 from ._optimization_random import _OptimizationRandom
 
@@ -20,7 +21,8 @@ struct NEATGenome(Copyable, Movable):
     """Owning recurrent genome. Create through NEATInnovationTracker.minimal.
 
     Private storage must not be edited. Copy O(V+E), move O(1); snapshots own
-    their storage. All related genomes must use one shared innovation tracker.
+    their storage. Read-only views borrow the genome. All related genomes must
+    use one shared innovation tracker.
     """
 
     var _inputs: Int
@@ -47,6 +49,17 @@ struct NEATGenome(Copyable, Movable):
         """Return owned genes sorted by innovation, including disabled ones; O(E).
         """
         return self._genes.copy()
+
+    def nodes_view(self) -> ImmSpan[Int, origin_of(self._nodes[0])]:
+        """Borrow node IDs in state order in O(1), tied to the genome's origin.
+        """
+        return self._nodes[:]
+
+    def connections_view(
+        self,
+    ) -> ImmSpan[NEATConnection, origin_of(self._genes[0])]:
+        """Borrow all genes in innovation order in O(1), tied to the genome."""
+        return self._genes[:]
 
     def set_weight(mut self, innovation: Int, weight: Float64) raises:
         """Set a finite weight by ID, O(E); missing ID/nonfinite raises unchanged.
@@ -77,6 +90,13 @@ struct NEATGenome(Copyable, Movable):
 
     def activate(
         self, inputs: List[Float64], steps: Int = 1
+    ) raises -> List[Float64]:
+        """Run synchronous activation against a borrowed list of input values.
+        """
+        return self.activate(Span(inputs), steps)
+
+    def activate(
+        self, inputs: ImmSpan[Float64, _], steps: Int = 1
     ) raises -> List[Float64]:
         """Reset state, clamp inputs/bias, and run synchronous tanh updates.
 

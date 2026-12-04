@@ -1,5 +1,6 @@
 """Scalar grid MAP-Elites for generic owning genomes; see docs/map-elites.md."""
 
+from std.collections import ImmSpan, Span
 from std.math import isfinite
 from ._optimization_random import _OptimizationRandom
 
@@ -88,6 +89,10 @@ struct MAPElitesGrid(Copyable, Movable):
         return self._cells
 
     def cell_index(self, descriptor: List[Float64]) raises -> Int:
+        """Map a borrowed list of feature values to a grid cell."""
+        return self.cell_index(Span(descriptor))
+
+    def cell_index(self, descriptor: ImmSpan[Float64, _]) raises -> Int:
         """Map D finite features in O(D); return -1 outside closed grid bounds.
 
         Wrong dimension/nonfinite features raise, including outside points.
@@ -137,8 +142,8 @@ struct MAPElite[Genome: Copyable & Deinitable](Copyable, Movable):
 struct MAPElitesArchive[Genome: Copyable & Deinitable](Copyable, Movable):
     """One elite per cell, dense index plus compact occupied entries.
 
-    Private fields must not be edited. No borrowed views; every returned elite
-    owns a snapshot. Memory O(C + D + K*D + stored genomes). See full contract
+    Private fields must not be edited. Elite access supports owned snapshots
+    and read-only borrows. Memory O(C + D + K*D + stored genomes). See full contract
     for copy/destruction and allocation costs. No deletion or rebinning.
     """
 
@@ -175,9 +180,19 @@ struct MAPElitesArchive[Genome: Copyable & Deinitable](Copyable, Movable):
 
     def elite(self, cell: Int) raises -> MAPElite[Self.Genome]:
         """Owned snapshot, O(D+genome copy); missing/invalid cell raises."""
+        return self.elite_ref(cell).copy()
+
+    def elite_ref(
+        self, cell: Int
+    ) raises -> ref[self._elites[0]] MAPElite[Self.Genome]:
+        """Borrow a cell's elite read-only in O(1); missing/invalid cell raises.
+
+        The reference borrows the archive and must finish before mutation,
+        replacement, or destruction of the archive.
+        """
         if not self.contains(cell):
             raise Error("cell is empty")
-        return self._elites[self._slots[cell]].copy()
+        return self._elites[self._slots[cell]]
 
     def occupied_cells(self) -> List[Int]:
         """Owned cell IDs in first-insertion order; empty list if empty, O(K).
@@ -193,10 +208,20 @@ struct MAPElitesArchive[Genome: Copyable & Deinitable](Copyable, Movable):
         Expected O(1) rejection-sampling draws plus O(D+genome copy). Random
         draws have no finite worst-case bound. Does not change archive state.
         """
+        return self.sample_ref(seed).copy()
+
+    def sample_ref(
+        self, seed: UInt64
+    ) raises -> ref[self._elites[0]] MAPElite[Self.Genome]:
+        """Uniform read-only occupied-cell borrow; empty raises.
+
+        Expected O(1) draws and no allocation. Uses the same selection as
+        sample; the borrow has the same invalidation rules as elite_ref.
+        """
         if self.size() == 0:
             raise Error("cannot sample an empty archive")
         var rng = _OptimizationRandom(seed)
-        return self._elites[rng.below(self.size())].copy()
+        return self._elites[rng.below(self.size())]
 
     def insert(
         mut self, genome: Self.Genome, evaluation: MAPElitesEvaluation
@@ -283,7 +308,7 @@ def map_elites[
         raise Error("no in-grid seed available for variation")
     var rng = _OptimizationRandom(seed)
     while evaluations < max_evaluations:
-        var parent = archive.sample(rng.bits())
+        ref parent = archive.sample_ref(rng.bits())
         var child = problem.mutate(parent.genome, rng.bits())
         var evaluation = problem.evaluate(child)
         accepted += Int(archive.insert(child, evaluation))

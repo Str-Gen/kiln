@@ -1,4 +1,5 @@
 """Scalar dense GP and bounded Bayesian minimization; see docs/bayesian-optimization.md."""
+from std.collections import ImmSpan, Span
 from std.math import exp, erfc, isfinite, max, sqrt
 from std.sys import size_of
 from ._optimization_random import _OptimizationRandom
@@ -106,7 +107,7 @@ struct GaussianProcess(Copyable, Movable):
         self._alpha = List[Float64](fill=0.0, length=n)
         for i in range(n):
             for j in range(i + 1):
-                var value = self._kernel(points[i], points[j])
+                var value = self._kernel(Span(points[i]), Span(points[j]))
                 if i == j:
                     value += noise_variance + jitter
                 for k in range(j):
@@ -130,7 +131,9 @@ struct GaussianProcess(Copyable, Movable):
             if not isfinite(self._alpha[i]):
                 raise Error("GP solve overflow; rescale observations")
 
-    def _kernel(self, a: List[Float64], b: List[Float64]) -> Float64:
+    def _kernel(
+        self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
+    ) -> Float64:
         var squared = Float64(0)
         for j in range(self._dimension):
             var difference = a[j] - b[j]
@@ -141,6 +144,10 @@ struct GaussianProcess(Copyable, Movable):
         return self._signal * exp(-0.5 * squared)
 
     def predict(self, point: List[Float64]) raises -> GPPrediction:
+        """Predict at a borrowed list of coordinates."""
+        return self.predict(Span(point))
+
+    def predict(self, point: ImmSpan[Float64, _]) raises -> GPPrediction:
         """Predict at finite D-vector; O(n^2+nD+D) time, O(n+1) scratch.
 
         Empty training data returns the prior. No mutation; owned O(1) result.
@@ -157,7 +164,7 @@ struct GaussianProcess(Copyable, Movable):
         var mean = self._mean
         var reduction = Float64(0)
         for i in range(n):
-            var covariance = self._kernel(point, self._points[i])
+            var covariance = self._kernel(point, Span(self._points[i]))
             mean += covariance * self._alpha[i]
             for j in range(i):
                 covariance -= self._factor[i * n + j] * solved[j]

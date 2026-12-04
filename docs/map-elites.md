@@ -16,7 +16,8 @@ Import from `datastructures` or `datastructures.map_elites`:
   and `1 <= bins <= 2^53`. The product must fit `Int`. Grid construction does
   not allocate cell storage; the archive does, so choose a feasible cell count.
   `dimensions()` and `cell_count()` return the axis and cell counts.
-- `grid.cell_index(descriptor)` requires exactly D finite Float64 features.
+- `grid.cell_index(descriptor)` borrows a list or immutable span of exactly D
+  finite Float64 features.
   It returns `-1` for any finite feature outside the closed bounds. Internal
   intervals are left-closed/right-open; the global upper endpoint belongs to
   the last bin. Axes are flattened with the final axis changing fastest.
@@ -38,11 +39,15 @@ Import from `datastructures` or `datastructures.map_elites`:
   (zero when empty). `contains(cell)` checks occupancy; invalid IDs raise.
   `elite(cell)` returns an owned `MAPElite` snapshot containing cell, genome,
   fitness, and measured descriptor; empty or invalid IDs raise.
+  `elite_ref(cell)` borrows the same entry read-only and has the same errors.
   `occupied_cells()` returns owned IDs in first-insertion order, initially an
   empty list. Replacement does not reorder that list.
 - `sample(seed)` returns an owned uniformly selected occupied-cell snapshot.
+  `sample_ref(seed)` borrows the same selected entry read-only.
   Empty archives raise. Sampling has no persistent RNG state: the same seed
   and archive order replay the choice. Scores do not affect selection odds.
+  Finish using either borrowed elite before mutating, moving, or replacing the
+  archive.
 - `MAPElitesProblem` supplies an associated `Genome` type,
   `evaluate(candidate) -> MAPElitesEvaluation`, and
   `mutate(parent, seed) -> Genome`. Callbacks can raise and update policy state.
@@ -117,8 +122,10 @@ This is a statement about evaluated candidates, not unseen possible solutions.
 | Empty archive construction | O(C+D) | O(C+D) |
 | Size, coverage, contains | O(1) | O(1) |
 | Elite snapshot | O(D + genome copy cost) | O(D + genome size) |
+| Borrowed elite lookup | O(1) | O(1) |
 | Occupied IDs snapshot | O(K) | O(K) |
-| Sampling | Expected O(1) draws plus snapshot cost | Snapshot storage |
+| Owned sampling | Expected O(1) draws plus snapshot cost | Snapshot storage |
+| Borrowed sampling | Expected O(1) draws | O(1) |
 | Rejected insertion | O(D) | O(1) auxiliary |
 | Accepted insertion | O(D + genome copy + replaced destruction), plus allocation below | New elite storage |
 | Archive copy | O(C+D+KD + sum of genome copy costs) | O(C+D+KD + stored genomes) |
@@ -128,10 +135,10 @@ costs under constant-time element moves. Generic genome move/destruction costs
 must be added if not constant. Integer rejection sampling has expected constant
 cost under uniform PRNG draws and no finite worst-case draw bound. The solver's
 expected bookkeeping time is O(C+D+B(D+1)), amortized over list growth, plus
-callback, genome copying/moving/destruction, and RNG costs. It retains the
-archive plus at most a parent snapshot, child, and evaluation; input seed
-storage remains caller-owned. Dense indexing may be wasteful for high-dimensional
-or mostly empty grids; this baseline makes no sparse-storage claim.
+callback, accepted genome copying, genome moving/destruction, and RNG costs.
+It borrows the sampled parent only during variation and retains an owned child
+and evaluation. Input seed storage remains caller-owned. Dense indexing may
+be wasteful for high-dimensional or mostly empty grids.
 
 CLRS fourth edition §11.1 supplies direct-address-table foundations, §10.1
 array storage, and Chapter 5 randomized-analysis foundations. MAP-Elites itself

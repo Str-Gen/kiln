@@ -1,3 +1,4 @@
+from std.collections import Span
 from std.testing import assert_equal, assert_true, assert_raises, TestSuite
 from std.math import abs, exp, max, min
 from std.memory import bitcast
@@ -27,6 +28,9 @@ def test_prior_and_single_observation() raises:
     var prediction = prior.predict(x)
     close(prediction.mean, 3.0)
     close(prediction.variance, 2.0)
+    var padded: Array[Float64, 3] = [99.0, 0.5, 0.0]
+    var point_view = Span(padded).as_imm()[1:3]
+    close(prior.predict(point_view).mean, 3.0)
     points.append(x.copy())
     values.append(5.0)
     var model = GaussianProcess(
@@ -39,6 +43,10 @@ def test_prior_and_single_observation() raises:
         noise_variance=0.25,
         jitter=0.0,
     )
+    close(model.predict(point_view).mean, model.predict(x).mean)
+    close(model.predict(point_view).variance, model.predict(x).variance)
+    with assert_raises():
+        _ = model.predict(point_view[0:0])
     for i in range(20):
         x[0] = Float64(i) / 10
         var kernel = 2 * exp(-2 * (x[0] - 0.5) ** 2)

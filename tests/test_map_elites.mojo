@@ -1,3 +1,4 @@
+from std.collections import Span
 from std.math import inf, nan
 from std.testing import (
     assert_equal,
@@ -23,6 +24,8 @@ def test_grid_boundaries_and_validation() raises:
     assert_equal(grid.cell_count(), 12)
     assert_equal(grid.cell_index([-2.0, 0.0]), 0)
     assert_equal(grid.cell_index([-1.0, 2.0]), 4)
+    var padded: Array[Float64, 3] = [99.0, -1.0, 2.0]
+    assert_equal(grid.cell_index(Span(padded).as_imm()[1:3]), 4)
     assert_equal(grid.cell_index([2.0, 6.0]), 11)
     assert_equal(grid.cell_index([0.0, 1.999999999]), 6)
     assert_equal(grid.cell_index([-2.00001, 0.0]), -1)
@@ -75,6 +78,10 @@ def test_archive_ownership_and_errors() raises:
     with assert_raises():
         _ = archive.elite(0)
     with assert_raises():
+        _ = archive.sample_ref(0).fitness
+    with assert_raises():
+        _ = archive.elite_ref(0).fitness
+    with assert_raises():
         _ = archive.contains(-1)
     with assert_raises():
         _ = archive.elite(2)
@@ -85,9 +92,13 @@ def test_archive_ownership_and_errors() raises:
     evaluation.descriptor[0] = 1.5
     assert_equal(archive.elite(0).genome[0], 1)
     assert_equal(archive.elite(0).descriptor[0], 0.5)
+    ref entry = archive.elite_ref(0)
+    assert_equal(entry.genome[0], 1)
+    assert_equal(entry.descriptor[0], 0.5)
     assert_false(archive.insert(genome, MAPElitesEvaluation(-3, [0.5])))
     assert_false(archive.insert(genome, MAPElitesEvaluation(-4, [0.5])))
     assert_true(archive.insert(genome, MAPElitesEvaluation(-2, [0.5])))
+    assert_equal(archive.elite_ref(0).genome[0], 99)
     assert_equal(archive.size(), 1)
     assert_equal(archive.coverage(), 0.5)
     var snapshot = archive.elite(0)
@@ -114,7 +125,10 @@ def test_archive_ownership_and_errors() raises:
     for seed in range(200):
         var a = archive.sample(UInt64(seed))
         var b = archive.sample(UInt64(seed))
+        ref borrowed = archive.sample_ref(UInt64(seed))
         assert_equal(a.cell, b.cell)
+        assert_equal(borrowed.cell, a.cell)
+        assert_equal(borrowed.genome[0], a.genome[0])
         assert_equal(a.fitness, b.fitness)
         seen[a.cell] += 1
     assert_true(seen[0] > 0 and seen[1] > 0)

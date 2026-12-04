@@ -25,8 +25,10 @@ Checks detect mismatched dimensions and conflicting observed innovations;
 they do not establish provenance for arbitrary independently constructed data.
 The tracker is movable, not copyable. Do not directly construct or edit genome
 internals (underscore fields). Public snapshots and genome copies are owned;
-editing them does not modify their source. No operation returns a borrowed
-view or invalidates a snapshot. No global random state is used. Seed replay
+editing them does not modify their source. The read-only `nodes_view()` and
+`connections_view()` borrow a genome in O(1) time and space. Disconnected
+genomes yield an empty connection view. Finish using views before mutating,
+moving, or replacing the genome. No global random state is used. Seed replay
 assumes the same compiler/platform, inputs and operation order; historical IDs
 also depend on the order mutations reach the shared tracker.
 
@@ -73,8 +75,9 @@ extends the original paper's generation-local reuse of mutation history.
   the finite nonnegative threshold, otherwise becomes a new representative.
   Representatives stay fixed within this call. Results depend on input order;
   empty input returns empty labels; threshold zero creates singletons.
-- `activate(inputs, steps=1)` resets output/hidden state to zero, clamps finite
-  inputs and bias, then performs `steps>=1` synchronous ticks. Every enabled
+- `activate(inputs, steps=1)` borrows a list or immutable span. It resets
+  output/hidden state to zero, clamps finite inputs and bias, and performs
+  `steps>=1` synchronous ticks. Every enabled
   edge reads the previous tick, and each output/hidden node applies `tanh`
   to its weighted sum. Return outputs in their original order. A path of
   length k requires k ticks to transmit information; this is not automatic

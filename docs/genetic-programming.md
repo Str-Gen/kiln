@@ -1,7 +1,7 @@
 # Expression-tree genetic programming
 
 `ExpressionTree`, `GPNode`, `GPObjective`, `GPResult`, and
-`genetic_programming` provide a CPU scalar, pure Mojo 1.1.0 starting subsystem
+`genetic_programming` provide a CPU scalar, pure Mojo subsystem
 for symbolic regression. The example fits `x*x+x`; fitness is supplied through
 a compile-time objective trait. This first version has arithmetic expressions,
 not statements, Boolean rules, user-defined functions, typed grammars, automatic
@@ -9,8 +9,9 @@ subroutines, or a compiler/JIT. These are possible later extensions.
 
 ## Trees and execution
 
-Construct `ExpressionTree` from an owning `List[GPNode]` in prefix order. The
-constructor copies its input. `GPNode(operation, value=0, variable=0)` uses:
+Construct `ExpressionTree` from a `List[GPNode]` or an immutable span in prefix
+order. The constructor copies the tokens and keeps no input borrow.
+`GPNode(operation, value=0, variable=0)` supports these operations.
 
 | Operation | Meaning | Arity |
 |---|---|---|
@@ -26,8 +27,8 @@ streams, nonfinite constants, and negative variable indices raise. A terminal
 has depth zero. All construction, traversal and execution in the library are
 iterative, so a deep user-created tree does not consume recursive call frames.
 
-`evaluate(inputs)` borrows inputs. Constant trees accept empty inputs. Missing
-or nonfinite **referenced** inputs raise; unused inputs are ignored. Division
+`evaluate(inputs)` borrows a list or immutable span. Constant trees accept
+empty inputs. Missing or nonfinite **referenced** inputs raise. Division
 returns 1 when `abs(right)<=1e-12`. Any nonfinite arithmetic intermediate becomes
 0. These protected operations are deliberate GP semantics, not ordinary real
 arithmetic: algebraic rewriting can change results. Finite inputs and validated
@@ -36,10 +37,12 @@ still avoid overflow; the example caps squared residuals.
 
 `size()` and `depth()` are O(1). Construction, copy, `nodes()` and evaluation
 are O(n) time and space. `nodes()` returns an independent prefix snapshot.
+`nodes_view()` borrows the same tokens read-only in O(1) time and space. The
+origin ties the span to the tree until its last use.
 `subtree(index)` returns an independent O(k) copy of the k-node subtree;
 `replace_subtree(index, replacement)` returns an independent tree in O(n+m)
 time/space for n original and m replacement nodes. Invalid indices raise.
-These functions never mutate inputs, expose borrows or invalidate handles.
+These copy operations leave inputs intact.
 Indices belong to a particular snapshot and do not track edits. Manual subtree
 replacement has no implicit growth limit; evolution enforces explicit limits.
 Token construction/copy uses O(1) time/space; tree moves use O(1).

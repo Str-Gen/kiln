@@ -1,3 +1,4 @@
+from std.collections import Span
 from std.testing import (
     assert_equal,
     assert_true,
@@ -59,17 +60,27 @@ def test_execution_model() raises:
     var history = NEATInnovationTracker(2, 1)
     var genome = history.minimal()
     assert_equal(genome.activate([2.0, 3.0])[0], 0)
+    assert_equal(len(genome.connections_view()), 0)
+    assert_equal(len(genome.nodes_view()), 4)
     _ = history.add_connection(genome, 0, 3, 0.5)
     _ = history.add_connection(genome, 1, 3, -0.25)
     _ = history.add_connection(genome, 2, 3, 0.1)
     _ = history.add_connection(genome, 3, 3, 0.75)
+    var nodes = genome.nodes_view()
+    var genes = genome.connections_view()
+    assert_equal(nodes[3], 3)
+    assert_equal(genes[3].source, 3)
+    assert_equal(genes[3].weight, 0.75)
+    var padded: Array[Float64, 3] = [99.0, 2.0, 3.0]
+    var input_view = Span(padded).as_imm()[1:3]
     var expected: Float64 = 0
     for ticks in range(1, 20):
         expected = tanh(2.0 * 0.5 + 3.0 * -0.25 + 0.1 + expected * 0.75)
         assert_true(
-            abs(genome.activate([2.0, 3.0], ticks)[0] - expected) < 1e-14
+            abs(genome.activate(input_view, ticks)[0] - expected) < 1e-14
         )
     _ = history.split_connection(genome, 0)
+    assert_false(genome.connections_view()[0].enabled)
     # Hidden node sees input on tick 1, output sees hidden on tick 2.
     var output: Float64 = 0
     var hidden: Float64 = 0

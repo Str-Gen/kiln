@@ -22,7 +22,7 @@ struct BrainProblem(NSGAProblem):
             var delta = genome.activate([x], 4)[0] - x
             error += delta * delta
         var enabled = 0
-        for gene in genome.connections():
+        for gene in genome.connections_view():
             enabled += Int(gene.enabled)
         return [error, Float64(enabled)]
 
@@ -32,13 +32,12 @@ struct BrainProblem(NSGAProblem):
         # NSGA-II parents do not supply scalar fitness: use symmetric inheritance.
         var child = neat_crossover(a, b, seed=seed, equal_fitness=True)
         child.mutate_weights(seed ^ 0x9E3779B97F4A7C15, 0.25)
-        var genes = child.connections()
+        var genes = child.connections_view()
         if seed % 5 == 0 and len(genes) > 0:
-            _ = self.history.split_connection(
-                child, genes[Int(seed % UInt64(len(genes)))].innovation
-            )
+            var innovation = genes[Int(seed % UInt64(len(genes)))].innovation
+            _ = self.history.split_connection(child, innovation)
         elif seed % 5 == 1:
-            var nodes = child.nodes()
+            var nodes = child.nodes_view()
             var source = nodes[Int(seed % UInt64(len(nodes)))]
             _ = self.history.add_connection(child, source, 2, 0.1)
         return child^

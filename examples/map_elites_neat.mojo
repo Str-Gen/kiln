@@ -30,13 +30,13 @@ struct ResponseProblem(MAPElitesProblem):
     def mutate(mut self, parent: NEATGenome, seed: UInt64) raises -> NEATGenome:
         var child = parent.copy()
         child.mutate_weights(seed, 0.5)
-        var genes = child.connections()
+        var genes = child.connections_view()
         if seed % 4 == 0 and len(genes) > 0:
-            _ = self.history.split_connection(
-                child, genes[Int((seed >> 8) % UInt64(len(genes)))].innovation
-            )
+            var index = Int((seed >> 8) % UInt64(len(genes)))
+            var innovation = genes[index].innovation
+            _ = self.history.split_connection(child, innovation)
         elif seed % 4 == 1:
-            var nodes = child.nodes()
+            var nodes = child.nodes_view()
             var source = nodes[Int((seed >> 8) % UInt64(len(nodes)))]
             # Includes recurrent output/hidden sources and the constant bias.
             _ = self.history.add_connection(child, source, 2, 0.25)
@@ -57,7 +57,7 @@ def main() raises:
     print("occupied cells:", result.archive.size(), "of", grid.cell_count())
     print("coverage:", result.archive.coverage())
     for cell in result.archive.occupied_cells():
-        var elite = result.archive.elite(cell)
+        ref elite = result.archive.elite_ref(cell)
         print(
             "cell:",
             cell,
@@ -67,5 +67,5 @@ def main() raises:
             elite.descriptor[0],
             elite.descriptor[1],
             "nodes:",
-            len(elite.genome.nodes()),
+            len(elite.genome.nodes_view()),
         )
