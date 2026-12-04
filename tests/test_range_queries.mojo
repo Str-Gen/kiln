@@ -237,5 +237,24 @@ def test_invalid_ranges_and_empty() raises:
         _ = static_empty.query(0, 1)
 
 
+def test_slice_snapshots_and_root_ref() raises:
+    var words: List[String] = ["skip", "a", "bb", "skip"]
+    var tree = LazySegmentTree[AssignText](words[1:3])
+    words[1] = "changed"
+    ref root = tree.aggregate_all_ref()
+    assert_equal(root, "abb")
+    tree.update(0, 2, Optional[String]("z"))
+    assert_equal(tree.aggregate_all_ref(), "zz")
+    var empty = LazySegmentTree[AssignText](words[1:1])
+    assert_equal(empty.aggregate_all_ref(), "")
+
+    var values: List[Int] = [0, 5, 3, 0]
+    var table = SparseTable[IntMin](values[1:3])
+    values[1] = -1
+    assert_equal(table.query(0, 2), 3)
+    var empty_table = SparseTable[IntMin](values[1:1])
+    assert_equal(empty_table.query(0, 0), IntMin.identity())
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

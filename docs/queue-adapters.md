@@ -36,6 +36,7 @@ existing [IndexedPriorityQueue](indexed-priority-queue.md).
 | `len(q)` | Live count | O(1) |
 | `push(value)` | Consumes value | O(log(n+1)) amortized; O(n+1) on growth |
 | `peek()` | Independent highest-priority copy; empty raises Error | O(1) plus copy |
+| `peek_ref()` | Read-only borrow of the highest-priority value; empty raises Error | O(1) |
 | `pop()` | Transfers highest-priority value; empty raises Error without mutation | O(log(n+1)) worst-case |
 | `clear()` | Destroys live elements, retains capacity | O(n) |
 | `copy()` | Independent values and backing allocation | O(C+n+1) including allocation |
@@ -43,7 +44,8 @@ existing [IndexedPriorityQueue](indexed-priority-queue.md).
 C is retained stdlib List capacity; memory is O(C+1), which may exceed live n
 after removals. Element/comparison/allocation costs are additional. Copy requires
 independent T copies. Move is O(1); destruction visits n live values and releases
-the allocation. No references escape and returned copies survive mutations.
+the allocation. Finish using a peek reference before mutating, moving or
+destroying the queue. Returned copies survive these operations.
 Allocation failure follows stdlib behavior. There is no concurrency guarantee.
 
 Correctness follows the stdlib max-heap invariant with reversed comparator:
@@ -67,6 +69,7 @@ or reallocate the container buffer. User element copies/destructors can allocate
 | `len(q)`, `capacity()`, `is_full()` | Count, logical limit, equality with limit | O(1) |
 | `push(value)` | Copies borrowed value; full raises without consuming input or evicting data | O(1) plus copy |
 | `peek()` | Independent oldest-value copy; empty raises | O(1) plus copy |
+| `peek_ref()` | Read-only borrow of oldest value; empty raises | O(1) |
 | `pop()` | Transfers oldest value; empty raises before mutation | O(1) |
 | `clear()` | Destroys all live values, retains allocation and logical capacity | O(n) |
 | `copy()` | Independent buffer and values | O(C+n+1) |
@@ -74,7 +77,8 @@ or reallocate the container buffer. User element copies/destructors can allocate
 Zero-capacity queues are both empty and full; push always raises. Clear is
 idempotent and declared raises because stdlib popleft raises; the nonempty loop
 cannot underflow. Storage is O(C+1), move O(1), destruction O(n) element work plus
-buffer release. No references escape; copied or removed values remain valid.
+buffer release. Finish using a peek reference before mutating, moving or
+destroying the queue. Copied and removed values remain valid.
 T must be Copyable & Deinitable with independent copies. Not a concurrent queue.
 CLRS fourth edition §10.1 supplies FIFO/circular-array invariants: advancing
 head/tail preserves insertion order and the live count never exceeds C.

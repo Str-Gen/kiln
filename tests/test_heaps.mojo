@@ -439,5 +439,28 @@ def test_payload_SkewHeap() raises:
         assert_true(seen[i])
 
 
+def test_borrowed_heap_inputs_and_top() raises:
+    var words: List[String] = ["skip", "z", "b", "c", "skip"]
+    var dary = DAryHeap[String, 3](words[1:4])
+    words[2] = "changed"
+    ref first = dary.peek_ref()
+    same(first, String("b"))
+    same(dary.pop(), String("b"))
+    same(dary.peek_ref(), String("c"))
+    var empty = DAryHeap[String](words[1:1])
+    with assert_raises():
+        _ = empty.peek_ref()
+
+    var node_heap = PairingHeap[String]()
+    with assert_raises():
+        _ = node_heap.peek_ref()
+    node_heap.push(String("e"))
+    node_heap.push(String("d"))
+    ref top = node_heap.peek_ref()
+    same(top, String("d"))
+    same(node_heap.pop(), String("d"))
+    same(node_heap.peek_ref(), String("e"))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

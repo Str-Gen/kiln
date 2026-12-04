@@ -1,4 +1,5 @@
 """Ordered range aggregates with composable deferred range updates."""
+from std.collections import ImmSpan, Span
 from .segment_tree import Monoid
 from std.sys import size_of
 
@@ -34,7 +35,8 @@ struct LazySegmentTree[A: LazyAction](Copyable, Movable, Sized):
     Build, copy, destruction and storage are O(n+1); move O(1). Recursive
     operations use O(log(n+1)) stack. Bounds assume constant policy/value
     costs. Query/get may push deferred updates, changing representation only.
-    No references escape; inputs are borrowed, outputs are independent values.
+    Inputs are borrowed. Queries return independent values; the stored root
+    aggregate can also be borrowed read-only.
     """
 
     var _nodes: List[Self.A.Value]
@@ -43,6 +45,10 @@ struct LazySegmentTree[A: LazyAction](Copyable, Movable, Sized):
     var _base: Int
 
     def __init__(out self, values: List[Self.A.Value]) raises:
+        """Borrow a list and build a snapshot in O(n+1); empty supported."""
+        self = Self(Span(values))
+
+    def __init__(out self, values: ImmSpan[Self.A.Value, _]) raises:
         """Copy input and build in O(n+1); empty supported, oversize rejected.
         """
         self._size = len(values)
@@ -163,7 +169,15 @@ struct LazySegmentTree[A: LazyAction](Copyable, Movable, Sized):
     def aggregate_all(self) -> Self.A.Value:
         """O(1) owned aggregate, identity when empty; no representation change.
         """
-        return self._nodes[1].copy()
+        return self.aggregate_all_ref().copy()
+
+    def aggregate_all_ref(self) -> ref[self._nodes[0]] Self.A.Value:
+        """Borrow the root read-only in O(1), or the stored identity when empty.
+
+        Finish using the reference before querying, updating, moving or
+        destroying the tree.
+        """
+        return self._nodes[1]
 
 
 @fieldwise_init

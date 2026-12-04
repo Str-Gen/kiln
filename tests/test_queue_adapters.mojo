@@ -136,5 +136,26 @@ def test_bounded_owned_values() raises:
     assert_equal(queue.pop()[0], 9)
 
 
+def test_read_only_peeks() raises:
+    var priority = PriorityQueue[Job, urgent]()
+    with assert_raises():
+        _ = priority.peek_ref()
+    priority.push(Job(3, [3, 4]))
+    ref job = priority.peek_ref()
+    assert_equal(job.payload[1], 4)
+    priority.push(Job(1, [1]))
+    assert_equal(priority.peek_ref().payload[0], 1)
+
+    var fifo = BoundedQueue[String](2)
+    with assert_raises():
+        _ = fifo.peek_ref()
+    fifo.push(String("a"))
+    fifo.push(String("bb"))
+    ref oldest = fifo.peek_ref()
+    assert_equal(oldest, "a")
+    assert_equal(fifo.pop(), "a")
+    assert_equal(fifo.peek_ref(), "bb")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -23,12 +23,14 @@ Policy behavior must remain stable for the entire tree lifetime.
 | Operation | Contract | Worst-case time |
 |---|---|---|
 | `SegmentTree[M]()` | Empty tree with identity aggregate | O(1) |
-| `SegmentTree[M](values)` | Borrow a `List[M.Value]`, copy values, build bottom-up | O(n) |
+| `SegmentTree[M](values)` | Borrow a `List[M.Value]` or `ImmSpan[M.Value, _]`, copy values, build bottom-up | O(n) |
 | `len(tree)` | Logical value count, excluding padding | O(1) |
 | `set(index,value)` | Copy value; require `0 <= index < n`; rebuild ancestors | O(log n) |
 | `get(index)` | Return leaf copy; require `0 <= index < n` | O(1) |
+| `get_ref(index)` | Borrow leaf read-only; same index requirement | O(1) |
 | `query(start,end)` | Ordered aggregate of `[start,end)`; require `0 <= start <= end <= n` | O(log n) |
 | `aggregate_all()` | Return root copy | O(1) |
+| `aggregate_all_ref()` | Borrow the root read-only, including stored identity on empty | O(1) |
 | `copy()` | Independent snapshot, including all cached aggregates | O(n) |
 | `reset(value)` | Fill all logical leaves with copies and rebuild; preserve length | O(n) |
 | `reset()` | Reset all logical values to identity; preserve length | O(n) |
@@ -42,16 +44,17 @@ identity, combination, copy, move, and destruction, with constant-size values.
 There are no runtime timing or speedup claims.
 
 Empty ranges return identity, including `[0,0)` on an empty tree and `[n,n)`.
-Empty trees reject every `get` and `set`. Invalid indices/ranges raise `Error`
+Empty trees reject every `get`, `get_ref` and `set`. Invalid indices/ranges raise `Error`
 before mutation, including in optimized builds. Oversized padded counts or
 allocation byte sizes raise before allocation; allocation failure otherwise
 follows stdlib List behavior. No operation resizes a tree.
 
 Construction, set, and reset borrow their inputs without consuming them.
-Queries/get/all return copies, never references to internal storage. Copies
-remain valid after later updates, resets, moves, and destruction of the tree;
-there are no public iterators or reference-invalidation rules. Synthesized
-Mojo copy/move constructors delegate ownership to the stdlib List.
+Use a slice or other contiguous span to build directly from a subrange.
+Queries and the default getters return copies that survive updates, resets,
+moves, and destruction. The `_ref` accessors borrow internal storage read-only.
+Finish using those references before mutating, moving or destroying the tree.
+Synthesized Mojo copy/move constructors delegate ownership to the stdlib List.
 
 The included `IntSum`, `IntMin`, and `IntMax` policies select sum/zero,
 minimum/largest Int, and maximum/smallest Int respectively. Sum requires all

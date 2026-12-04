@@ -27,7 +27,8 @@ struct PriorityQueue[T: Copyable & Deinitable, before: def(T, T) thin -> Bool](
 
     Supply a pure, non-raising strict weak ordering. Equivalent values have
     unspecified order. Values need not implement Comparable. Copies are
-    independent when T has independent copy semantics. No references escape.
+    independent when T has independent copy semantics. The top may be
+    copied or borrowed read-only.
     O(C) backing storage for retained capacity C; copy costs O(C+n+1), move O(1).
     All bounds exclude user comparison, copy, move and destruction costs.
     """
@@ -48,9 +49,16 @@ struct PriorityQueue[T: Copyable & Deinitable, before: def(T, T) thin -> Bool](
 
     def peek(self) raises -> Self.T:
         """Return an independent top copy in O(1); empty raises Error."""
+        return self.peek_ref().copy()
+
+    def peek_ref(self) raises -> ref[self._heap.peek().value] Self.T:
+        """Borrow the top read-only in O(1); empty raises.
+
+        Finish using the reference before mutating, moving or destroying the queue.
+        """
         if len(self) == 0:
             raise Error("priority queue is empty")
-        return self._heap.peek().value.copy()
+        return self._heap.peek().value
 
     def pop(mut self) raises -> Self.T:
         """Transfer top out in O(log(n+1)); empty raises before mutation."""

@@ -15,7 +15,7 @@ The size is fixed at construction. Indices are zero-based, ranges half-open.
 | Operation | Contract | Worst-case time |
 |---|---|---|
 | `FenwickTree(count=0)` | Own count zeros; negative count raises Error | O(n) |
-| `FenwickTree(values)` | Borrow a typed List and copy its live values, without inheriting excess capacity | O(n) |
+| `FenwickTree(values)` | Copy a typed List or immutable span, without inheriting excess capacity | O(n) |
 | `len(tree)` | Fixed size, including zero | O(1) |
 | `add(index, delta)` | Mutate a point by signed delta; require 0 <= index < n | O(log(n+1)) |
 | `prefix_sum(end)` | Sum [0,end); require 0 <= end <= n; end=0 returns zero | O(log(n+1)) |

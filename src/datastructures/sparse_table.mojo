@@ -1,4 +1,5 @@
 """Immutable overlapping sparse table for idempotent ordered aggregates."""
+from std.collections import ImmSpan, Span
 from .segment_tree import IdempotentMonoid
 from std.sys import size_of
 
@@ -17,6 +18,10 @@ struct SparseTable[M: IdempotentMonoid](Copyable, Movable, Sized):
     var _size: Int
 
     def __init__(out self, values: List[Self.M.Value]) raises:
+        """Borrow a list and build in O(1+n log(n+1)); empty supported."""
+        self = Self(Span(values))
+
+    def __init__(out self, values: ImmSpan[Self.M.Value, _]) raises:
         """Borrow/copy input; empty supported. Reject unrepresentable storage.
         """
         self._size = len(values)
@@ -35,8 +40,7 @@ struct SparseTable[M: IdempotentMonoid](Copyable, Movable, Sized):
         # Copy live values only: List.copy() retains an arbitrarily large
         # source capacity, which would violate this snapshot's storage bound.
         var first = List[Self.M.Value](capacity=self._size)
-        for value in values:
-            first.append(value.copy())
+        first.extend(values)
         self._rows.append(first^)
         var width = 2
         for level in range(1, self._logs[self._size] + 1):

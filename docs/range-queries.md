@@ -31,19 +31,21 @@ length products and composed tags, even when final leaf values happen to fit.
 
 | Operation | Contract | Bound |
 |---|---|---|
-| `LazySegmentTree[A](values)` | Borrows/copies input, including empty | O(n+1) time/storage |
+| `LazySegmentTree[A](values)` | Copies a borrowed List or immutable span, including empty | O(n+1) time/storage |
 | `len(tree)` | Fixed logical length | O(1) |
 | `update(start,end,change)` | Borrows change; applies to range; empty no-op | O(log(n+1)) worst-case |
 | `query(start,end)` | Independent ordered aggregate; empty returns identity | O(log(n+1)) worst-case |
 | `get(index)` | Independent logical leaf copy | O(log(n+1)) worst-case |
 | `aggregate_all()` | Independent root copy; identity on empty | O(1) |
+| `aggregate_all_ref()` | Read-only root borrow; stored identity on empty | O(1) |
 | `copy()` | Copies aggregates and pending updates independently | O(n+1) |
 
 Require `0 <= start <= end <= n`, or `0 <= index < n`. Invalid inputs raise
 Error before mutation. Query/get take mutable self because they may push tags;
 logical values remain unchanged. Constructor rejects unrepresentable padded
-storage sizes. Allocation failure follows stdlib behavior. No references escape;
-previous results survive updates and destruction. Move costs O(1), destruction
+storage sizes. Allocation failure follows stdlib behavior. Owned results
+survive updates and destruction. Finish using a root borrow before querying,
+updating, moving or destroying the tree. Move costs O(1), destruction
 O(n+1); recursive operations use O(log(n+1)) stack. Bounds assume constant-cost
 values, copies, actions and allocation bookkeeping; owned variable-size values
 add their actual work and payload memory.
@@ -67,7 +69,7 @@ not necessary. User traits are promises, not compiler proofs of algebraic laws.
 
 | Operation | Contract | Bound |
 |---|---|---|
-| `SparseTable[M](values)` | Independent snapshot; empty supported | O(1+n log(n+1)) build/storage |
+| `SparseTable[M](values)` | Independent snapshot from a List or immutable span; empty supported | O(1+n log(n+1)) build/storage |
 | `len(table)` | Snapshot length | O(1) |
 | `query(start,end)` | Independent ordered aggregate; empty identity | O(1) |
 | `copy()` | Independent table | O(1+n log(n+1)) |

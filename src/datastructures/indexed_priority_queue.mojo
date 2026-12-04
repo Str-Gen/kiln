@@ -1,4 +1,5 @@
 """Owning dense-ID min-heap; see docs/indexed-priority-queue.md."""
+from std.collections import ImmSpan, Span
 from std.sys import size_of
 
 
@@ -16,7 +17,8 @@ struct IndexedPriorityQueue[T: Copyable & Deinitable & Comparable](
     """Min-heap ordered by priority then ascending ID, using only priority <.
 
     IDs belong to [0,U). Priorities require a stable strict weak ordering and
-    independent copy semantics. No internal references escape. Heap work is
+    independent copy semantics. Priorities and the minimum entry can also be
+    borrowed read-only. Heap work is
     logarithmic; geometric buffer resizing is separately amortized O(1).
     Position storage is O(U), heap capacity O(n+1). See the full contract.
     """
@@ -36,6 +38,12 @@ struct IndexedPriorityQueue[T: Copyable & Deinitable & Comparable](
 
     def __init__(
         out self, universe_size: Int, entries: List[PriorityEntry[Self.T]]
+    ) raises:
+        """Borrow a list and heapify in O(U+n+1); invalid IDs raise."""
+        self = Self(universe_size, Span(entries))
+
+    def __init__(
+        out self, universe_size: Int, entries: ImmSpan[PriorityEntry[Self.T], _]
     ) raises:
         """Copy unique entries and heapify in O(U+n+1), including empty input.
 
@@ -81,13 +89,29 @@ struct IndexedPriorityQueue[T: Copyable & Deinitable & Comparable](
 
     def priority_of(self, id: Int) raises -> Self.T:
         """O(1) lookup plus priority copy; invalid/missing IDs raise."""
-        return self._heap[self._position(id)].priority.copy()
+        return self.priority_of_ref(id).copy()
+
+    def priority_of_ref(
+        self, id: Int
+    ) raises -> ref[self._heap[0].priority] Self.T:
+        """Borrow a priority read-only in O(1); invalid or absent IDs raise.
+
+        Finish using the reference before mutating, moving or destroying the queue.
+        """
+        return self._heap[self._position(id)].priority
 
     def peek_min(self) raises -> PriorityEntry[Self.T]:
         """Independent minimum copy in O(1) plus copy cost; empty raises."""
+        return self.peek_min_ref().copy()
+
+    def peek_min_ref(self) raises -> ref[self._heap[0]] PriorityEntry[Self.T]:
+        """Borrow the minimum entry read-only in O(1); empty raises.
+
+        Finish using the reference before mutating, moving or destroying the queue.
+        """
         if len(self) == 0:
             raise Error("empty priority queue")
-        return self._heap[0].copy()
+        return self._heap[0]
 
     def _before(self, a: Int, b: Int) -> Bool:
         if self._heap[a].priority < self._heap[b].priority:

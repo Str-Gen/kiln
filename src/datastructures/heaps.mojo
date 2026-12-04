@@ -1,4 +1,5 @@
 """Scalar owning heap variants. Contracts and bounds: docs/heaps.md."""
+from std.collections import ImmSpan, Span
 
 
 def _heap_less[T: Comparable](a: T, b: T) -> Bool:
@@ -44,7 +45,8 @@ struct DAryHeap[
     """Contiguous d-ary heap; less(a,b) means a has higher priority.
 
     Arity must be >= 2. Ordering must be stable and strictly weak. Values are
-    owned, ties are unstable, and no references escape. See docs/heaps.md.
+    owned, ties are unstable, and the top can be borrowed read-only.
+    See docs/heaps.md.
     """
 
     comptime Element = Self.T
@@ -57,10 +59,15 @@ struct DAryHeap[
         self._data = List[Self.T]()
 
     def __init__(out self, values: List[Self.T]):
-        """Copy and bottom-up heapify a borrowed list in O(n); empty is valid.
+        """Borrow a list and build a heap in O(n), including empty input."""
+        self = Self(Span(values))
+
+    def __init__(out self, values: ImmSpan[Self.T, _]):
+        """Copy and bottom-up heapify a borrowed span in O(n); empty is valid.
         """
         self = Self()
-        self._data = values.copy()
+        self._data.reserve(len(values))
+        self._data.extend(values)
         if len(self) > 1:
             for i in range((len(self) - 2) // Self.arity, -1, -1):
                 self._down(i)
@@ -98,9 +105,16 @@ struct DAryHeap[
     def peek(self) raises -> Self.T:
         """Return an independent top copy in O(1) plus copy cost; empty raises.
         """
+        return self.peek_ref().copy()
+
+    def peek_ref(self) raises -> ref[self._data[0]] Self.T:
+        """Borrow the top read-only in O(1); empty raises.
+
+        Finish using the reference before mutating, moving or destroying the heap.
+        """
         if len(self) == 0:
             raise Error("empty heap")
-        return self._data[0].copy()
+        return self._data[0]
 
     def pop(mut self) raises -> Self.T:
         """Transfer top; empty raises unchanged. O(d log_d(n+1)) heap work."""
@@ -285,9 +299,16 @@ struct _MeldHeap[
     def peek(self) raises -> Self.T:
         """Independent top copy in O(1) plus copy cost; empty raises unchanged.
         """
+        return self.peek_ref().copy()
+
+    def peek_ref(self) raises -> ref[self._nodes[0].value.value()] Self.T:
+        """Borrow the top read-only in O(1); empty raises.
+
+        Finish using the reference before mutating, moving or destroying the heap.
+        """
         if self._best == -1:
             raise Error("empty heap")
-        return self._nodes[self._best].value.value().copy()
+        return self._nodes[self._best].value.value()
 
     def _pair_children(mut self, var child: Int) -> Int:
         # Standard two-pass pairing: left-to-right pairs, right-to-left fold.

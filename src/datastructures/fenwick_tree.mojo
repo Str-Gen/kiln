@@ -1,4 +1,5 @@
 """Scalar Fenwick tree; see docs/fenwick-tree.md for invariants and numeric laws."""
+from std.collections import ImmSpan, Span
 
 
 struct FenwickTree[dtype: DType = DType.int64](Copyable, Movable, Sized):
@@ -28,6 +29,10 @@ struct FenwickTree[dtype: DType = DType.int64](Copyable, Movable, Sized):
             self._tree.append(0)
 
     def __init__(out self, values: List[Self.Value]):
+        """Borrow and copy live list values in O(n), including empty input."""
+        self = Self(Span(values))
+
+    def __init__(out self, values: ImmSpan[Self.Value, _]):
         """Copy values and build in O(n) time/space, including empty input."""
         comptime assert Self.dtype in (
             DType.int8,
@@ -36,8 +41,7 @@ struct FenwickTree[dtype: DType = DType.int64](Copyable, Movable, Sized):
             DType.int64,
         ), "signed integer dtype required"
         self._tree = List[Self.Value](capacity=len(values))
-        for value in values:
-            self._tree.append(value)
+        self._tree.extend(values)
         self._build()
 
     def _build(mut self):

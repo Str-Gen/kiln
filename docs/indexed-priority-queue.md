@@ -19,11 +19,13 @@ mutable external state. These laws are caller obligations, not trait proofs.
 | Operation | Behavior | Heap/lookup work |
 |---|---|---|
 | `IndexedPriorityQueue[T](U)` | Empty fixed universe; U nonnegative | O(U+1) initialization |
-| `IndexedPriorityQueue[T](U, entries)` | Borrow/copy `List[PriorityEntry[T]]`, reject duplicates; empty allowed | O(U+n+1) total; O(n) heapify |
+| `IndexedPriorityQueue[T](U, entries)` | Copy a List or immutable span of entries; reject duplicates; empty allowed | O(U+n+1) total; O(n) heapify |
 | `insert(id, priority)` | Copy borrowed priority; require absent valid ID | O(log(n+1)) |
 | `contains(id)` | Valid absent ID returns False | O(1) |
 | `priority_of(id)` | Independent priority copy; require present ID | O(1) plus copy |
+| `priority_of_ref(id)` | Read-only priority borrow; require present ID | O(1) |
 | `peek_min()` | Independent entry copy; require nonempty | O(1) plus copy |
+| `peek_min_ref()` | Read-only entry borrow; require nonempty | O(1) |
 | `pop_min()` | Transfer minimum entry out; require nonempty | O(log(n+1)) |
 | `change_priority(id, priority)` | Copy replacement; increases/decreases/equivalent values allowed | O(log(n+1)) |
 | `remove(id)` | Transfer entry out; require present ID | O(log(n+1)) |
@@ -39,9 +41,10 @@ U=0 is valid. Unrepresentable position/entry byte counts are rejected before
 allocation. Otherwise allocation failure follows stdlib behavior. IDs become
 available immediately after removal/pop/clear; the universe never grows.
 
-Inputs are borrowed, stored priorities are copied, and no references or iterators
-escape. Returned records can be mutated or kept across any queue mutation or
-destruction. Moves transfer ownership in O(1). Destruction visits O(n) live
+Inputs are borrowed and stored priorities are copied. Owned results remain
+independent across queue mutations and destruction. Finish using read-only
+priority and entry borrows before mutating, moving or destroying the queue.
+Moves transfer ownership in O(1). Destruction visits O(n) live
 values and frees both buffers. There is no concurrency guarantee.
 
 Bounds assume constant-size priorities and constant-cost comparison, copy,

@@ -8,7 +8,8 @@ struct BoundedQueue[T: Copyable & Deinitable](Copyable, Movable, Sized):
 
     No overwrite or buffer reallocation after construction, including clear.
     Element operations may allocate. Copies are independent if T copies are;
-    no references escape. O(C+1) backing storage; copy O(C+n+1), move O(1).
+    the oldest value may be copied or borrowed read-only. O(C+1) backing
+    storage; copy O(C+n+1), move O(1).
     Not a concurrent queue. Bounds assume constant-cost element operations.
     """
 
@@ -51,9 +52,16 @@ struct BoundedQueue[T: Copyable & Deinitable](Copyable, Movable, Sized):
 
     def peek(self) raises -> Self.T:
         """Return independent oldest-value copy in O(1); empty raises."""
+        return self.peek_ref().copy()
+
+    def peek_ref(self) raises -> ref[self._data[0]] Self.T:
+        """Borrow the oldest value read-only in O(1); empty raises.
+
+        Finish using the reference before mutating, moving or destroying the queue.
+        """
         if len(self) == 0:
             raise Error("bounded queue is empty")
-        return self._data.peekleft().copy()
+        return self._data[0]
 
     def pop(mut self) raises -> Self.T:
         """Transfer oldest value out in O(1); empty raises before mutation."""

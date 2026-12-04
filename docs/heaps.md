@@ -31,19 +31,20 @@ heap. The existing IndexedPriorityQueue supplies dense-ID priority updates.
 | Operation | Ownership, empty behavior, preconditions |
 |---|---|
 | `Heap()` | Empty, O(1); d-ary arity must be at least 2, checked at compile time |
-| `DAryHeap(values)` | Borrow and independently copy a List, then bottom-up heapify; empty allowed |
+| `DAryHeap(values)` | Copy a borrowed List or immutable span, then bottom-up heapify; empty allowed |
 | `len(heap)` | O(1) live count |
 | `push(value)` | Take ownership; caller can explicitly pass `value.copy()`; duplicates allowed |
 | `peek()` | Independent top copy; empty raises Error without mutation |
+| `peek_ref()` | Borrow the top read-only in O(1) on the built-in variants; empty raises Error |
 | `pop()` | Transfer removed top; empty raises Error without mutation |
 | `merge(other)` | Mutably borrow two distinct heaps of the same specialization, move all donor values, empty donor; either may be empty |
 | `copy()` | Independent storage and value copies, including a valid empty heap |
 | `clear()` | Destroy owned values, release retained storage; repeatable when empty |
 | `validate()` | Read-only structural diagnostic; raises Error for detected corruption |
 
-Borrow checking disallows self-merge. No internal reference or handle escapes;
-subsequent mutation does not invalidate returned values or copies. Allocation
-failure follows stdlib List behavior; it is not a recoverable Error contract.
+Borrow checking disallows self-merge. Finish using a top borrow before
+mutating, moving or destroying the heap. Owned results survive those operations.
+Allocation failure follows stdlib List behavior.
 Element copying, comparison, move and destruction costs are additional to the
 unit-cost bounds below.
 

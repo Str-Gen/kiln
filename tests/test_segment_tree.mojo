@@ -274,5 +274,21 @@ def test_policy_laws_and_numeric_limits() raises:
     check_numeric[IntMax](largest, values)
 
 
+def test_borrowed_slice_and_leaf_refs() raises:
+    var values: List[String] = ["skip", "a", "bb", "skip"]
+    var tree = SegmentTree[Concatenate](values[1:3])
+    values[1] = "changed"
+    ref leaf = tree.get_ref(1)
+    ref aggregate = tree.aggregate_all_ref()
+    assert_equal(leaf, "bb")
+    assert_equal(aggregate, "abb")
+    tree.set(1, String("c"))
+    assert_equal(tree.aggregate_all_ref(), "ac")
+    with assert_raises():
+        _ = tree.get_ref(2)
+    var empty = SegmentTree[Concatenate](values[1:1])
+    assert_equal(empty.aggregate_all_ref(), "")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

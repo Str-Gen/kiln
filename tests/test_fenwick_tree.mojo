@@ -147,5 +147,16 @@ def test_limits_and_input_ownership() raises:
     check_model(tree, input)
 
 
+def test_borrowed_slice() raises:
+    var values: List[Int16] = [99, 2, 4, -1, 99]
+    var tree = FenwickTree[DType.int16](values[1:4])
+    values[2] = 100
+    assert_equal(len(tree), 3)
+    assert_equal(tree.prefix_sum(3), 5)
+    assert_equal(tree.get(1), 4)
+    var empty = FenwickTree[DType.int16](values[1:1])
+    assert_equal(empty.prefix_sum(0), 0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

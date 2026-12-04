@@ -214,5 +214,30 @@ def test_owned_and_equivalent_priorities() raises:
     assert_equal(len(bulk.pop_min().priority.payload), 1)
 
 
+def test_borrowed_entries_and_priorities() raises:
+    var entries: List[PriorityEntry[String]] = [
+        PriorityEntry[String](0, "skip"),
+        PriorityEntry[String](1, "z"),
+        PriorityEntry[String](2, "b"),
+        PriorityEntry[String](0, "skip"),
+    ]
+    var queue = IndexedPriorityQueue[String](3, entries[1:3])
+    entries[2].priority = "changed"
+    ref top = queue.peek_min_ref()
+    ref priority = queue.priority_of_ref(1)
+    assert_equal(top.id, 2)
+    assert_equal(top.priority, "b")
+    assert_equal(priority, "z")
+    queue.insert(0, String("a"))
+    assert_equal(queue.peek_min_ref().id, 0)
+    with assert_raises():
+        _ = queue.priority_of_ref(-1)
+    var empty = IndexedPriorityQueue[String](3, entries[1:1])
+    with assert_raises():
+        _ = empty.priority_of_ref(2)
+    with assert_raises():
+        _ = empty.peek_min_ref()
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

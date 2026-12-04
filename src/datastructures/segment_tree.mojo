@@ -1,4 +1,5 @@
 """Scalar iterative segment tree; see docs/iterative-segment-tree.md."""
+from std.collections import ImmSpan, Span
 from std.sys import size_of
 
 
@@ -30,10 +31,10 @@ struct SegmentTree[M: Monoid](Copyable, Movable, Sized):
     """Fixed-length owning snapshot, parameterized by a compile-time monoid.
 
     Leaves are padded to a power of two with identities. Each internal node
-    combines its left child before its right child. Returned values are copies;
-    no references/iterators escape. All bounds assume constant-cost values and
-    policy operations. Storage/build/copy/reset are O(n+1), get/all are O(1),
-    and set/query are O(log(n+1)) worst-case.
+    combines its left child before its right child. Get and aggregate methods
+    copy by default and offer read-only borrows. Bounds assume constant-cost
+    values and policy operations. Storage/build/copy/reset are O(n+1),
+    get/all are O(1), and set/query are O(log(n+1)) worst-case.
     """
 
     var _nodes: List[Self.M.Value]
@@ -47,6 +48,10 @@ struct SegmentTree[M: Monoid](Copyable, Movable, Sized):
         self._nodes = List[Self.M.Value](length=2, fill=Self.M.identity())
 
     def __init__(out self, values: List[Self.M.Value]) raises:
+        """Borrow a list and build a snapshot in O(n+1); empty supported."""
+        self = Self(Span(values))
+
+    def __init__(out self, values: ImmSpan[Self.M.Value, _]) raises:
         """Copy values and build bottom-up in O(n+1) time and space.
 
         Input is borrowed and unchanged, including empty input. Reject sizes
@@ -85,8 +90,15 @@ struct SegmentTree[M: Monoid](Copyable, Movable, Sized):
 
     def get(self, index: Int) raises -> Self.M.Value:
         """Return an independent leaf copy in O(1); require 0 <= index < n."""
+        return self.get_ref(index).copy()
+
+    def get_ref(self, index: Int) raises -> ref[self._nodes[0]] Self.M.Value:
+        """Borrow a leaf read-only in O(1); require 0 <= index < n.
+
+        Finish using the reference before mutating, moving or destroying the tree.
+        """
         self._check_index(index)
-        return self._nodes[self._base + index].copy()
+        return self._nodes[self._base + index]
 
     def set(mut self, index: Int, value: Self.M.Value) raises:
         """Copy value into one leaf and repair ancestors in O(log(n+1)).
@@ -130,7 +142,14 @@ struct SegmentTree[M: Monoid](Copyable, Movable, Sized):
 
     def aggregate_all(self) -> Self.M.Value:
         """Return an independent root copy in O(1), or identity when empty."""
-        return self._nodes[1].copy()
+        return self.aggregate_all_ref().copy()
+
+    def aggregate_all_ref(self) -> ref[self._nodes[0]] Self.M.Value:
+        """Borrow the root read-only in O(1), or the stored identity when empty.
+
+        Finish using the reference before mutating, moving or destroying the tree.
+        """
+        return self._nodes[1]
 
     def reset(mut self, value: Self.M.Value):
         """Fill all logical leaves with copies of value and rebuild in O(n+1).
