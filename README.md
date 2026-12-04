@@ -1,6 +1,6 @@
 # mojo-datastructures
 
-A CPU-first, pure Mojo **1.1.0** library of data structures and algorithms that
+A CPU-first, pure Mojo **1.2.0** library of data structures and algorithms that
 supplement the standard library. Inspired by Boost, with two tracks: dependable
 common structures with documented complexity, and measured SIMD implementations.
 CLRS guides the algorithmic foundation; Boost C++ is the sole external

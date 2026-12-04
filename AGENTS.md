@@ -1,6 +1,6 @@
 # Project contract
 
-Build a CPU-first, pure Mojo 1.1.0 library of common data structures and
+Build a CPU-first, pure Mojo library of common data structures and
 algorithms that supplement the standard library, inspired by Boost's role in
 C++. Prioritize recurring programming-challenge and general software needs.
 Library code, examples, tests, and maintained benchmark drivers are native Mojo;
@@ -18,7 +18,7 @@ installed skills and online examples can describe newer or older releases.
 
 Before choosing a structure or optimization, read [the roadmap](docs/roadmap.md)
 for the stdlib inventory, priorities, complexity targets, and upstream references.
-Inspect Mojo 1.1.0's stdlib to understand overlap and useful building blocks.
+Inspect the pinned Mojo stdlib to understand overlap and useful building blocks.
 Duplication is allowed; stdlib coverage does not block a selected target.
 Document differences without requiring a performance advantage to justify it.
 
@@ -88,8 +88,9 @@ specializations and code-size growth. Prefer safe stdlib ownership primitives.
 
 For metaprogramming design, read the [current manual](https://mojolang.org/docs/manual/metaprogramming/)
 and [conceptual article](https://www.modular.com/blog/metaprogramming).
-The older article's syntax is not authoritative for 1.1.0. Consult the mojo-syntax
-skill when writing Mojo and compile every new specialization exercised by tests.
+Use the pinned compiler to verify syntax from these sources. Consult the
+mojo-syntax skill when writing Mojo and compile every new specialization
+exercised by tests.
 
 For each public operation, document bounds, preconditions, empty-input behavior,
 ownership/mutation, and invalidation where relevant. Distinguish worst-case,

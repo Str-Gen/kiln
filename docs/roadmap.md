@@ -1,6 +1,7 @@
 # Native Mojo data structures and algorithms
 
-Target: pure Mojo 1.1.0, CPU first. DisjointSet, BinarySearchTree, SplayTree, ScapegoatTree, RedBlackTree,
+The CPU-first library uses the exact Mojo release pinned in [pixi.toml](../pixi.toml).
+DisjointSet, BinarySearchTree, SplayTree, ScapegoatTree, RedBlackTree,
 FlatMap, FlatSet, OrderedMap, OrderedMultiSet, OrderStatisticTree, BTree, FenwickTree, SegmentTree, DynamicBitSet,
 AdjacencyListGraph, CSRGraph, HashMap, HashSet, and the static scalar BallTree are implemented
 and tested; remaining components are planned. BinarySearchTree and
@@ -41,9 +42,18 @@ A missing counterpart defers the external comparison, not necessarily native
 implementation or independent correctness tests. SIMD remains a separate
 optimization track after the scalar contract is established.
 
-Mojo 1.1.0 already documents `List`, `Dict`, `Set`, `Array`, `Span`, `Optional`, `Counter`, `Deque`, `BinaryHeap`, `LinkedList`, an inline `BitSet`, and a self-balancing interval tree. Record this overlap accurately. These may serve as building blocks and baselines; duplication is allowed without proving a capability gap or speedup. The interval tree is not a segment tree for range aggregation. ([Mojo collections index](https://mojolang.org/docs/std/collections/))
+The standard library provides `List`, `Dict`, `Set`, `Array`, `Span`, `Optional`,
+`Counter`, `Deque`, `BinaryHeap`, `LinkedList`, an inline `BitSet`, and a
+self-balancing interval tree for interval search. These may serve as building
+blocks and baselines. Duplication is allowed without proving a capability gap
+or speedup. Record overlap against the pinned release.
+([Mojo collections index](https://mojolang.org/docs/std/collections/))
 
-The documented collection index does not list disjoint sets, Fenwick trees, segment trees, generic ordered maps, or tries. These are candidate gaps inferred from the index, not an exhaustive proof of absence from every module. Before implementing each candidate, inspect the installed **1.1.0** APIs and source. The `algorithm` index currently emphasizes functional/vectorized operations rather than a complete programming-contest library. ([Mojo algorithm index](https://mojolang.org/docs/std/algorithm/))
+Disjoint sets, Fenwick trees, segment trees, generic ordered maps, and tries
+are candidate gaps based on the collections index. Before implementing a
+candidate, inspect the pinned release's APIs and source. The `algorithm`
+exports emphasize functional and vectorized operations.
+([Mojo algorithm index](https://mojolang.org/docs/std/algorithm/))
 
 Boost C++ is the sole external implementation design and comparison target for now, including SIMD work. Independent native models remain appropriate correctness oracles. Defer comparisons without an identified Boost counterpart. Pin revisions before benchmarking.
 
@@ -392,7 +402,11 @@ Retain a native scalar path for every SIMD kernel. Test empty inputs, sizes belo
 
 ## Use metaprogramming to express contracts
 
-Mojo supports compile-time parameters, `comptime` evaluation/control flow and traits, with specialization into concrete implementations. Use these for element types, monoid policies, bitset word types and measured vector-width choices. Prefer the pinned compiler and [1.1.0 metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/) for syntax; the user's [Modular metaprogramming article](https://www.modular.com/blog/metaprogramming) provides additional context, but examples may reflect another language revision.
+Mojo supports compile-time parameters, `comptime` evaluation and control flow,
+and trait specialization. Use these for element types, monoid policies, bitset
+word types, and measured vector-width choices. Check syntax against the pinned
+compiler when consulting the [metaprogramming manual](https://mojolang.org/docs/manual/metaprogramming/)
+and [Modular metaprogramming article](https://www.modular.com/blog/metaprogramming).
 
 A segment-tree policy should expose an identity and ordered combination; a lazy-tree policy additionally exposes mapping and composition. Traits can check available operations, but cannot prove associativity or the action laws: documentation and law-oriented tests remain necessary. Specialize only dimensions that eliminate real work; avoid a combinatorial family of public types before workloads justify it. Benchmark code size and compilation cost when specialization becomes substantial.
 
@@ -409,7 +423,8 @@ Production implementations and maintained tests/benchmarks are native Mojo. Exte
 
 Boost uses the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). Preserve applicable notices when adapting code. The Mojo project license has not yet been selected.
 
-Stable documentation can advance after this date. Recheck against installed Mojo **1.1.0** before adopting APIs or concluding a gap is still present; do not silently switch to nightly to make a design compile.
+Stable documentation can describe another release. Check APIs and candidate gaps
+against the exact compiler pin in `pixi.toml`.
 
 ### SmallVector with inline capacity (implemented)
 

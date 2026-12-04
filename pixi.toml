@@ -122,4 +122,4 @@ build = "mkdir -p build && mojo precompile src/datastructures -o build/datastruc
 fmt = "mojo format src tests examples benchmarks"
 
 [dependencies]
-mojo = "==1.1.0"
+mojo = "==1.2.0"
