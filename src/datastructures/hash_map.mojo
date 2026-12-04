@@ -34,8 +34,8 @@ struct HashMap[
 ](Copyable, Movable, Sized):
     """Own unique keys and values; equality must imply identical stable hashes.
 
-    Linear probing, live load <= 1/2, occupied load <= 3/4. No references or
-    iterators escape. Copies/snapshots require independent element copy semantics.
+    Linear probing, live load <= 1/2, occupied load <= 3/4. Snapshot independence
+    follows element copy semantics. A value borrow depends on the map's storage.
     Expected O(1) search/removal and amortized insertion under well-distributed
     hashing; probes are worst-case O(n+d+1), with n live and d deleted slots.
     Capacity scans cost O(C); rehash can cost O(C+n²) with adversarial hashes.
@@ -104,6 +104,20 @@ struct HashMap[
                 self._slots[index].entry.value().value.copy()
             )
         return None
+
+    def borrow_value(
+        ref self, key: Self.K
+    ) raises -> ref[self._slots[0].entry.value().value] Self.V:
+        """Borrow a mapped value; raise if the key is absent or the map is empty.
+
+        A mutable map permits value mutation through the result. The key
+        is only used for lookup. End the borrow before structurally mutating,
+        moving, or destroying the map. Expected O(1), worst O(n+d+1).
+        """
+        var found, index = self._probe(key)
+        if not found:
+            raise Error("hash map key not found")
+        return self._slots[index].entry.value().value
 
     @staticmethod
     def _checked_capacity(requested: Int) raises -> Int:

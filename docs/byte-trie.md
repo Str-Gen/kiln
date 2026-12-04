@@ -11,10 +11,9 @@ SIMD, stable handles and lazy iterators are outside this baseline.
 ## API and ownership
 
 Import `ByteTrie` from `datastructures`. Keys and prefixes are borrowed
-`List[UInt8]` inputs; all 256 byte values, embedded zeros, invalid UTF-8 and
+`List[UInt8]` inputs and read-only byte spans; all 256 byte values, embedded zeros, invalid UTF-8 and
 empty keys are valid. There are no ordering or encoding preconditions.
-Callers can explicitly collect a String's `as_bytes()` view, as the example
-does. Equality, ordering and returned lengths always refer to bytes.
+The example passes UTF-8 byte views directly with `StringSpan.as_bytes()`. Equality, ordering and returned lengths always refer to bytes.
 
 - `ByteTrie[T]()` creates an empty map; `len(trie)` counts terminal keys.
 - `insert(key, value)` consumes the value and returns True only for a new key.
@@ -22,6 +21,9 @@ does. Equality, ordering and returned lengths always refer to bytes.
 - `key in trie` checks exact membership without mutation.
 - `get(key)` returns an independent `Optional[T]` copy; None means absent.
   A path existing for a longer key does not imply exact membership.
+- `borrow_value(key)` returns a reference in O(L+1) and raises for absent keys.
+  A mutable trie permits value updates. End the borrow before structurally
+  mutating, moving, or destroying the trie.
 - `erase(key)` returns True only if it removed a stored value. It destroys
   that value and prunes only the now-unused suffix. Missing keys return False.
 - `keys_with_prefix(prefix)` returns independent full byte keys in unsigned
@@ -34,9 +36,8 @@ does. Equality, ordering and returned lengths always refer to bytes.
   root. Repeated clear is valid. `.copy()` is deep with respect to owning
   fields; moves transfer storage.
 
-No public operation returns a reference or node index. Mutating inputs after
-insertion cannot change stored keys. Mutations, clear and destruction do not
-invalidate previous returned keys, values or copies. All empty-map queries
+Mutating inputs after insertion cannot change stored keys. Owned results
+survive mutation, clear, and destruction of the trie. All empty-map queries
 follow the absent-result rules above. There is no insert-or-assign operation.
 
 ## Representation and invariants

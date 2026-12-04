@@ -86,31 +86,28 @@ struct SmallVector[T: Movable & Deinitable, N: Int](
         """O(1): whether values use inline storage (including empty N=0)."""
         return not self._spilled
 
-    def __getitem__(ref self, index: Int) raises -> ref[self] Self.T:
-        """O(1): borrow element; require 0 <= index < len, otherwise raise.
+    def __getitem__(
+        ref self, index: Int
+    ) raises -> ref[self._inline, self._heap[0]] Self.T:
+        """O(1): borrow an element; require 0 <= index < len, otherwise raise.
 
-        Mutable receivers permit element mutation. Negative indexing is rejected.
-        Borrow is invalidated by growth, destruction, clear, or owner movement;
-        pop invalidates only the removed element. See the contract for details.
+        Mutable receivers permit element mutation. Finish using the borrow
+        before mutating, moving, or destroying the owner.
         """
         if index < 0 or index >= len(self):
             raise Error("SmallVector index out of range")
         if self._spilled:
-            return self._heap.unsafe_ptr().unsafe_origin_cast[
-                origin_of(self)
-            ]()[unsafe_offset=index]
-        return (
-            self._inline.unsafe_ptr()
-            .unsafe_bitcast[Self.T]()
-            .unsafe_origin_cast[origin_of(self)]()[unsafe_offset=index]
-        )
+            return self._heap[index]
+        return self._inline.unsafe_ptr().unsafe_bitcast[Self.T]()[
+            unsafe_offset=index
+        ]
 
     def reserve(mut self, capacity: Int) raises:
         """Ensure capacity >= request; reject negative/oversized requests.
 
         O(1) if already sufficient; otherwise O(n) moves and O(request) space.
-        Growth invalidates all element references. Never shrinks or moves back
-        inline. Invalid requests raise before mutation; allocation failure uses
+        End element borrows before reserving. Never shrinks or moves back
+        inline. Invalid requests raise before mutation. Allocation failure uses
         stdlib allocation behavior.
         """
         comptime MAX_INT = ((1 << (size_of[Int]() * 8 - 2)) - 1) * 2 + 1
@@ -134,8 +131,8 @@ struct SmallVector[T: Movable & Deinitable, N: Int](
     def append(mut self, var value: Self.T) raises:
         """Consume value; amortized O(1), O(n) worst-case on geometric growth.
 
-        Existing references survive only if capacity is unchanged. Full size
-        limit raises before vector mutation, but the argument is consumed.
+        End element borrows before appending. The full size limit raises before
+        vector mutation, but the argument is consumed.
         """
         if len(self) == self.capacity():
             comptime MAX_INT = ((1 << (size_of[Int]() * 8 - 2)) - 1) * 2 + 1
@@ -158,7 +155,7 @@ struct SmallVector[T: Movable & Deinitable, N: Int](
     def pop(mut self) raises -> Self.T:
         """O(1): transfer last value out; empty raises without mutation.
 
-        Retain capacity and storage mode; invalidate only the removed reference.
+        Retain capacity and storage mode. End element borrows before popping.
         """
         if len(self) == 0:
             raise Error("SmallVector is empty")

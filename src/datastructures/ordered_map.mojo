@@ -48,14 +48,16 @@ struct OrderedMap[
         """Number of comparator-unique entries, O(1)."""
         return len(self._tree)
 
-    def _bound(self, key: Self.K, upper: Bool) -> _Link:
+    def _bound[upper: Bool](self, key: Self.K) -> _Link:
         var current = self._tree._root
         var result: _Link = None
         while current:
             var node = self._tree._node(current)
-            var before = node[].key.key < key
-            if upper:
+            var before: Bool
+            comptime if upper:
                 before = not (key < node[].key.key)
+            else:
+                before = node[].key.key < key
             if before:
                 current = node[].right
             else:
@@ -64,7 +66,7 @@ struct OrderedMap[
         return result
 
     def _find(self, key: Self.K) -> _Link:
-        var link = self._bound(key, False)
+        var link = self._bound[False](key)
         if link and not (key < self._tree._node(link)[].key.key):
             return link
         return None
@@ -116,7 +118,7 @@ struct OrderedMap[
     def lower_bound(self, key: Self.K) -> Optional[MapEntry[Self.K, Self.V]]:
         """Copy first entry with key not less than query, O(log(n+1)); None at end.
         """
-        var link = self._bound(key, False)
+        var link = self._bound[False](key)
         if not link:
             return None
         return Optional[MapEntry[Self.K, Self.V]](self._entry(link))
@@ -124,7 +126,7 @@ struct OrderedMap[
     def upper_bound(self, key: Self.K) -> Optional[MapEntry[Self.K, Self.V]]:
         """Copy first entry with key greater than query, O(log(n+1)); None at end.
         """
-        var link = self._bound(key, True)
+        var link = self._bound[True](key)
         if not link:
             return None
         return Optional[MapEntry[Self.K, Self.V]](self._entry(link))

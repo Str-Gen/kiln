@@ -1,4 +1,10 @@
-from std.testing import assert_equal, assert_false, assert_true, TestSuite
+from std.testing import (
+    assert_equal,
+    assert_false,
+    assert_raises,
+    assert_true,
+    TestSuite,
+)
 from datastructures.byte_trie import ByteTrie
 
 
@@ -240,6 +246,22 @@ def test_optional_values_and_snapshot_allocation() raises:
     assert_equal(clone.get(deep).value().value(), 42)
     audit(trie)
     audit(clone)
+
+
+def test_borrow_keys_as_byte_views() raises:
+    var trie = ByteTrie[Int]()
+    var backing: List[UInt8] = [255, 0, 128, 255]
+    assert_true(trie.insert(backing[1:3], 7))
+    assert_true(backing[1:3] in trie)
+    ref value = trie.borrow_value(backing[1:3])
+    value += 1
+    assert_equal(trie.get(backing[1:3]).value(), 8)
+    assert_equal(trie.longest_prefix_length(backing[1:]).value(), 2)
+    assert_equal(len(trie.keys_with_prefix(backing[1:2])), 1)
+    assert_true(trie.erase(backing[1:3]))
+    assert_equal(len(trie), 0)
+    with assert_raises():
+        _ = trie.borrow_value(backing[1:3])
 
 
 def main() raises:

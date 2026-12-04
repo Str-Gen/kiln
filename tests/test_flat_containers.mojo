@@ -245,5 +245,36 @@ def test_owned_keys_values_equivalence_and_snapshots() raises:
     assert_equal(strings.to_list(), [String("alpha"), "beta"])
 
 
+def test_borrowed_keys_entries_and_values() raises:
+    var keys = FlatSet[String]()
+    var mapping = FlatMap[String, List[String]]()
+    assert_equal(len(keys.values_view()), 0)
+    assert_equal(len(mapping.entries_view()), 0)
+    with assert_raises():
+        _ = mapping.borrow_value("missing")
+
+    _ = keys.insert("beta")
+    _ = keys.insert("alpha")
+    _ = mapping.insert_or_assign("beta", ["second"])
+    _ = mapping.insert_or_assign("alpha", ["first"])
+    var saved = mapping["alpha"]
+
+    # Subscripts of temporary views forward the storage origin.
+    ref first_key = keys.values_view()[0]
+    ref first_entry = mapping.entries_view()[0]
+    assert_equal(first_key, "alpha")
+    assert_equal(first_entry.key, "alpha")
+    assert_equal(first_entry.value[0], "first")
+
+    ref value = mapping.borrow_value("alpha")
+    value.append("edited")
+    assert_equal(mapping.entries_view()[0].value[1], "edited")
+    assert_equal(len(saved), 1)
+    assert_true(keys.remove("alpha"))
+    assert_true(mapping.remove("alpha"))
+    assert_equal(keys.values_view()[0], "beta")
+    assert_equal(mapping.entries_view()[0].key, "beta")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

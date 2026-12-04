@@ -159,11 +159,11 @@ struct BTree[T: Copyable & Deinitable & Comparable, t: Int](
             left[].children.append(child)
         self._destroy(right_link)
 
-    def _borrow(mut self, parent: _Link, i: Int, leftward: Bool):
+    def _borrow[leftward: Bool](mut self, parent: _Link, i: Int):
         var p = self._node(parent)
         var child = self._node(p[].children[i])
         var internal = Int(len(child[].children) > 0)
-        if leftward:
+        comptime if leftward:
             var sibling = self._node(p[].children[i - 1])
             child[].keys.insert(0, p[].keys[i - 1].copy())
             p[].keys[i - 1] = sibling[].keys.pop()
@@ -176,7 +176,7 @@ struct BTree[T: Copyable & Deinitable & Comparable, t: Int](
             if internal:
                 child[].children.append(sibling[].children.pop(0))
 
-    def _extreme(self, var link: _Link, maximum: Bool) -> Self.T:
+    def _extreme[maximum: Bool](self, var link: _Link) -> Self.T:
         while len(self._node(link)[].children):
             var node = self._node(link)
             link = node[].children[len(node[].children) - 1 if maximum else 0]
@@ -190,11 +190,11 @@ struct BTree[T: Copyable & Deinitable & Comparable, t: Int](
             if len(node[].children) == 0:
                 _ = node[].keys.pop(i)
             elif len(self._node(node[].children[i])[].keys) >= Self.t:
-                var replacement = self._extreme(node[].children[i], True)
+                var replacement = self._extreme[True](node[].children[i])
                 self._delete(node[].children[i], replacement)
                 node[].keys[i] = replacement^
             elif len(self._node(node[].children[i + 1])[].keys) >= Self.t:
-                var replacement = self._extreme(node[].children[i + 1], False)
+                var replacement = self._extreme[False](node[].children[i + 1])
                 self._delete(node[].children[i + 1], replacement)
                 node[].keys[i] = replacement^
             else:
@@ -208,12 +208,12 @@ struct BTree[T: Copyable & Deinitable & Comparable, t: Int](
                 i > 0
                 and len(self._node(node[].children[i - 1])[].keys) >= Self.t
             ):
-                self._borrow(link, i, True)
+                self._borrow[True](link, i)
             elif (
                 i < len(node[].keys)
                 and len(self._node(node[].children[i + 1])[].keys) >= Self.t
             ):
-                self._borrow(link, i, False)
+                self._borrow[False](link, i)
             else:
                 if i == len(node[].keys):
                     i -= 1
@@ -244,13 +244,13 @@ struct BTree[T: Copyable & Deinitable & Comparable, t: Int](
         """Copy least key, O(H) nodes; raise Error if empty."""
         if not self._root:
             raise Error("minimum of empty tree")
-        return self._extreme(self._root, False)
+        return self._extreme[False](self._root)
 
     def maximum(self) raises -> Self.T:
         """Copy greatest key, O(H) nodes; raise Error if empty."""
         if not self._root:
             raise Error("maximum of empty tree")
-        return self._extreme(self._root, True)
+        return self._extreme[True](self._root)
 
     def _walk(self, link: _Link, mut result: List[Self.T]):
         var node = self._node(link)

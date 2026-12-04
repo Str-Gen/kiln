@@ -23,9 +23,14 @@ the incoming key and previous value. Both accept insertion into an empty contain
 All lookups borrow the query and leave the container unchanged. Returned keys,
 values, entries, lists, and container copies use element copy semantics; they are
 independent for deeply copying elements such as `String` and `List[String]`.
-User-defined reference-sharing copies retain their own semantics. No public
-iterator, borrowed element, pointer, index handle, or mutable key is exposed.
-Mutations cannot invalidate returned snapshots. Moves transfer ownership.
+User-defined reference-sharing copies retain their own semantics. Mutations
+preserve returned snapshots. Moves transfer ownership.
+
+The sorted views borrow the backing list directly. Their immutable element
+origins protect keys and entries, including references taken from a temporary
+view. A map's `borrow_value` uses the selected value's origin and permits writes
+only through a mutable receiver. Finish using any borrow before mutating,
+moving, or destroying its container.
 
 | Operation | Result and empty/missing behavior | Worst-case work |
 |---|---|---|
@@ -36,6 +41,8 @@ Mutations cannot invalidate returned snapshots. Moves transfer ownership.
 | `remove(key)` | Destroy equivalent key/entry; `True` if removed, `False` if absent | O(log(n+1)) comparisons + O(n) shifts if present |
 | Map `get(key)` | Owned optional value; `None` if absent | O(log(n+1)) comparisons + one value copy if found |
 | Map `[key]` | Owned value; raise `Error` if absent, without mutation | O(log(n+1)) comparisons + one value copy |
+| Map `borrow_value(key)` | Reference to existing mapped value; raise `Error` if absent | O(log(n+1)) comparisons |
+| Set `values_view()`, map `entries_view()` | Read-only sorted span; empty span if empty | O(1) time and space |
 | `lower_bound(key)` | Owned optional first key/entry not less than query; `None` at end, including empty | O(log(n+1)) comparisons + one result copy |
 | `upper_bound(key)` | Owned optional first key/entry strictly greater than query; `None` at end, including empty | O(log(n+1)) comparisons + one result copy |
 | Set `to_list()`, map `entries()` | Owned sorted snapshot; empty list if empty | O(n+1) time and output storage |
@@ -63,7 +70,8 @@ these APIs or Boost flat containers.
 
 The representation invariant is that keys are strictly increasing under `<`,
 with one stored representative of each equivalence class. Both containers use
-the same private binary-search loop, specialized for a key or entry comparison.
+the same private binary-search loop. The comparison specializes on key or entry
+storage and on lower or upper bound.
 For lower bound, the prefix predicate is `stored_key < query`; for upper bound
 it is `not (query < stored_key)`. Strict weak ordering makes each predicate true
 on a prefix. The loop maintains `[0,lo)` inside that prefix and `[hi,n)` outside

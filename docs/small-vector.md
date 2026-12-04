@@ -1,6 +1,6 @@
 # SmallVector with inline capacity
 
-`SmallVector[T, N]` is a CPU-first, pure Mojo 1.1.0 owning contiguous
+`SmallVector[T, N]` is a CPU-first, pure Mojo owning contiguous
 sequence. `T` must be `Movable & Deinitable`; copying is available only when
 `T` is `Copyable`. `N` is a nonnegative compile-time capacity, including zero.
 No default constructor for `T` is required. Import from `datastructures`.
@@ -35,11 +35,10 @@ elements. Source inline storage is explicitly forgotten after transfer.
 Deinitialization destroys remaining inline values, forgets the uninitialized
 wrapper, and lets List destroy/release its owned values and allocation.
 
-Only the private implementation uses unsafe pointer operations. Checked
-indexing ties references to the entire owning vector's origin; its internal
-origin casts widen field borrows to their enclosing owner. No raw pointer API
-is exported. Element references must not outlive the owner or overlap mutation
-that invalidates them; Mojo's origin checking enforces safe borrow use.
+Checked indexing returns a reference qualified by the union of the inline
+storage origin and the heap list's element origin. This covers either backing
+store and preserves the receiver's mutability. Inline indexing uses a pointer
+to the initialized prefix. Spilled indexing uses normal list subscripting.
 
 ## Public contract
 
@@ -69,11 +68,9 @@ Allocation failure follows stdlib behavior, not a recoverable Error guarantee.
 No automatic shrink or return to inline storage is provided. N=0 starts inline
 and spills on the first append. Zero-sized and over-aligned elements are valid.
 
-Growth invalidates every element reference. Append without growth and reserve
-without growth preserve references to existing values. Pop invalidates only
-the removed element; clear and destruction invalidate all. Element assignment
-preserves the slot address but replaces/destroys its old value. Moving the owner
-invalidates source borrows even when a heap allocation keeps its address.
+Finish using borrowed elements before calling a mutating container operation,
+moving the owner, or destroying it. Growth may relocate every element. Element
+assignment through a mutable reference replaces the value in its slot.
 
 CLRS, *Introduction to Algorithms*, **fourth edition §16.4 (dynamic tables)**,
 is the amortized-analysis foundation. Geometric capacities imply total moved

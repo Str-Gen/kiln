@@ -12,7 +12,7 @@ def main() raises:
     _ = services.insert_or_assign(443, "https")
     _ = services.insert_or_assign(22, "ssh")
     _ = services.insert_or_assign(443, "secure web")
-    print("Port 443:", services[443])
+    print("Port 443:", services.borrow_value(443))
     var snapshot = services.entries()
     services.clear()
     for entry in snapshot:

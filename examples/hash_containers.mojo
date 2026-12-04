@@ -8,11 +8,10 @@ def main() raises:
     counts.reserve(16)
     var words: List[String] = ["red", "blue", "red", "green", "blue", "red"]
     for word in words:
-        var previous = counts.get(word)
-        var count = 0
-        if previous:
-            count = previous.value()
-        _ = counts.insert(word.copy(), count + 1)
+        if word in counts:
+            counts.borrow_value(word) += 1
+        else:
+            _ = counts.insert(word.copy(), 1)
         _ = unique.insert(word.copy())
     print("unique:", len(unique))
     print("red:", counts.get("red").value())

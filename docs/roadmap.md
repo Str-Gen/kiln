@@ -410,6 +410,14 @@ and [Modular metaprogramming article](https://www.modular.com/blog/metaprogrammi
 
 A segment-tree policy should expose an identity and ordered combination; a lazy-tree policy additionally exposes mapping and composition. Traits can check available operations, but cannot prove associativity or the action laws: documentation and law-oriented tests remain necessary. Specialize only dimensions that eliminate real work; avoid a combinatorial family of public types before workloads justify it. Benchmark code size and compilation cost when specialization becomes substantial.
 
+Infer dimensions and origins from operands where the type already carries them.
+Name a shared dimension when operands or a result must agree on it. Use
+read-only spans for borrowed contiguous inputs and keep existing list overloads
+where callers rely on literal conversion. For an interior reference, express
+the storage origin in the signature and check that Mojo rejects use after a
+mutation that invalidates the reference. Keep an owned result when callers
+need a snapshot that survives mutation.
+
 ## Evidence and reference workflow
 
 Production implementations and maintained tests/benchmarks are native Mojo. External Boost C++ harnesses may exchange deterministic traces and outputs with Mojo programs without becoming runtime dependencies.

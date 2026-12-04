@@ -1,15 +1,14 @@
 # Scalar HashMap and HashSet
 
-Native CPU-only Mojo **1.1.0 (`8189361e`)**, based on CLRS,
+Native CPU-only Mojo, based on CLRS,
 *Introduction to Algorithms*, **fourth edition, Chapter 11**, especially §11.4
 (open addressing, linear probing, and deletion markers). This is an original
 implementation of those algorithms using Mojo ownership primitives. SIMD,
 concurrent access, stable addresses, and stable iteration order are deferred.
 No performance or layout equivalence to another implementation is claimed.
 
-The branch starts from main commit `07e302c` in an isolated worktree; no other
-experimental implementation is a dependency. The exact compiler pin and
-`pixi.lock` remain unchanged.
+The original scalar implementation started from main commit `07e302c` and
+used Mojo 1.1.0 (`8189361e`).
 
 ## Types and laws
 
@@ -59,6 +58,7 @@ snapshot type, not a view into the map.
 | `map.insert(key,value)` | Consumes arguments; True for new key, False for replacement | Expected amortized O(1); see rehash bound below |
 | `set.insert(key)` | Consumes key; True for new, False for duplicate | Same as map insertion |
 | `get(key)` | Borrows query; map returns `Optional[V]` value copy; set returns `Optional[K]` retained-key copy; None if missing/empty | Expected O(1), worst O(n+d+1), plus copying |
+| `map.borrow_value(key)` | Borrow stored mapped value, preserving receiver mutability; raise `Error` if missing/empty | Expected O(1), worst O(n+d+1) |
 | `contains(key)` / `key in container` | Borrow query; no mutation; missing/empty False | Expected O(1), worst O(n+d+1) |
 | `remove(key)` | Borrow query; destroy entry if present; True iff removed, missing/empty False | Expected O(1), worst O(n+d+1), plus destruction |
 | `clear()` | Destroy every entry, clear tombstones, retain C; empty allowed | O(C+1) |
@@ -75,9 +75,8 @@ The set destroys the incoming duplicate key and retains the original key.
 Both return False; neither rebuilds or changes size on a duplicate. This allows
 equality based on an ID while retaining the first key's descriptive payload.
 Call `.copy()` on an input when the caller needs to retain it; using `^` transfers
-ownership. Insertion/update is one operation; there is no reference-returning
-subscript or mutable iterator. All lookups and snapshots return owned copies.
-Map missingness remains distinguishable from a present Optional-valued element.
+ownership. `get` and snapshot operations return owned copies. Map missingness
+remains distinguishable from a present Optional-valued element.
 
 Reserve rejects negative counts and requests whose power-of-two slot count or
 slot byte size cannot fit signed Int, before mutating the table. Zero on a lazy
@@ -89,9 +88,10 @@ consumed on a raised capacity error. Allocation failure follows stdlib List,
 not a recoverable allocation guarantee introduced by this API. Element/hash
 operations are non-raising.
 
-No reference into storage escapes. Snapshots and copies survive any subsequent
-source update, removal, clear, reserve, move, or destruction. Rehash can move
-every retained object. Snapshot order may change after any mutation; no stable
+`borrow_value` ties the result to the map slot's value. End the borrow before
+mutating, moving, or destroying the map. Rehash can move every retained object.
+Snapshots and copies survive any subsequent source update, removal, clear,
+reserve, move, or destruction. Snapshot order may change after any mutation; no stable
 addresses or ordering are promised. Do not access a container concurrently with
 mutation; no synchronization or concurrent API is supplied.
 
