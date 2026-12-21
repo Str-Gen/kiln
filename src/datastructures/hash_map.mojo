@@ -172,9 +172,17 @@ struct HashMap[
         worst O(C+n²). Without rehash, worst O(n+d+1). No stable addresses/order.
         Capacity errors precede table mutation (owned arguments are consumed).
         """
+        return self._insert[True](key^, value^)
+
+    def _insert[
+        replace: Bool
+    ](mut self, var key: Self.K, var value: Self.V) raises -> Bool:
+        # A unique index can reject a conflict in this same probe, before
+        # growth or replacement. Public insert retains assign-on-hit semantics.
         var found, index = self._probe(key)
         if found:
-            self._slots[index].entry.value().value = value^
+            comptime if replace:
+                self._slots[index].entry.value().value = value^
             return False
         if self._size + 1 > self.capacity() // 2:
             self.reserve(self._size + 1)
@@ -188,6 +196,18 @@ struct HashMap[
         self._slots[index].used = True
         self._size += 1
         return True
+
+    def _update_existing(mut self, key: Self.K, var value: Self.V):
+        # The owner of a secondary index has already proved membership.
+        var found, index = self._probe(key)
+        debug_assert(found, "missing index entry")
+        self._slots[index].entry.value().value = value^
+
+    def _shrink_if_sparse(mut self):
+        # Opt-in for owners requiring space linear in the live population.
+        var cap = self.capacity()
+        if cap > 8 and self._size <= cap // 8:
+            self._rehash(cap // 2)
 
     def remove(mut self, key: Self.K) -> Bool:
         """Borrow key, destroy its entry if present, return whether removed.

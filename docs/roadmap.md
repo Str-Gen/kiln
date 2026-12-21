@@ -114,6 +114,10 @@ probe cost is O(n+d+1), and adversarial rehash can be quadratic. See the
 Mojo 1.1.0 Dict/Set already cover associative collections with SwissTable group
 probing; this scalar implementation makes no speed or capability-gap claim.
 
+[MultiIndex](multi-index.md) adds two consistent views over one payload.
+A unique hash key gives expected O(1) lookup. Ordered duplicates share a
+red-black tree with O(log(n+1) + k + 1) range reporting.
+
 ### Phase 2: range updates and ordered collections
 
 | Component | Contract and complexity target | Reference |
@@ -373,13 +377,13 @@ and ownership/API variants are excluded. It is not an exhaustive Boost census.
 | Category | Previously absent | Still absent | Remaining families |
 |---|---:|---:|---|
 | Sequence and flat containers | 6 | 3 | Stable vector, devector, singly linked list |
-| Associative capabilities | 4 | 4 | Ordered multimap, hash multimap/multiset, bimap, multi-index container |
+| Associative capabilities | 4 | 3 | Ordered multimap, hash multimap/multiset, bimap |
 | Heap variants | 5 | 0 | All five have value-queue APIs; important capability gaps below |
 | Search-tree variants | 4 | 0 | AVL, splay, scapegoat and treap are implemented |
 | Interval algebra | 2 | 0 | Joining interval sets/maps implemented for half-open bounds |
 | Spatial indexing | 1 | 0 | Dynamic quadratic R-tree implemented |
 | Concurrent containers | 4 | 4 | Lock-free stack, queue, SPSC queue, concurrent hash map/set |
-| **Total** | **26** | **11** | **15 families now represented** |
+| **Total** | **26** | **10** | **16 families now represented** |
 
 Presence is not Boost API/performance parity. Fibonacci supports lazy insertion
 and extract-min consolidation but not addressable decrease-key or cascading

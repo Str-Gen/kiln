@@ -2926,3 +2926,34 @@ See [StaticVector](static-vector.md) for lifetimes and measurements.
 Both targets matched byte for byte on all 20,005 lines, including all
 five rejections. SHA-256
 `944fe7c584f5ea7c988a1dfd8a6028eb57962486c62bf9dd5af37b33f88582b3`.
+
+### Boost.MultiIndex two views
+
+[MultiIndex](https://github.com/boostorg/multi_index/tree/ba30d1e16e3623c4f17c6b4f089cadb68901fa35)
+`ba30d1e16e3623c4f17c6b4f089cadb68901fa35` supplies
+`multi_index_container.hpp`, `multi_index/{hashed_index,ordered_index,member}.hpp`
+and `multi_index/detail/ord_index_impl.hpp`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Inspect `collections/{dict,list,span}.mojo` and `builtin/sort.mojo`.
+Use a `multi_index_container` of three signed 64-bit fields with
+`hashed_unique` on id followed by `ordered_non_unique` on priority.
+Use insert, hash find, replace through that iterator, erase by id, and
+two ordered lower bounds. See the [native contract](multi-index.md).
+
+1. Run twice from empty, once with each engine's default hash, once with
+   constant 3. Seed each with 20261221. Advance once for step 0 through
+   4095. Let f(b,m) = (s >> b) % m. Set old = f(0,127), new = f(8,127),
+   op = f(16,5), p = f(24,17) − 8, lo = f(32,23) − 11, hi = f(48,23) − 11.
+   For steps < 160 force op = 0 and new = step % 127. From 3900 force
+   op = 4 and old = step % 127.
+2. For op < 2 insert (new,p,step). For op = 2 or 3 replace old with this
+   record, setting new = old for op = 3. A missing target fails.
+   For op = 4 erase old.
+3. Emit step, success (0 or 1), size, then the code for each present
+   id in 0…126. Code = ((priority + 8) × 127 + id) × 4096 + stamp,
+   where stamp is the insert or replacement step. For both [−9,9) and
+   [lo,hi) append count then codes, treating reversed bounds as empty.
+   Check monotone priorities before sorting codes within equal priorities.
+   This normalizes Boost ties, which can differ after replacement.
+4. Both hosts matched all 8,192 rows, SHA-256
+   `2e84730fb53080ed4fac15530d292faf592d940ad69df5a9f274621304e49be9`.

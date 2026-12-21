@@ -65,7 +65,7 @@ without throughput claims.
 | 3 | [Sort](https://github.com/boostorg/sort/blob/efabef7d89b81f6ce6bf84c143942d672b49dea1/include/boost/sort/spreadsort/integer_sort.hpp) integer sorting by projected key. Start with UInt32 keys and payloads, then signed keys. | Compare sorted keys and payload permutation on duplicates, sorted, reverse and skewed inputs. Check stability separately if promised. |
 | 4 · delivered | [StaticVector](static-vector.md) with compile-time capacity and checked insertion. SmallVector reuses it before spilling to the heap. | [Boost.Container comparison](references.md#boostcontainer-static-vector), move-only values, borrow invalidation and exactly-once destruction |
 | 5 | [Accumulators](https://github.com/boostorg/accumulators/blob/6bd97b3843f3488af28c18aa9d0f06275b6c6c75/include/boost/accumulators/statistics/variance.hpp) streaming count, mean and variance for solver traces | Specify population versus sample, empty and singleton behavior. Compare split and merged streams within explicit error bounds. |
-| 6 | [MultiIndex](https://github.com/boostorg/multi_index/blob/ba30d1e16e3623c4f17c6b4f089cadb68901fa35/include/boost/multi_index_container.hpp) one record store with a unique hash index and an ordered nonunique index | Differential traces for insert, replace, collision rollback and erase. Both indexes must agree after each step. |
+| 6 · delivered | [MultiIndex](multi-index.md) with a unique hash index and an ordered nonunique index | [Boost.MultiIndex traces](references.md#boostmultiindex-two-views) and independent native models after every update, including collision rollback |
 
 Mojo 1.3 already provides [stable and unstable comparison sorting](https://github.com/modular/modular/blob/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/builtin/sort.mojo),
 [collections](https://github.com/modular/modular/blob/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/collections/__init__.mojo)
@@ -73,7 +73,7 @@ including Counter, Dict, Set, Deque and BinaryHeap, and
 [functional algorithms](https://github.com/modular/modular/blob/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/algorithm/__init__.mojo).
 A regular histogram adds interval semantics to counting. Projected integer
 sorting offers a concrete experiment against the existing comparator path.
-MultiIndex has the largest ownership and rollback burden, so it comes later.
+MultiIndex combines both views with checked replacement of owned records.
 
 New comparisons use [Boost HEAD as inspected on 2026-12-21](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c)
 and the linked module revisions under the Boost Software License 1.0.
