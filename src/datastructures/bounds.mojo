@@ -35,24 +35,36 @@ def _equal_indices[
     var lo = _bound_index(values, probe, before)
     if lo == len(values) or not through(values[lo], probe):
         return (lo, lo)
+    return (lo, _gallop_index(values, probe, through, lo))
+
+
+def _gallop_index[
+    T: AnyType, K: AnyType
+](
+    values: ImmSpan[T, _],
+    probe: K,
+    before: Some[def(T, K) -> Bool],
+    lo: Int,
+) -> Int:
+    """Find the first false position when [0, lo] is known true."""
     # Resolve singleton runs without a second search. For longer runs,
-    # check whether the entire suffix is equivalent.
+    # check whether the entire suffix also satisfies the predicate.
     var first = lo + 1
-    if first == len(values) or not through(values[first], probe):
-        return (lo, first)
+    if first == len(values) or not before(values[first], probe):
+        return first
     var last = len(values) - 1
-    if first == last or through(values[last], probe):
-        return (lo, len(values))
+    if first == last or before(values[last], probe):
+        return len(values)
     first += 1
     var distance = 2
     while distance < last - lo:
         var i = lo + distance
-        if not through(values[i], probe):
+        if not before(values[i], probe):
             last = i
             break
         first = i + 1
         distance += min(distance, last - i)
-    return (lo, _bound_index(values[:last], probe, through, first))
+    return _bound_index(values[:last], probe, before, first)
 
 
 def _ascending[T: Comparable](a: T, b: T) -> Bool:

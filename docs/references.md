@@ -3032,3 +3032,44 @@ k and the ranked key (zero placeholder for k=0) separated by single spaces
 on one line, followed by the k ordered prefix keys, one per line. Use
 signed decimal and LF. The four traces agreed exactly on 2858422 lines,
 SHA-256 `2b8c8c0b005f541deead95508ad76614883f813d1f82d6f7086add09d4053b1c`.
+
+## Boost.Range sorted sets
+
+Use [shared sources](#shared-sources-for-the-cpu-algorithms) and the
+[Range gitlink 7481e429b023655a6e77799d5f2cf4788145d494](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494)
+under Boost Software License 1.0. Inspect
+`include/boost/range/algorithm/set_algorithm.hpp` and
+`include/boost/range/iterator_range.hpp`. These wrappers forward to the
+corresponding C++ standard algorithms. Use `boost::make_iterator_range`,
+a comparator on keys alone and `std::back_inserter` into a fresh vector.
+Pinned Mojo sources include `collections/{list,span,set,dict}.mojo`,
+`builtin/sort.mojo` and `memory/arc_pointer.mojo`.
+Use the [timing protocol](algorithm-benchmarks.md#sorted-sets).
+
+Recreate the `sorted_sets` trace as follows. Iterate n then m over
+0, 1, 2, 7, 8, 9, 15, 16, 17, 31, 32, 33, 257, 4099, 32771.
+If max(n,m)>33 keep only equal lengths or min(n,m)=17. For modes 0
+through 5 run ascending then descending. Side t=0 has length n,
+side t=1 length m. For length h, index i from 0 to h−1, generate keys
+with integer floor division and the shared wrapping generator.
+
+| Mode | Key |
+|---|---|
+| 0 | 2i+t |
+| 1 | i |
+| 2 | 0 |
+| 3 | floor(i/(7+2t)) |
+| 4 | high32(draw) mod 257 minus 128, seed 20261221+t per side, then sort the keys |
+| 5 | floor(65536i/h) |
+
+Reverse keys for descending before assigning tag i+1 on the left,
+−i−1 on the right. Use signed 64-bit fields. Pad with (777,0) and
+(−777,0), passing only the interior rows to each operation. In order
+run union (0), intersection (1), galloping intersection (4, repeat
+ordinary intersection in Boost), difference (2) and symmetric difference
+(3). Use the four corresponding `boost::range::set_*` names. Emit n, m,
+mode, descending flag (0 or 1), operation code and output length on one
+line, then one line per output row giving key and tag. Use single spaces,
+decimal integers and LF. Full sequences including all payloads matched
+on Intel and AMD, 3873780 lines per implementation and host, SHA-256
+`9e58e143dff5c1ed3b1df72f6e92194249cde46c7fe925bbe43d287c6d9e6d72`.

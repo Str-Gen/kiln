@@ -526,3 +526,97 @@ inputs benefit on both targets. Intel sorted, reversed and pipe cases
 and some small inputs regress. Keep the scalar default. Main load
 averages were 1.0–1.3 and 0.2–0.3. As with the preceding comparisons,
 frequency variation limits the precision of between-run ratios.
+
+## Sorted sets
+
+[Driver](../benchmarks/sorted_sets.mojo), [API](sorted-sets.md) and
+[Boost sequence checks](references.md#boostrange-sorted-sets).
+Use signed 64-bit integers. Each batch does
+max(2,min(2048,floor(131072/max(n,1)))) calls with allocation and
+destruction. Consume length and element i modulo length (zero for empty)
+on iteration i. Boost uses a fresh vector with the same initial capacity
+and back insertion. Tail appends and allocator behavior can differ.
+For equal lengths n in 0, 17, 4099 and 65539, compare all four operations
+on 2i and 3i. For these unique inputs also time the equivalent pinned
+Set operation on prebuilt sets including materializing a new list and
+sorting it. The costs exclude constructing or sorting either input.
+The benchmark verifies every Mojo result before timing. Corresponding
+checksums agree, including Boost.
+
+For skewed intersections use n in 4099, 65539 and 1048579, ratio q given
+by the workload suffix and m=floor(n/q). The left input is 2i and the
+right is 2iq+(i mod 2) for stride, 2iq+(high32(draw) mod 2q) for jitter
+and 2i for front. Reset the shared generator for each case. For runs use
+2 floor(i/9) on the left and 2q floor(i/11) on the right. The first
+nine records of each right run have matches. Validate with even-key
+membership or those run counts.
+
+The following counts come from a separate pass over these inputs with a
+capturing less-than counter per operation. Read length and List capacity
+before disposal. Both intersection variants give the same capacity.
+The copy counter in the native tests checks one copy per result. Element
+relocation during List growth and the peak coexistence of output buffers
+are described in the contract.
+
+| Workload | n | m | Merge comparisons | Gallop comparisons | Length | Capacity |
+|---|---:|---:|---:|---:|---:|---:|
+| union | 65539 | 65539 | 131078 | — | 109231 | 131078 |
+| intersection | 65539 | 65539 | 131078 | 196616 | 21847 | 32768 |
+| difference | 65539 | 65539 | 131078 | — | 43692 | 65536 |
+| symmetric | 65539 | 65539 | 131078 | — | 87384 | 131072 |
+| stride16 | 1048579 | 65536 | 1146865 | 819189 | 32768 | 32768 |
+| stride64 | 1048579 | 16384 | 1073089 | 270321 | 8192 | 8192 |
+| jitter64 | 1048579 | 16384 | 1073046 | 280207 | 8275 | 16384 |
+| stride1024 | 1048579 | 1024 | 1049089 | 25065 | 512 | 512 |
+| jitter1024 | 1048579 | 1024 | 1049247 | 25731 | 525 | 1024 |
+| front1024 | 1048579 | 1024 | 2048 | 2048 | 1024 | 1024 |
+| runs1024 | 1048579 | 1024 | 858299 | 4930 | 838 | 1024 |
+
+| CPU | Workload | n | Unit | Merge | Mojo Set + sort | Boost |
+|---|---|---:|---|---:|---:|---:|
+| Intel | union | 17 | ns | 114.1 ± 1.3 | 330.2 ± 33.8 | 30.1 ± 0.1 |
+| Intel | intersection | 17 | ns | 82.6 ± 0.1 | 140.4 ± 4.0 | 33.0 ± 0.022 |
+| Intel | difference | 17 | ns | 71.4 ± 0.7 | 163.7 ± 2.2 | 35.6 ± 0.042 |
+| Intel | symmetric | 17 | ns | 98.0 ± 0.8 | 438.3 ± 4.1 | 52.9 ± 0.042 |
+| Intel | union | 65539 | µs | 55.3 ± 0.1 | 2147.7 ± 10.9 | 75.7 ± 0.5 |
+| Intel | intersection | 65539 | µs | 38.2 ± 0.4 | 902.1 ± 8.2 | 26.9 ± 0.6 |
+| Intel | difference | 65539 | µs | 69.6 ± 0.1 | 1389.1 ± 60.3 | 69.4 ± 0.6 |
+| Intel | symmetric | 65539 | µs | 57.0 ± 0.4 | 3486.4 ± 12.8 | 403.4 ± 0.7 |
+| AMD | union | 17 | ns | 44.2 ± 0.4 | 175.0 ± 1.2 | 25.1 ± 0.2 |
+| AMD | intersection | 17 | ns | 66.4 ± 0.1 | 126.3 ± 0.7 | 39.2 ± 0.1 |
+| AMD | difference | 17 | ns | 77.0 ± 0.049 | 152.3 ± 1.2 | 45.1 ± 0.034 |
+| AMD | symmetric | 17 | ns | 92.9 ± 0.4 | 410.3 ± 1.0 | 61.1 ± 1.3 |
+| AMD | union | 65539 | µs | 53.8 ± 1.7 | 2032.7 ± 7.1 | 46.9 ± 0.3 |
+| AMD | intersection | 65539 | µs | 39.5 ± 0.2 | 700.2 ± 1.7 | 34.2 ± 0.7 |
+| AMD | difference | 65539 | µs | 78.0 ± 0.2 | 1138.7 ± 1.8 | 71.5 ± 0.1 |
+| AMD | symmetric | 65539 | µs | 63.2 ± 0.8 | 3125.5 ± 3.1 | 229.4 ± 0.4 |
+
+| CPU | Workload | n | Unit | Merge | Gallop | Boost |
+|---|---|---:|---|---:|---:|---:|
+| Intel | intersection | 17 | ns | 82.6 ± 0.1 | 82.9 ± 0.3 | 33.0 ± 0.022 |
+| Intel | intersection | 65539 | µs | 38.2 ± 0.4 | 89.5 ± 0.2 | 26.9 ± 0.6 |
+| Intel | stride16 | 1048579 | µs | 368.1 ± 1.2 | 542.7 ± 0.5 | 343.2 ± 0.2 |
+| Intel | stride64 | 1048579 | µs | 459.7 ± 3.3 | 223.3 ± 0.7 | 383.5 ± 43.7 |
+| Intel | jitter64 | 1048579 | µs | 478.9 ± 1.1 | 623.2 ± 2.2 | 362.1 ± 0.1 |
+| Intel | stride1024 | 1048579 | µs | 349.5 ± 0.4 | 43.0 ± 0.1 | 261.9 ± 0.1 |
+| Intel | jitter1024 | 1048579 | µs | 351.2 ± 0.5 | 38.1 ± 0.4 | 260.2 ± 0.5 |
+| Intel | front1024 | 1048579 | µs | 0.75 ± 0.0040 | 0.86 ± 0.0010 | 0.76 ± 0.01 |
+| Intel | runs1024 | 1048579 | µs | 284.4 ± 2.0 | 6.0 ± 0.014 | 209.7 ± 0.5 |
+| AMD | intersection | 17 | ns | 66.4 ± 0.1 | 76.6 ± 0.2 | 39.2 ± 0.1 |
+| AMD | intersection | 65539 | µs | 39.5 ± 0.2 | 104.3 ± 0.1 | 34.2 ± 0.7 |
+| AMD | stride16 | 1048579 | µs | 410.7 ± 0.2 | 511.4 ± 0.1 | 265.0 ± 0.1 |
+| AMD | stride64 | 1048579 | µs | 398.1 ± 0.9 | 208.5 ± 0.2 | 217.0 ± 0.1 |
+| AMD | jitter64 | 1048579 | µs | 532.6 ± 0.1 | 540.4 ± 1.1 | 344.6 ± 0.5 |
+| AMD | stride1024 | 1048579 | µs | 408.7 ± 0.3 | 24.2 ± 0.045 | 220.9 ± 0.6 |
+| AMD | jitter1024 | 1048579 | µs | 405.9 ± 0.2 | 23.6 ± 0.2 | 217.0 ± 0.2 |
+| AMD | front1024 | 1048579 | µs | 0.86 ± 0.00 | 0.87 ± 0.01 | 1.03 ± 0.01 |
+| AMD | runs1024 | 1048579 | µs | 321.4 ± 0.2 | 4.2 ± 0.024 | 165.3 ± 0.2 |
+
+The merge benefits from the existing input order on unique data.
+Boost was faster at 17 keys. Galloping greatly reduced the comparison
+count for widely spaced queries but added searches and less predictable
+accesses. In particular jitter64 made about four times fewer comparisons
+and still ran slower than a merge on Intel. The matches concentrated at
+the front provide no opportunity to skip. The two-cursor merge remains
+the default, with explicit galloping for sparse intersections. One-minute
+load averages were about 0.8 on Intel and 0.2 on AMD.
