@@ -14,6 +14,10 @@ splits 15 Astra assignments between independent worktrees. Existing imports use
 [Inclusive and exclusive scans](docs/scan.md) share the range-query monoid
 policies. Run `pixi run example-scan` to turn batch lengths into offsets.
 
+[`RegularHistogram`](docs/histogram.md) counts Float64 readings with checked
+UInt64 bins, explicit flows and scalar or SIMD bulk fills. Run
+`pixi run example-histogram` to convert frequencies into group offsets.
+
 `cma_es` adds seeded, unconstrained full-covariance continuous minimization,
 with adaptive step size, strict evaluation budgets and owned best results.
 See the [contract](docs/cma-es.md) and run `pixi run example-cma-es`.

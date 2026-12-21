@@ -11,6 +11,7 @@ from .dynamic_bitset import DynamicBitSet
 from .segment_tree import SegmentTree
 from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
 from .scan import inclusive_scan, exclusive_scan
+from .histogram import RegularAxis, RegularHistogram
 from .ordered_map import OrderedMap, MapEntry
 from .ordered_multiset import OrderedMultiSet
 

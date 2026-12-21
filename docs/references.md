@@ -2808,3 +2808,91 @@ Both revisions and the packaged library on Mojo 1.3.0 (421b1046) matched
 byte for byte across 3,280 vectors and 24,604 lines. SHA-256 was
 `e61b1ebaf632bacb8dc5f35d4ee2c2b894e7aedafc4ffa7cede9fb5318891b98`.
 The native suite separately checks order, ownership, subspans and extrema.
+
+## Kiln comparison protocol on Mojo 1.3
+
+The following comparisons use the [Boost superproject HEAD on 2026-12-21](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c)
+at `0a88d6c4156283adb7e9333321bae8c9824a443c` and its module gitlinks.
+Keep the checkout, Boost Software License 1.0, notices and C++ adapters
+under ignored `sources/`. From the superproject run
+`git submodule update --init --depth=1 --jobs=4 libs`. Pass every
+`libs/*/include` and `libs/numeric/*/include` directory with `-I` and
+check the compiler dependency file for stray system Boost headers.
+Use the [Mojo 1.3.0 stdlib](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+at `10bc34d0f7556a865a901890a862fc7d1e4fe06b`, Apache 2.0 with LLVM
+Exceptions. File paths below are relative to that stdlib or the indicated
+Boost module's `include/boost/`. The collection and algorithm package
+initializers identify the public stdlib overlap. The
+[Mojo manual](https://mojolang.org/docs/manual/metaprogramming/) and
+[metaprogramming article](https://www.modular.com/blog/metaprogramming)
+inform compile-time policies. Verify syntax with Mojo 1.3.0 (421b1046).
+
+For each component use an independent pair of drivers in
+`experiments/<component>/tests/boost_trace.mojo` and
+`sources/<component>/compare.cpp`. Build from the project root using
+`pixi run --locked mojo build -O3 --fp-mode contract=off -I src` and
+`g++ -std=c++17 -O3 -ffp-contract=off -DNDEBUG` with the includes above.
+Write decimal integers separated by spaces and LF after each row. Keep
+the outputs under `profiling/<component>/`. Unless specified otherwise,
+compare with `cmp`. Each random step below advances unsigned 64-bit state
+as `s = 6364136223846793005*s + 1442695040888963407` modulo 2⁶⁴ before
+using it. The native suite runs without any comparison files.
+
+### Single-thread measurements
+
+The component tables below and in the linked contracts use Linux x86-64
+logical CPU 3 (`taskset -c 3`) under the powersave governor. Intel is a
+Core Ultra 7 255H performance core with AVX2. AMD is a Ryzen Threadripper
+PRO 9955WX core with AVX-512, sharing a core with logical CPU 19.
+The Intel runs held the shared CPU lock. Clock frequency, background load
+and sibling activity were uncontrolled. Each host built locally with
+Pixi 0.85.0, the same source and lockfile, and the trace flags above.
+Mojo targets the host by default. GCC 16.2.1 (Intel) and 13.3.0 (AMD)
+use their default x86-64 targets. Treat external timings as context given
+the different compilers and ISA defaults. Compare a native optimization
+with its same-host scalar baseline. ARM64 Linux and Apple Silicon remain
+unverified.
+
+Unless specified otherwise use two warmup batches and nine timed batches,
+a monotonic nanosecond clock, setup and validation outside the timed region,
+and report median (minimum–maximum). Consume each timed result and compare
+checksums before interpreting times. Store scratch drivers in
+`experiments/<component>/bench.mojo` and `sources/<component>/bench.cpp`,
+raw samples in `profiling/<component>/{intel,amd}/`. Rebuild both as for
+the traces and use one worker per run. Timings cover only the recorded
+input distributions and sizes.
+
+### Boost.Histogram regular axis
+
+[Histogram](https://github.com/boostorg/histogram/tree/f9017f94684583eeef80eb230768c932a8a6e76c)
+`f9017f94684583eeef80eb230768c932a8a6e76c` supplies
+`histogram/axis/regular.hpp`, `histogram/make_histogram.hpp` and
+`histogram/histogram.hpp`, with bulk fill in `histogram/detail/fill_n.hpp`.
+Use `axis::regular<double>` with default flows
+and `make_histogram_with(std::vector<uint64_t>{}, axis)`. Use unit fills
+and zero-based indices, mapping underflow to −1 and overflow to B only
+in the trace. The native suite uses `collections/counter.mojo` to count
+independently derived labels, `collections/list.mojo` and
+`collections/span.mojo` for ownership and input, and `utils/numerics.mojo`
+for neighbors. See the [contract](histogram.md).
+
+1. Seed once with 20261221. For B in 1, 2, 3, 7, 16, 31, 64, 257, use
+   (low, high) in (0,1), (1,17), (−1,1), (0,2), (3,203), (7,8), in order.
+   Emit `axis B low high`.
+2. Begin with −∞, −0, +∞, NaN. For i from 0 through B append the predecessor,
+   value and successor of `low + (high-low)*i/B` in binary64. Append 4096
+   values `low + (high-low)*(Int(s>>48)-16384)/32768`, one step each.
+3. Emit `value index` per observation. Fill Kiln in a batch and Boost with
+   each observation. Emit `count frequency` for slots −1 through B. Check
+   every stored count against its own index stream before comparing streams.
+4. Both CPUs agreed on all 203,802 labels within each engine. Across engines
+   203,786 agreed. For each B, the predecessor of 0 on [0,2) normalized to
+   negative zero in Boost (first bin) and the predecessor of 1 on [−1,1)
+   normalized to one (overflow). Kiln uses the original endpoints and
+   classified those values as underflow and last bin respectively. The
+   16 differences explain all differences in the 2,382 counts. Complete
+   output SHA-256 values were
+   `7f369b0a50f6a0c362aef9441f88276ae09d396c8c95c9ded9003d1d44f82417`
+   for Kiln and
+   `e2cd96f74608c3c05ba84c9307f425b30dfa0b25c18259e52a03cf2636c115dc`
+   for Boost.
