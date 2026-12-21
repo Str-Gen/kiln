@@ -32,6 +32,9 @@ Run `pixi run example-sorted-sets` for postings and event reconciliation.
 [Horspool byte search](docs/horspool.md) falls back to KMP on long near misses.
 Run `pixi run example-horspool` for binary and UTF-8 searches.
 
+[Checked binary fields](docs/endian.md) support both byte orders and 24-bit values.
+Run `pixi run example-endian` to update a length-prefixed record.
+
 `cma_es` adds seeded, unconstrained full-covariance continuous minimization,
 with adaptive step size, strict evaluation budgets and owned best results.
 See the [contract](docs/cma-es.md) and run `pixi run example-cma-es`.

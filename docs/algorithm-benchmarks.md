@@ -703,3 +703,87 @@ native width and the random pattern has just enough bytes for Intel.
 The AMD 129-byte random case regressed with the wider specialization
 even though the verification loop stayed scalar. Keep width one by
 default. One-minute load averages were 1.6 on Intel and 0.3 on AMD.
+
+## Integer fields
+
+[Driver](../benchmarks/endian.mojo), [API](endian.md) and
+[Boost.Endian comparison](references.md#boostendian-integer-fields).
+Reset the generator for each new buffer and use successive high bytes.
+Single fields use a 68-byte buffer and 262144 operations per batch,
+with the byte offset i mod 64 passed through a compiler barrier.
+Read unsigned big-endian fields into UInt32 and sum the results.
+For writes use 61i, which fits 24 bits for all iterations, and consume
+the last byte after a memory barrier. The Mojo fixed-array baseline
+includes moving four bytes to or from the array for from_bytes or
+as_bytes. Boost takes valid pointers and performs no length or value
+checks. These are batch throughput measurements with loop, check
+and barrier costs, particularly significant for a single integer.
+
+For bulk reversal use n fields of N bytes, n in 3, 17, 4099 and 1048579.
+Allocate nN+1 bytes outside the timer and skip the first byte. Run
+max(2,min(4096,floor(1048576/n))) iterations rounded up to even, reusing
+the buffer and alternating directions. Consume byte i mod (nN) in the
+view each iteration. Validate every Kiln byte after one conversion and
+the entire original buffer after even repetitions. Boost loads an
+unsigned big-endian field and stores little endian at the same address,
+using UInt32-sized temporaries for 24 bits. Neither loop allocates.
+The native-width columns use 32 bytes per block on Intel and 64 on
+AMD. The four-field and native cases coincide for 64 bits on Intel.
+All corresponding checksums agreed.
+
+| CPU | Workload | n | Unit | Kiln | Mojo fixed array | Boost |
+|---|---|---:|---|---:|---:|---:|
+| Intel | load32 | 1 | ns | 1.399 ± 0.002 | 1.541 ± 0.00027 | 0.550 ± 0.008 |
+| Intel | store32 | 1 | ns | 2.220 ± 0.041 | 2.251 ± 0.011 | 3.929 ± 0.007 |
+| AMD | load32 | 1 | ns | 0.780 ± 0.00012 | 0.750 ± 0.001 | 0.245 ± 0.001 |
+| AMD | store32 | 1 | ns | 1.343 ± 0.055 | 0.923 ± 0.00015 | 0.424 ± 0.001 |
+
+| CPU | Workload | n | Unit | Kiln | Boost |
+|---|---|---:|---|---:|---:|
+| Intel | load24 | 1 | ns | 1.689 ± 0.042 | 0.932 ± 0.007 |
+| Intel | store24 | 1 | ns | 2.065 ± 0.088 | 3.063 ± 0.015 |
+| Intel | swap24 | 17 | ns | 20.18 ± 0.02 | 51.44 ± 0.06 |
+| Intel | swap24 | 4099 | µs | 4.039 ± 0.008 | 16.044 ± 0.007 |
+| Intel | swap24 | 1048579 | µs | 1030.5 ± 30.7 | 4110.6 ± 2.0 |
+| AMD | load24 | 1 | ns | 0.749 ± 0.00023 | 0.425 ± 0.00026 |
+| AMD | store24 | 1 | ns | 1.185 ± 0.001 | 0.739 ± 0.00031 |
+| AMD | swap24 | 17 | ns | 10.37 ± 0.01 | 16.91 ± 0.01 |
+| AMD | swap24 | 4099 | µs | 2.037 ± 0.003 | 3.870 ± 0.002 |
+| AMD | swap24 | 1048579 | µs | 523.7 ± 0.3 | 988.5 ± 0.2 |
+
+| CPU | Workload | n | Unit | Scalar | Four fields | Native | Boost |
+|---|---|---:|---|---:|---:|---:|---:|
+| Intel | swap16 | 3 | ns | 7.27 ± 0.0042 | 8.65 ± 0.02 | 9.47 ± 0.01 | 4.96 ± 0.01 |
+| Intel | swap32 | 3 | ns | 6.99 ± 0.02 | 8.23 ± 0.05 | 8.15 ± 0.01 | 4.95 ± 0.01 |
+| Intel | swap64 | 3 | ns | 6.81 ± 0.02 | 8.29 ± 0.01 | 8.29 ± 0.01 | 5.01 ± 0.02 |
+| Intel | swap16 | 17 | ns | 22.66 ± 0.02 | 7.42 ± 0.01 | 8.02 ± 0.01 | 9.10 ± 0.15 |
+| Intel | swap32 | 17 | ns | 20.71 ± 0.01 | 7.42 ± 0.02 | 10.05 ± 0.03 | 9.32 ± 0.04 |
+| Intel | swap64 | 17 | ns | 20.83 ± 0.01 | 9.19 ± 0.02 | 9.18 ± 0.03 | 9.52 ± 0.07 |
+| Intel | swap16 | 4099 | µs | 4.917 ± 0.005 | 0.362 ± 0.00022 | 0.200 ± 0.000035 | 0.191 ± 0.000039 |
+| Intel | swap32 | 4099 | µs | 4.522 ± 0.003 | 0.494 ± 0.00021 | 0.389 ± 0.00012 | 0.380 ± 0.00014 |
+| Intel | swap64 | 4099 | µs | 4.515 ± 0.002 | 0.768 ± 0.001 | 0.768 ± 0.001 | 0.762 ± 0.003 |
+| Intel | swap16 | 1048579 | µs | 1269.2 ± 1.1 | 110.7 ± 0.1 | 65.2 ± 0.020 | 69.5 ± 1.1 |
+| Intel | swap32 | 1048579 | µs | 1151.6 ± 0.6 | 184.1 ± 0.7 | 172.2 ± 2.0 | 177.7 ± 1.7 |
+| Intel | swap64 | 1048579 | µs | 1153.9 ± 1.4 | 413.7 ± 0.5 | 409.0 ± 0.5 | 413.9 ± 3.9 |
+| AMD | swap16 | 3 | ns | 3.20 ± 0.0022 | 3.94 ± 0.00024 | 4.22 ± 0.0049 | 1.43 ± 0.0046 |
+| AMD | swap32 | 3 | ns | 3.03 ± 0.0027 | 3.91 ± 0.0024 | 3.92 ± 0.0024 | 1.30 ± 0.0024 |
+| AMD | swap64 | 3 | ns | 3.08 ± 0.0049 | 3.96 ± 0.0027 | 3.98 ± 0.0027 | 1.30 ± 0.00 |
+| AMD | swap16 | 17 | ns | 10.10 ± 0.0024 | 3.17 ± 0.0046 | 10.24 ± 0.01 | 2.27 ± 0.00 |
+| AMD | swap32 | 17 | ns | 10.54 ± 0.0024 | 3.22 ± 0.0027 | 2.84 ± 0.0027 | 3.33 ± 0.0024 |
+| AMD | swap64 | 17 | ns | 9.17 ± 0.0024 | 3.26 ± 0.0024 | 3.16 ± 0.01 | 2.89 ± 0.01 |
+| AMD | swap16 | 4099 | µs | 1.987 ± 0.006 | 0.198 ± 0.000004 | 0.042 ± 0.003 | 0.040 ± 0.000039 |
+| AMD | swap32 | 4099 | µs | 2.285 ± 0.001 | 0.212 ± 0.000078 | 0.086 ± 0.00012 | 0.090 ± 0.000039 |
+| AMD | swap64 | 4099 | µs | 1.796 ± 0.003 | 0.198 ± 0.000039 | 0.152 ± 0.001 | 0.154 ± 0.000004 |
+| AMD | swap16 | 1048579 | µs | 504.8 ± 0.2 | 48.5 ± 0.020 | 15.5 ± 0.1 | 16.5 ± 0.1 |
+| AMD | swap32 | 1048579 | µs | 582.0 ± 0.1 | 52.6 ± 0.025 | 35.1 ± 0.2 | 34.5 ± 0.1 |
+| AMD | swap64 | 1048579 | µs | 459.9 ± 0.1 | 77.5 ± 0.5 | 70.9 ± 0.3 | 68.7 ± 0.1 |
+
+Both optimized binaries contain packed byte shuffles (vpshufb).
+At 4099 and 1048579 fields native width improved on the scalar source
+for every supported vectorized size on both hosts. At three fields no
+full vector fits and setup was a net cost. AMD's native 16-bit block
+also needs more than 17 fields. The scalar default keeps these tiny
+cases simple. Use explicit native width for large arrays. The one-minute
+load averages were 1.8 on Intel and 0.2 on AMD. The reused buffers can
+remain cache-resident, so these numbers do not estimate cold memory
+bandwidth.

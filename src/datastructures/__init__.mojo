@@ -183,6 +183,7 @@ from .bayesian_optimization import (
 )
 
 from .horspool import HorspoolPattern
+from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .kmp import KMPPattern, KMPStringPattern
 
 from .tree_queries import (

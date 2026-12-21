@@ -3102,3 +3102,35 @@ i and the normalized scalar result as decimal integers separated by
 single spaces and terminated by LF. Both implementations on both hosts
 agreed on 113271 lines, SHA-256
 `2a5572d0c27330c457845e1de8b693d2577cdc825515b3a1cc8df16011d339b7`.
+
+## Boost.Endian integer fields
+
+Use [shared sources](#shared-sources-for-the-cpu-algorithms) with
+[Endian 4bffdf3defc2836409e72622066a40d8396088ae](https://github.com/boostorg/endian/tree/4bffdf3defc2836409e72622066a40d8396088ae)
+under Boost Software License 1.0. Inspect
+`include/boost/endian/conversion.hpp` and
+`include/boost/endian/detail/{order,endian_load,endian_store,endian_reverse}.hpp`.
+Use `boost::endian::endian_load<T,N,O>` and `endian_store<T,N,O>` on
+unsigned char pointers. Restrict comparisons to complete fields and
+representable values. The native tests separately verify Kiln's offset,
+truncation and range errors. Inspect the pinned Mojo sources
+`sys/info.mojo`, `simd.mojo`, `bit/bit.mojo`,
+`memory/{pointer,unsafe}.mojo` and `collections/span.mojo`.
+Use the [timing protocol](algorithm-benchmarks.md#integer-fields).
+
+For the `endian` trace run little then big endian. In each order use
+unsigned then signed for each width 16, 32, 64, 24 in that order. Use
+32-bit scalars for 24-bit wire fields. Reset the shared generator for
+each combination. For k=0..4095 set p=k mod 65. In an array of p+N+1
+bytes initialized to 90, fill N=bits/8 bytes beginning at p with the high
+byte of each successive draw. Always advance N times. Override those bytes
+for k=0..3 with repeated 0, 255, 170 or 85 respectively. For k=4 or 5
+use all zeros except 128 at the first or last position respectively.
+
+Load at p and store that scalar at p+1 in a fresh p+N+2 byte array
+initialized to 90. Pack each input and output field independently as
+an unsigned number in big-endian byte order for display. Emit bits,
+big-endian flag (0/1), p, loaded value in its signedness, packed input,
+packed output and destination guards at p and p+N+1. Use decimal fields
+separated by single spaces and LF. The four files matched on 65536 lines,
+SHA-256 `b1400d11ed94b2695fa17b00dadb4cf7f8b885b7bfe6a71a0395ff41be5e63ff`.
