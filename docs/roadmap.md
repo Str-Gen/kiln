@@ -2,8 +2,26 @@
 
 The CPU-first library uses the exact Mojo release pinned in [pixi.toml](../pixi.toml).
 See the [Kiln project map](kiln.md) for current coverage, proposed module
-boundaries and priorities against Boost HEAD. [Ordered prefix scans](scan.md)
-are the first addition on Mojo 1.3.0.
+boundaries and priorities against Boost HEAD.
+
+## CPU algorithms on Mojo 1.3.0
+
+| Need | Public API and contract |
+|---|---|
+| Turn counts into offsets | [inclusive_scan and exclusive_scan](scan.md) |
+| Group records by a 32-bit key | [integer_sort](integer-sort.md) |
+| Combine means and variances | [RunningStats](statistics.md) |
+| Locate runs in sorted data | [lower_bound, upper_bound and equal_range](bounds.md) |
+| Partition by rank or retain a prefix | [nth_element and smallest_k](selection.md) |
+| Reconcile ordered streams with duplicates | [Sorted set operations](sorted-sets.md) |
+| Reuse a binary delimiter | [HorspoolPattern](horspool.md) |
+| Parse records or convert a packed array | [Checked endian fields](endian.md) |
+
+See [measurements](algorithm-benchmarks.md) for the tested workloads and
+[comparison procedures](references.md#shared-sources-for-the-cpu-algorithms)
+for the Boost module revisions. The package name remains `datastructures`.
+
+## Structure comparisons
 
 BinarySearchTree and
 RedBlackTree pass Boost.Intrusive

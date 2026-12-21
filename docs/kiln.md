@@ -8,9 +8,7 @@ publishing. No registry name has been reserved.
 
 ## Source inventory on Mojo 1.3.0
 
-The original tree had 60 source files including the package initializer.
-Extracting the monoid policies and adding scans brings that to 62. The table
-assigns each implementation file in [src/datastructures](../src/datastructures)
+The table assigns each implementation file in [src/datastructures](../src/datastructures)
 to one proposed home. Names are file stems. The initializer remains the
 compatibility layer. The groups describe existing code, including features
 with no direct Boost equivalent.
@@ -18,11 +16,12 @@ with no direct Boost equivalent.
 | Proposed module | Existing files | Reason to group them |
 |---|---|---|
 | core | monoid | Shared laws, identities and associated types |
-| algorithm | scan, kmp | Ordered prefix operations and exact sequence search |
+| algorithm | scan, integer_sort, bounds, selection, _integer_partition, sorted_sets, kmp, horspool | Prefix operations, sorting, selection, ordered ranges and sequence search |
+| statistics | statistics | Mergeable streaming summaries |
 | containers | bounded_queue, small_vector, flat_map, flat_set, hash_map, hash_set, ordered_map, ordered_multiset, byte_trie | Sequence, key and prefix access |
 | trees | binary_search_tree, red_black_tree, avl_tree, b_tree, splay_tree, scapegoat_tree, treap, order_statistic_tree | Tree balancing, rank and selection |
 | heap | heaps, priority_queue, indexed_priority_queue | Value queues and indexed updates |
-| bits | dynamic_bitset, roaring_bitmap | Dense and compressed membership |
+| bits | dynamic_bitset, roaring_bitmap, endian | Dense and compressed membership and binary fields |
 | ranges | fenwick_tree, segment_tree, lazy_segment_tree, sparse_table, interval_map, interval_set, interval_overlap_tree | Aggregate queries, updates and interval algebra |
 | spatial | ball_tree, r_tree | Point distances and bounding boxes |
 | graph | graph, graph_algorithms, disjoint_set, rollback_disjoint_set, strongly_connected_components, two_sat, weighted_graph_algorithms, floyd_warshall, maximum_flow, minimum_cost_flow, bipartite_matching, tree_queries | Traversal, connectivity, paths, flows, matching and rooted forests |
