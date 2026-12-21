@@ -2992,3 +2992,43 @@ then both equal_range offsets. Subtract the range begin iterator in C++.
 Check both ways of obtaining the boundaries on each side. All four
 streams matched on 140352 lines, SHA-256
 `fd3026b4e67869355c2aaeb323b0065f8f4b50b48b9a280f432662be00efb119`.
+
+## Boost.Range selection
+
+Use the [shared sources](#shared-sources-for-the-cpu-algorithms) and
+[Range 7481e429](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494)
+at the superproject gitlink under Boost Software License 1.0.
+Inspect `include/boost/range/algorithm/{nth_element,partial_sort}.hpp`
+and `include/boost/range/iterator_range.hpp`. Both algorithms use the
+corresponding C++ standard algorithms on the underlying iterators.
+Pinned Mojo sources include `builtin/sort.mojo` (including `partition`),
+`collections/span.mojo`, `memory/pointer.mojo`, `simd.mojo` and
+`sys/intrinsics.mojo` (compressed stores). Use the
+[benchmark protocol](algorithm-benchmarks.md#selection).
+
+Form rows of two signed 64-bit integers, key and zero-based original row
+ID i. For n = 0, 1, 2, 7, 15, 16, 17, 31, 32, 33, 127, 255, 257, 1000,
+4099, 65539, in order, use modes 0 through 6. The key definitions match
+`_input` in [the native tests](../tests/test_selection.mojo).
+Use integer floor division and h=floor(n/2).
+
+* Modes 0–4 use i, n−i, min(i,n−1−i), i mod 13 and zero.
+* Mode 5 uses i+1 at even i<h and h+i at odd i<h, then 2(i−h+1).
+* Mode 6 uses the high 32 bits of each draw minus 2³¹. Reset the
+  shared generator for each new list.
+
+For each mode run ascending then descending on the same input. Vary k
+from zero through n inclusive. For n>33 retain only k = 0, 1, floor(n/3),
+h, n−1 and n. Use fresh copies. For k>0 compare rank k−1 between Mojo
+`nth_element` and `boost::range::nth_element` with iterator begin+k−1.
+For every k compare the complete ordered prefix from
+`smallest_k[sorted=True]` with `boost::range::partial_sort` at begin+k.
+Compare just the key, using a captured ordering and projected Mojo field.
+
+Before emitting each case verify unique in-range IDs, their original
+keys, both partition inequalities and prefix ordering. Tie IDs and
+partition layout are unspecified. Print n, mode, descending flag (0/1),
+k and the ranked key (zero placeholder for k=0) separated by single spaces
+on one line, followed by the k ordered prefix keys, one per line. Use
+signed decimal and LF. The four traces agreed exactly on 2858422 lines,
+SHA-256 `2b8c8c0b005f541deead95508ad76614883f813d1f82d6f7086add09d4053b1c`.

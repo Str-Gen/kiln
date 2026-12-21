@@ -23,6 +23,9 @@ Run `pixi run example-statistics` for a solver that summarizes every evaluation.
 [Sorted span searches](docs/bounds.md) return lower, upper and equal-range
 offsets. Run `pixi run example-bounds` to find events by timestamp.
 
+[Order statistics and smallest-k selection](docs/selection.md) work in place.
+Run `pixi run example-selection` for the fastest ten of a million samples.
+
 `cma_es` adds seeded, unconstrained full-covariance continuous minimization,
 with adaptive step size, strict evaluation budgets and owned best results.
 See the [contract](docs/cma-es.md) and run `pixi run example-cma-es`.

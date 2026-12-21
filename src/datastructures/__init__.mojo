@@ -74,6 +74,7 @@ from .r_tree import RTree, Box, SpatialRecord
 from .avl_tree import AVLTree
 
 from .bounds import lower_bound, upper_bound, equal_range
+from .selection import SelectionError, nth_element, smallest_k
 from .flat_set import FlatSet
 from .flat_map import FlatMap
 

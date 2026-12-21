@@ -399,3 +399,130 @@ Main run load averages were about 1.5 on Intel and 2.1 on AMD. Intel
 showed large run-to-run and within-run changes, especially at the
 largest size. A range query can appear faster than its own first lower
 search when measured in different batches. Treat those ratios cautiously.
+
+## Selection
+
+[Record driver](../benchmarks/selection.mojo), [API and invariants](selection.md),
+[reference implementations](references.md#boostrange-selection). Work on
+rows of two signed 64-bit integers. Run mode 6 of the trace (random)
+at n in 17, 1025, 65539, 1048579 with k equal to 1, floor(n/2) or n−1
+(one, mid and last respectively). Use ascending order. Select rank k−1,
+or order the first k rows. Also run the middle case with modes 3 (saw)
+and 2 (pipe) through n=65539. All trials restore independent contiguous
+copies before the timer, using clamp(floor(131072/n), 1, 4096) calls per
+batch. Each call processes one copy. Keep the rearranged span alive and
+sum the key at k−1. Check against a full sort, including prefix order
+where specified, row IDs and partition conditions. All corresponding
+checksums agreed.
+
+Kiln nth uses projected keys. Forced fallback invokes the private scalar
+selector with zero budget, bypassing even the public extreme-rank scans.
+Mojo partition is the pinned builtin algorithm with a field comparator.
+Boost nth and Boost partial delegate through the same Range overloads as
+in the trace. Use separate mutable iterator ranges on the restored copies.
+The record drivers charge all internal scratch. Kiln swaps live elements
+in place and uses logarithmic stack space. No record buffer or projected
+key array is allocated. The stdlib quicksort uses an explicit stack.
+No particular memory bound on the external implementations is assumed.
+
+| CPU | Workload | n | Unit | Kiln nth | Forced fallback | Mojo partition | Boost nth |
+|---|---|---:|---|---:|---:|---:|---:|
+| Intel | random-mid | 17 | ns | 53.6 ± 1.6 | 82.9 ± 7.0 | 28.7 ± 0.2 | 21.9 ± 0.022 |
+| Intel | random-mid | 1025 | µs | 1.11 ± 0.01 | 5.69 ± 0.01 | 1.76 ± 0.0038 | 2.20 ± 0.01 |
+| Intel | random-mid | 65539 | µs | 419.2 ± 1.1 | 2642.2 ± 69.3 | 898.0 ± 2.2 | 640.1 ± 1.8 |
+| Intel | random-one | 1048579 | ms | 1.347 ± 0.074 | 41.652 ± 0.175 | 13.328 ± 0.020 | 10.475 ± 0.021 |
+| Intel | random-mid | 1048579 | ms | 16.194 ± 0.047 | 43.312 ± 0.171 | 14.136 ± 0.041 | 14.332 ± 0.028 |
+| Intel | random-last | 1048579 | ms | 2.250 ± 0.098 | 43.259 ± 0.140 | 5.065 ± 0.057 | 5.321 ± 0.014 |
+| AMD | random-mid | 17 | ns | 32.0 ± 0.1 | 57.6 ± 0.5 | 25.1 ± 0.1 | 10.0 ± 0.0073 |
+| AMD | random-mid | 1025 | µs | 1.16 ± 0.0037 | 5.16 ± 0.01 | 1.35 ± 0.0024 | 0.64 ± 0.01 |
+| AMD | random-mid | 65539 | µs | 417.8 ± 1.0 | 1185.3 ± 1.9 | 358.3 ± 2.6 | 245.8 ± 1.2 |
+| AMD | random-one | 1048579 | ms | 0.304 ± 0.002 | 18.624 ± 0.051 | 5.095 ± 0.020 | 3.844 ± 0.006 |
+| AMD | random-mid | 1048579 | ms | 7.230 ± 0.008 | 19.363 ± 0.030 | 5.383 ± 0.041 | 5.375 ± 0.008 |
+| AMD | random-last | 1048579 | ms | 0.803 ± 0.003 | 19.477 ± 0.018 | 1.773 ± 0.004 | 1.890 ± 0.002 |
+
+The pinned partition can repeatedly discard only one value. Its saw
+and pipe runs are limited to 1025 records. The larger cases below
+compare the two Kiln pivot choices and Boost.
+
+| CPU | Workload | n | Unit | Kiln nth | Forced fallback | Boost nth |
+|---|---|---:|---|---:|---:|---:|
+| Intel | saw-mid | 65539 | µs | 158.3 ± 0.2 | 355.8 ± 3.0 | 122.7 ± 2.4 |
+| Intel | pipe-mid | 65539 | µs | 250.5 ± 0.4 | 1402.8 ± 15.3 | 401.5 ± 14.2 |
+| AMD | saw-mid | 65539 | µs | 75.8 ± 0.1 | 119.7 ± 1.9 | 28.9 ± 0.2 |
+| AMD | pipe-mid | 65539 | µs | 116.2 ± 0.2 | 603.5 ± 1.6 | 170.2 ± 0.5 |
+
+The next table requires an ordered prefix. Mojo full sort orders the
+whole input and serves as a baseline for that extra work.
+
+| CPU | Workload | n | Unit | Kiln sorted k | Boost partial | Mojo full sort |
+|---|---|---:|---|---:|---:|---:|
+| Intel | random-mid | 17 | ns | 30.5 ± 0.1 | 173.0 ± 0.1 | 29.5 ± 0.8 |
+| Intel | random-mid | 1025 | µs | 3.64 ± 0.0049 | 21.04 ± 0.02 | 6.49 ± 0.06 |
+| Intel | random-mid | 65539 | µs | 3809.0 ± 2.9 | 4564.6 ± 12.5 | 5709.2 ± 12.8 |
+| Intel | random-one | 1048579 | ms | 1.451 ± 0.057 | 0.929 ± 0.007 | 114.566 ± 0.082 |
+| Intel | random-mid | 1048579 | ms | 71.479 ± 0.178 | 134.860 ± 1.422 | 114.711 ± 0.185 |
+| Intel | random-last | 1048579 | ms | 129.787 ± 0.175 | 86.466 ± 3.113 | 114.494 ± 0.117 |
+| Intel | saw-mid | 65539 | µs | 249.7 ± 0.8 | 2917.4 ± 10.1 | 250.9 ± 7.2 |
+| Intel | pipe-mid | 65539 | µs | 1403.2 ± 9.8 | 3592.3 ± 3.7 | 2267.1 ± 14.4 |
+| AMD | random-mid | 17 | ns | 33.5 ± 0.012 | 61.2 ± 0.032 | 26.0 ± 0.032 |
+| AMD | random-mid | 1025 | µs | 3.95 ± 0.01 | 6.03 ± 0.01 | 3.31 ± 0.01 |
+| AMD | random-mid | 65539 | µs | 1671.1 ± 1.8 | 3337.1 ± 1.2 | 2307.2 ± 1.6 |
+| AMD | random-one | 1048579 | ms | 0.410 ± 0.003 | 0.227 ± 0.004 | 45.790 ± 0.023 |
+| AMD | random-mid | 1048579 | ms | 31.631 ± 0.022 | 72.676 ± 0.031 | 45.810 ± 0.094 |
+| AMD | random-last | 1048579 | ms | 57.291 ± 0.082 | 90.016 ± 0.033 | 46.009 ± 0.078 |
+| AMD | saw-mid | 65539 | µs | 120.4 ± 0.8 | 1882.5 ± 3.2 | 78.9 ± 1.4 |
+| AMD | pipe-mid | 65539 | µs | 651.7 ± 5.6 | 2299.0 ± 2.1 | 1049.6 ± 2.2 |
+
+[Primitive driver](../benchmarks/selection_values.mojo). For n in
+17, 257, 65539, 1048579 select rank floor(n/2) of a signed Int span.
+Use clamp(floor(262144/n), 1, 8192) copies with one extra leading Int.
+Use mode 6 as uniform, its values modulo seven as few, and modes 0, 1
+and 2 for sorted, reverse and pipe. Time each selection, including its
+scalar tail, and sum the selected values. Check partition inequalities
+and the entire sorted multiset after timing. SIMD setup keeps two
+endpoint blocks plus a working vector and masks. Widths 1, 2, 4 and
+native (4 Intel, 8 AMD) require no extra heap allocation.
+
+| CPU | Workload | n | Unit | Scalar | Width 2 | Width 4 | Native |
+|---|---|---:|---|---:|---:|---:|---:|
+| Intel | uniform | 17 | ns | 33.4 ± 0.2 | 38.9 ± 0.1 | 42.0 ± 0.2 | 41.3 ± 0.1 |
+| Intel | uniform | 257 | ns | 657.0 ± 2.2 | 700.7 ± 2.6 | 797.1 ± 25.4 | 816.0 ± 8.1 |
+| Intel | uniform | 65539 | µs | 872.6 ± 0.5 | 595.2 ± 3.0 | 282.7 ± 2.7 | 270.8 ± 0.3 |
+| Intel | uniform | 1048579 | ms | 15.364 ± 0.034 | 12.557 ± 0.017 | 6.564 ± 0.013 | 6.573 ± 0.010 |
+| Intel | few | 1048579 | ms | 12.149 ± 0.017 | 3.276 ± 0.022 | 2.335 ± 0.004 | 2.341 ± 0.006 |
+| Intel | sorted | 1048579 | ms | 0.300 ± 0.001 | 0.482 ± 0.005 | 0.480 ± 0.00038 | 0.481 ± 0.001 |
+| Intel | reverse | 1048579 | ms | 0.543 ± 0.00011 | 0.618 ± 0.012 | 1.314 ± 0.002 | 1.311 ± 0.001 |
+| Intel | pipe | 1048579 | ms | 3.000 ± 0.001 | 3.432 ± 0.021 | 3.860 ± 0.009 | 3.861 ± 0.007 |
+| AMD | uniform | 17 | ns | 12.0 ± 0.1 | 16.4 ± 0.034 | 15.9 ± 0.0037 | 12.6 ± 0.0098 |
+| AMD | uniform | 257 | ns | 312.6 ± 1.1 | 403.3 ± 0.8 | 395.8 ± 1.8 | 187.9 ± 0.6 |
+| AMD | uniform | 65539 | µs | 381.5 ± 0.7 | 284.5 ± 3.3 | 75.5 ± 0.3 | 28.7 ± 0.1 |
+| AMD | uniform | 1048579 | ms | 6.691 ± 0.033 | 5.727 ± 0.022 | 3.273 ± 0.006 | 1.494 ± 0.003 |
+| AMD | few | 1048579 | ms | 5.188 ± 0.015 | 3.427 ± 0.017 | 2.539 ± 0.004 | 1.649 ± 0.005 |
+| AMD | sorted | 1048579 | ms | 0.388 ± 0.00020 | 0.581 ± 0.002 | 0.543 ± 0.001 | 0.223 ± 0.016 |
+| AMD | reverse | 1048579 | ms | 0.583 ± 0.001 | 0.561 ± 0.001 | 0.622 ± 0.020 | 0.229 ± 0.003 |
+| AMD | pipe | 1048579 | ms | 1.490 ± 0.004 | 1.695 ± 0.001 | 1.859 ± 0.025 | 0.737 ± 0.027 |
+
+The initial record implementation used first/middle/last pivots on
+every fast partition, swapped every classified strict key, selected
+rank k−1 for every proper nonempty prefix and used heapsort for its
+ordering. With the same driver at 1048579 random records, rank zero
+took 14.555 ± 0.031 ms on Intel and 6.365 ± 0.013 ms on AMD. Ordering
+n−1 took 207.51 ± 0.20 ms and 98.47 ± 0.02 ms respectively. The direct
+scans, sampled pivots, skipped redundant swaps and depth-limited prefix
+sort reduced both costs. Full sorting still beats Kiln when almost
+everything must be ordered in these tests. On large random records
+the standard partition and Boost nth beat Kiln for the middle rank.
+Forcing guaranteed pivots from the outset has a substantial constant
+cost here.
+
+For Int, the two-store path avoids emulating masked compression on
+short vectors. In a separate build using compressed stores at all vector
+widths, Intel width four at 65539 uniform values took 1226 ± 3 µs
+against 897 ± 3 µs scalar. With two stores and conditional cursor
+advances it took 283 ± 3 µs against 873 ± 1 µs in the main build.
+The final drivers contained packed signed integer comparisons on Intel
+and packed compressed stores on AMD. Large uniform and low-cardinality
+inputs benefit on both targets. Intel sorted, reversed and pipe cases
+and some small inputs regress. Keep the scalar default. Main load
+averages were 1.0–1.3 and 0.2–0.3. As with the preceding comparisons,
+frequency variation limits the precision of between-run ratios.
