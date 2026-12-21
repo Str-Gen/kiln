@@ -2896,3 +2896,33 @@ for neighbors. See the [contract](histogram.md).
    for Kiln and
    `e2cd96f74608c3c05ba84c9307f425b30dfa0b25c18259e52a03cf2636c115dc`
    for Boost.
+
+### Boost.Container static vector
+
+[Container at 4b9cff56](https://github.com/boostorg/container/tree/4b9cff56a71d530eb17156edb66cea3f33dfd64c)
+`4b9cff56a71d530eb17156edb66cea3f33dfd64c` supplies
+`container/static_vector.hpp`, `container/vector.hpp`, `container/options.hpp`
+and `container/throw_exception.hpp`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Use `static_vector<int64_t,N,static_vector_options_t<throw_on_overflow<true>>>`
+and `StaticVector[Int,N]`. Mojo inspection covers
+`collections/{list,array,span,optional}.mojo`,
+`memory/{maybe_uninit,memory,pointer}.mojo` and `iter/__init__.mojo`.
+See [StaticVector](static-vector.md) for lifetimes and measurements.
+
+1. For N = 0, 1, 3, 17, 65 start empty, seed 20261221. At steps 0 through
+   3999 advance once. With current length n, set op = (s >> 32) % 13,
+   x = Int(s % 1001) − 500 and i = (s >> 16) % (n + 1).
+2. For op < 7, skip if full. Otherwise insert x at i for op < 3 or append x.
+   For 7 ≤ op ≤ 10, skip if empty. If i = n, pop last. Otherwise if op = 10
+   assign step at i, else remove i. Save the selected value before erasing
+   in C++. For op = 11 copy, clear and move back. For op = 12 clear.
+3. After each step emit the removed value (999 when absent), size, then
+   values in order. Separately clear and append 0 through N−1. Test one
+   checked push when full as in Boost's `test/static_vector_test.cpp`.
+   Catch `boost::container::bad_alloc` or the native append error. Emit the
+   rejection flag in place of the removed value, followed by size and values.
+
+Both targets matched byte for byte on all 20,005 lines, including all
+five rejections. SHA-256
+`944fe7c584f5ea7c988a1dfd8a6028eb57962486c62bf9dd5af37b33f88582b3`.

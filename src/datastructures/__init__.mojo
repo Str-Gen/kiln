@@ -194,5 +194,6 @@ from .bipartite_matching import (
 from .floyd_warshall import FloydWarshallResult, floyd_warshall
 
 from .small_vector import SmallVector
+from .static_vector import StaticVector
 
 from .cma_es import CMAESResult, cma_es

@@ -372,14 +372,14 @@ and ownership/API variants are excluded. It is not an exhaustive Boost census.
 
 | Category | Previously absent | Still absent | Remaining families |
 |---|---:|---:|---|
-| Sequence and flat containers | 6 | 4 | Static vector, stable vector, devector, singly linked list |
+| Sequence and flat containers | 6 | 3 | Stable vector, devector, singly linked list |
 | Associative capabilities | 4 | 4 | Ordered multimap, hash multimap/multiset, bimap, multi-index container |
 | Heap variants | 5 | 0 | All five have value-queue APIs; important capability gaps below |
 | Search-tree variants | 4 | 0 | AVL, splay, scapegoat and treap are implemented |
 | Interval algebra | 2 | 0 | Joining interval sets/maps implemented for half-open bounds |
 | Spatial indexing | 1 | 0 | Dynamic quadratic R-tree implemented |
 | Concurrent containers | 4 | 4 | Lock-free stack, queue, SPSC queue, concurrent hash map/set |
-| **Total** | **26** | **12** | **14 families now represented** |
+| **Total** | **26** | **11** | **15 families now represented** |
 
 Presence is not Boost API/performance parity. Fibonacci supports lazy insertion
 and extract-min consolidation but not addressable decrease-key or cascading
@@ -436,6 +436,10 @@ Stable documentation can describe another release. Check APIs and candidate gaps
 against the exact compiler pin in `pixi.toml`.
 
 ### SmallVector with inline capacity (implemented)
+
+[`StaticVector[T,N]`](static-vector.md) owns the fixed inline prefix with
+checked O(1) end operations and O(1+n−i) indexed shifts. It also supplies
+SmallVector's inline storage and lifecycle operations.
 
 `SmallVector[T,N]` owns contiguous inline storage with heap spill: O(1) checked
 indexing and amortized O(1) append, with O(n) growth. Move-only elements,

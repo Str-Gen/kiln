@@ -349,3 +349,7 @@ path reconstruction and explicit global negative-cycle behavior. See the
 `SmallVector[T,N]` provides owning inline storage with heap spill, checked
 indexing, amortized append, and move-only element support. See the
 [contract](docs/small-vector.md), or run `pixi run example-small-vector`.
+
+[`StaticVector[T,N]`](docs/static-vector.md) keeps a fixed inline capacity,
+supports insertion and indexed removal, and returns a rejected value from
+`try_append`. Run `pixi run example-static-vector`.
