@@ -95,14 +95,14 @@ def test_empty_missing_and_boundaries() raises:
     assert_equal(mapping[0], "zero")
     assert_true(mapping.remove(0))
     assert_true(bag.remove_one(0))
-    for key in [Int.MIN, Int.MAX]:
+    for key in [Int.min, Int.max]:
         assert_true(mapping.insert_or_assign(key, "edge"))
         bag.insert(key)
-    assert_equal(mapping.lower_bound(Int.MIN).value().key, Int.MIN)
-    assert_equal(mapping.upper_bound(Int.MIN).value().key, Int.MAX)
-    assert_false(mapping.upper_bound(Int.MAX))
-    assert_equal(bag.upper_bound(Int.MIN).value(), Int.MAX)
-    assert_false(bag.upper_bound(Int.MAX))
+    assert_equal(mapping.lower_bound(Int.min).value().key, Int.min)
+    assert_equal(mapping.upper_bound(Int.min).value().key, Int.max)
+    assert_false(mapping.upper_bound(Int.max))
+    assert_equal(bag.upper_bound(Int.min).value(), Int.max)
+    assert_false(bag.upper_bound(Int.max))
 
 
 def test_equivalence_replacement_and_owned_snapshots() raises:

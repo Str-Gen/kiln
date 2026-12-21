@@ -116,7 +116,7 @@ def test_models() raises:
 
 def test_validation() raises:
     var empty = List[WeightedEdge]()
-    for n in [-1, Int.MAX, 1 << 32]:
+    for n in [-1, Int.max, 1 << 32]:
         with assert_raises():
             _ = floyd_warshall(n, empty)
     for endpoint in [-1, 3]:
@@ -146,30 +146,30 @@ def test_validation() raises:
 
 def test_limits_and_cycle_precedence() raises:
     var edges: List[WeightedEdge] = [
-        WeightedEdge(0, 1, Int64.MAX),
+        WeightedEdge(0, 1, Int64.max),
         WeightedEdge(1, 2, 1),
     ]
     with assert_raises():
         _ = floyd_warshall(3, edges)
     edges.append(WeightedEdge(0, 2, 7))
     var result = floyd_warshall(3, edges)
-    assert_equal(result.distance(0, 1).value(), Int64.MAX)
+    assert_equal(result.distance(0, 1).value(), Int64.max)
     assert_equal(result.distance(0, 2).value(), 7)
-    edges[0].weight = Int64.MIN
+    edges[0].weight = Int64.min
     edges[1].weight = -1
     with assert_raises():
         _ = floyd_warshall(3, edges)
     edges[1].weight = 0
-    assert_equal(floyd_warshall(3, edges).distance(0, 2).value(), Int64.MIN)
+    assert_equal(floyd_warshall(3, edges).distance(0, 2).value(), Int64.min)
     edges[1].weight = -1
-    edges.append(WeightedEdge(3, 4, Int64.MIN))
-    edges.append(WeightedEdge(4, 3, Int64.MIN))
+    edges.append(WeightedEdge(3, 4, Int64.min))
+    edges.append(WeightedEdge(4, 3, Int64.min))
     assert_true(floyd_warshall(5, edges).has_negative_cycle)
     var dense = List[WeightedEdge]()
     for i in range(80):
         for j in range(80):
             if i != j:
-                dense.append(WeightedEdge(i, j, Int64.MIN))
+                dense.append(WeightedEdge(i, j, Int64.min))
     assert_true(floyd_warshall(80, dense).has_negative_cycle)
 
 
@@ -195,7 +195,7 @@ def test_ties_loops_and_snapshot() raises:
     var moved = copied^
     assert_equal(moved.distance(0, 2).value(), 1)
     assert_equal(path[1], 2)
-    var negative: List[WeightedEdge] = [WeightedEdge(0, 0, Int64.MIN)]
+    var negative: List[WeightedEdge] = [WeightedEdge(0, 0, Int64.min)]
     assert_true(floyd_warshall(1, negative).has_negative_cycle)
 
 

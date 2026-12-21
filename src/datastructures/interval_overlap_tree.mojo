@@ -9,7 +9,7 @@ from std.sys import size_of
 from std.os import abort
 from .order_statistic_tree import OrderStatisticTree
 
-comptime _Link = OptionalPointer[NoneType, MutUntrackedOrigin]
+comptime _Link = Optional[Pointer[NoneType, MutUntrackedOrigin]]
 
 
 @fieldwise_init

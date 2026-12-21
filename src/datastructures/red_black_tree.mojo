@@ -8,7 +8,7 @@ No pointer escapes the public API. See docs/red-black-tree.md for safety and cos
 from std.memory import OwnedPointer
 from std.origin import MutUntrackedOrigin
 
-comptime _Link = OptionalPointer[NoneType, MutUntrackedOrigin]
+comptime _Link = Optional[Pointer[NoneType, MutUntrackedOrigin]]
 
 
 @fieldwise_init

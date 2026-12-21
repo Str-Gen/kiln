@@ -246,7 +246,7 @@ def test_integer_height_thresholds() raises:
             assert_equal(
                 ScapegoatTree[Int]._height_limit(power - 1), 2 * exponent - 1
             )
-    assert_equal(ScapegoatTree[Int]._height_limit(Int.MAX), 125)
+    assert_equal(ScapegoatTree[Int]._height_limit(Int.max), 125)
     # Either side of ceil(sqrt(2) * 2**62), beyond exact Float64 integers.
     assert_equal(ScapegoatTree[Int]._height_limit(6521908912666391106), 124)
     assert_equal(ScapegoatTree[Int]._height_limit(6521908912666391107), 125)
@@ -321,10 +321,10 @@ def test_adversarial_rebuild_and_regrowth() raises:
             assert_true(tree.remove(79))
             audit(tree)
     var limits = ScapegoatTree[Int]()
-    for key in [Int.MIN, Int.MAX, 0]:
+    for key in [Int.min, Int.max, 0]:
         assert_true(limits.insert(key))
-    assert_equal(limits.minimum(), Int.MIN)
-    assert_equal(limits.maximum(), Int.MAX)
+    assert_equal(limits.minimum(), Int.min)
+    assert_equal(limits.maximum(), Int.max)
     assert_true(limits.remove(0))
     audit(limits)
 

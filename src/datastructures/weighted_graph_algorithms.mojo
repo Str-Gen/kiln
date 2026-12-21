@@ -69,9 +69,9 @@ def _check_weighted_input[
     nonnegative: Bool = False
 ](n: Int, edges: ImmSpan[WeightedEdge, _]) raises:
     # Conservative limits keep offsets, queue growth and buffer bytes in Int.
-    if n < 0 or n > Int.MAX // (2 * size_of[PriorityEntry[Int64]]()):
+    if n < 0 or n > Int.max // (2 * size_of[PriorityEntry[Int64]]()):
         raise Error("invalid weighted graph vertex count")
-    if len(edges) > Int.MAX // (2 * size_of[_RankedEdge]()):
+    if len(edges) > Int.max // (2 * size_of[_RankedEdge]()):
         raise Error("weighted graph edge storage is too large")
     for edge in edges:
         if edge.source < 0 or edge.source >= n:
@@ -97,7 +97,7 @@ def dijkstra(
 
     Validate V, all endpoints and all weights before work allocation. Invalid
     source (including empty graph) raises. Loops/parallel/zero edges are valid.
-    Raise if any reachable vertex's shortest distance exceeds Int64.MAX;
+    Raise if any reachable vertex's shortest distance exceeds Int64.max;
     overflowing nonoptimal walks do not cause failure. Unreachable is -1.
     Extract equal distances by vertex ID; strict improvements retain the first
     equal path, scanning outgoing edges in input order. Input is unchanged.
@@ -139,7 +139,7 @@ def dijkstra(
             if settled[v]:
                 continue
             var weight = edges[index].weight
-            if distances[u] > Int64.MAX - weight:
+            if distances[u] > Int64.max - weight:
                 overflowed[v] = True
                 continue
             var candidate = distances[u] + weight
@@ -155,7 +155,7 @@ def dijkstra(
     # representable prefix. A later finite alternative can resolve that flag.
     for v in range(n):
         if overflowed[v] and distances[v] == -1:
-            raise Error("shortest distance exceeds Int64.MAX")
+            raise Error("shortest distance exceeds Int64.max")
     return DijkstraResult(distances^, parents^, parent_edges^)
 
 
@@ -178,10 +178,10 @@ def _forest_weight(
         else:
             weight = edges[selected[negative]].weight
             negative += 1
-        if weight > 0 and total > Int64.MAX - weight:
-            raise Error("minimum spanning forest weight exceeds Int64.MAX")
-        if weight < 0 and total < Int64.MIN - weight:
-            raise Error("minimum spanning forest weight is below Int64.MIN")
+        if weight > 0 and total > Int64.max - weight:
+            raise Error("minimum spanning forest weight exceeds Int64.max")
+        if weight < 0 and total < Int64.min - weight:
+            raise Error("minimum spanning forest weight is below Int64.min")
         total += weight
     return total
 
@@ -274,7 +274,7 @@ def bellman_ford(
     # and Int64 weights, exact walk sums fit int128; MAX is a safe infinity.
     comptime Wide = SIMD[DType.int128, 1]
     var n = vertex_count
-    var distances = List[Wide](length=n, fill=Wide.MAX)
+    var distances = List[Wide](length=n, fill=Wide.max)
     distances[source] = 0
     var pending = distances.copy()
     var parents = List[Int](length=n, fill=-1)
@@ -284,7 +284,7 @@ def bellman_ford(
         for index in range(len(edges)):
             var u = edges[index].source
             var v = edges[index].destination
-            if distances[u] == Wide.MAX:
+            if distances[u] == Wide.max:
                 continue
             var candidate = distances[u] + Wide(edges[index].weight)
             if candidate < pending[v]:
@@ -306,9 +306,9 @@ def bellman_ford(
     var output = List[Int64](length=n, fill=0)
     var reachable = List[Bool](length=n, fill=False)
     for v in range(n):
-        if distances[v] == Wide.MAX:
+        if distances[v] == Wide.max:
             continue
-        if distances[v] < Wide(Int64.MIN) or distances[v] > Wide(Int64.MAX):
+        if distances[v] < Wide(Int64.min) or distances[v] > Wide(Int64.max):
             raise Error("Bellman-Ford shortest distance is outside Int64")
         output[v] = Int64(distances[v])
         reachable[v] = True

@@ -109,7 +109,7 @@ def test_seeded_multigraphs() raises:
 
 def test_invalid_and_empty() raises:
     var empty = List[WeightedEdge]()
-    for n in [-1, 0, Int.MAX]:
+    for n in [-1, 0, Int.max]:
         with assert_raises():
             _ = bellman_ford(n, empty, 0)
     for source in [-1, 3]:
@@ -159,9 +159,9 @@ def test_cycles_ties_and_ownership() raises:
 
 def test_exact_arithmetic_and_cycle_precedence() raises:
     var edges: List[WeightedEdge] = [
-        WeightedEdge(0, 1, Int64.MAX),
-        WeightedEdge(0, 2, Int64.MIN),
-        WeightedEdge(1, 3, Int64.MAX),
+        WeightedEdge(0, 1, Int64.max),
+        WeightedEdge(0, 2, Int64.min),
+        WeightedEdge(1, 3, Int64.max),
         WeightedEdge(2, 3, -1),
         WeightedEdge(0, 3, 1),
     ]
@@ -170,15 +170,15 @@ def test_exact_arithmetic_and_cycle_precedence() raises:
         _ = bellman_ford(4, edges, 0)
     edges[3].weight = 0
     var result = bellman_ford(4, edges, 0)
-    assert_equal(result.distances[1], Int64.MAX)
-    assert_equal(result.distances[2], Int64.MIN)
-    assert_equal(result.distances[3], Int64.MIN)
+    assert_equal(result.distances[1], Int64.max)
+    assert_equal(result.distances[2], Int64.min)
+    assert_equal(result.distances[3], Int64.min)
     # Intermediate path underflows, then a negative cycle must still be reported.
     edges[3].weight = -1
     edges.append(WeightedEdge(3, 2, 0))
     assert_true(bellman_ford(4, edges, 0).has_negative_cycle)
     var overflow: List[WeightedEdge] = [
-        WeightedEdge(0, 1, Int64.MAX),
+        WeightedEdge(0, 1, Int64.max),
         WeightedEdge(1, 2, 1),
     ]
     with assert_raises():
@@ -186,24 +186,24 @@ def test_exact_arithmetic_and_cycle_precedence() raises:
     # A cycle on another reachable branch takes precedence over overflow.
     var branch = overflow.copy()
     branch.append(WeightedEdge(0, 3, 0))
-    branch.append(WeightedEdge(3, 3, Int64.MIN))
+    branch.append(WeightedEdge(3, 3, Int64.min))
     assert_true(bellman_ford(4, branch, 0).has_negative_cycle)
     # The same extreme cycle is ignored when it is unreachable.
-    branch[2] = WeightedEdge(3, 3, Int64.MAX)
+    branch[2] = WeightedEdge(3, 3, Int64.max)
     branch.append(WeightedEdge(0, 2, 7))
     assert_false(bellman_ford(4, branch, 0).has_negative_cycle)
     overflow.append(WeightedEdge(0, 2, 7))
     assert_equal(bellman_ford(3, overflow, 0).distances[2], 7)
     # Cancellation at the last vertex cannot hide an out-of-range prefix vertex.
     var cancellation: List[WeightedEdge] = [
-        WeightedEdge(0, 1, Int64.MIN),
+        WeightedEdge(0, 1, Int64.min),
         WeightedEdge(1, 2, -1),
-        WeightedEdge(2, 3, Int64.MAX),
+        WeightedEdge(2, 3, Int64.max),
         WeightedEdge(0, 1, 0),
     ]
     with assert_raises():
         _ = bellman_ford(4, cancellation, 0)
-    var loop: List[WeightedEdge] = [WeightedEdge(0, 0, Int64.MIN)]
+    var loop: List[WeightedEdge] = [WeightedEdge(0, 0, Int64.min)]
     assert_true(bellman_ford(1, loop, 0).has_negative_cycle)
 
 

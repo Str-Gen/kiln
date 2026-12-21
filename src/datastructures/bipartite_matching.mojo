@@ -53,7 +53,7 @@ def hopcroft_karp(
     Allocation failure follows stdlib behavior. No generic payload is stored;
     application labels can be mapped to dense partition-local IDs.
     """
-    comptime LIMIT = Int.MAX // (4 * size_of[Int]())
+    comptime LIMIT = Int.max // (4 * size_of[Int]())
     if left_count < 0 or right_count < 0:
         raise Error("negative bipartite partition size")
     if left_count > LIMIT or right_count > LIMIT - left_count:

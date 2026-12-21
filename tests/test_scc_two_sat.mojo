@@ -204,12 +204,12 @@ def test_seeded_clause_sequences() raises:
 def test_sat_boundaries_ownership_and_invalid_inputs() raises:
     var empty = TwoSAT()
     check_formula(empty, List[Clause]())
-    for invalid in [-1, Int.MIN, Int.MAX]:
+    for invalid in [-1, Int.min, Int.max]:
         with assert_raises():
             _ = TwoSAT(invalid)
     for n in [0, 1, 3]:
         var formula = TwoSAT(n)
-        for invalid in [0, n + 1, -n - 1, Int.MIN, Int.MAX]:
+        for invalid in [0, n + 1, -n - 1, Int.min, Int.max]:
             with assert_raises():
                 formula.add_clause(invalid, 1)
             with assert_raises():

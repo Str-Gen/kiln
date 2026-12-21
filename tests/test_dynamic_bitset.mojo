@@ -94,10 +94,10 @@ def test_exhaustive_boolean_operations() raises:
                     om.append(av or bv)
                     xm.append(av != bv)
                 var intersection = lhs & rhs
-                var union = lhs | rhs
+                var combined = lhs | rhs
                 var difference = lhs ^ rhs
                 check(intersection, am)
-                check(union, om)
+                check(combined, om)
                 check(difference, xm)
                 var same = lhs & lhs
                 assert_equal(same.count(), lhs.count())
@@ -170,7 +170,7 @@ def test_deterministic_sequences() raises:
 
 def test_invalid_arguments() raises:
     with assert_raises():
-        var invalid = DynamicBitSet(-1)
+        _ = DynamicBitSet(-1)
     var bits = DynamicBitSet(65, True)
     for i in [-1, 65, 1000000]:
         with assert_raises():
@@ -189,11 +189,11 @@ def test_invalid_arguments() raises:
         bits.shift_right(-1)
     var other = DynamicBitSet(64)
     with assert_raises():
-        var result = bits & other
+        _ = bits & other
     with assert_raises():
-        var result = bits | other
+        _ = bits | other
     with assert_raises():
-        var result = bits ^ other
+        _ = bits ^ other
     assert_equal(len(bits), 65)
     assert_equal(bits.count(), 65)
     var empty = DynamicBitSet()
@@ -234,10 +234,10 @@ def check_width[width: Int](n: Int, pattern: Int) raises:
         expected_lhs += Int(a)
         expected_and += Int(a and b)
     var intersection = lhs.bit_and[width](rhs)
-    var union = lhs.bit_or[width](rhs)
+    var combined = lhs.bit_or[width](rhs)
     var difference = lhs.bit_xor[width](rhs)
     check(intersection, am)
-    check(union, om)
+    check(combined, om)
     check(difference, xm)
     assert_equal(lhs.count[width](), expected_lhs)
     assert_equal(lhs.count[1](), expected_lhs)

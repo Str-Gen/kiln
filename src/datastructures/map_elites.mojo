@@ -72,7 +72,7 @@ struct MAPElitesGrid(Copyable, Movable):
                 or bins[i] > 9007199254740992
             ):
                 raise Error("invalid grid bounds or bin count")
-            if cells > Int.MAX // bins[i]:
+            if cells > Int.max // bins[i]:
                 raise Error("grid cell count overflow")
             cells *= bins[i]
         self._lower = lower.copy()

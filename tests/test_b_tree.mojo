@@ -248,7 +248,7 @@ def boundaries() raises:
     var empty = tree.copy()
     audit(empty)
     var model = List[Int]()
-    for key in [Int.MIN, Int.MAX, 0, -1, 1]:
+    for key in [Int.min, Int.max, 0, -1, 1]:
         operation(tree, model, 0, key)
     var destination = BTree[Int, 2]()
     _ = destination.insert(55)
@@ -257,7 +257,7 @@ def boundaries() raises:
     var copy = destination.copy()
     _ = copy.remove(0)
     check(destination, model)
-    for key in [Int.MAX, Int.MIN, 1, -1, 0]:
+    for key in [Int.max, Int.min, 1, -1, 0]:
         operation(destination, model, 1, key)
 
 

@@ -66,7 +66,7 @@ def compact_genetic_algorithm[
     constant-cost arithmetic/allocation per element. No optimum guarantee.
     Repeatability requires identical inputs, objective, compiler/FP settings.
     """
-    if dimension < 0 or dimension > Int.MAX // size_of[Float64]():
+    if dimension < 0 or dimension > Int.max // size_of[Float64]():
         raise Error("dimension must be nonnegative and fit probability storage")
     if max_evaluations < 1:
         raise Error("evaluation budget must be positive")

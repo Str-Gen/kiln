@@ -139,7 +139,7 @@ struct NEATGenome(Copyable, Movable):
 
 
 def _validate_dimensions(inputs: Int, outputs: Int) raises:
-    if inputs < 0 or outputs < 1 or inputs > Int.MAX - outputs - 1:
+    if inputs < 0 or outputs < 1 or inputs > Int.max - outputs - 1:
         raise Error("invalid network dimensions")
 
 
@@ -276,7 +276,7 @@ struct NEATInnovationTracker(Movable):
                 if existing == node:
                     return False
         else:
-            if self._next_node == Int.MAX:
+            if self._next_node == Int.max:
                 raise Error("node ID exhaustion")
             node = self._next_node
             self._next_node += 1

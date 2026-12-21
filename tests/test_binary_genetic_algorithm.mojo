@@ -48,7 +48,7 @@ struct ModelRandom:
         var bound = UInt64(n)
         while True:
             var draw = self.raw()
-            if draw >= (UInt64.MAX % bound + 1) % bound:
+            if draw >= (UInt64.max % bound + 1) % bound:
                 return Int(draw % bound)
 
 
@@ -173,14 +173,14 @@ def test_budget_prefix_defaults_and_ownership() raises:
         var a = binary_genetic_algorithm(
             short,
             65,
-            seed=UInt64.MAX,
+            seed=UInt64.max,
             max_evaluations=budget,
             population_size=4,
         )
         var b = binary_genetic_algorithm(
             long,
             65,
-            seed=UInt64.MAX,
+            seed=UInt64.max,
             max_evaluations=15,
             population_size=4,
             mutation_probability=1.0 / 65.0,
@@ -215,7 +215,7 @@ def test_ties_and_target_precedence() raises:
         assert_equal(a.candidate.test(i), b.candidate.test(i))
     # Find a deterministic improvement after initialization; stop on that exact budget.
     var log = Recorder(List[List[Bool]]())
-    var full = binary_genetic_algorithm(
+    _ = binary_genetic_algorithm(
         log, 13, seed=7, max_evaluations=100, population_size=4
     )
     var best = model_score(log.trace[0])
@@ -268,8 +268,8 @@ def test_invalid_inputs_before_evaluation() raises:
         elif mode == 6:
             target = nan
         else:
-            p = Int.MAX
-            budget = Int.MAX
+            p = Int.max
+            budget = Int.max
         with assert_raises():
             _ = binary_genetic_algorithm(
                 objective,

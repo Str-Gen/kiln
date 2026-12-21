@@ -209,6 +209,8 @@ def errors_and_ownership() raises:
     # Destroy original containers while retaining a returned owned result.
     moved = BallTree[2, 1](points)
     copied = BallTree[2, 1](points)
+    assert_equal(len(moved), 0)
+    assert_equal(len(copied), 0)
     assert_equal(len(saved), 3)
     assert_equal(saved[0].id, 0)
     var ties = List[Point[2]]()

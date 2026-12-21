@@ -120,7 +120,7 @@ def test_exhaustive_models() raises:
                 assert_equal(result.value, expected[0])
                 assert_equal(result.total_cost, expected[1])
                 check_certificate(n, edges, source, sink, result)
-            var expected = exhaustive_optimum(n, edges, source, sink, Int64.MAX)
+            var expected = exhaustive_optimum(n, edges, source, sink, Int64.max)
             var result = min_cost_flow(n, edges, source, sink)
             assert_equal(result.value, expected[0])
             assert_equal(result.total_cost, expected[1])
@@ -160,7 +160,7 @@ def test_reverse_rerouting_and_ownership() raises:
 def test_invalid_and_empty_inputs() raises:
     var edges = List[CostEdge]()
     assert_equal(min_cost_flow(2, edges, 0, 1).value, 0)
-    for n in [-1, 0, 1, Int.MAX]:
+    for n in [-1, 0, 1, Int.max]:
         with assert_raises():
             _ = min_cost_flow(n, edges, 0, 1)
     for source in [-1, 2]:
@@ -178,7 +178,7 @@ def test_invalid_and_empty_inputs() raises:
         CostEdge(0, 2, 0, 0),
         CostEdge(1, 1, -1, 0),
         CostEdge(1, 1, 0, -1),
-        CostEdge(1, 1, 0, Int64.MIN),
+        CostEdge(1, 1, 0, Int64.min),
     ]
     for edge in invalid:
         var single: List[CostEdge] = [edge.copy()]
@@ -187,46 +187,46 @@ def test_invalid_and_empty_inputs() raises:
 
 
 def test_numeric_boundaries() raises:
-    var edges: List[CostEdge] = [CostEdge(0, 1, Int64.MAX, 0)]
-    assert_equal(min_cost_flow(2, edges, 0, 1).value, Int64.MAX)
+    var edges: List[CostEdge] = [CostEdge(0, 1, Int64.max, 0)]
+    assert_equal(min_cost_flow(2, edges, 0, 1).value, Int64.max)
     edges.append(CostEdge(0, 1, 1, 0))
     with assert_raises():
         _ = min_cost_flow(2, edges, 0, 1)
     assert_equal(
-        min_cost_flow(2, edges, 0, 1, flow_limit=Int64.MAX).value, Int64.MAX
+        min_cost_flow(2, edges, 0, 1, flow_limit=Int64.max).value, Int64.max
     )
-    edges = [CostEdge(0, 1, 1, Int64.MAX)]
-    assert_equal(min_cost_flow(2, edges, 0, 1).total_cost, Int64.MAX)
+    edges = [CostEdge(0, 1, 1, Int64.max)]
+    assert_equal(min_cost_flow(2, edges, 0, 1).total_cost, Int64.max)
     edges[0].capacity = 2
     with assert_raises():
         _ = min_cost_flow(2, edges, 0, 1)
     assert_equal(
-        min_cost_flow(2, edges, 0, 1, flow_limit=Int64(1)).total_cost, Int64.MAX
+        min_cost_flow(2, edges, 0, 1, flow_limit=Int64(1)).total_cost, Int64.max
     )
-    edges = [CostEdge(0, 1, 1, Int64.MAX), CostEdge(1, 2, 1, Int64.MAX)]
+    edges = [CostEdge(0, 1, 1, Int64.max), CostEdge(1, 2, 1, Int64.max)]
     with assert_raises():
         _ = min_cost_flow(3, edges, 0, 2)
     # The unchecked path-cost/capacity product would even overflow Int128.
     var enormous = List[CostEdge]()
     for v in range(4):
-        enormous.append(CostEdge(v, v + 1, Int64.MAX, Int64.MAX))
+        enormous.append(CostEdge(v, v + 1, Int64.max, Int64.max))
     with assert_raises():
         _ = min_cost_flow(5, enormous, 0, 4)
     # Overflowing paths in a side branch, and unused expensive alternatives,
     # must not reject a representable optimum. Unreachable costs are validated.
     edges.append(CostEdge(0, 3, 2, 1))
-    edges.append(CostEdge(3, 0, 1, Int64.MAX))
+    edges.append(CostEdge(3, 0, 1, Int64.max))
     assert_equal(min_cost_flow(6, edges, 0, 3).total_cost, 2)
     edges.append(CostEdge(0, 2, 1, 0))
     assert_equal(
         min_cost_flow(6, edges, 0, 2, flow_limit=Int64(1)).total_cost, 0
     )
     # Overflow in the aggregate, not just a single product.
-    edges = [CostEdge(0, 1, 1, Int64.MAX - 1), CostEdge(0, 1, 1, 2)]
+    edges = [CostEdge(0, 1, 1, Int64.max - 1), CostEdge(0, 1, 1, 2)]
     with assert_raises():
         _ = min_cost_flow(2, edges, 0, 1)
     edges[0].cost -= 1
-    assert_equal(min_cost_flow(2, edges, 0, 1).total_cost, Int64.MAX)
+    assert_equal(min_cost_flow(2, edges, 0, 1).total_cost, Int64.max)
 
 
 def test_deep_path() raises:

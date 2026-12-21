@@ -228,7 +228,8 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
                     best_content = content
             var child = self._nodes[index].entries[selected].child
             var split = self._insert_at(child, entry^, level)
-            self._nodes[index].entries[selected].box = self._bounds(child)
+            var child_bounds = self._bounds(child)
+            self._nodes[index].entries[selected].box = child_bounds^
             if split >= 0:
                 self._nodes[index].entries.append(self._branch(split))
         if len(self._nodes[index].entries) > Self.capacity:
@@ -255,7 +256,7 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
         O(log(n+1)) tree work plus amortized arena growth; individual growth O(A).
         """
         box.validate()
-        if self._next_id == Int.MAX:
+        if self._next_id == Int.max:
             raise Error("spatial record IDs exhausted")
         var id = self._next_id
         var record = SpatialRecord[Self.T, Self.D](id, box.copy(), value^)
@@ -289,7 +290,8 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
                         self._release(child)
                         _ = self._nodes[index].entries.pop(i)
                     else:
-                        self._nodes[index].entries[i].box = self._bounds(child)
+                        var child_bounds = self._bounds(child)
+                        self._nodes[index].entries[i].box = child_bounds^
                     return True
         return False
 

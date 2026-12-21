@@ -226,7 +226,7 @@ def test_numeric_and_invalid_inputs() raises:
         _ = tree.insert(Box[1]([2], [1]), 0)
     assert_equal(tree._next_id, next_id)
     assert_equal(len(tree), 40)
-    tree._next_id = Int.MAX
+    tree._next_id = Int.max
     with assert_raises():
         _ = tree.insert(huge, 0)
     assert_equal(len(tree), 40)

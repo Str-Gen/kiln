@@ -70,14 +70,14 @@ def max_flow(
     edge lists with valid distinct terminals return zero. Loops, parallel and
     antiparallel edges are accepted; loop flow is zero. Start from zero on each
     call; no warm start or mutation of input. Raise without a partial result
-    exactly when the maximum value exceeds Int64.MAX. Allocation failure uses
+    exactly when the maximum value exceeds Int64.max. Allocation failure uses
     stdlib behavior. Worst-case O(V+E+VE²+1) time, O(V+E+1) total space.
     BFS examines paired arcs in input order; equal optima are deterministic
     but not promised to match other solvers' edge flows or cut partitions.
     """
-    if vertex_count < 0 or vertex_count > Int.MAX // (2 * size_of[Int]()):
+    if vertex_count < 0 or vertex_count > Int.max // (2 * size_of[Int]()):
         raise Error("invalid flow vertex count")
-    if len(edges) > Int.MAX // (4 * size_of[ResidualArc]()):
+    if len(edges) > Int.max // (4 * size_of[ResidualArc]()):
         raise Error("flow edge storage is too large")
     if source < 0 or source >= vertex_count:
         raise Error("flow source out of range")
@@ -132,14 +132,14 @@ def max_flow(
                     count += 1
         if parent[sink] == -1:
             break
-        var amount = Int64.MAX
+        var amount = Int64.max
         var v = sink
         while v != source:
             var a = parent[v]
             amount = min(amount, arcs[a].remaining)
             v = arcs[a].source
-        if value > Int64.MAX - amount:
-            raise Error("maximum flow exceeds Int64.MAX")
+        if value > Int64.max - amount:
+            raise Error("maximum flow exceeds Int64.max")
         value += amount
         v = sink
         while v != source:

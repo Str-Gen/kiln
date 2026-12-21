@@ -53,7 +53,7 @@ def test_grid_boundaries_and_validation() raises:
     with assert_raises():
         _ = MAPElitesGrid([-1.7e308], [1.7e308], [1])
     with assert_raises():
-        _ = MAPElitesGrid([0.0], [1.0], [Int.MAX])
+        _ = MAPElitesGrid([0.0], [1.0], [Int.max])
     with assert_raises():
         _ = MAPElitesGrid([0.0, 0.0], [1.0, 1.0], [9007199254740992, 1024])
     var huge = MAPElitesGrid([0.0], [1.0], [9007199254740992])

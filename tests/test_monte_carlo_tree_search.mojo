@@ -216,7 +216,7 @@ struct Cycle(MCTSProblem):
 
 
 def test_seeded_rollout_and_cycle() raises:
-    for seed in [UInt64(0), UInt64(17), UInt64.MAX]:
+    for seed in [UInt64(0), UInt64(17), UInt64.max]:
         var problem = Cycle(List[Int]())
         var result = monte_carlo_tree_search(
             problem, 0, seed=seed, max_iterations=13, max_nodes=1, max_depth=7

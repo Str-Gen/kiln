@@ -87,21 +87,21 @@ struct _RoaringContainer(Copyable, Movable):
         self._normalize()
         return True
 
-    def combine(self, other: Self, union: Bool) -> Self:
+    def combine(self, other: Self, is_union: Bool) -> Self:
         var result = Self(self.key)
         if len(self.words) and len(other.words):
             result.words = List[UInt64](capacity=1024)
             for i in range(1024):
                 var word = self.words[i] & other.words[i]
-                if union:
+                if is_union:
                     word = self.words[i] | other.words[i]
                 result.words.append(word)
                 result.count += Int(pop_count(word))
         elif len(self.words) or len(other.words):
             # Canonicalize mixed operands: bitmap on the left.
             if not len(self.words):
-                return other.combine(self, union)
-            if union:
+                return other.combine(self, is_union)
+            if is_union:
                 result = self.copy()
                 for value in other.values:
                     _ = result.insert(value)
@@ -121,14 +121,14 @@ struct _RoaringContainer(Copyable, Movable):
                     i += 1
                     j += 1
                 elif left < right:
-                    if union:
+                    if is_union:
                         result.values.append(left)
                     i += 1
                 else:
-                    if union:
+                    if is_union:
                         result.values.append(right)
                     j += 1
-            if union:
+            if is_union:
                 while i < len(self.values):
                     result.values.append(self.values[i])
                     i += 1
@@ -224,7 +224,7 @@ struct RoaringBitmap(Copyable, Movable, Sized):
             self._count += container.count
             self._containers.append(container^)
 
-    def _combine(self, other: Self, union: Bool) -> Self:
+    def _combine(self, other: Self, is_union: Bool) -> Self:
         var result = Self()
         var i = 0
         var j = 0
@@ -233,19 +233,19 @@ struct RoaringBitmap(Copyable, Movable, Sized):
             var right = other._containers[j].key
             if left == right:
                 result._append(
-                    self._containers[i].combine(other._containers[j], union)
+                    self._containers[i].combine(other._containers[j], is_union)
                 )
                 i += 1
                 j += 1
             elif left < right:
-                if union:
+                if is_union:
                     result._append(self._containers[i].copy())
                 i += 1
             else:
-                if union:
+                if is_union:
                     result._append(other._containers[j].copy())
                 j += 1
-        if union:
+        if is_union:
             while i < len(self._containers):
                 result._append(self._containers[i].copy())
                 i += 1

@@ -5,7 +5,7 @@ See docs/b-tree.md for variable-degree costs and ownership safety argument.
 from std.memory import OwnedPointer
 from std.origin import MutUntrackedOrigin
 
-comptime _Link = OptionalPointer[NoneType, MutUntrackedOrigin]
+comptime _Link = Optional[Pointer[NoneType, MutUntrackedOrigin]]
 
 
 @fieldwise_init

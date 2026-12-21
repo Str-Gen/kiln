@@ -384,15 +384,15 @@ struct Descending(Comparable, Copyable, Movable):
 
 def test_reverse_order_and_integer_limits() raises:
     var tree = AVLTree[Descending]()
-    for key in [0, Int.MAX, Int.MIN, 1, -1]:
+    for key in [0, Int.max, Int.min, 1, -1]:
         _ = tree.insert(Descending(key))
         audit(tree)
-    assert_equal(tree.minimum().key, Int.MAX)
-    assert_equal(tree.maximum().key, Int.MIN)
+    assert_equal(tree.minimum().key, Int.max)
+    assert_equal(tree.maximum().key, Int.min)
     assert_equal(tree.lower_bound(Descending(0)).value().key, 0)
     assert_equal(tree.upper_bound(Descending(0)).value().key, -1)
-    assert_false(Bool(tree.upper_bound(Descending(Int.MIN))))
-    for key in [Int.MAX, Int.MIN, 0, -1, 1]:
+    assert_false(Bool(tree.upper_bound(Descending(Int.min))))
+    for key in [Int.max, Int.min, 0, -1, 1]:
         assert_true(tree.remove(Descending(key)))
         audit(tree)
 

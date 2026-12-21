@@ -206,7 +206,7 @@ def test_invalid_inputs_and_indexed_graph_access() raises:
             graph.add_edge(0, n - 1)
             graph.add_edge(0, 0)
         var csr = graph.to_csr()
-        for invalid in [-1, n, Int.MIN, Int.MAX]:
+        for invalid in [-1, n, Int.min, Int.max]:
             with assert_raises():
                 _ = breadth_first_search(graph, invalid)
             with assert_raises():
@@ -229,7 +229,7 @@ def test_invalid_inputs_and_indexed_graph_access() raises:
                 assert_equal(
                     csr.neighbor_at(vertex, i), graph.neighbor_at(vertex, i)
                 )
-            for invalid in [-1, graph.out_degree(vertex), Int.MIN, Int.MAX]:
+            for invalid in [-1, graph.out_degree(vertex), Int.min, Int.max]:
                 with assert_raises():
                     _ = graph.neighbor_at(vertex, invalid)
                 with assert_raises():

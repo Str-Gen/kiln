@@ -12,7 +12,7 @@ def check_certificate(
     n: Int, edges: List[CapacityEdge], source: Int, sink: Int
 ) raises:
     # Independent oracle: enumerate every s-t partition, no residual algorithm.
-    var optimum = Int64.MAX
+    var optimum = Int64.max
     for mask in range(1 << n):
         if not (mask & (1 << source)) or mask & (1 << sink):
             continue
@@ -170,7 +170,7 @@ def test_parallel_antiparallel_loops_and_disconnected() raises:
 
 def test_invalid_inputs() raises:
     var empty = List[CapacityEdge]()
-    for n in [-1, 0, 1, Int.MAX]:
+    for n in [-1, 0, 1, Int.max]:
         with assert_raises():
             _ = max_flow(n, empty, 0, 1)
     for terminal in [-1, 2]:
@@ -196,27 +196,27 @@ def test_invalid_inputs() raises:
 
 def test_numeric_limits() raises:
     var edges: List[CapacityEdge] = [
-        CapacityEdge(0, 1, Int64.MAX),
-        CapacityEdge(0, 1, Int64.MAX),
-        CapacityEdge(1, 2, Int64.MAX),
-        CapacityEdge(2, 0, Int64.MAX),
-        CapacityEdge(0, 0, Int64.MAX),
+        CapacityEdge(0, 1, Int64.max),
+        CapacityEdge(0, 1, Int64.max),
+        CapacityEdge(1, 2, Int64.max),
+        CapacityEdge(2, 0, Int64.max),
+        CapacityEdge(0, 0, Int64.max),
     ]
     # Large aggregate input capacity is legal if the optimum is representable.
     var result = max_flow(3, edges, 0, 2)
-    assert_equal(result.value, Int64.MAX)
-    assert_equal(result.edge_flows[0], Int64.MAX)
+    assert_equal(result.value, Int64.max)
+    assert_equal(result.edge_flows[0], Int64.max)
     assert_equal(result.edge_flows[1], 0)
     assert_equal(result.edge_flows[3], 0)
     assert_equal(result.edge_flows[4], 0)
     edges.append(CapacityEdge(0, 2, 1))
     with assert_raises():
         _ = max_flow(3, edges, 0, 2)
-    assert_equal(edges[0].capacity, Int64.MAX)
+    assert_equal(edges[0].capacity, Int64.max)
     edges[2].capacity = 0
     assert_equal(max_flow(3, edges, 0, 2).value, 1)
-    edges[2].capacity = Int64.MAX - 1
-    assert_equal(max_flow(3, edges, 0, 2).value, Int64.MAX)
+    edges[2].capacity = Int64.max - 1
+    assert_equal(max_flow(3, edges, 0, 2).value, Int64.max)
 
 
 def test_deep_path_and_isolated_vertices() raises:

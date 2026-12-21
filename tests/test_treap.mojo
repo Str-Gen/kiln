@@ -310,14 +310,14 @@ def test_seed_stream_copy_move_and_read_only_queries() raises:
     var continued = tree._state
     _ = tree.insert(1)
     assert_equal(tree._state, continued + UInt64(0x9E3779B97F4A7C15))
-    var wrapped = Treap[Int, identity_priority](UInt64.MAX)
+    var wrapped = Treap[Int, identity_priority](UInt64.max)
     _ = wrapped.insert(1)
     assert_equal(wrapped._nodes[0].priority, UInt64(0x9E3779B97F4A7C14))
     audit(wrapped)
 
 
 def test_many_seeds_and_root_erasure() raises:
-    for seed in [UInt64(0), UInt64(1), UInt64(20260930), UInt64.MAX]:
+    for seed in [UInt64(0), UInt64(1), UInt64(20260930), UInt64.max]:
         var tree = Treap[Int](seed)
         for i in range(257):
             _ = tree.insert((i * 97) % 257)
@@ -343,9 +343,9 @@ def test_owned_keys_across_rotations_and_limits() raises:
     assert_equal(clone.maximum().label, "200")
     audit(clone)
     var limits = Treap[Int]()
-    _ = limits.insert(Int.MIN)
-    _ = limits.insert(Int.MAX)
+    _ = limits.insert(Int.min)
+    _ = limits.insert(Int.max)
     _ = limits.insert(0)
-    assert_equal(limits.minimum(), Int.MIN)
-    assert_equal(limits.maximum(), Int.MAX)
+    assert_equal(limits.minimum(), Int.min)
+    assert_equal(limits.maximum(), Int.max)
     audit(limits)

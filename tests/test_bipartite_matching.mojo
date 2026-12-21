@@ -121,9 +121,9 @@ def test_boundaries_and_ownership() raises:
     with assert_raises():
         _ = hopcroft_karp(0, -1, empty)
     with assert_raises():
-        _ = hopcroft_karp(Int.MAX, 1, empty)
+        _ = hopcroft_karp(Int.max, 1, empty)
     with assert_raises():
-        _ = hopcroft_karp(1, Int.MAX, empty)
+        _ = hopcroft_karp(1, Int.max, empty)
     var edges: List[BipartiteEdge] = [BipartiteEdge(0, 0), BipartiteEdge(0, 0)]
     check(1, 1, edges)
     var result = hopcroft_karp(1, 1, edges)

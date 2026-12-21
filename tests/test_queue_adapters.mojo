@@ -112,9 +112,9 @@ def test_bounded_fifo_model() raises:
             assert_equal(copy.pop(), value)
         assert_equal(len(copy), 0)
     with assert_raises():
-        var invalid = BoundedQueue[Int](-1)
+        _ = BoundedQueue[Int](-1)
     with assert_raises():
-        var invalid = BoundedQueue[Int]((1 << 62) - 1)
+        _ = BoundedQueue[Int]((1 << 62) - 1)
 
 
 def test_bounded_owned_values() raises:

@@ -40,7 +40,7 @@ def test_empty_singleton_and_limits() raises:
         _ = mapping[0]
     keys.clear()
     mapping.clear()
-    for key in [0, Int.MIN, Int.MAX]:
+    for key in [0, Int.min, Int.max]:
         assert_true(keys.insert(key))
         assert_true(mapping.insert_or_assign(key, String(key)))
         assert_false(keys.insert(key))
@@ -48,12 +48,12 @@ def test_empty_singleton_and_limits() raises:
         assert_equal(mapping[key], "replacement")
         assert_true(key in keys)
         assert_equal(keys.lower_bound(key).value(), key)
-    assert_equal(keys.to_list(), [Int.MIN, 0, Int.MAX])
-    assert_equal(keys.upper_bound(Int.MIN).value(), 0)
-    assert_equal(mapping.upper_bound(0).value().key, Int.MAX)
-    assert_false(keys.upper_bound(Int.MAX))
-    assert_false(mapping.upper_bound(Int.MAX))
-    for key in [0, Int.MAX, Int.MIN]:
+    assert_equal(keys.to_list(), [Int.min, 0, Int.max])
+    assert_equal(keys.upper_bound(Int.min).value(), 0)
+    assert_equal(mapping.upper_bound(0).value().key, Int.max)
+    assert_false(keys.upper_bound(Int.max))
+    assert_false(mapping.upper_bound(Int.max))
+    for key in [0, Int.max, Int.min]:
         assert_true(keys.remove(key))
         assert_true(mapping.remove(key))
         assert_false(keys.remove(key))

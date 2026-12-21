@@ -109,7 +109,7 @@ struct AdjacencyListGraph(Copyable, DirectedGraph, Movable):
 
     def neighbors(
         self, vertex: Int
-    ) raises -> Span[Int, origin_of(self._neighbors[0])]:
+    ) raises -> type_of(Span(self._neighbors[0])):
         """Borrow outgoing IDs in insertion order in O(1), without allocation.
 
         Require 0 <= vertex < V; isolated vertices yield an empty span.

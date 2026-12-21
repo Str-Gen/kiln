@@ -196,7 +196,7 @@ def test_fixed_bounds_ties_targets_and_one_dimension() raises:
         constant,
         bounds,
         bounds,
-        seed=UInt64.MAX,
+        seed=UInt64.max,
         max_evaluations=9,
         population_size=4,
     )
@@ -217,7 +217,7 @@ def test_fixed_bounds_ties_targets_and_one_dimension() raises:
     var lower: List[Float64] = [-1.0]
     var upper: List[Float64] = [1.0]
     var trace = Recorder(List[List[Float64]]())
-    var initial = differential_evolution(
+    _ = differential_evolution(
         trace, lower, upper, seed=2, max_evaluations=4, population_size=4
     )
     var tied = differential_evolution(
@@ -254,7 +254,7 @@ def test_target_in_trial_and_budget_precedence() raises:
     var lower: List[Float64] = [-2.0, -2.0]
     var upper: List[Float64] = [2.0, 2.0]
     var trace = Recorder(List[List[Float64]]())
-    var baseline = differential_evolution(
+    _ = differential_evolution(
         trace, lower, upper, seed=42, max_evaluations=40, population_size=4
     )
     var best = score(trace.points[0])
@@ -376,8 +376,8 @@ def test_invalid_parameters_make_no_calls() raises:
             lower,
             upper,
             seed=0,
-            max_evaluations=Int.MAX,
-            population_size=Int.MAX,
+            max_evaluations=Int.max,
+            population_size=Int.max,
         )
     assert_equal(objective.calls, 0)
 

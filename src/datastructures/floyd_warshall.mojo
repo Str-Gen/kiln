@@ -92,7 +92,7 @@ def floyd_warshall(
     _check_weighted_input(vertex_count, edges)
     comptime Wide = SIMD[DType.int128, 1]
     var n = vertex_count
-    if n > 0 and n > (Int.MAX // size_of[Wide]()) // n:
+    if n > 0 and n > (Int.max // size_of[Wide]()) // n:
         raise Error("Floyd-Warshall matrix is too large")
     var count = n * n
     var distances = List[Wide](length=count, fill=0)
@@ -134,8 +134,8 @@ def floyd_warshall(
     var output = List[Int64](length=count, fill=0)
     for pair in range(count):
         if reachable[pair]:
-            if distances[pair] < Wide(Int64.MIN) or distances[pair] > Wide(
-                Int64.MAX
+            if distances[pair] < Wide(Int64.min) or distances[pair] > Wide(
+                Int64.max
             ):
                 raise Error("Floyd-Warshall shortest distance is outside Int64")
             output[pair] = Int64(distances[pair])

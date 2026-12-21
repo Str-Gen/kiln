@@ -75,11 +75,11 @@ def min_cost_flow(
     of augmentations (at most the integral returned flow for successful calls).
     """
     comptime Wide = SIMD[DType.int128, 1]
-    if vertex_count < 0 or vertex_count > Int.MAX // (
+    if vertex_count < 0 or vertex_count > Int.max // (
         2 * size_of[PriorityEntry[Wide]]()
     ):
         raise Error("invalid cost-flow vertex count")
-    if len(edges) > Int.MAX // (4 * size_of[ResidualArc]()):
+    if len(edges) > Int.max // (4 * size_of[ResidualArc]()):
         raise Error("cost-flow edge storage is too large")
     if source < 0 or source >= vertex_count:
         raise Error("cost-flow source out of range")
@@ -114,7 +114,7 @@ def min_cost_flow(
         cursor[u] += 1
 
     var potentials = List[Wide](length=vertex_count, fill=0)
-    var distances = List[Wide](length=vertex_count, fill=Wide.MAX)
+    var distances = List[Wide](length=vertex_count, fill=Wide.max)
     var parent = List[Int](length=vertex_count, fill=-1)
     var settled = List[Bool](length=vertex_count, fill=False)
     var queue = IndexedPriorityQueue[Wide](vertex_count)
@@ -124,7 +124,7 @@ def min_cost_flow(
         if flow_limit and value == flow_limit.value():
             break
         for v in range(vertex_count):
-            distances[v] = Wide.MAX
+            distances[v] = Wide.max
             parent[v] = -1
             settled[v] = False
         distances[source] = 0
@@ -156,7 +156,7 @@ def min_cost_flow(
         for v in range(vertex_count):
             if settled[v]:
                 potentials[v] += distances[v]
-        var amount = Int64.MAX
+        var amount = Int64.max
         if flow_limit:
             amount = flow_limit.value() - value
         var v = sink
@@ -164,13 +164,13 @@ def min_cost_flow(
             var a = parent[v]
             amount = min(amount, arcs[a].remaining)
             v = arcs[a].source
-        if value > Int64.MAX - amount:
-            raise Error("minimum-cost flow value exceeds Int64.MAX")
+        if value > Int64.max - amount:
+            raise Error("minimum-cost flow value exceeds Int64.max")
         # Marginal path costs are nonnegative. Divide before multiplying: even
         # a Wide path cost times Int64 capacity need not fit in Int128.
         var path_cost = potentials[sink]
-        if path_cost > Wide(Int64.MAX - total_cost) // Wide(amount):
-            raise Error("minimum-cost flow total cost exceeds Int64.MAX")
+        if path_cost > Wide(Int64.max - total_cost) // Wide(amount):
+            raise Error("minimum-cost flow total cost exceeds Int64.max")
         total_cost += Int64(path_cost * Wide(amount))
         value += amount
         v = sink

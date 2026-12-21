@@ -39,7 +39,7 @@ def model_score(bits: List[Bool], constant: Bool) -> Float64:
 def test_integer_frequency_oracle() raises:
     # Integer counts on an eighths grid: no production sampler/update helpers.
     var dimensions: List[Int] = [0, 1, 13, 63, 64, 65]
-    var seeds: List[UInt64] = [0, 17, UInt64.MAX]
+    var seeds: List[UInt64] = [0, 17, UInt64.max]
     for dimension in dimensions:
         for seed in seeds:
             for constant in [False, True]:
@@ -252,7 +252,7 @@ def test_invalid_arguments_and_scores() raises:
     var nan = Float64("nan")
     var inf = Float64("inf")
     var objective = OneMax(0)
-    for dimension in [-1, Int.MAX]:
+    for dimension in [-1, Int.max]:
         with assert_raises():
             _ = compact_genetic_algorithm(
                 objective, dimension, seed=0, max_evaluations=2

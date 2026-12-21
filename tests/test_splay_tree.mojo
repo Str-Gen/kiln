@@ -268,10 +268,10 @@ def test_hot_keys_move_and_numeric_limits() raises:
     var moved = tree^
     assert_equal(len(moved), 1000)
     moved.clear()
-    for key in [Int.MIN, 0, Int.MAX]:
+    for key in [Int.min, 0, Int.max]:
         assert_true(moved.insert(key))
-    assert_equal(moved.minimum(), Int.MIN)
-    assert_equal(moved.maximum(), Int.MAX)
+    assert_equal(moved.minimum(), Int.min)
+    assert_equal(moved.maximum(), Int.max)
     assert_true(moved.remove(0))
     audit(moved)
 

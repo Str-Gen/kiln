@@ -76,7 +76,7 @@ def check_forest(n: Int, edges: List[WeightedEdge]) raises:
                 first = False
         component_count += Int(first)
     var required = n - component_count
-    var optimum = Int64.MAX
+    var optimum = Int64.max
     for mask in range(1 << len(edges)):
         var count = 0
         var weight = Int64(0)
@@ -179,7 +179,7 @@ def test_empty_invalid_and_unchanged_inputs() raises:
     assert_equal(len(forest.edge_indices), 0)
     check_forest(5, empty)
     check_paths(1, empty, 0)
-    for count in [-1, Int.MAX]:
+    for count in [-1, Int.max]:
         with assert_raises():
             _ = kruskal(count, empty)
         with assert_raises():
@@ -243,15 +243,15 @@ def test_ties_zero_cycles_and_owned_results() raises:
 
 def test_dijkstra_numeric_limits() raises:
     var edges: List[WeightedEdge] = [
-        WeightedEdge(0, 1, Int64.MAX),
+        WeightedEdge(0, 1, Int64.max),
         WeightedEdge(1, 2, 0),
-        WeightedEdge(2, 1, Int64.MAX),
-        WeightedEdge(3, 4, Int64.MAX),
-        WeightedEdge(4, 3, Int64.MAX),
+        WeightedEdge(2, 1, Int64.max),
+        WeightedEdge(3, 4, Int64.max),
+        WeightedEdge(4, 3, Int64.max),
     ]
     var result = dijkstra(5, edges, 0)
-    assert_equal(result.distances[1], Int64.MAX)
-    assert_equal(result.distances[2], Int64.MAX)
+    assert_equal(result.distances[1], Int64.max)
+    assert_equal(result.distances[2], Int64.max)
     assert_equal(result.distances[3], -1)
     edges[1].weight = 1
     with assert_raises():
@@ -260,42 +260,42 @@ def test_dijkstra_numeric_limits() raises:
     assert_equal(dijkstra(5, edges, 0).distances[2], 7)
     # An overflow flag is encountered before a representable alternative.
     var alternative: List[WeightedEdge] = [
-        WeightedEdge(0, 1, Int64.MAX - 2),
-        WeightedEdge(0, 2, Int64.MAX - 1),
+        WeightedEdge(0, 1, Int64.max - 2),
+        WeightedEdge(0, 2, Int64.max - 1),
         WeightedEdge(1, 3, 10),
         WeightedEdge(2, 3, 1),
         WeightedEdge(3, 4, 0),
     ]
     result = dijkstra(5, alternative, 0)
-    assert_equal(result.distances[3], Int64.MAX)
-    assert_equal(result.distances[4], Int64.MAX)
+    assert_equal(result.distances[3], Int64.max)
+    assert_equal(result.distances[4], Int64.max)
     assert_equal(result.parent_edges[3], 3)
 
 
 def test_kruskal_exact_sum_and_overflow() raises:
     # A sorted running sum underflows, but the exact final sum is -2.
     var edges: List[WeightedEdge] = [
-        WeightedEdge(0, 1, Int64.MIN),
-        WeightedEdge(1, 2, Int64.MIN),
-        WeightedEdge(2, 3, Int64.MAX),
-        WeightedEdge(3, 4, Int64.MAX),
+        WeightedEdge(0, 1, Int64.min),
+        WeightedEdge(1, 2, Int64.min),
+        WeightedEdge(2, 3, Int64.max),
+        WeightedEdge(3, 4, Int64.max),
     ]
     assert_equal(kruskal(5, edges).total_weight, -2)
-    edges[0].weight = -Int64.MAX
+    edges[0].weight = -Int64.max
     edges[1].weight = 0
-    assert_equal(kruskal(5, edges).total_weight, Int64.MAX)
+    assert_equal(kruskal(5, edges).total_weight, Int64.max)
     var too_large: List[WeightedEdge] = [
-        WeightedEdge(0, 1, Int64.MAX),
+        WeightedEdge(0, 1, Int64.max),
         WeightedEdge(1, 2, 1),
     ]
     with assert_raises():
         _ = kruskal(3, too_large)
-    too_large[0].weight = Int64.MIN
+    too_large[0].weight = Int64.min
     too_large[1].weight = -1
     with assert_raises():
         _ = kruskal(3, too_large)
     too_large[1].weight = 0
-    assert_equal(kruskal(3, too_large).total_weight, Int64.MIN)
+    assert_equal(kruskal(3, too_large).total_weight, Int64.min)
 
 
 def test_deep_paths_and_repeated_decreases() raises:
