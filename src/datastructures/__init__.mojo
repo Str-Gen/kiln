@@ -73,6 +73,7 @@ from .r_tree import RTree, Box, SpatialRecord
 
 from .avl_tree import AVLTree
 
+from .bounds import lower_bound, upper_bound, equal_range
 from .flat_set import FlatSet
 from .flat_map import FlatMap
 

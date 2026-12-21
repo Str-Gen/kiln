@@ -2952,3 +2952,43 @@ All versions agreed exactly on constant streams. On mode 3 the worst
 absolute difference for either variance across all implementations was
 2.12e-34. The model also rounds, so these discrepancies measure agreement
 with that model.
+
+## Boost.Range sorted bounds
+
+Use the [shared sources](#shared-sources-for-the-cpu-algorithms).
+[Range 7481e429](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494)
+is the superproject gitlink, under Boost Software License 1.0.
+Inspect `include/boost/range/algorithm/{lower_bound,upper_bound,equal_range}.hpp`
+and `include/boost/range/iterator_range.hpp`. These Boost wrappers
+delegate to the corresponding C++ standard algorithms. The C++ compiler
+and standard library therefore affect [timings](algorithm-benchmarks.md#sorted-bounds).
+The pinned Mojo sources are `collections/span.mojo` (especially
+`binary_search_by`) and `builtin/comparable.mojo`.
+
+For n = 0, 1, 2, 3, 7, 8, 15, 16, 17, 31, 32, 33, 255, 257, 4099,
+65539, 1048579 run modes 0…3. For each, run ascending then descending.
+Use events with two signed 64-bit integers (timestamp and input index i).
+For ascending use j=i and for descending j=n−1−i. Timestamp functions
+in order, using floor division, are as follows.
+
+1. 2(j−floor(n/2)).
+2. Constant 7.
+3. 2(floor(j/5)−floor(n/10)).
+4. Int.min if j=0, else Int.max if j=n−1, else 2(floor(j/3)−floor(n/6)).
+
+Prepend and append guard rows (99,−1) and (−99,−2). Search only the
+interior n records via a slice and `boost::make_iterator_range`.
+Query Int.min, Int.min+1, −1, 0, 1, 7, Int.max−1 and Int.max. Reset
+the [generator](algorithm-benchmarks.md#protocol) for each ordered table
+and add 1024 probes. Use the timestamp at high32(draw) mod n, or zero
+for empty data. On odd zero-based probe numbers among these 1024, add
+one unless at Int.max, in which case subtract one.
+
+Use a projected Mojo key and captured order. Give Boost.Range a comparator
+with both (event, integer) and (integer, event) directions using timestamps.
+Print eight signed decimal fields separated by one space and terminated
+by LF. Emit n, mode, descending flag (0/1), query, lower and upper offsets,
+then both equal_range offsets. Subtract the range begin iterator in C++.
+Check both ways of obtaining the boundaries on each side. All four
+streams matched on 140352 lines, SHA-256
+`fd3026b4e67869355c2aaeb323b0065f8f4b50b48b9a280f432662be00efb119`.

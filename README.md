@@ -20,6 +20,9 @@ Run `pixi run example-integer-sort` for a projected record example.
 [RunningStats](docs/statistics.md) tracks mean and variance in constant space.
 Run `pixi run example-statistics` for a solver that summarizes every evaluation.
 
+[Sorted span searches](docs/bounds.md) return lower, upper and equal-range
+offsets. Run `pixi run example-bounds` to find events by timestamp.
+
 `cma_es` adds seeded, unconstrained full-covariance continuous minimization,
 with adaptive step size, strict evaluation budgets and owned best results.
 See the [contract](docs/cma-es.md) and run `pixi run example-cma-es`.

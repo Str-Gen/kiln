@@ -70,7 +70,7 @@ these APIs or Boost flat containers.
 
 The representation invariant is that keys are strictly increasing under `<`,
 with one stored representative of each equivalence class. Both containers use
-the same private binary-search loop. The comparison specializes on key or entry
+the [shared bound search](bounds.md). The comparison specializes on key or entry
 storage and on lower or upper bound.
 For lower bound, the prefix predicate is `stored_key < query`; for upper bound
 it is `not (query < stored_key)`. Strict weak ordering makes each predicate true

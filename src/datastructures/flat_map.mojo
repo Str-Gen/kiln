@@ -1,6 +1,6 @@
 """Sorted owning flat map. See docs/flat-containers.md."""
 
-from .flat_set import _flat_bound
+from .bounds import _bound_index
 from .ordered_map import MapEntry
 
 
@@ -36,8 +36,8 @@ struct FlatMap[K: Copyable & Deinitable & Comparable, V: Copyable & Deinitable](
         return len(self._entries)
 
     def _bound[upper: Bool](self, key: Self.K) -> Int:
-        return _flat_bound[_map_before[Self.K, Self.V, upper]](
-            self._entries, key
+        return _bound_index(
+            self._entries, key, _map_before[Self.K, Self.V, upper]
         )
 
     def _find(self, key: Self.K) -> Int:

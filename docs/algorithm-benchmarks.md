@@ -272,3 +272,130 @@ Ordered bulk remains the reproducible default. Final run load averages
 were about 1.3 and 2.5. Intel timings varied appreciably between builds
 and even within the 257-element single-update case. Use the local scalar
 measurements alongside the vector results.
+
+## Sorted bounds
+
+[Driver](../benchmarks/bounds.mojo), [contract](bounds.md) and
+[Boost.Range](references.md#boostrange-sorted-bounds). Create n signed
+64-bit integers with value 2 floor(i/r). Hit and miss use r=1, run8
+uses r=8 and long uses r=floor(n/2)+1. For each table reset the generator,
+take 32768 draws and probe the value at high32(draw) mod n, adding one
+only for misses. These odd probes include the insertion position at the
+end. Build both arrays once, outside timing. Repeat the same queries
+in order per batch. For Boost run the default overloads on a contiguous
+vector with random access iterators. Time per probe includes the query
+load. No search allocates storage.
+
+Sum the returned offsets, both for a range, or the presence bits.
+Compare each unique or duplicate run against its arithmetic boundaries
+outside timing. Check matching sums, including both vendors and C++.
+Member uses a lower bound and an equality check. Mojo member calls
+`Span.binary_search_by` with the sign of the comparison. These two
+columns check presence only.
+
+| CPU | Workload | n | Unit | Lower | Boost lower | Upper | Boost upper | Member | Mojo member |
+|---|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Intel | hit | 17 | ns | 40.3 ± 3.7 | 27.5 ± 0.1 | 17.3 ± 1.8 | 29.3 ± 0.019 | 15.3 ± 0.035 | 4.0 ± 0.0036 |
+| Intel | miss | 17 | ns | 15.5 ± 0.0081 | 28.6 ± 0.019 | 15.5 ± 0.026 | 29.8 ± 0.1 | 15.6 ± 0.1 | 4.0 ± 0.0022 |
+| Intel | hit | 1024 | ns | 40.8 ± 0.2 | 74.3 ± 0.1 | 41.7 ± 0.1 | 79.5 ± 0.041 | 40.7 ± 0.1 | 9.2 ± 0.0050 |
+| Intel | miss | 1024 | ns | 41.0 ± 0.1 | 77.1 ± 0.1 | 41.5 ± 0.1 | 75.9 ± 0.1 | 40.4 ± 0.2 | 9.2 ± 0.0048 |
+| Intel | hit | 65536 | ns | 174.1 ± 0.2 | 146.3 ± 0.2 | 172.2 ± 0.4 | 151.2 ± 0.6 | 172.2 ± 0.2 | 61.3 ± 0.023 |
+| Intel | miss | 65536 | ns | 173.4 ± 0.3 | 149.4 ± 0.6 | 172.0 ± 0.3 | 150.8 ± 0.2 | 172.5 ± 0.1 | 61.3 ± 0.039 |
+| Intel | hit | 4194304 | ns | 703.8 ± 2.1 | 765.2 ± 18.3 | 401.0 ± 4.4 | 770.4 ± 20.1 | 729.8 ± 23.6 | 456.2 ± 11.4 |
+| Intel | miss | 4194304 | ns | 712.6 ± 3.2 | 748.8 ± 1.8 | 716.0 ± 0.5 | 751.6 ± 5.6 | 712.1 ± 11.1 | 459.3 ± 9.1 |
+| AMD | hit | 17 | ns | 15.2 ± 0.1 | 11.1 ± 0.030 | 7.1 ± 0.0043 | 11.8 ± 0.1 | 14.6 ± 0.037 | 16.6 ± 0.032 |
+| AMD | miss | 17 | ns | 15.6 ± 0.031 | 11.7 ± 0.024 | 7.1 ± 0.0058 | 11.8 ± 0.1 | 15.0 ± 0.1 | 16.3 ± 0.025 |
+| AMD | hit | 1024 | ns | 41.3 ± 0.2 | 32.0 ± 0.0086 | 18.7 ± 0.017 | 32.2 ± 0.2 | 40.1 ± 0.1 | 36.1 ± 0.1 |
+| AMD | miss | 1024 | ns | 41.0 ± 0.021 | 32.6 ± 0.0085 | 18.7 ± 0.013 | 32.1 ± 0.047 | 40.2 ± 0.2 | 36.2 ± 0.2 |
+| AMD | hit | 65536 | ns | 75.7 ± 0.041 | 63.5 ± 0.028 | 52.3 ± 0.0031 | 65.0 ± 0.031 | 74.1 ± 0.1 | 81.6 ± 0.2 |
+| AMD | miss | 65536 | ns | 75.5 ± 0.034 | 63.7 ± 0.043 | 52.3 ± 0.013 | 65.0 ± 0.044 | 74.2 ± 0.1 | 81.5 ± 0.1 |
+| AMD | hit | 4194304 | ns | 190.5 ± 0.1 | 172.6 ± 0.4 | 212.8 ± 0.3 | 174.0 ± 0.3 | 189.7 ± 0.031 | 258.0 ± 0.5 |
+| AMD | miss | 4194304 | ns | 190.6 ± 0.3 | 172.5 ± 0.2 | 212.8 ± 0.6 | 173.9 ± 0.1 | 188.8 ± 0.1 | 257.9 ± 0.5 |
+
+Two searches is the scalar baseline. Find the lower bound and check
+the candidate. If it matches, find the upper bound in the remaining
+suffix. Kiln range brackets a matching run before binary search.
+The largest table takes 32 MiB plus 256 KiB for the query list.
+
+| CPU | Workload | n | Unit | Two searches | Kiln range | Boost range |
+|---|---|---:|---|---:|---:|---:|
+| Intel | hit | 17 | ns | 18.5 ± 0.1 | 16.4 ± 0.021 | 29.7 ± 0.1 |
+| Intel | miss | 17 | ns | 17.3 ± 0.1 | 16.5 ± 0.026 | 30.9 ± 0.015 |
+| Intel | run8 | 17 | ns | 10.4 ± 0.017 | 11.1 ± 0.028 | 14.5 ± 0.1 |
+| Intel | long | 17 | ns | 10.2 ± 0.019 | 9.9 ± 0.0098 | 14.9 ± 0.1 |
+| Intel | hit | 1024 | ns | 56.7 ± 0.2 | 41.4 ± 0.1 | 87.4 ± 0.1 |
+| Intel | miss | 1024 | ns | 40.9 ± 0.1 | 41.0 ± 0.1 | 84.6 ± 0.034 |
+| Intel | run8 | 1024 | ns | 81.0 ± 0.2 | 72.7 ± 0.2 | 62.7 ± 0.1 |
+| Intel | long | 1024 | ns | 41.2 ± 0.042 | 43.6 ± 0.013 | 26.2 ± 0.1 |
+| Intel | hit | 65536 | ns | 266.2 ± 0.9 | 174.5 ± 0.3 | 170.3 ± 1.7 |
+| Intel | miss | 65536 | ns | 175.5 ± 0.1 | 174.6 ± 0.1 | 157.3 ± 0.2 |
+| Intel | run8 | 65536 | ns | 235.7 ± 0.1 | 166.1 ± 0.4 | 153.0 ± 0.1 |
+| Intel | long | 65536 | ns | 71.9 ± 0.1 | 73.1 ± 0.049 | 35.6 ± 0.1 |
+| Intel | hit | 4194304 | ns | 904.2 ± 4.2 | 424.6 ± 28.5 | 781.9 ± 5.1 |
+| Intel | miss | 4194304 | ns | 726.5 ± 6.6 | 749.0 ± 9.6 | 756.9 ± 5.4 |
+| Intel | run8 | 4194304 | ns | 531.9 ± 9.2 | 419.8 ± 4.0 | 760.2 ± 3.5 |
+| Intel | long | 4194304 | ns | 160.5 ± 0.013 | 125.8 ± 0.1 | 54.9 ± 0.2 |
+| AMD | hit | 17 | ns | 17.1 ± 0.1 | 15.7 ± 0.1 | 11.0 ± 0.1 |
+| AMD | miss | 17 | ns | 15.5 ± 0.036 | 15.9 ± 0.1 | 12.8 ± 0.034 |
+| AMD | run8 | 17 | ns | 10.1 ± 0.012 | 10.6 ± 0.038 | 5.6 ± 0.1 |
+| AMD | long | 17 | ns | 10.0 ± 0.028 | 10.1 ± 0.041 | 5.6 ± 0.016 |
+| AMD | hit | 1024 | ns | 57.0 ± 0.1 | 40.8 ± 0.2 | 32.9 ± 0.1 |
+| AMD | miss | 1024 | ns | 40.6 ± 0.1 | 39.9 ± 0.1 | 34.9 ± 0.031 |
+| AMD | run8 | 1024 | ns | 45.9 ± 0.1 | 33.2 ± 0.1 | 22.8 ± 0.1 |
+| AMD | long | 1024 | ns | 28.0 ± 0.0077 | 24.7 ± 0.013 | 8.4 ± 0.029 |
+| AMD | hit | 65536 | ns | 130.8 ± 0.1 | 75.4 ± 0.2 | 69.4 ± 0.2 |
+| AMD | miss | 65536 | ns | 74.6 ± 0.028 | 74.8 ± 0.1 | 67.8 ± 0.1 |
+| AMD | run8 | 65536 | ns | 124.9 ± 0.2 | 71.4 ± 0.1 | 62.4 ± 0.1 |
+| AMD | long | 65536 | ns | 57.3 ± 0.039 | 44.8 ± 0.1 | 14.5 ± 0.018 |
+| AMD | hit | 4194304 | ns | 534.9 ± 0.3 | 192.5 ± 0.2 | 181.3 ± 0.1 |
+| AMD | miss | 4194304 | ns | 189.5 ± 0.2 | 191.1 ± 0.2 | 179.3 ± 0.033 |
+| AMD | run8 | 4194304 | ns | 511.9 ± 0.8 | 192.5 ± 0.1 | 174.9 ± 0.6 |
+| AMD | long | 4194304 | ns | 96.1 ± 0.013 | 73.9 ± 0.0077 | 32.1 ± 0.033 |
+
+An additional lower-bound experiment uses the original unique tables,
+probes and iteration counts. Run the same calls on Int spans in the
+following order for each of hit and miss. Check each answer with the
+arithmetic model. These separate runs illustrate why the midpoint
+search remains the general implementation.
+
+* **Midpoint** is the public lower bound.
+* **Power** starts with p equal to the largest power of two ≤ n. Set
+  base to n−p+1 if element n−p is less than the query, otherwise zero.
+  Halve p, then repeatedly advance base by p if element base+p−1
+  precedes the query, halving p each iteration until zero.
+* **Fixed** starts at base 0 with length n. While length exceeds one,
+  take h=floor(length/2). Advance base by h if element base+h−1
+  precedes the query. Subtract h from length in either case. Advance
+  once more if the final candidate precedes the query.
+
+| CPU | Workload | n | Unit | Midpoint | Power | Fixed |
+|---|---|---:|---|---:|---:|---:|
+| Intel | hit | 17 | ns | 43.8 ± 0.5 | 18.8 ± 0.2 | 15.2 ± 0.1 |
+| Intel | hit | 1024 | ns | 40.8 ± 0.2 | 36.0 ± 0.3 | 36.5 ± 0.1 |
+| Intel | hit | 65536 | ns | 78.1 ± 0.1 | 69.5 ± 0.2 | 69.2 ± 0.1 |
+| Intel | hit | 4194304 | ns | 387.9 ± 2.5 | 832.2 ± 9.4 | 729.8 ± 1.2 |
+| AMD | hit | 17 | ns | 15.1 ± 0.1 | 13.0 ± 0.1 | 15.0 ± 0.036 |
+| AMD | hit | 1024 | ns | 41.2 ± 0.7 | 34.9 ± 0.2 | 32.9 ± 0.2 |
+| AMD | hit | 65536 | ns | 75.9 ± 0.1 | 71.4 ± 0.1 | 69.0 ± 0.1 |
+| AMD | hit | 4194304 | ns | 192.2 ± 0.3 | 190.3 ± 0.3 | 185.1 ± 0.2 |
+
+Fixed-step variants reduced some small-table medians, but both had
+substantial large Intel regressions in this run. Fixed can also repeat
+comparisons. The conventional midpoint loop has the optimal worst-case
+comparison count, simple bounds and handles expensive callbacks.
+
+Bracketing the upper bound was useful for unique hits and short runs
+on large tables. A 17-element run8 case costs roughly 0.5–0.7 ns more
+per query than two searches. Long interior runs can also cost more at
+1024 and 65536 on Intel. The final-element check mitigates this for
+suffix runs. In a separate comparison with just the lower search and
+doubling from distance one (cap at the final valid index), this check
+reduced the long 65536 case from 37.8 ± 0.029 to 33.9 ± 0.0088 ns on
+Intel and from 52.4 ± 0.015 to 44.8 ± 0.018 ns on AMD. Boost remained
+particularly effective on long runs. Membership-only results do not
+predict relative boundary search performance.
+
+Main run load averages were about 1.5 on Intel and 2.1 on AMD. Intel
+showed large run-to-run and within-run changes, especially at the
+largest size. A range query can appear faster than its own first lower
+search when measured in different batches. Treat those ratios cautiously.
