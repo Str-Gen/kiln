@@ -40,6 +40,27 @@ def test_identities_and_subspan() raises:
     assert_equal(exclusive_scan[IntSum](middle), [0, 4, 6])
 
 
+def test_extrema_against_stdlib_sort() raises:
+    # Mojo 1.3 has no prefix scan. Sort fresh prefixes as an independent
+    # oracle for the four extrema operations, including empty prefixes.
+    var values: List[Int] = [7, -2, 7, Int.min, 0, Int.max, Int.min]
+    var lo_before = exclusive_scan[IntMin](Span(values))
+    var hi_before = exclusive_scan[IntMax](Span(values))
+    var lo_after = inclusive_scan[IntMin](Span(values))
+    var hi_after = inclusive_scan[IntMax](Span(values))
+    for i in range(len(values)):
+        var prefix = List[Int]()
+        for j in range(i):
+            prefix.append(values[j])
+        sort(prefix)
+        assert_equal(lo_before[i], prefix[0] if i else Int.max)
+        assert_equal(hi_before[i], prefix[i - 1] if i else Int.min)
+        prefix.append(values[i])
+        sort(prefix)
+        assert_equal(lo_after[i], prefix[0])
+        assert_equal(hi_after[i], prefix[i])
+
+
 struct Join(Monoid):
     comptime Value = String
 

@@ -37,5 +37,9 @@ quadratic. These are sequential operations. The running total in CLRS,
 *Introduction to Algorithms*, fourth edition §8.2 (counting sort), is an
 inclusive sum of frequencies.
 
+Mojo 1.3 has no direct prefix scan. The default tests use stdlib `sort`
+on fresh prefixes to verify inclusive and exclusive minima and maxima.
+They independently recompute sums and check order with owned strings.
+
 Run `pixi run test-scan` and `pixi run example-scan`. See the
 [Boost comparison](references.md#boostalgorithm-prefix-scans) for the external oracle.
