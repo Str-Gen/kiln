@@ -2983,3 +2983,36 @@ The [native contract](circular-buffer.md) covers ownership separately.
    result, size and all values in front-to-back order after each step.
 4. Both hosts matched all 50,000 lines byte for byte. SHA-256
    `855ad39509a26dfb350d50d8773b8443f12b9b8100ab1ebcd379e83b8cbd4c2a`.
+
+### Boost.Bimap two unordered sides
+
+[Bimap](https://github.com/boostorg/bimap/tree/87f5f8105191fdd334cdfd20c680933f00ab2e24)
+`87f5f8105191fdd334cdfd20c680933f00ab2e24` supplies `bimap.hpp`,
+`bimap/bimap.hpp`, `bimap/unordered_set_of.hpp`,
+`bimap/views/unordered_map_view.hpp` and `bimap/detail/map_view_base.hpp`.
+It uses [MultiIndex](#boostmultiindex-two-views) at the same gitlink
+`ba30d1e16e3623c4f17c6b4f089cadb68901fa35`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Inspect `collections/{dict,_swisstable,list}.mojo` and `hash/hash.mojo`.
+Use `boost::bimap` with `unordered_set_of<int64_t,H>` and
+`unordered_set_of<int64_t,G>`. See the [native contract](bimap.md).
+
+1. Run from empty using the engines' default hashes, constant 17 only
+   on the left, only on the right, and on both sides. Reset seed to
+   20261221 for each run. Advance once per i in 0…3199. Let
+   f(b,m) = (s >> b) % m. Set l = f(0,97), r = f(8,97),
+   op = f(16,9), new = f(32,97). For i < 97 use op = 0, l = i and
+   r = 96−i. At i = 1400 clear twice and return 0. For i ≥ 3000
+   use op = 6 and l = i % 97.
+2. For op < 4 insert (l,r). Use Boost's two find results before insertion
+   to distinguish inserted, same pair, left conflict, right conflict and
+   cross conflict (codes 0…4). Verify its insertion flag agrees.
+   For op 4 or 5 use the corresponding view's `replace_key` to rename
+   l or r to new, failing if absent. For op 6 or 7 erase by l or r.
+   Emit 1 on successful rename or erase, 0 on failure. For op 8 emit
+   98 × (right partner of l + 1) + (left partner of r + 1), using −1
+   for absent partners.
+3. Emit i, result, size and all present left and right pairs in ascending
+   left order, probing 0…96. Check each inverse and the count. Both hosts
+   matched all 12,800 lines. SHA-256
+   `630fc04795f04cb3cac2c0abbbc13bc618a45cff20face75fd1f462aca4dcf8d`.

@@ -196,6 +196,10 @@ in the [contract and validation](docs/scalar-hash-containers.md). Run
 unique ID and walks half-open priority ranges in order. Change either key
 with checked replacement. Run `pixi run example-multi-index`.
 
+[`BiMap[L,R]`](docs/bimap.md) gives each key one partner and rejects
+conflicting insertions or renames. Run
+`pixi run example-bimap` to look up names and IDs.
+
 `IntervalSet[T]` joins half-open coverage and supports union, intersection,
 difference, and symmetric difference. `IntervalMap[T,P]` combines overlapping
 values, splits on assignment/erasure, and joins equal neighbors; its default

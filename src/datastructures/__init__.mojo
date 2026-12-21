@@ -33,6 +33,7 @@ from .order_statistic_tree import OrderStatisticTree
 from .hash_map import HashMap, HashEntry
 from .hash_set import HashSet
 from .multi_index import IndexedRecord, MultiIndex
+from .bimap import BiMap, BiMapInsert
 
 from .indexed_priority_queue import IndexedPriorityQueue, PriorityEntry
 
