@@ -1,10 +1,16 @@
-# mojo-datastructures
+# Kiln (mojo-datastructures)
 
 A CPU-first, pure Mojo **1.3.0** library of data structures and algorithms that
 supplement the standard library. Inspired by Boost, with two tracks: dependable
 common structures with documented complexity, and measured SIMD implementations.
 CLRS guides the algorithmic foundation; Boost C++ is the sole external
 implementation design and comparison target for now.
+
+See the [Kiln project map](docs/kiln.md) for the proposed module split and
+priorities against Boost HEAD. Existing imports use `datastructures`.
+
+[Inclusive and exclusive scans](docs/scan.md) share the range-query monoid
+policies. Run `pixi run example-scan` to turn batch lengths into offsets.
 
 `cma_es` adds seeded, unconstrained full-covariance continuous minimization,
 with adaptive step size, strict evaluation budgets and owned best results.

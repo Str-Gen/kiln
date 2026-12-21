@@ -1,10 +1,11 @@
 # Native Mojo data structures and algorithms
 
 The CPU-first library uses the exact Mojo release pinned in [pixi.toml](../pixi.toml).
-DisjointSet, BinarySearchTree, SplayTree, ScapegoatTree, RedBlackTree,
-FlatMap, FlatSet, OrderedMap, OrderedMultiSet, OrderStatisticTree, BTree, FenwickTree, SegmentTree, DynamicBitSet,
-AdjacencyListGraph, CSRGraph, HashMap, HashSet, and the static scalar BallTree are implemented
-and tested; remaining components are planned. BinarySearchTree and
+See the [Kiln project map](kiln.md) for current coverage, proposed module
+boundaries and priorities against Boost HEAD. [Ordered prefix scans](scan.md)
+are the first addition on Mojo 1.3.0.
+
+BinarySearchTree and
 RedBlackTree pass Boost.Intrusive
 semantic comparisons; BTree passes a Boost.Container set semantic comparison.
 DynamicBitSet passes a Boost.DynamicBitset semantic comparison.
@@ -371,14 +372,14 @@ and ownership/API variants are excluded. It is not an exhaustive Boost census.
 
 | Category | Previously absent | Still absent | Remaining families |
 |---|---:|---:|---|
-| Sequence and flat containers | 6 | 5 | Small vector, static vector, stable vector, devector, singly linked list |
+| Sequence and flat containers | 6 | 4 | Static vector, stable vector, devector, singly linked list |
 | Associative capabilities | 4 | 4 | Ordered multimap, hash multimap/multiset, bimap, multi-index container |
 | Heap variants | 5 | 0 | All five have value-queue APIs; important capability gaps below |
 | Search-tree variants | 4 | 0 | AVL, splay, scapegoat and treap are implemented |
 | Interval algebra | 2 | 0 | Joining interval sets/maps implemented for half-open bounds |
 | Spatial indexing | 1 | 0 | Dynamic quadratic R-tree implemented |
 | Concurrent containers | 4 | 4 | Lock-free stack, queue, SPSC queue, concurrent hash map/set |
-| **Total** | **26** | **13** | **13 families now represented** |
+| **Total** | **26** | **12** | **14 families now represented** |
 
 Presence is not Boost API/performance parity. Fibonacci supports lazy insertion
 and extract-min consolidation but not addressable decrease-key or cascading
