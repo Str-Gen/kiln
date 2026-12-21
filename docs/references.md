@@ -2808,3 +2808,42 @@ Both revisions and the packaged library on Mojo 1.3.0 (421b1046) matched
 byte for byte across 3,280 vectors and 24,604 lines. SHA-256 was
 `e61b1ebaf632bacb8dc5f35d4ee2c2b894e7aedafc4ffa7cede9fb5318891b98`.
 The native suite separately checks order, ownership, subspans and extrema.
+
+### Extended integer scan replay
+
+On both Linux x86-64 hosts repeat the two revisions and protocol above
+with the [optimized build settings](algorithm-benchmarks.md#protocol).
+The original stream retained its digest. Append two more vectors of
+length 65539. For seed −1 repeat [INT64_MAX, 1, −INT64_MAX, −1] and for
+seed 1 repeat [INT64_MIN, −1, INT64_MAX, 2], truncating each repetition
+sequence to length. Use signed 128-bit input, seed, addition and output
+storage in Boost for these vectors. Check representability before printing
+as signed 64-bit decimal. Mojo emits target-width results after comparing
+with width one. Both revisions and both Mojo executables produced the same
+155684 lines, SHA-256
+`65d23b0e1cbd118cf76eba7ae3db0c66fd466e40324a04df52afc4ecf6e6c74d`.
+
+## Shared sources for the CPU algorithms
+
+The [superproject](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c)
+at HEAD `0a88d6c4156283adb7e9333321bae8c9824a443c` on 2026-12-21 pins
+the modules and their dependencies. Check it out in `sources/boost` and
+initialize its submodules at their gitlinks. Preserve LICENSE_1_0.txt
+(Boost Software License 1.0) and all module notices. Add the module include
+directories to the compiler search path and inspect the `-MD` dependency
+manifest for unintended system Boost headers. For scans also put the
+standalone Algorithm revision first in the second run. Harnesses stay
+under `sources/<component>/`, Mojo trace drivers under
+`experiments/<component>/tests/` and outputs under `profiling/<component>/`.
+Use `pixi run --locked build`, then `pixi run --locked mojo build -O3 -I build`
+on the trace driver. Compare full streams with `cmp` unless specified.
+[Timing protocol and results](algorithm-benchmarks.md) are separate.
+
+Inspect the [Mojo 1.3.0 sources](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+at tag `mojo/v1.3.0`, revision `10bc34d0f7556a865a901890a862fc7d1e4fe06b`,
+under `sources/` with Apache 2.0 with LLVM Exceptions notices. Paths here
+are relative to `Mojo/stdlib/std/`. For scans inspect `algorithm/__init__.mojo`,
+`builtin/sort.mojo`, `collections/{list,span}.mojo`, `simd.mojo` (Int and
+UInt scalar aliases, lane shifts), `memory/unsafe.mojo` (equal-bitwidth
+bitcast) and `sys/info.mojo` (target widths). The pinned package ships
+compiled `std.mojoc`. The native tests run without any source checkouts.
