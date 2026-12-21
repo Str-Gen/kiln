@@ -17,6 +17,9 @@ policies. Run `pixi run example-scan` to turn batch lengths into offsets.
 [Stable integer sorting](docs/integer-sort.md) handles UInt32 and Int32 keys.
 Run `pixi run example-integer-sort` for a projected record example.
 
+[RunningStats](docs/statistics.md) tracks mean and variance in constant space.
+Run `pixi run example-statistics` for a solver that summarizes every evaluation.
+
 `cma_es` adds seeded, unconstrained full-covariance continuous minimization,
 with adaptive step size, strict evaluation budgets and owned best results.
 See the [contract](docs/cma-es.md) and run `pixi run example-cma-es`.

@@ -213,3 +213,62 @@ resources, runtime wakeup and frequency changes remain possible sources
 of variation. Benchmark with the intended affinity and budget before
 enabling workers. The benefit at four million keys on both systems
 supports offering the option.
+
+## Streaming statistics
+
+[Driver](../benchmarks/statistics.mojo), [order and error policy](statistics.md)
+and [accuracy comparison](references.md#boostaccumulators-streaming-moments).
+Add `--fp-mode contract=off` to the Mojo build. Use modes 1 and 2 of the
+trace for n in 1, 7, 17, 257, 65539, 1048579. Time a fresh summary, all
+ingestion, a mean and a population variance. Keep both floating results
+live and sum counts. Use clamp(floor(1048576/n), 2, 32768) iterations.
+Single feeds one value per call. Bulk 1 preserves input order using a
+single working copy. The driver also measures widths 2, 4 and native
+(4 on Intel, 8 on AMD). Boost feeds the matching immediate accumulator
+one value at a time. Boost does not include Kiln's state validity and
+overflow checks.
+
+The last column times only recombination of previously computed
+summaries. Prepare ordered contiguous groups of 256 with a short last
+group, and merge from left to right. For g groups, run
+clamp(floor(16384/g), 2, 32768) iterations. The input list and these
+g summaries are outside the timer. Kiln's state is one Int and three
+Float64 values. The SIMD path additionally uses one such summary per
+lane and a constant number of vectors. No operation allocates per sample.
+Count checksums agreed. Full numerical checks ran separately.
+
+| CPU | Workload | n | Unit | Single | Bulk 1 | Bulk 2 | Native | Boost | Merge only |
+|---|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Intel | mixed | 1 | ns | 16.9 ± 0.027 | 17.5 ± 0.040 | 14.6 ± 1.1 | 8.0 ± 0.022 | 2.9 ± 0.0072 | 8.6 ± 0.0090 |
+| Intel | mixed | 7 | ns | 32.5 ± 0.011 | 11.7 ± 0.0098 | 14.9 ± 0.016 | 20.8 ± 0.042 | 32.4 ± 0.2 | 6.5 ± 0.0011 |
+| Intel | mixed | 17 | ns | 77.0 ± 0.1 | 23.7 ± 0.012 | 22.4 ± 0.0086 | 23.2 ± 0.1 | 91.3 ± 0.025 | 6.5 ± 0.0022 |
+| Intel | mixed | 257 | ns | 1407.0 ± 302.8 | 916.8 ± 1.0 | 509.3 ± 0.5 | 278.5 ± 0.3 | 2160.2 ± 0.6 | 31.1 ± 0.022 |
+| Intel | mixed | 65539 | µs | 627.21 ± 0.92 | 243.97 ± 0.20 | 125.78 ± 0.26 | 62.82 ± 0.01 | 567.23 ± 0.38 | 3.25 ± 0.0013 |
+| Intel | mixed | 1048579 | ms | 10.418 ± 0.078 | 3.905 ± 0.003 | 2.011 ± 0.002 | 1.005 ± 0.00038 | 9.083 ± 0.013 | 0.052 ± 0.000030 |
+| Intel | shifted | 1048579 | ms | 10.408 ± 0.039 | 3.905 ± 0.001 | 2.012 ± 0.001 | 1.006 ± 0.001 | 9.078 ± 0.004 | 0.052 ± 0.000028 |
+| AMD | mixed | 1 | ns | 6.5 ± 0.0055 | 8.4 ± 0.010 | 8.6 ± 0.031 | 8.9 ± 0.020 | 0.7 ± 0.00027 | 9.1 ± 0.0018 |
+| AMD | mixed | 7 | ns | 53.6 ± 0.012 | 15.5 ± 0.017 | 20.7 ± 0.010 | 16.3 ± 0.028 | 15.2 ± 0.047 | 7.3 ± 0.0024 |
+| AMD | mixed | 17 | ns | 133.9 ± 0.032 | 26.3 ± 0.0070 | 28.6 ± 0.0077 | 49.8 ± 0.0030 | 47.4 ± 0.2 | 7.3 ± 0.0037 |
+| AMD | mixed | 257 | ns | 2048.8 ± 0.2 | 401.8 ± 0.5 | 221.8 ± 0.1 | 95.3 ± 0.2 | 990.4 ± 6.5 | 17.7 ± 0.0098 |
+| AMD | mixed | 65539 | µs | 522.66 ± 0.02 | 104.46 ± 0.05 | 52.62 ± 0.03 | 13.23 ± 0.01 | 259.20 ± 1.66 | 2.10 ± 0.01 |
+| AMD | mixed | 1048579 | ms | 8.365 ± 0.00016 | 1.679 ± 0.00022 | 0.845 ± 0.00050 | 0.214 ± 0.00040 | 4.613 ± 0.014 | 0.033 ± 0.000037 |
+| AMD | shifted | 1048579 | ms | 8.365 ± 0.001 | 1.676 ± 0.001 | 0.843 ± 0.001 | 0.213 ± 0.00036 | 4.528 ± 0.024 | 0.033 ± 0.000010 |
+
+Computing one reciprocal per step lets the division proceed independently
+of the previous mean. Deferred validation of private working moments
+also removes branches from the ordered loop. As a sensitivity check,
+replace `d * (Float64(1) / Float64(n))` with `d / Float64(n)` and
+feed each scalar tail point through the single-point helper. For
+1048579 mixed observations, ordered bulk took 6.95 ± 0.004 ms on Intel
+and 3.54 ± 0.001 ms on AMD, with native-width times of 1.74 ± 0.002
+and 0.447 ± 0.0002 ms. Replacing just the tail helper with the ordered
+batch loop on the reciprocal path reduced seven-element AMD native
+time from 45.3 ± 0.04 ns to 16.3 ± 0.03 ns.
+
+The native-width loop uses packed double multiplies (YMM and ZMM on the
+respective targets). Large batches benefit on both systems. Lane and
+tree setup can dominate small cases, particularly at 17 elements on AMD.
+Ordered bulk remains the reproducible default. Final run load averages
+were about 1.3 and 2.5. Intel timings varied appreciably between builds
+and even within the 257-element single-update case. Use the local scalar
+measurements alongside the vector results.

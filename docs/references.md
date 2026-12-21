@@ -2884,3 +2884,71 @@ outer tasks with a TaskGroup. Each sorts 524303 Int32 values (i−j for
 task i and input index j) with a budget of two and checks every sorted
 value. Join the four tasks. Repeat four times with CPU affinities 3, 2–3
 and 0–3. Both hosts completed all cases.
+
+## Boost.Accumulators streaming moments
+
+Use the [shared sources](#shared-sources-for-the-cpu-algorithms) with
+[Accumulators 6bd97b38](https://github.com/boostorg/accumulators/tree/6bd97b3843f3488af28c18aa9d0f06275b6c6c75)
+at the superproject gitlink under Boost Software License 1.0.
+Inspect `include/boost/accumulators/accumulators.hpp` and
+`statistics/{stats,count,mean,variance}.hpp` under that header's directory.
+For Mojo inspect `algorithm/__init__.mojo`, `collections/list.mojo`,
+`utils/numerics.mojo`, `simd.mojo` and the duration-specific utilities
+in `benchmark/benchmark.mojo`. List length and SIMD reductions overlap
+partly. There is no equivalent general streaming summary in those sources.
+Use `--fp-mode contract=off` for the native trace and timer.
+
+In namespace `boost::accumulators`, start a fresh
+`accumulator_set<double, stats<tag::count, tag::immediate_mean, tag::variance>>`
+and call it once per observation. The immediate variance implementation
+computes (n−1)/n times the previous variance plus (x−new_mean)²/(n−1)
+for n > 1, starting at zero. This is population variance by the centered
+moment identity. Multiply by n and divide by n−1 for the sample result.
+Skip undefined queries. Boost's lazy second-moment policy is excluded.
+
+For each n from 0 through 257, then 4099, 65539 and 1048579, run modes
+0 through 5 in order. Reset the [shared generator](algorithm-benchmarks.md#protocol)
+on every case. Let z be the high byte minus 128 and i the zero-based
+position. Use respectively 2(i mod 8)−7, z, 10¹²+z/4096, z/2⁴⁰, 10¹²
+and a first value of −19 followed by sevens. Use Float64 throughout.
+
+Emit one line per case. Encode floating results as the unsigned decimal
+UInt64 bits of a binary64, substituting zero for undefined queries.
+Separate all fields by single spaces. A result group is count, mean,
+population variance, sample variance. The Boost line contains n, mode
+and its result group. The Mojo line contains n, mode, radius, model
+mean and both model variances from the [two-pass check](statistics.md#checks-and-numerical-limits).
+Then emit five result groups and one trailing space before LF. The groups
+are ordered bulk, left-folded partitions, and bulk widths 2, 4 and 8.
+A partition beginning at j has min(1+j mod 23, n−j) observations and uses
+ordered bulk. Start at zero and advance by the partition length.
+
+Decode all fields and compare with the two-pass model. Assert exact
+counts, finite results, nonnegative variances and the documented
+tolerances. For Boost on mode 2 record numerical differences without
+enforcing the translated-coordinate tolerance. The large offset exposes
+rounding in the update of its absolute mean. Independent partitions and
+SIMD order are specific to Kiln. Both platforms agreed byte for byte
+within each implementation on all 1566 lines.
+
+SHA-256 of the native stream is
+`a8cfd418b84040de99b1f1180ef4888e51e157c637b6572c702de11612b1b6eb`
+and of Boost
+`3a1c0edfec4dc0dc855e3d0eb4712b7ae09137bbdd8d62eb7824e873d1ccb8d4`.
+The table gives maximum absolute differences from the model on mode 2
+and the largest relative difference for either variance with nonzero
+reference. Last column uses the remaining five modes.
+
+| Implementation | Mean | Population | Sample | Relative, shifted | Relative, others |
+|---|---:|---:|---:|---:|---:|
+| Ordered | 0 | 1.37e-17 | 1.37e-17 | 4.20e-14 | 4.20e-14 |
+| Merged | 0 | 1.53e-17 | 1.53e-17 | 4.70e-14 | 4.70e-14 |
+| Width 2 | 0 | 7.59e-18 | 7.59e-18 | 2.33e-14 | 3.20e-14 |
+| Width 4 | 0 | 1.08e-18 | 1.08e-18 | 3.33e-15 | 3.78e-14 |
+| Width 8 | 0 | 5.96e-19 | 5.96e-19 | 1.83e-15 | 6.56e-15 |
+| Boost | 8.54e-4 | 3.04e-6 | 3.09e-6 | 8.52e-3 | 1.96e-13 |
+
+All versions agreed exactly on constant streams. On mode 3 the worst
+absolute difference for either variance across all implementations was
+2.12e-34. The model also rounds, so these discrepancies measure agreement
+with that model.
