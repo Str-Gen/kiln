@@ -182,6 +182,7 @@ from .bayesian_optimization import (
     bayesian_optimization,
 )
 
+from .horspool import HorspoolPattern
 from .kmp import KMPPattern, KMPStringPattern
 
 from .tree_queries import (

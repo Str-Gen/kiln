@@ -620,3 +620,86 @@ and still ran slower than a merge on Intel. The matches concentrated at
 the front provide no opportunity to skip. The two-cursor merge remains
 the default, with explicit galloping for sparse intersections. One-minute
 load averages were about 0.8 on Intel and 0.2 on AMD.
+
+## Horspool
+
+[Driver](../benchmarks/horspool.mojo), [API](horspool.md) and
+[Boost trace](references.md#boostalgorithm-horspool). Use n in 129,
+4099 and 262147, max(2,min(4096,floor(524288/n))) searches per batch.
+Consume the first byte offset or −1. Reset the shared generator and
+take high bytes for random data, looking for the final 33 bytes. For
+text repeat the driver's two English sentences including the trailing
+space, truncate to n bytes and search for `the window of the old inn`.
+Repeat uses n copies of a. Periodic replaces each byte at a multiple
+of 97 with b, including byte zero. Both seek c followed by 96 copies
+of a. All checksums agreed.
+
+The first table reuses compiled patterns. Kiln KMP owns its prefix
+table. Boost retains iterators and uses 256 difference-sized shifts.
+The second table includes copying, compiling, searching and releasing
+the pattern each time, including a fresh pattern vector for Boost.
+StringSpan.find has no compiled pattern and is measured separately
+on valid text only, with conversion outside the timer. SIMD means
+32 bytes on Intel and 64 on AMD. Only full blocks preceding the
+window's last byte are vectorized.
+
+| CPU | Workload | n | Unit | Scalar | SIMD | KMP | Boost |
+|---|---|---:|---|---:|---:|---:|---:|
+| Intel | random | 129 | ns | 39.5 ± 0.1 | 10.7 ± 0.031 | 97.6 ± 5.2 | 9.4 ± 0.0044 |
+| Intel | text | 129 | ns | 15.7 ± 0.1 | 12.6 ± 0.0066 | 58.3 ± 1.0 | 5.0 ± 0.013 |
+| Intel | repeat | 129 | ns | 224.6 ± 0.9 | 143.5 ± 0.2 | 49.8 ± 0.011 | 644.2 ± 0.2 |
+| Intel | periodic | 129 | ns | 42.3 ± 0.0052 | 3.2 ± 0.0027 | 49.8 ± 0.017 | 9.1 ± 0.0027 |
+| Intel | random | 262147 | µs | 17.0 ± 0.0075 | 17.0 ± 0.1 | 93.7 ± 0.044 | 34.0 ± 0.011 |
+| Intel | text | 262147 | µs | 42.3 ± 0.033 | 42.4 ± 0.038 | 109.0 ± 0.1 | 85.0 ± 0.1 |
+| Intel | repeat | 262147 | µs | 200.7 ± 0.1 | 91.2 ± 0.4 | 85.9 ± 0.014 | 11558.9 ± 6.7 |
+| Intel | periodic | 262147 | µs | 5.4 ± 0.0055 | 5.4 ± 0.0065 | 85.9 ± 0.015 | 12.6 ± 0.6 |
+| AMD | random | 129 | ns | 13.7 ± 0.0025 | 16.1 ± 0.013 | 47.8 ± 0.2 | 8.8 ± 0.0049 |
+| AMD | text | 129 | ns | 8.2 ± 0.0049 | 8.3 ± 0.00025 | 47.0 ± 1.3 | 5.1 ± 0.0047 |
+| AMD | repeat | 129 | ns | 197.2 ± 0.6 | 189.5 ± 0.5 | 60.0 ± 0.2 | 593.2 ± 0.1 |
+| AMD | periodic | 129 | ns | 23.7 ± 0.022 | 13.3 ± 0.0074 | 59.6 ± 0.1 | 19.0 ± 0.0 |
+| AMD | random | 262147 | µs | 17.3 ± 0.0050 | 17.3 ± 0.014 | 107.4 ± 0.044 | 15.7 ± 0.0 |
+| AMD | text | 262147 | µs | 41.0 ± 0.0055 | 41.0 ± 0.014 | 96.4 ± 0.030 | 37.2 ± 0.0050 |
+| AMD | repeat | 262147 | µs | 158.2 ± 0.1 | 126.8 ± 0.040 | 96.9 ± 0.035 | 4647.4 ± 2.5 |
+| AMD | periodic | 262147 | µs | 5.5 ± 0.0 | 5.5 ± 0.00050 | 96.9 ± 0.025 | 5.0 ± 0.0045 |
+
+| CPU | Workload | n | Unit | Scalar once | SIMD once | Boost once |
+|---|---|---:|---|---:|---:|---:|
+| Intel | random | 129 | ns | 115.2 ± 0.7 | 96.4 ± 0.2 | 35.2 ± 0.1 |
+| Intel | text | 129 | ns | 57.5 ± 0.7 | 47.7 ± 0.7 | 32.4 ± 0.0069 |
+| Intel | repeat | 129 | ns | 280.3 ± 1.7 | 200.2 ± 0.3 | 705.0 ± 0.8 |
+| Intel | periodic | 129 | ns | 101.8 ± 0.036 | 58.0 ± 0.1 | 55.8 ± 0.042 |
+| Intel | random | 262147 | µs | 17.1 ± 0.012 | 16.9 ± 0.0055 | 34.1 ± 0.044 |
+| Intel | text | 262147 | µs | 42.4 ± 0.010 | 42.5 ± 0.014 | 85.2 ± 0.1 |
+| Intel | repeat | 262147 | µs | 200.8 ± 0.1 | 91.0 ± 0.1 | 13048.8 ± 6.7 |
+| Intel | periodic | 262147 | µs | 5.5 ± 0.016 | 5.4 ± 0.0035 | 13.2 ± 0.3 |
+| AMD | random | 129 | ns | 39.2 ± 0.012 | 42.9 ± 0.025 | 28.2 ± 0.0098 |
+| AMD | text | 129 | ns | 39.5 ± 0.3 | 39.8 ± 0.025 | 31.8 ± 0.020 |
+| AMD | repeat | 129 | ns | 264.3 ± 0.4 | 241.7 ± 0.1 | 632.6 ± 0.1 |
+| AMD | periodic | 129 | ns | 75.7 ± 0.1 | 63.1 ± 0.045 | 53.1 ± 0.0098 |
+| AMD | random | 262147 | µs | 17.3 ± 0.0050 | 17.3 ± 0.0 | 15.7 ± 0.00050 |
+| AMD | text | 262147 | µs | 41.0 ± 0.040 | 41.0 ± 0.00050 | 37.2 ± 0.0050 |
+| AMD | repeat | 262147 | µs | 158.3 ± 0.040 | 126.9 ± 0.1 | 4294.3 ± 26.2 |
+| AMD | periodic | 262147 | µs | 5.6 ± 0.0045 | 5.6 ± 0.0050 | 5.1 ± 0.00050 |
+
+| CPU | Workload | n | Unit | StringSpan.find |
+|---|---|---:|---|---:|
+| Intel | text | 129 | ns | 8.0 ± 0.2 |
+| Intel | repeat | 129 | ns | 4.0 ± 0.0044 |
+| Intel | periodic | 129 | ns | 4.0 ± 0.0032 |
+| Intel | text | 262147 | µs | 9.2 ± 0.014 |
+| Intel | repeat | 262147 | µs | 6.3 ± 0.1 |
+| Intel | periodic | 262147 | µs | 6.2 ± 0.1 |
+| AMD | text | 129 | ns | 10.9 ± 0.010 |
+| AMD | repeat | 129 | ns | 14.6 ± 0.0025 |
+| AMD | periodic | 129 | ns | 14.8 ± 0.0027 |
+| AMD | text | 262147 | µs | 5.0 ± 0.0050 |
+| AMD | repeat | 262147 | µs | 2.8 ± 0.0045 |
+| AMD | periodic | 262147 | µs | 2.9 ± 0.030 |
+
+On repeated bytes the KMP handoff bounded the cost of long matching
+suffixes. SIMD reduced verification time on both machines. Precompiled
+KMP alone did better there. The text pattern is too short for either
+native width and the random pattern has just enough bytes for Intel.
+The AMD 129-byte random case regressed with the wider specialization
+even though the verification loop stayed scalar. Keep width one by
+default. One-minute load averages were 1.6 on Intel and 0.3 on AMD.

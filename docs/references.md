@@ -3073,3 +3073,32 @@ line, then one line per output row giving key and tag. Use single spaces,
 decimal integers and LF. Full sequences including all payloads matched
 on Intel and AMD, 3873780 lines per implementation and host, SHA-256
 `9e58e143dff5c1ed3b1df72f6e92194249cde46c7fe925bbe43d287c6d9e6d72`.
+
+## Boost.Algorithm Horspool
+
+Use the [shared sources](#shared-sources-for-the-cpu-algorithms) and
+[Algorithm b2ce2859f938e076e39bd35b22cab10c24d9a235](https://github.com/boostorg/algorithm/tree/b2ce2859f938e076e39bd35b22cab10c24d9a235)
+under Boost Software License 1.0. Inspect
+`include/boost/algorithm/searching/boyer_moore_horspool.hpp` and
+`detail/bm_traits.hpp` alongside it. Use unsigned char vectors and
+`boost::algorithm::boyer_moore_horspool` on const iterators. Keep the
+pattern alive. Search [begin+i,end), report i for an empty pattern
+even if both iterators equal end, −1 for nonempty misses and otherwise
+subtract the original begin. Inspect pinned Mojo
+`collections/string/string_span.mojo` (find and _memmem),
+`collections/{span,list}.mojo` and `simd.mojo`.
+Use the [benchmark protocol](algorithm-benchmarks.md#horspool).
+
+For the `horspool` trace iterate m=0..5, pattern mask x=0..2^m−1,
+n=0..7, corpus mask y=0..2^n−1, then start i=0..n in that order.
+Byte j is 255 times bit j, low bit first. Next use n=8193 and m in
+1,2,7,16,31,32,33,64,65,255,256,257,513. For each m run modes
+0 through 3. In modes 0 and 1 reset the shared generator and take the
+high byte of each draw for n corpus then m pattern bytes. In 2 and 3
+fill both with 97 and set pattern byte zero to 98. In odd modes replace
+the corpus suffix by the pattern. Use starts 0,1,7,n−m,n−m+1,n,
+including repeats. Verify widths 32 and 64 against scalar. Emit n, m,
+i and the normalized scalar result as decimal integers separated by
+single spaces and terminated by LF. Both implementations on both hosts
+agreed on 113271 lines, SHA-256
+`2a5572d0c27330c457845e1de8b693d2577cdc825515b3a1cc8df16011d339b7`.

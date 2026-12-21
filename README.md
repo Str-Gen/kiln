@@ -29,6 +29,9 @@ Run `pixi run example-selection` for the fastest ten of a million samples.
 [Sorted set operations](docs/sorted-sets.md) preserve duplicate counts.
 Run `pixi run example-sorted-sets` for postings and event reconciliation.
 
+[Horspool byte search](docs/horspool.md) falls back to KMP on long near misses.
+Run `pixi run example-horspool` for binary and UTF-8 searches.
+
 `cma_es` adds seeded, unconstrained full-covariance continuous minimization,
 with adaptive step size, strict evaluation budgets and owned best results.
 See the [contract](docs/cma-es.md) and run `pixi run example-cma-es`.
