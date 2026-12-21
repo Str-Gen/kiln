@@ -4,7 +4,8 @@ You own branch `astra/blue1` and SLICES host `blue1` exclusively.
 Verify the branch. Stay in this worktree for the entire queue. Read
 [shared.md](shared.md) and follow its working agreement for each assignment.
 Work autonomously. Do not start a coordinator, spawn agents, access the
-other host or wait for the other queue.
+other SLICES host or wait for the other queue. Both sessions use nuccore
+for Intel validation under the shared lock described in shared.md.
 
 ## Run in this order
 
@@ -33,7 +34,7 @@ other host or wait for the other queue.
 4. If work is blocked, try independent alternatives. Record the exact blocker
    and continue any unblocked assignments without marking unfinished work
    complete. Revisit deferred checks before finishing. If lease access is lost,
-   preserve results and continue source work without claiming remote validation.
+   preserve results, continue Intel tests and mark outstanding AMD checks.
 5. Stop when the queue is complete or no authorized work can advance.
    Report commits, checks, outstanding blockers, architecture coverage and
    any integration notes for the person merging both branches.

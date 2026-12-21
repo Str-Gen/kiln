@@ -22,6 +22,14 @@ The launch machine needs access to ~/slices and the existing lease.
 Set SLICES_PROJECT_ID and SLICES_EXPERIMENT in the launch environment if
 automatic discovery is ambiguous. Keep credentials outside the repository.
 
+## Testing on both CPUs
+
+Each queue has one AMD host. Both use the Intel launch machine for local
+validation. Follow the [shared testing protocol](shared.md#cross-vendor-verification)
+to avoid overlapping local timings. Build separately on each CPU and compare
+each variant to its own host's baseline. The [bitset example](../docs/cross-cpu.md)
+illustrates why one SIMD width can have different effects across machines.
+
 ## Individual assignments
 
 For a single assignment, use its prompt with [shared.md](shared.md).

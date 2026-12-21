@@ -18,18 +18,44 @@ Run the pinned Pixi toolchain and verify Mojo 1.3.0. Preserve other work.
   measured hot paths and rerun the contracts. Fix regressions before expanding
   scope. Continue through routine failures. Stop on completion or a concrete
   blocker after exhausting independent work. Leave unrelated tasks alone.
-- Use one feature branch and one isolated working directory per session. Build,
-  run and benchmark on the assigned existing SLICES host. Use local SLICES
-  settings on the launch machine. From ~/slices, honor SLICES_PROJECT_ID
+- Use one feature branch and one isolated working directory per session.
+  Build and test on the shared Intel launch machine and on your assigned
+  AMD SLICES host. From ~/slices on the launch machine, honor SLICES_PROJECT_ID
   and SLICES_EXPERIMENT if set. Otherwise use ./s raw project list and
   ./s experiments to locate the active experiment containing blue0 and blue1.
   Scope settings to this shell. Verify the lease with ./s ls and connect with
   ./s ssh followed by your assigned alias. Keep account identifiers and access
-  details out of Git. Check current load before starting. Use only your host.
+  details out of Git. Check current load before starting. Use only your
+  assigned SLICES host.
   Never provision, renew, reconfigure or release machines. Preserve other jobs.
   The hosts are connected. These assignments can run independently.
   Keep heavy runs separate and record contention. Save results before expiry.
-  If access lapses, continue source review and report pending hardware checks.
+  For noninteractive shells, include `$HOME/.local/bin` in PATH when Pixi
+  is installed there. If access lapses, continue Intel checks and report
+  AMD checks as pending.
+
+### Cross-vendor verification
+
+- For each component rebuild the same revision independently on Intel and
+  AMD with the same pixi.lock, compiler and optimization flags. Compare the
+  source hashes if transferring a dirty tree. Keep build artifacts local to
+  each target. Run component tests, examples and a packaged consumer on both.
+  Run the full suite on the assigned AMD host and on Intel before handoff.
+- Both sessions share nuccore. For Intel builds, test runs and measurements,
+  acquire the same per-user lock, for example
+  `flock -n "$HOME/.kiln-cpu.lock" pixi run --locked test-scan`.
+  If busy, continue independent work on your AMD host and retry later.
+  Keep the lock for a whole timing comparison. Use ordinary user permissions.
+  No changes to governors, services or system-wide settings are needed.
+- Measure each optimization against the same local scalar baseline on each
+  machine. Use matching data, seeds and worker budgets. Check outputs before
+  comparing timings. Record processor, ISA, core type and affinity. On hybrid
+  Intel CPUs choose a consistent core class for single-thread measurements.
+  Report distributions and small-input costs alongside throughput. Investigate
+  material regressions on either CPU before making a fast path the default.
+- Prefer target-derived SIMD widths and portable algorithms. Avoid tuning by
+  CPU brand or copying host-specific thresholds. Keep a working scalar path.
+  An x86-64 result leaves ARM64 Linux and Apple Silicon unverified.
 
 ### Library contract
 
