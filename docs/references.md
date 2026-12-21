@@ -3016,3 +3016,26 @@ Use `boost::bimap` with `unordered_set_of<int64_t,H>` and
    left order, probing 0…96. Check each inverse and the count. Both hosts
    matched all 12,800 lines. SHA-256
    `630fc04795f04cb3cac2c0abbbc13bc618a45cff20face75fd1f462aca4dcf8d`.
+
+### Boost.Graph point-to-point A*
+
+Use [Boost.Graph fca983ec9ddb07bfc89c8da391757e09ca95bdfd](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd),
+`graph/adjacency_list.hpp` and `graph/astar_search.hpp`, under the
+[common protocol](#kiln-comparison-protocol-on-mojo-13). Use directed
+vecS vertices and out-edges, signed 64-bit weights and distances, original
+edge indices, and a visitor saving the last relaxed edge per destination
+and stopping on examination of the goal. Reconstruct in forward order.
+Use small weights so all sums fit. Kiln alone checks overlarge costs.
+
+Start the common generator at 20261221. For t = 0 through 2047 set
+n = 1+t%127, source = 17t%n, goal = (31t+1)%n. For j from 0 to
+(t%11)n exclusive, advance once, take u = s%n, v = (s>>16)%n,
+d = abs(floor(u/4) − floor(v/4)), and append u → v with weight
+d + (s>>32)%6. When j%13 = 0 append the same arc with weight d too.
+Run mode 0 then 1 with h(x) = mode × abs(floor(x/4) − floor(goal/4)).
+Write t, mode, edge count, cost (−1 unreachable), vertex count,
+vertices and edge indices. Regenerate edges and check both paths for
+endpoints, unique vertices, arc identity and sum, empty on failure.
+Require equal costs across modes and libraries. On both CPUs all 4,096
+queries agreed, including 914 unreachable and 80 trivial. There were
+28 different valid optimal paths. See [measurements](astar.md).

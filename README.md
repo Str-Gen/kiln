@@ -267,6 +267,10 @@ records, return owned results, and check numeric overflow. See the
 [contracts and validation](docs/weighted-graph-algorithms.md), and run
 `pixi run example-weighted-paths` or `pixi run test-weighted-graph-algorithms`.
 
+`astar(V, edges, source, goal)` finds one checked shortest path and preserves
+parallel edge IDs. Pass a consistent heuristic as a fifth argument. See the
+[A* contract](docs/astar.md) and run `pixi run example-astar`.
+
 `bellman_ford(V, edges, source)` adds signed Int64 shortest paths and an explicit
 source-reachable negative-cycle flag. Its owned result separates reachability
 from distance values. See the [contract](docs/weighted-graph-algorithms.md#bellmanford)

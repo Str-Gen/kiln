@@ -90,6 +90,8 @@ from .weighted_graph_algorithms import (
     kruskal,
 )
 
+from .astar import AStarResult, astar
+
 from .maximum_flow import CapacityEdge, ResidualArc, MaxFlowResult, max_flow
 
 from .differential_evolution import (
