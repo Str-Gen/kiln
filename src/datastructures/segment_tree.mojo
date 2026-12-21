@@ -1,30 +1,7 @@
 """Scalar iterative segment tree; see docs/iterative-segment-tree.md."""
 from std.collections import ImmSpan, Span
 from std.sys import size_of
-
-
-trait Monoid:
-    """Pure, non-raising ordered combine with an associative law and identity.
-
-    Value copies must have independent value semantics. The caller supplies
-    and maintains the laws; the compiler only checks the signatures.
-    """
-
-    comptime Value: Copyable & Deinitable
-
-    @staticmethod
-    def identity() -> Self.Value:
-        ...
-
-    @staticmethod
-    def combine(left: Self.Value, right: Self.Value) -> Self.Value:
-        ...
-
-
-trait IdempotentMonoid(Monoid):
-    """Monoid additionally promising combine(x,x) == x; caller proves laws."""
-
-    pass
+from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
 
 
 struct SegmentTree[M: Monoid](Copyable, Movable, Sized):
@@ -164,46 +141,3 @@ struct SegmentTree[M: Monoid](Copyable, Movable, Sized):
     def reset(mut self):
         """Reset every logical value to identity in O(n+1); preserve length."""
         self.reset(Self.M.identity())
-
-
-struct IntSum(Monoid):
-    """Integer sum with zero identity; require representable intermediate sums.
-    """
-
-    comptime Value = Int
-
-    @staticmethod
-    def identity() -> Int:
-        return 0
-
-    @staticmethod
-    def combine(left: Int, right: Int) -> Int:
-        return left + right
-
-
-struct IntMin(IdempotentMonoid):
-    """Integer minimum, with the largest signed Int as identity."""
-
-    comptime Value = Int
-
-    @staticmethod
-    def identity() -> Int:
-        return ((1 << (size_of[Int]() * 8 - 2)) - 1) * 2 + 1
-
-    @staticmethod
-    def combine(left: Int, right: Int) -> Int:
-        return min(left, right)
-
-
-struct IntMax(IdempotentMonoid):
-    """Integer maximum, with the smallest signed Int as identity."""
-
-    comptime Value = Int
-
-    @staticmethod
-    def identity() -> Int:
-        return -IntMin.identity() - 1
-
-    @staticmethod
-    def combine(left: Int, right: Int) -> Int:
-        return max(left, right)

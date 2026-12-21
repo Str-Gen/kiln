@@ -2778,3 +2778,33 @@ math API provides log, exp, sqrt, cos and finite checks, validated by compilatio
 The metaprogramming manual and conceptual article linked in the DE section
 inform the shared objective trait; the compiler pin, not evolving examples,
 is authoritative. No reference checkout is needed for native builds/tests.
+
+## Boost.Algorithm prefix scans
+
+On 2026-12-21 the [Boost superproject HEAD](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c)
+pinned [Algorithm b2ce2859](https://github.com/boostorg/algorithm/tree/b2ce2859f938e076e39bd35b22cab10c24d9a235).
+Also checked [Algorithm HEAD](https://github.com/boostorg/algorithm/tree/2bad13fadb19590e3de6e8d2d291a3d10aa6d7f7).
+Use `include/boost/algorithm/cxx17/{inclusive_scan,exclusive_scan}.hpp`
+and `detail/plus.hpp`. Retain Boost Software License 1.0 and upstream notices.
+Use the superproject's gitlink revisions for dependencies in both runs.
+The [Mojo 1.3 stdlib](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+provides List and Span. Its algorithm exports lack equivalent ordered scans.
+
+To repeat, check out the pinned Boost tree recursively under `sources/`.
+Make its module include paths available to g++ (13.3.0, -std=c++17 -O2).
+For the second pass place the standalone Algorithm include directory first.
+Run `pixi run build` then use `pixi run mojo run -I build` for the Mojo driver.
+Keep separate inputs and outputs. In both drivers use these steps.
+
+1. For n from 0 through 7, enumerate codes 0 through 3^n − 1 in order.
+   Decode n ternary digits least significant first and subtract one per digit.
+2. Run both integer sums with seed 9. Use Boost's iterator overloads with
+   std::plus<int> after the seed for exclusive and before it for inclusive.
+   Use `exclusive_scan[IntSum]` and `inclusive_scan[IntSum]` on a span in Mojo.
+3. Print the two lengths, then one pair per index, exclusive first, decimal
+   with one space between columns and LF after each row. Diff complete outputs.
+
+Both revisions and the packaged library on Mojo 1.3.0 (421b1046) matched
+byte for byte across 3,280 vectors and 24,604 lines. SHA-256 was
+`e61b1ebaf632bacb8dc5f35d4ee2c2b894e7aedafc4ffa7cede9fb5318891b98`.
+The native suite separately checks order, ownership, subspans and extrema.

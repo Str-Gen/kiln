@@ -8,7 +8,9 @@ from .b_tree import BTree
 from .ball_tree import BallTree
 from .fenwick_tree import FenwickTree
 from .dynamic_bitset import DynamicBitSet
-from .segment_tree import SegmentTree, Monoid, IntSum, IntMin, IntMax
+from .segment_tree import SegmentTree
+from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
+from .scan import inclusive_scan, exclusive_scan
 from .ordered_map import OrderedMap, MapEntry
 from .ordered_multiset import OrderedMultiSet
 
@@ -57,7 +59,6 @@ from .heaps import (
 
 from .priority_queue import PriorityQueue
 from .bounded_queue import BoundedQueue
-from .segment_tree import IdempotentMonoid
 from .sparse_table import SparseTable
 from .lazy_segment_tree import (
     LazyAction,

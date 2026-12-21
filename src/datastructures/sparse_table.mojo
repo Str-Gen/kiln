@@ -1,6 +1,6 @@
 """Immutable overlapping sparse table for idempotent ordered aggregates."""
 from std.collections import ImmSpan, Span
-from .segment_tree import IdempotentMonoid
+from .monoid import IdempotentMonoid
 from std.sys import size_of
 
 

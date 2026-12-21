@@ -1,0 +1,41 @@
+# Prefix scans
+
+Use exclusive sums to turn batch lengths into start offsets. Inclusive sums
+give the corresponding ends. Repeated offsets preserve empty batches.
+
+```mojo
+from datastructures import IntSum, exclusive_scan, inclusive_scan
+
+var counts: List[Int] = [3, 0, 2, 4]
+var starts = exclusive_scan[IntSum](Span(counts))  # [0, 3, 3, 5]
+var ends = inclusive_scan[IntSum](Span(counts))    # [3, 3, 5, 9]
+```
+
+Both functions borrow a read-only span, accept an optional starting value
+as their second argument (default `M.identity()`), and return an independent
+`List[M.Value]` of the same length. Empty input yields an empty list.
+A subspan works without copying the source. There is no terminal sentinel.
+For CSR offsets append the total, including zero for an empty graph.
+
+## Contract and proof
+
+Supply a [Monoid](../src/datastructures/monoid.mojo) with a pure associative
+combine, two-sided identity, and independent value copies. Order matters.
+String concatenation works. Every intermediate result must be representable,
+including the final combine for exclusive scans. Integer sums assume no overflow.
+
+Before index i, the accumulator is the left fold of the seed and elements
+in [0, i). This holds initially because the prefix is empty. Combining with
+element i establishes the invariant for i+1. Exclusive mode emits the old
+accumulator and inclusive mode emits the updated value. A compile-time
+Boolean selects the implementation. The exclusive path moves the old value
+into the output after computing its successor.
+
+With constant-cost values the loop takes Θ(n+1) time, Θ(n+1) output storage
+and O(1) scratch. For strings account for all stored prefix bytes, potentially
+quadratic. These are sequential operations. The running total in CLRS,
+*Introduction to Algorithms*, fourth edition §8.2 (counting sort), is an
+inclusive sum of frequencies.
+
+Run `pixi run test-scan` and `pixi run example-scan`. See the
+[Boost comparison](references.md#boostalgorithm-prefix-scans) for the external oracle.

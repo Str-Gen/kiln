@@ -2,7 +2,8 @@
 
 See docs/tree-queries.md for contracts, invariants and complexity proofs.
 """
-from .segment_tree import Monoid, SegmentTree
+from .segment_tree import SegmentTree
+from .monoid import Monoid
 from std.collections import ImmSpan, Span
 from std.sys import size_of
 

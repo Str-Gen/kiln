@@ -1,6 +1,6 @@
 """Ordered range aggregates with composable deferred range updates."""
 from std.collections import ImmSpan, Span
-from .segment_tree import Monoid
+from .monoid import Monoid
 from std.sys import size_of
 
 
