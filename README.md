@@ -7,7 +7,9 @@ CLRS guides the algorithmic foundation; Boost C++ is the sole external
 implementation design and comparison target for now.
 
 See the [Kiln project map](docs/kiln.md) for the proposed module split and
-priorities against Boost HEAD. Existing imports use `datastructures`.
+priorities against Boost HEAD. The [two-session launch guide](prompts/README.md)
+splits 15 Astra assignments between independent worktrees. Existing imports use
+`datastructures`.
 
 [Inclusive and exclusive scans](docs/scan.md) share the range-query monoid
 policies. Run `pixi run example-scan` to turn batch lengths into offsets.

@@ -1,3 +1,12 @@
+# Persistent Astra sessions
+
+When asked to start or resume the persistent Kiln queue, check
+`git branch --show-current` and `git status --short` before editing.
+On `astra/blue0`, follow [prompts/blue0.md](prompts/blue0.md).
+On `astra/blue1`, follow [prompts/blue1.md](prompts/blue1.md).
+Each session works independently without a coordinator or subagents.
+Other branches have no automatic queue. For setup see [prompts/README.md](prompts/README.md).
+
 # Project contract
 
 Build a CPU-first, pure Mojo library of common data structures and
@@ -42,6 +51,12 @@ Use CLRS, *Introduction to Algorithms*, as the starting curriculum and
 algorithmic foundation: select useful topics, state invariants, and justify
 correctness and asymptotic bounds. Record the edition when citing sections.
 Translate algorithms into idiomatic Mojo APIs and record relevant stdlib overlap.
+
+Test against the pinned Mojo stdlib wherever semantics overlap. Put direct
+comparisons in the default native suite. For partial overlap identify the
+exact operations covered and use an independent model for the rest.
+Use Boost HEAD (record exact revisions) or 1.93.0 as the fallback for new
+external comparisons. See [the Kiln assignments](prompts/README.md).
 
 Use Boost C++ as the sole external implementation design and comparison target for now,
 including SIMD work. If a component has no identified Boost counterpart, record

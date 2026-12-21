@@ -47,6 +47,12 @@ with no direct Boost equivalent.
 
 ## What to build next
 
+The [15 Astra assignments](../prompts/README.md) expand the first six
+priorities below. The next nine cover ordered search, bounded history,
+selection, bidirectional indexing, sorted set operations, A*, byte search,
+nearest-box queries and binary interchange. The schedule pairs independent
+work on the two hosts. It does not imply implementation status.
+
 Ranked by reuse across current modules, gaps in the pinned standard library
 and the cost of testing a precise contract. The first three form a path from
 counts to offsets to grouped records. These are engineering priorities,
