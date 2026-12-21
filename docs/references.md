@@ -2847,3 +2847,40 @@ are relative to `Mojo/stdlib/std/`. For scans inspect `algorithm/__init__.mojo`,
 UInt scalar aliases, lane shifts), `memory/unsafe.mojo` (equal-bitwidth
 bitcast) and `sys/info.mojo` (target widths). The pinned package ships
 compiled `std.mojoc`. The native tests run without any source checkouts.
+
+## Boost.Sort integer keys
+
+Use the [shared sources](#shared-sources-for-the-cpu-algorithms).
+[Sort efabef7d](https://github.com/boostorg/sort/tree/efabef7d89b81f6ce6bf84c143942d672b49dea1)
+is the superproject gitlink, under Boost Software License 1.0.
+Inspect `include/boost/sort/spreadsort/{integer_sort,detail/integer_sort}.hpp`
+and `include/boost/sort/flat_stable_sort/flat_stable_sort.hpp`. The pinned
+Mojo sources include `builtin/sort.mojo`, `collections/span.mojo`,
+`memory/{pointer,alloc}.mojo` and `runtime/{__init__,_asyncrt}.mojo`.
+Use the locked package and [benchmark configuration](algorithm-benchmarks.md#protocol).
+
+For n = 0, 1, 7, 31, 32, 33, 255, 256, 257, 1000, 4099, 65539, in that order,
+run modes 0 through 7. Reset the shared generator for each and form rows of
+two UInt32 fields, the raw key and zero-based original row ID i. Use the high
+32 bits of each draw as x. The modes use, respectively, x, x when i mod 23
+is zero and zero elsewhere, floor(i/4), floor((n−i)/3), 123, x mod 5,
+i XOR 1, and cycling [0, 2147483647, 2147483648, 4294967295, 1, 2147483649].
+Run each case first unsigned (s=0), then with keys bitcast to signed (s=1).
+
+Print `n mode s` and then n rows `stable_raw_key stable_id other_raw_key`
+in decimal with single spaces and LF. Use `boost::sort::flat_stable_sort`
+with a key comparator and `boost::sort::spreadsort::integer_sort` with
+right-shift and comparator overloads on separate copies. Normalize signed
+keys for both by XOR with 0x80000000 before comparison or shifting. Validate
+the latter's ID permutation and original key per ID before discarding its
+unspecified tie order. In Mojo use the projected and plain `integer_sort`
+overloads, printing original bit patterns in both cases. Empty cases emit
+the header alone. The comparison covers stability only for flat stable sort.
+
+Both hosts produced 1,144,352 identical lines per implementation, SHA-256
+`5aaca995571a5e4a5cf8ffa95f86b9ea7051f45071f8680d8489f00365fa40ee`.
+For a separate nested-runtime check against the package, schedule four
+outer tasks with a TaskGroup. Each sorts 524303 Int32 values (i−j for
+task i and input index j) with a budget of two and checks every sorted
+value. Join the four tasks. Repeat four times with CPU affinities 3, 2–3
+and 0–3. Both hosts completed all cases.

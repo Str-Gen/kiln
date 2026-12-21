@@ -98,3 +98,118 @@ rebroadcast through a general register seen in the initial Intel loop.
 Both systems favored SIMD at 65539 elements. Large-array gains were small
 and Intel exclusive regressed by about 5% versus ordered, so the public
 default remains scalar. The optional width permits workload-specific use.
+
+## Integer sort
+
+[Contract](integer-sort.md) and [external comparison](references.md#boostsort-integer-keys).
+The [record driver](../benchmarks/integer_sort.mojo) sorts two UInt32 fields
+by the first. For n in 17, 257, 65539, 1048579 use modes 0, 1, 2 of the trace
+(uniform, skew, sorted). Each batch starts with clamp(floor(262144/n), 1, 8192)
+independent identical copies laid out contiguously. Time sorting each slice
+once, including scratch, and sum keys at i mod n on iteration i. Restore
+inputs outside timing. For Boost time the same two iterator algorithms as in
+the trace. Spreadsort can switch to comparison sorting on small inputs.
+Only Kiln, Mojo stable and Boost flat stable preserve ties. The unstable
+algorithms are separate ordering and permutation baselines.
+
+| CPU | Workload | n | Unit | Kiln | Mojo stable | Mojo unstable | Boost flat stable | Boost spreadsort |
+|---|---|---:|---|---:|---:|---:|---:|---:|
+| Intel | uniform | 17 | ns | 133.2 ± 0.6 | 70.9 ± 7.6 | 42.3 ± 4.9 | 170.5 ± 0.9 | 35.1 ± 0.1 |
+| Intel | uniform | 65539 | µs | 396.9 ± 0.4 | 1794.8 ± 13.1 | 2584.7 ± 25.1 | 2900.9 ± 16.0 | 1027.0 ± 2.0 |
+| Intel | uniform | 1048579 | ms | 17.12 ± 0.68 | 82.73 ± 0.26 | 111.90 ± 0.50 | 59.93 ± 0.31 | 28.83 ± 0.37 |
+| Intel | skew | 1048579 | ms | 19.73 ± 0.05 | 28.38 ± 0.24 | 2.14 ± 0.01 | 15.68 ± 0.09 | 14.53 ± 0.05 |
+| Intel | sorted | 1048579 | ms | 1.49 ± 0.01 | 18.60 ± 0.33 | 3.90 ± 0.05 | 0.56 ± 0.03 | 0.48 ± 0.01 |
+| AMD | uniform | 17 | ns | 35.3 ± 0.035 | 26.8 ± 0.1 | 25.1 ± 0.2 | 270.3 ± 0.9 | 28.7 ± 0.023 |
+| AMD | uniform | 65539 | µs | 206.3 ± 0.1 | 1677.8 ± 1.1 | 2335.1 ± 6.6 | 2678.5 ± 1.5 | 980.0 ± 1.4 |
+| AMD | uniform | 1048579 | ms | 4.75 ± 0.05 | 32.93 ± 0.04 | 46.17 ± 0.17 | 56.90 ± 0.03 | 27.55 ± 0.03 |
+| AMD | skew | 1048579 | ms | 4.44 ± 0.01 | 26.16 ± 0.0038 | 1.94 ± 0.0027 | 7.60 ± 0.0039 | 5.06 ± 0.0022 |
+| AMD | sorted | 1048579 | ms | 0.79 ± 0.00061 | 16.74 ± 0.01 | 3.46 ± 0.01 | 0.20 ± 0.000060 | 0.20 ± 0.0012 |
+
+[Primitive driver](../benchmarks/integer_sort_values.mojo). Build as above
+with `name=integer_sort_values` and run on CPUs 0–3 for every worker budget
+(four Intel performance cores or four separate AMD cores). Use the same
+first two distributions and batch sizes, with n in 17, 65539, 262147,
+524303, 1048579, 4194307. Sort plain UInt32 values and consume the middle value.
+Check output against stdlib sort outside timing. Width is one or the target
+width (Intel 8, AMD 16). Budgets count the caller. Through n=262147 all modes
+are serial. With 524303 values the full four-worker budget is eligible.
+
+| CPU | Workload | n | Unit | 1 worker | SIMD, 1 | Up to 2 | Up to 4 | SIMD, up to 4 |
+|---|---|---:|---|---:|---:|---:|---:|---:|
+| Intel | uniform | 65539 | µs | 230.8 ± 0.9 | 219.0 ± 1.1 | 232.1 ± 1.3 | 232.9 ± 2.8 | 221.9 ± 3.9 |
+| Intel | uniform | 262147 | µs | 1182.0 ± 8.6 | 1124.2 ± 3.7 | 1182.1 ± 11.6 | 1190.0 ± 21.6 | 1139.2 ± 16.8 |
+| Intel | uniform | 524303 | ms | 2.13 ± 0.01 | 2.02 ± 0.01 | 3.97 ± 0.54 | 1.99 ± 0.11 | 1.43 ± 0.09 |
+| Intel | uniform | 1048579 | ms | 4.00 ± 0.01 | 3.79 ± 0.0029 | 2.97 ± 0.34 | 3.35 ± 0.45 | 1.47 ± 0.07 |
+| Intel | uniform | 4194307 | ms | 36.49 ± 1.22 | 34.35 ± 0.50 | 22.61 ± 0.67 | 17.09 ± 0.88 | 9.05 ± 1.29 |
+| Intel | skew | 1048579 | ms | 7.68 ± 0.0035 | 6.94 ± 0.02 | 5.99 ± 0.06 | 5.42 ± 0.33 | 5.35 ± 0.62 |
+| Intel | skew | 4194307 | ms | 68.20 ± 0.25 | 61.80 ± 0.08 | 51.31 ± 0.06 | 30.54 ± 4.29 | 18.02 ± 4.83 |
+| AMD | uniform | 65539 | µs | 145.4 ± 0.2 | 146.9 ± 0.3 | 145.2 ± 0.4 | 145.1 ± 0.2 | 146.9 ± 0.7 |
+| AMD | uniform | 262147 | µs | 602.9 ± 0.9 | 643.9 ± 1.5 | 605.1 ± 0.9 | 603.8 ± 1.3 | 640.4 ± 4.0 |
+| AMD | uniform | 524303 | ms | 1.23 ± 0.00059 | 1.30 ± 0.0046 | 0.69 ± 0.02 | 0.36 ± 0.0035 | 0.39 ± 0.01 |
+| AMD | uniform | 1048579 | ms | 2.37 ± 0.00086 | 2.60 ± 0.01 | 1.28 ± 0.0044 | 0.65 ± 0.00097 | 0.70 ± 0.0035 |
+| AMD | uniform | 4194307 | ms | 10.75 ± 0.10 | 11.62 ± 0.10 | 6.24 ± 0.16 | 4.27 ± 0.32 | 4.41 ± 0.18 |
+| AMD | skew | 1048579 | ms | 3.94 ± 0.0011 | 3.86 ± 0.0039 | 2.17 ± 0.02 | 1.33 ± 0.18 | 1.71 ± 0.11 |
+| AMD | skew | 4194307 | ms | 15.87 ± 0.01 | 15.44 ± 0.01 | 9.28 ± 0.19 | 5.65 ± 0.26 | 5.99 ± 0.20 |
+
+For the isolated operations below, use separate buffers of n+1 signed
+Int32 inputs and n UInt32 keys and outputs. Skip the first input after
+generating n+1 draws, using the same two modes (0 uniform, 1 skew). Test
+n in 17, 65539, 1048579. Use max(3, min(8192, floor(4194304/n))) calls
+per batch and CPU 3. Measure these loops separately in Mojo at widths
+one and target with scalar tails, checking every output before timing.
+
+* **norm** bitcasts signed inputs, flips the sign bit and writes all keys.
+* **hist** starts 256 Int counters at zero, extracts the high byte of
+  each normalized key and increments one counter per lane in order.
+* **scatter** copies the 256 exclusive offsets prepared from hist and
+  writes keys using the same digits, advancing one cursor per lane.
+
+Pass input through `black_box`, retain output with `keep` and sum the
+output at i mod n or counter at i mod 256. These isolated high-byte loops
+help diagnose conflicts. The serial full sort fuses counts for all bytes
+and the projected sort also moves payloads.
+
+| CPU | Workload | n | Unit | Scalar | SIMD |
+|---|---|---:|---|---:|---:|
+| Intel | norm0 | 1048579 | µs | 414.4 ± 1.0 | 391.1 ± 0.5 |
+| Intel | hist0 | 1048579 | µs | 597.7 ± 0.5 | 522.4 ± 0.8 |
+| Intel | scatter0 | 1048579 | µs | 2950.2 ± 1.7 | 1638.8 ± 0.8 |
+| Intel | norm1 | 1048579 | µs | 409.8 ± 1.2 | 392.0 ± 0.8 |
+| Intel | hist1 | 1048579 | µs | 2778.7 ± 1.7 | 2790.8 ± 0.7 |
+| Intel | scatter1 | 1048579 | µs | 2939.4 ± 2.0 | 3344.4 ± 1.9 |
+| AMD | norm0 | 1048579 | µs | 194.4 ± 0.2 | 49.8 ± 0.043 |
+| AMD | hist0 | 1048579 | µs | 211.0 ± 0.3 | 187.8 ± 0.4 |
+| AMD | scatter0 | 1048579 | µs | 1611.6 ± 0.3 | 510.6 ± 0.2 |
+| AMD | norm1 | 1048579 | µs | 194.4 ± 0.2 | 61.7 ± 0.1 |
+| AMD | hist1 | 1048579 | µs | 1297.6 ± 0.1 | 1300.2 ± 1.2 |
+| AMD | scatter1 | 1048579 | µs | 1788.8 ± 2.5 | 1501.6 ± 1.4 |
+
+All checksums agreed. For large uniform projected records radix sorting
+beats both stable comparison sorts here. Insertion on 17 rows trails
+Mojo stable, and the skewed Intel case trails Boost flat stable. Sorted
+rows still need n projections, n cached keys and histogram updates.
+Both Boost sorts exploit order cheaply. On primitives, repeated digits
+make cursor increments dependent even with SIMD. The isolated gains on
+uniform digits do not reliably carry over to the full sort. On AMD,
+native width slows large uniform serial inputs by about 8–10%. Both
+width and worker count therefore default to one.
+
+The crossover experiment used the primitive driver with four warmups
+and 17 samples, replacing the sizes by 131071, 262147, 524303, 786433
+and 1048579. With just the 131072 minimum block size, two workers at
+262147 uniform keys took 1963 ± 225 µs against 1173 ± 8 serial on Intel,
+505 ± 70 against 615 ± 1 on AMD. The released path also requires at least
+524288 values. This avoids launching tasks at the smaller size.
+
+There is no sharp crossover. At 524303 uniform values the Intel two-worker
+median was 1658 ± 376 µs in that probe and 3970 µs in the main run.
+Repeating the 17-sample probe with the new cutoff on CPUs 2–3 and then
+0–3 gave 4293 ± 125 and 3836 ± 480 µs respectively, with corresponding
+serial times of 4652 ± 6 and 4693 ± 14 µs. Even the serial measurement
+varied by over 2× between runs. On AMD the same repeats gave 1051 ± 199
+and 697 ± 26 µs against 1219 ± 1 and 1197 ± 2 µs. Load averages around
+the main runs were 1.8 on Intel and 2.0 on AMD. Scheduling, shared
+resources, runtime wakeup and frequency changes remain possible sources
+of variation. Benchmark with the intended affinity and budget before
+enabling workers. The benefit at four million keys on both systems
+supports offering the option.
