@@ -138,7 +138,8 @@ boundaries; returned distances are outward-rounded, not correctly rounded norms.
 Queries can visit every point. Compile consumers with `--fp-mode contract=off`.
 
 `RTree[T,D,capacity=16]` owns dynamic closed boxes and generic payloads, with
-stable IDs, quadratic splits, deletion, and intersection queries. It passes
+stable IDs, quadratic splits, deletion, intersection and exact nearest-box
+queries. Run `pixi run example-rtree-nearest` for `nearest` and `knn`. It passes
 native model/invariant tests and a pinned Boost.Geometry comparison. See its
 [contract and limits](docs/r-tree.md); run `pixi run example-r-tree`.
 

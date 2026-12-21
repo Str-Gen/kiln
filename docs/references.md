@@ -3039,3 +3039,26 @@ endpoints, unique vertices, arc identity and sum, empty on failure.
 Require equal costs across modes and libraries. On both CPUs all 4,096
 queries agreed, including 914 unreachable and 80 trivial. There were
 28 different valid optimal paths. See [measurements](astar.md).
+
+### Boost.Geometry nearest boxes
+
+Use [Boost.Geometry f39de8c30322067d0ed2c99b52ab9a140ea53c66](https://github.com/boostorg/geometry/tree/f39de8c30322067d0ed2c99b52ab9a140ea53c66)
+and the [common protocol](#kiln-comparison-protocol-on-mojo-13).
+Include `geometry.hpp` and `geometry/index/rtree.hpp`. Pair Cartesian
+double boxes with integer IDs, use `quadratic<8,4>`, insert sequentially
+and call `query(nearest(point,k), back_inserter(hits))`. Kiln uses
+`RTree[Int,2,8]`. Restrict this comparison to small integer coordinates
+with exactly representable squared distances. Boost admits arbitrary
+cutoff ties. The native oracle uses `builtin/sort.mojo` on an independent
+live list. The queue adapter uses `collections/binary_heap.mojo`.
+
+Seed the common generator with 20261221. At i = 0 through 2999,
+clear before each multiple of 250, advance once, take x = (s>>16)%31
+and y = (s>>32)%29. Insert ID i from (x,y) to (x+s%4,y+(s>>5)%3).
+If (i%250)%3 = 2 remove the oldest live record. Query (y,x) for
+k = 1, 7, 23 in that order. Write i, k, then returned IDs in library
+order. Recreate live records, rank by squared clamped gaps then ID,
+require Kiln's exact prefix and check Boost for unique live IDs and
+the same sorted distance multiset. This includes every record strictly
+inside the cutoff. All 9,000 queries passed on both hosts, with 1,085
+different eligible tie sets. See [measurements](r-tree.md#nearest-closed-boxes).

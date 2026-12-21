@@ -225,9 +225,10 @@ storage; the inspected Mojo 1.1.0 collection exports do not list a ball tree.
 
 `RTree[T,D,capacity]` adds owning dynamic closed boxes with duplicate-preserving
 IDs, generic payloads, quadratic splitting, same-level reinsertion on deletion,
-and intersection queries. See [contract, bounds, and validation](r-tree.md).
+intersection and [nearest-box queries](r-tree.md#nearest-closed-boxes).
+See [contract, bounds, and validation](r-tree.md).
 It passes a pinned Boost.Geometry comparison. This complements BallTree's
-static point/distance API; neither replaces the other. Nearest, bulk packing,
+static point/distance API; neither replaces the other. Bulk packing
 and additional Boost R-tree policies remain follow-ups.
 
 ### Search-tree variants
@@ -392,7 +393,7 @@ and ownership/API variants are excluded. It is not an exhaustive Boost census.
 
 Presence is not Boost API/performance parity. Fibonacci supports lazy insertion
 and extract-min consolidation but not addressable decrease-key or cascading
-cuts; node-heap public merge includes donor arena transfer. R-tree nearest,
+cuts; node-heap public merge includes donor arena transfer. R-tree
 bulk packing and alternate splitting policies remain absent. Interval algebra
 currently covers joining, identity-absorbing half-open ranges; its flat storage
 has linear single-range updates. Contracts above specify these limitations.

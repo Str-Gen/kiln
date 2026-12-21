@@ -1,6 +1,9 @@
 """Dynamic scalar quadratic R-tree. See docs/r-tree.md for full contracts."""
 from std.collections import Array
 from std.memory import bitcast
+from .ball_tree import Point
+from .priority_queue import PriorityQueue
+from ._box_distance import _Squared
 
 comptime _MAX = bitcast[DType.float64](UInt64(0x7FEFFFFFFFFFFFFF))
 
@@ -88,6 +91,34 @@ struct _Orphan[T: Copyable & Deinitable, D: Int](Movable):
     var entry: _Entry[Self.T, Self.D]
 
 
+@fieldwise_init
+struct _Candidate(Copyable, Movable):
+    var distance: _Squared
+    var node: Int
+    var slot: Int
+    var id: Int
+
+
+def _nearer(a: _Candidate, b: _Candidate) -> Bool:
+    var order = a.distance.compare(b.distance)
+    return order < 0 or (order == 0 and a.id < b.id)
+
+
+def _farther(a: _Candidate, b: _Candidate) -> Bool:
+    return _nearer(b, a)
+
+
+def _squared[D: Int](point: Point[D], box: Box[D]) -> _Squared:
+    var distance = _Squared()
+    for d in range(D):
+        var x = point.coords[d]
+        if x < box.low[d]:
+            distance.add_gap(x, box.low[d])
+        elif x > box.high[d]:
+            distance.add_gap(x, box.high[d])
+    return distance^
+
+
 struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
     Copyable, Movable, Sized
 ):
@@ -95,7 +126,7 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
 
     D>0, capacity>=4; minimum occupancy is capacity//2. IDs are never reused
     within a tree, even after clear. Copies fork the ID namespace. Results are
-    independent copies, in unspecified order; no borrowed views escape.
+    independent copies, sorted for nearest queries; no borrowed views escape.
     See docs/r-tree.md for variable-capacity and allocation bounds.
     """
 
@@ -354,3 +385,73 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
                 for entry in node.entries:
                     result.append(entry.record.value().copy())
         return result^
+
+    def nearest(
+        self, point: Point[Self.D]
+    ) raises -> SpatialRecord[Self.T, Self.D]:
+        """Return the closest owned record, breaking ties by lowest ID.
+
+        Empty tree or nonfinite point raises. Same bounds and borrowing as knn(1).
+        """
+        var hits = self.knn(point, 1)
+        if not len(hits):
+            raise Error("nearest requires a nonempty tree")
+        return hits.pop()
+
+    def knn(
+        self, point: Point[Self.D], k: Int
+    ) raises -> List[SpatialRecord[Self.T, Self.D]]:
+        """Copy min(k,n) records by exact closed-box distance then ID.
+
+        Empty or k=0 returns []. Negative k or nonfinite point raises.
+        No mutation or invalidation. Worst case O((n+1)D+n log(n+1))
+        plus payload copies, O(n+1) scratch and O(min(k,n)D) plus payloads
+        for output. See docs/r-tree.md for pruning and arithmetic.
+        """
+        var hits, _ = self._knn(point, k)
+        return hits^
+
+    def _knn(
+        self, point: Point[Self.D], k: Int
+    ) raises -> Tuple[List[SpatialRecord[Self.T, Self.D]], Int]:
+        point.validate()
+        if k < 0:
+            raise Error("k must be nonnegative")
+        var limit = min(k, len(self))
+        var hits = List[SpatialRecord[Self.T, Self.D]](capacity=limit)
+        if limit == 0:
+            return hits^, 0
+        var frontier = PriorityQueue[_Candidate, _nearer]()
+        var best = PriorityQueue[_Candidate, _farther]()
+        var visited = 0
+        frontier.push(_Candidate(_Squared(), self._root, -1, -1))
+        while len(frontier):
+            var current = frontier.pop()
+            # Branch IDs are -1 so equal bounds always stay eligible.
+            if len(best) == limit and _nearer(best.peek_ref(), current):
+                break
+            ref node = self._nodes[current.node]
+            for i in range(len(node.entries)):
+                visited += 1
+                ref entry = node.entries[i]
+                var distance = _squared(point, entry.box)
+                if node.level:
+                    var branch = _Candidate(distance^, entry.child, -1, -1)
+                    if len(best) < limit or _nearer(branch, best.peek_ref()):
+                        frontier.push(branch^)
+                else:
+                    var hit = _Candidate(
+                        distance^, current.node, i, entry.record.value().id
+                    )
+                    if len(best) == limit:
+                        if not _nearer(hit, best.peek_ref()):
+                            continue
+                        _ = best.pop()
+                    best.push(hit^)
+        while len(best):
+            var item = best.pop()
+            hits.append(
+                self._nodes[item.node].entries[item.slot].record.value().copy()
+            )
+        hits.reverse()
+        return hits^, visited
