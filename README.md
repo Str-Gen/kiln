@@ -64,6 +64,10 @@ budget. See the [contract](docs/simulated-annealing.md) and run
 and storage guarantees. Use stdlib directly for ordinary max-heaps and evicting
 bounded deques. Run `pixi run example-queue-adapters`.
 
+[`CircularBuffer[T]`](docs/circular-buffer.md) maintains a rolling history.
+Append from either end to recover an evicted value, or borrow the history
+as two ordered spans. Run `pixi run example-circular-buffer`.
+
 `LazySegmentTree[A]` supports composable range updates and ordered range queries
 in O(log(n+1)); `IntAffineSum` supplies addition, assignment, and scaling.
 `SparseTable[M]` provides O(1) static range queries for idempotent monoids, with

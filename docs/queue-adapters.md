@@ -17,7 +17,9 @@ peek and clear; there is no bulk heapify constructor. Empty peek/pop abort.
 
 `Deque` already is a circular array with power-of-two allocation. It supports
 `maxlen`, evicting the opposite end on a full append, and optional shrinking.
-There is no reason to implement another overwrite-on-full ring buffer here.
+[CircularBuffer](circular-buffer.md) builds on the Mojo 1.3 ownership APIs
+for callers that need to recover the displaced value, including at a zero
+limit. The rejecting queue here keeps its original contract.
 
 ## PriorityQueue[T, before]
 

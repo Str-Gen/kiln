@@ -61,6 +61,7 @@ from .heaps import (
 
 from .priority_queue import PriorityQueue
 from .bounded_queue import BoundedQueue
+from .circular_buffer import CircularBuffer
 from .sparse_table import SparseTable
 from .lazy_segment_tree import (
     LazyAction,

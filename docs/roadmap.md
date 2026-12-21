@@ -19,9 +19,9 @@ Also implemented: `PriorityQueue` (comparator adapter over stdlib BinaryHeap),
 `BoundedQueue` (fixed-capacity rejecting FIFO over stdlib Deque),
 `LazySegmentTree` with affine sum updates, and `SparseTable` for static
 idempotent aggregates. See [queue adapters](queue-adapters.md) and
-[range queries](range-queries.md). For this addition, prioritize gaps and reuse
-stdlib engines: ordinary max-heaps and evicting circular deques remain stdlib
-responsibilities. The queue inspection records the exact 1.1.0 implementation.
+[range queries](range-queries.md). The original queue inspection covers Mojo 1.1.0.
+[CircularBuffer](circular-buffer.md) returns evicted values, accepts a zero
+limit and exposes two borrowed spans alongside Mojo 1.3.0's bounded Deque.
 
 ## What actually needs filling
 

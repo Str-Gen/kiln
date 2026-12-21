@@ -2957,3 +2957,29 @@ two ordered lower bounds. See the [native contract](multi-index.md).
    This normalizes Boost ties, which can differ after replacement.
 4. Both hosts matched all 8,192 rows, SHA-256
    `2e84730fb53080ed4fac15530d292faf592d940ad69df5a9f274621304e49be9`.
+
+### Boost.CircularBuffer
+
+[CircularBuffer](https://github.com/boostorg/circular_buffer/tree/6b36a49b8dd625c77501e71f20bc1bc1189a917d)
+`6b36a49b8dd625c77501e71f20bc1bc1189a917d` supplies
+`circular_buffer.hpp`, `circular_buffer/base.hpp` and
+`circular_buffer/details.hpp`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Inspect `collections/{deque,list,span}.mojo`,
+`memory/{alloc,maybe_uninit,pointer}.mojo` and `iter/__init__.mojo`.
+Use `boost::circular_buffer<int64_t>` and `CircularBuffer[Int]`.
+The [native contract](circular-buffer.md) covers ownership separately.
+
+1. For C in 0,1,2,3,7,16,17,31,64,129 start empty with seed 20261221.
+   Advance once per i in 0…4999. Set op = (s >> 32) % 23. For
+   i < 3C force 0, for 3C ≤ i < 6C force 1 and for 6C ≤ i < 9C force i % 2.
+2. Default the result to 5000. For op < 16 push i, for 16…19 pop.
+   Even selects the back, odd the front. Before a full push save the old
+   opposite end as the result, or i for C = 0. Boost discards that input.
+   On pop emit the removed value. For empty pop skip Boost's invalid call
+   and check that Kiln raises, emitting 5001.
+3. For op 20 or 21 on a nonempty ring select s % size. Assign −i for
+   op 20 or return the value for 21. For op 22 clear twice. Emit C, i,
+   result, size and all values in front-to-back order after each step.
+4. Both hosts matched all 50,000 lines byte for byte. SHA-256
+   `855ad39509a26dfb350d50d8773b8443f12b9b8100ab1ebcd379e83b8cbd4c2a`.
