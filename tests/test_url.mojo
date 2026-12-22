@@ -2,7 +2,7 @@
 
 from std.collections import Array, ImmSpan
 from std.testing import TestSuite, assert_equal, assert_raises
-from datastructures import URLError, percent_decode, percent_encode
+from datastructures import QueryPairs, URLError, percent_decode, percent_encode
 
 
 def _reference_encode(input: ImmSpan[UInt8, _], alphabet: StringSpan) -> String:
@@ -130,6 +130,128 @@ def test_percent_guarded_random_windows() raises:
         var decoded = percent_decode(encoded)
         assert_equal(Span(decoded) == window, True)
         assert_equal(bytes, before)
+
+
+def _check_query(text: StringSpan) raises:
+    var fields = text.split("&")
+    var data = text.as_bytes()
+    var query = QueryPairs(data)
+    var size = len(fields) if len(data) else 0
+    assert_equal(len(query), size)
+    var index = 0
+    var offset = 0
+    for pair in query:
+        var parts = fields[index].split("=", 1)
+        assert_equal(pair.start, offset)
+        assert_equal(pair.end, offset + fields[index].byte_length())
+        assert_equal(pair.key == parts[0].as_bytes(), True)
+        assert_equal(pair.has_value, len(parts) == 2)
+        if pair.has_value:
+            assert_equal(pair.value == parts[1].as_bytes(), True)
+        else:
+            assert_equal(len(pair.value), 0)
+        if len(pair.key):
+            assert_equal(
+                pair.key.unsafe_ptr() == data[pair.start :].unsafe_ptr(), True
+            )
+        if len(pair.value):
+            assert_equal(
+                pair.value.unsafe_ptr()
+                == data[pair.end - len(pair.value) :].unsafe_ptr(),
+                True,
+            )
+        offset = pair.end + 1
+        index += 1
+    assert_equal(index, size)
+    assert_equal(len(query), size)
+    var cursor = query.copy()
+    for i in range(size):
+        var pair = cursor.__next__()
+        assert_equal(len(cursor), size - i - 1)
+        assert_equal(pair.end - pair.start, fields[i].byte_length())
+    with assert_raises():
+        _ = cursor.__next__()
+
+
+def test_query_pairs_order_presence_and_slices() raises:
+    for s in [
+        "",
+        "?",
+        "&",
+        "=",
+        "&&",
+        "=&",
+        "a=&&a&b=2&a=3&",
+        "a=b=c&b&&=4",
+        "a%26b=x%3Dy+&x=?q/path&%00=%ff",
+        "-._~!$'()*+,;:@/?",
+        ";;;==",
+    ]:
+        _check_query(s)
+    var input = String("XYa%26b=x%3Dy+&x&x=&ZZ")
+    var query = QueryPairs(input.as_bytes()[2 : input.byte_length() - 2])
+    var first = query.__next__()
+    var second = query.__next__()
+    var third = query.__next__()
+    var fourth = query.__next__()
+    var key = percent_decode(first.key)
+    var value = percent_decode(first.value)
+    assert_equal(String(from_utf8=Span(key)), "a&b")
+    assert_equal(String(from_utf8=Span(value)), "x=y+")
+    assert_equal(second.has_value, False)
+    assert_equal(third.has_value, True)
+    assert_equal(len(third.value), 0)
+    assert_equal(fourth.has_value, False)
+    assert_equal(len(fourth.key), 0)
+    assert_equal(len(query), 0)
+
+
+def test_query_pairs_exhaustive_delimiters() raises:
+    var alphabet = StringSpan("a&=+").as_bytes()
+    for n in range(8):
+        for code in range(1 << (2 * n)):
+            var raw = List[UInt8]()
+            for i in range(n):
+                raw.append(alphabet[(code >> (2 * i)) & 3])
+            var s = String(from_utf8=Span(raw))
+            _check_query(s)
+
+
+def test_query_validation_before_iteration() raises:
+    for c in [
+        0,
+        32,
+        34,
+        35,
+        60,
+        62,
+        91,
+        92,
+        93,
+        94,
+        96,
+        123,
+        124,
+        125,
+        127,
+        128,
+        255,
+    ]:
+        var bytes: List[UInt8] = [97, 61, 98, 38, UInt8(c)]
+        with assert_raises(error=URLError.invalid_character(4)):
+            _ = QueryPairs(Span(bytes))
+    with assert_raises(error=URLError.invalid_escape(6)):
+        _ = QueryPairs(StringSpan("a=b&%2x").as_bytes())
+    with assert_raises(error=URLError.incomplete_escape(5)):
+        _ = QueryPairs(StringSpan("a=b&x%2").as_bytes())
+    var many = String("a&") * 65535
+    var pairs = QueryPairs(many.as_bytes())
+    assert_equal(len(pairs), 65536)
+    var count = 0
+    for pair in pairs:
+        assert_equal(pair.start, count * 2)
+        count += 1
+    assert_equal(count, 65536)
 
 
 def main() raises:

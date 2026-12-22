@@ -202,7 +202,7 @@ from .decimal import DecimalError, parse_decimal, format_decimal
 from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant
-from .url import URLError, percent_decode, percent_encode
+from .url import QueryPair, QueryPairs, URLError, percent_decode, percent_encode
 from .json_pointer import JSONPointerError, json_pointer
 from .json_serializer import JSONSerializer
 from .json_tree import (

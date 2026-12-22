@@ -7,6 +7,7 @@ union URLError(Equatable, ImplicitlyCopyable, Writable):
     """Invalid byte offsets relative to the original input or alphabet."""
 
     case invalid_alphabet(Int)
+    case invalid_character(Int)
     case invalid_escape(Int)
     case incomplete_escape(Int)
     case length_overflow()
@@ -88,3 +89,119 @@ def percent_decode(data: ImmSpan[UInt8, _]) raises URLError -> List[UInt8]:
             result.append(data[i])
             i += 1
     return result^
+
+
+def _alpha(c: UInt8) -> Bool:
+    var letter = c | 32
+    return 97 <= letter and letter <= 122
+
+
+def _digit(c: UInt8) -> Bool:
+    return 48 <= c and c <= 57
+
+
+def _unreserved(c: UInt8) -> Bool:
+    return _alpha(c) or _digit(c) or c == 45 or c == 46 or c == 95 or c == 126
+
+
+def _sub_delim(c: UInt8) -> Bool:
+    # Exclamation, dollar, ampersand, apostrophe through comma, semicolon, equals.
+    return c == 33 or c == 36 or (38 <= c and c <= 44) or c == 59 or c == 61
+
+
+def _pchar(c: UInt8) -> Bool:
+    return _unreserved(c) or _sub_delim(c) or c == 58 or c == 64
+
+
+@fieldwise_init
+struct QueryPair[origin: ImmOrigin](ImplicitlyCopyable):
+    """Borrow encoded key and value from the input. O(1) construction and copy.
+
+    Half-open offsets cover the full pair excluding separators. A missing
+    value has an empty span and has_value=False. Neither span is decoded.
+    """
+
+    var key: ImmSpan[UInt8, Self.origin]
+    var value: ImmSpan[UInt8, Self.origin]
+    var has_value: Bool
+    var start: Int
+    var end: Int
+
+
+struct QueryPairs[origin: ImmOrigin](
+    ImplicitlyCopyable, Iterable, Iterator, Sized
+):
+    """Validate and iterate over a borrowed URI query in original order.
+
+    Supply query bytes without a leading delimiter. A question mark in
+    the input is data. Empty input yields no pairs. Otherwise each literal
+    ampersand separates two fields, including empty fields. The first
+    literal equals sign separates name and value. Plus is always literal.
+    The input must outlive the view and all pairs. O(1) auxiliary space.
+    """
+
+    comptime IteratorType[
+        iterable_mut: Bool, //, iterable_origin: Origin[mut=iterable_mut]
+    ]: Iterator = Self
+    comptime Element = QueryPair[Self.origin]
+
+    var _data: ImmSpan[UInt8, Self.origin]
+    var _at: Int
+    var _remaining: Int
+
+    def __init__(out self, data: ImmSpan[UInt8, Self.origin]) raises URLError:
+        """Check URI query grammar and count fields in O(n+1) before yielding.
+
+        Require pchar, slash, question mark or complete percent escapes.
+        Reject malformed bytes and counts exceeding Int without publication.
+        """
+        var count = 1 if len(data) else 0
+        var i = 0
+        while i < len(data):
+            var c = data[i]
+            if c == 37:
+                _ = _escape(data, i)
+                i += 3
+                continue
+            if c == 38:
+                if count == Int.max:
+                    raise URLError.length_overflow()
+                count += 1
+            elif not (_pchar(c) or c == 47 or c == 63):
+                raise URLError.invalid_character(i)
+            i += 1
+        self._data = data
+        self._at = 0
+        self._remaining = count
+
+    def __len__(self) -> Int:
+        """Remaining pair count in O(1)."""
+        return self._remaining
+
+    def __iter__(ref self) -> Self.IteratorType[origin_of(self)]:
+        """Copy the current position in O(1). Advancing the copy is independent.
+        """
+        return self.copy()
+
+    def __next__(mut self) raises StopIteration -> Self.Element:
+        """Advance one field in O(field bytes + 1), or raise at exhaustion."""
+        if not self._remaining:
+            raise StopIteration()
+        var start = self._at
+        var end = start
+        var equals = -1
+        while end < len(self._data) and self._data[end] != 38:
+            if self._data[end] == 61 and equals < 0:
+                equals = end
+            end += 1
+        self._remaining -= 1
+        self._at = end + 1 if end < len(self._data) else end
+        var key_end = equals if equals >= 0 else end
+        var value_start = equals + 1 if equals >= 0 else end
+        return Self.Element(
+            self._data[start:key_end],
+            self._data[value_start:end],
+            equals >= 0,
+            start,
+            end,
+        )

@@ -55,3 +55,48 @@ both operations. Consume output length plus its middle byte if present.
 The ranking varies with input and CPU. Encoding empty input still pays
 for validation (86.8 ns Intel and 25.8 ns AMD). Binary encoding is a
 candidate for future work. No vector path is selected here.
+
+## C22 · Ordered query pairs
+
+`QueryPairs(bytes)` validates the complete encoded query before
+publishing a view. Omit the URL's leading question mark. Any question
+mark supplied is data. The alphabet comprises unreserved bytes,
+`!$&'()*+,;=:@/?` and complete percent escapes. This excludes raw
+square brackets. An escape never contains a literal separator.
+Consequently splitting on literal ampersands and the first equals sign
+of each field is unambiguous. Repeated keys retain order. For `x&x=`
+both values have zero length and only the second has `has_value` set.
+Use C21 on a field after splitting if decoded bytes are needed.
+
+Construction takes O(n+1) time and O(1) space. A nonempty query has
+one field plus the checked ampersand count, including trailing empty
+fields. Empty input yields zero. The cursor always points at the first
+unconsumed field or the end. Its remaining count distinguishes a final
+empty field from exhaustion. `len` and iterator copies take O(1).
+Each step moves past one complete field in O(field length + 1) time.
+An exhausted cursor raises `StopIteration`. Returned `QueryPair` key
+and value spans and half-open offsets refer to the original bytes,
+excluding separators. The origin keeps that storage live and immutable
+during use, independently of the cursor's lifetime.
+
+Check every word up to seven bytes over `a&=+` against stdlib
+`StringSpan.split`, including positions, pointer equality, fresh
+iteration and explicit cursor exhaustion. Also test 65,536 fields,
+escaped delimiters, invalid characters and malformed late escapes.
+The [external comparison](references.md#c22--query-pairs) documents
+the bracket difference.
+
+Time validation separately from a full walk of a checked view. Consume
+the pair count or the total encoded key and value lengths plus the
+number of equals delimiters. With 4,096 repetitions of each pattern,
+the [same method](#measurement-method) gives these results.
+
+| Operation | Intel | AMD |
+|---|---:|---:|
+| Check plain | 57600 (47) / 31500 (40) | 79600 (25) / 19700 (0) |
+| Walk plain | 32500 (28) / 57000 (15) | 33700 (5) / 40300 (2500) |
+| Check escaped | 61300 (91) / 37300 (130) | 55500 (100) / 27300 (4.5) |
+| Walk escaped | 38400 (30) / 44500 (25) | 36400 (10) / 26500 (760) |
+
+Boost validated faster. A prevalidated native view walked the plain
+fields faster on both hosts. The escaped walk changed order on AMD.

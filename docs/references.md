@@ -3627,3 +3627,29 @@ the state plus 1442695040888963407 modulo 2⁶⁴ before taking each high
 byte. Use it modulo length to index `AZby.._-90~` or
 `a+b/c:~?name=2 &x=%25`, or take the raw byte. See the [timing
 method and limitations](url.md#measurement-method).
+
+### C22 · Query pairs
+
+Use `url/parse_query.hpp` and `url/params_encoded_view.hpp` with C21
+build settings. For each n = 0…7 emit all 4ⁿ words over `a&=+` in
+increasing code order, least significant digit first. Follow with
+single bytes 0…255 except raw brackets and the cases below. Boost
+permits both brackets (`url/rfc/detail/charsets.hpp`). The first AMD
+run exposed this difference. Preserve both cases as native rejections.
+
+```json
+[
+  "?x=3", "a=b=c&b&&=4", "a%26b=x%3Dy+&x=?q/path&%00=%ff",
+  "-._~!$'()*+,;:@/?", ";;;==", "a=b&%2x",
+  "a=b&x%2", "a=b#c", "a=%",
+  "&&a=2&b&a="
+]
+```
+
+For n = 0, 1, 16, 128, 4096 repeat `a=1&b&c=&d=3=4&`, then
+`a%26b=x%3Dy+&%00=%ff&` n times. Represent a parsed query by a list
+starting with its field count. For each field append the key length
+and bytes, a 0/1 presence flag, then value length and bytes. Use
+`invalid` on parse failure. Compare all 22,119 common lines.
+Measure [validation and iteration](url.md#c22--ordered-query-pairs)
+separately on the repeated patterns.

@@ -4,7 +4,7 @@ from std.benchmark import black_box, keep
 from std.collections import ImmSpan
 from std.testing import assert_equal
 from std.time import perf_counter_ns
-from datastructures import percent_encode, percent_decode
+from datastructures import QueryPairs, percent_encode, percent_decode
 from timing import header, report
 
 
@@ -73,6 +73,51 @@ def _percent[encode: Bool](n: Int, mode: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _query(n: Int, escaped: Bool) -> String:
+    if escaped:
+        return String("a%26b=x%3Dy+&%00=%ff&") * n
+    return String("a=1&b&c=&d=3=4&") * n
+
+
+def _query_work[walk: Bool](n: Int, escaped: Bool, label: StringSpan) raises:
+    var raw = _query(n, escaped)
+    var data = raw.as_bytes()
+    var pairs = QueryPairs(data)
+    var model = raw.split("&")
+    assert_equal(len(pairs), len(model) if n else 0)
+    var index = 0
+    var expected = 0
+    for pair in pairs:
+        var parts = model[index].split("=", 1)
+        assert_equal(pair.key == parts[0].as_bytes(), True)
+        assert_equal(pair.has_value, len(parts) == 2)
+        if pair.has_value:
+            assert_equal(pair.value == parts[1].as_bytes(), True)
+        else:
+            assert_equal(len(pair.value), 0)
+        expected += model[index].byte_length()
+        index += 1
+    assert_equal(index, len(pairs))
+    var iterations = max(2, min(4096, 65536 // max(1, len(data))))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for _ in range(iterations):
+            comptime if walk:
+                var cursor = black_box(pairs)
+                for pair in cursor:
+                    checksum += (
+                        len(pair.key) + len(pair.value) + Int(pair.has_value)
+                    )
+            else:
+                var checked = QueryPairs(black_box(data))
+                keep(checked)
+                checksum += len(checked)
+        var elapsed = perf_counter_ns() - start
+        assert_equal(checksum, iterations * (expected if walk else index))
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [0, 1, 15, 32, 257, 4099, 65537]:
@@ -82,3 +127,8 @@ def main() raises:
         _percent[False](n, 1, "decode-mixed")
         _percent[True](n, 2, "encode-binary")
         _percent[False](n, 2, "decode-binary")
+    for n in [0, 1, 16, 128, 4096]:
+        _query_work[False](n, False, "query-check")
+        _query_work[True](n, False, "query-walk")
+        _query_work[False](n, True, "query-escaped-check")
+        _query_work[True](n, True, "query-escaped-walk")
