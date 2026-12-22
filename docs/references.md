@@ -4207,3 +4207,26 @@ functions independently over 128/k cycles of the intervals per
 order. Reuse prepared coefficients. Consume the nearest integer to
 65,536 times each positive result, ties upward. Extreme bounds,
 nonfinite evaluations, callback order and failures are native tests.
+
+### C43 · Finite double-exponential integration
+
+Use `boost::math::quadrature::tanh_sinh<double>` from
+`math/quadrature/tanh_sinh.hpp`. Reuse the default instance and
+call `integrate` on [0,b] with each relative tolerance 10⁻⁶,
+10⁻¹⁰,10⁻¹³. Set native absolute tolerance to zero. For each
+tolerance in order, use 1/√x, log(x/b), 1/√(x(b−x)) and exp(−x).
+For the third use the two-argument callback. On Boost take d as
+the absolute signed endpoint complement and evaluate
+1/(√d √(b−d)). The native callback receives both distances.
+Use b=i/8 for i=1…256 within each function. These integrands
+have fixed sign, so a relative test against the integral of
+absolute values has the same scale.
+
+Require native convergence. Compare 3,072 finite values via
+C38 bit encoding with 5×10⁻¹² scaled tolerance, a separate fixed
+target even for the loose setting. [Time](quadrature.md#c43--finite-double-exponential-integration)
+eight cycles of the first 32 inputs per group. Use prepared
+rules after preflight, including the native direct-coefficient
+baseline. Consume ⌊65536|v|+1/2⌋. Compare values and end-to-end
+costs for these inputs only. Callback order, evaluation counts,
+stopping policies, validation and error indicators differ.

@@ -13,7 +13,15 @@ from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
 from .scan import inclusive_scan, exclusive_scan
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
-from .quadrature import gauss_legendre, composite_trapezoid, QuadratureError
+from .quadrature import (
+    tanh_sinh,
+    tanh_sinh_distances,
+    QuadratureResult,
+    QuadratureStatus,
+    gauss_legendre,
+    composite_trapezoid,
+    QuadratureError,
+)
 from .interpolation import (
     BarycentricRational,
     UniformCubicSpline,

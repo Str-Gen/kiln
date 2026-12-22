@@ -159,3 +159,105 @@ peak normalization and compensated sums.
 | Exp, 8 | 58.1 (0.092) | 35.3 (0.021) | 87.9 (0.13) | 47.2 (0.34) |
 | Quadratic, 16 | 58.6 (0.01) | 38.7 (0.0059) | 89 (0.019) | 50.3 (0.0054) |
 | Exp, 16 | 99.2 (0.051) | 63.6 (0.0083) | 182 (0.063) | 83 (0.079) |
+
+## C43 · Finite double-exponential integration
+
+`tanh_sinh(f,a,b)` samples the open interval between finite endpoints
+of finite separation. Reverse bounds reverse the sign. Equal endpoints
+give zero with no calls. `tanh_sinh_distances(f,a,b)` instead passes
+the two positive distances to the lower and upper endpoints in that
+order, even on reversed intervals. This preserves the small argument
+in functions such as 1/√(1−x) near one. All callbacks are borrowed.
+Their side effects persist even after a failure or incomplete grid.
+Use a deterministic integrand for numerical comparisons.
+
+### Transformation
+
+Set u=π sinh(t), q=exp(−|u|) and δ=q/(1+q). For width w, take a
+distance wδ from the lower endpoint at t≤0 or from the upper at t>0.
+This parameterizes the interval by the logistic function of u.
+Its derivative is wπ cosh(t)δ/(1+q). Form the nearer distance by
+multiplication, never as the difference of nearly equal coordinates.
+For the one-argument callback use a fused coordinate and skip any
+rounded endpoint. In the two-argument form skip a zero distance.
+The transformed derivative decays doubly exponentially. For example
+with a singularity d⁻ᵖ in the distance d, p<1, the transformed
+integrand behaves as a constant times cosh(t)d¹⁻ᵖ near the end.
+
+### Bounded adaptive rules
+
+Require finite absolute and relative tolerances, both nonnegative,
+at least one positive and relative at most one. Each defaults to
+10⁻¹². Require a nonnegative callback budget, default 24,577.
+Stop immediately on a nonfinite evaluation or overflowing estimate.
+`QuadratureResult` owns the last complete value, an error indicator,
+the total number of evaluations, completed levels and a status.
+
+Use composite trapezoids on [−6,6] with h=2⁻ˡ for levels l=0…17.
+The original nodes at ±6 keep half weights. Every old node is now
+even, so add only odd nodes to the retained *unscaled* weighted sum
+in increasing t within each level. Multiply by h when forming the
+estimate. No nodes need to be retained. At level l at most
+12×2ˡ+1 evaluations have been used in total, capped by the budget.
+Time is linear in visited nodes plus callback work, at most
+1,572,865 nodes. Use constant scratch. For l≤5, look up δ and
+the normalized derivative at |t|=i/32 in a shared 3,088-byte
+compile-time table. Use direct evaluation at later levels.
+
+Use `frexp` on weights and samples. Maintain a compensated signed sum
+and an absolute sum scaled by the largest product exponent. Rescale
+when that exponent increases. Terms more than 1,022 powers down may
+vanish. Restore the interval scale and h through exponent adjustment
+with a single rounding into subnormal range. Even a coarse estimate
+can overflow while the target integral is representable.
+
+* **Converged** requires l≥3 and two successive changes within
+  max(absolute tolerance, relative tolerance × |current value|),
+  each using its own current estimate. Also require the current
+  rounding and omitted-tail indicators below or at that target.
+* **Exhausted** indicates insufficient budget or refinement levels.
+  Count every attempted sample, but report only the previous complete
+  level after partial refinement. Return value zero before the first
+  full level and infinite error before two, except on empty intervals.
+* **Resolution limit** records no representable interior sample on the
+  initial grid or a rounding indicator above target at l≥8.
+  Use 2⁻⁴⁹ times integrated absolute contributions, eight binary64
+  epsilons to account for transformed factors and summation.
+* **Unresolved tail** at l≥8 indicates a large estimated contribution
+  beyond the effective endpoints. Sum 4d|f| at the furthest evaluated
+  node on each side. This corresponds to the integral of a local d⁻ᵖ
+  power with p=3/4. It can underestimate slower decay.
+
+Take the maximum of the last change and the two indicators for
+`error_estimate`. These are stopping heuristics. Neither the finite
+cutoff nor agreement across nested grids can certify integrability,
+detect a missed narrow peak or bound the true error in general.
+
+### Checks
+
+For b=2ⁱ from i=−16 through 16 use exact integrals of 1/√x,
+log(x), log(b−x) and 1/√(x(b−x)) on [0,b], including reversals.
+The last integral is π by x=b sin²(t). Also check √x log(x)
+against −4/9 on [0,1]. Allow four times the requested scale for
+the heuristic stop and floating evaluation. Verify actual calls
+at every budget 0…49, partial levels, coefficient generation,
+first nonfinite results, an adjacent-endpoint interval, roundoff
+and clipping of the unary right singularity.
+
+Both hosts passed 3,072 [comparisons](references.md#c43--finite-double-exponential-integration)
+with maximum absolute difference below 4.91×10⁻¹³ and scaled
+difference below 4.37×10⁻¹⁴. Here are representative timings
+for the prepared native rule and Boost. Computing native coefficients
+during each call cost 1.48 to 2.61 times as much as reuse across
+the 12 groups per host. Boost was faster in every group. Sample
+counts and refinement criteria differ, and timings at different
+tolerances can vary with CPU frequency as well as work.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Root, 10⁻⁶ | 2.05e+03 (1.8) | 190 (0.36) | 1.49e+03 (0.7) | 183 (0.31) |
+| Log, 10⁻⁶ | 8.16e+03 (3.6) | 273 (0.21) | 4.9e+03 (2) | 279 (0.039) |
+| Beta, 10⁻¹⁰ | 5.78e+03 (3) | 234 (0.23) | 3.53e+03 (2.8) | 259 (0) |
+| Smooth, 10⁻¹⁰ | 1.15e+04 (2.7) | 343 (1.3) | 5.37e+03 (1.1) | 361 (0.2) |
+| Log, 10⁻¹³ | 7.39e+03 (12) | 457 (0.29) | 9.76e+03 (2.9) | 490 (0.36) |
+| Beta, 10⁻¹³ | 2.6e+03 (0.25) | 234 (0.14) | 3.53e+03 (1.3) | 259 (0.039) |

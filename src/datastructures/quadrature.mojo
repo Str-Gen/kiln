@@ -2,7 +2,7 @@
 
 from std.bit import count_leading_zeros
 from std.collections import Array, ImmSpan
-from std.math import cos, isfinite
+from std.math import cos, cosh, sinh, exp, frexp, ldexp, inf, isfinite
 from std.builtin.globals import global_constant
 from ._compensated import _Compensated
 from std.memory import bitcast
@@ -15,6 +15,8 @@ enum QuadratureError(Equatable, ImplicitlyCopyable, Writable):
     case nonfinite_input
     case arithmetic_failure
     case nonfinite_evaluation
+    case invalid_budget
+    case invalid_tolerance
 
 
 comptime _Signed = SIMD[DType.int128, 1]
@@ -246,3 +248,272 @@ def gauss_legendre[
     var mean = max(Float64(-1), min(Float64(1), total.value() / weight.value()))
     var result = _mean_area(lo, hi, mean, peak)
     return -result if a > b else result
+
+
+enum QuadratureStatus(Equatable, ImplicitlyCopyable, Writable):
+    """Outcome of a bounded refinement, with heuristic error diagnostics."""
+
+    case converged
+    case exhausted
+    case resolution_limit
+    case unresolved_tail
+
+
+@fieldwise_init
+struct QuadratureResult(ImplicitlyCopyable):
+    """Owned estimate from the last complete level, or zero before one.
+
+    error_estimate is infinite without two levels, except on empty
+    intervals. evaluations counts every callback, including those from an
+    unfinished level. levels counts only complete grids. Convergence is a
+    numerical stopping test and cannot certify arbitrary functions.
+    """
+
+    var value: Float64
+    var error_estimate: Float64
+    var evaluations: Int
+    var levels: Int
+    var status: QuadratureStatus
+
+
+def _de_scale(x: Float64, e: Int) -> Float64:
+    # Negative shift in a reduction. Drop terms beyond the relative range
+    # of normal numbers. Severe cancellation is tested against the L1 sum.
+    return ldexp(x, Int32(e)) if e >= -1022 else Float64(0)
+
+
+def _de_value(x: Float64, e: Int) -> Float64:
+    # Restore a base-two scale without materializing a power outside
+    # the normal range. Round into subnormals only on the last multiply.
+    if x == 0:
+        return x
+    var pair = frexp(x)
+    var power = Int(pair[1]) + e
+    if power > 1024:
+        return inf[.float64]()
+    if power == 1024:
+        return ldexp(pair[0] * 2, Int32(1023))
+    if power < -1074:
+        return 0
+    if power < -1022:
+        return ldexp(ldexp(pair[0], Int32(power + 1022)), Int32(-1022))
+    return ldexp(pair[0], Int32(power))
+
+
+struct _DETotal:
+    # Keep one exponent for the signed and absolute sums of all grid
+    # samples. The factor h = 2**-level is applied only at extraction.
+    var exponent: Int
+    var signed: _Compensated
+    var magnitude: Float64
+
+    def __init__(out self):
+        self.exponent = -4096
+        self.signed = _Compensated()
+        self.magnitude = 0
+
+    def add(mut self, y: Float64, weight: Float64):
+        if y == 0:
+            return
+        var a = frexp(y)
+        var b = frexp(weight)
+        var e = Int(a[1]) + Int(b[1])
+        if e > self.exponent:
+            var delta = self.exponent - e
+            var previous = _de_scale(self.signed.value(), delta)
+            self.signed = _Compensated()
+            self.signed.add(previous)
+            self.magnitude = _de_scale(self.magnitude, delta)
+            self.exponent = e
+        var term = _de_scale(a[0] * b[0], e - self.exponent)
+        self.signed.add(term)
+        self.magnitude += abs(term)
+
+
+def _finite_factor(t: Float64) -> Tuple[Float64, Float64]:
+    var pi = Float64(3.141592653589793)
+    var q = exp(-pi * sinh(t))
+    var delta = q / (1 + q)
+    return delta, pi * cosh(t) * delta / (1 + q)
+
+
+def _finite_coefficients() -> Array[Float64, 386]:
+    var data = Array[Float64, 386](fill=0)
+    for i in range(193):
+        var (delta, weight) = _finite_factor(Float64(i) / 32)
+        data[2 * i] = delta
+        data[2 * i + 1] = weight
+    return data^
+
+
+def _finite_node[
+    table: Bool
+](k: Int, level: Int, t: Float64) -> Tuple[Float64, Float64]:
+    comptime if table:
+        if level <= 5:
+            comptime data = _finite_coefficients()
+            ref factors = global_constant[data]()
+            var i = abs(k) << (6 - level)
+            return factors[i], factors[i + 1]
+    return _finite_factor(t)
+
+
+def _finite_de[
+    distances: Bool, table: Bool = True
+](
+    f: Some[def(Float64, Float64) -> Float64],
+    a: Float64,
+    b: Float64,
+    absolute: Float64,
+    relative: Float64,
+    budget: Int,
+) raises QuadratureError -> QuadratureResult:
+    if not isfinite(a) or not isfinite(b):
+        raise QuadratureError.nonfinite_input
+    if (
+        not isfinite(absolute)
+        or not isfinite(relative)
+        or absolute < 0
+        or relative > 1
+        or relative < 0
+        or (absolute == 0 and relative == 0)
+    ):
+        raise QuadratureError.invalid_tolerance
+    if budget < 0:
+        raise QuadratureError.invalid_budget
+    if a == b:
+        return QuadratureResult(0, 0, 0, 0, QuadratureStatus.converged)
+    var result = QuadratureResult(
+        0, inf[.float64](), 0, 0, QuadratureStatus.exhausted
+    )
+    var lo = min(a, b)
+    var hi = max(a, b)
+    var width = hi - lo
+    if not isfinite(width):
+        raise QuadratureError.arithmetic_failure
+    var scale = frexp(width)
+    var total = _DETotal()
+    var last = Array[Float64, 2](fill=-1)
+    var tail = Array[Float64, 2](fill=0)
+    var previous_small = False
+    for level in range(18):
+        var limit = 6 << level
+        var h = ldexp(Float64(1), Int32(-level))
+        # Old abscissae are now the even nodes. Keep their sum and add
+        # only odd nodes, using half-weights at the two original ends.
+        for k in range(
+            -limit + Int(level != 0), limit + 1, 1 if level == 0 else 2
+        ):
+            var t = Float64(abs(k)) * h
+            var (delta, weight) = _finite_node[table](k, level, t)
+            var distance = width * delta
+            var x: Float64
+            var y: Float64
+            comptime if distances:
+                if distance == 0:
+                    continue
+                x = width - distance if k > 0 else distance
+                y = distance if k > 0 else width - distance
+            else:
+                x = _from_edge(hi, lo, delta) if k > 0 else _from_edge(
+                    lo, hi, delta
+                )
+                if x <= lo or x >= hi:
+                    continue
+                y = 0
+            if result.evaluations == budget:
+                return result
+            var value = f(x, y)
+            result.evaluations += 1
+            if not isfinite(value):
+                raise QuadratureError.nonfinite_evaluation
+            var side = Int(k > 0)
+            if t > last[side]:
+                last[side] = t
+                tail[side] = 4 * (abs(value) * distance)
+            if abs(k) == limit:
+                weight *= 0.5
+            total.add(value, weight)
+        if result.evaluations == 0:
+            result.status = QuadratureStatus.resolution_limit
+            return result
+        var shift = Int(scale[1]) + total.exponent - level
+        var current = _de_value(total.signed.value() * scale[0], shift)
+        if not isfinite(current):
+            raise QuadratureError.arithmetic_failure
+        if a > b:
+            current = -current
+        var change = abs(current - result.value)
+        result.value = current
+        result.levels += 1
+        if level == 0:
+            continue
+        var target = max(absolute, relative * abs(current))
+        var rounding = _de_value(total.magnitude * scale[0], shift - 49)
+        var omitted = tail[0] + tail[1]
+        result.error_estimate = max(change, max(omitted, rounding))
+        var small = change <= target
+        if (
+            level >= 3
+            and small
+            and previous_small
+            and result.error_estimate <= target
+        ):
+            result.status = QuadratureStatus.converged
+            return result
+        if level >= 8:
+            if rounding > target:
+                result.status = QuadratureStatus.resolution_limit
+                return result
+            if omitted > target:
+                result.status = QuadratureStatus.unresolved_tail
+                return result
+        previous_small = small
+    return result
+
+
+def tanh_sinh(
+    f: Some[def(Float64) -> Float64],
+    a: Float64,
+    b: Float64,
+    *,
+    absolute_tolerance: Float64 = 1e-12,
+    relative_tolerance: Float64 = 1e-12,
+    max_evaluations: Int = 24577,
+) raises QuadratureError -> QuadratureResult:
+    """Integrate over the open interior of finite a,b with finite width.
+
+    Check finite nonnegative tolerances (at least one positive) and a
+    relative tolerance at most one. Require a nonnegative callback budget. Equal bounds give zero without
+    calls. Reverse bounds reverse the sign. Stop on nonfinite evaluation
+    or estimate. The borrowed callback can have effects that persist.
+    Require two successive changes within max(absolute,relative*abs(value))
+    and check tail and rounding indicators. No rigorous error bound.
+    Linear work in at most 1572865 grid points, O(1) scratch.
+    """
+
+    def unary(x: Float64, unused: Float64) {f} -> Float64:
+        return f(x)
+
+    return _finite_de[False](
+        unary, a, b, absolute_tolerance, relative_tolerance, max_evaluations
+    )
+
+
+def tanh_sinh_distances(
+    f: Some[def(Float64, Float64) -> Float64],
+    a: Float64,
+    b: Float64,
+    *,
+    absolute_tolerance: Float64 = 1e-12,
+    relative_tolerance: Float64 = 1e-12,
+    max_evaluations: Int = 24577,
+) raises QuadratureError -> QuadratureResult:
+    """As tanh_sinh, passing positive distances from the lower and upper
+    bounds in that order. Retain the nearer distance without subtraction.
+    Prefer this form for integrable singularities at nonzero endpoints.
+    Same validation, costs, budget and side effects as tanh_sinh.
+    """
+    return _finite_de[True](
+        f, a, b, absolute_tolerance, relative_tolerance, max_evaluations
+    )

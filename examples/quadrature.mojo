@@ -1,6 +1,13 @@
 """Integrate supplied samples, preserving their order and orientation."""
 
-from datastructures import gauss_legendre, composite_trapezoid
+from std.math import sqrt
+from datastructures import (
+    tanh_sinh,
+    tanh_sinh_distances,
+    QuadratureStatus,
+    gauss_legendre,
+    composite_trapezoid,
+)
 
 
 def main() raises:
@@ -9,3 +16,9 @@ def main() raises:
     print(composite_trapezoid(time, speed))  # 18, the distance under speed=4t.
     # A two-point Gauss rule integrates cubics exactly in real arithmetic.
     print(gauss_legendre[2](lambda x: x * x * x, 0, 2))  # Approximately 4.
+    # Compute the beta integral with both endpoint distances intact.
+    var area = tanh_sinh_distances(lambda l, r: 1 / (sqrt(l) * sqrt(r)), 0, 1)
+    if area.status == QuadratureStatus.converged:
+        print(area.value)  # Approximately pi.
+    var limited = tanh_sinh(lambda x: 1 / sqrt(x), 0, 1, max_evaluations=8)
+    print(limited.status, limited.evaluations)

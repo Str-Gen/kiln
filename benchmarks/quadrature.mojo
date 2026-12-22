@@ -1,11 +1,19 @@
 """Validate complete integrals on untimed data before measuring a batch."""
 
 from std.benchmark import keep, black_box
-from std.math import exp
+from std.math import exp, log, sqrt
 from std.memory import bitcast
+from datastructures.quadrature import _finite_de
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
-from datastructures import gauss_legendre, composite_trapezoid
+from datastructures import (
+    tanh_sinh,
+    tanh_sinh_distances,
+    QuadratureResult,
+    QuadratureStatus,
+    gauss_legendre,
+    composite_trapezoid,
+)
 from timing import header, report
 
 
@@ -129,6 +137,109 @@ def _gaussian[order: Int](bounds: List[Tuple[Float64, Float64]]) raises:
             )
 
 
+def _direct_finite[
+    mode: Int
+](b: Float64, tol: Float64) raises -> QuadratureResult:
+    def f(x: Float64, y: Float64) {b} -> Float64:
+        comptime if mode == 0:
+            return 1 / sqrt(x)
+        elif mode == 1:
+            return log(x / b)
+        elif mode == 2:
+            return 1 / (sqrt(x) * sqrt(y))
+        else:
+            return exp(-x)
+
+    return _finite_de[mode == 2, False](f, 0, b, 0, tol, 24577)
+
+
+def _de_finite[mode: Int](b: Float64, tol: Float64) raises -> QuadratureResult:
+    comptime if mode == 0:
+        return tanh_sinh(
+            lambda x: 1 / sqrt(x),
+            0,
+            b,
+            absolute_tolerance=0,
+            relative_tolerance=tol,
+        )
+    elif mode == 1:
+        return tanh_sinh(
+            lambda x {b}: log(x / b),
+            0,
+            b,
+            absolute_tolerance=0,
+            relative_tolerance=tol,
+        )
+    elif mode == 2:
+        return tanh_sinh_distances(
+            lambda l, r: 1 / (sqrt(l) * sqrt(r)),
+            0,
+            b,
+            absolute_tolerance=0,
+            relative_tolerance=tol,
+        )
+    else:
+        return tanh_sinh(
+            lambda x: exp(-x),
+            0,
+            b,
+            absolute_tolerance=0,
+            relative_tolerance=tol,
+        )
+
+
+def _tolerance(digits: Int) -> Float64:
+    return Float64(1e-6) if digits == 6 else (
+        Float64(1e-10) if digits == 10 else Float64(1e-13)
+    )
+
+
+def _finite[mode: Int](digits: Int, name: StringSpan) raises:
+    var tol = _tolerance(digits)
+    var bounds = List[Float64]()
+    for i in range(1, 33):
+        var b = Float64(i) / 8
+        var q = _de_finite[mode](b, tol)
+        assert_equal(q.status, QuadratureStatus.converged)
+        var direct = _direct_finite[mode](b, tol)
+        assert_equal(q.status, direct.status)
+        assert_true(abs(direct.value - q.value) <= tol * abs(q.value))
+        var exact: Float64
+        comptime if mode == 0:
+            exact = 2 * sqrt(b)
+        elif mode == 1:
+            exact = -b
+        elif mode == 2:
+            exact = 3.141592653589793
+        else:
+            exact = 1 - exp(-b)
+        assert_true(abs(q.value - exact) <= 4 * tol * abs(exact))
+        bounds.append(b)
+    comptime for table in [True, False]:
+        for sample in range(-2, 7):
+            var checksum = 0
+            var start = perf_counter_ns()
+            for i in range(256):
+                var b = black_box(bounds[i % 32])
+                var q: QuadratureResult
+                comptime if table:
+                    q = _de_finite[mode](b, tol)
+                else:
+                    q = _direct_finite[mode](b, tol)
+                keep(q)
+                checksum += Int(abs(q.value) * 65536 + 0.5)
+            var elapsed = perf_counter_ns() - start
+            report(
+                name,
+                digits,
+                "scalar" if table else "direct",
+                sample,
+                256,
+                elapsed,
+                checksum,
+            )
+
+
 def main() raises:
     header()
     for n in [2, 17, 257, 4097, 65537]:
@@ -138,3 +249,8 @@ def main() raises:
     var bounds = _windows()
     comptime for order in [2, 4, 8, 16]:
         _gaussian[order](bounds)
+    for digits in [6, 10, 13]:
+        _finite[0](digits, "tanh-root")
+        _finite[1](digits, "tanh-log")
+        _finite[2](digits, "tanh-beta")
+        _finite[3](digits, "tanh-smooth")

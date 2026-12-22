@@ -1,9 +1,18 @@
 """Independent analytic and integer models for numerical integration."""
 
-from std.math import exp, inf, nan, ldexp
+from std.math import log, sqrt, exp, inf, nan, ldexp
 from std.memory import bitcast
+from datastructures.quadrature import _finite_node
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
-from datastructures import gauss_legendre, composite_trapezoid, QuadratureError
+from datastructures import (
+    tanh_sinh,
+    tanh_sinh_distances,
+    QuadratureResult,
+    QuadratureStatus,
+    gauss_legendre,
+    composite_trapezoid,
+    QuadratureError,
+)
 
 
 def test_trapezoid_integer_paths_and_reversal() raises:
@@ -195,6 +204,125 @@ def test_gaussian_endpoint_validation_and_callback_failure() raises:
         with assert_raises(error=QuadratureError.nonfinite_evaluation):
             _ = gauss_legendre[8](fail_at, -2, 3)
         assert_equal(count, target)
+
+
+def _expect_integral(r: QuadratureResult, expected: Float64) raises:
+    assert_equal(r.status, QuadratureStatus.converged)
+    assert_true(
+        abs(r.value - expected) <= 4e-12 * max(Float64(1), abs(expected))
+    )
+    assert_true(r.error_estimate <= 1e-12 * max(Float64(1), abs(r.value)))
+    assert_true(r.evaluations <= 24577)
+
+
+def test_tanh_sinh_endpoint_singularities() raises:
+    for n in range(-16, 17):
+        var b = ldexp(Float64(1), Int32(n))
+        _expect_integral(tanh_sinh(lambda x: 1 / sqrt(x), 0, b), 2 * sqrt(b))
+        _expect_integral(tanh_sinh(lambda x: log(x), b, 0), b * (1 - log(b)))
+        _expect_integral(
+            tanh_sinh_distances(lambda l, r: 1 / (sqrt(l) * sqrt(r)), 0, b),
+            3.141592653589793,
+        )
+        _expect_integral(
+            tanh_sinh_distances(lambda l, r: log(r), b, 0), b * (1 - log(b))
+        )
+    _expect_integral(tanh_sinh_distances(lambda l, r: 1 / sqrt(r), 7, 3), -4)
+    _expect_integral(tanh_sinh(lambda x: x * x, 3, -2), -35 / Float64(3))
+    _expect_integral(tanh_sinh(lambda x: x, -1, 1), 0)
+    _expect_integral(
+        tanh_sinh(lambda x: sqrt(x) * log(x), 0, 1), -4 / Float64(9)
+    )
+
+
+def test_tanh_sinh_precomputed_nodes() raises:
+    for level in range(7):
+        var bound = 6 << level
+        for k in range(-bound, bound + 1):
+            var t = Float64(abs(k)) / Float64(1 << level)
+            var (d, w) = _finite_node[True](k, level, t)
+            var (delta, weight) = _finite_node[False](k, level, t)
+            assert_true(d > 0 and d <= 0.5 and w > 0)
+            assert_true(abs(d - delta) <= 2e-13 * delta)
+            assert_true(abs(w - weight) <= 2e-13 * weight)
+
+
+def test_tanh_sinh_budget_and_complete_levels() raises:
+    for n in range(50):
+        var calls = 0
+
+        def count(l: Float64, r: Float64) {mut calls} -> Float64:
+            calls += 1
+            if l <= 0 or r <= 0 or abs(l + r - 1) > 1e-15:
+                return nan[.float64]()
+            return 1 / sqrt(l)
+
+        var r = tanh_sinh_distances(count, 0, 1, max_evaluations=n)
+        assert_equal(r.status, QuadratureStatus.exhausted)
+        assert_equal(calls, n)
+        assert_equal(r.evaluations, calls)
+        assert_equal(r.levels, Int(n >= 13) + Int(n >= 25) + Int(n >= 49))
+        if n < 13:
+            assert_equal(r.value, 0)
+        else:
+            var completed = (12 << (r.levels - 1)) + 1
+            var exact = tanh_sinh_distances(
+                lambda x, y: 1 / sqrt(x), 0, 1, max_evaluations=completed
+            )
+            assert_equal(r.value, exact.value)
+        if n < 25:
+            assert_equal(r.error_estimate, inf[.float64]())
+
+
+def test_tanh_sinh_limits_and_validation() raises:
+    var calls = 0
+
+    def count(x: Float64) {mut calls} -> Float64:
+        calls += 1
+        return 1 / sqrt(1 - x)
+
+    var zero = tanh_sinh(count, 1, 1, max_evaluations=0)
+    _expect_integral(zero, 0)
+    assert_equal(zero.evaluations, 0)
+    for bad in [nan[.float64](), inf[.float64](), -inf[.float64]()]:
+        with assert_raises(error=QuadratureError.nonfinite_input):
+            _ = tanh_sinh(count, bad, 0)
+        with assert_raises(error=QuadratureError.invalid_tolerance):
+            _ = tanh_sinh(count, 1, 1, relative_tolerance=bad)
+    for bad in [Float64(-1), Float64(0)]:
+        with assert_raises(error=QuadratureError.invalid_tolerance):
+            _ = tanh_sinh(
+                count, 0, 1, absolute_tolerance=bad, relative_tolerance=0
+            )
+    with assert_raises(error=QuadratureError.invalid_budget):
+        _ = tanh_sinh(count, 0, 1, max_evaluations=-1)
+    with assert_raises(error=QuadratureError.invalid_tolerance):
+        _ = tanh_sinh(count, 0, 1, relative_tolerance=1.1)
+    var narrow = tanh_sinh(count, 1, 1.0000000000000002)
+    assert_equal(narrow.status, QuadratureStatus.resolution_limit)
+    assert_equal(calls, 0)
+    var singular = tanh_sinh(count, 0, 1)
+    assert_equal(calls, singular.evaluations)
+    assert_equal(singular.status, QuadratureStatus.unresolved_tail)
+    assert_true(singular.error_estimate > 1e-12)
+    var tiny = tanh_sinh(
+        lambda x: exp(x), 0, 1, absolute_tolerance=1e-30, relative_tolerance=0
+    )
+    assert_equal(tiny.status, QuadratureStatus.resolution_limit)
+    var high = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    with assert_raises(error=QuadratureError.arithmetic_failure):
+        _ = tanh_sinh(count, -high, high)
+    with assert_raises(error=QuadratureError.arithmetic_failure):
+        _ = tanh_sinh(lambda x {high}: high, 0, 4)
+    var trial = 0
+
+    def fail(x: Float64) {mut trial} -> Float64:
+        trial += 1
+        return nan[.float64]() if trial == 7 else x
+
+    with assert_raises(error=QuadratureError.nonfinite_evaluation):
+        _ = tanh_sinh(fail, 0, 1)
+    assert_equal(trial, 7)
 
 
 def main() raises:
