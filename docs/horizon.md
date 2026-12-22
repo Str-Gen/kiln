@@ -210,7 +210,7 @@ The network replay pilot remains on the independent D track.
 | 9 | C33–C36 | [Probability distributions](distributions.md) |
 | 10 | C37–C40 | [Checked interpolation](interpolation.md) |
 | 11 | C41–C44 | [Numerical integration](quadrature.md) |
-| 12 | C45–C47 | [Dense matrix operations](dense-matrix.md) |
+| 12 | C45–C48 | [Dense matrix operations](dense-matrix.md) |
 
 ### Full native checks
 
@@ -234,3 +234,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 9 | 73 | 70 / 510 | 73 | 70 / 510 |
 | 10 | 74 | 71 / 526 | 74 | 71 / 526 |
 | 11 | 75 | 72 / 542 | 75 | 72 / 542 |
+| 12 | 76 | 73 / 559 | 76 | 73 / 559 |

@@ -1,6 +1,12 @@
 """Use a transposed window without copying the underlying samples."""
 
-from datastructures import triangular_solve, matmul, matmul_scalar, MatrixView
+from datastructures import (
+    LUFactorization,
+    triangular_solve,
+    matmul,
+    matmul_scalar,
+    MatrixView,
+)
 
 
 def main() raises:
@@ -22,3 +28,9 @@ def main() raises:
     print(
         triangular_solve(MatrixView(Span(lower), 3, 3), rhs, unit_diagonal=True)
     )  # [1,2,3]
+    var system: List[Float64] = [0, 2, 1, 3]
+    var lu = LUFactorization(MatrixView(Span(system), 2, 2))
+    var b: List[Float64] = [4, 7]
+    print(lu.permutation(), lu.solve(b))  # Rows [1,0], solution [1,2].
+    b[1] = 9
+    print(lu.solve(b))  # [3,2], reusing both factors.

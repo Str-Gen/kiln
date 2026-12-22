@@ -5,6 +5,7 @@ from std.math import nan, inf, isnan, ldexp
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
+    LUFactorization,
     triangular_solve,
     matmul,
     matmul_scalar,
@@ -456,6 +457,183 @@ def test_triangular_pivot_classification_and_failures() raises:
     rhs[1] = inf[.float64]()
     with assert_raises(error=MatrixError.nonfinite_input()):
         _ = triangular_solve(a, rhs)
+
+
+def _lu_identity(a: MatrixView[Float64, _], factor: LUFactorization) raises:
+    var n = a.rows()
+    assert_equal(len(factor), n)
+    var permutation = factor.permutation()
+    assert_equal(len(permutation), n)
+    var original = permutation.copy()
+    sort(permutation)
+    for i in range(n):
+        assert_equal(permutation[i], i)
+    assert_equal(factor.permutation(), original)
+    for i in range(n):
+        for j in range(n):
+            var target = a[original[i], j]
+            var sum = Float64(0)
+            var scale = abs(target)
+            for k in range(n):
+                var lower = factor.lower(i, k)
+                if i == k:
+                    assert_equal(lower, 1)
+                if i < k:
+                    assert_equal(lower, 0)
+                var upper = factor.upper(k, j)
+                if k > j:
+                    assert_equal(upper, 0)
+                var v = lower * upper
+                sum += v
+                scale += abs(v)
+            assert_true(abs(sum - target) <= 8e-15 * Float64(n) * scale)
+
+
+def _lu_small(a: MatrixView[Float64, _], singular: Bool) raises:
+    var factor: LUFactorization
+    try:
+        factor = LUFactorization(a)
+    except err:
+        assert_true(singular)
+        if case .singular_pivot(i) = err:
+            assert_true(i >= 0 and i < a.rows())
+        elif case .unstable_pivot(i) = err:
+            assert_true(i >= 0 and i < a.rows())
+        else:
+            raise err
+        return
+    assert_true(not singular)
+    _lu_identity(a, factor)
+
+
+def test_lu_exhaustive_integer_determinants() raises:
+    for size in [2, 3]:
+        var base = 7 if size == 2 else 3
+        var count = 2401 if size == 2 else 19683
+        for code in range(count):
+            var values = List[Float64]()
+            var digits = code
+            for _ in range(size * size):
+                values.append(Float64(digits % base - base // 2))
+                digits //= base
+            var det = Float64(0)
+            if size == 2:
+                det = values[0] * values[3] - values[1] * values[2]
+            else:
+                for i in range(3):
+                    var j = (i + 1) % 3
+                    var k = (i + 2) % 3
+                    det += values[i] * (
+                        values[j + 3] * values[k + 6]
+                        - values[k + 3] * values[j + 6]
+                    )
+            var a = MatrixView(Span(values), size, size)
+            _lu_small(a, det == 0)
+
+
+def test_lu_multiple_right_sides_and_full_row_swaps() raises:
+    for n in [0, 1, 2, 3, 7, 17, 32, 63]:
+        var values = List[Float64](length=2 + n * (n + 1), fill=nan[.float64]())
+        var data = MatrixView(Span(values), n, n, offset=1, row_stride=n + 1)
+        var a = data.slice(max(0, n - 1), 0, n, n, row_step=-1)
+        var state = UInt64(20261222 + n)
+        for i in range(n):
+            for j in range(n):
+                state = state * 6364136223846793005 + 1442695040888963407
+                data[i, j] = Float64(Int(state >> 58) - 32) / 4096
+            data[i, i] += 1
+        var lu = LUFactorization(a)
+        _lu_identity(a, lu)
+        var order = lu.permutation()
+        for i in range(n):
+            assert_equal(order[i], n - 1 - i)
+        for trial in range(5):
+            var x = List[Float64]()
+            for i in range(n):
+                x.append(Float64((3 * i + 7 * trial) % 17 - 8) / 4)
+            var b = List[Float64](length=n, fill=0)
+            for i in range(n):
+                for j in range(n):
+                    b[i] += a[i, j] * x[j]
+            var original = b.copy()
+            var y = lu.solve(b)
+            assert_equal(b, original)
+            assert_equal(len(y), n)
+            for i in range(n):
+                assert_true(abs(y[i] - x[i]) <= 5e-14)
+                var residual = -b[i]
+                var bound = abs(b[i])
+                for j in range(n):
+                    var term = a[i, j] * y[j]
+                    residual += term
+                    bound += abs(term)
+                assert_true(abs(residual) <= 8e-15 * Float64(n) * bound)
+        assert_true(isnan(values[0]) and isnan(values[len(values) - 1]))
+
+
+def test_lu_pivot_ties_ownership_and_singularity() raises:
+    var data: List[Float64] = [0, 2, 5, -4, 7, 2, 4, 0, 1]
+    var a = MatrixView(Span(data), 3, 3)
+    var factor = LUFactorization(a)
+    _lu_identity(a, factor)
+    assert_equal(factor.permutation()[0], 1)
+    var copy = factor.copy()
+    data.clear()
+    var b: List[Float64] = [5, 2, 1]
+    assert_equal(copy.solve(b), factor.solve(b))
+    var dependent: List[Float64] = [1, 2, 2, 4]
+    with assert_raises(error=MatrixError.singular_pivot(1)):
+        _ = LUFactorization(MatrixView(Span(dependent), 2, 2))
+    var proportional: List[Float64] = [3, 3, 1, 1]
+    with assert_raises(error=MatrixError.unstable_pivot(1)):
+        _ = LUFactorization(MatrixView(Span(proportional), 2, 2))
+    var close: List[Float64] = [1, 1, 1, 1.0000000000000002]
+    var near = MatrixView(Span(close), 2, 2)
+    with assert_raises(error=MatrixError.unstable_pivot(1)):
+        _ = LUFactorization(near)
+    var strict = LUFactorization(near, pivot_tolerance=Float64(0))
+    _lu_identity(near, strict)
+    var scaled: List[Float64] = [1e200, 0, 0, 1e-200]
+    var diag = MatrixView(Span(scaled), 2, 2)
+    var factors = LUFactorization(diag)
+    _lu_identity(diag, factors)
+
+
+def test_lu_checked_errors_and_scales() raises:
+    var data: List[Float64] = [0, 1, 2, 3]
+    var a = MatrixView(Span(data), 2, 2)
+    var lu = LUFactorization(a)
+    with assert_raises(error=MatrixError.invalid_shape()):
+        _ = LUFactorization(a.slice(0, 0, 2, 1))
+    for t in [Float64(-1), Float64(1), inf[.float64](), nan[.float64]()]:
+        with assert_raises(error=MatrixError.invalid_tolerance()):
+            _ = LUFactorization(a, pivot_tolerance=t)
+    for bad in [Int.min, -1, 2, Int.max]:
+        with assert_raises(error=MatrixError.index_out_of_bounds()):
+            _ = lu.lower(bad, 0)
+        with assert_raises(error=MatrixError.index_out_of_bounds()):
+            _ = lu.upper(1, bad)
+    with assert_raises(error=MatrixError.incompatible_shapes()):
+        _ = lu.solve(data)
+    var bad_rhs: List[Float64] = [0, inf[.float64]()]
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = lu.solve(bad_rhs)
+    data[0] = nan[.float64]()
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = LUFactorization(a)
+    var tiny = bitcast[.float64](UInt64(1))
+    var single: List[Float64] = [tiny]
+    var small = LUFactorization(MatrixView(Span(single), 1, 1))
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = small.solve(Span(data)[1:2])
+    assert_equal(small.solve(single)[0], 1)
+    var h = Float64(1.7e308)
+    var large: List[Float64] = [h, -h, h, h]
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = LUFactorization(MatrixView(Span(large), 2, 2))
+    large[2] = tiny
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = LUFactorization(MatrixView(Span(large), 2, 2))
 
 
 def main() raises:

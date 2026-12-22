@@ -6,7 +6,13 @@ from std.time import perf_counter_ns
 from std.math import nan
 from datastructures.dense_matrix import _validate_triangle
 from datastructures.dense_matrix import _product_size, _check_result
-from datastructures import triangular_solve, matmul, matmul_scalar, MatrixView
+from datastructures import (
+    LUFactorization,
+    triangular_solve,
+    matmul,
+    matmul_scalar,
+    MatrixView,
+)
 from timing import header, report
 
 
@@ -246,6 +252,110 @@ def _solve_triangle(n: Int, upper: Bool, unit: Bool, label: StringSpan) raises:
             )
 
 
+def _lu_data(
+    n: Int, rotated: Bool, variant: Int
+) -> Tuple[List[Float64], List[Float64]]:
+    # Construct A as a known row permutation of unit L times U.
+    var expected = List[Float64]()
+    var state = UInt64(20261222 + 17 * variant)
+    for i in range(n):
+        for j in range(n):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var value = Float64(Int(state >> 60) - 8) / 1024
+            if i == j:
+                value = Float64(-2 if i % 2 else 2)
+            expected.append(value)
+    var a = List[Float64](length=n * n, fill=0)
+    for i in range(n):
+        var dest = (i + n - Int(rotated)) % n
+        for j in range(n):
+            var value = expected[i * n + j] if i <= j else Float64(0)
+            for k in range(min(i, j + 1)):
+                value += expected[i * n + k] * expected[k * n + j]
+            a[dest * n + j] = value
+    return a^, expected^
+
+
+def _lu_vectors(
+    data: List[Float64], n: Int, variant: Int
+) -> Tuple[List[Float64], List[Float64]]:
+    var x = List[Float64]()
+    for i in range(n):
+        x.append(Float64((17 * i + 5 + 3 * variant) % 29 - 14))
+    var rhs = List[Float64](length=n, fill=0)
+    for i in range(n):
+        for j in range(n):
+            rhs[i] += data[i * n + j] * x[j]
+    return rhs^, x^
+
+
+def _check_lu(
+    factor: LUFactorization, expected: List[Float64], n: Int, rotated: Bool
+) raises:
+    var perm = factor.permutation()
+    for i in range(n):
+        assert_equal(perm[i], (i + n - Int(rotated)) % n)
+        for j in range(n):
+            var value = factor.lower(i, j) if i > j else factor.upper(i, j)
+            assert_equal(value, expected[i * n + j])
+
+
+def _lu(n: Int, rotated: Bool) raises:
+    var (first, expected) = _lu_data(n, rotated, 0)
+    var (second, other) = _lu_data(n, rotated, 1)
+    var factor = LUFactorization(MatrixView(Span(first), n, n))
+    _check_lu(factor, expected, n, rotated)
+    _check_lu(
+        LUFactorization(MatrixView(Span(second), n, n)), other, n, rotated
+    )
+    var (b, x) = _lu_vectors(first, n, 0)
+    var (c, y) = _lu_vectors(first, n, 1)
+    assert_equal(factor.solve(b), x)
+    assert_equal(factor.solve(c), y)
+    var kind = String("shift" if rotated else "ordered")
+    comptime for op in range(3):
+        var setup = op == 0
+        var reuse = op == 1
+        var times = max(2, min(4096, 524288 // (n * n))) if reuse else max(
+            2, min(512, 524288 // (n * n * n))
+        )
+        var label = (
+            String(
+                "lu-build-" if setup else (
+                    "lu-solve-" if reuse else "lu-rebuild-"
+                )
+            )
+            + kind
+        )
+        for sample in range(-2, 7):
+            var checksum = 0
+            var start = perf_counter_ns()
+            for i in range(times):
+                comptime if op == 0:
+                    var data = Span(first) if i % 2 == 0 else Span(second)
+                    var f = LUFactorization(MatrixView(black_box(data), n, n))
+                    keep(f)
+                    checksum += Int(
+                        (f.upper(0, n - 1) + f.lower(n - 1, 0)) * 1024
+                    )
+                else:
+                    var rhs = black_box(Span(b) if i % 2 == 0 else Span(c))
+                    var solution: List[Float64]
+                    comptime if op == 1:
+                        solution = factor.solve(rhs.as_imm())
+                    else:
+                        var rebuilt = LUFactorization(
+                            MatrixView(black_box(Span(first)), n, n)
+                        )
+                        solution = rebuilt.solve(rhs.as_imm())
+                    keep(solution)
+                    checksum += Int(
+                        solution[0] + solution[n // 2] + solution[n - 1]
+                    )
+            var elapsed = perf_counter_ns() - start
+            report(label, n, "scalar", sample, times, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 7, 32, 129, 512]:
@@ -259,3 +369,6 @@ def main() raises:
         _solve_triangle(n, True, False, "tri-upper")
         _solve_triangle(n, False, True, "tri-unit-lower")
         _solve_triangle(n, True, True, "tri-unit-upper")
+    for n in [1, 4, 16, 33, 64, 129, 256]:
+        _lu(n, False)
+        _lu(n, True)

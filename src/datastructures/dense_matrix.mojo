@@ -6,7 +6,7 @@ from std.collections import Array, ImmSpan, MutSpan
 
 
 union MatrixError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid matrix shape, storage layout or logical index."""
+    """Invalid matrix inputs or numerical failures. Pivots are zero based."""
 
     case invalid_shape()
     case storage_bounds()
@@ -16,6 +16,8 @@ union MatrixError(Equatable, ImplicitlyCopyable, Writable):
     case nonfinite_input()
     case arithmetic_failure()
     case singular_pivot(Int)
+    case unstable_pivot(Int)
+    case invalid_tolerance()
 
 
 def _fits(count: Int, step: Int, before: Int, after: Int) -> Bool:
@@ -513,3 +515,155 @@ def triangular_solve(
         result.append(value)
     _substitute(a, Span(result), upper, unit_diagonal)
     return result^
+
+
+def _factor_lu(
+    mut data: List[Float64],
+    mut permutation: List[Int],
+    peaks: List[Float64],
+    tolerance: Float64,
+) raises MatrixError:
+    var n = len(permutation)
+    for k in range(n):
+        var pivot = k
+        var peak = abs(data[k * n + k])
+        for i in range(k + 1, n):
+            var candidate = abs(data[i * n + k])
+            if candidate > peak:
+                peak = candidate
+                pivot = i
+        if peak == 0:
+            raise MatrixError.singular_pivot(k)
+        if tolerance > 0 and peak < peaks[k] and peak / peaks[k] <= tolerance:
+            raise MatrixError.unstable_pivot(k)
+        if k != pivot:
+            # Include columns before k. These are multipliers from earlier
+            # eliminations and must follow their original equations.
+            for j in range(n):
+                var tmp = data[k * n + j]
+                data[k * n + j] = data[pivot * n + j]
+                data[pivot * n + j] = tmp
+            var old = permutation[k]
+            permutation[k] = permutation[pivot]
+            permutation[pivot] = old
+        var diagonal = data[k * n + k]
+        for i in range(k + 1, n):
+            var entry = data[i * n + k]
+            # Divide directly. Even when the reciprocal of the pivot
+            # overflows, the multiplier has magnitude at most one.
+            var factor = entry / diagonal
+            if factor == 0 and entry != 0:
+                raise MatrixError.arithmetic_failure()
+            data[i * n + k] = factor
+            for j in range(k + 1, n):
+                var value = (-factor).fma(data[k * n + j], data[i * n + j])
+                if not isfinite(value):
+                    raise MatrixError.arithmetic_failure()
+                data[i * n + j] = value
+
+
+struct LUFactorization(Copyable, Movable, Sized):
+    """Owned partial-pivot LU of a finite square Float64 matrix.
+
+    For row permutation p, A[p[i],j]=(LU)[i,j] to rounding error.
+    L is unit lower triangular and U is upper triangular. Store n*n
+    values and n indices. Copies take O(n*n+1) time and space. No
+    references escape. Every query is read-only and independently reusable.
+    """
+
+    var _lu: List[Float64]
+    var _permutation: List[Int]
+
+    def __init__(
+        out self,
+        a: MatrixView[Float64, _],
+        *,
+        pivot_tolerance: Optional[Float64] = None,
+    ) raises MatrixError __accesses(imm a.origin):
+        """Copy the matrix and factor with first-maximum pivot ties.
+
+        Require a square input with representable storage. Accept size
+        zero. Check a finite tolerance in [0,1), default 8*n*2**-52,
+        then all entries. A computed zero pivot is singular_pivot(k).
+        Report unstable_pivot(k) when a nonzero pivot is at most the
+        tolerance times the original column peak. Zero tolerance disables
+        this heuristic. Neither test certifies the exact rank.
+        Reject nonfinite updates and nonzero multipliers lost to zero.
+        No input mutation. O(n**3+1) time and O(n) temporary space.
+        """
+        var n = a.rows()
+        if n != a.cols():
+            raise MatrixError.invalid_shape()
+        var size = _storage_size(n, n)
+        var tolerance = pivot_tolerance.or_else(
+            1.7763568394002505e-15 * Float64(n)
+        )
+        if not isfinite(tolerance) or tolerance < 0 or tolerance >= 1:
+            raise MatrixError.invalid_tolerance()
+        var data = List[Float64](capacity=size)
+        var permutation = List[Int](capacity=n)
+        var peaks = List[Float64](length=n, fill=0)
+        for i in range(n):
+            permutation.append(i)
+            for j in range(n):
+                var value = a._data[a._index(i, j)]
+                if not isfinite(value):
+                    raise MatrixError.nonfinite_input()
+                peaks[j] = max(peaks[j], abs(value))
+                data.append(value)
+        _factor_lu(data, permutation, peaks, tolerance)
+        self._lu = data^
+        self._permutation = permutation^
+
+    def __len__(self) -> Int:
+        """Return the system order n in O(1)."""
+        return len(self._permutation)
+
+    def permutation(self) -> List[Int]:
+        """Copy the n original row indices in factor order. O(n+1)."""
+        return self._permutation.copy()
+
+    def _index(self, i: Int, j: Int) raises MatrixError -> Int:
+        var n = len(self)
+        if i < 0 or i >= n or j < 0 or j >= n:
+            raise MatrixError.index_out_of_bounds()
+        return i * n + j
+
+    def lower(self, i: Int, j: Int) raises MatrixError -> Float64:
+        """Read L[i,j], including ones on its diagonal. Require both indices
+        in [0,n). Reject all indices for size zero. O(1) time and scratch.
+        """
+        var pos = self._index(i, j)
+        if i <= j:
+            return Float64(1 if i == j else 0)
+        return self._lu[pos]
+
+    def upper(self, i: Int, j: Int) raises MatrixError -> Float64:
+        """Read U[i,j], zero below the diagonal. Require both indices
+        in [0,n). Reject all indices for size zero. O(1) time and scratch.
+        """
+        var pos = self._index(i, j)
+        return self._lu[pos] if i <= j else 0
+
+    def solve(
+        self, rhs: ImmSpan[Float64, _]
+    ) raises MatrixError -> List[Float64]:
+        """Return an owned solution to A*x=rhs for n finite entries.
+
+        Apply the row permutation then both substitutions. Reject any
+        nonfinite result without changing rhs or the factors. Empty
+        systems give []. O(n*n+1) work, n outputs and O(1) scratch.
+        """
+        var n = len(self)
+        if len(rhs) != n:
+            raise MatrixError.incompatible_shapes()
+        var x = List[Float64](capacity=n)
+        for index in self._permutation:
+            var value = rhs[index]
+            if not isfinite(value):
+                raise MatrixError.nonfinite_input()
+            x.append(value)
+        var packed = MatrixView(Span(self._lu), n, n)
+        _substitute(packed, Span(x), False, True)
+        _substitute(packed, Span(x), True, False)
+        return x^

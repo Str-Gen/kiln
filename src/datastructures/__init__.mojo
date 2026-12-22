@@ -14,6 +14,7 @@ from .scan import inclusive_scan, exclusive_scan
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
 from .dense_matrix import (
+    LUFactorization,
     triangular_solve,
     matmul,
     matmul_scalar,

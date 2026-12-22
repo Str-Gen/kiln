@@ -240,3 +240,96 @@ solve timings below.
 | Upper 512 | 3.46e+05 (1.1e+04) | 1.22e+06 (5.6e+03) | 1.45e+05 (3.1e+02) | 4.79e+05 (3.8e+02) |
 | Lower 1,025 | 1.39e+06 (2.7e+03) | 4.87e+06 (2e+04) | 5.77e+05 (2.6e+02) | 1.94e+06 (4.3e+03) |
 | Unit upper 1,025 | 1.41e+06 (2.3e+04) | 4.84e+06 (1.4e+04) | 5.8e+05 (3.4e+02) | 1.63e+06 (2.2e+03) |
+
+## C48 · Partial-pivot LU
+
+`LUFactorization(a, pivot_tolerance=None)` owns a packed square
+Float64 factorization and permutation. Require a square input,
+representable output storage, a finite relative tolerance in [0,1)
+if supplied and finite entries. The default tolerance is 8n×2⁻⁵².
+The zero-order factorization and solves are valid. Input views
+remain unchanged, including on failure. Copies own all values.
+Release or mutate the source after construction without affecting
+any solve.
+
+### Factorization and solve invariants
+
+Follow CLRS, fourth edition, §28.1. With p recording original
+row indices, the invariant after k steps is a block factorization
+of PA. The first k columns of unit lower L and first k rows of
+upper U are final up to subsequent row permutations. The remaining
+block is the Schur complement. At step k choose the first row
+with maximum absolute entry in the remaining column. Exchange
+**whole** rows, including earlier multipliers and the corresponding
+permutation entries. Divide lower entries by the pivot to obtain
+multipliers of magnitude at most one. A fused rank-one update
+subtracts their products with the pivot row. This eliminates the
+column in exact arithmetic and maintains the invariant. The
+strict lower triangle stores multipliers and the upper triangle
+including its diagonal stores U. At completion A[p[i],j]=(LU)ᵢⱼ
+up to roundoff.
+
+The trailing updates cost Σₖ(n−k−1)², giving O(n³+1) worst-case
+time. Pivot searches, row exchanges and copies contribute O(n²).
+Store n² values and n indices with n temporary column peaks.
+Independent copies take O(n²+1) time and space. `len` is O(1),
+`permutation()` returns an O(n+1) owned copy, and `lower(i,j)`
+and `upper(i,j)` check both zero-based indices and return an
+entry in O(1), including implicit ones and zeros. Empty factors
+reject all entry queries.
+
+`solve(rhs)` checks the length and finite values and forms Pb
+directly in the output vector. Solve Ly=Pb, then Ux=y with the
+[C47 substitutions](#c47--triangular-systems), leaving both factors
+and rhs available for reuse. Return n owned values in O(n²+1)
+time and O(1) scratch. No partial result escapes on failure.
+
+### Numerical review
+
+A computed zero pivot raises `singular_pivot(k)`. A nonzero
+pivot no larger than the tolerance times the original column peak
+raises `unstable_pivot(k)`. This heuristic allows for error in an
+order-n chain of rounded updates while respecting column units.
+An exact rank test is outside this interface. For example, the
+matrix with rows (3,3) and (1,1) leaves a small nonzero fused
+residual after dividing 1 by 3. Test that the default rejects it.
+Use `pivot_tolerance=Float64(0)` to disable the relative test.
+Growth in the Schur complement or extreme row scaling can defeat
+the heuristic. A small backward error need not give a small
+solution error. Divide by the pivot directly to avoid reciprocal
+overflow. Reject a nonzero multiplier rounded to zero, nonfinite
+trailing updates and nonfinite solve results as arithmetic failures.
+
+Compare against exact determinants for every 2×2 matrix with
+entries −3…3 and every 3×3 matrix with entries −1…1. Accept
+either pivot failure for singular matrices and require successful
+reconstruction for all others. For orders through 63 check PA=LU
+on reversed, padded views of strictly diagonally dominant data.
+Test five right sides per order. Use 8×10⁻¹⁵n times the sum of
+absolute products plus the target magnitude for reconstruction
+and residuals, allowing for accumulation and the independent
+plain sum. The diagonal magnitudes are at least 0.992 and the
+sum off the diagonal below 0.49 on these fixtures. Check forward
+error within 5×10⁻¹⁴. Also test tie breaking, factor copies,
+nonfinite data, disparate column scales and near dependence.
+
+Both hosts matched all 407,612 [uBLAS lines](references.md#c48--partial-pivot-lu)
+including the 136 singular positions. In 42 timing groups per
+host, uBLAS had the lower median in the six order-one cases.
+Kiln had the lower median for each larger case. At order 256,
+reusing the ordered native factors instead of rebuilding per
+solve reduced the median from 5.73 ms to 90.7 µs on Intel and
+from 2.59 ms to 38.9 µs on AMD. These observations concern
+inputs with known factors, including a forced row permutation.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Build 1 | 122 (1.1) | 54.6 (3.4) | 55.8 (0.02) | 27.4 (0.039) |
+| Reuse 1 | 50.4 (0.02) | 26.1 (0.038) | 23.2 (0.0049) | 10.6 (0.012) |
+| Rebuild and solve 1 | 145 (0.064) | 71.6 (0.057) | 73.2 (0.02) | 36.1 (0.02) |
+| Build shifted 16 | 2.24e+03 (3.3) | 2.86e+04 (30) | 1.04e+03 (2) | 8.67e+03 (2) |
+| Reuse shifted 16 | 315 (0.72) | 1.46e+03 (61) | 148 (0.12) | 464 (0.28) |
+| Rebuild shifted 16 | 2.45e+03 (3.8) | 2.99e+04 (22) | 1.16e+03 (0.86) | 9.13e+03 (0.7) |
+| Build 256 | 5.67e+06 (1.3e+04) | 5.27e+07 (3.3e+04) | 2.55e+06 (1.8e+03) | 2.09e+07 (2.4e+03) |
+| Reuse 256 | 9.07e+04 (3.7e+02) | 3.1e+05 (2.7e+03) | 3.89e+04 (20) | 1.02e+05 (45) |
+| Rebuild and solve 256 | 5.73e+06 (3.3e+03) | 5.3e+07 (3.8e+04) | 2.59e+06 (1e+03) | 2.1e+07 (2.1e+03) |

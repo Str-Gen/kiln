@@ -4339,3 +4339,37 @@ and separate multiply and subtract.
 at n=1,7,32,129,512,1025 with alternating right sides,
 max(2,min(4096,⌊524288/n²⌋)) calls. Consume the sum at indices
 0, ⌊n/2⌋ and n−1. Also time validation alone on the native side.
+
+### C48 · Partial-pivot LU
+
+Use `lu_factorize`, `permutation_matrix` and `lu_substitute` in
+`numeric/ublas/lu.hpp`. Copy square inputs, check finite data and
+the default relative pivot test against original column peaks.
+Apply the recorded exchanges in order to the identity permutation
+to get Kiln's row map. Reconstruct L with a unit diagonal and U
+with zeros below its diagonal. Check the right side and solution
+for finiteness. Restrict exact comparison to inputs with known
+dyadic factors and unique pivots. Other inputs can differ due
+to uBLAS's reciprocal multiplication, separate updates and pivot
+ties. Numerical rejection and tiny pivots have native tests.
+
+For n=0…33,64,129,256 take the following ordered then cyclically
+shifted matrices. For each, take C37 variants v=0,1. Generate a
+packed matrix with ((state>>60)−8)/1024 off diagonal, stepping
+also on the diagonal. Set diagonal to 2 on even rows, −2 on odd
+rows. Interpret it as L and U. Form A=LU and, for the shifted
+case, rotate its rows left by one. Emit n then for each factor
+row emit the original row index followed by all (L,U) entry pairs
+times 1,024 as integers. As in C47, construct and solve both
+right sides and emit the integer solution entries. For n≤16
+also replace each diagonal entry in turn on an identity matrix
+with zero. Convert the uBLAS one-based failure position to a
+zero-based index. Compare 407,612 lines, including 136 failures.
+
+At n=1,4,16,33,64,129,256 [time](dense-matrix.md#c48--partial-pivot-lu)
+alternating constructions, consuming 1,024 times the sum of the
+top right U and bottom left L entries. For matrix variant zero
+alternate right sides with the C47 consumption rule. Measure
+solving with saved factors separately from rebuilding for each
+solve. Use max(2,min(512,⌊524288/n³⌋)) iterations for both groups
+involving factorization and C47 counts for reused solves.
