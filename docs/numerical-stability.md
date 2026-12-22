@@ -88,3 +88,34 @@ The alternative evaluates the shifted exponential twice on most entries.
 | Base 17 | 113 (0.31) | 165 (0.23) |
 | Base 65,539 | 3.68e+05 (4e+02) | 4.94e+05 (2.1e+02) |
 | Shifted 65,539 | 3.68e+05 (2e+02) | 4.94e+05 (2.8e+02) |
+
+## C103 · Scaled vector norms
+
+`scaled_norm[order]` accepts finite components and returns zero
+for empty and all-zero input. The default order is two, with
+order one also available. Reject nonfinite components and a
+nonfinite rescaled result. Divide by the maximum absolute value
+before taking magnitudes or squares. At least one ratio equals
+one for a nonzero vector. Each term lies in [0,1], keeping the
+compensated sum finite. Take the square root for L2, then scale
+back. O(n+1) time with two scans and O(1) scratch. Tiny terms
+may round to zero relative to a much larger component.
+
+Check 3-4-5 triples from subnormal scales to 10³⁰⁰, integer
+sums and squares, pinned hypot folds, subspans, signed zero,
+nonfinite input and final overflow. On AMD the [Boost.Math check](references.md#c103--norms)
+had **1,028 direct L2 discrepancies** at scale 10⁻²⁰⁰. Squaring
+first yielded zero and never triggered the overflow recovery
+path. Native results remained positive. All 8,224 other checks,
+including the separately rescaled reference, met 2×10⁻¹³ relative
+tolerance with maximum scaled difference 8.81×10⁻¹⁶ rounded up.
+
+The scaled path beat repeated hypot in all 15 groups. Boost
+won nine of ten comparable groups. At n=65,539 for tiny inputs
+native took 128,000 (70) ns versus 830,000 (410) for hypot.
+
+| Fixture | AMD native | AMD Boost |
+|---|---:|---:|
+| Large 1 | 3.27 (0.0051) | 4.41 (0.0049) |
+| Base 65,539 | 1.28e+05 (65) | 4.27e+04 (25) |
+| Large 65,539 | 1.28e+05 (50) | 8.93e+04 (5.6e+02) |

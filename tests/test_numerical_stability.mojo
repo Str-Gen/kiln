@@ -1,8 +1,10 @@
 """Exact integer sums, extreme scales and analytic derivatives."""
 
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
-from std.math import log, exp, nan, inf, isfinite
+from std.memory import bitcast
+from std.math import sqrt, hypot, log, exp, nan, inf, isfinite
 from datastructures import (
+    scaled_norm,
     softmax,
     log_sum_exp,
     CompensatedSum,
@@ -114,6 +116,60 @@ def test_exponential_nonfinite_policy() raises:
         _ = softmax(x)
     with assert_raises(error=NumericError.nonfinite):
         _ = log_sum_exp(x)
+
+
+def test_scaled_norm_triples() raises:
+    for s in [
+        Float64(1),
+        Float64(1e-300),
+        Float64(1e300),
+        Float64(1e-170),
+        Float64(1e170),
+    ]:
+        var data: List[Float64] = [
+            nan[.float64](),
+            3 * s,
+            -4 * s,
+            0,
+            inf[.float64](),
+        ]
+        var norm = scaled_norm(data[1:4])
+        assert_true(abs(norm / s - 5) < 2e-15)
+        assert_true(abs(scaled_norm[1](data[1:4]) / s - 7) < 2e-15)
+        assert_true(abs(norm / hypot(data[1], data[2]) - 1) < 1e-15)
+    var tiny = bitcast[.float64](Int64(1))
+    var v: List[Float64] = [3 * tiny, 4 * tiny]
+    assert_equal(scaled_norm(v), 5 * tiny)
+    var zeros = List[Float64]()
+    assert_equal(scaled_norm(zeros), Float64(0))
+    zeros.append(-0.0)
+    assert_equal(scaled_norm[1](zeros), Float64(0))
+
+
+def test_scaled_norm_reductions() raises:
+    for n in [1, 2, 17, 257, 4097]:
+        var v = List[Float64]()
+        var l1 = 0
+        var squares = 0
+        var model = Float64(0)
+        for i in range(n):
+            var a = (i * 17) % 53 - 26
+            v.append(Float64(a))
+            l1 += abs(a)
+            squares += a * a
+            model = hypot(model, Float64(a))
+        var norm = scaled_norm(v)
+        assert_true(abs(norm / sqrt(Float64(squares)) - 1) < 1e-15)
+        assert_true(abs(norm / model - 1) < 1e-13)
+        assert_true(abs(scaled_norm[1](v) / Float64(l1) - 1) < 1e-15)
+    var bad: List[Float64] = [1.7e308, 1.7e308]
+    comptime for p in [1, 2]:
+        with assert_raises(error=NumericError.overflow):
+            _ = scaled_norm[p](bad)
+    for x in [inf[.float64](), nan[.float64]()]:
+        bad[1] = x
+        with assert_raises(error=NumericError.nonfinite):
+            _ = scaled_norm(bad)
 
 
 def main() raises:

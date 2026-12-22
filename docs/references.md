@@ -5299,3 +5299,17 @@ with the C101 sizes and batches. Generate (17i mod 21)−10 plus
 zero or 10,000. Compare to allocating weights from exp(x−log_sum_exp(x)).
 Check every entry within 2×10⁻¹², keep both lists and consume the
 rounded sum of first and last weights times one million.
+
+### C103 · Norms
+
+Use Math's `math/tools/norms.hpp` l1_norm and l2_norm for
+n=1…257, v=0…3. Generate xᵢ=s((17i+v mod 53)−26) where
+the remainder applies to 17i+v, at s=1,10²⁰⁰,10⁻²⁰⁰.
+Compare norms divided by s. Also evaluate L2 on x/s. Record
+all direct underflows separately from the other comparisons.
+
+[Time L2](numerical-stability.md#c103--scaled-vector-norms)
+on C101 sizes and batches at v=0 with finite input and output
+checks. Omit the mismatching scale from paired measurements.
+Also time native repeated hypot for all three scales. Consume
+the rounded norm divided by s times 100.

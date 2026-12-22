@@ -1,10 +1,11 @@
 """Time verified numerical operations on deterministic fixtures."""
 
-from std.math import exp
+from std.math import sqrt, hypot, exp
 from std.testing import assert_equal, assert_true
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from datastructures import (
+    scaled_norm,
     softmax,
     log_sum_exp,
     CompensatedSum,
@@ -110,6 +111,30 @@ def _normalize(n: Int, shift: Float64, label: StringSpan) raises:
     _measure(n, label, direct, via_log, "log")
 
 
+def _norms(n: Int, s: Float64, label: StringSpan) raises:
+    var values = List[Float64]()
+    var exact = 0
+    for i in range(n):
+        var m = (i * 17) % 53 - 26
+        values.append(s * Float64(m))
+        exact += m * m
+    assert_true(abs(scaled_norm(values) / s / sqrt(Float64(exact)) - 1) < 1e-14)
+
+    def scaled() raises {values, s} -> Int:
+        keep(values)
+        var r = scaled_norm(values)
+        return Int(r / s * 100 + 0.5)
+
+    def pairs() raises {values, s} -> Int:
+        keep(values)
+        var r = Float64(0)
+        for t in values:
+            r = hypot(r, t)
+        return Int(r / s * 100 + 0.5)
+
+    _measure(n, label, scaled, pairs, "hypot")
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -117,3 +142,6 @@ def main() raises:
         _sums(n, True, "sum-cancel")
         _normalize(n, 0, "softmax-base")
         _normalize(n, 10000, "softmax-shift")
+        _norms(n, 1, "norm-base")
+        _norms(n, 1e200, "norm-large")
+        _norms(n, 1e-200, "norm-tiny")

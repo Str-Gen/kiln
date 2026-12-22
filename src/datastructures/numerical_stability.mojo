@@ -1,6 +1,6 @@
 """Checked scalar numerical primitives. See docs/numerical-stability.md."""
 
-from std.math import isfinite, inf, isnan, exp, log1p
+from std.math import sqrt, isfinite, inf, isnan, exp, log1p
 from std.collections import ImmSpan
 from ._compensated import _Compensated
 
@@ -104,3 +104,35 @@ def softmax(x: ImmSpan[Float64, _]) raises NumericError -> List[Float64]:
     for i in range(len(x)):
         weights[i] /= total
     return weights^
+
+
+def scaled_norm[
+    order: Int = 2
+](x: ImmSpan[Float64, _]) raises NumericError -> Float64:
+    """Return a finite L1 or L2 norm, zero on empty input or a zero vector.
+
+    Reject nonfinite elements and overflow of the rescaled result. Borrow
+    for two passes, O(n) work and O(1) space. Small ratios can underflow.
+    """
+    comptime assert order == 1 or order == 2
+    var scale = Float64(0)
+    for v in x:
+        if not isfinite(v):
+            raise NumericError.nonfinite
+        scale = max(scale, abs(v))
+    if scale == 0:
+        return 0
+    var s = _Compensated()
+    for v in x:
+        var ratio = abs(v) / scale
+        comptime if order == 1:
+            s.add(ratio)
+        else:
+            s.add(ratio * ratio)
+    var result = s.value()
+    comptime if order == 2:
+        result = sqrt(result)
+    result *= scale
+    if not isfinite(result):
+        raise NumericError.overflow
+    return result
