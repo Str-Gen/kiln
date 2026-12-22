@@ -4754,3 +4754,20 @@ variants with max(2,min(512,⌊524288/(n²(n+k))⌋)) solves. Consume
 the first, middle and last output entries. The native driver
 also rebuilds factors per batch, gathers and scatters individual
 C48 solves and exercises widths 2,4,8.
+
+### C65 · Tail ranks
+
+Use `range/algorithm/lower_bound.hpp` and
+`range/algorithm/upper_bound.hpp` on a vector of integer tail
+values. At every insertion emit the zero-based rank and resulting
+vector length. In the native trace find the newest position in the
+table of tail indices recomputed on that prefix. Require exact
+equality on all 21,664 rows. This checks only bound semantics.
+Witness validity and optimality are checked natively.
+
+For variants v=0,1 start the C29 recurrence at 20261222+17v and
+step once per element i. Use the high 32 bits for random, i+v for
+increasing, n−i+v for decreasing and the high two bits for ties.
+Test both policies on n=1,7,64,257,1025. [Timed runs](sequences.md#c65--increasing-subsequences)
+compare native length and witness calls. No complete Boost solver
+comparison is claimed.
