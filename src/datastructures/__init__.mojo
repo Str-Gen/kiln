@@ -211,3 +211,4 @@ from .ordered_index import OrderedIndex
 from .many_to_one import ManyToOne
 from .handle_heap import HandleHeap
 from .string_pool import StringID, StringPool
+from .bloom_filter import BloomFilter
