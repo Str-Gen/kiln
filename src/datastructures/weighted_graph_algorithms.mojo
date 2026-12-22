@@ -311,13 +311,23 @@ def bellman_ford(
         for v in changed:
             distances[v] = pending[v]
         changed.clear()
+    return _signed_paths(distances, parents^, parent_edges^)
+
+
+def _signed_paths(
+    distances: List[SIMD[DType.int128, 1]],
+    var parents: List[Int],
+    var parent_edges: List[Int],
+) raises -> BellmanFordResult:
+    comptime Wide = SIMD[DType.int128, 1]
+    var n = len(distances)
     var output = List[Int64](length=n, fill=0)
     var reachable = List[Bool](length=n, fill=False)
     for v in range(n):
         if distances[v] == Wide.max:
             continue
         if distances[v] < Wide(Int64.min) or distances[v] > Wide(Int64.max):
-            raise Error("Bellman-Ford shortest distance is outside Int64")
+            raise Error("shortest distance is outside Int64")
         output[v] = Int64(distances[v])
         reachable[v] = True
     return BellmanFordResult(
