@@ -4281,3 +4281,34 @@ elements. Separately time full row-order sums on the first input
 using the original view, transpose, and a view starting at zero
 with steps 2,3. Repeat max(2,min(4096,⌊262144/cells⌋)) times for
 each logical shape.
+
+### C46 · Dense multiplication
+
+Use `block_prod<matrix<double,row_major>,32>` from
+`numeric/ublas/operation_blocked.hpp`. Project logical ranges from
+row-major matrices with the stated pitches. Transpose the second
+range in the third mode. Check dimensions and scan inputs and
+outputs for finite entries in the adapter. Keep uBLAS's default
+panel caches. Kiln's reduction uses fused updates. The adapter can
+round separate products and combine panel sums. Restrict exact
+comparison to dyadic data where every product and partial sum is
+exact. Cover cancellation and floating reduction order natively.
+
+Form m×k and k×p data with pitches k+mode and p+mode. For each
+physical entry, padding included, take the C37 generator with the
+given variant and use ((state>>58)−32)/8. Kiln additionally shifts
+the start by one element. For m,k=0…7 and p=0…9 use mode 1
+with variants 1 and 2. At each timing size n=3,7,17,31,32,63,64,
+127,192,256, take modes 0,1,2. Mode 0 is square. Mode 1 takes
+m=max(1,⌊n/3⌋), k=n+5, p=n+7. Mode 2 is square with the
+transposed right operand. Use variant pairs (0,1) and (2,3) in
+each case. For each product emit dimensions then values times
+64 in row order. Compare all 615,700 lines. Check each of the
+four blocked variants against the native direct result as well.
+
+[Time](dense-matrix.md#c46--dense-matrix-multiplication) complete
+calls on preformed views, alternating variants for
+max(2,min(1024,⌊262144/(mkp)⌋)) products. Retain the output and
+consume the sum of its first, middle (index ⌊mp/2⌋) and last values
+times 64. Time native finite scans separately with an existing
+output. Use identical input sequences for the five native variants.

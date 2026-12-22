@@ -95,3 +95,94 @@ validation on the external side beyond the matched mappings.
 | Rows, n=512 | 6.86e+04 (12) | 5.44e+05 (8.1e+02) | 6.57e+04 (34) | 5.28e+05 (1.6e+03) |
 | Transpose, n=512 | 6.92e+04 (10) | 5.6e+05 (6.8e+03) | 7.78e+04 (65) | 5.29e+05 (1e+03) |
 | Decimated, n=512 | 1.25e+04 (3.6) | 9.14e+04 (6.1e+02) | 1.43e+04 (22) | 8.98e+04 (30) |
+
+## C46 · Dense matrix multiplication
+
+`matmul_scalar(a,b)` and `matmul[width](a,b)` multiply m×k by k×n
+Float64 views and return an independent flat row-major list. Inputs
+can overlap, including A and its transpose. The compiler access
+annotations specify read-only element access for both arguments.
+Require matching inner dimensions and a representable output byte
+count. For empty output skip element checks. Otherwise require
+finite inputs and reject nonfinite results. Zero inner dimension
+gives mn positive zeros. No operation changes the inputs or exposes
+partially filled output. As with other list allocations, the caller
+needs enough memory for the result.
+
+The scalar reference visits each output cell, starting at +0 and
+applying fused multiply-add in increasing inner index order. This
+is the direct product in CLRS, fourth edition, §4.1. Preserve that
+order even for cancellation. With normal operations and kε<1,
+the usual product-of-rounding-factors expansion gives error at most
+kε/(1−kε) times the sum of absolute products, with ε=2⁻⁵³.
+Underflow requires an additional absolute error allowance.
+Large cancellation can make relative error arbitrarily large. For
+example the row [2⁵³,1,−2⁵³] times a column of ones returns zero.
+
+Tile the inner dimension and output columns in groups of 32. For
+each right-hand panel borrow contiguous rows directly, even with
+a negative row stride. For other column strides pack only that
+panel into 1,024 stack values. After processing the first p inner
+terms each output holds precisely the scalar prefix through p.
+Each new panel continues that reduction in the same order. No
+partial dot products are regrouped. `matmul` defaults to the blocked
+scalar path with width one.
+
+Widths 2, 4 and 8 process independent output columns. Accumulate
+up to four rows by two vectors at a time in registers, handling
+residual rows individually. The last columns use one full vector,
+narrower complete vectors and finally at most one scalar column.
+All pointer loads and stores stay within a live panel row or a
+fresh output row. Their start plus lane count never exceeds the
+row's end. No alignment beyond element alignment is required.
+
+All variants take O(1+mn(k+1)) worst-case time. Validation scans
+mk+kn+mn entries for nonempty output. Store 8mn output bytes.
+The blocked path uses at most 8,192 bytes of panel storage and a
+fixed number of scalar and vector temporaries. There is no full
+transpose or persistent packing allocation.
+
+Tests compare all widths to independent integer dot products with
+dyadic inputs, including zero dimensions, reversal and transposition.
+For five row counts and widths of 1…37 columns, use non-dyadic
+observations, deliberately offset starts, padding, reverse rows
+and reverse columns. Compare every bit against the direct path.
+Other checks cover fused residuals, cancellation across three panels,
+overflow in a vector lane, invalid shapes, validation priority,
+nonfinite arguments, aliasing and ownership. Compile probes also
+check invalid width 3 and repeat C45's lifetime cases.
+
+Both CPUs matched all 615,700 [uBLAS lines](references.md#c46--dense-multiplication).
+Over 30 groups on each, the direct triple loop beat the blocked
+scalar code in five, including the 3×3 square. Widths 2, 4 and 8
+each had lower medians than blocked scalar in 28 groups per CPU.
+The width-8 exceptions were the smallest square and its transposed
+right operand. For a 256×256 square the width-2 and width-4 medians
+were 2.72 ms and 2.06 ms on Intel and 1.13 ms and 0.655 ms on AMD.
+Validation alone took 129,350 ns (108) and 62,720 ns (70) respectively.
+
+Earlier width-8 code left all sub-vector tails to a scalar loop.
+In an AMD exploratory run, 31×31 and 63×63 squares took 4,299 ns
+and 20,120 ns. Finishing with narrower vectors reduced those times.
+Here are final whole-call results with tails, packing and validation.
+
+| Fixture | Intel blocked | Intel width 8 | AMD blocked | AMD width 8 |
+|---|---:|---:|---:|---:|
+| Square 3 | 86.8 (0.54) | 97.8 (0.32) | 41 (0.31) | 48 (0.078) |
+| Square 31 | 2.21e+04 (4.1) | 5.49e+03 (11) | 7.51e+03 (3.6) | 2.17e+03 (2.5) |
+| Square 63 | 1.8e+05 (5.1e+02) | 3.7e+04 (1.6e+02) | 5.96e+04 (2.4e+02) | 1.13e+04 (5) |
+| Wide 256 | 4.07e+06 (3.6e+03) | 7.09e+05 (4.4e+03) | 1.37e+06 (2.2e+03) | 1.86e+05 (1.9e+03) |
+| Transposed 256 | 8.28e+06 (3.1e+03) | 1.87e+06 (1.2e+03) | 3.56e+06 (1.1e+04) | 4.46e+05 (7.9e+03) |
+| Square 256 | 1.16e+07 (3.7e+03) | 2.05e+06 (3.5e+03) | 4.35e+06 (3.1e+05) | 4.82e+05 (6.4e+02) |
+
+The measured uBLAS blocked adapter was slower than blocked scalar
+throughout this set. These are results for the checked, dyadic
+workloads and this specific panel algorithm. Large Intel runs show
+substantial spread.
+
+| Fixture | Intel blocked | Intel uBLAS | AMD blocked | AMD uBLAS |
+|---|---:|---:|---:|---:|
+| Square 3 | 86.8 (0.54) | 676 (1.2) | 41 (0.31) | 309 (0.96) |
+| Square 31 | 2.21e+04 (4.1) | 3.15e+05 (2.7e+02) | 7.51e+03 (3.6) | 1.25e+05 (1.4e+02) |
+| Transposed 256 | 8.28e+06 (3.1e+03) | 1.66e+08 (1e+05) | 3.56e+06 (1.1e+04) | 6.69e+07 (1.8e+04) |
+| Square 256 | 1.16e+07 (3.7e+03) | 1.41e+08 (2.5e+07) | 4.35e+06 (3.1e+05) | 6.69e+07 (4.3e+04) |

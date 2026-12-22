@@ -1,8 +1,10 @@
 """Flat models and access checks for borrowed matrices."""
 
 from std.collections import ImmSpan
+from std.math import nan, inf, isnan, ldexp
+from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
-from datastructures import MatrixView, MatrixError
+from datastructures import matmul, matmul_scalar, MatrixView, MatrixError
 
 
 def _check_const(
@@ -182,6 +184,159 @@ def test_matrix_view_noncopyable_and_interleaved() raises:
         _ = valid.slice(0, 0, Int.max, 2, row_step=Int.max)
     with assert_raises(error=MatrixError.invalid_shape()):
         _ = valid.slice(0, 0, -1, 2)
+
+
+def _factor_data(n: Int, seed: Int) -> List[Float64]:
+    var data = List[Float64]()
+    var state = UInt64(20261222 + seed)
+    data.append(nan[.float64]())
+    for _ in range(n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        data.append(Float64(Int(state >> 58) - 32) / 8)
+    data.append(inf[.float64]())
+    return data^
+
+
+def _check_exact_product(m: Int, k: Int, n: Int) raises:
+    var left = _factor_data(m * (k + 1), m + k)
+    var right = _factor_data(k * (n + 3), k + n)
+    var a = MatrixView(Span(left), m, k, offset=1, row_stride=k + 1)
+    var b = MatrixView(Span(right), k, n, offset=1, row_stride=n + 3)
+    var expected = List[Float64]()
+    for i in range(m):
+        for j in range(n):
+            var result = 0
+            for p in range(k):
+                result += Int(left[1 + i * (k + 1) + p] * 8) * Int(
+                    right[1 + p * (n + 3) + j] * 8
+                )
+            expected.append(Float64(result) / 64)
+    assert_equal(matmul_scalar(a, b), expected)
+    comptime for width in [1, 2, 4, 8]:
+        assert_equal(matmul[width](a, b), expected)
+    # Reverse the contracted dimension in both views.
+    var x = a.slice(0, max(k - 1, 0), m, k, col_step=-1)
+    var y = b.slice(max(k - 1, 0), 0, k, n, row_step=-1)
+    assert_equal(matmul(x, y), expected)
+    var opposite = matmul(b.transpose(), a.transpose())
+    for i in range(m):
+        for j in range(n):
+            assert_equal(opposite[j * m + i], expected[i * n + j])
+    assert_true(isnan(left[0]) and isnan(right[0]))
+    assert_equal(right[len(right) - 1], inf[.float64]())
+
+
+def test_dense_rectangular_integer_model() raises:
+    for m in range(7):
+        for k in range(7):
+            for n in range(12):
+                _check_exact_product(m, k, n)
+    for n in [15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129]:
+        _check_exact_product(5, n + 2, n)
+        _check_exact_product(n, 35, 17)
+    _check_exact_product(67, 69, 71)
+
+
+def test_dense_product_order_and_ownership() raises:
+    var a: List[Float64] = [9007199254740992, 1, -9007199254740992, 1, 1, 1]
+    var left = MatrixView(Span(a), 2, 3)
+    var right = left.slice(1, 0, 1, 3).transpose()
+    var c = matmul(left, right)
+    assert_equal(matmul_scalar(left, right), c)
+    assert_equal(c[0], 0)  # Real sum 1. Preserve the specified reduction order.
+    assert_equal(c[1], 3)
+    c[0] = 42
+    assert_equal(a[0], 9007199254740992)
+    a.clear()
+    assert_equal(c[0], 42)
+    # A fused second update retains the small product residual.
+    var u: List[Float64] = [-1, 1.0000000074505806]
+    var v: List[Float64] = [1, 0.9999999925494194]
+    var row = MatrixView(Span(u), 1, 2)
+    var col = MatrixView(Span(v), 2, 1)
+    assert_equal(matmul(row, col)[0], -ldexp(Float64(1), Int32(-54)))
+
+
+def test_dense_vector_tails_and_strides() raises:
+    for m in [1, 3, 4, 5, 9]:
+        for n in range(1, 38):
+            var k = 25 + n % 19
+            var left = _factor_data(m * (k + 3), m + n)
+            var right = _factor_data(k * (n + 2), n + k)
+            for i in range(1, len(left) - 1):
+                left[i] /= 7
+            for i in range(1, len(right) - 1):
+                right[i] /= 11
+            var a = MatrixView(Span(left), m, k, offset=1, row_stride=k + 3)
+            var b = MatrixView(Span(right), k, n, offset=1, row_stride=n + 2)
+            var reverse = b.slice(k - 1, 0, k, n, row_step=-1)
+            var packed = b.slice(0, n - 1, k, n, col_step=-1)
+            var c = matmul_scalar(a, b)
+            var d = matmul_scalar(a, reverse)
+            var e = matmul_scalar(a, packed)
+            comptime for width in [1, 2, 4, 8]:
+                var direct = matmul[width](a, b)
+                var back = matmul[width](a, reverse)
+                var transposed = matmul[width](a, packed)
+                for i in range(m * n):
+                    assert_equal(
+                        bitcast[.uint64](direct[i]), bitcast[.uint64](c[i])
+                    )
+                    assert_equal(
+                        bitcast[.uint64](back[i]), bitcast[.uint64](d[i])
+                    )
+                    assert_equal(
+                        bitcast[.uint64](transposed[i]), bitcast[.uint64](e[i])
+                    )
+            assert_true(isnan(left[0]) and isnan(right[0]))
+            assert_equal(left[len(left) - 1], inf[.float64]())
+            assert_equal(right[len(right) - 1], inf[.float64]())
+
+
+def test_dense_cancellation_across_panels() raises:
+    var left = List[Float64](length=4 * 65, fill=0)
+    var right = List[Float64](length=65 * 19, fill=1)
+    for i in range(4):
+        left[i * 65] = 9007199254740992
+        left[i * 65 + 32] = 1
+        left[i * 65 + 64] = -9007199254740992
+    var a = MatrixView(Span(left), 4, 65)
+    var b = MatrixView(Span(right), 65, 19)
+    var expected = List[Float64](length=4 * 19, fill=0)
+    comptime for width in [1, 2, 4, 8]:
+        assert_equal(matmul[width](a, b), expected)
+    right[15] = 1e300
+    comptime for width in [1, 2, 4, 8]:
+        with assert_raises(error=MatrixError.arithmetic_failure()):
+            _ = matmul[width](a, b)
+    right[15] = nan[.float64]()
+    var none = a.slice(0, 0, 0, 65)
+    assert_equal(len(matmul[8](none, b)), 0)
+    assert_equal(len(matmul_scalar(none, b)), 0)
+
+
+def test_dense_product_validation() raises:
+    var data: List[Float64] = [1, 2, nan[.float64](), 4]
+    var a = MatrixView(Span(data), 2, 2)
+    var bad = a.slice(0, 0, 1, 2)
+    with assert_raises(error=MatrixError.incompatible_shapes()):
+        _ = matmul(a, bad)
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = matmul(a, a)
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = matmul_scalar(bad, a)
+    var empty = MatrixView(Span(data), Int.max, 0)
+    with assert_raises(error=MatrixError.invalid_shape()):
+        _ = matmul(empty, empty.transpose())
+    with assert_raises(error=MatrixError.invalid_shape()):
+        _ = matmul_scalar(empty, MatrixView(Span(data), 0, 1))
+    var huge: List[Float64] = [1e200]
+    var x = MatrixView(Span(huge), 1, 1)
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = matmul(x, x)
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = matmul_scalar(x, x)
+    assert_equal(huge[0], 1e200)
 
 
 def main() raises:
