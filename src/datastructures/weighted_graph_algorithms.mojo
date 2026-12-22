@@ -216,6 +216,15 @@ def kruskal(
     Result indices refer to the input order, with no borrowed references.
     Allocation failure follows stdlib behavior.
     """
+    var selected, count = _select_forest(vertex_count, edges)
+    var total = _forest_weight(edges, selected)
+    return MinimumSpanningForest(selected^, total, count)
+
+
+def _select_forest(
+    vertex_count: Int, edges: ImmSpan[WeightedEdge, _]
+) raises -> Tuple[List[Int], Int]:
+    """Kruskal selection before applying the caller's sum representation."""
     _check_weighted_input(vertex_count, edges)
     var components = DisjointSet(vertex_count)
     var queue = PriorityQueue[_RankedEdge, _edge_before]()
@@ -230,8 +239,7 @@ def kruskal(
         if not components.same(u, v):
             _ = components.merge(u, v)
             selected.append(entry.index)
-    var total = _forest_weight(edges, selected)
-    return MinimumSpanningForest(selected^, total, components.component_count())
+    return selected^, components.component_count()
 
 
 @fieldwise_init

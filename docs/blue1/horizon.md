@@ -5605,3 +5605,49 @@ on failure. Intel pending.
 | 4097 / 0 | 340.294 (331.821–358.451) | 135.073 (129.645–174.163) |
 | 4097 / 1 | 549.830 (546.986–562.649) | 229.627 (197.097–251.290) |
 | 4097 / 2 | 337.730 (334.104–340.684) | 118.198 (117.727–119.851) |
+
+## D120
+
+[Alternative spanning trees](second_spanning_tree.md) use Boost.Graph
+[Kruskal](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/kruskal_min_spanning_tree.hpp).
+Seed 12001, n = 2, 8, 33, 129. Use cyclic edges from i to its
+successor with weight x[i] mod 101 minus 50, all unit weights,
+then the first case with an extra edge per i to x[i] mod n
+weighted (x[i] >> 10) mod 101 minus 50. Time construction and
+solution from records. Boost reruns Kruskal after excluding
+each of its original tree edges separately. Every distinct
+tree lacks at least one such edge. Compare the two costs after
+checking both native trees for acyclicity, size and sum. If
+minimum trees differ, both second costs equal the first.
+
+The 129-vertex AMD medians were lower for a single
+path-maximum index in all cases. Repeating a full solve
+per deleted edge multiplies work in the reference.
+Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 2 / 0 | 0.401 (0.381–0.431) | 0.211 (0.180–0.251) |
+| 2 / 1 | 0.381 (0.380–0.401) | 0.190 (0.180–0.221) |
+| 2 / 2 | 0.440 (0.411–0.541) | 0.390 (0.321–0.441) |
+| 8 / 0 | 0.961 (0.911–1.062) | 2.604 (2.524–2.634) |
+| 8 / 1 | 0.862 (0.861–0.881) | 2.344 (2.333–2.404) |
+| 8 / 2 | 1.201 (1.142–1.332) | 4.657 (4.547–4.708) |
+| 33 / 0 | 3.105 (3.035–3.215) | 63.436 (60.722–66.280) |
+| 33 / 1 | 2.794 (2.764–2.825) | 58.228 (58.007–81.422) |
+| 33 / 2 | 4.227 (4.006–4.367) | 150.047 (142.966–157.838) |
+| 129 / 0 | 11.237 (11.086–11.428) | 1086.139 (1068.282–1104.948) |
+| 129 / 1 | 10.626 (10.616–13.020) | 900.389 (887.920–912.808) |
+| 129 / 2 | 18.278 (17.737–18.748) | 2462.066 (2402.596–2503.689) |
+
+### Wave 30 verification
+
+The D117–D120 build input digest was
+`8ec281718e9de04856323ac7246162c38d0d81d59bfe9692e5edcbd0d1bf6057`.
+AMD passed 215 clean offline tasks with 910 passes, zero
+failures and zero skips in 212 TestSuite runners. The four
+additions contributed 14 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. AMD AddressSanitizer passed 24 cases across six runners including weighted graph algorithms and Prim. Separate package consumers also passed for bipartite matching, weighted graph algorithms and tree queries.
