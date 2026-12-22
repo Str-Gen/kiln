@@ -1,7 +1,8 @@
 """Checked distribution functions. See docs/distributions.md."""
 
 from std.builtin.globals import global_constant
-from std.collections import Array
+from std.collections import Array, ImmSpan
+from .bounds import upper_bound
 from std.math import erfc, exp, isfinite, sqrt
 from std.memory import bitcast
 from ._compensated import _Compensated
@@ -16,6 +17,8 @@ enum DistributionError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_trials
     case invalid_probability
     case invalid_rate
+    case empty_sample
+    case invalid_rank
 
 
 def _normal_extreme(z: Float64) -> Float64:
@@ -388,3 +391,84 @@ struct PoissonDistribution(ImplicitlyCopyable):
     def survival(self, k: Int) -> Float64:
         """Return P(X > k), one for k < 0 and zero on upper underflow."""
         return self._evaluate(k)[1]
+
+
+def _empirical_index(size: Int, p: Float64) -> Int:
+    # First i with rounded (i+1)/size >= p, size > 0. For sizes
+    # up to 2**52, r-1 and r bracket the result. See the proof in
+    # docs/distributions.md. Multiplication alone can cross a step.
+    var n = Float64(size)
+    if size <= 1 << 52:
+        var r = Int(p * n)
+        return r - Int(r > 0 and Float64(r) / n >= p)
+    # Keep the first qualifying index even if multiple adjacent ranks
+    # collapse to the same rounded quotient.
+    var lo = 0
+    var hi = size - 1
+    while lo < hi:
+        var mid = lo + (hi - lo) // 2
+        if Float64(mid + 1) / n < p:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
+
+
+struct EmpiricalCDF(Copyable, Movable, Sized):
+    """Owned sorted snapshot, with duplicates retained and zeros canonicalized.
+
+    O(n log(n+1)) worst-case preparation, n stored Float64 values and O(n)
+    temporary storage. Copies take O(n) time and space. All queries borrow
+    without mutation or escaping references and use O(1) scratch.
+    """
+
+    var _values: List[Float64]
+
+    def __init__(
+        out self, sample: ImmSpan[Float64, _]
+    ) raises DistributionError:
+        """Copy a nonempty finite sample. Leave the input unchanged on error."""
+        if not len(sample):
+            raise DistributionError.empty_sample
+        var data = List[Float64](capacity=len(sample))
+        for x in sample:
+            if not isfinite(x):
+                raise DistributionError.nonfinite_argument
+            data.append(0 if x == 0 else x)
+        sort[stable=True](data)
+        self._values = data^
+
+    def __len__(self) -> Int:
+        """Return the sample size, including multiplicities, in O(1)."""
+        return len(self._values)
+
+    def rank(self, x: Float64) raises DistributionError -> Int:
+        """Count samples <= finite x, in O(log(n+1)). Can be zero."""
+        if not isfinite(x):
+            raise DistributionError.nonfinite_argument
+        return upper_bound(Span(self._values), x)
+
+    def cdf(self, x: Float64) raises DistributionError -> Float64:
+        """Return P(X <= x) for finite x in O(log(n+1))."""
+        return Float64(self.rank(x)) / Float64(len(self))
+
+    def survival(self, x: Float64) raises DistributionError -> Float64:
+        """Return P(X > x) for finite x in O(log(n+1))."""
+        return Float64(len(self) - self.rank(x)) / Float64(len(self))
+
+    def at_rank(self, rank: Int) raises DistributionError -> Float64:
+        """Return the order statistic at a one-based rank in 1...n, in O(1)."""
+        if rank <= 0 or rank > len(self):
+            raise DistributionError.invalid_rank
+        return self._values[rank - 1]
+
+    def quantile(self, p: Float64) raises DistributionError -> Float64:
+        """Return the least observation whose reported CDF reaches p.
+
+        Accept finite p in [0,1], with zero selecting the minimum. Compare
+        the same rounded quotients as cdf. O(1) through 2**52 samples,
+        O(log(n+1)) worst case.
+        """
+        if not isfinite(p) or p < 0 or p > 1:
+            raise DistributionError.invalid_probability
+        return self._values[_empirical_index(len(self), p)]

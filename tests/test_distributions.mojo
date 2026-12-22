@@ -2,12 +2,14 @@
 
 from std.math import factorial, log, log1p, comb, erfc, erf, exp, inf, nan, sqrt
 from std.memory import bitcast
+from datastructures.distributions import _empirical_index
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
     DistributionError,
     NormalDistribution,
     BinomialDistribution,
     PoissonDistribution,
+    EmpiricalCDF,
 )
 
 
@@ -391,6 +393,129 @@ def test_poisson_domain_and_monotonicity() raises:
             assert_true(p >= p0 and q <= q0)
             p0 = p
             q0 = q
+
+
+def _empirical_check(values: List[Float64]) raises:
+    var n = len(values)
+    var d = EmpiricalCDF(Span(values))
+    assert_equal(len(d), n)
+    var ordered = values.copy()
+    sort(ordered)
+    for i in range(n):
+        assert_equal(d.at_rank(i + 1), ordered[i])
+        var p = Float64(i + 1) / Float64(n)
+        var bits = bitcast[.uint64](p)
+        for offset in range(-1, 2):
+            var q = bitcast[.float64](UInt64(Int(bits) + offset))
+            if q <= 1:
+                var j = 0
+                while Float64(j + 1) / Float64(n) < q:
+                    j += 1
+                assert_equal(d.quantile(q), ordered[j])
+    assert_equal(d.quantile(0), ordered[0])
+    for key in range(-3, 4):
+        var x = Float64(key) * 0.5
+        var count = 0
+        for v in values:
+            count += Int(v <= x)
+        assert_equal(d.rank(x), count)
+        assert_equal(d.cdf(x), Float64(count) / Float64(n))
+        assert_equal(d.survival(x), Float64(n - count) / Float64(n))
+        if count:
+            assert_true(d.quantile(d.cdf(x)) <= x)
+
+
+def test_empirical_ternary_steps() raises:
+    var count = 1
+    for n in range(1, 9):
+        count *= 3
+        for word in range(count):
+            var code = word
+            var values = List[Float64](capacity=n)
+            for _ in range(n):
+                values.append(Float64(code % 3 - 1))
+                code //= 3
+            _empirical_check(values)
+    for n in [10, 29, 100, 513, 1001]:
+        var values = List[Float64](capacity=n)
+        for i in range(n):
+            values.append(Float64(n - i))
+        _empirical_check(values)
+
+
+def test_empirical_index_precision_boundaries() raises:
+    for size in [
+        1,
+        7,
+        100,
+        (1 << 52) - 1,
+        1 << 52,
+        (1 << 52) + 1,
+        (1 << 53) + 1,
+        Int.max,
+    ]:
+        var n = Float64(size)
+        for k in [1, size // 7 + 1, size // 2 + 1, size - 1, size]:
+            var bits = Int(bitcast[.uint64](Float64(k) / n))
+            for step in range(max(0, bits - 2), bits + 3):
+                var p = bitcast[.float64](UInt64(step))
+                if p > 1:
+                    continue
+                var pos = _empirical_index(size, p)
+                assert_true(pos >= 0 and pos < size)
+                assert_true(Float64(pos + 1) / n >= p)
+                if pos:
+                    assert_true(Float64(pos) / n < p)
+
+
+def test_empirical_owned_snapshot() raises:
+    var high = Float64(1.7976931348623157e308)
+    var tiny = bitcast[.float64](UInt64(1))
+    var values: List[Float64] = [3, high, -0.0, tiny, 0, -tiny, -high, 4]
+    var snapshot = EmpiricalCDF(Span(values)[1:7])
+    var other = snapshot.copy()
+    assert_equal(values[1], high)
+    assert_equal(values[6], -high)
+    values.clear()
+    assert_equal(snapshot.quantile(0), -high)
+    assert_equal(other.quantile(1), high)
+    assert_equal(snapshot.cdf(-tiny), 1 / Float64(3))
+    assert_equal(other.rank(0), 4)
+    for i in [3, 4]:
+        assert_equal(bitcast[.uint64](snapshot.at_rank(i)), UInt64(0))
+    assert_equal(other.at_rank(5), tiny)
+
+
+def test_empirical_failure_boundaries() raises:
+    var values = List[Float64]()
+    with assert_raises(error=DistributionError.empty_sample):
+        _ = EmpiricalCDF(Span(values))
+    values.append(1)
+    var d = EmpiricalCDF(Span(values))
+    for k in [Int.min, -1, 0, 2, Int.max]:
+        with assert_raises(error=DistributionError.invalid_rank):
+            _ = d.at_rank(k)
+    for p in [
+        nan[.float64](),
+        inf[.float64](),
+        -inf[.float64](),
+        -0.1,
+        1.0000000000000002,
+    ]:
+        with assert_raises(error=DistributionError.invalid_probability):
+            _ = d.quantile(p)
+    for x in [nan[.float64](), inf[.float64](), -inf[.float64]()]:
+        values.append(x)
+        with assert_raises(error=DistributionError.nonfinite_argument):
+            _ = EmpiricalCDF(Span(values))
+        _ = values.pop()
+        with assert_raises(error=DistributionError.nonfinite_argument):
+            _ = d.cdf(x)
+        with assert_raises(error=DistributionError.nonfinite_argument):
+            _ = d.survival(x)
+        with assert_raises(error=DistributionError.nonfinite_argument):
+            _ = d.rank(x)
+    assert_equal(d.at_rank(1), 1)
 
 
 def main() raises:

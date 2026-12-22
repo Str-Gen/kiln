@@ -1,7 +1,7 @@
 """Validate each probability before measuring a batch of scalar queries."""
 
 from std.benchmark import black_box, keep
-from std.math import exp, erfc, sqrt, lgamma, log, log1p
+from std.math import isfinite, exp, erfc, sqrt, lgamma, log, log1p
 from std.memory import bitcast
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
@@ -9,6 +9,8 @@ from datastructures import (
     NormalDistribution,
     BinomialDistribution,
     PoissonDistribution,
+    EmpiricalCDF,
+    DistributionError,
 )
 from timing import header, report
 
@@ -170,6 +172,117 @@ def _poisson[mode: Int](n: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _observations(n: Int, mode: Int, variant: Int) -> List[Float64]:
+    var state = UInt64(20261222 + 17 * variant)
+    var data = List[Float64](capacity=n)
+    for _ in range(n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var value = Int(state >> 32) % 65536
+        if mode == 1:
+            value %= 7
+        elif mode == 2:
+            value = 3
+        data.append(Float64(value))
+    return data^
+
+
+def _observation_key(slot: Int, mode: Int) -> Float64:
+    return Float64(slot * 517 - 1 if mode == 0 else slot % 9 - 1)
+
+
+def _binary_quantile(d: EmpiricalCDF, p: Float64) raises -> Float64:
+    # Original scalar baseline, including the probability check.
+    if not isfinite(p) or p < 0 or p > 1:
+        raise DistributionError.invalid_probability
+    var n = Float64(len(d))
+    var lo = 0
+    var hi = len(d) - 1
+    while lo < hi:
+        var mid = lo + (hi - lo) // 2
+        if Float64(mid + 1) / n < p:
+            lo = mid + 1
+        else:
+            hi = mid
+    return d.at_rank(lo + 1)
+
+
+def _empirical(n: Int, mode: Int, name: StringSpan) raises:
+    var input = _observations(n, mode, 0)
+    var alternate = _observations(n, mode, 1)
+    var d = EmpiricalCDF(Span(input))
+    for variant in range(2):
+        var data = _observations(n, mode, variant)
+        var snapshot = EmpiricalCDF(Span(data))
+        sort(data)
+        for i in range(n):
+            assert_equal(snapshot.at_rank(i + 1), data[i])
+        if variant:
+            continue
+        var j = 0
+        for slot in range(129):
+            var x = _observation_key(slot, mode)
+            var k = 0
+            for v in data:
+                k += Int(v <= x)
+            assert_equal(d.cdf(x), Float64(k) / Float64(n))
+            var p = Float64(slot) / 128
+            while Float64(j + 1) / Float64(n) < p:
+                j += 1
+            assert_equal(d.quantile(p), data[j])
+            assert_equal(_binary_quantile(d, p), data[j])
+    var builds = max(2, min(512, 32768 // n))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(builds):
+            var data = Span(input) if i % 2 == 0 else Span(alternate)
+            keep(data)
+            var snapshot = EmpiricalCDF(data)
+            keep(snapshot)
+            checksum += Int(snapshot.at_rank(n // 2 + 1))
+        var elapsed = perf_counter_ns() - start
+        report(
+            String("empirical-build-") + name,
+            n,
+            "scalar",
+            sample,
+            builds,
+            elapsed,
+            checksum,
+        )
+    comptime for operation in range(3):
+        comptime inverse = operation > 0
+        var label = (
+            String("empirical-inverse-" if inverse else "empirical-cdf-") + name
+        )
+        for sample in range(-2, 7):
+            var checksum = 0
+            var start = perf_counter_ns()
+            for i in range(16512):
+                var slot = black_box(i % 129)
+                comptime if inverse:
+                    var p = Float64(slot) / 128
+                    var v: Float64
+                    comptime if operation == 2:
+                        v = _binary_quantile(d, p)
+                    else:
+                        v = d.quantile(p)
+                    keep(v)
+                    checksum += Int(v)
+                else:
+                    checksum += _consume(d.cdf(_observation_key(slot, mode)))
+            var elapsed = perf_counter_ns() - start
+            report(
+                label,
+                n,
+                "binary" if operation == 2 else "scalar",
+                sample,
+                16512,
+                elapsed,
+                checksum,
+            )
+
+
 def main() raises:
     header()
     for n in [1, 31, 1024, 16384]:
@@ -186,3 +299,7 @@ def main() raises:
         _poisson[0](n, "poisson-cdf")
         _poisson[1](n, "poisson-pmf")
         _poisson[2](n, "poisson-upper")
+    for n in [8, 31, 256, 4097, 65536]:
+        _empirical(n, 0, "uniform")
+        _empirical(n, 1, "ties")
+        _empirical(n, 2, "constant")

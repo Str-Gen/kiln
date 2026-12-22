@@ -18,6 +18,7 @@ from .distributions import (
     NormalDistribution,
     BinomialDistribution,
     PoissonDistribution,
+    EmpiricalCDF,
 )
 from .sample_statistics import (
     spearman_correlation,

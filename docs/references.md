@@ -4005,3 +4005,37 @@ prebuilt binary64 distributions. Run 2,048 calls for n<64,
 timing. Its direct binary64 preflight produced a maximum complement
 sum error of 2.09×10⁻¹² on AMD. Keep those 32 direct triples as
 diagnostics and retain the independent native timings.
+
+
+### C36 · Empirical distribution
+
+Use the more specific header
+`math/distributions/empirical_cumulative_distribution_function.hpp`
+and `boost::math::empirical_cumulative_distribution_function<std::vector<double>>`.
+Make a finite checked copy, canonicalize zero and move into the
+constructor with its default sorting. Call `operator()` for CDF.
+Consume a separate instance with `return_data` to check sorted
+ranks. For inverse queries use `boost::irange` from `range/irange.hpp`
+and `boost::range::lower_bound` from `range/algorithm/lower_bound.hpp`
+over ranks 1…n with the rounded rank/n predicate. This is a Range
+adapter. The Boost distribution supplies no inverse method.
+
+Enumerate length n=1…8, code=0…3ⁿ−1 with least significant base-three
+digits first minus one. For each sample emit CDF at x=k/2, k=−3…3.
+Next for each rank emit inverse queries at rank/n and its two
+neighbors in ascending probability order, omitting values above
+one. Then at each timed size for each mode and variant below
+emit every ordered sample value followed by each CDF/inverse pair.
+Compare signed binary64 patterns exactly for 707,784 outputs.
+The strict survival function and invalid inputs are checked natively.
+
+For n=8,31,256,4097,65536 use uniform, tied and constant samples.
+Use C29 variants 0 and 1. Reduce the upper 32-bit word modulo 65536
+then keep it, reduce it modulo seven or replace it with three.
+For i=0…128 take x=517i−1 on uniform inputs, (i mod 9)−1 otherwise,
+and p=i/128. [Time](distributions.md#c36--empirical-cdf-and-inverse-ranks)
+max(2,min(512,⌊32768/n⌋)) alternating constructions, retaining
+the object and consuming rank ⌊n/2⌋+1. Time CDF and inverse
+separately on variant zero over 128 repetitions of all keys.
+Keep probabilities as in C33 and consume the integer-valued
+quantile directly. Also time the native binary-search baseline.

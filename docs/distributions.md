@@ -324,3 +324,73 @@ The two-unit absolute allowance exposes a remaining risk. At rate
 eight minimum subnormal units versus nine by independent summation.
 The component tolerance allows this difference. Track it separately
 from the problems with the large-count external comparison.
+
+
+## C36 · Empirical CDF and inverse ranks
+
+`EmpiricalCDF(sample)` copies a nonempty finite Float64 span,
+maps either sign of zero to +0 and sorts the copy. Releasing,
+editing or reallocating the original has no effect. Equal observations
+remain repeated. The pinned stable sort has the
+[merge bound](sample-statistics.md#c32--spearman-rank-correlation)
+of O(n log(n+1)) worst-case time with O(n) scratch. The snapshot
+owns n values and independent copies use O(n) time and storage.
+Queries use O(1) scratch with no mutation or escaping references.
+
+For finite x, `rank(x)` is the [upper bound](bounds.md), hence the
+number r of observations ≤x. `cdf(x)` returns r/n and `survival(x)`
+returns (n−r)/n, each computed as a quotient of Float64 conversions.
+All three take O(log(n+1)). `len` is constant time. `at_rank(k)`
+takes a checked one-based ordinal in 1…n in O(1) time.
+
+`quantile(p)` returns the least sample value whose **reported**
+CDF is at least p, including the minimum at zero. Require a finite
+p in [0,1]. This definition gives step round trips when multiplying
+p by n would cross a rank boundary. For example, 0.07×100 rounds
+above seven. A naive ceiling would return rank eight. In a block of
+equal values the actual step occurs at the last rank. Finding the
+first qualifying quotient and returning its sample value therefore
+works with arbitrary multiplicities.
+
+For n≤2⁵², let r be the integer part of the rounded product pn.
+The desired zero-based index is r−1 or r, with the appropriate
+endpoint checks. Indeed pn≥r−1/4 by the maximum product rounding
+error, and rounding (r−1)/n adds at most 1/4 in rank units. So
+rank r−1 cannot qualify. If r<n, exact pn is below r+1 since that
+integer is exactly representable. Rounding (r+1)/n cannot bring
+it below the representable p. Compare the rounded r/n once to
+decide. For larger n use the original O(log n) binary search
+over the monotone quotients, including plateaus caused by rounding
+large integer conversions. This deliberately picks the first
+reported one even if the last few distinct ranks round to one.
+
+The suite compares with a pinned sorted copy, independent counts
+and scans for all 9,840 ternary samples of lengths 1…8 and five
+longer descending sequences. Test the next lower and higher
+representable probability on each step. Test index arithmetic
+alone with sizes around 2⁵², 2⁵³ and Int.max without allocating
+such arrays. Check source release, subspan guards, nonfinite
+values and invalid ranks.
+
+
+The [comparison](references.md#c36--empirical-distribution)
+covered 707,784 bitwise matches per host, including an inverse
+implemented with Boost.Range. Construction includes copying and
+sorting, queries use an existing snapshot. Test 45 matched groups
+and another 15 using the original native inverse search.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Sort uniform, 65,536 | 5.67e+06 (2.2e+04) | 6.55e+06 (2.3e+04) | 2.48e+06 (6e+02) | 2.98e+06 (3.1e+03) |
+| Sort ties, 65,536 | 5.34e+06 (5.5e+03) | 1.93e+06 (2.2e+03) | 2.36e+06 (1e+03) | 8.75e+05 (2.5e+03) |
+| CDF uniform, 8 | 3.68 (0.032) | 5.96 (0.0068) | 2.81 (0.0018) | 2.32 (0.00061) |
+| CDF constant, 65,536 | 42.5 (0.027) | 4.29 (0.0022) | 17.6 (0.0067) | 1.52 (0.00055) |
+| Inverse uniform, 8 | 3.68 (0.003) | 8.42 (0.015) | 3.51 (0.0067) | 2.85 (0.0024) |
+| Inverse ties, 65,536 | 8.52 (0.016) | 25.3 (0.036) | 3.51 (0.0085) | 11.8 (0.00067) |
+
+For uniform n=65,536 the native inverse improved from 50.5 (0.099)
+to 8.55 (0.019) ns on Intel and 18.4 (0.023) to 3.51 (0.011) on AMD.
+It beat the native search for every tested group. The Range adapter
+was faster on AMD at n=8. Sorting long uniform arrays favored the
+native snapshot, while heavy ties and constant CDF queries strongly
+favored Boost at that size.
