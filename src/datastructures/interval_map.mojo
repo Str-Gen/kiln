@@ -49,10 +49,11 @@ struct IntervalMapEntry[
 struct IntervalMap[
     T: Copyable & Deinitable & Comparable,
     P: IntervalValuePolicy = IntIntervalSum,
+    join_adjacent: Bool = True,
 ](Copyable, Movable, Sized):
     """Canonical piecewise values on half-open intervals, identity elsewhere.
 
-    Store nonempty disjoint segments; join touching equal-valued segments.
+    Store disjoint segments. By default join equal touching neighbors.
     Endpoints require a stable total order, with no arithmetic needed. len
     counts segments, not covered points. O(s+1) storage/copy/destruction, O(1)
     move; bounds exclude endpoint/value/policy costs. Inputs are borrowed and
@@ -73,7 +74,7 @@ struct IntervalMap[
         # Caller supplies ordered, nonoverlapping segments.
         if not low < high or value == Self.P.identity():
             return
-        if len(self):
+        if Self.join_adjacent and len(self):
             var last = len(self) - 1
             if (
                 not self._segments[last].high < low
@@ -130,7 +131,7 @@ struct IntervalMap[
     def add(mut self, low: Self.T, high: Self.T, value: Self.P.Value) raises:
         """Combine existing then incoming value over [low,high), O(s+1).
 
-        Fill gaps with value; absorb identity results; join equal neighbors.
+        Fill gaps with value; absorb identity results; join equal neighbors by default.
         Empty or identity additions do nothing. Reversed raises before mutation.
         O(s+1) temporary space; all arguments borrowed, old allocation released.
         """
@@ -214,7 +215,7 @@ struct IntervalMap[
         """O(s+t+1) owned pointwise combine(self,other); inputs may alias.
 
         Sweep ordered endpoint events; preserve operand order, absorb identity,
-        and join equal-valued neighbors. O(s+t+1) result storage.
+        and join equal-valued neighbors by default. O(s+t+1) result storage.
         """
         if len(self) == 0:
             return other.copy()
@@ -271,7 +272,7 @@ struct IntervalMap[
         self._segments = List[IntervalMapEntry[Self.T, Self.P.Value]]()
 
     def validate(self) -> Bool:
-        """O(s+1) diagnostic: sorted, disjoint, nonidentity, maximally joined.
+        """O(s+1) diagnostic: sorted, disjoint, nonidentity, joined if requested.
         """
         for i in range(len(self)):
             if (
@@ -283,7 +284,8 @@ struct IntervalMap[
                 if self._segments[i].low < self._segments[i - 1].high:
                     return False
                 if (
-                    not self._segments[i - 1].high < self._segments[i].low
+                    Self.join_adjacent
+                    and not self._segments[i - 1].high < self._segments[i].low
                     and self._segments[i - 1].value == self._segments[i].value
                 ):
                     return False

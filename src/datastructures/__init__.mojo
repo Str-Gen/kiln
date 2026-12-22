@@ -216,3 +216,4 @@ from .undirected_components import UndirectedEdge, connected_components
 from .bipartite import BipartiteResult, bipartite
 from .dag_paths import dag_paths
 from .prim import prim
+from .split_interval_set import SplitIntervalSet
