@@ -884,7 +884,7 @@ is nonzero for concentrated traffic. Check rank at t = (x >> 8)
 mod 4100 against max(0,t−p+16) div 17. Check select at k = (x >> 14)
 mod 250 against min(4099,p+17k).
 
-On AMD the package consumer reported these counts. Measure logical
+On both hosts the package consumer reported these counts. Measure logical
 page writes by summing initialized words and rank samples at each
 load. Check the two List capacities as well. Each miss requested
 65 UInt64 and 10 Int slots in two independent buffers. Live payload
@@ -1088,3 +1088,40 @@ separate package consumers. Both maintained drivers agreed across
 5,600 and 108 rows excluding timing fields. The original regular
 and variable histogram tests passed with the shared classifier
 changes. All new operations are scalar.
+
+## D21
+
+[Dense grids](dense_histogram_2d.md) compare D17 integer axes in
+[Boost.Histogram](https://github.com/boostorg/histogram/blob/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram/histogram.hpp)
+with vector storage of UInt64. Cases 0–2 use R×C regular grids
+32×48, 257×31 and 16×16 respectively, with unit bins starting at
+zero. Prebuild a zero table. For each x let a = (x mod (R+4)) − 2
+and b = ((x >> 12) mod (C+4)) − 2. In case 2 set a=b=0 unless
+x mod 16 is zero. Use increment (x >> 24) mod 17. This recipe
+also applies to D22–24 with their respective seeds.
+
+Time n fills. After timing emit the entire logical grid including
+both flows on each axis with the column index varying fastest,
+independent of physical layout. Reserve 8,547 integers. Each dense
+table stores eight bytes per physical cell excluding headers.
+Native tests handle overflow and layout rejection.
+
+Both hosts matched all 465,256 trace lines and 108 timing keys.
+At 65,537 fills the native medians were lower on both dispersed
+workloads and higher on the concentrated case on both machines.
+The layout and the cost of checking UInt64 headroom differ.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.014 (0.014–0.146) | 0.012 (0.011–0.015) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.078 (0.068–0.091) | 0.012 (0.011–0.013) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.014 (0.014–0.015) | 0.012 (0.011–0.012) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.076 (0.067–0.097) | 0.192 (0.112–0.215) | 0.070 (0.060–0.080) | 0.070 (0.060–0.150) |
+| 16 / 1 | 0.150 (0.107–0.182) | 0.133 (0.093–0.159) | 0.070 (0.070–0.071) | 0.070 (0.060–0.091) |
+| 16 / 2 | 0.086 (0.073–0.107) | 0.052 (0.042–0.090) | 0.070 (0.060–0.100) | 0.050 (0.040–0.080) |
+| 4099 / 0 | 23.112 (22.523–23.502) | 25.335 (24.625–25.843) | 11.888 (11.858–11.898) | 12.259 (12.038–16.014) |
+| 4099 / 1 | 20.703 (20.253–20.928) | 23.140 (22.982–23.859) | 12.198 (12.178–12.209) | 12.269 (12.128–12.549) |
+| 4099 / 2 | 19.633 (19.332–19.995) | 9.609 (9.335–9.931) | 12.128 (11.978–12.389) | 9.885 (9.555–10.036) |
+| 65537 / 0 | 361.480 (358.461–379.663) | 427.879 (421.373–458.657) | 190.267 (189.636–192.311) | 280.554 (277.579–289.256) |
+| 65537 / 1 | 327.277 (322.260–357.762) | 373.436 (369.125–400.526) | 195.635 (194.984–197.538) | 237.970 (236.136–270.659) |
+| 65537 / 2 | 317.127 (310.694–329.283) | 154.538 (153.030–158.606) | 194.383 (193.502–196.206) | 163.937 (163.356–166.561) |
