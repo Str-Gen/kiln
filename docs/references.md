@@ -4072,3 +4072,35 @@ Compare 686,220 outputs. [Time](interpolation.md#c37--bilinear-grid)
 max(2,min(512,⌊65536/(n(n+1))⌋)) alternating constructions,
 consuming the first corner. Time each query set separately with
 variant zero, four cycles of the set. Consume the same scaled results.
+
+### C38 · Cubic Hermite curves
+
+Use `boost::math::interpolators::cubic_hermite<std::vector<double>>`
+from `math/interpolators/cubic_hermite.hpp` with
+`detail/cubic_hermite_detail.hpp`. Validate finiteness of the
+three arrays and adjacent widths before passing copies by move.
+For all probes emit signed binary64 patterns for `operator()` and
+`prime`. Require finite outputs and absolute differences at most
+2×10⁻¹³ times max(1,|reference|). This allows different polynomial
+evaluation orders and the power basis for the Boost derivative.
+Invalid and extreme arithmetic cases are checked natively.
+
+For n=2,17,257,4097,65537 take x₀=1 with consecutive widths 1/2,
+1,2 repeating. For C37 observation variants 0 then 2 and slope
+variant 1, emit every knot pair then each of two 4,096-query sets.
+At i=0…4095 take q=xₖ+j(xₖ₊₁−xₖ)/64. For random keys use high
+and low generator words reduced modulo n−1 and 65, seed 20261222.
+For ordered keys use quotient and remainder of ⌊64i(n−1)/4096⌋
+by 64. Append the following decimal arrays for x, y and slopes.
+
+    0.01, 0.2, 0.93, 1.09375, 2, 2.1, 3.8, 5.02, 6.31
+    −1, 0.2, 0.5, −1.7, 0.3, 1.3, −1.2, 1.7, 0.5
+    4, 0.3, 0, −0.5, 0.1, 1.1, 1.11, 1.111, −0.75
+
+For each adjacent pair a,b append the inward neighbors of a then b
+and a+(b−a)j/1000 for j=1…999. Compare 229,748 pairs.
+[Time](interpolation.md#c38--cubic-hermite-curves)
+max(2,min(512,⌊32768/n⌋)) alternating constructions with first
+value consumption. Time random value and derivative, then ordered
+value using variant zero. Take four cycles per set and consume
+the dyadic results multiplied by 2²⁰.

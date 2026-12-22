@@ -2,6 +2,7 @@
 
 from std.collections import ImmSpan
 from std.math import isfinite
+from .bounds import upper_bound
 
 
 enum InterpolationError(Equatable, ImplicitlyCopyable, Writable):
@@ -12,6 +13,7 @@ enum InterpolationError(Equatable, ImplicitlyCopyable, Writable):
     case nonfinite_data
     case nonfinite_argument
     case out_of_domain
+    case arithmetic_failure
 
 
 def _observations(
@@ -154,3 +156,148 @@ struct BilinearGrid(Copyable, Movable):
             _blend(self._values[q], self._values[q + 1], u),
             v,
         )
+
+
+def _abscissas(
+    xs: ImmSpan[Float64, _]
+) raises InterpolationError -> List[Float64]:
+    # Caller has checked lengths. Only adjacent widths must be representable.
+    var result = List[Float64](capacity=len(xs))
+    for i in range(len(xs)):
+        var x = xs[i]
+        if not isfinite(x):
+            raise InterpolationError.invalid_axis
+        if i and (x <= xs[i - 1] or not isfinite(x - xs[i - 1])):
+            raise InterpolationError.invalid_axis
+        result.append(x)
+    return result^
+
+
+def _check_domain(
+    x: Float64, low: Float64, high: Float64
+) raises InterpolationError:
+    if not isfinite(x):
+        raise InterpolationError.nonfinite_argument
+    if x < low or x > high:
+        raise InterpolationError.out_of_domain
+
+
+def _finite_result(x: Float64) raises InterpolationError -> Float64:
+    if not isfinite(x):
+        raise InterpolationError.arithmetic_failure
+    return x
+
+
+def _hermite[
+    prime: Bool
+](
+    x: Float64,
+    a: Float64,
+    b: Float64,
+    left: Float64,
+    right: Float64,
+    ml: Float64,
+    mr: Float64,
+) raises InterpolationError -> Float64:
+    # Precondition a <= x <= b with finite positive h. Evaluate from the
+    # nearer endpoint to preserve distances even one ulp from a knot.
+    if x == a:
+        return ml if prime else left
+    if x == b:
+        return mr if prime else right
+    var h = b - a
+    var da = x - a
+    var db = b - x
+    var forward = da <= db
+    var d = min(da, db)
+    var t = d / h
+    var s = 1 - t
+    var near = ml if forward else mr
+    var far = mr if forward else ml
+    comptime if prime:
+        var slopes = ((1 - 3 * t) * s).fma(near, (t * (3 * t - 2)) * far)
+        var weight = (6 * t) * s
+        var diff = right - left
+        if not isfinite(diff):
+            diff = right / 2 - left / 2
+            weight *= 2
+        var secant = diff / h
+        if not isfinite(secant):
+            # A large secant can still yield a finite derivative near
+            # a knot. Reserve headroom for cancellation against slopes.
+            var part = (diff * (weight / 8)) / h
+            return _finite_result(8 * (part + slopes / 8))
+        return _finite_result(weight.fma(secant, slopes))
+    else:
+        var y = left if forward else right
+        var other = right if forward else left
+        var base: Float64
+        if t < 1e-150:
+            # t*t could underflow before scaling a large observation.
+            base = ((other * t - y * t) * (3 - 2 * t)).fma(t, y)
+        else:
+            base = _blend(y, other, t * t * (3 - 2 * t))
+        var correction = s * _blend(near, -far, t)
+        return _finite_result(
+            d.fma(correction if forward else -correction, base)
+        )
+
+
+struct CubicHermite(Copyable, Movable):
+    """Piecewise cubic through finite values and derivatives on increasing knots.
+
+    Store three independent copies. O(n) construction and copy time and
+    space. Queries are read-only with no escaping references or allocation,
+    taking O(log n) worst-case time and O(1) scratch. No extrapolation.
+    """
+
+    var _x: List[Float64]
+    var _y: List[Float64]
+    var _slopes: List[Float64]
+
+    def __init__(
+        out self,
+        x: ImmSpan[Float64, _],
+        values: ImmSpan[Float64, _],
+        slopes: ImmSpan[Float64, _],
+    ) raises InterpolationError:
+        """Check equal lengths >= 2, then knots, values and supplied dy/dx.
+
+        Require strictly increasing finite knots with finite adjacent
+        differences. Input spans may alias and are unchanged on failure.
+        """
+        if len(x) < 2 or len(values) != len(x) or len(slopes) != len(x):
+            raise InterpolationError.invalid_shape
+        self._x = _abscissas(x)
+        self._y = _observations(values)
+        self._slopes = _observations(slopes)
+
+    def _segment[
+        prime: Bool
+    ](self, i: Int, x: Float64) raises InterpolationError -> Float64:
+        return _hermite[prime](
+            x,
+            self._x[i],
+            self._x[i + 1],
+            self._y[i],
+            self._y[i + 1],
+            self._slopes[i],
+            self._slopes[i + 1],
+        )
+
+    def _interval(self, x: Float64) raises InterpolationError -> Int:
+        var last = len(self._x) - 1
+        _check_domain(x, self._x[0], self._x[last])
+        return min(last - 1, upper_bound(Span(self._x), x) - 1)
+
+    def value(self, x: Float64) raises InterpolationError -> Float64:
+        """Evaluate at finite x in the closed interval. Return knot values
+        exactly. Raise arithmetic_failure on nonfinite evaluation.
+        """
+        return self._segment[False](self._interval(x), x)
+
+    def derivative(self, x: Float64) raises InterpolationError -> Float64:
+        """Evaluate dy/dx for finite x in the closed interval. Return supplied
+        slopes at knots. Raise arithmetic_failure on nonfinite evaluation.
+        """
+        return self._segment[True](self._interval(x), x)

@@ -83,3 +83,73 @@ The rounded-knot checks and endpoint branches remain in place.
 | Random 513×514 | 23.6 (0.069) | 6.6 (0.19) | 10.8 (0.016) | 6.18 (0.0056) |
 | Row 513×514 | 10.4 (0.0078) | 5.53 (0.16) | 10.3 (0.095) | 3.98 (0.0012) |
 | Boundary 513×514 | 22.6 (0.099) | 5.34 (0.086) | 10.4 (0.11) | 4.97 (0.0037) |
+
+
+## C38 · Cubic Hermite curves
+
+`CubicHermite(x, values, slopes)` requires three equally long arrays
+with at least two entries. Validate strictly increasing finite knots
+with representable adjacent widths, then finite observations, then
+finite first derivatives. Preparation and copies take O(n) time and
+space for three owned arrays. `value` and `derivative` take O(log n)
+worst-case time and constant scratch. Use the [upper bound](bounds.md)
+minus one, capped at n−2. Return exact data for either endpoint.
+
+With a left endpoint a, width h, t=(x−a)/h, s=1−t and observations
+y₀,y₁ and derivatives m₀,m₁, the cubic is
+
+    (1−w)y₀ + wy₁ + ht s (s m₀ − t m₁),    w=t²(3−2t).
+
+The derivative is
+
+    6ts(y₁−y₀)/h + s(1−3t)m₀ + t(3t−2)m₁.
+
+Substitution at t=0 and t=1 gives both values and both derivatives.
+Those conditions determine the cubic uniquely since a difference
+would need four zeros counting multiplicity. Adjacent segments
+therefore agree to first order. Compute from the nearer endpoint
+so subtracting a normalized coordinate from one cannot erase a
+small displacement. On reversal swap the endpoint data and negate
+the slope correction in the value formula. Differentiating reverses
+the sign again. The secant in the derivative always uses the
+original orientation.
+
+For tiny t, multiply the far observation by t before forming the
+second power. If the ordinate difference overflows, halve both
+operands and double the derivative weight. If division still
+overflows, multiply by a scaled weight before dividing. Each
+method separately reports `arithmetic_failure` on a nonfinite
+result. In particular a finite interpolated value is still available
+when the derivative overflows. Extreme scale separation, cancellation
+and subnormal intermediates can still cost precision.
+
+The tests reproduce a global cubic at 1,313 points on nonuniform
+intervals. A second model solves the remaining two coefficients
+in the power basis on 128 seeded segments. Compare 33 positions
+per segment within 5×10⁻¹³ times max(1,|expected|), allowing for
+coefficient cancellation. At the nearest representable point
+inside either endpoint, require absolute differences from the
+endpoint below 10⁻¹¹ for values and 10⁻⁹ for derivatives. Here
+h≥1/8, |y|≤15, |m|≤16 and x≤257. Each displacement
+is below 6×10⁻¹⁴. The second derivative is bounded by 13,056
+there from the formulas. Thus the first derivative changes by
+less than 8×10⁻¹⁰ and remains below 17 in that neighborhood. Check tiny and huge inputs,
+including a 10⁻²⁰⁰ offset multiplied twice into 10³⁰⁰.
+
+In the [comparison](references.md#c38--cubic-hermite-curves)
+of 459,496 values and derivatives on each host, the largest
+absolute difference was 2.85×10⁻¹⁴ rounded up and the largest
+scaled difference was below 2.02×10⁻¹⁴. The 20 timed groups
+showed different results on the two CPUs. In particular at
+4,097 knots the native random value query had a lower median on
+Intel and a higher median on AMD. Ordered queries at 17 knots
+favored Boost on both machines.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Random value, 17 | 24.3 (0.14) | 34.8 (0.25) | 10.4 (0.034) | 4.35 (0.0012) |
+| Ordered value, 17 | 11.3 (0.017) | 8.15 (0.015) | 10.2 (0.0024) | 4.37 (0.0012) |
+| Build, 4,097 | 5.28e+03 (9.7) | 1.23e+04 (28) | 5.61e+03 (7.1) | 5.18e+03 (12) |
+| Random value, 4,097 | 71.8 (0.12) | 118 (0.36) | 50.4 (0.39) | 45.2 (0.48) |
+| Random derivative, 4,097 | 61.9 (0.2) | 113 (1.2) | 49.8 (0.53) | 48 (0.7) |
+| Ordered value, 4,097 | 38.1 (0.15) | 68.4 (0.072) | 32.5 (0.47) | 34.7 (0.45) |

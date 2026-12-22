@@ -3,7 +3,7 @@
 from std.math import inf, nan
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
-from datastructures import BilinearGrid, InterpolationError
+from datastructures import CubicHermite, BilinearGrid, InterpolationError
 
 
 def _surface(x: Float64, y: Float64) -> Float64:
@@ -115,6 +115,145 @@ def test_bilinear_rejected_inputs() raises:
         with assert_raises(error=InterpolationError.out_of_domain):
             _ = d.value(0, x)
     assert_equal(d.value(1, 1), 4)
+
+
+def _close(got: Float64, want: Float64, tolerance: Float64 = 2e-13) raises:
+    assert_true(abs(got - want) <= tolerance * max(Float64(1), abs(want)))
+
+
+def _cubic(x: Float64) -> Float64:
+    return ((x - 3) * x + 2) * x - 5
+
+
+def _slope(x: Float64) -> Float64:
+    return (3 * x - 6) * x + 2
+
+
+def test_hermite_cubic_on_nonuniform_knots() raises:
+    var knots: List[Float64] = [-5, -2.5, -1, 0, 0.125, 0.25, 2, 5.25]
+    var values = List[Float64]()
+    var slopes = List[Float64]()
+    for x in knots:
+        values.append(_cubic(x))
+        slopes.append(_slope(x))
+    var f = CubicHermite(knots, values, slopes)
+    for i in range(-640, 673):
+        var x = Float64(i) / 128
+        _close(f.value(x), _cubic(x))
+        _close(f.derivative(x), _slope(x))
+    for i in range(len(knots)):
+        assert_equal(f.value(knots[i]), values[i])
+        assert_equal(f.derivative(knots[i]), slopes[i])
+
+
+def test_hermite_independent_segments_and_continuity() raises:
+    var state = UInt64(20261222)
+    var knots = List[Float64]()
+    var values = List[Float64]()
+    var slopes = List[Float64]()
+    var x = Float64(1)
+    for _ in range(129):
+        state = state * 6364136223846793005 + 1442695040888963407
+        x += Float64(1 + Int(state >> 60)) / 8
+        knots.append(x)
+        values.append(Float64(Int(state >> 46) % 31 - 15))
+        slopes.append(Float64(Int(state >> 30) % 33 - 16))
+    var f = CubicHermite(knots, values, slopes)
+    for i in range(len(knots) - 1):
+        var a = knots[i]
+        var b = knots[i + 1]
+        var h = b - a
+        var left = values[i]
+        var m = slopes[i]
+        # Independent power-basis solution of the end constraints.
+        var secant = (values[i + 1] - left) / h
+        var c = (3 * secant - 2 * m - slopes[i + 1]) / h
+        var d = (m + slopes[i + 1] - 2 * secant) / (h * h)
+        for j in range(33):
+            var t = h * Float64(j) / 32
+            _close(f.value(a + t), left + t * (m + t * (c + t * d)), 5e-13)
+            _close(f.derivative(a + t), m + t * (2 * c + 3 * t * d), 5e-13)
+        for side in range(2):
+            var k = i + side
+            var bits = bitcast[.uint64](knots[k])
+            var adjacent = bitcast[.float64](
+                bits + 1 if side == 0 else bits - 1
+            )
+            assert_true(abs(f.value(adjacent) - values[k]) < 1e-11)
+            assert_true(abs(f.derivative(adjacent) - slopes[k]) < 1e-9)
+    var copy = f.copy()
+    var last = values[128]
+    var m = slopes[128]
+    knots.clear()
+    values.clear()
+    slopes.clear()
+    assert_equal(copy.value(x), last)
+    assert_equal(f.derivative(x), m)
+
+
+def test_hermite_extreme_scaling() raises:
+    var high = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    var tiny = bitcast[.float64](UInt64(1))
+    var xs: List[Float64] = [0, 2]
+    var y: List[Float64] = [-high, high]
+    var m: List[Float64] = [high, high]
+    var f = CubicHermite(xs, y, m)
+    assert_equal(f.value(1), 0)
+    assert_equal(f.derivative(1), high)
+    xs[1] = 2 * tiny
+    var g = CubicHermite(xs, y, m)
+    assert_equal(g.value(tiny), 0)
+    with assert_raises(error=InterpolationError.arithmetic_failure):
+        _ = g.derivative(tiny)
+    xs[1] = 4
+    y[0] = high
+    m[1] = -high
+    var overflow = CubicHermite(xs, y, m)
+    with assert_raises(error=InterpolationError.arithmetic_failure):
+        _ = overflow.value(2)
+    assert_equal(overflow.value(0), high)
+    assert_equal(overflow.derivative(2), 0)
+    xs[1] = 1
+    y[0] = 0
+    y[1] = 1e300
+    m[0] = 0
+    m[1] = 0
+    var sharp = CubicHermite(xs, y, m)
+    _close(sharp.value(1e-200) / 1e-100, 3)
+    _close(sharp.derivative(1e-200) / 1e100, 6)
+
+
+def test_hermite_errors_and_aliasing() raises:
+    var x: List[Float64] = [0, 1, 2]
+    var d = CubicHermite(x, x, x)
+    assert_equal(d.derivative(1), 1)
+    for n in range(3):
+        with assert_raises(error=InterpolationError.invalid_shape):
+            _ = CubicHermite(Span(x)[:n], x, x)
+        with assert_raises(error=InterpolationError.invalid_shape):
+            _ = CubicHermite(x, x, Span(x)[:n])
+        if n < 2:
+            with assert_raises(error=InterpolationError.invalid_shape):
+                _ = CubicHermite(Span(x)[:n], Span(x)[:n], Span(x)[:n])
+    for mid in [0.0, 2.0, -1.0, 3.0, inf[.float64](), nan[.float64]()]:
+        var bad: List[Float64] = [0, mid, 2]
+        with assert_raises(error=InterpolationError.invalid_axis):
+            _ = CubicHermite(bad, x, x)
+    for q in [inf[.float64](), nan[.float64](), -inf[.float64]()]:
+        var bad: List[Float64] = [0, 1, q]
+        with assert_raises(error=InterpolationError.nonfinite_data):
+            _ = CubicHermite(x, bad, x)
+        with assert_raises(error=InterpolationError.nonfinite_data):
+            _ = CubicHermite(x, x, bad)
+        with assert_raises(error=InterpolationError.nonfinite_argument):
+            _ = d.value(q)
+        with assert_raises(error=InterpolationError.nonfinite_argument):
+            _ = d.derivative(q)
+    for q in [-1.0, 2.0000000000000004]:
+        with assert_raises(error=InterpolationError.out_of_domain):
+            _ = d.value(q)
+        with assert_raises(error=InterpolationError.out_of_domain):
+            _ = d.derivative(q)
 
 
 def main() raises:
