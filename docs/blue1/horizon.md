@@ -5508,3 +5508,36 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. AMD AddressSanitizer passed all 12 cases in the four new runners.
+
+## D117
+
+[Minimum cover](bipartite_cover.md) checks matching and cover size against
+Boost.Graph [Edmonds matching](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/max_cardinality_matching.hpp).
+Rechecked the same Boost HEAD and graph gitlink in wave 30.
+Use seed 11701 and n = 1, 16, 257, 1025 on each side. Attach
+left i to i, zero or both x[i] mod n and (x[i] >> 12) mod n.
+Time construction from pairs and solve. Native includes both
+Hopcroft–Karp and standalone supplied-pair conversion. Validate
+every edge and equality of matching and cover sizes afterwards.
+Boost gives the matching cardinality, also the required cover
+size. Concrete cover IDs are checked independently in Mojo.
+
+All three 1025-per-side AMD medians were lower for
+the bipartite solver plus conversion. The reference
+handles general matching. The timings do not isolate
+conversion alone. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 1 / 0 | 0.251 (0.240–0.260) | 0.151 (0.140–0.170) |
+| 1 / 1 | 0.250 (0.240–0.251) | 0.150 (0.141–0.161) |
+| 1 / 2 | 0.260 (0.250–0.261) | 0.190 (0.190–0.191) |
+| 16 / 0 | 0.481 (0.471–0.510) | 0.781 (0.681–1.473) |
+| 16 / 1 | 0.631 (0.621–0.681) | 0.782 (0.761–0.791) |
+| 16 / 2 | 1.212 (1.032–55.744) | 2.003 (1.893–2.164) |
+| 257 / 0 | 3.295 (3.275–3.335) | 14.972 (14.713–15.153) |
+| 257 / 1 | 6.760 (6.730–6.810) | 14.412 (14.181–14.933) |
+| 257 / 2 | 14.582 (13.350–17.687) | 44.116 (42.263–48.814) |
+| 1025 / 0 | 10.616 (10.496–10.806) | 69.815 (69.085–71.819) |
+| 1025 / 1 | 25.268 (24.917–27.972) | 75.233 (73.581–77.517) |
+| 1025 / 2 | 80.271 (76.866–86.521) | 287.173 (253.563–305.861) |
