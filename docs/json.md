@@ -188,3 +188,67 @@ Boost builds these valid trees faster. Late syntax failure skips the
 second pass in Mojo and the ordering changes on AMD at n = 1,024.
 The extra pass gives deterministic syntax precedence. For callers
 needing only syntax or selected events, C17 avoids the tree storage.
+
+## C19 · Resumable output
+
+A [`JSONSerializer`](../src/datastructures/json_serializer.mojo) holds a
+safe, immutable Pointer with the document's origin. Construction and
+moving the cursor take O(1). The caller must keep the document alive
+through the last use. Each `write` borrows a fresh mutable byte span,
+fills exactly the shorter of the remaining output and the capacity,
+leaves the suffix untouched and returns the count. Zero capacity or
+completion does nothing. `done()` becomes true immediately on the final
+byte. `reset()` clears the current depth in O(depth+1) while retaining
+capacity. Chunks can split multibyte scalars and escapes. Concatenate
+bytes before interpreting the result as UTF-8.
+
+Output is compact and in original member order, including preserved
+duplicates. Numbers retain their validated spellings. Escape quote,
+backslash and the five named controls. Other C0 controls become
+lowercase six-byte Unicode escapes. Leave slash and UTF-8 unchanged.
+This is serialization of values, with no promise of byte-preserving
+whitespace, escape spelling or canonical key ordering.
+
+Each open container stores its type and the number of siblings still
+to emit after its current child. An empty container goes straight to
+its closer. Enter the first child or move to the next sibling by adding
+one to the last preorder index emitted, even after several consecutive
+closers. A member emits its name and colon before the same node's
+value. The text cursor counts consumed bytes. Before starting another
+byte, drain the pending suffix of any escape in reverse storage order.
+Only five such bytes need to be held because the leading backslash is
+already written. Each transition emits exactly one output byte, with
+no lookahead into the output buffer. This gives O(b+c+1) total work for
+b bytes in c calls, O(depth+1) space and no whole-text temporary.
+Frame growth can add O(depth) to a single call.
+
+Check every capacity from zero to two beyond the fixed fixture lengths,
+guard bytes, continuation after moving a partially drained cursor,
+reset, all 32 controls, embedded NUL, UTF-8, nested empty values and
+noncanonical decimal spellings. Repeat 1,024 generated documents with
+capacities cycling from 1 to 31, reparsing and checking event payloads.
+A chain 8,193 containers deep drains one byte at a time. The
+[Boost trace](references.md#c19--json-output) uses common numeric spellings.
+
+### Output measurements
+
+Use [the JSON protocol](#json-measurement-protocol) on prebuilt trees
+and reuse the serializer and one caller buffer. Time reset through
+completion with byte counts consumed and output spans kept live.
+Compare full output before timing. Objects and escapes use widths
+1, 31 and 4,096. Depth uses 31. All 28 paired workloads agreed in
+checksum. The table shows n = 1,024, median ns (MAD).
+
+| Input | Width | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|---:|
+| Objects | 1 | 249,000 (31) | 544,000 (32,000) | 258,000 (190) | 563,000 (1,500) |
+| Objects | 31 | 79,700 (810) | 102,000 (560) | 79,600 (1,400) | 63,200 (160) |
+| Objects | 4,096 | 76,000 (480) | 59,700 (400) | 68,400 (1,900) | 42,600 (35) |
+| Escapes | 31 | 32,700 (260) | 26,200 (24) | 31,000 (410) | 13,000 (7.5) |
+| Depth | 31 | 5,980 (130) | 348,000 (1,700) | 5,310 (19) | 155,000 (13) |
+
+The deep input and one-byte object buffers favor the explicit state
+machine on these fixtures. Boost wins for objects with large buffers.
+For a single object at width 31 the Mojo and Boost medians are 81.2
+and 49.4 ns on Intel, 77.3 and 75.1 ns on AMD. The large depth gap
+is workload specific. No asymptotic conclusion about Boost follows.

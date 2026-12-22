@@ -4,6 +4,7 @@ from std.collections import ImmSpan
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises
 from datastructures import (
+    JSONSerializer,
     JSONDocument,
     JSONKind,
     JSONAccessError,
@@ -286,6 +287,7 @@ def test_json_tree_escapes_and_ownership() raises:
     )
     var doc = JSONDocument(raw.as_bytes())
     raw = String("discarded")
+    assert_equal(raw, "discarded")
     var copy = doc.copy()
     var moved = doc^
     assert_equal(len(moved), 6)
@@ -456,6 +458,121 @@ def test_json_tree_generated_event_model() raises:
                 counts[p] += 1
         for i in range(len(events)):
             assert_equal(doc.child_count(i), counts[i])
+
+
+def _serialize(doc: JSONDocument, width: Int) raises -> String:
+    var stream = JSONSerializer(doc)
+    var output = List[UInt8]()
+    var buf = List[UInt8](length=width + 2, fill=239)
+    while not stream.done():
+        assert_equal(stream.write(Span(buf)[1:1]), 0)
+        assert_equal(stream.done(), False)
+        for i in range(width):
+            buf[i + 1] = 239
+        var n = stream.write(Span(buf)[1 : width + 1])
+        assert_equal(n > 0 and n <= width, True)
+        assert_equal(n == width or stream.done(), True)
+        assert_equal(buf[0], 239)
+        for j in range(n + 1, width + 2):
+            assert_equal(buf[j], 239)
+        output.extend(Span(buf)[1 : n + 1])
+    var saved = buf.copy()
+    assert_equal(stream.write(buf), 0)
+    assert_equal(buf, saved)
+    return String(from_utf8=Span(output))
+
+
+def _capacities(source: String, expected: String) raises:
+    var doc = JSONDocument(
+        source.as_bytes(), duplicates=JSONDuplicates.preserve
+    )
+    var bytes = expected.as_bytes()
+    for cap in range(len(bytes) + 3):
+        var buf = List[UInt8](length=cap + 2, fill=211)
+        var stream = JSONSerializer(doc)
+        assert_equal(stream.done(), False)
+        var n = stream.write(Span(buf)[1 : cap + 1])
+        assert_equal(n, min(cap, len(bytes)))
+        assert_equal(stream.done(), n == len(bytes))
+        assert_equal(Span(buf)[1 : n + 1] == bytes[:n], True)
+        assert_equal(buf[0], 211)
+        for i in range(n + 1, cap + 2):
+            assert_equal(buf[i], 211)
+        var moved = stream^
+        var rest = List[UInt8](length=len(bytes) - n, fill=0)
+        assert_equal(moved.write(rest), len(rest))
+        assert_equal(Span(rest) == bytes[n:], True)
+        assert_equal(moved.done(), True)
+        moved.reset()
+        assert_equal(moved.done(), False)
+        assert_equal(moved.write(buf), min(len(buf), len(bytes)))
+        moved.reset()
+        var all_bytes = List[UInt8](length=len(bytes), fill=0)
+        assert_equal(moved.write(all_bytes), len(bytes))
+        assert_equal(Span(all_bytes) == bytes, True)
+        assert_equal(moved.done(), True)
+        if cap:
+            assert_equal(_serialize(doc, cap), expected)
+
+
+def test_json_serializer_every_capacity_and_escape() raises:
+    _capacities(
+        '  { "n" : -0.00E+001 , "x":[null, true,false, 1e9999], "x" : {} } \t',
+        '{"n":-0.00E+001,"x":[null,true,false,1e9999],"x":{}}',
+    )
+    _capacities(
+        '"\\u0000\\u001b\\uD83D\\uDE00é\\t\\n\\r\\b\\f\\u002F\\u005C\\u0022"',
+        '"\\u0000\\u001b😀é\\t\\n\\r\\b\\f/\\\\\\""',
+    )
+    _capacities(
+        '{"\\u0022\\u000a\\u007E":[], "":"", "a": [ [{},[]],0 ]}',
+        '{"\\"\\n~":[],"":"","a":[[{},[]],0]}',
+    )
+    for primitive in ["null", "true", "false", "0", "-1", "[]", "{}", '""']:
+        _capacities(String(primitive), String(primitive))
+    var source = String('"')
+    var expected = String('"')
+    for i in range(32):
+        var digits = hex(i, prefix="")
+        if i < 16:
+            var padded = String("0") + digits
+            digits = padded^
+        source.write("\\u00", digits)
+        if i == 8:
+            expected.write("\\b")
+        elif i == 9:
+            expected.write("\\t")
+        elif i == 10:
+            expected.write("\\n")
+        elif i == 12:
+            expected.write("\\f")
+        elif i == 13:
+            expected.write("\\r")
+        else:
+            expected.write("\\u00", digits)
+    source.write('"')
+    expected.write('"')
+    _capacities(source, expected)
+
+
+def test_json_serializer_generated_round_trips_and_stack() raises:
+    var state = UInt64(20261222)
+    for i in range(1024):
+        var events = List[_Entry]()
+        var text = _generate(state, events, 6, -1, "")
+        var doc = JSONDocument(text.as_bytes())
+        var result = _serialize(doc, (i % 31) + 1)
+        assert_equal(result, text)
+        var again = JSONDocument(result.as_bytes())
+        assert_equal(len(again), len(events))
+        for j in range(len(events)):
+            ref event = events[j]
+            assert_equal(again.kind(j), event.kind)
+            if event.kind == JSONKind.string or event.kind == JSONKind.number:
+                assert_equal(again.text(j), event.value)
+    var nested = String("[") * 8192 + '{"\\t":"é"}' + String("]") * 8192
+    var deep = JSONDocument(nested.as_bytes(), 8193)
+    assert_equal(_serialize(deep, 1), nested)
 
 
 def main() raises:

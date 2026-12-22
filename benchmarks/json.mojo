@@ -5,6 +5,7 @@ from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from std.testing import assert_equal, assert_raises
 from datastructures import (
+    JSONSerializer,
     JSONDocument,
     JSONNumbers,
     JSONKind,
@@ -136,6 +137,33 @@ def _tree(n: Int, mode: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _emit(n: Int, mode: Int, width: Int, label: StringSpan) raises:
+    var input = _document(n, mode)
+    var doc = JSONDocument(input.as_bytes(), 4096)
+    var expected = input.replace("\\u2603", "☃").replace("\\uD83D\\uDE00", "😀")
+    var output = List[UInt8](length=width, fill=0)
+    var writer = JSONSerializer(doc)
+    var all_bytes = List[UInt8]()
+    while not writer.done():
+        var size = writer.write(output)
+        assert_equal(size > 0 and size <= width, True)
+        all_bytes.extend(Span(output)[:size])
+    assert_equal(Span(all_bytes) == expected.as_bytes(), True)
+    var iterations = max(4, min(4096, 65536 // input.byte_length()))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for _ in range(iterations):
+            writer.reset()
+            while not writer.done():
+                var size = writer.write(output)
+                keep(Span(output)[:size])
+                checksum += size
+        var elapsed = perf_counter_ns() - start
+        assert_equal(checksum, iterations * expected.byte_length())
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 16, 128, 1024]:
@@ -148,3 +176,10 @@ def main() raises:
         _tree(n, 1, "tree-escapes")
         _tree(n, 2, "tree-depth")
         _tree(n, 3, "tree-malformed")
+        _emit(n, 0, 1, "emit-objects-1")
+        _emit(n, 0, 31, "emit-objects-31")
+        _emit(n, 0, 4096, "emit-objects-4096")
+        _emit(n, 1, 1, "emit-escapes-1")
+        _emit(n, 1, 31, "emit-escapes-31")
+        _emit(n, 1, 4096, "emit-escapes-4096")
+        _emit(n, 2, 31, "emit-depth-31")

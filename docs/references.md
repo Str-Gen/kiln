@@ -3556,3 +3556,15 @@ on the Mojo side. The quarter fractions and all other numbers in
 this domain convert exactly. Compare 25,032 lines. For timing include
 construction, validation and destruction on the 16 C17 workloads and
 sum root child counts or −1 on failure.
+
+### C19 · JSON output
+
+Use `json/serializer.hpp` with defaults. Generate the same C18 trees,
+omitting the `.25` suffix and replacing −12.5 by −1250 in the second
+extra input. This avoids comparing the Boost decimal renderer with
+retained lexemes. Reset a serializer on each parsed tree, call
+`read` until `done` and concatenate partial output. Compare the entire
+compact JSON line at widths 1, 2, 7, 31 and 4,096 for 10,315 lines
+on each machine. Zero capacity, calls after completion and reset
+mid-escape are checked natively. For [timing](json.md#output-measurements)
+retain the serializer buffer between batches and consume the byte count.

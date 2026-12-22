@@ -1,6 +1,11 @@
 """Inspect byte offsets while a JSON record arrives in pieces."""
 
-from datastructures import JSONDocument, JSONToken, JSONValidator
+from datastructures import (
+    JSONSerializer,
+    JSONDocument,
+    JSONToken,
+    JSONValidator,
+)
 
 
 def main() raises:
@@ -16,3 +21,10 @@ def main() raises:
     var source = String('{"reading":-12.5,"ok":true}')
     var doc = JSONDocument(source.as_bytes())
     print(doc.number(doc.member(0, "reading")))  # -12.5
+    var sink = JSONSerializer(doc)
+    var buffer = List[UInt8](length=5, fill=0)
+    var output = List[UInt8]()
+    while not sink.done():
+        var size = sink.write(buffer)
+        output.extend(Span(buffer)[:size])
+    print(String(from_utf8=Span(output)))
