@@ -3991,3 +3991,48 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending.
+
+## D77
+
+[Byte gap buffer](gap_buffer.md) has partial overlap with the
+[Boost.Container vector](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/vector.hpp)
+of unsigned bytes. Match insertion, single-byte erasure and
+cursor accounting in an adapter. No external gap or run views.
+
+Load the low bytes of the n inputs. Reserve at least 256 spare
+bytes, move the cursor to floor(n/2) and exclude this setup.
+For i = 0 through 255 take x from input i mod n, or i if empty.
+Edit at the current cursor, alternately at either end starting
+at the front, or at x modulo (current length + 1), respectively.
+Move there, insert bits 8–15 of x, advance past them and on
+every fourth iteration delete that byte and back up. Time the
+256 edits including writing each resulting cursor. Also compare
+all final bytes outside the clock. An untimed native replay
+in `movements` checks each reported relocation count against
+cursor distance, compares the full result with stdlib List and
+counts the suffix length at each insertion and again on each
+erasure. The latter is a logical shift count for a contiguous
+array, independent of how vector copies overlapping memory.
+
+At n = 65,537 local editing shifted zero old bytes in the gap
+and 10,486,080 logically in the contiguous sequence. Alternating
+ends shifted 16,769,151 versus 8,400,960. Random edits averaged
+about 5.65 versus 10.44 million bytes. AMD medians favored the gap
+only for the local trace at that size. The scalar loops move one
+byte at a time. The logical count cannot predict the cost of the
+reference's bulk shifts. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 1.433 (1.312–1.443) | 0.280 (0.270–0.281) |
+| 0 / 1 | 8.473 (8.443–9.845) | 0.471 (0.470–0.490) |
+| 0 / 2 | 1.593 (1.583–1.602) | 1.061 (1.052–1.102) |
+| 16 / 0 | 1.422 (1.412–1.442) | 0.821 (0.811–0.821) |
+| 16 / 1 | 9.925 (9.905–11.578) | 0.501 (0.500–0.501) |
+| 16 / 2 | 5.839 (5.448–6.089) | 1.212 (1.102–1.242) |
+| 4099 / 0 | 1.402 (1.382–1.422) | 4.657 (4.607–9.123) |
+| 4099 / 1 | 326.794 (326.413–338.420) | 2.684 (2.674–2.825) |
+| 4099 / 2 | 111.408 (108.634–142.385) | 5.618 (5.398–5.839) |
+| 65537 / 0 | 1.412 (1.392–1.422) | 42.604 (41.773–42.795) |
+| 65537 / 1 | 5002.612 (5001.090–5144.045) | 49.034 (48.123–50.326) |
+| 65537 / 2 | 1682.380 (1629.570–2025.227) | 44.918 (43.025–46.951) |
