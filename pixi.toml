@@ -56,6 +56,7 @@ test-horizon-blue1 = { depends-on = [
     "test-planarity",
     "test-planar-faces",
     "test-signed-area",
+    "test-polygon-centroid",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -107,6 +108,7 @@ example-horizon-blue1 = { depends-on = [
     "example-planarity",
     "example-planar-faces",
     "example-signed-area",
+    "example-polygon-centroid",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -206,6 +208,8 @@ test-planar-faces = "mojo run -I src tests/test_planar_faces.mojo"
 example-planar-faces = "mojo run -I src examples/planar_faces.mojo"
 test-signed-area = "mojo run -I src tests/test_signed_area.mojo"
 example-signed-area = "mojo run -I src examples/signed_area.mojo"
+test-polygon-centroid = "mojo run -I src tests/test_polygon_centroid.mojo"
+example-polygon-centroid = "mojo run -I src examples/polygon_centroid.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

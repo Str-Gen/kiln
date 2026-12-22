@@ -16,7 +16,8 @@ On 2026-12-22 Boost [HEAD](https://github.com/boostorg/boost/tree/0a88d6c4156283
 resolved to `0a88d6c4156283adb7e9333321bae8c9824a443c`.
 The module links identify the gitlinks at that revision.
 [Boost Software License 1.0](https://github.com/boostorg/boost/blob/0a88d6c4156283adb7e9333321bae8c9824a443c/LICENSE_1_0.txt)
-applies throughout. Inspect local headers, verify the revision of each
+applies except for the separately noted Rational header in D50.
+Inspect local headers, verify the revision of each
 checkout and check the C++ dependency file for stray system headers.
 Keep independent scratch adapters in `experiments/Dnn/compare.mojo` and
 `sources/Dnn/compare.cpp`. Use Mojo 1.3.0 (421b1046) with
@@ -2519,3 +2520,52 @@ policy.
 | 65537 / 0 | 77.259 (76.381–81.473) | 93.708 (92.042–102.419) | 85.068 (84.968–87.191) | 87.682 (87.622–89.295) |
 | 65537 / 1 | 77.206 (75.880–77.335) | 92.195 (91.582–97.892) | 85.038 (84.938–85.138) | 87.712 (87.642–89.986) |
 | 65537 / 2 | 75.947 (73.968–77.382) | 66.890 (66.648–75.625) | 85.079 (85.049–89.245) | 55.954 (55.824–57.346) |
+
+## D50
+
+[Exact centroid](polygon_centroid.md) against Boost.Geometry
+[`centroid`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/centroid.hpp)
+with [Bashein–Detmer strategy](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/strategies/cartesian/centroid_bashein_detmer.hpp).
+Use D49 rings at n = 3, 16, 513, 4099 without doubling coordinates.
+Represent every Boost coordinate and strategy accumulator with
+`boost::rational<boost::multiprecision::cpp_int>`. The original
+Multiprecision rational backend cannot compile the strategy's
+floating classification check on this revision.
+
+The [Multiprecision gitlink](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+is `a585504efa59a27ab9c1a2d4f1daca6b152f6588` (BSL 1.0).
+The [Rational gitlink](https://github.com/boostorg/rational/blob/421b19c3eaa3fc8019b435faeb02666ad929493b/include/boost/rational.hpp)
+is `421b19c3eaa3fc8019b435faeb02666ad929493b`. This particular
+header has Paul Moore's 1999 permissive notice requiring retention
+of its copyright notice, distinct from the project-level Boost
+license. Keep it with the ignored checkout. No upstream code ships.
+
+Time one fresh solve per prepared ring. Boost reduces arbitrary
+precision rationals throughout. Native accumulators are fixed width
+and only the final triple is reduced. After timing convert the two
+reference denominators to their least common multiple. Encode x,
+y and the common denominator, each as a negative flag followed by
+two base-10¹⁵ magnitude digits, most significant first. Reserve
+nine integers. The simple-polygon bound puts all values below
+10³⁰. Zero-area behavior is checked independently in Mojo.
+
+All 1,320 lines and 108 timing keys matched on both machines
+after extending lifetimes. Native medians were lower at 4,099
+vertices for all three workloads. The adapters have very
+different arithmetic costs and supported ranges. These results
+apply to the stated bounded inputs only.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 3 / 0 | 0.084 (0.055–0.131) | 7.381 (7.300–7.487) | 0.070 (0.050–0.090) | 6.489 (6.419–6.610) |
+| 3 / 1 | 0.077 (0.062–0.092) | 7.633 (7.544–7.830) | 0.070 (0.060–0.081) | 6.910 (6.831–6.980) |
+| 3 / 2 | 0.122 (0.074–0.158) | 8.815 (8.706–9.049) | 0.101 (0.070–0.130) | 7.311 (7.130–7.341) |
+| 16 / 0 | 0.117 (0.102–0.144) | 26.100 (25.625–26.402) | 0.100 (0.090–0.111) | 22.294 (22.224–22.413) |
+| 16 / 1 | 0.129 (0.107–0.141) | 26.876 (26.182–28.222) | 0.120 (0.100–0.130) | 23.195 (23.045–23.345) |
+| 16 / 2 | 0.302 (0.269–0.366) | 31.081 (30.647–32.925) | 0.221 (0.201–0.270) | 24.327 (24.287–24.567) |
+| 513 / 0 | 1.480 (1.464–1.565) | 731.694 (710.342–784.620) | 1.332 (1.322–1.352) | 637.872 (629.270–663.601) |
+| 513 / 1 | 1.524 (1.458–1.595) | 738.190 (705.725–789.618) | 1.332 (1.312–1.362) | 650.001 (638.294–656.571) |
+| 513 / 2 | 1.562 (1.478–1.588) | 814.540 (801.342–835.571) | 1.392 (1.372–1.403) | 672.305 (670.502–675.159) |
+| 4099 / 0 | 11.020 (10.466–11.460) | 5683.294 (5673.716–5752.403) | 10.015 (9.976–10.035) | 5236.965 (5070.684–5281.162) |
+| 4099 / 1 | 11.042 (10.906–11.202) | 5768.967 (5692.847–5903.174) | 10.076 (10.025–10.106) | 5235.893 (5162.793–5400.372) |
+| 4099 / 2 | 11.303 (11.224–11.403) | 6475.036 (6387.132–14311.312) | 10.115 (10.095–10.135) | 5371.708 (5365.188–5392.670) |
