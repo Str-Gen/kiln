@@ -8,6 +8,8 @@ from std.time import perf_counter_ns
 from datastructures import (
     KMPMatcher,
     KMPPattern,
+    ascii_starts_with_ignore_case,
+    ascii_ends_with_ignore_case,
     ascii_lower,
     ascii_lower_inplace,
     ascii_upper,
@@ -227,6 +229,51 @@ def _compile(m: Int):
         report("compile", m, "setup", sample, iterations, elapsed, checksum)
 
 
+def _edge[
+    width: Int, suffix: Bool
+](n: Int, miss: Int, label: StringSpan) raises:
+    var iterations = max(2, min(4096, 262144 // n))
+    var data = List[UInt8](capacity=(n + 1) * iterations)
+    var keys = List[UInt8](capacity=n * iterations)
+    for r in range(iterations):
+        comptime if suffix:
+            data.append(255)
+        for i in range(n):
+            var c = (i + 7 * r) % 26
+            data.append(UInt8(65 + c))
+            keys.append(UInt8(97 + c) if i != miss or r % 2 == 0 else UInt8(0))
+        comptime if not suffix:
+            data.append(255)
+
+    def check(row: ImmSpan[UInt8, _], key: ImmSpan[UInt8, _]) -> Bool:
+        comptime if suffix:
+            return ascii_ends_with_ignore_case[width](row, key)
+        else:
+            return ascii_starts_with_ignore_case[width](row, key)
+
+    for r in range(iterations):
+        var row = Span(data)[r * (n + 1) : (r + 1) * (n + 1)]
+        var key = Span(keys)[r * n : (r + 1) * n]
+        assert_equal(check(row, key), miss < 0 or r % 2 == 0)
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for r in range(iterations):
+            var row = Span(data)[r * (n + 1) : (r + 1) * (n + 1)]
+            var key = Span(keys)[r * n : (r + 1) * n]
+            checksum += Int(check(black_box(row), black_box(key)))
+        var elapsed = perf_counter_ns() - start
+        report(
+            label,
+            n,
+            "scalar" if width == 1 else "native",
+            sample,
+            iterations,
+            elapsed,
+            checksum,
+        )
+
+
 def main() raises:
     header()
     for n in [3, 17, 31, 32, 33, 63, 64, 65, 257, 4099, 65539, 1048579]:
@@ -251,3 +298,11 @@ def main() raises:
             _match[chunked](n, 31, 1, "near-miss")
             _match[chunked](n, 4096, 1, "pages")
             _match[chunked](n, 31, 2, "boundaries")
+    for n in [3, 31, 32, 33, 63, 64, 65, 257, 4099, 65539]:
+        comptime for width in [1, simd_width_of[UInt8]()]:
+            _edge[width, False](n, -1, "prefix")
+            _edge[width, False](n, 0, "prefix-left")
+            _edge[width, False](n, n - 1, "prefix-right")
+            _edge[width, True](n, -1, "suffix")
+            _edge[width, True](n, 0, "suffix-left")
+            _edge[width, True](n, n - 1, "suffix-right")

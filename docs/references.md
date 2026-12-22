@@ -3358,3 +3358,19 @@ ordinary increments skip overlaps. Feed Mojo chunks of width
 rows agree on both hosts. This comparison checks final offsets.
 Empty patterns, storage reuse and incremental state are native checks.
 There is no matched Boost streaming timing here.
+
+### C12 · ASCII edges
+
+Use `boost::algorithm::istarts_with` and `iends_with` in
+`algorithm/string/predicate.hpp` with the classic locale. Compare the
+two Boolean results as 0 or 1 for each single-byte pair, data outermost.
+Then build 259 bytes with entry i = 47i mod 256. Take the first n bytes
+for n = 0…258, and queries of length m = 0…n+1 starting at 0 and
+max(0,n−m) in the backing sequence. Lowercase ASCII letters in each
+query. Check 133,394 Boolean pairs against target-width Mojo per host.
+
+For [timing](text-operations.md#edge-measurements), in row r add
+(i+7r) mod 26 to 65 for data and 97 for queries. Pad the untested
+end of the data by one byte 255. Alternate the specified mismatches
+and use explicit iterator ranges. Check every Boolean before
+accumulating the number of matches.

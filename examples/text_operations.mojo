@@ -1,6 +1,8 @@
 """Byte transformations for ASCII protocol fields."""
 
 from datastructures import (
+    ascii_starts_with_ignore_case,
+    ascii_ends_with_ignore_case,
     KMPMatcher,
     ascii_lower,
     ascii_upper_inplace,
@@ -24,3 +26,13 @@ def main() raises:
     var matcher = KMPMatcher[UInt8](StringSpan("aba").as_bytes())
     print(matcher.feed(StringSpan("ab").as_bytes()))  # []
     print(matcher.feed(StringSpan("aba").as_bytes()))  # [0, 2]
+    print(
+        ascii_starts_with_ignore_case(
+            name.as_bytes(), StringSpan("content").as_bytes()
+        )
+    )  # True
+    print(
+        ascii_ends_with_ignore_case(
+            name.as_bytes(), StringSpan("type").as_bytes()
+        )
+    )  # True

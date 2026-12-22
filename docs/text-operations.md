@@ -154,3 +154,57 @@ seven samples after two warmups.
 Tiny chunks on dense hits pay for many short result lists. A page at
 a time on the absent pattern approaches whole-buffer throughput.
 The driver also tests the absent pattern at chunk size 31.
+
+## C12 · ASCII prefix and suffix comparison
+
+`ascii_starts_with_ignore_case(data, prefix)` and
+`ascii_ends_with_ignore_case(data, suffix)` compare byte spans using
+C09's lowercase rule. Inputs may overlap. No mutation, retained
+views, allocation or locale dependence. An empty query always
+matches. Reject an overlong query without inspecting bytes. For a
+query of length m and input of length n ≥ m, start at 0 or n−m.
+Each pair of bytes before the current position has already matched
+after folding. Thus the first unequal pair decides the result, and
+exhaustion means equality.
+
+Width defaults to one. A fixed power-of-two width w compares whole
+blocks at byte alignment only when m−i ≥ w. The justifying bound
+for the second window is n−m+i+w ≤ n. Compare remaining pairs
+individually. Both directions inspect left to right within the
+selected window. On a mismatch at i inspect i+1 pairs in scalar
+mode, through the end of the containing block in vector mode or
+i+1 in the tail. Total time O(m+1), scratch O(1). A full match
+can require inspecting every pair.
+
+Compare all 65,536 single-byte pairs against the alphabet tables,
+all slices of an ASCII probe against folded pinned String.startswith
+and String.endswith, and count reads at every mismatch for lengths
+0…257. Check widths 1, 4, 16 and native at every alignment and
+length through 2w+1, including aliased suffixes. The
+[Boost adapter](references.md#c12--ascii-edges) covers all byte
+pairs and mixed high bytes.
+
+### Edge measurements
+
+Same [builds and machines](horizon.md#verification-method). The
+driver varies m over 3, 31, 32, 33, 63, 64, 65, 257, 4,099 and 65,539.
+Use matching upper and lower alphabets, or replace the leftmost or
+rightmost query byte with zero on odd rows. Test both edges. Store
+2m+1 bytes per pair in two batches of ⌊262144/m⌋ rows clamped to
+[2,4096]. Validate every Boolean first, time only comparison and
+accumulation. All 60 paired workloads agreed in their checksums.
+Median ns (MAD), seven samples after two warmups.
+
+| Query | Host | m | Scalar | Native width | Boost |
+|---|---|---:|---:|---:|---:|
+| Prefix | Intel | 3 | 2.59 (0.008) | 2.74 (0.008) | 15.8 (0.002) |
+| Prefix | AMD | 3 | 3.91 (0.005) | 3.06 (0.005) | 13.1 (0.002) |
+| Prefix | Intel | 65,539 | 29,005 (2) | 2,297 (17) | 606,480 (1,314) |
+| Prefix | AMD | 65,539 | 48,413 (3.3) | 758 (3.7) | 230,384 (57) |
+| Suffix, right miss | Intel | 65,539 | 32,214 (1.7) | 1,832 (7) | 403,462 (258) |
+| Suffix, right miss | AMD | 65,539 | 48,420 (6.7) | 751 (3.3) | 153,468 (100) |
+
+Native width helps on long matching runs. Even the three-byte Intel
+case shows a small regression, so the block path stays optional.
+Boost accepts a locale and may check a suffix in reverse order.
+Its timings include those choices.

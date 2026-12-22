@@ -3,13 +3,15 @@
 from std.collections import ImmSpan
 from std.sys import simd_width_of
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
-from datastructures.text_operations import _join_length
+from datastructures.text_operations import _ascii_edge, _join_length
 from datastructures import (
     KMPMatcher,
     KMPPattern,
     KMPError,
     TextError,
     join_bytes,
+    ascii_starts_with_ignore_case,
+    ascii_ends_with_ignore_case,
     ascii_lower,
     ascii_lower_inplace,
     ascii_upper,
@@ -286,6 +288,90 @@ def test_kmp_copy_reset_empty_and_overflow() raises:
     assert_equal(empty.feed(pattern), [1, 2, 3])
     empty.reset()
     assert_equal(empty.feed(pattern), [0, 1, 2, 3])
+
+
+def test_edges_every_byte_pair_and_empty() raises:
+    var data: List[UInt8] = [0]
+    var part: List[UInt8] = [0]
+    var lower = _case_table(False)
+    for i in range(256):
+        data[0] = UInt8(i)
+        for j in range(256):
+            part[0] = UInt8(j)
+            var same = lower[i] == lower[j]
+            assert_equal(ascii_starts_with_ignore_case(data, part), same)
+            assert_equal(ascii_ends_with_ignore_case(data, part), same)
+    var empty = Span(data)[1:]
+    assert_true(ascii_starts_with_ignore_case(empty, empty))
+    assert_true(ascii_ends_with_ignore_case(empty, empty))
+    assert_true(ascii_starts_with_ignore_case(data, empty))
+    assert_true(ascii_ends_with_ignore_case(data, empty))
+    assert_equal(_ascii_edge[True](empty, part), (False, 0))
+    assert_equal(_ascii_edge[False](empty, part), (False, 0))
+
+
+def test_edges_all_cuts_and_inspection() raises:
+    var text = String("heAd\0TAGzHEAD\0tagZ-End")
+    var other = String("HEAd\0TaGz-End")
+    for start in range(other.byte_length() + 1):
+        for stop in range(start, other.byte_length() + 1):
+            var bytes = other.as_bytes()[start:stop]
+            var folded = String(from_utf8=Span(ascii_lower(bytes)))
+            assert_equal(
+                ascii_starts_with_ignore_case(text.as_bytes(), bytes),
+                text.lower().startswith(folded),
+            )
+            assert_equal(
+                ascii_ends_with_ignore_case(text.as_bytes(), bytes),
+                text.lower().endswith(folded),
+            )
+    var data = List[UInt8](length=259, fill=65)
+    data[0] = 128
+    data[258] = 255
+    for cut in range(258):
+        var part = List[UInt8](length=cut, fill=97)
+        var prefix = Span(data)[1:]
+        var suffix = Span(data)[:258]
+        assert_equal(_ascii_edge[False](prefix, part), (True, cut))
+        assert_equal(_ascii_edge[True](suffix, part), (True, cut))
+        for i in range(cut):
+            part[i] = 0
+            assert_equal(_ascii_edge[False](prefix, part), (False, i + 1))
+            assert_equal(_ascii_edge[True](suffix, part), (False, i + 1))
+            part[i] = 97
+
+
+def _edge_width[width: Int]() raises:
+    for pad in range(width):
+        var source = List[UInt8](length=3 * width + 5, fill=210)
+        var part = List[UInt8](length=3 * width + 5, fill=211)
+        var other = width - pad
+        for i in range(2 * width + 2):
+            var c = (i * 47 + pad) % 256
+            source[pad + i] = UInt8(c)
+            part[other + i] = UInt8(c + 32 if 65 <= c and c <= 90 else c)
+        for n in range(2 * width + 2):
+            var pre = Span(source)[pad : pad + n + 1]
+            var end = Span(source)[: pad + n]
+            var key = Span(part)[other : other + n]
+            assert_true(ascii_starts_with_ignore_case[width](pre, key))
+            assert_true(ascii_ends_with_ignore_case[width](end, key))
+            assert_true(ascii_ends_with_ignore_case[width](end, end[pad:]))
+            for i in range(n):
+                key[i] ^= 128
+                var count = ((i // width) + 1) * width if i < (
+                    n // width
+                ) * width else i + 1
+                assert_equal(_ascii_edge[True, width](end, key), (False, count))
+                assert_equal(
+                    _ascii_edge[False, width](pre, key), (False, count)
+                )
+                key[i] ^= 128
+
+
+def test_edges_block_and_tail() raises:
+    comptime for width in [1, 4, 16, simd_width_of[UInt8]()]:
+        _edge_width[width]()
 
 
 def main() raises:

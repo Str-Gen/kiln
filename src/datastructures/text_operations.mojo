@@ -151,3 +151,55 @@ def join_bytes(
             result.extend(separator)
         result.extend(fields[i])
     return result^
+
+
+def _ascii_edge[
+    suffix: Bool, width: Int = 1
+](data: ImmSpan[UInt8, _], part: ImmSpan[UInt8, _]) -> Tuple[Bool, Int]:
+    """Return whether the edge agrees and the number of byte pairs read."""
+    var n = len(part)
+    if n > len(data):
+        return False, 0
+    comptime assert width > 0 and (width & (width - 1)) == 0
+    var offset = len(data) - n if suffix else 0
+    var i = 0
+    comptime if width > 1:
+        while n - i >= width:
+            # SAFETY: n <= len(data). Both complete blocks are in range,
+            # even at the last possible suffix offset. Byte alignment suffices.
+            var a = data.unsafe_ptr().unsafe_load[width=width](offset + i)
+            var b = part.unsafe_ptr().unsafe_load[width=width](i)
+            i += width
+            if _case_block[False, width](a) != _case_block[False, width](b):
+                return False, i
+    while i < n:
+        if _case_byte[False](data[offset + i]) != _case_byte[False](part[i]):
+            return False, i + 1
+        i += 1
+    return True, n
+
+
+def ascii_starts_with_ignore_case[
+    width: Int = 1
+](data: ImmSpan[UInt8, _], prefix: ImmSpan[UInt8, _]) -> Bool:
+    """Compare the leading bytes ignoring ASCII letter case only.
+
+    Empty prefix always matches. An overlong prefix fails in O(1).
+    Otherwise O(len(prefix)+1) time and O(1) space. Read-only, no allocation
+    or escaping references. The inputs may overlap. Use a fixed power-of-two
+    width to compare complete blocks before the scalar tail.
+    """
+    return _ascii_edge[False, width](data, prefix)[0]
+
+
+def ascii_ends_with_ignore_case[
+    width: Int = 1
+](data: ImmSpan[UInt8, _], suffix: ImmSpan[UInt8, _]) -> Bool:
+    """Compare the trailing bytes ignoring ASCII letter case only.
+
+    Empty suffix always matches. An overlong suffix fails in O(1).
+    Otherwise O(len(suffix)+1) time and O(1) space. Read-only, no allocation
+    or escaping references. The inputs may overlap. Use a fixed power-of-two
+    width to compare complete blocks before the scalar tail.
+    """
+    return _ascii_edge[True, width](data, suffix)[0]
