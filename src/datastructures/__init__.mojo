@@ -84,6 +84,10 @@ from .rolling import (
     SlidingExtrema,
     WindowError,
 )
+from .resampling import (
+    Reservoir,
+    ResampleError,
+)
 from .scan import inclusive_scan, exclusive_scan
 from .sequences import (
     edit_script,

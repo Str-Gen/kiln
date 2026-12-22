@@ -3168,6 +3168,7 @@ the module's `include/boost/` directory.
 | [Locale](https://github.com/boostorg/locale) | `699822701b1ddadb020f153a3effca2cfc3b49d3` |
 | [PropertyTree](https://github.com/boostorg/property_tree) | `7a7b02b09d38c542ff84d10c14eafdabc21105f1` |
 | [Unordered](https://github.com/boostorg/unordered) | `636164f1357cf217374313820a457c31b50fcfc7` |
+| [Random](https://github.com/boostorg/random) | `edf1d832230b608ab633d9e0756469a309430b68` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -5206,3 +5207,21 @@ using C93 sizes and batches. Set time to ⌊i/3⌋+1000⌊i/257⌋.
 Use durations 0,17,100 and random, tied, random inputs respectively.
 Compare with backward scans to the first excluded timestamp.
 Sum all totals, which fit Int on these bounded fixtures.
+
+### C97 · Reservoir draws
+
+Use Random's `random/uniform_int_distribution.hpp` on [0,i−1]
+for sample positions i=k+1 through n. Generate UInt32 engine words
+from the high half of the C93 recurrence with v=0,1. The native
+adapter uses buckets of size ⌊2³²/i⌋, rejecting out-of-range
+quotients. Compare every draw and final reservoir slot to the
+first k entries of a full list after swapping each new element
+with the selected index. The engine adapter and swaps are local
+models. Boost supplies the uniform distribution.
+
+[Time native sampling](resampling.md#c97--single-pass-reservoir)
+at n=1,17,257,4097,65539 with k=1,min(n,17),max(1,⌊n/2⌋).
+Use input 0 through n−1. Alternate precomputed draws across
+max(2,min(4096,⌊65536/n⌋)) streams. Include construction,
+sample transfer and disposal for the reservoir and full swap
+model. Consume both endpoint slots and k.
