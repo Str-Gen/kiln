@@ -224,3 +224,4 @@ from .graph_blocks import GraphBlocks, graph_blocks
 from .transitive_closure import transitive_closure
 from .transitive_reduction import transitive_reduction
 from .johnson import johnson
+from .convex_hull import IntPoint, convex_hull
