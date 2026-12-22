@@ -5820,3 +5820,56 @@ was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. AMD AddressSanitizer passed 24 cases in six runners.
 The scaled grid study in [D124](enclosing_disk.md#additional-amd-range-check)
 also checked D121 and D122 on the final package.
+
+## D125
+
+[Static kd-tree](kd_tree.md) compares closed point queries with a packed
+Boost.Geometry [R-tree](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/index/rtree.hpp),
+using `quadratic<8,4>` parameters. Rechecked Boost HEAD and
+the geometry gitlink for wave 32. For D125–D127 use
+n = 0, 16, 257, 4097, seed 100·ID+1. Three shapes use
+(x mod 1024 − 512,(x >> 10) mod 1024 − 512),
+(i mod 7,i−512) and (0,0). For query j of 16 take w = x at
+j mod n or j if empty. Centers are ((w >> 6) mod 1024 − 512,
+(w >> 18) mod 1024 − 512), (3,w mod 1024 − 512), and (0,0)
+respectively.
+
+Replay identical inputs per shape. Cases 0, 2 and 4 time
+building from points, cases 1, 3 and 5 time 16 queries on
+the built tree. Use closed boxes extending 12 on each side.
+Both modes verify each count and the entire sorted list of
+IDs, reserving 16(n+1) output words. Include sorting and
+emission only in query timing.
+
+At 4,097 points, packed R-tree construction had the lower
+median on every shape on AMD. The kd-tree had a lower query
+median on the scattered points. The packed tree took less
+time for the narrow column and the coincident inputs. The
+last case returns every ID on every query. Intel is pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.060 (0.050–0.061) | 0.130 (0.130–0.151) |
+| 0 / 2 | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 0 / 3 | 0.060 (0.050–0.060) | 0.131 (0.130–0.141) |
+| 0 / 4 | 0.020 (0.020–0.020) | 0.020 (0.020–0.021) |
+| 0 / 5 | 0.060 (0.060–0.061) | 0.140 (0.130–0.141) |
+| 16 / 0 | 0.841 (0.792–0.922) | 0.170 (0.101–0.280) |
+| 16 / 1 | 0.421 (0.390–0.481) | 0.431 (0.410–0.471) |
+| 16 / 2 | 0.741 (0.731–0.771) | 0.090 (0.070–0.100) |
+| 16 / 3 | 0.250 (0.250–0.521) | 0.291 (0.290–0.490) |
+| 16 / 4 | 0.691 (0.681–0.741) | 0.080 (0.070–0.090) |
+| 16 / 5 | 1.842 (1.833–1.863) | 1.953 (1.943–1.973) |
+| 257 / 0 | 21.082 (20.681–24.437) | 4.437 (4.306–4.938) |
+| 257 / 1 | 0.721 (0.701–0.821) | 0.811 (0.721–0.881) |
+| 257 / 2 | 17.507 (17.446–17.766) | 2.143 (2.093–2.193) |
+| 257 / 3 | 1.442 (0.541–2.053) | 1.242 (0.541–1.693) |
+| 257 / 4 | 15.673 (15.634–15.744) | 2.133 (2.094–2.154) |
+| 257 / 5 | 25.027 (24.978–25.108) | 18.929 (18.859–19.019) |
+| 4097 / 0 | 656.731 (646.786–672.115) | 293.554 (282.346–307.223) |
+| 4097 / 1 | 3.805 (3.175–4.517) | 4.416 (3.996–4.988) |
+| 4097 / 2 | 344.490 (342.647–367.565) | 42.514 (41.974–42.674) |
+| 4097 / 3 | 6.790 (6.410–7.822) | 3.736 (3.685–3.826) |
+| 4097 / 4 | 324.760 (322.917–327.754) | 43.696 (43.605–43.856) |
+| 4097 / 5 | 2120.942 (2118.388–2122.634) | 367.745 (361.055–371.151) |

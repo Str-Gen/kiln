@@ -387,3 +387,4 @@ from .closest_pair import PointPair, closest_pair
 from .farthest_pair import farthest_pair
 from .rectangle_perimeter import rectangle_perimeter
 from .enclosing_disk import EnclosingDisk, enclosing_disk
+from .kd_tree import KDTree, KDRange
