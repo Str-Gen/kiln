@@ -699,6 +699,8 @@ Use geometry.hpp with open CCW [0,100]² shell and clockwise [20,40]² hole. Que
 
 ## B27
 
+The constant disjoint case permits compiler elimination of the loop. Its timings do not measure per-query cost.
+
 [segment_intersection](segment_intersection.md) uses [geometry f39de8c30322067d0ed2c99b52ab9a140ea53c66](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/intersection.hpp).
 Use geometry.hpp segment<point_xy<long long>> to vector of points. Intersect (0,0)–(100,0) with vertical (x,−1)–(x,1), horizontal (x,0)–(x+20,0) or point (x,1) where x=i%127. Sum (i+1) times 1000 per output point plus its x, independent of order. All hits have zero y. Nonintegral intersections stay native.
 
@@ -716,3 +718,23 @@ Use geometry.hpp segment<point_xy<long long>> to vector of points. Intersect (0,
 | 65537 0 | 386.435 (385.938–402.995) | 691.365 (604.891–948.525) | 122.745 (122.695–125.269) | 917.154 (889.873–955.452) |
 | 65537 1 | 310.505 (305.584–334.409) | 882.176 (877.325–935.955) | 110.357 (110.256–333.403) | 1360.464 (1338.290–1422.077) |
 | 65537 2 | 0.038 (0.037–0.040) | 206.081 (206.068–232.978) | 0.020 (0.010–0.021) | 167.202 (164.698–169.486) |
+
+## B28
+
+[rectangle_union](rectangle_union.md) uses [polygon ddb9c8adadbbb539fe52cb7f8ee0a446ba5ead04](https://github.com/boostorg/polygon/blob/ddb9c8adadbbb539fe52cb7f8ee0a446ba5ead04/include/boost/polygon/polygon_set_data.hpp).
+Use polygon.hpp rectangle_data<int> inserted into polygon_set_data<int> then area from polygon_set_concept.hpp. Lower corner (31i%m,73i%m), dimensions 13 by 11, m=4099,31,1. Compare exact total area including duplicate-heavy input. Native only for coordinate limits.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---|---|---|---|
+| 0 0 | 0.043 (0.041–0.055) | 0.028 (0.023–0.062) | 0.020 (0.020–0.020) | 0.030 (0.020–0.030) |
+| 0 1 | 0.042 (0.042–0.043) | 0.024 (0.022–0.044) | 0.020 (0.010–0.020) | 0.020 (0.020–0.031) |
+| 0 2 | 0.041 (0.040–0.044) | 0.023 (0.022–0.026) | 0.020 (0.020–0.020) | 0.021 (0.020–0.030) |
+| 16 0 | 4.449 (3.501–288.867) | 35.565 (32.896–36.130) | 1.192 (1.182–1.282) | 33.110 (32.489–34.552) |
+| 16 1 | 4.334 (4.156–4.653) | 51.061 (47.259–60.075) | 1.533 (1.523–1.662) | 44.728 (43.846–52.499) |
+| 16 2 | 1.969 (1.901–2.042) | 14.704 (13.699–18.441) | 0.651 (0.641–0.681) | 14.963 (14.742–16.836) |
+| 257 0 | 93.897 (86.994–357.789) | 831.832 (821.143–883.934) | 29.575 (29.515–30.906) | 749.822 (735.701–788.621) |
+| 257 1 | 100.278 (98.064–105.418) | 1427.579 (1393.084–1439.595) | 34.111 (34.041–109.956) | 1593.535 (1585.904–1598.803) |
+| 257 2 | 45.284 (44.473–46.689) | 510.613 (502.600–523.032) | 14.131 (14.102–14.181) | 638.745 (632.685–641.729) |
+| 4099 0 | 1376.636 (1293.277–3035.066) | 17570.684 (17254.574–18131.216) | 1191.929 (1180.652–1261.534) | 17646.133 (17606.233–17719.023) |
+| 4099 1 | 715.605 (690.421–771.646) | 358050.675 (355303.921–362042.133) | 659.245 (656.070–684.243) | 204088.331 (203998.316–204531.800) |
+| 4099 2 | 386.584 (383.385–412.679) | 193622.013 (193377.302–195851.077) | 327.905 (327.334–330.449) | 112193.989 (111349.254–114870.459) |
