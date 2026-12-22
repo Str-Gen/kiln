@@ -4666,3 +4666,30 @@ max(3,min(4096,⌊1048576/(nm)⌋)) otherwise. Time the range search
 without preprocessing. On the native side construct the table
 alone over 4,096 alternating inputs consuming its cardinality,
 then also measure scalar reconstruction plus lookup.
+
+### C61 · Telemetry ingestion
+
+Combine Charconv `src/from_chars.cpp` (C13) with the
+[Accumulators immediate policies](#boostaccumulators-streaming-moments)
+for the two channels. Use 24 bytes of pending line storage, LF
+framing, optional CR, independent prefix checks and atomic
+admission after two successful decimal conversions. The adapter
+implements framing and recovery. Trace the status, start, next,
+error offset and signed result bits of every record. Compare
+counts exactly and both final means and population variances
+within 10⁻¹² times max(1,|Boost|), allowing rounding in different
+incremental formulas on these small dyadic workloads. No external
+check of overflow recovery in the moments, snapshots, offset
+limits or unterminated final rows.
+
+For [timing](workloads.md#c61--bounded-telemetry-reader), use n=8,
+256, 4096 rows, clean then mixed inputs, each in chunks of 1, 31
+and 4096 bytes. Alternate variants v=0,1 over 8192/n streams per
+batch. For row i from zero take k=i+v. Write k%43−21 followed by
+`.25,`, then (3k)%29−14 followed by `.5`. For mixed data replace
+the payload for k%17=0…4 respectively by `bad,5`, `1,3x`, `4|5`,
+`1,1e999` or 26 nines. Append CRLF if k%5=0, LF otherwise. Time
+reset, all chunks and finalization, keeping both summaries and
+summing start+next+offset+4(x+y) per row plus both sample counts.
+The C++ reader buffers lines bytewise. Its moment policies have
+no matching transactional overflow checks.

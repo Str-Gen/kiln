@@ -21,6 +21,12 @@ from .streaming import (
 )
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
+from .telemetry import (
+    TelemetryReader,
+    TelemetryEvent,
+    TelemetryStatus,
+    TelemetryError,
+)
 from .time_stepping import (
     VelocityVerlet,
     DenseStep,
