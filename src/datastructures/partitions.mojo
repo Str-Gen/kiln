@@ -137,3 +137,50 @@ def palindrome_partition[T: Equatable](data: ImmSpan[T, _]) -> List[Int]:
         stop = cut[stop - 1]
     ends.reverse()
     return ends^
+
+
+def _radii[
+    T: Equatable, //, even: Bool
+](data: ImmSpan[T, _], mut radii: List[Int]):
+    # [i-r,i+r+middle) is centered at i or in the gap before it.
+    comptime middle = 0 if even else 1
+    var lo = 0
+    var hi = 0
+    for i in range(len(data)):
+        var r = 0
+        if i < hi:
+            var inside = hi - i - middle
+            r = min(radii[lo + inside], inside)
+        while (
+            r < i
+            and r < len(data) - i - middle
+            and data[i - r - 1] == data[i + r + middle]
+        ):
+            r += 1
+        radii[i] = r
+        if i + r + middle > hi:
+            lo = i - r
+            hi = i + r + middle
+
+
+def longest_palindromic_substring[
+    T: Equatable
+](data: ImmSpan[T, _]) -> Tuple[Int, Int]:
+    """Return [start,stop) of a longest contiguous palindrome, earliest on ties.
+
+    Empty returns (0,0). Compare original elements, including arbitrary
+    bytes, by stable equivalence. No sentinel or decoding. O(1+n) time
+    at unit equality cost and O(n) scratch. No mutation, element copies
+    or escaping references.
+    """
+    var radii = List[Int](length=len(data), fill=0)
+    var first = 0
+    var size = 0
+    comptime for even in [False, True]:
+        _radii[even](data, radii)
+        for i in range(len(data)):
+            var count = 2 * radii[i] + (0 if even else 1)
+            if count > size:
+                size = count
+                first = i - radii[i]
+    return (first, first + size)

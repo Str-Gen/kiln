@@ -26,6 +26,7 @@ from .planning import (
     weighted_schedule,
 )
 from .partitions import (
+    longest_palindromic_substring,
     palindrome_partition,
     squared_error_partition,
     ErrorPartition,

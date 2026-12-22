@@ -5,6 +5,7 @@ from std.benchmark import keep, black_box
 from std.math import inf
 from std.time import perf_counter_ns
 from datastructures import (
+    longest_palindromic_substring,
     palindrome_partition,
     squared_error_partition,
     ErrorPartition,
@@ -178,6 +179,73 @@ def _pal(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _longest_model(data: List[Int], mode: Int) -> Tuple[Int, Int]:
+    if mode == 1:
+        return (0, len(data))
+    if mode == 2:
+        return (0, len(data) - 1 + len(data) % 2)
+    if mode == 3:
+        return (0, 1)
+    var first = 0
+    var best = 0
+    for axis in range(2 * len(data) - 1):
+        var lo = axis // 2
+        var hi = axis - lo
+        while lo >= 0 and hi < len(data) and data[lo] == data[hi]:
+            if hi - lo + 1 > best:
+                best = hi - lo + 1
+                first = lo
+            lo -= 1
+            hi += 1
+    return (first, first + best)
+
+
+def _longest_check(data: List[Int], lo: Int, hi: Int) raises -> Int:
+    assert_true(0 <= lo and lo < hi and hi <= len(data))
+    for j in range((hi - lo) // 2):
+        assert_equal(data[lo + j], data[hi - 1 - j])
+    return lo + 3 * hi
+
+
+def _longest(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[List[Int]]()
+    var plans = List[Tuple[Int, Int]]()
+    for v in range(2):
+        var data = _symbols(n, mode, v)
+        var (lo, hi) = longest_palindromic_substring(data)
+        var (a, b) = _longest_model(data, mode)
+        assert_equal(lo, a)
+        assert_equal(hi, b)
+        _ = _longest_check(data, lo, hi)
+        inputs.append(data^)
+        plans.append((lo, hi))
+    var turns = max(2, min(4096, 65536 // n))
+    comptime for validate in [False, True]:
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for i in range(turns):
+                ref data = inputs[i % 2]
+                keep(data)
+                comptime if validate:
+                    var (a, b) = plans[i % 2]
+                    check += _longest_check(data, a, b)
+                else:
+                    var (first, stop) = longest_palindromic_substring(
+                        black_box(data[:])
+                    )
+                    check += first + 3 * stop
+            report(
+                label,
+                n,
+                "check" if validate else "plan",
+                sample,
+                turns,
+                perf_counter_ns() - start,
+                check,
+            )
+
+
 def main() raises:
     header()
     for n in [7, 32, 129, 513]:
@@ -189,3 +257,8 @@ def main() raises:
         _pal(n, 1, "pal-flat")
         _pal(n, 2, "pal-alternating")
         _pal(n, 3, "pal-distinct")
+    for n in [7, 32, 129, 1025, 65539]:
+        _longest(n, 0, "longest-random")
+        _longest(n, 1, "longest-flat")
+        _longest(n, 2, "longest-alternating")
+        _longest(n, 3, "longest-distinct")

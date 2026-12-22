@@ -2,8 +2,10 @@
 
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
+from std.memory import ArcPointer
 from std.math import inf, nan
 from datastructures import (
+    longest_palindromic_substring,
     palindrome_partition,
     squared_error_partition,
     ErrorPartition,
@@ -166,6 +168,55 @@ def test_palindrome_cuts_ties() raises:
     for i in range(1025):
         distinct.append(i)
     assert_equal(len(palindrome_partition(distinct)), 1025)
+
+
+def test_longest_palindrome_all_slices() raises:
+    var count = 1
+    for n in range(10):
+        for code in range(count):
+            var x = _digits(n, code, 3)
+            var lo = 0
+            var length = 0
+            for i in range(n):
+                for j in range(i + 1, n + 1):
+                    if _mirror(x[i:j]) and j - i > length:
+                        lo = i
+                        length = j - i
+            var (first, stop) = longest_palindromic_substring(x)
+            assert_equal(first, lo)
+            assert_equal(stop, lo + length)
+        count *= 3
+
+
+@fieldwise_init
+struct _Symbol(Equatable, Movable):
+    var value: Int
+    var calls: ArcPointer[Int]
+
+    def __eq__(self, other: Self) -> Bool:
+        var count = self.calls.copy()
+        count[] += 1
+        return self.value == other.value
+
+
+def test_longest_linear_and_sentinels() raises:
+    var raw: List[UInt8] = [3, 0, 35, 255, 255, 35, 0, 2]
+    var (first, stop) = longest_palindromic_substring(raw)
+    assert_equal(first, 1)
+    assert_equal(stop, 7)
+    var words: List[String] = ["no", "yes", "no", "ignored"]
+    var (a, b) = longest_palindromic_substring(words)
+    assert_equal(a, 0)
+    assert_equal(b, 3)
+    for period in [1, 2, 7]:
+        var values = List[_Symbol]()
+        var calls = ArcPointer[Int](0)
+        for i in range(16384):
+            values.append(_Symbol(i % period, calls.copy()))
+        var (lo, hi) = longest_palindromic_substring(values)
+        assert_equal(lo, 0)
+        assert_equal(hi, 16384 if period == 1 else 16383 if period == 2 else 1)
+        assert_true(calls[] <= 4 * len(values))
 
 
 def main() raises:

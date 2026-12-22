@@ -131,3 +131,49 @@ passed 16 timing fixtures. At n=513 both planning loops visit
 | Random, 513 | 9.05e+04 (1.8e+02) | 310 (5) |
 | Constant, 513 | 9.47e+04 (15) | 120 (0) |
 | Distinct, 513 | 8.56e+04 (20) | 506 (4.5) |
+
+## C75 · Longest palindromic substring
+
+`longest_palindromic_substring` returns the earliest longest
+half-open interval, (0,0) on empty input. Equality must be a
+stable equivalence. There are no element copies, sentinel values
+or assumptions about character encoding. For bytes the positions
+and palindrome units are individual bytes.
+
+Use Manacher's algorithm in two passes reusing n integer radii.
+Let m=1 for odd centers and 0 for even centers. At i a radius
+r describes [i−r,i+r+m). Keep the previous palindrome [lo,hi)
+with greatest right endpoint. If i<hi, reflection locates an
+earlier center lo+(hi−i−m). Its radius, clipped to hi−i−m, is
+valid by symmetry. A strictly smaller radius encounters the same
+mismatch on reflection. Otherwise each successful comparison
+extends the right boundary. Outside the window, begin at zero.
+Test the bounds before indexing. The mirror index is already
+computed in this pass because the previous center precedes i.
+Visit centers in order, updating the answer only for strictly
+longer candidates. The two parities cannot tie at a positive
+length.
+
+There is at most one failed comparison per center, and successful
+extensions account for at most n positions per pass. Thus the
+cost is O(1+n) time at unit equality cost and O(n) scratch.
+Check every slice on 29,524 ternary words through length nine.
+Also test strings and bytes containing zero, 35 and 255. Count
+at most 4n comparisons on 16,384 move-only elements at periods
+1, 2 and 7. The [external predicate](references.md#c75--palindrome-radii)
+checks even and odd radii. Before timing verify random witnesses
+by expanding each center independently. Equal elements cover the
+entire span, alternating elements the largest odd prefix, and
+distinct elements only the first singleton.
+
+AMD agreed with all 165,734 slice decisions. The 20 native
+groups include a full-length palindrome on the constant inputs,
+where checking the witness visits half the span. Checking a
+short random result takes only a few comparisons.
+
+| Fixture | AMD plan | AMD check |
+|---|---:|---:|
+| Random, 7 | 38 (0.015) | 3.28 (0.0027) |
+| Random, 65,539 | 5.06e+05 (2.5e+02) | 15 (0) |
+| Constant, 65,539 | 4.13e+05 (60) | 1e+04 (5.5) |
+| Alternating, 65,539 | 3.39e+05 (2.4e+02) | 1e+04 (15) |

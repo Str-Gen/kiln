@@ -4869,3 +4869,13 @@ using v=0,1. Generate random entries with C29's recurrence at
 20261222+17v, taking the high two bits after each step. For flat,
 alternating and distinct take v, (i+v) mod 2 and i+v respectively.
 Use max(2,min(4096,⌊262144/n²⌋)) calls. Consume the number of pieces.
+
+### C75 · Palindrome radii
+
+Use the C74 Boost.Algorithm iterator protocol and all 165,734 of
+the same slices. For a length L slice at i test the appropriate
+radius at i+⌊L/2⌋ against ⌊L/2⌋. This checks every radius-derived
+predicate without requiring a matching longest-substring API.
+[Time](partitions.md#c75--longest-palindromic-substring) C74's four
+families at n=7,32,129,1025,65539. Use max(2,min(4096,⌊65536/n⌋))
+calls. Consume start plus three times stop.
