@@ -243,3 +243,4 @@ from .ordered_map import MapTransfer
 from .bit_rank import BitRank
 from .dynamic_bitset import BitOrder
 from .integer_histogram import IntegerAxis, IntegerHistogram
+from .weighted_histogram import WeightedHistogram, WeightTotals

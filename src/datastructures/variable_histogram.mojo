@@ -1,7 +1,34 @@
 """Variable-width bins. See docs/blue1/variable_histogram.md."""
+from std.collections import Span
 from std.math import isfinite
 from std.sys import size_of
 from .histogram import _add_count
+
+
+def _validated_edges(
+    edges: List[Float64], cell_bytes: Int
+) raises -> List[Float64]:
+    # B+1 edges and B+2 cells. Callers supply the positive cell size.
+    if len(edges) < 2 or len(edges) >= Int.max // cell_bytes:
+        raise Error("invalid edge count")
+    for i in range(len(edges)):
+        if not isfinite(edges[i]) or (i and edges[i] <= edges[i - 1]):
+            raise Error("edges must be finite and increasing")
+    var result = List[Float64](capacity=len(edges))
+    result.extend(Span(edges))
+    return result^
+
+
+def _edge_index(edges: List[Float64], x: Float64) -> Int:
+    var lo = 0
+    var hi = len(edges)
+    while lo < hi:
+        var mid = lo + (hi - lo) // 2
+        if x < edges[mid]:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo - 1
 
 
 struct VariableHistogram(Copyable, Movable, Sized):
@@ -11,27 +38,14 @@ struct VariableHistogram(Copyable, Movable, Sized):
     var _counts: List[UInt64]
 
     def __init__(out self, edges: List[Float64]) raises:
-        if len(edges) < 2 or len(edges) >= Int.max // size_of[UInt64]():
-            raise Error("invalid edge count")
-        for i in range(len(edges)):
-            if not isfinite(edges[i]) or (i and edges[i] <= edges[i - 1]):
-                raise Error("edges must be finite and increasing")
-        self._edges = edges.copy()
+        self._edges = _validated_edges(edges, size_of[UInt64]())
         self._counts = List[UInt64](length=len(edges) + 1, fill=0)
 
     def __len__(self) -> Int:
         return len(self._edges) - 1
 
     def index(self, x: Float64) -> Int:
-        var lo = 0
-        var hi = len(self._edges)
-        while lo < hi:
-            var mid = lo + (hi - lo) // 2
-            if x < self._edges[mid]:
-                hi = mid
-            else:
-                lo = mid + 1
-        return lo - 1
+        return _edge_index(self._edges, x)
 
     def fill(mut self, x: Float64, count: UInt64 = 1) raises:
         var i = self.index(x)

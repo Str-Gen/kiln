@@ -956,3 +956,46 @@ include writing one index per query and classifying again on fill.
 | 65537 / 0 | 107.361 (106.842–120.668) | 205.643 (203.813–232.263) | 132.951 (132.741–134.483) | 176.897 (176.266–189.657) |
 | 65537 / 1 | 431.938 (431.119–434.335) | 608.920 (603.309–631.309) | 401.666 (399.823–416.750) | 466.084 (463.500–468.157) |
 | 65537 / 2 | 104.183 (103.029–113.962) | 180.257 (176.810–196.784) | 144.709 (142.715–147.182) | 191.990 (190.508–193.182) |
+
+## D18
+
+[Weighted bins](weighted_histogram.md) use the D17 Boost.Histogram
+revision with
+[axis::variable](https://github.com/boostorg/histogram/blob/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram/axis/variable.hpp)
+and [weighted_sum](https://github.com/boostorg/histogram/blob/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram/accumulators/weighted_sum.hpp)
+via make_weighted_histogram. Prebuild two histograms with 258 edges
+(2i + i mod 2)/2. Use coordinate (x mod 2088)/8 − 2, replaced by
+0.25 in case 1 if x mod 16 is nonzero, and weight
+((x >> 16) mod 257)/16 − 8. Time n fills into the first histogram
+in cases 0 and 1. In case 2 prefill by alternating between the two,
+starting on the first, then time only the merge into the first.
+
+Emit each bin of the first histogram, both flows included, in order
+after timing. Multiply weight sums by 16 and square sums by 256.
+These are exact small integers on this dyadic domain. Reserve 518
+integers. Native accumulators use four doubles per bin, including
+two error terms, and merge through a replacement buffer. Boost uses
+two with ordinary addition. Independent tests cover cancellation
+and failure handling beyond this matched subset.
+
+Each host matched all 68,508 trace lines and 108 timing keys.
+All three native medians are higher at n=65,537. The cost is
+especially visible with concentrated fills and the fixed-size
+merge. The native operation checks finiteness, preserves correction
+terms and prepares for rollback. Keep the accuracy and failure
+contract. No throughput advantage is claimed.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.015 (0.014–0.016) | 0.011 (0.010–0.012) | 0.040 (0.040–0.040) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.014 (0.014–0.015) | 0.011 (0.010–0.011) | 0.040 (0.040–0.050) | 0.020 (0.020–0.021) |
+| 0 / 2 | 1.254 (1.245–1.267) | 0.147 (0.141–0.159) | 2.583 (2.573–2.604) | 0.160 (0.160–0.161) |
+| 16 / 0 | 0.456 (0.434–0.480) | 0.153 (0.131–0.217) | 0.852 (0.801–0.931) | 0.130 (0.100–0.190) |
+| 16 / 1 | 0.459 (0.457–0.471) | 0.097 (0.068–0.138) | 0.781 (0.771–0.831) | 0.101 (0.090–0.120) |
+| 16 / 2 | 1.257 (1.241–1.266) | 0.144 (0.138–0.156) | 1.222 (1.201–1.423) | 0.170 (0.160–0.171) |
+| 4099 / 0 | 203.864 (199.309–217.994) | 144.638 (143.340–149.017) | 160.522 (159.771–161.754) | 111.779 (110.256–112.630) |
+| 4099 / 1 | 119.251 (119.000–127.038) | 21.622 (20.494–23.333) | 93.261 (92.850–93.872) | 21.983 (21.322–22.974) |
+| 4099 / 2 | 1.263 (1.250–1.389) | 0.158 (0.146–0.162) | 1.211 (1.191–1.232) | 0.150 (0.150–0.160) |
+| 65537 / 0 | 3303.006 (3291.059–3331.857) | 2295.885 (2291.789–2328.830) | 2836.852 (2833.537–2840.607) | 2072.118 (2061.151–2083.405) |
+| 65537 / 1 | 1945.262 (1931.372–1961.596) | 344.057 (341.274–361.147) | 1499.003 (1497.250–1500.845) | 381.436 (365.041–389.578) |
+| 65537 / 2 | 1.303 (1.277–1.657) | 0.163 (0.152–0.173) | 1.242 (1.232–1.432) | 0.161 (0.150–0.200) |
