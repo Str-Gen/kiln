@@ -361,3 +361,4 @@ from .rerooted_sums import RerootedSums
 from .lazy_path_sums import LazyPathSums
 from .virtual_tree import VirtualTree, virtual_tree
 from .weighted_diameter import TreeDiameter, weighted_diameter
+from .forest_centroids import forest_centroids

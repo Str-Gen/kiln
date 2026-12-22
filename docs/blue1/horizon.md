@@ -4957,3 +4957,38 @@ The difference in work dominates these AMD batches. Intel pending.
 | 513 / 0 | 13.401 (13.290–15.534) | 767.248 (764.304–769.401) |
 | 513 / 1 | 6.299 (6.209–6.840) | 518.433 (515.679–519.404) |
 | 513 / 2 | 13.170 (13.140–13.230) | 584.542 (578.744–592.845) |
+
+## D102
+
+[Forest centroids](forest_centroids.md) compare all centroid IDs
+against Boost.Graph [connected components](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/connected_components.hpp).
+Use n = 0, 16, 65, 257 and seed 10201. Take the D97 topologies,
+cutting edges to positive multiples of 19 in the binary tree.
+The generated random words are unused. Time from parents to
+output, reserving n+1 integers. Construct an undirected graph,
+label components and rebuild without incident edges at each
+trial cut. Relabel and count the largest surviving piece of
+the original component, ignoring the removed vertex. This
+quadratic adapter includes graph construction and uses no
+native subtree sizes.
+
+The 257-vertex comparison includes all trial removals and
+repeated graph builds externally. The native scan visits the
+original forest once to compute sizes and uses a linear pass
+for the output. These timings compare those procedures only.
+Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.020–0.030) | 0.020 (0.020–0.020) |
+| 0 / 1 | 0.020 (0.020–0.031) | 0.020 (0.020–0.020) |
+| 0 / 2 | 0.020 (0.020–0.030) | 0.020 (0.010–0.021) |
+| 16 / 0 | 0.520 (0.511–0.651) | 10.906 (10.786–11.517) |
+| 16 / 1 | 0.430 (0.421–0.431) | 8.373 (8.312–8.433) |
+| 16 / 2 | 0.531 (0.531–0.551) | 9.835 (9.675–12.629) |
+| 65 / 0 | 1.573 (1.562–1.573) | 214.434 (210.788–242.145) |
+| 65 / 1 | 0.952 (0.942–0.992) | 198.660 (194.844–207.623) |
+| 65 / 2 | 1.593 (1.592–1.713) | 267.203 (264.168–283.328) |
+| 257 / 0 | 5.919 (5.889–5.949) | 3310.777 (3303.626–3322.425) |
+| 257 / 1 | 3.015 (2.994–3.054) | 2938.104 (2900.758–3015.893) |
+| 257 / 2 | 5.749 (5.698–5.809) | 3589.548 (3566.583–3597.520) |
