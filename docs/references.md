@@ -4188,3 +4188,22 @@ the largest finite value, (1+v)/8, the negative largest value
 and (1+v)/8. Compare all 4,642 answers. Alternate variants for
 max(2,min(512,⌊65536/n⌋)) calls. Consume the XOR of the low and
 high 32-bit halves of each answer.
+
+### C42 · Gauss–Legendre rules
+
+Use `boost::math::quadrature::gauss<double,k>::integrate` in
+`math/quadrature/gauss.hpp`. Emit the monomial integrals on [−1,1]
+and [0,1] in pairs, using repeated multiplication for each degree
+0…2k−1 at orders k=1…16. Then for k=2,4,8,16 emit pairs for
+x²+2x+3 and exp(x) on 256 intervals per order. Use the C29
+recurrence from 20261222, taking one step per interval. Take
+a=((state>>56)−128)/64 and b=a+(1+(state mod 8))/16. Restart for
+each order. Compare all 2,592 results using the C38 bit protocol
+and 3×10⁻¹⁴ scaled tolerance for differences in coefficient
+generation, sample ordering and summation.
+
+[Time](quadrature.md#c42--gausslegendre-integration) the last two
+functions independently over 128/k cycles of the intervals per
+order. Reuse prepared coefficients. Consume the nearest integer to
+65,536 times each positive result, ties upward. Extreme bounds,
+nonfinite evaluations, callback order and failures are native tests.

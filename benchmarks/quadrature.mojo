@@ -1,10 +1,11 @@
 """Validate complete integrals on untimed data before measuring a batch."""
 
 from std.benchmark import keep, black_box
+from std.math import exp
 from std.memory import bitcast
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
-from datastructures import composite_trapezoid
+from datastructures import gauss_legendre, composite_trapezoid
 from timing import header, report
 
 
@@ -71,9 +72,69 @@ def _trapezoids(n: Int, mode: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _windows() -> List[Tuple[Float64, Float64]]:
+    var state = UInt64(20261222)
+    var bounds = List[Tuple[Float64, Float64]](capacity=256)
+    for _ in range(256):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var a = Float64(Int(state >> 56) - 128) / 64
+        var w = Float64(1 + Int(UInt32(state)) % 8) / 16
+        bounds.append((a, a + w))
+    return bounds^
+
+
+def _quadratic(x: Float64) -> Float64:
+    return x * x + 2 * x + 3
+
+
+def _exp_value(x: Float64) -> Float64:
+    return exp(x)
+
+
+def _gaussian[order: Int](bounds: List[Tuple[Float64, Float64]]) raises:
+    for pair in bounds:
+        var (a, b) = pair
+        var w = b - a
+        var integral = w * ((a * a + a * b + b * b) / 3 + a + b + 3)
+        var q = gauss_legendre[order](_quadratic, a, b)
+        assert_true(abs(q - integral) <= 2e-14)
+        var e = gauss_legendre[order](_exp_value, a, b)
+        var error = 2 * w * exp(b)
+        for j in range(1, 2 * order + 1):
+            error *= w / (2 * Float64(j))
+        assert_true(abs(e - (exp(b) - exp(a))) <= error + 2e-14)
+    var queries = 256 * (128 // order)
+    comptime for exponential in [False, True]:
+        for sample in range(-2, 7):
+            var checksum = 0
+            var start = perf_counter_ns()
+            for i in range(queries):
+                var (a, b) = black_box(bounds[i % 256])
+                var value: Float64
+                comptime if exponential:
+                    value = gauss_legendre[order](_exp_value, a, b)
+                else:
+                    value = gauss_legendre[order](_quadratic, a, b)
+                keep(value)
+                checksum += Int(value * 65536 + 0.5)
+            var elapsed = perf_counter_ns() - start
+            report(
+                "gauss-exp" if exponential else "gauss-polynomial",
+                order,
+                "scalar",
+                sample,
+                queries,
+                elapsed,
+                checksum,
+            )
+
+
 def main() raises:
     header()
     for n in [2, 17, 257, 4097, 65537]:
         _trapezoids(n, 0, "trapezoid-path")
         _trapezoids(n, 1, "trapezoid-backtrack")
         _trapezoids(n, 2, "trapezoid-cancel")
+    var bounds = _windows()
+    comptime for order in [2, 4, 8, 16]:
+        _gaussian[order](bounds)

@@ -209,7 +209,7 @@ The network replay pilot remains on the independent D track.
 | 8 | C29–C32 | [Sample statistics](sample-statistics.md) |
 | 9 | C33–C36 | [Probability distributions](distributions.md) |
 | 10 | C37–C40 | [Checked interpolation](interpolation.md) |
-| 11 | C41 | [Numerical integration](quadrature.md) |
+| 11 | C41–C42 | [Numerical integration](quadrature.md) |
 
 ### Full native checks
 

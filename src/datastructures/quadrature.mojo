@@ -2,7 +2,9 @@
 
 from std.bit import count_leading_zeros
 from std.collections import Array, ImmSpan
-from std.math import isfinite
+from std.math import cos, isfinite
+from std.builtin.globals import global_constant
+from ._compensated import _Compensated
 from std.memory import bitcast
 
 
@@ -12,6 +14,7 @@ enum QuadratureError(Equatable, ImplicitlyCopyable, Writable):
     case length_mismatch
     case nonfinite_input
     case arithmetic_failure
+    case nonfinite_evaluation
 
 
 comptime _Signed = SIMD[DType.int128, 1]
@@ -126,3 +129,120 @@ def composite_trapezoid(
         b = d
     _add_product(bins, a, b, 1)
     return _round_area(bins)
+
+
+def _legendre(order: Int, x: Float64) -> Tuple[Float64, Float64]:
+    # Bonnet's recurrence and its derivative, starting from P0 and P1.
+    var p = Float64(1)
+    var q = x
+    var u = Float64(0)
+    var v = Float64(1)
+    for j in range(2, order + 1):
+        var m = Float64(j)
+        var a = (2 * m - 1) * x
+        var next_q = (a * q - (m - 1) * p) / m
+        var next_v = ((2 * m - 1) * q + a * v - (m - 1) * u) / m
+        p = q
+        q = next_q
+        u = v
+        v = next_v
+    return q, v
+
+
+def _gauss_table[order: Int]() -> Array[Float64, 2 * order]:
+    # Instantiate once per order. The upper half holds positive weights.
+    var data = Array[Float64, 2 * order](fill=0)
+    for i in range((order + 1) // 2):
+        var j = order - 1 - i
+        var z = Float64(0)
+        if i != j:
+            z = cos(
+                Float64(3.14159265358979323846)
+                * (Float64(i) + 0.75)
+                / (Float64(order) + 0.5)
+            )
+            for _ in range(8):
+                var (p, dp) = _legendre(order, z)
+                z -= p / dp
+        var (_, slope) = _legendre(order, z)
+        var weight = 2 / ((1 - z) * (1 + z) * slope * slope)
+        data[i] = -z
+        data[j] = z
+        data[order + i] = weight
+        data[order + j] = weight
+    return data^
+
+
+def _from_edge(a: Float64, b: Float64, t: Float64) -> Float64:
+    # 0 <= t <= 1/2. Keep the product fused even for subnormal widths.
+    var gap = b - a
+    if not isfinite(gap):
+        return (b / 2 - a / 2).fma(2 * t, a)
+    return gap.fma(t, a)
+
+
+def _mean_area(
+    a: Float64, b: Float64, mean: Float64, peak: Float64
+) raises QuadratureError -> Float64:
+    # Multiply the dimensionless mean by the larger scale first so the
+    # smaller scale cannot cause avoidable intermediate underflow.
+    var width = b - a
+    var overflow = not isfinite(width)
+    if overflow:
+        width = b / 2 - a / 2
+    var result = (mean * max(width, peak)) * min(width, peak)
+    if overflow:
+        result *= 2
+    if not isfinite(result):
+        raise QuadratureError.arithmetic_failure
+    return result
+
+
+def gauss_legendre[
+    order: Int
+](
+    f: Some[def(Float64) -> Float64], a: Float64, b: Float64
+) raises QuadratureError -> Float64:
+    """Apply the fixed Gauss-Legendre rule of order 1 through 16.
+
+    Check finite endpoints before calling f. Equal bounds give zero
+    without calls. Otherwise sample in ascending coordinate order exactly
+    order times and negate for reversed bounds. Rounding may repeat points
+    or reach endpoints. Stop at the first nonfinite evaluation. Reject
+    final overflow as arithmetic_failure. No error estimate is implied.
+    The callback is not retained and its effects are never rolled back.
+    O(order) work plus calls, O(order) stack and read-only coefficients.
+    """
+    comptime assert (
+        order >= 1 and order <= 16
+    ), "Gauss-Legendre order must be in 1...16"
+    if not isfinite(a) or not isfinite(b):
+        raise QuadratureError.nonfinite_input
+    if a == b:
+        return 0
+    var lo = min(a, b)
+    var hi = max(a, b)
+    comptime table = _gauss_table[order]()
+    ref nodes = global_constant[table]()
+    var values = Array[Float64, order](fill=0)
+    var peak = Float64(0)
+    for i in range(order):
+        var z = nodes[i]
+        var t = (1 - abs(z)) / 2
+        var x = _from_edge(lo, hi, t) if z <= 0 else _from_edge(hi, lo, t)
+        var y = f(x)
+        if not isfinite(y):
+            raise QuadratureError.nonfinite_evaluation
+        peak = max(peak, abs(y))
+        values[i] = y
+    if peak == 0:
+        return 0
+    var total = _Compensated()
+    var weight = _Compensated()
+    for i in range(order):
+        var w = nodes[order + i]
+        total.add((values[i] / peak) * w)
+        weight.add(w)
+    var mean = max(Float64(-1), min(Float64(1), total.value() / weight.value()))
+    var result = _mean_area(lo, hi, mean, peak)
+    return -result if a > b else result
