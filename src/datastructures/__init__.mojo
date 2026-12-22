@@ -208,3 +208,4 @@ from .stable_vector import StableHandle, StableVector
 from .flat_multimap import FlatMultiMap
 from .hash_multiset import HashMultiSet
 from .ordered_index import OrderedIndex
+from .many_to_one import ManyToOne
