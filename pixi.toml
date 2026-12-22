@@ -62,6 +62,7 @@ test-horizon-blue1 = { depends-on = [
     "test-ring-simplicity",
     "test-ring-convexity",
     "test-clip-segment",
+    "test-convex-intersection",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -119,6 +120,7 @@ example-horizon-blue1 = { depends-on = [
     "example-ring-simplicity",
     "example-ring-convexity",
     "example-clip-segment",
+    "example-convex-intersection",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -230,6 +232,8 @@ test-ring-convexity = "mojo run -I src tests/test_ring_convexity.mojo"
 example-ring-convexity = "mojo run -I src examples/ring_convexity.mojo"
 test-clip-segment = "mojo run -I src tests/test_clip_segment.mojo"
 example-clip-segment = "mojo run -I src examples/clip_segment.mojo"
+test-convex-intersection = "mojo run -I src tests/test_convex_intersection.mojo"
+example-convex-intersection = "mojo run -I src examples/convex_intersection.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

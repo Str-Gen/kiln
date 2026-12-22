@@ -2855,3 +2855,85 @@ output representation differ between implementations.
 | 1025 / 0 | 54.766 (51.625–283.002) | 923.062 (906.357–956.515) | 37.727 (35.614–39.930) | 886.118 (860.850–906.488) |
 | 1025 / 1 | 26.019 (23.256–27.497) | 657.106 (638.849–681.707) | 16.134 (14.762–16.625) | 641.058 (622.510–652.605) |
 | 1025 / 2 | 149.941 (148.454–151.862) | 1516.860 (1511.705–1533.167) | 108.974 (107.913–110.587) | 1387.946 (1386.203–1391.341) |
+
+## D56
+
+[Convex polygon intersection](convex_intersection.md) compares
+Boost.Geometry [polygon overlay](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/intersection.hpp)
+on open counterclockwise polygons with the [D51](#d51) rational
+backend. Preparation copies the input and checks
+[`is_valid`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/is_valid.hpp)
+and [convexity](#d54) in the reference. Time creation of all
+answers. Rotate the single output exterior to its least vertex
+after reference timing. Require no holes. Emit vertex count
+then reduced x and y as in [D55](#d55), reserving 8(4n+17)
+words. This domain has only empty or positive-area intersections.
+The reference polygon output omits lower-dimensional contacts,
+which have independent native tests.
+
+Seed 5601. Translate all x by x₀ mod 512. Intersect the convex
+ring (2i,i²) for 0 ≤ i < n with boxes from y = −2 to n²+2.
+For query j use left bound 2(floor(n/4) + j mod floor(n/4)) + 1
+and right bound 2 floor(3n/4) + 1. Sizes 5, 17, 65 and 257
+give exact half-integral intersections. The repeated group
+includes identical windows when the modulus is small.
+
+* Cases 0 and 1 solve one query, fresh and prepared respectively.
+* Cases 2 and 3 use a single prepared disjoint [2n+1, 2n+5]
+  or enclosing [−1, 2n+1] x interval.
+* Cases 4 and 5 solve eight queries, prepared and fresh
+  respectively. Fresh includes preparing **both** operands for
+  every query and releasing them. Prepared excludes all operand
+  construction. Replay the same input stream for cases 0 and 1
+  and again for 4 and 5, advancing once per pair.
+
+Native output normalization is inside timing. The reference
+pays for exact general polygon overlay on arbitrary-precision
+fractions. Both choices affect the measured differences.
+
+The retained-lifetime replay matched on 157,608 lines and
+216 timing keys per host. For eight queries at n = 257 native
+medians with prepared operands were 158.938 µs on Intel and
+135.505 µs on AMD. Rebuilding cost 1164.057 and 1108.854 µs
+respectively. Reuse excludes the quadratic simplicity test.
+The external overlay is more general. These inputs establish
+neither general polygon support nor equivalence on degeneracies.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 5 / 0 | 2.211 (2.139–2.420) | 68.845 (68.468–71.643) | 0.891 (0.881–0.931) | 64.548 (64.287–66.831) |
+| 5 / 1 | 1.674 (1.617–1.801) | 45.022 (44.909–45.227) | 0.691 (0.671–0.701) | 42.514 (42.364–42.714) |
+| 5 / 2 | 0.256 (0.246–0.258) | 10.690 (10.642–10.712) | 0.120 (0.110–0.121) | 9.985 (9.965–10.035) |
+| 5 / 3 | 0.533 (0.519–0.560) | 14.179 (14.100–14.235) | 0.510 (0.491–0.541) | 13.240 (13.210–13.300) |
+| 5 / 4 | 5.929 (5.817–6.026) | 356.849 (355.921–360.242) | 5.138 (5.108–5.188) | 342.598 (341.676–345.161) |
+| 5 / 5 | 7.509 (7.450–7.572) | 543.599 (541.408–591.297) | 6.900 (6.861–6.971) | 519.464 (518.303–521.377) |
+| 17 / 0 | 2.550 (2.502–2.621) | 118.663 (116.752–129.315) | 2.253 (2.233–2.254) | 111.939 (109.826–113.531) |
+| 17 / 1 | 1.658 (1.612–1.705) | 57.867 (57.316–58.103) | 1.432 (1.402–1.443) | 54.522 (53.851–55.745) |
+| 17 / 2 | 0.332 (0.322–0.356) | 18.240 (18.167–18.405) | 0.301 (0.291–0.321) | 17.226 (17.116–17.287) |
+| 17 / 3 | 1.997 (1.966–2.075) | 24.975 (24.941–25.062) | 1.733 (1.723–2.614) | 23.375 (23.266–23.396) |
+| 17 / 4 | 11.671 (11.413–11.735) | 450.447 (448.968–457.398) | 10.156 (10.105–10.195) | 429.789 (428.597–431.071) |
+| 17 / 5 | 18.504 (18.384–18.545) | 939.489 (937.054–965.553) | 16.785 (16.706–16.846) | 887.670 (886.418–891.085) |
+| 65 / 0 | 14.009 (13.929–14.178) | 320.186 (319.743–334.958) | 12.980 (12.949–14.942) | 297.659 (296.888–298.952) |
+| 65 / 1 | 5.130 (5.063–5.606) | 108.989 (108.577–117.869) | 4.447 (4.427–4.928) | 101.093 (100.441–111.969) |
+| 65 / 2 | 1.232 (1.127–1.249) | 48.357 (47.472–48.634) | 1.052 (1.041–1.052) | 45.909 (45.038–46.931) |
+| 65 / 3 | 8.842 (8.820–8.942) | 68.052 (67.567–73.463) | 7.552 (7.541–227.653) | 63.296 (62.775–64.047) |
+| 65 / 4 | 37.294 (36.960–40.604) | 844.283 (839.059–874.341) | 32.609 (32.520–33.070) | 782.101 (779.417–785.446) |
+| 65 / 5 | 107.682 (107.348–113.980) | 2544.658 (2530.098–2583.630) | 100.852 (100.782–107.773) | 2358.350 (2341.976–2359.893) |
+| 257 / 0 | 145.343 (144.544–151.918) | 1176.386 (1156.069–1188.161) | 139.400 (139.290–141.473) | 1062.554 (1048.723–1067.141) |
+| 257 / 1 | 21.400 (21.117–22.793) | 321.472 (318.229–326.556) | 18.097 (18.027–18.127) | 287.174 (284.630–290.629) |
+| 257 / 2 | 4.398 (4.374–6.624) | 170.811 (169.667–173.416) | 4.116 (4.096–4.136) | 160.853 (158.529–164.408) |
+| 257 / 3 | 39.781 (39.618–45.273) | 562.608 (556.088–633.285) | 33.711 (33.570–37.256) | 228.955 (224.669–231.600) |
+| 257 / 4 | 158.938 (157.067–164.188) | 5606.479 (5559.226–5772.926) | 135.505 (135.275–136.436) | 2251.849 (2244.698–2254.814) |
+| 257 / 5 | 1164.057 (1144.293–1245.953) | 20721.124 (20430.860–21051.829) | 1108.854 (1107.321–1190.448) | 8451.899 (8361.994–8476.586) |
+
+### Wave 14 verification
+
+The D53–D56 build input digest was
+`867a15df202336048660a1d65662527562b0653bfa7c3905c56e2ca4a21e8154`.
+AMD passed 151 clean offline tasks with 645 passes, zero
+failures and zero skips in 148 TestSuite runners. The four
+additions contributed 14 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. All four Intel component builds, consumers and retained comparisons passed.
