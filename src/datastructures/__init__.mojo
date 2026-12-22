@@ -226,3 +226,4 @@ from .transitive_reduction import transitive_reduction
 from .johnson import johnson
 from .convex_hull import IntPoint, convex_hull
 from .point_in_polygon import PointLocation, point_in_polygon
+from .segment_intersection import SegmentHit, segment_intersection
