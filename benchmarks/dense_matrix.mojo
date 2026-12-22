@@ -356,6 +356,80 @@ def _lu(n: Int, rotated: Bool) raises:
             report(label, n, "scalar", sample, times, elapsed, checksum)
 
 
+def _batch_rhs(
+    a: List[Float64], n: Int, count: Int, variant: Int
+) -> Tuple[List[Float64], List[Float64]]:
+    var x = List[Float64](capacity=n * count)
+    for i in range(n):
+        for j in range(count):
+            x.append(Float64((17 * i + 5 + 3 * j + 7 * variant) % 29 - 14))
+    var b = List[Float64](length=n * count, fill=0)
+    for i in range(n):
+        for k in range(n):
+            for j in range(count):
+                b[i * count + j] += a[i * n + k] * x[k * count + j]
+    return (b^, x^)
+
+
+def _columns(
+    f: LUFactorization, b: List[Float64], count: Int
+) raises -> List[Float64]:
+    var out_data = List[Float64](length=len(b), fill=0)
+    var rhs = List[Float64](length=len(f), fill=0)
+    for j in range(count):
+        for i in range(len(f)):
+            rhs[i] = b[i * count + j]
+        var x = f.solve(rhs)
+        for i in range(len(f)):
+            out_data[i * count + j] = x[i]
+    return out_data^
+
+
+def _batch_solve(n: Int, count: Int, label: StringSpan) raises:
+    var (a, _) = _lu_data(n, True, 0)
+    var f = LUFactorization(MatrixView(Span(a), n, n))
+    var inputs = List[List[Float64]]()
+    for v in range(2):
+        var (b, x) = _batch_rhs(a, n, count, v)
+        var rhs = MatrixView(Span(b), n, count)
+        assert_equal(_columns(f, b, count), x)
+        comptime for w in [1, 2, 4, 8]:
+            assert_equal(f.solve_many[w](rhs), x)
+        inputs.append(b^)
+    var turns = max(2, min(512, 524288 // (n * n * (n + count))))
+    comptime for method in [-1, 0, 1, 2, 4, 8]:
+        comptime name = "rebuild" if method < 0 else "columns" if method == 0 else "scalar" if method == 1 else "v2" if method == 2 else "v4" if method == 4 else "v8"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for i in range(turns):
+                ref data = inputs[i % 2]
+                keep(data)
+                var out_data: List[Float64]
+                comptime if method == 0:
+                    out_data = _columns(f, data, count)
+                elif method < 0:
+                    var rebuilt = LUFactorization(
+                        MatrixView(black_box(Span(a)), n, n)
+                    )
+                    out_data = rebuilt.solve_many(
+                        MatrixView(Span(data), n, count)
+                    )
+                else:
+                    out_data = f.solve_many[method](
+                        MatrixView(Span(data), n, count)
+                    )
+                keep(out_data)
+                check += Int(
+                    out_data[0]
+                    + out_data[len(data) // 2]
+                    + out_data[len(data) - 1]
+                )
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 7, 32, 129, 512]:
@@ -372,3 +446,9 @@ def main() raises:
     for n in [1, 4, 16, 33, 64, 129, 256]:
         _lu(n, False)
         _lu(n, True)
+    for n in [4, 16, 64, 129, 256]:
+        _batch_solve(n, 1, "rhs-1")
+        _batch_solve(n, 3, "rhs-3")
+        _batch_solve(n, 8, "rhs-8")
+        _batch_solve(n, 17, "rhs-17")
+        _batch_solve(n, 64, "rhs-64")

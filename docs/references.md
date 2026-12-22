@@ -4736,3 +4736,21 @@ order checks in the adapter. Reserve q outputs and consume the
 middle and last scaled by 2²⁰ and individually truncated. Use
 max(2,min(256,⌊8192/q⌋,⌊65536/n⌋)) batches. The Boost wrapper
 supplies no corresponding cursor or sorted traversal.
+
+### C64 · Batched substitution
+
+Use C48's shifted matrix (variant 0) for n=4,16,64,129,256 and
+k=1,3,8,17,64 right-hand sides. Set Xᵢⱼ=(17i+5+3j+7v) mod 29−14
+for v=0,1. Form B=AX outside timing. Apply the matrix overload of
+`lu_substitute` in `numeric/ublas/lu.hpp` to an owned row-major
+copy of B using the same pivot checks and macros as C48. Check
+input and output finiteness. Compare all 87,234 values to X and
+across implementations by exact integer output after asserting
+exact equality. These dyadic fixtures avoid conflating different
+rounding orders with permutation or layout errors.
+
+[Time](workloads.md#c64--multiple-right-hand-sides) alternating
+variants with max(2,min(512,⌊524288/(n²(n+k))⌋)) solves. Consume
+the first, middle and last output entries. The native driver
+also rebuilds factors per batch, gathers and scatters individual
+C48 solves and exercises widths 2,4,8.

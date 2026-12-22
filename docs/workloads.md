@@ -293,3 +293,61 @@ occupies 32,768 bytes.
 | Sparse | 480 (0.5) | 176 (4.5) |
 | Spread | 4.83e+04 (55) | 1.54e+05 (2.6e+03) |
 | Repeated knots | 7.52e+03 (4.5) | 3.03e+04 (25) |
+
+## C64 · Multiple right-hand sides
+
+[LUFactorization.solve_many](../src/datastructures/dense_matrix.mojo)
+borrows a [C45 matrix view](dense-matrix.md) of n rows by k columns
+and returns one owned row-major array X satisfying AX ≈ B. Run
+`pixi run example-dense-matrix` or `pixi run test-dense-matrix`.
+Check the row count before returning empty for either empty axis.
+Check the storage product and copy finite entries directly in the
+C48 permutation order. Each column now holds PB. Sweep forwards
+through unit lower L, then backwards through U. At row i every
+contributing row is final for this triangular pass. Subtract its
+contribution by fused multiply-add, then divide by the diagonal for
+the upper pass. Every column uses the same operation order as C48.
+An error discards all output. No factors or inputs change.
+
+Scalar is the default. A positive power-of-two width packs adjacent
+independent systems, using only full, unaligned-safe groups from the
+private initialized array. No pointer crosses a row boundary. A
+scalar tail covers all remaining columns. Reject nonfinite results
+including failed lanes. Each solve batch costs O(1+n²k), with
+8nk bytes of output and O(width) additional scratch. A reused C48
+object has 8n²+8n payload bytes. Rebuilding adds O(n³) work and
+another factorization. The column-at-a-time driver uses a temporary
+right-hand side and individual returned solution, 16n extra bytes
+alongside its final packed output. Conditioning limits from C48
+still apply. No corresponding pinned stdlib solver was identified.
+
+[Tests](../tests/test_dense_matrix.mojo) use 60 shapes through
+33×65 with reversed, transposed, padded and offset views, NaN
+guards and a perturbed reversal matrix (seed 20261222). Require
+bitwise equality to k individual solves and between widths
+1,2,4,8. Require absolute forward error ≤5×10⁻¹⁴ for these
+well-scaled near-permutation fixtures and residual ≤8×10⁻¹⁵n
+times |bᵢ|+Σ|aᵢⱼxⱼ|, allowing several dozen rounding units per
+term. Also check invalid shapes, input finiteness, lane overflow,
+subsequent reuse and zero-by-Int.max. The [driver](../benchmarks/dense_matrix.mojo)
+checks constructed solutions before [timing](references.md#c64--batched-substitution)
+setup and solve batches separately.
+
+AMD agreed with all 87,234 exact solutions. Scalar batches had
+lower medians than uBLAS and rebuilding on all 25 fixtures.
+Individual columns won seven, including n=256, k=1 at 39,189
+(35). Widths 2, 4 and 8 beat scalar in 10, 14 and 15 groups.
+At n=256 setup alone took 2,578,379 (2,093). With 64 columns
+the per-column medians were approximately 54,968 including
+rebuilding, 39,354 with individual solves, 14,593 with scalar
+batches and 5,102 at width eight. The latter batch took
+326,527 (536). The factors then use 526,336 bytes and output
+131,072. Use individual solves for isolated queries when
+appropriate. The default width remains one.
+
+| Columns at n=256 | AMD scalar | AMD Boost |
+|---|---:|---:|
+| 1 | 1.38e+05 (76) | 2.41e+05 (1.8e+02) |
+| 8 | 1.85e+05 (1e+02) | 1.92e+06 (1.7e+03) |
+| 17 | 2.91e+05 (1.4e+03) | 4.11e+06 (6.1e+03) |
+| 64 | 9.34e+05 (3e+04) | 1.55e+07 (3.8e+03) |

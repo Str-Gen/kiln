@@ -667,3 +667,74 @@ struct LUFactorization(Copyable, Movable, Sized):
         _substitute(packed, Span(x), False, True)
         _substitute(packed, Span(x), True, False)
         return x^
+
+    def solve_many[
+        width: Int = 1
+    ](self, rhs: MatrixView[Float64, _]) raises MatrixError -> List[
+        Float64
+    ] __accesses(imm rhs.origin):
+        """Solve A X = rhs for k columns, returning an owned row-major n by k X.
+
+        Require n rows and finite input. Either empty axis returns [].
+        Apply the same permutation and fused order as solve. Reject any
+        nonfinite result without exposing partial output. No change to
+        factors or input and no escaping references. O(1+n*n*k) work,
+        O(n*k) output and O(width) scratch for a fixed positive
+        power-of-two width. Only full groups use vector arithmetic.
+        """
+        comptime assert width > 0 and (width & (width - 1)) == 0
+        var n = len(self)
+        if rhs.rows() != n:
+            raise MatrixError.incompatible_shapes()
+        var count = rhs.cols()
+        if not n or not count:
+            return List[Float64]()
+        var x = List[Float64](capacity=_storage_size(n, count))
+        for index in self._permutation:
+            for c in range(count):
+                var value = rhs._data[rhs._index(index, c)]
+                if not isfinite(value):
+                    raise MatrixError.nonfinite_input()
+                x.append(value)
+        var end = 0
+        comptime if width > 1:
+            end = count - count % width
+        comptime for upper in [False, True]:
+            for t in range(n):
+                var i = n - 1 - t if upper else t
+                comptime if width > 1:
+                    var ptr = x.unsafe_ptr()
+                    for c in range(0, end, width):
+                        # SAFETY: Each row has count initialized cells,
+                        # c+width <= count, and i,j are in [0,n). The
+                        # dependency rows j are already complete and
+                        # distinct from i. No extra alignment is needed.
+                        var block = ptr.unsafe_load[width=width](i * count + c)
+                        for p in range(t):
+                            var j = n - 1 - p if upper else p
+                            var coeff = SIMD[.float64, width](
+                                -self._lu[i * n + j]
+                            )
+                            var solved = ptr.unsafe_load[width=width](
+                                j * count + c
+                            )
+                            block = coeff.fma(solved, block)
+                        comptime if upper:
+                            block /= self._lu[i * n + i]
+                        if not isfinite(block).reduce_and():
+                            raise MatrixError.arithmetic_failure()
+                        ptr.unsafe_store[width=width](i * count + c, block)
+                if end < count:
+                    for p in range(t):
+                        var j = n - 1 - p if upper else p
+                        var coeff = -self._lu[i * n + j]
+                        for c in range(end, count):
+                            x[i * count + c] = coeff.fma(
+                                x[j * count + c], x[i * count + c]
+                            )
+                    for c in range(end, count):
+                        comptime if upper:
+                            x[i * count + c] /= self._lu[i * n + i]
+                        if not isfinite(x[i * count + c]):
+                            raise MatrixError.arithmetic_failure()
+        return x^

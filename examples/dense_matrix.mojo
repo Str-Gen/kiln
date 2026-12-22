@@ -34,3 +34,6 @@ def main() raises:
     print(lu.permutation(), lu.solve(b))  # Rows [1,0], solution [1,2].
     b[1] = 9
     print(lu.solve(b))  # [3,2], reusing both factors.
+
+    var right_sides: List[Float64] = [4, 4, 7, 9]
+    print(lu.solve_many(MatrixView(Span(right_sides), 2, 2)))  # [1,3,2,2]

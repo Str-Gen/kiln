@@ -636,5 +636,97 @@ def test_lu_checked_errors_and_scales() raises:
         _ = LUFactorization(MatrixView(Span(large), 2, 2))
 
 
+def test_multiple_rhs_strides_and_residuals() raises:
+    var state = UInt64(20261222)
+    for n in [0, 1, 2, 7, 17, 33]:
+        var data = List[Float64](length=n * n, fill=0)
+        var a = MatrixView(Span(data), n, n)
+        for i in range(n):
+            for j in range(n):
+                state = state * 6364136223846793005 + 1442695040888963407
+                a[i, j] = Float64(Int(state >> 58) - 32) / 4096
+            a[i, n - 1 - i] += 1
+        var f = LUFactorization(a)
+        for count in [0, 1, 2, 3, 7, 8, 9, 16, 31, 65]:
+            var b = List[Float64](
+                length=2 + (n + 1) * count, fill=nan[.float64]()
+            )
+            var rhs = (
+                MatrixView(Span(b), count, n, row_stride=n + 1, offset=1)
+                .transpose()
+                .slice(max(0, n - 1), 0, n, count, row_step=-1)
+            )
+            var wanted = List[Float64]()
+            for _ in range(n):
+                for _ in range(count):
+                    state = state * 6364136223846793005 + 1442695040888963407
+                    wanted.append(Float64(Int(state >> 56) - 128) / 64)
+            for i in range(n):
+                for col in range(count):
+                    var value = Float64(0)
+                    for j in range(n):
+                        value += a[i, j] * wanted[j * count + col]
+                    rhs[i, col] = value
+            var before = b.copy()
+            var result = f.solve_many(rhs)
+            comptime for w in [2, 4, 8]:
+                var batch = f.solve_many[w](rhs)
+                assert_equal(len(batch), len(result))
+                for k in range(len(batch)):
+                    assert_equal(
+                        bitcast[.uint64](batch[k]), bitcast[.uint64](result[k])
+                    )
+            assert_equal(len(result), n * count)
+            for col in range(count):
+                var single = List[Float64]()
+                for i in range(n):
+                    single.append(rhs[i, col])
+                var x = f.solve(single)
+                for i in range(n):
+                    assert_equal(
+                        bitcast[.uint64](result[i * count + col]),
+                        bitcast[.uint64](x[i]),
+                    )
+                    assert_true(abs(x[i] - wanted[i * count + col]) <= 5e-14)
+                    var residual = -single[i]
+                    var scale = abs(single[i])
+                    for j in range(n):
+                        var term = a[i, j] * result[j * count + col]
+                        residual += term
+                        scale += abs(term)
+                    assert_true(abs(residual) <= 8e-15 * Float64(n) * scale)
+            for i in range(len(b)):
+                assert_equal(
+                    bitcast[.uint64](b[i]), bitcast[.uint64](before[i])
+                )
+
+
+def test_multiple_rhs_rejection_and_reuse() raises:
+    var data: List[Float64] = [1, 0, 0, 0.5]
+    var f = LUFactorization(MatrixView(Span(data), 2, 2))
+    var b = List[Float64](length=18, fill=1)
+    with assert_raises(error=MatrixError.incompatible_shapes()):
+        _ = f.solve_many(MatrixView(Span(b), 3, 6))
+    b[17] = inf[.float64]()
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = f.solve_many(MatrixView(Span(b), 2, 9))
+    b[17] = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = f.solve_many(MatrixView(Span(b), 2, 9))
+    b[12] = b[17]
+    comptime for w in [2, 4, 8]:
+        with assert_raises(error=MatrixError.arithmetic_failure()):
+            _ = f.solve_many[w](MatrixView(Span(b), 2, 9))
+    b[12] = 1
+    b[17] = 3
+    var x = f.solve_many(MatrixView(Span(b), 2, 9))
+    x[0] = 23
+    assert_equal(b[0], Float64(1))
+    assert_equal(x[17], Float64(6))
+    var empty = List[Float64]()
+    var g = LUFactorization(MatrixView(Span(empty), 0, 0))
+    assert_equal(len(g.solve_many(MatrixView(Span(empty), 0, Int.max))), 0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
