@@ -219,3 +219,4 @@ from .prim import prim
 from .split_interval_set import SplitIntervalSet
 from .split_interval_map import SplitIntervalMap
 from .variable_histogram import VariableHistogram
+from .category_histogram import CategoryHistogram
