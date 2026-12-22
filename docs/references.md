@@ -4601,3 +4601,25 @@ zero elsewhere. Alternate starts 1 and 2 over
 max(2,min(4096,⌊524288/n⌋)) calls, retain the result and consume
 the last value plus index (97k)%n on call k from zero. Check all
 prefixes outside timing with a seeded left fold on each side.
+
+### C58 · Paired transform reduce
+
+Use Algorithm `cxx17/transform_reduce.hpp` with both binary
+operations and the default multiply-add overload. The inspected
+revision loops left to right. Compare dot products for widths
+1, 2, 4, 8 and 16, followed by the ordered operation
+acc ← (x−y)−acc. For reordered dots explicitly gather each
+lane's strided operands into vectors, fold each from zero,
+add partials to the seed in order and apply the default overload
+to the tail. Omit empty calls. Emit all six signed bit patterns.
+
+For n=0…1,024 draw consecutive pairs from one C29 recurrence
+starting at 20261222. After each step take ((s>>39)−2²⁴)/113
+and (((s>>8)&65535)−32768)/17. Seed the reduction with 1/8.
+Also emit both offsets of all timed inputs, then [1e16,1,−1e16,1]
+paired with ones from zero. [Time](streaming.md#c58--paired-transform-and-reduction)
+only the contiguous ordered default overload against native variants.
+Use C57's sizes, starts, update rule and schedule, resetting to
+20261222 per size. Generate n+2 pairs ((s>>56)−128)/8 and
+(((s>>40)&255)−128)/16, start the fold at 3 and consume the result
+times 128. Check against integer arithmetic and native materialization.

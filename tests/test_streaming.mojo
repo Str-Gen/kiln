@@ -1,8 +1,11 @@
 """Independent models and boundary checks for streaming algorithms."""
 
+from std.memory import ArcPointer, bitcast
 from std.testing import TestSuite, assert_true, assert_equal, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    transform_reduce,
+    dot_product,
     Monoid,
     IntSum,
     IntMax,
@@ -122,6 +125,117 @@ def test_segment_blocks_and_tails() raises:
             segmented_inclusive_scan[IntSum, w](extremes, reset, -2), expected
         )
     assert_true(expected[6] == Int.max)
+
+
+def test_paired_order() raises:
+    var indices: List[Int] = [2, 0, 1, 3]
+    var names: List[String] = ["r", "a", "b", "t"]
+    var calls = ArcPointer[String](String())
+
+    def pair(x: Int, s: String) {calls} -> String:
+        calls[].write(x)
+        return s + String(x)
+
+    def join(acc: String, s: String) {calls} -> String:
+        calls[].write(".")
+        return acc + s
+
+    var result = transform_reduce(indices, names, String("#"), pair, join)
+    assert_equal(result, String("#r2a0b1t3"))
+    assert_equal(calls[], String("2.0.1.3."))
+    names[0] = "changed"
+    assert_equal(result, String("#r2a0b1t3"))
+    assert_equal(
+        transform_reduce(indices[:0], names[:0], String("old"), pair, join),
+        String("old"),
+    )
+    with assert_raises(error=StreamError.length_mismatch()):
+        _ = transform_reduce(indices[:3], names, String("#"), pair, join)
+    assert_equal(calls[], String("2.0.1.3."))
+
+
+def test_paired_materialization() raises:
+    var a = List[Int]()
+    var b = List[UInt8]()
+    var state = UInt64(20261222)
+    for _ in range(258):
+        var terms = List[Int]()
+        for x, y in zip(a, b):
+            terms.append(x - Int(y))
+        var acc = String("P")
+        for t in terms:
+            acc.write("|", t)
+
+        def pair(x: Int, y: UInt8) -> Int:
+            return x - Int(y)
+
+        def join(acc: String, t: Int) -> String:
+            return acc + "|" + String(t)
+
+        assert_equal(transform_reduce(a, b, String("P"), pair, join), acc)
+        state = state * 6364136223846793005 + 1442695040888963407
+        a.append(Int(state >> 55))
+        b.append(UInt8(state >> 16))
+
+
+def test_dot_order() raises:
+    var a: List[Float64] = [1e16, 1, -1e16, 1]
+    var b: List[Float64] = [1, 1, 1, 1]
+    assert_equal(dot_product(a, b), Float64(1))
+    assert_equal(dot_product(b, b, -4), Float64(0))
+    assert_equal(dot_product(a[:0], b[:0], -7), Float64(-7))
+    with assert_raises(error=StreamError.length_mismatch()):
+        _ = dot_product(a, b[:3])
+    # The two rounded products are both units with opposite signs.
+    var p = Float64(1) + Float64(1) / 134217728
+    var q = Float64(1) - Float64(1) / 134217728
+    var c: List[Float64] = [-1, p]
+    var d: List[Float64] = [1, q]
+    assert_equal(dot_product(c, d), Float64(0))
+
+
+def _lane_model(
+    a: ImmSpan[Float64, _], b: ImmSpan[Float64, _], seed: Float64, width: Int
+) -> Float64:
+    var products = List[Float64]()
+    for x, y in zip(a, b):
+        products.append(x * y)
+    var total = seed
+    var blocks = len(a) // width if width > 1 else 0
+    if blocks:
+        for i in range(width):
+            var acc = Float64(0)
+            for k in range(blocks):
+                acc += products[k * width + i]
+            total += acc
+    for j in range(blocks * width, len(a)):
+        total += products[j]
+    return total
+
+
+def test_reordered_dot() raises:
+    var a: List[Float64] = [1e16, 1, -1e16, 1]
+    var b: List[Float64] = [1, 1, 1, 1]
+    assert_equal(dot_product[2](a, b), Float64(2))
+    assert_equal(dot_product[4](a, b), Float64(1))
+    with assert_raises(error=StreamError.length_mismatch()):
+        _ = dot_product[4](a[:3], b)
+    var state = UInt64(20261222)
+    for _ in range(271):
+        state = state * 6364136223846793005 + 1442695040888963407
+        a.append(Float64(Int(state >> 39) - 16777216) / 113)
+        b.append(Float64(Int((state >> 8) & 65535) - 32768) / 17)
+    for n in range(259):
+        var x = a[1 : 1 + n]
+        var start = n % 16
+        var y = b[start : start + n]
+        var seed = Float64(-0.0) if n == 0 else Float64(0.125)
+        comptime for w in [1, 2, 4, 8, 16]:
+            var actual = dot_product[w](x, y, seed)
+            assert_equal(
+                bitcast[.uint64](actual),
+                bitcast[.uint64](_lane_model(x, y, seed, w)),
+            )
 
 
 def main() raises:

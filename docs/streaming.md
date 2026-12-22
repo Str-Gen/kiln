@@ -74,3 +74,81 @@ took 191,000 (1,400) on the largest irregular fixture, while width
 | No resets, 1,048,579 | 4.08e+05 (4.7e+02) | 5.26e+05 (3.3e+02) |
 | All, 1,048,579 | 3.91e+05 (1.7e+02) | 9.1e+05 (1.8e+03) |
 | Irregular, 1,048,579 | 3.9e+05 (2.2e+02) | 1.33e+06 (4.8e+02) |
+
+## C58 · Paired transform and reduction
+
+`transform_reduce(left, right, initial, transform, combine)` takes
+ownership of the initial accumulator. For i in increasing order it
+calls `transform(left[i], right[i])`, then `combine(accumulator, term)`.
+Both callbacks borrow arguments and return owned values. They can
+use distinct element, term and accumulator types. They must be
+non-raising, with valid arithmetic and compatible captures. The
+pinned compiler enforces exclusive mutable access to captures.
+The library neither copies input elements nor retains references.
+On a length mismatch, raise `StreamError.length_mismatch()` before
+either callback. Empty returns the initial value unchanged.
+
+After k pairs, the accumulator is exactly the left fold of the
+first k transformed terms, since each step substitutes the next
+term once. No associativity is required. Compared with collecting
+a mapped zip, this avoids the temporary list and interleaves calls.
+The length check rejects a mismatch before pinned `zip` would truncate.
+Time is O(n+1) and scratch O(1) with constant-cost values and
+operations. A callback repeatedly copying a growing string costs
+more. Tests use materialized terms from `zip` at 258 lengths,
+a shared call log, different operand types, noncommutative string
+operations and both early exits.
+
+### Floating-point order
+
+`dot_product[width](a,b,initial)` specializes this operation on
+binary64. The seed defaults to zero. Width one uses the ordered
+fold, with a product then an addition rounded separately under
+`--fp-mode contract=off`. NaNs, infinities and overflow follow
+ordinary floating-point operations. No tolerance or validation
+is applied. Both spans can refer to the same input.
+
+Explicit power-of-two widths w>1 accumulate all complete blocks in
+w zeroed lanes. After k blocks lane j is the rounded sum of products
+at indices j, w+j, …, (k−1)w+j. Add lanes to the seed in lane
+order, then append remaining products in order. With no complete
+blocks skip the lane fold entirely, preserving even an empty −0 seed.
+Time is O(n+1), scratch O(w) and each input is loaded once.
+Every load is in bounds on scalar-aligned subspans. The tests
+compare bits to materialized products and independent strided
+loops for 259 lengths at five widths. They include a product tie
+which would change under contraction.
+
+For [1e16, 1, −1e16, 1] dotted with ones, the ordered result is
+1, width two gives 2 and width four gives 1. Severe cancellation
+can give unbounded relative error. On the [1,025 non-dyadic
+fixtures](references.md#c58--paired-transform-reduce), the following
+drift is relative to the **ordered result**, with scaled difference
+defined as absolute difference divided by max(1, |ordered|).
+These are observed discrepancies, without an accuracy ranking.
+
+| Width | Different numeric values | Max absolute, rounded up | Max scaled, rounded up |
+|---:|---:|---:|---:|
+| 2 | 946 | 1.34×10⁻⁵ | 4.64×10⁻¹³ |
+| 4 | 922 | 1.24×10⁻⁵ | 6.49×10⁻¹³ |
+| 8 | 905 | 1.44×10⁻⁵ | 5.15×10⁻¹³ |
+| 16 | 883 | 1.34×10⁻⁵ | 6.43×10⁻¹³ |
+
+Time only exact dyadic workloads, including an explicit native
+materialization with 8n bytes of temporary products and the same
+ordered fold. All paths check complete answers before timing. Each
+scaled partial has magnitude at most 384+16,384n, below 2⁵³.
+
+On AMD the external trace matched all 6,240 rows. Ordered
+reduction beat the native temporary at all seven sizes and the
+external adapter at 4,095 and 65,539. The two latter margins
+are small. Width 16 lost to ordered reduction at n=1 and 7
+and had lower medians for the remaining five sizes. At 1,048,579
+it took 102,000 (660) versus 753,000 (710) with temporary storage.
+Keep width one for ordered semantics.
+
+| Fixture | AMD ordered | AMD Boost |
+|---|---:|---:|
+| 7 | 3.96 (0.0049) | 1.68 (0) |
+| 65,539 | 2.44e+04 (49) | 2.46e+04 (82) |
+| 1,048,579 | 4e+05 (4.5e+02) | 3.95e+05 (5.1e+02) |

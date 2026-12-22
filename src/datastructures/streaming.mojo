@@ -87,3 +87,75 @@ def segmented_inclusive_scan[
         acc = M.combine(acc, values[i])
         result.append(acc.copy())
     return result^
+
+
+def transform_reduce[
+    A: AnyType, B: AnyType, T: Movable & Deinitable, U: Movable & Deinitable
+](
+    left: ImmSpan[A, _],
+    right: ImmSpan[B, _],
+    var initial: T,
+    transform: Some[def(A, B) -> U],
+    combine: Some[def(T, U) -> T],
+) raises StreamError -> T:
+    """Fold pairs left to right with one transform then one combine per pair.
+
+    Consume initial, returning it unchanged on empty spans. Equal lengths
+    required. On mismatch raise length_mismatch before either callback.
+    No mutation of the spans or implicit copy of their elements. Callers
+    supply valid operations and own any callback effects. O(n+1) time
+    and O(1) scratch for constant-cost elements and operations.
+    """
+    if len(left) != len(right):
+        raise StreamError.length_mismatch()
+    for i in range(len(left)):
+        var term = transform(left[i], right[i])
+        initial = combine(initial, term)
+    return initial^
+
+
+def dot_product[
+    width: Int = 1
+](
+    a: ImmSpan[Float64, _], b: ImmSpan[Float64, _], initial: Float64 = 0
+) raises StreamError -> Float64:
+    """Sum pairwise products. The default width folds in input order.
+
+    Require equal lengths (else length_mismatch) and a positive power
+    of two width. For width>1, accumulate complete blocks in zeroed
+    lanes, then add lanes in order to initial, then add tail products.
+    With no complete block, fold directly into initial. This can change
+    floating-point results. Use --fp-mode contract=off for separate
+    multiplication and addition. No checks for nonfinite values.
+    Empty returns initial. O(n+1) time at fixed width and O(width)
+    scratch, no input mutation or escaping borrows.
+    """
+    comptime assert width > 0 and (width & (width - 1)) == 0
+    comptime if width > 1:
+        if len(a) != len(b):
+            raise StreamError.length_mismatch()
+        var end = len(a) - len(a) % width
+        var total = initial
+        if end:
+            var partial = SIMD[.float64, width](0)
+            var x = a.unsafe_ptr()
+            var y = b.unsafe_ptr()
+            for i in range(0, end, width):
+                # SAFETY: Each equal-length input has width elements
+                # at i. Both loads require only scalar alignment.
+                partial += x.unsafe_load[width=width](i) * y.unsafe_load[
+                    width=width
+                ](i)
+            comptime for lane in range(width):
+                total += partial[lane]
+        for i in range(end, len(a)):
+            total += a[i] * b[i]
+        return total
+
+    def product(x: Float64, y: Float64) -> Float64:
+        return x * y
+
+    def add(x: Float64, y: Float64) -> Float64:
+        return x + y
+
+    return transform_reduce(a, b, initial, product, add)

@@ -5,6 +5,7 @@ from std.testing import assert_equal
 from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from datastructures import (
+    dot_product,
     IntSum,
     segmented_inclusive_scan,
 )
@@ -85,6 +86,64 @@ def _segment[
         )
 
 
+def _pairs(n: Int) -> Tuple[List[Float64], List[Float64]]:
+    var state = UInt64(20261222)
+    var a = List[Float64]()
+    var b = List[Float64]()
+    for _ in range(n + 2):
+        state = state * 6364136223846793005 + 1442695040888963407
+        a.append(Float64(Int(state >> 56) - 128) / 8)
+        b.append(Float64(Int((state >> 40) & 255) - 128) / 16)
+    return (a^, b^)
+
+
+@inline(.never)
+def _product[
+    width: Int
+](a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]) raises -> Float64:
+    comptime if width == 0:
+        var products = List[Float64](capacity=len(a))
+        for i in range(len(a)):
+            products.append(a[i] * b[i])
+        keep(products)
+        var acc = Float64(3)
+        for value in products:
+            acc += value
+        return acc
+    else:
+        return dot_product[width](a, b, 3)
+
+
+def _dot[
+    width: Int
+](a: ImmSpan[Float64, _], b: ImmSpan[Float64, _], name: StringSpan) raises:
+    var n = len(a) - 2
+    for s in range(1, 3):
+        var x = a[s : s + n]
+        var y = b[s : s + n]
+        assert_equal(_product[width](x, y), _product[0](x, y))
+    var count = _iterations(n)
+    for sample in range(-2, 7):
+        var check = 0
+        var start = perf_counter_ns()
+        for i in range(count):
+            var s = 1 + i % 2
+            var val = _product[width](
+                black_box(a[s : s + n]), black_box(b[s : s + n])
+            )
+            keep(val)
+            check += Int(128 * val)
+        report(
+            "dot-paired",
+            n,
+            name,
+            sample,
+            count,
+            perf_counter_ns() - start,
+            check,
+        )
+
+
 def main() raises:
     header()
     for n in [1, 7, 32, 257, 4095, 65539, 1048579]:
@@ -101,3 +160,11 @@ def main() raises:
             _segment[4](a, b, label, "v4")
             _segment[8](a, b, label, "v8")
             _segment[16](a, b, label, "v16")
+    for n in [1, 7, 32, 257, 4095, 65539, 1048579]:
+        var (x, y) = _pairs(n)
+        _dot[1](x, y, "scalar")
+        _dot[0](x, y, "materialized")
+        _dot[2](x, y, "v2")
+        _dot[4](x, y, "v4")
+        _dot[8](x, y, "v8")
+        _dot[16](x, y, "v16")
