@@ -134,6 +134,7 @@ test-horizon-blue1 = { depends-on = [
     "test-kd-tree",
     "test-kd-nearest",
     "test-spatial-hash",
+    "test-rectangle-intersections",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -263,6 +264,7 @@ example-horizon-blue1 = { depends-on = [
     "example-kd-tree",
     "example-kd-nearest",
     "example-spatial-hash",
+    "example-rectangle-intersections",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -518,6 +520,8 @@ test-kd-nearest = "mojo run -I src tests/test_kd_nearest.mojo"
 example-kd-nearest = "mojo run -I src examples/kd_nearest.mojo"
 test-spatial-hash = "mojo run -I src tests/test_spatial_hash.mojo"
 example-spatial-hash = "mojo run -I src examples/spatial_hash.mojo"
+test-rectangle-intersections = "mojo run -I src tests/test_rectangle_intersections.mojo"
+example-rectangle-intersections = "mojo run -I src examples/rectangle_intersections.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

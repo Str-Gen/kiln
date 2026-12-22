@@ -5944,3 +5944,53 @@ the reported IDs. Intel is pending.
 | 4097 / 0 | 2.704 (2.584–2.905) | 27.311 (23.315–27.712) |
 | 4097 / 1 | 3.946 (3.886–4.186) | 11.817 (10.916–12.699) |
 | 4097 / 2 | 1475.276 (916.012–2175.895) | 968.492 (924.816–1003.425) |
+
+## D128
+
+[Closed rectangle pairs](rectangle_intersections.md) compare against Boost.Geometry
+[intersects](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/intersects.hpp).
+Use seed 12801, n = 0, 16, 129, 513. Cases are disjoint
+strips from (0,2i) through (32,2i+1), squares of side eight
+starting at (x mod 128,(x >> 10) mod 128) and coincident
+starts at (0,0) ending at (i mod 3,i mod 5). Include
+degenerate boxes. Time the entire report from prepared
+rectangles. The reference tests every i < j and separately
+scans all x intervals at each left endpoint for peak
+occupancy. Emit peak, count and every ordered pair after
+timing, reserving n²+2 words. See the [working memory
+measurements](horizon_memory.md) for all four final waves.
+
+At 513 rectangles on AMD the sweep had lower medians for the
+disjoint and scattered fixtures. With coincident starts it
+emitted 131,328 pairs. Its 5,924.994 µs median includes sorting
+the resulting pairs. The direct scan naturally emits in ID
+order and took 812.356 µs by median. Intel is pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.020–0.030) | 0.010 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.020–0.030) | 0.020 (0.010–0.021) |
+| 16 / 0 | 0.520 (0.511–0.521) | 0.110 (0.100–0.111) |
+| 16 / 1 | 0.891 (0.752–1.072) | 0.320 (0.250–0.360) |
+| 16 / 2 | 2.895 (2.825–2.955) | 0.290 (0.290–0.291) |
+| 129 / 0 | 8.663 (8.573–8.963) | 10.586 (10.556–15.183) |
+| 129 / 1 | 23.535 (22.424–26.400) | 21.833 (18.728–22.824) |
+| 129 / 2 | 302.567 (300.804–305.772) | 52.510 (52.389–52.670) |
+| 513 / 0 | 45.268 (45.128–48.593) | 157.828 (157.778–157.868) |
+| 513 / 1 | 282.206 (278.540–289.638) | 402.538 (391.411–410.810) |
+| 513 / 2 | 5924.994 (5912.775–5985.785) | 812.356 (810.844–818.235) |
+
+### Wave 32 verification
+
+The D125–D128 build input digest was
+`c324e3b1b7f6a610c19b6548481e1923812e791e95155c9535e0b121315fa789`.
+AMD passed 223 clean offline tasks with 940 passes, zero
+failures and zero skips in 220 TestSuite runners. The four
+additions contributed 13 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. AMD AddressSanitizer passed the 13 new cases.
+[Working memory](horizon_memory.md) includes
+the dense output and high active-count controls.

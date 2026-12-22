@@ -390,3 +390,7 @@ from .enclosing_disk import EnclosingDisk, enclosing_disk
 from .kd_tree import KDTree, KDRange
 from .kd_nearest import PointNeighbor, KDNearest, kd_nearest
 from .spatial_hash import SpatialHash, RadiusMatches
+from .rectangle_intersections import (
+    RectangleIntersections,
+    rectangle_intersections,
+)
