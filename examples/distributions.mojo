@@ -1,6 +1,6 @@
 """Evaluate complementary tails directly and keep the smaller probability."""
 
-from datastructures import NormalDistribution
+from datastructures import NormalDistribution, BinomialDistribution
 
 
 def main() raises:
@@ -9,3 +9,5 @@ def main() raises:
     print(standard.survival(9))  # Small and positive.
     var measured = NormalDistribution(mean=50, scale=5)
     print(measured.tails(55))  # Lower and upper probabilities at one sigma.
+    var coins = BinomialDistribution(10, 0.5)
+    print(coins.pmf(5), coins.survival(5))  # Exactly five, then at least six.

@@ -1,6 +1,8 @@
 """Checked distribution functions. See docs/distributions.md."""
 
 from std.math import erfc, exp, isfinite
+from std.memory import bitcast
+from ._compensated import _Compensated
 
 
 enum DistributionError(Equatable, ImplicitlyCopyable, Writable):
@@ -9,6 +11,8 @@ enum DistributionError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_location
     case invalid_scale
     case nonfinite_argument
+    case invalid_trials
+    case invalid_probability
 
 
 def _normal_extreme(z: Float64) -> Float64:
@@ -86,3 +90,130 @@ struct NormalDistribution(ImplicitlyCopyable):
     def survival(self, x: Float64) raises DistributionError -> Float64:
         """Return P(X > x), requiring finite x. See tails for rounding."""
         return self.tails(x)[1]
+
+
+def _normalize_counts(
+    lower: Float64, upper: Float64, mass: Float64
+) -> Tuple[Float64, Float64, Float64]:
+    var total = lower + upper
+    if lower < upper:
+        var p = lower / total
+        return p, 1 - p, mass / total
+    var q = upper / total
+    return 1 - q, q, mass / total
+
+
+struct BinomialDistribution(ImplicitlyCopyable):
+    """Count successes in n independent trials with the same probability.
+
+    Check parameters once. Construction, copying and storage are O(1).
+    Queries are read-only and use O(n+1) worst-case time, O(1) scratch.
+    Every Int threshold is accepted. Tails are strict on the upper side.
+    """
+
+    comptime MAX_TRIALS = 1000000
+    """Inclusive limit for the bounded direct recurrence."""
+
+    var _trials: Int
+    var _p: Float64
+
+    def __init__(out self, trials: Int, p: Float64) raises DistributionError:
+        """Check 0 <= trials <= MAX_TRIALS before finite p in [0,1]."""
+        if trials < 0 or trials > Self.MAX_TRIALS:
+            raise DistributionError.invalid_trials
+        if not isfinite(p) or p < 0 or p > 1:
+            raise DistributionError.invalid_probability
+        self._trials = trials
+        self._p = p
+
+    def _evaluate(self, k: Int) -> Tuple[Float64, Float64, Float64]:
+        var n = self._trials
+        var p = self._p
+        if k < 0:
+            return 0, 1, 0
+        if k > n:
+            return 1, 0, 0
+        if p == 0 or p == 1 or n == 0:
+            var point = n if p == 1 else 0
+            return Float64(k >= point), Float64(k < point), Float64(k == point)
+
+        # Any common factor cancels. Scaling the mode by 2**512 keeps
+        # even subnormal probabilities in normal intermediate range.
+        var scale = bitcast[.float64](UInt64(1535) << 52)
+        var mode = min(n, Int(Float64(n + 1) * p))
+        var left = _Compensated()
+        var right = _Compensated()
+        var point = scale if mode == k else Float64(0)
+        if mode <= k:
+            left.add(scale)
+        else:
+            right.add(scale)
+        comptime for up in [False, True]:
+            var j = mode
+            var weight = scale
+            var steps = n - mode if up else mode
+            for _ in range(steps):
+                # For ratios near one, form the difference of numerator
+                # and denominator as a single rounded multiply-add.
+                var delta: Float64
+                var denominator: Float64
+                comptime if up:
+                    delta = Float64(n + 1).fma(p, -Float64(j + 1))
+                    denominator = Float64(j + 1).fma(-p, Float64(j + 1))
+                else:
+                    delta = Float64(n + 1).fma(-p, Float64(j))
+                    denominator = Float64(n - j + 1) * p
+                if delta >= -0.5 * denominator:
+                    weight = weight.fma(delta / denominator, weight)
+                else:
+                    # Multiplying by the large weight first also protects
+                    # subnormal p before the final normalization.
+                    comptime if up:
+                        weight = (weight * Float64(n - j) * p) / denominator
+                    else:
+                        weight = (
+                            weight
+                            * Float64(j).fma(-p, Float64(j))
+                            / denominator
+                        )
+                j += 1 if up else -1
+                if j == k:
+                    point = weight
+                if j <= k:
+                    left.add(weight)
+                    comptime if not up:
+                        if weight <= 1e-23 * left.value():
+                            break
+                else:
+                    right.add(weight)
+                    comptime if up:
+                        if weight <= 1e-23 * right.value():
+                            break
+                # At most a million remaining terms, all no larger.
+                if weight < 1e-185:
+                    break
+        return _normalize_counts(left.value(), right.value(), point)
+
+    def pmf(self, k: Int) -> Float64:
+        """Return P(X = k), zero outside 0…n or on underflow."""
+        return self._evaluate(k)[2]
+
+    def tails(self, k: Int) -> Tuple[Float64, Float64]:
+        """Return P(X <= k), P(X > k) together, allowing underflow to zero.
+
+        Zero trials or p=0 gives a unit mass at zero. p=1 gives mass at n.
+        """
+        if k < 0:
+            return 0, 1
+        if k >= self._trials:
+            return 1, 0
+        var (p, q, _) = self._evaluate(k)
+        return p, q
+
+    def cdf(self, k: Int) -> Float64:
+        """Return P(X <= k). See tails for endpoint behavior."""
+        return self.tails(k)[0]
+
+    def survival(self, k: Int) -> Float64:
+        """Return P(X > k). See tails for endpoint behavior."""
+        return self.tails(k)[1]

@@ -268,7 +268,7 @@ def test_lagged_pairs_and_denominator() raises:
     for i in range(1024):
         var n = 2 + i % 63
         var data: List[Int] = [-1, 1]
-        for j in range(2, n):
+        for _ in range(2, n):
             state = state * 6364136223846793005 + 1442695040888963407
             data.append(Int(state >> 58) - 32)
         _lag_model(data, i % n)
@@ -416,7 +416,7 @@ def test_spearman_ties_signed_zero_and_magnitudes() raises:
         var x = List[Float64]()
         var y = List[Float64]()
         var digits = code
-        for i in range(4):
+        for _ in range(4):
             x.append(Float64(digits % 3))
             digits //= 3
             y.append(Float64(digits % 3))
@@ -426,7 +426,7 @@ def test_spearman_ties_signed_zero_and_magnitudes() raises:
     for n in range(1, 151):
         var a = List[Float64]()
         var b = List[Float64]()
-        for i in range(n):
+        for _ in range(n):
             state = state * 6364136223846793005 + 1442695040888963407
             a.append(Float64(state >> 61))
             b.append(Float64((state >> 40) % 19))

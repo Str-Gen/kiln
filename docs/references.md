@@ -3939,3 +3939,29 @@ with μ=1.25, σ=2 for n×max(1,⌊16384/n⌋) queries per sample.
 Measure CDF for the first set and survival for each set against
 Boost double. Also measure direct pinned `erfc` with the corresponding
 sign, without checked construction or the extreme-tail correction.
+
+### C34 · Binomial counts
+
+Use `boost::math::binomial_distribution<long double>` in
+`math/distributions/binomial.hpp` with binary64 inputs. Add
+`pdf(d,k)` after the C33 CDF and complement fields. Use the same
+probability check. Compare every k in 0…n for n=0…20 and p=a/8,
+a=0…8. For n=31,63,128,1000,10000,1000000, loop over p in
+
+    0, 1e-300, 1e-12, 1e-6, 1/1024, 0.01, 0.1, 0.2, 0.25, 1/3,
+    0.499, 0.5, 0.9, 0.999999, 0.9999999999999999, 1.
+
+Test k=0,1,n−1,n and m+sz clamped to 0…n for m=⌊np⌋,
+s=max(1,⌊√(np(1−p))⌋) in binary64, and
+z=−40,−38,−36,−20,−8,−1,0,1,8,20,36,38,40. Next use one step
+of the C29 generator per n=1…4096 starting at 20261222. Divide
+the high word by 2³² for p and reduce the low word modulo n+1
+for k. Include the timed inputs, giving 8,047 triples per host.
+Check signed thresholds outside the support natively.
+
+For n=8,128,2048,32768,1000000 take p=1/2 and 0.0001 at z=−8…7,
+then p=0.2 at z=8…23. [Time](distributions.md#c34--bounded-binomial-counts)
+prebuilt binary64 distributions, with one native `tails` call or
+a direct Boost CDF plus its complement. Consume the upper result
+with twice the weight. Run 16×min(128,max(1,⌊1024/⌊√n⌋⌋)) queries
+per sample. Each arithmetic path uses constant scratch.

@@ -1,9 +1,13 @@
 """Probability models independent of the production evaluation algorithms."""
 
-from std.math import erfc, erf, exp, inf, nan, sqrt
+from std.math import log, log1p, comb, erfc, erf, exp, inf, nan, sqrt
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
-from datastructures import DistributionError, NormalDistribution
+from datastructures import (
+    DistributionError,
+    NormalDistribution,
+    BinomialDistribution,
+)
 
 
 def _near(got: Float64, want: Float64, tol: Float64 = 2e-13) raises:
@@ -149,6 +153,127 @@ def test_normal_invalid_inputs() raises:
     for invalid in [0.0, -0.0, -1.0]:
         with assert_raises(error=DistributionError.invalid_scale):
             _ = NormalDistribution(0, invalid)
+
+
+def _ipow(value: Int, n: Int) -> Int:
+    var result = 1
+    for _ in range(n):
+        result *= value
+    return result
+
+
+def test_binomial_pascal_integer_probabilities() raises:
+    # Each common denominator is 8**n <= 2**60. Sum both tails exactly.
+    var row = List[Int](length=21, fill=0)
+    row[0] = 1
+    for n in range(21):
+        for a in range(9):
+            var dist = BinomialDistribution(n, Float64(a) / 8)
+            var total = _ipow(8, n)
+            var lower = 0
+            for k in range(n + 1):
+                assert_equal(row[k], comb(n, k))
+                var weight = row[k] * _ipow(a, k) * _ipow(8 - a, n - k)
+                lower += weight
+                var (p, q) = dist.tails(k)
+                _near(p, Float64(lower) / Float64(total))
+                _near(q, Float64(total - lower) / Float64(total))
+                _near(dist.pmf(k), Float64(weight) / Float64(total))
+                assert_equal(dist.cdf(k), p)
+                assert_equal(dist.survival(k), q)
+                assert_equal(p + q, 1)
+            assert_equal(lower, total)
+        if n < 20:
+            for i in reversed(range(1, n + 2)):
+                row[i] += row[i - 1]
+
+
+def test_binomial_symmetry_and_step_sizes() raises:
+    for n in [1, 2, 7, 31, 128, 255, 512]:
+        for p in [0.015625, 0.25, 0.5, 0.75, 0.984375]:
+            var dist = BinomialDistribution(n, p)
+            var mirror = BinomialDistribution(n, 1 - p)
+            var total = Float64(0)
+            var previous = Float64(0)
+            var last = Float64(1)
+            for k in range(n + 1):
+                var (lower, upper) = dist.tails(k)
+                _near(lower, mirror.survival(n - 1 - k))
+                _near(upper, mirror.cdf(n - 1 - k))
+                assert_true(lower >= previous and upper <= last)
+                var mass = dist.pmf(k)
+                total += mass
+                assert_true(abs(lower - previous - mass) < 2e-14)
+                previous = lower
+                last = upper
+            assert_true(abs(total - 1) < 2e-14)
+
+
+def test_binomial_rare_events_and_limits() raises:
+    var tiny = bitcast[DType.float64](UInt64(1))
+    var n = BinomialDistribution.MAX_TRIALS
+    var rare = BinomialDistribution(n, tiny)
+    assert_equal(rare.survival(0), Float64(n) * tiny)
+    assert_equal(rare.pmf(1), Float64(n) * tiny)
+    _near(BinomialDistribution(n, 1e-300).survival(0), Float64(n) * 1e-300)
+    assert_equal(BinomialDistribution(1074, 0.5).cdf(0), tiny)
+    assert_equal(BinomialDistribution(1076, 0.5).cdf(0), 0)
+    assert_equal(BinomialDistribution(1074, 0.5).survival(1073), tiny)
+    var fair = BinomialDistribution(n, 0.5)
+    var (left, right) = fair.tails(n // 2)
+    _near(left - right, fair.pmf(n // 2), 1e-12)
+    var odd = BinomialDistribution(n - 1, 0.5)
+    _near(odd.cdf(n // 2 - 1), 0.5)
+    assert_equal(fair.cdf(0), 0)
+    assert_equal(fair.survival(n - 1), 0)
+
+
+def test_binomial_distant_mass_ratio() raises:
+    # Binary64 0.2 is exactly 3602879701896397 / 2**54.
+    # Hence p/(1-p) = (1 + 1/14411518807585587) / 4.
+    # Sum logs of the rational factors, applying the correction once.
+    var n = 1000000
+    var m = 200000
+    var k = 214400
+    var total = Float64(0)
+    var error = Float64(0)
+    for j in range(m, k):
+        var term = log1p(Float64(n - 5 * j - 4) / Float64(4 * (j + 1)))
+        var adjusted = term - error
+        var tmp = total + adjusted
+        error = (tmp - total) - adjusted
+        total = tmp
+    total += Float64(k - m) * log1p(Float64(1) / 14411518807585587)
+    var dist = BinomialDistribution(n, 0.2)
+    var ratio = dist.pmf(k) / dist.pmf(m)
+    assert_true(ratio > 0)
+    assert_true(abs(log(ratio) - total) < 4e-13)
+
+
+def test_binomial_domain_and_point_masses() raises:
+    for n in [Int.min, -1, BinomialDistribution.MAX_TRIALS + 1, Int.max]:
+        with assert_raises(error=DistributionError.invalid_trials):
+            _ = BinomialDistribution(n, -1)
+    for p in [
+        nan[DType.float64](),
+        inf[DType.float64](),
+        -inf[DType.float64](),
+        Float64(-0.1),
+        Float64(1.1),
+    ]:
+        with assert_raises(error=DistributionError.invalid_probability):
+            _ = BinomialDistribution(2, p)
+    for n in [0, 5, BinomialDistribution.MAX_TRIALS]:
+        for p in [0.0, 1.0]:
+            var dist = BinomialDistribution(n, p)
+            var k = 0 if p == 0 else n
+            assert_equal(dist.pmf(k), 1)
+            assert_equal(dist.cdf(k - 1), 0)
+            assert_equal(dist.survival(k), 0)
+            assert_equal(dist.cdf(Int.min), 0)
+            assert_equal(dist.survival(Int.max), 0)
+            assert_equal(dist.pmf(Int.min), 0)
+            assert_equal(dist.pmf(Int.max), 0)
 
 
 def main() raises:

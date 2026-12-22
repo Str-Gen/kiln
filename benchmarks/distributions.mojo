@@ -1,18 +1,18 @@
 """Validate each probability before measuring a batch of scalar queries."""
 
 from std.benchmark import black_box, keep
-from std.math import erfc, sqrt
+from std.math import erfc, sqrt, lgamma, log, log1p
 from std.memory import bitcast
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
-from datastructures import NormalDistribution
+from datastructures import NormalDistribution, BinomialDistribution
 from timing import header, report
 
 
 def _normal_queries(n: Int, mode: Int) -> List[Float64]:
     var state = UInt64(20261222)
     var data = List[Float64](capacity=n)
-    for i in range(n):
+    for _ in range(n):
         state = state * 6364136223846793005 + 1442695040888963407
         var f = Float64(state >> 48) / 65536
         var z = 4 * f - 2
@@ -79,6 +79,57 @@ def _normal[
         )
 
 
+def _binomial_query(n: Int, mode: Int, slot: Int) -> Tuple[Float64, Int]:
+    var p = Float64(0.5)
+    if mode == 1:
+        p = 0.0001
+    elif mode == 2:
+        p = 0.2
+    var m = Int(Float64(n) * p)
+    var s = max(1, Int(sqrt(Float64(n) * p * (1 - p))))
+    var jump = slot - 8 if mode != 2 else 8 + slot
+    return p, min(n, max(0, m + s * jump))
+
+
+def _binomial(n: Int, mode: Int, label: StringSpan) raises:
+    var (p, _) = _binomial_query(n, mode, 0)
+    var dist = BinomialDistribution(n, p)
+    var keys = List[Int]()
+    for slot in range(16):
+        var (_, k) = _binomial_query(n, mode, slot)
+        keys.append(k)
+        var (lower, upper) = dist.tails(k)
+        var mass = dist.pmf(k)
+        var prior = dist.cdf(k - 1)
+        assert_equal(lower + upper, 1)
+        assert_true(abs(lower - prior - mass) < 1e-12)
+        # A separate log-factorial check for moderate and large n.
+        # Cancellation in lgamma differences limits this check.
+        var log_mass = (
+            lgamma(Float64(n + 1))
+            - lgamma(Float64(k + 1))
+            - lgamma(Float64(n - k + 1))
+            + Float64(k) * log(p)
+            + Float64(n - k) * log1p(-p)
+        )
+        if mass > 1e-280:
+            assert_true(abs(log(mass) - log_mass) < 1e-7)
+        else:
+            assert_true(log_mass < -640)
+    var iterations = 16 * min(
+        128, max(1, 1024 // max(1, Int(sqrt(Float64(n)))))
+    )
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(iterations):
+            var k = black_box(keys[i % 16])
+            var (lower, upper) = dist.tails(k)
+            checksum += _consume(lower) + 2 * _consume(upper)
+        var elapsed = perf_counter_ns() - start
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 31, 1024, 16384]:
@@ -87,3 +138,7 @@ def main() raises:
             _normal[True, direct](n, 0, "normal-upper")
             _normal[True, direct](n, 1, "normal-tail")
             _normal[True, direct](n, 2, "normal-far")
+    for n in [8, 128, 2048, 32768, 1000000]:
+        _binomial(n, 0, "binomial-center")
+        _binomial(n, 1, "binomial-rare")
+        _binomial(n, 2, "binomial-upper")

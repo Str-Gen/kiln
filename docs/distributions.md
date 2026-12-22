@@ -99,3 +99,91 @@ and therefore permits double rounding at the smallest tails.
 Direct erfc and Boost were faster centrally. The extreme-tail
 correction addressed a correctness issue and helped the far-tail
 batch compared with direct erfc on these hosts.
+
+## C34 · Bounded binomial counts
+
+`BinomialDistribution(trials, p)` accepts 0…1,000,000 independent
+trials with common finite success probability 0≤p≤1. Validate the
+count first. Store two scalars, with O(1) construction and copies.
+All Int thresholds are valid. The law has support 0…n, a single
+point at zero for no trials or p=0, and a single point at n for p=1.
+`pmf(k)` returns P(X=k). All queries use O(1) scratch with at most
+n recurrence steps. The cap bounds both work and accumulated error.
+
+For 0<p<1 set a relative weight 2⁵¹² at m=⌊(n+1)p⌋ and walk down
+and up. The identity for adjacent binomial coefficients gives
+
+    w(j+1)/w(j) = (n−j)p / ((j+1)(1−p))
+    w(j−1)/w(j) = j(1−p) / ((n−j+1)p).
+
+These ratios decrease away from m. Rounding (n+1)p can place m
+one position above the exact mode near a tie. After the first step
+in either direction the remaining weights are nonincreasing even
+then. The common scale cancels in normalization. Total weight
+is below 2⁵³³, and the large scale keeps contributions relevant
+to subnormal results representable. Store the weight at k as well
+as compensated sums through k and strictly above it. Divide the
+smaller sum by the total, then form its complement. Do the final
+division for the mass separately. No tail is recovered by subtracting
+a near-one probability.
+
+Once the remaining terms on a side all belong to the same bucket
+and the point of interest has been visited or lies on the other side,
+stop when the current weight is ≤10⁻²³ of that bucket. At most
+10⁶ terms remain there, giving ≤10⁻¹⁷ relative omission in exact
+arithmetic. Independently a weight below 10⁻¹⁸⁵ leaves less than
+10⁻³³³ of normalized mass. Results can round to zero.
+
+### Review and checks
+
+A first direct ratio product missed seven of 24,141 probabilities
+in the AMD comparison, with a maximum relative discrepancy of
+1.665×10⁻¹² after allowing two subnormal steps. The regression uses
+n=10⁶, p=0.2 and k=214400. Binary64 p/(1−p) is exactly
+(1+1/14411518807585587)/4. Sum the logs of the rational factors
+with `log1p` and apply the constant correction once for 14,400
+steps. Repeated rounding of the plain odds affected the distant mass.
+For ratios ≥1/2, compute numerator minus denominator with a fused
+operation, divide that difference by the denominator, then add
+the proportional change to the weight with one fused rounding.
+For smaller ratios, multiply before dividing to protect tiny p.
+
+Build Pascal rows independently and check each entry against
+`std.math.comb`. For n=0…20 and p=a/8, a=0…8, accumulate both
+integer tails on denominator 8ⁿ≤2⁶⁰ before converting once for the
+test. Check reflected distributions, total mass, monotonicity,
+step sizes, zero and one trials, signed threshold extremes,
+p=2⁻¹⁰⁷⁴ and a million trials. The driver also checks log masses
+against `lgamma` where the result exceeds 10⁻²⁸⁰. Its 10⁻⁷ log
+allowance covers cancellation between terms of size about 10⁷.
+Use the tighter [probability comparison](references.md#c34--binomial-counts)
+for the full accuracy check.
+
+### Measured cost
+
+Both hosts produced identical native results on 8,047 triples.
+The maximum absolute discrepancy from Boost was below 4.45×10⁻¹⁶.
+The maximum residual relative discrepancy was below 3.13×10⁻¹⁴.
+The two Boost toolchains differed by one binary64 step in 16 of
+24,141 values across 14 rows. Each passed the stated tolerance.
+
+Time for both tails together in ns (MAD) follows. The upper
+workload clamps overshoots at n, so at n=8 its keys all hit an
+endpoint. Those timings do not characterize an interior tail.
+
+| Host and workload | n | Native | Boost |
+|---|---:|---:|---:|
+| Intel central | 8 | 18.4 (0.015) | 20.5 (0.014) |
+| Intel central | 2,048 | 840 (0.46) | 720 (0.55) |
+| Intel central | 1,000,000 | 17,300 (19) | 2,180 (4.6) |
+| Intel rare | 1,000,000 | 473 (1.7) | 493 (4) |
+| Intel upper | 1,000,000 | 18,200 (17) | 294 (1.4) |
+| AMD central | 8 | 21 (0.0049) | 25.7 (0.02) |
+| AMD central | 2,048 | 1,040 (0.26) | 707 (0.20) |
+| AMD central | 1,000,000 | 21,500 (28) | 2,120 (1.9) |
+| AMD rare | 1,000,000 | 543 (0.69) | 480 (0.62) |
+| AMD upper | 1,000,000 | 22,600 (26) | 306 (0.62) |
+
+The recurrence is competitive for small counts and some narrow
+laws. It costs considerably more on broad laws and distant upper
+queries. Repeated queries do not cache a table.
