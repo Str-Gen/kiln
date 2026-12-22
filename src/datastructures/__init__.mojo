@@ -13,7 +13,7 @@ from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
 from .scan import inclusive_scan, exclusive_scan
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
-from .time_stepping import Dopri5, StepError
+from .time_stepping import Dopri5, StepError, ControlledStep, StepStatus
 from .sparse_matrix import BandedMatrix, CSRMatrix, SparseEntry
 from .dense_matrix import (
     LUFactorization,

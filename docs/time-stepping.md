@@ -122,3 +122,74 @@ the first slope also reduced all twelve medians. At n=4096, rebuilding
 cost 72,500 (340) on Intel and 64,800 (200) on AMD. Construction alone
 cost 4,501 (35) and 2,861 (6). With the slope cached a trial took
 63,200 (31) and 57,200 (53), respectively.
+
+## C54 · Controlled steps
+
+`solver.controlled_step(system, step)` attempts one advance, with
+at most `max_retries` additional trials (default eight). It discards
+any pending trial. Require a retry count from zero up to but excluding
+⌊Int.max/7⌋ so counters fit. Both tolerances default to 10⁻⁸. Require
+nonnegative finite values with at least one positive and relative
+tolerance at most one. Require an unchanged law throughout retries.
+Cross-call derivative reuse is opt-in as for C53.
+
+Let E be the infinity norm of the componentwise absolute embedded
+error divided by
+
+    atol + rtol |yᵢ| + rtol |h| |k₁ᵢ|.
+
+Pair the smallest and largest factors in the last product before
+the remaining factor. Skip exactly zero error terms even at zero
+scale. A positive error with a zero scale has infinite ratio.
+Reject a nonfinite computed scale on a nonzero error. Tiny products
+can round away. These are local estimates and cannot certify the
+global solution or detect all stability problems.
+
+If E≤1, commit exactly once and return `StepStatus.accepted`.
+Propose h for E≥1/2 or h times 0.9 max(E,5⁻⁵)⁻¹ᐟ⁵ otherwise.
+If that proposal overflows retain h. For E>1 reject, reducing h
+by the factor max(0.2,0.9 E⁻¹ᐟ³). These controller exponents match
+[Odeint](references.md#c54--controlled-advances). If a reduced
+endpoint rounds to either boundary, try the adjacent representable
+time toward the other one with stdlib `nextafter`. Require strict
+progress to a shorter interval. A stalled initial clock raises
+`no_progress`. A stalled reduction returns `resolution_limit`
+with zero proposal. An exhausted budget returns `exhausted` with
+a smaller proposal. On acceptance a proposal is advisory. Check the
+next clock and cap the step to land on an intended final time.
+
+`ControlledStep` reports the status, effective last step, next
+proposal, last error ratio, attempts and callback count. Every
+attempt begins at the same accepted point because trial data stay
+in scratch until acceptance. Errors and unsuccessful returns leave
+accepted state and time bits unchanged, including signed zeros.
+A rejected candidate cannot be accepted later. A valid initial
+derivative can remain cached. Callback effects persist. With m
+attempts use 6m calls plus one on a cache miss, O(mn) arithmetic
+and no extra arrays.
+
+Tests force every retry budget from zero through four, a failure
+mid-retry, overflowing error scale, the exact acceptance threshold,
+a minimum clock spacing and relative-only zero dynamics. In both
+directions log each accepted oscillator time up to |t|=4, compare
+against sine and cosine within 6×10⁻¹⁰ for requested 10⁻¹¹ absolute
+and relative tolerances and require a rejected trial. This empirical
+trajectory limit covers propagation of many local errors.
+
+All 39,938 rows per host agreed on status, attempts and callback
+count. The maximum scaled differences were below 1.13×10⁻¹¹
+for time, 1.61×10⁻¹¹ for state and 1.82×10⁻⁹ for the next step.
+The last approaches the stated 2×10⁻⁹ limit. Different decisions
+near E=1 remain possible. For these timings with fresh objects,
+Kiln had a lower median on two of 18 Intel groups (acceptance and
+rejection at 4096) and none of the AMD groups. No retry group
+favored Kiln.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Accept, 1 | 595 (0.48) | 230 (0.22) | 270 (0.17) | 141 (0.039) |
+| Reject, 1 | 620 (3.3) | 259 (0.89) | 274 (0.36) | 141 (0.13) |
+| Retry, 1 | 1.15e+03 (1.6) | 510 (0.62) | 513 (0.2) | 261 (0.64) |
+| Accept, 4096 | 1.93e+05 (3.9e+02) | 2.53e+05 (8.6e+02) | 8.12e+04 (95) | 6.06e+04 (1.2e+02) |
+| Reject, 4096 | 1.93e+05 (6.2e+02) | 2.52e+05 (1.1e+03) | 8.13e+04 (1.3e+02) | 6e+04 (1.8e+02) |
+| Retry, 4096 | 5.4e+05 (2.1e+03) | 3.99e+05 (2.5e+03) | 2.28e+05 (54) | 1.08e+05 (61) |

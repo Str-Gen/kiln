@@ -4504,3 +4504,35 @@ on both sides and reuse stage buffers. Separately time native
 construction, rebuilding per call and caching the first derivative.
 Consume the first, middle and last candidate plus the first error,
 scaled by 65536 and rounded to nearest, ties upward.
+
+### C54 · Controlled advances
+
+Use `controlled_runge_kutta<runge_kutta_dopri5<…>>` in
+`controlled_runge_kutta.hpp` with the default error checker, both
+state and derivative weights one and no step cap. Drive `try_step`
+until accepted or the retry budget expires. Count RHS calls.
+For k=0…1535 use C53's coupled equation and generator with v=k,
+n=1+k%16, t=(k%31−15)/8 and h=(1+⌊k/16⌋%16)/8 negated for odd
+⌊k/256⌋. Choose both tolerances from (10⁻⁴,10⁻⁶,10⁻⁸) by k%3
+and retries from (0,1,2,8) by ⌊k/4⌋%4. Then use C53's diagonal
+system for 16 four-component trajectories with v=0…15, t=0,
+h=−1 on even v and +1 otherwise, both tolerances 10⁻⁶, eight
+retries, eight accepted advances with derivative reuse and each
+suggestion feeding the next step.
+
+Also emit all [timed fixtures](time-stepping.md#c54--controlled-steps).
+For C53 timing sizes alternate v=0 and 1 from t=0, h=1.5 and 1
+respectively. Both tolerances are 10⁻⁸. Compare immediate acceptance
+(h divided by 64, no retries), immediate rejection (unscaled, no
+retries) and retries (unscaled, budget eight). Include copying
+initial data, setup and disposal. Repeat
+max(2,min(1024,⌊32768/n⌋)) times. Consume attempt count plus the sum
+of final time and middle component scaled by 1024, rounded as C53.
+
+Emit one row per component. Require identical acceptance indicators,
+attempts and callback counts. Use C38 scaled limits of 2×10⁻¹⁰ on
+time and state and 2×10⁻⁹ on proposals. Comparing step sizes is
+more sensitive because small estimates are divided by scales down
+to 10⁻⁸ before fractional powers and subsequent feedback. Retain
+maxima and check exact rollback independently. No equivalence near
+arbitrary decision thresholds or on stalled clocks is implied.

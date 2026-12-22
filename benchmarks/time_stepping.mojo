@@ -6,6 +6,7 @@ from std.time import perf_counter_ns
 from std.math import exp, floor
 from std.memory import bitcast
 from datastructures import (
+    StepStatus,
     Dopri5,
 )
 from timing import header, report
@@ -97,7 +98,61 @@ def _trial(n: Int) raises:
         report("dopri-trial", n, "construct", sample, turns, elapsed, checksum)
 
 
+def _control_step(mode: Int, v: Int) -> Float64:
+    var h = Float64(1.5) if v == 0 else Float64(1)
+    return h / 64 if mode == 0 else h
+
+
+def _control(n: Int, mode: Int, work: StringSpan) raises:
+    var inputs = List[List[Float64]]()
+    var budget = 8 if mode == 2 else 0
+    for v in range(2):
+        var y = _initial_values(n, v)
+        var a = Dopri5(0, y)
+        var trial = a.controlled_step(
+            _diagonal, _control_step(mode, v), max_retries=budget
+        )
+        assert_equal(trial.evaluations, 1 + 6 * trial.attempts)
+        if mode == 1:
+            assert_equal(trial.status, StepStatus.exhausted)
+            assert_equal(a.time(), Float64(0))
+            for j in range(n):
+                assert_equal(
+                    bitcast[.uint64](a.state()[j]), bitcast[.uint64](y[j])
+                )
+        else:
+            assert_equal(trial.status, StepStatus.accepted)
+            assert_equal(trial.attempts > 1, mode == 2)
+            for j in range(n):
+                var z = -a.time() * (1 + Float64(j % 7) / 8)
+                var z3 = z * z * z
+                var bound = abs(y[j]) * z3 * z3 * 0.0005 + 2e-15
+                assert_true(abs(a.state()[j] - y[j] * exp(z)) <= bound)
+        inputs.append(y^)
+    var turns = max(2, min(1024, 32768 // n))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(turns):
+            var v = black_box(i % 2)
+            var a = Dopri5(0, inputs[v])
+            var result = a.controlled_step(
+                _diagonal, _control_step(mode, v), max_retries=budget
+            )
+            keep(result)
+            keep(a.state())
+            checksum += result.attempts + Int(
+                floor((a.time() + a.state()[n // 2]) * 1024 + 0.5)
+            )
+        var elapsed = perf_counter_ns() - start
+        report(work, n, "scalar", sample, turns, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 2, 7, 32, 257, 4096]:
         _trial(n)
+    for n in [1, 2, 7, 32, 257, 4096]:
+        _control(n, 0, "control-accepted")
+        _control(n, 1, "control-rejected")
+        _control(n, 2, "control-retried")

@@ -4,6 +4,7 @@ from std.testing import TestSuite, assert_true, assert_equal, assert_raises
 from std.math import exp, sin, cos, inf, nan, ldexp
 from std.memory import bitcast
 from datastructures import (
+    StepStatus,
     Dopri5,
     StepError,
 )
@@ -241,6 +242,185 @@ def test_dopri_uses_representable_endpoint() raises:
         a.accept()
     assert_equal(a.time(), t)
     assert_equal(a.state()[0], Float64(0))
+
+
+def test_controlled_exhaustion_preserves_bits() raises:
+    var start: List[Float64] = [1, -0.0, 0, 3]
+    var t = Float64(-0.0)
+    var a = Dopri5(t, start)
+    var calls = 0
+
+    def counted(
+        t: Float64, y: List[Float64], mut dy: List[Float64]
+    ) {mut calls}:
+        calls += 1
+        decay(t, y, dy)
+
+    for budget in range(5):
+        calls = 0
+        var result = a.controlled_step(
+            counted,
+            4,
+            absolute_tolerance=1e-22,
+            relative_tolerance=0,
+            max_retries=budget,
+        )
+        assert_equal(result.status, StepStatus.exhausted)
+        assert_equal(result.attempts, budget + 1)
+        assert_equal(result.evaluations, 7 + 6 * budget)
+        assert_equal(result.evaluations, calls)
+        assert_true(result.error_ratio > 1)
+        assert_true(0 < result.next_step and result.next_step < result.step)
+        assert_equal(bitcast[.uint64](a.time()), bitcast[.uint64](t))
+        for i in range(len(start)):
+            assert_equal(
+                bitcast[.uint64](a.state()[i]), bitcast[.uint64](start[i])
+            )
+        with assert_raises(error=StepError.no_trial()):
+            a.accept()
+    calls = 0
+    var ok = a.controlled_step(counted, 4, reuse_derivative=True)
+    assert_equal(ok.status, StepStatus.accepted)
+    assert_true(ok.attempts > 1)
+    assert_equal(calls, 6 * ok.attempts)
+    var manual = Dopri5(t, start)
+    _ = manual.trial(decay, ok.step)
+    assert_equal(a.time(), manual.trial_time())
+    for i in range(len(start)):
+        assert_equal(
+            bitcast[.uint64](a.state()[i]),
+            bitcast[.uint64](manual.trial_state()[i]),
+        )
+
+
+def test_controlled_acceptance_boundary() raises:
+    var initial: List[Float64] = [1]
+    var a = Dopri5(0, initial)
+    _ = a.trial(decay, 0.5)
+    var err = abs(a.estimate()[0])
+    var reject = a.controlled_step(
+        decay,
+        0.5,
+        absolute_tolerance=err / 2,
+        relative_tolerance=0,
+        max_retries=0,
+    )
+    assert_equal(reject.status, StepStatus.exhausted)
+    assert_equal(reject.error_ratio, Float64(2))
+    var exact = a.controlled_step(
+        decay, 0.5, absolute_tolerance=err, relative_tolerance=0, max_retries=0
+    )
+    assert_equal(exact.status, StepStatus.accepted)
+    assert_equal(exact.error_ratio, Float64(1))
+    assert_equal(exact.next_step, Float64(0.5))
+    assert_equal(a.time(), Float64(0.5))
+    var zero: List[Float64] = [0]
+    var flat = Dopri5(0, zero)
+    var step = flat.controlled_step(decay, -0.125, absolute_tolerance=0)
+    assert_equal(step.error_ratio, Float64(0))
+    assert_true(abs(step.next_step + 0.5625) < 2e-15)
+    assert_equal(flat.time(), Float64(-0.125))
+
+
+def test_controlled_trajectory_and_budget() raises:
+    var initial: List[Float64] = [1, 0]
+    for sign in [-1, 1]:
+        var a = Dopri5(0, initial)
+        var h = Float64(sign) * 4
+        var reached = False
+        var accepted = List[Float64]()
+        var evaluations = 0
+        for i in range(256):
+            var remain = Float64(sign) * 4 - a.time()
+            if abs(h) > abs(remain):
+                h = remain
+            var previous = a.time()
+            var result = a.controlled_step(
+                oscillator,
+                h,
+                absolute_tolerance=1e-11,
+                relative_tolerance=1e-11,
+                reuse_derivative=True,
+            )
+            assert_equal(result.status, StepStatus.accepted)
+            accepted.append(a.time())
+            assert_true(result.error_ratio <= 1)
+            assert_equal(result.step, a.time() - previous)
+            assert_true(Float64(sign) * result.step > 0)
+            assert_equal(result.evaluations, 6 * result.attempts + Int(i == 0))
+            evaluations += result.evaluations
+            assert_true(abs(a.state()[0] - cos(a.time())) < 6e-10)
+            assert_true(abs(a.state()[1] + sin(a.time())) < 6e-10)
+            h = result.next_step
+            if a.time() == Float64(sign) * 4:
+                reached = True
+                break
+        assert_true(reached)
+        assert_true(evaluations > 6 * len(accepted) + 1)
+
+
+def test_controlled_stalled_clock_and_invalid_inputs() raises:
+    var x: List[Float64] = [1]
+    var t = ldexp(Float64(1), 53)
+    var a = Dopri5(t, x)
+    var limit = a.controlled_step(
+        decay, 2, absolute_tolerance=1e-12, relative_tolerance=0
+    )
+    assert_equal(limit.status, StepStatus.resolution_limit)
+    assert_equal(limit.attempts, 1)
+    assert_equal(limit.next_step, Float64(0))
+    assert_equal(a.time(), t)
+    assert_equal(a.state()[0], Float64(1))
+    for tol in [Float64(-1), nan[.float64](), inf[.float64]()]:
+        with assert_raises(error=StepError.invalid_tolerance()):
+            _ = a.controlled_step(decay, 2, absolute_tolerance=tol)
+        with assert_raises(error=StepError.invalid_tolerance()):
+            _ = a.controlled_step(decay, 2, relative_tolerance=tol)
+    with assert_raises(error=StepError.invalid_tolerance()):
+        _ = a.controlled_step(
+            decay, 2, absolute_tolerance=0, relative_tolerance=0
+        )
+    with assert_raises(error=StepError.invalid_tolerance()):
+        _ = a.controlled_step(decay, 2, relative_tolerance=2)
+    for k in [-1, Int.max]:
+        with assert_raises(error=StepError.invalid_budget()):
+            _ = a.controlled_step(decay, 2, max_retries=k)
+    with assert_raises(error=StepError.no_progress()):
+        _ = a.controlled_step(decay, 1)
+    assert_equal(a.time(), t)
+
+
+def test_controlled_callback_failure_after_rejection() raises:
+    var start: List[Float64] = [1, -0.0]
+    var a = Dopri5(0, start)
+    var calls = 0
+
+    def fail_retry(
+        t: Float64, y: List[Float64], mut dy: List[Float64]
+    ) {mut calls}:
+        calls += 1
+        decay(t, y, dy)
+        if calls == 10:
+            dy[0] = nan[.float64]()
+
+    with assert_raises(error=StepError.invalid_derivative(4)):
+        _ = a.controlled_step(fail_retry, 4)
+    assert_equal(a.time(), Float64(0))
+    assert_equal(calls, 10)
+    for i in range(len(start)):
+        assert_equal(bitcast[.uint64](a.state()[i]), bitcast[.uint64](start[i]))
+    with assert_raises(error=StepError.no_trial()):
+        a.accept()
+    var peak = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    var large: List[Float64] = [peak / 2]
+    var b = Dopri5(0, large)
+    with assert_raises(error=StepError.arithmetic_failure()):
+        _ = b.controlled_step(
+            decay, 0.1, absolute_tolerance=peak, relative_tolerance=1
+        )
+    assert_equal(b.state()[0], large[0])
+    with assert_raises(error=StepError.no_trial()):
+        b.accept()
 
 
 def main() raises:

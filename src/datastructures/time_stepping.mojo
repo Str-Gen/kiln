@@ -1,7 +1,7 @@
 """Native time integration with checked trial states. See docs/time-stepping.md."""
 
 from std.collections import ImmSpan
-from std.math import isfinite, nan
+from std.math import isfinite, nan, nextafter, inf, pow
 
 
 union StepError(Equatable, ImplicitlyCopyable, Writable):
@@ -15,6 +15,74 @@ union StepError(Equatable, ImplicitlyCopyable, Writable):
     case arithmetic_failure()
     case invalid_derivative(Int)
     case no_trial()
+    case invalid_tolerance()
+    case invalid_budget()
+
+
+enum StepStatus(Equatable, ImplicitlyCopyable, Writable):
+    """Only accepted commits a new state. Exhaustion leaves a retry proposal."""
+
+    case accepted
+    case exhausted
+    case resolution_limit
+
+
+@fieldwise_init
+struct ControlledStep(ImplicitlyCopyable):
+    """Report one controlled advance or the last failed attempt.
+
+    step is the actual signed time difference tried. next_step is
+    the signed proposal, zero if no shorter distinct endpoint was found.
+    error_ratio is the final maximum scaled estimate (possibly infinity).
+    attempts and evaluations count all trials and system calls here.
+    """
+
+    var status: StepStatus
+    var step: Float64
+    var next_step: Float64
+    var error_ratio: Float64
+    var attempts: Int
+    var evaluations: Int
+
+
+def _smaller(
+    t: Float64, target: Float64, h: Float64, ratio: Float64
+) -> Float64:
+    var factor = Float64(0.2)
+    if isfinite(ratio):
+        factor = max(factor, Float64(0.9) * pow(ratio, Float64(-1) / 3))
+    var proposed = h * factor
+    # Clamp to the interior in floating-point time. The ordinary
+    # controller can round back to either endpoint.
+    var endpoint = t + proposed
+    if endpoint == target:
+        proposed = nextafter(target, t) - t
+    elif endpoint == t:
+        proposed = nextafter(t, target) - t
+    endpoint = t + proposed
+    if endpoint == t or abs(endpoint - t) >= abs(h):
+        return 0
+    return proposed
+
+
+def _larger(h: Float64, ratio: Float64) -> Float64:
+    if ratio >= 0.5:
+        return h
+    var safe = max(ratio, Float64(1) / 3125)
+    var proposed = h * (Float64(0.9) * pow(safe, Float64(-1) / 5))
+    return proposed if isfinite(proposed) else h
+
+
+def _rate_term(relative: Float64, dt: Float64, rate: Float64) -> Float64:
+    # Pair extremes so a very small coefficient can compensate a
+    # large time or derivative before the last multiplication.
+    var small = min(relative, dt)
+    var large = max(relative, dt)
+    if rate < small:
+        return (large * rate) * small
+    if rate > large:
+        return (small * rate) * large
+    return (small * large) * rate
 
 
 def _next_time(t: Float64, h: Float64) raises StepError -> Float64:
@@ -273,8 +341,101 @@ struct Dopri5(Copyable, Movable, Sized):
         O(1) swaps. Raise no_trial without changes unless a trial is pending.
         """
         self._require_trial()
+        self._commit_trial()
+
+    def _commit_trial(mut self):
         swap(self._state, self._candidate)
         swap(self._k1, self._k7)
         self._time = self._target
         self._pending = False
         self._ready = True
+
+    def _ratio(
+        self, h: Float64, absolute: Float64, relative: Float64
+    ) raises StepError -> Float64:
+        var ratio = Float64(0)
+        for i in range(len(self)):
+            var error = abs(self._estimate[i])
+            if not error:
+                continue
+            var scale = (
+                absolute
+                + relative * abs(self._state[i])
+                + _rate_term(relative, abs(h), abs(self._k1[i]))
+            )
+            if not isfinite(scale):
+                raise StepError.arithmetic_failure()
+            if scale == 0:
+                return inf[.float64]()
+            ratio = max(ratio, error / scale)
+        return ratio
+
+    def controlled_step(
+        mut self,
+        system: Some[def(Float64, List[Float64], mut List[Float64])],
+        step: Float64,
+        *,
+        absolute_tolerance: Float64 = 1e-8,
+        relative_tolerance: Float64 = 1e-8,
+        max_retries: Int = 8,
+        reuse_derivative: Bool = False,
+    ) raises StepError -> ControlledStep:
+        """Try one signed step and at most max_retries shorter attempts.
+
+        Clear any pending trial. Require finite nonnegative tolerances,
+        at least one positive and relative at most one. Require a retry
+        count in 0..Int.max//7-1. See trial for step and callback rules.
+        The system must stay unchanged over retries, which reuse k1.
+        Reuse across calls also requires explicit reuse_derivative=True.
+
+        Commit iff the maximum absolute embedded error divided by
+        atol+rtol*(abs(state)+abs(h*initial derivative)) is at most
+        one. Count zero over zero as zero. Preserve the accepted time
+        and state on exhaustion, resolution limit or error. System
+        effects persist. O(attempts*n) work plus at most 7 calls per
+        attempt and O(1) scratch beyond the solver.
+        """
+        self._pending = False
+        if (
+            not isfinite(absolute_tolerance)
+            or not isfinite(relative_tolerance)
+            or absolute_tolerance < 0
+            or relative_tolerance < 0
+            or relative_tolerance > 1
+            or (absolute_tolerance == 0 and relative_tolerance == 0)
+        ):
+            raise StepError.invalid_tolerance()
+        if max_retries < 0 or max_retries >= Int.max // 7:
+            raise StepError.invalid_budget()
+        var proposal = step
+        var attempted = 0
+        var calls = 0
+        while True:
+            calls += self.trial(
+                system,
+                proposal,
+                reuse_derivative=attempted > 0 or reuse_derivative,
+            )
+            attempted += 1
+            self._pending = False
+            var h = self._target - self._time
+            var ratio = self._ratio(h, absolute_tolerance, relative_tolerance)
+            if ratio <= 1:
+                self._commit_trial()
+                return ControlledStep(
+                    StepStatus.accepted,
+                    h,
+                    _larger(h, ratio),
+                    ratio,
+                    attempted,
+                    calls,
+                )
+            proposal = _smaller(self._time, self._target, h, ratio)
+            if proposal == 0:
+                return ControlledStep(
+                    StepStatus.resolution_limit, h, 0, ratio, attempted, calls
+                )
+            if attempted > max_retries:
+                return ControlledStep(
+                    StepStatus.exhausted, h, proposal, ratio, attempted, calls
+                )
