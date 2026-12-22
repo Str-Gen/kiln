@@ -4703,3 +4703,40 @@ Intel pending.
 | 16385 / 0 | 347.605 (345.292–351.872) | 837.434 (833.859–853.859) |
 | 16385 / 1 | 61.894 (60.752–64.046) | 937.645 (932.527–941.691) |
 | 16385 / 2 | 54.422 (53.000–58.989) | 733.878 (732.295–736.141) |
+
+## D95
+
+[Stable heap](stable_meld_heap.md) compares Boost.Heap
+[pairing_heap](https://github.com/boostorg/heap/blob/a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1/include/boost/heap/pairing_heap.hpp)
+at D94's gitlink. Use minimum-first pairs (priority,i).
+Explicit insertion tags implement receiver-first ties for
+this single merge. A standalone Boost stability flag is
+insufficient to define an order across two owners.
+
+Seed 9501, n = 0, 16, 1025, 16385. Push the first floor(n/2)
+items into the receiver, then the rest into the donor. Priority
+is xᵢ mod 17 in cases 0 and 1, constant one in case 2. Time
+only meld in case 0 and meld plus drain in the other cases.
+Check donor emptiness. Emit every priority and insertion ID
+in drain order with 2n words reserved. Very short meld samples
+include substantial clock overhead.
+
+At n = 16,385 the tagged drain including meld had a lower
+native AMD median on the 17-priority case and a higher one
+on all ties. The isolated merge is tens of nanoseconds in
+these samples and sensitive to clock overhead. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.010–0.021) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.010–0.020) | 0.020 (0.010–0.021) |
+| 0 / 2 | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.040 (0.030–0.040) | 0.020 (0.010–0.031) |
+| 16 / 1 | 0.281 (0.251–0.311) | 0.291 (0.220–0.400) |
+| 16 / 2 | 0.201 (0.190–0.211) | 0.171 (0.170–0.260) |
+| 1025 / 0 | 0.030 (0.020–0.031) | 0.020 (0.010–0.020) |
+| 1025 / 1 | 91.328 (89.124–92.960) | 106.641 (102.304–113.502) |
+| 1025 / 2 | 16.595 (16.485–18.318) | 14.862 (14.802–17.226) |
+| 16385 / 0 | 0.060 (0.060–0.071) | 0.020 (0.020–0.030) |
+| 16385 / 1 | 2068.922 (2063.714–2083.585) | 2225.009 (2161.673–2283.767) |
+| 16385 / 2 | 904.375 (896.753–908.771) | 250.028 (247.724–254.594) |

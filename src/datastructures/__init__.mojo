@@ -354,3 +354,4 @@ from .linked_deque import LinkedDeque
 from .sparse_set import SparseSet
 from .min_max_heap import MinMaxHeap
 from .radix_heap import RadixHeap, RadixEntry
+from .stable_meld_heap import StableMeldHeap, MeldEntry
