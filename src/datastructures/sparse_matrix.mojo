@@ -1,7 +1,7 @@
 """Canonical sparse and structured matrices. See docs/sparse-matrix.md."""
 
 from std.collections import ImmSpan
-from std.math import isfinite
+from std.math import isfinite, ldexp
 from .bounds import lower_bound
 from .dense_matrix import MatrixError
 from ._exact_products import _Bins, _Factor, _add_product, _round_products
@@ -77,6 +77,32 @@ def _compact(mut data: List[SparseEntry]) raises MatrixError -> Int:
             count += 1
         start = stop
     return count
+
+
+def _scaled_pair[
+    detect: Bool
+](alpha: Float64, x: Float64, beta: Float64, y: Float64) -> Float64:
+    # Each input and coefficient is finite and nonzero. A unit scaling
+    # is exact, so one FMA suffices even if the other product overflows.
+    if abs(alpha) == 1:
+        return beta.fma(y, x if alpha == 1 else -x)
+    if abs(beta) == 1:
+        return alpha.fma(x, y if beta == 1 else -y)
+    comptime if detect:
+        # At |p| >= 2^-968 the exact product's low bit is at least
+        # 2^-1074 (106 bits, allowing a carry into the next binade).
+        # Below this gate an inexact residual could round to zero.
+        var p = alpha * x
+        if (
+            isfinite(p)
+            and abs(p) >= ldexp(Float64(1), -968)
+            and alpha.fma(x, -p) == 0
+        ):
+            return beta.fma(y, p)
+    var bins = _Bins(fill=0)
+    _add_product(bins, _Factor(alpha), _Factor(x), 1)
+    _add_product(bins, _Factor(beta), _Factor(y), 1)
+    return _round_products(bins)
 
 
 struct CSRMatrix(Copyable, Movable):
@@ -201,4 +227,60 @@ struct CSRMatrix(Copyable, Movable):
         for j in range(self._cols, 0, -1):
             result._offsets[j] = result._offsets[j - 1]
         result._offsets[0] = 0
+        return result^
+
+    def scaled_add(
+        self, other: Self, alpha: Float64 = 1, beta: Float64 = 1
+    ) raises MatrixError -> Self:
+        """Return alpha*self + beta*other, rounding once per cell.
+
+        Require equal shapes and finite scales even on empty axes. Either
+        matrix may alias the other. Omit both signs of rounded zero. Reject
+        overflow or more than Int.max//16 result entries. Neither input
+        changes on failure. O(rows+1+nnz(self)+nnz(other)) worst-case work
+        with O(rows+1+output nnz) storage, including temporary growth.
+        """
+        return self._merge[True](other, alpha, beta)
+
+    def _merge[
+        detect: Bool
+    ](
+        self, other: Self, alpha: Float64, beta: Float64
+    ) raises MatrixError -> Self:
+        if self.rows() != other.rows() or self._cols != other._cols:
+            raise MatrixError.incompatible_shapes()
+        if not isfinite(alpha) or not isfinite(beta):
+            raise MatrixError.nonfinite_input()
+        var result = Self(self.rows(), self._cols)
+        for i in range(self.rows()):
+            var p_end = self._offsets[i + 1]
+            var q_end = other._offsets[i + 1]
+            var p = self._offsets[i] if alpha != 0 else p_end
+            var q = other._offsets[i] if beta != 0 else q_end
+            while p < p_end or q < q_end:
+                # The column count is a strictly greater sentinel even
+                # at Int.max. Avoid incrementing that sentinel.
+                var left = self._columns[p] if p < p_end else self._cols
+                var right = other._columns[q] if q < q_end else self._cols
+                var value: Float64
+                if left < right:
+                    value = alpha * self._values[p]
+                    p += 1
+                elif right < left:
+                    value = beta * other._values[q]
+                    q += 1
+                else:
+                    value = _scaled_pair[detect](
+                        alpha, self._values[p], beta, other._values[q]
+                    )
+                    p += 1
+                    q += 1
+                if not isfinite(value):
+                    raise MatrixError.arithmetic_failure()
+                if value != 0:
+                    if result.nnz() == Int.max // 16:
+                        raise MatrixError.storage_bounds()
+                    result._columns.append(min(left, right))
+                    result._values.append(value)
+            result._offsets[i + 1] = result.nnz()
         return result^

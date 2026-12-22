@@ -4425,3 +4425,27 @@ encoding. [Time](sparse-matrix.md#c50--linear-transpose) only
 the first materialization per iteration with prebuilt inputs and
 the C49 schedule and consumption. This excludes lazy view creation
 as a standalone substitute for producing sorted row storage.
+
+### C51 · Scaled CSR merge
+
+Use uBLAS `matrix_expression.hpp` scalar multiplication and addition
+on C49 inputs, materializing `alpha*a+beta*b` as a row-major compressed
+matrix then copying nonzeros into a fresh one. Complete both row
+boundary arrays. For the C49 small shapes split positive-axis triples
+between A (k divisible by three) and B (others). Emit entire CSR
+results for α=0,1,5/8,−1 and β=1−α. For C49 timing sizes alternate
+A and B from the two seeds. Use ordered and skew with (5/8,−11/8),
+scattered and ordered with (1,−1), and an ordered input subtracted
+from itself. [Time](sparse-matrix.md#c51--scaled-addition) these
+five groups including zero filtering, with C49's checksum and
+iteration rule using 32768 in place of 65536. The separate products
+and additions in these fixtures are exact.
+
+Separately check 8,192 trials by C41's Boost.Multiprecision
+`cpp_int` reference in units of 2⁻²¹⁴⁸. Starting from 20261222
+draw α,x,β,y in that order with C41 modes given by the four lowest
+base-four digits of trial k, least significant first. For k mod 5
+equal to 1 set α=−1, for 2 set β=1, for 3 set β=−α and y=x.
+Compute αx+βy exactly then round once. Emit overflow or signed bits
+with either zero canonicalized to +0. The direct uBLAS comparison
+excludes this extended domain.

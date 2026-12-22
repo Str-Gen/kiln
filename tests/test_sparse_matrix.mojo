@@ -190,5 +190,106 @@ def test_csr_transpose_long_column() raises:
         _ = CSRMatrix(1, Int.max).transpose()
 
 
+def test_sparse_scaled_sum_against_dense() raises:
+    var state = UInt64(20261222)
+    for rows in range(10):
+        for cols in range(11):
+            for count in [0, 5, 39, 127]:
+                var (e, x) = _fixture(rows, cols, count, state)
+                var (f, y) = _fixture(rows, cols, 2 * count + 1, state)
+                var a = CSRMatrix(rows, cols, e)
+                var b = CSRMatrix(rows, cols, f)
+                for alpha in [
+                    Float64(0),
+                    Float64(1),
+                    Float64(-1),
+                    Float64(0.625),
+                ]:
+                    var beta = 1 - alpha
+                    var model = List[Float64]()
+                    for i in range(len(x)):
+                        model.append(alpha * x[i] + beta * y[i])
+                    var c = a.scaled_add(b, alpha, beta)
+                    _check(c, rows, cols, model)
+                    _check(b.scaled_add(a, beta, alpha), rows, cols, model)
+                assert_equal(a.scaled_add(a, 1, -1).nnz(), 0)
+                _check(a, rows, cols, x)
+                _check(b, rows, cols, y)
+
+
+def test_sparse_disjoint_and_cancel() raises:
+    var e: List[SparseEntry] = [
+        SparseEntry(0, 0, 1),
+        SparseEntry(0, 3, -2),
+        SparseEntry(0, 7, 3),
+        SparseEntry(2, 1, -4),
+    ]
+    var f: List[SparseEntry] = [
+        SparseEntry(0, 1, 1),
+        SparseEntry(0, 2, 2),
+        SparseEntry(0, 3, 2),
+        SparseEntry(1, 6, 6),
+        SparseEntry(2, 6, 7),
+    ]
+    var a = CSRMatrix(3, 8, e)
+    var b = CSRMatrix(3, 8, f)
+    var c = a.scaled_add(b)
+    assert_equal(c.nnz(), 7)
+    assert_equal(c[0, 3], Float64(0))
+    assert_equal(c[2, 1], Float64(-4))
+    assert_equal(c[1, 6], Float64(6))
+    assert_equal(a.scaled_add(b, 0, -0.0).nnz(), 0)
+    var sum = a.scaled_add(b, 2, 3)
+    assert_equal(sum[0, 3], Float64(2))
+    assert_equal(sum[2, 6], Float64(21))
+
+
+def _one(x: Float64) raises -> CSRMatrix:
+    var one: List[SparseEntry] = [SparseEntry(0, 0, x)]
+    return CSRMatrix(1, 1, one)
+
+
+def test_sparse_products_round_once() raises:
+    var tiny = bitcast[.float64](UInt64(1))
+    var peak = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    var high = _one(peak)
+    var low = _one(tiny)
+    var blank = CSRMatrix(1, 1)
+    assert_equal(high.scaled_add(high, peak, -peak).nnz(), 0)
+    assert_equal(high.scaled_add(high, 3, -2)[0, 0], peak)
+    assert_equal(high.scaled_add(high, 2, -1)[0, 0], peak)
+    assert_equal(low.scaled_add(low, 0.5, 0.5)[0, 0], tiny)
+    assert_equal(low.scaled_add(low, 1.5, 1.5)[0, 0], 3 * tiny)
+    assert_equal(low.scaled_add(blank, -0.5, 1).nnz(), 0)
+    assert_equal(low.scaled_add(low, -0.25, -0.25).nnz(), 0)
+    var unit = ldexp(Float64(1), -52)
+    var a = _one(1 + unit)
+    var b = _one(-0.5)
+    assert_equal(a.scaled_add(b, 1 - unit, 2)[0, 0], -unit * unit)
+    for shift in range(-974, -962):
+        var x = _one(ldexp(1 + unit, Int32(shift)))
+        var y = _one(ldexp(Float64(-0.5), Int32(shift)))
+        var probe = x.scaled_add(y, 1 - unit, 2)
+        assert_equal(probe[0, 0], x._merge[False](y, 1 - unit, 2)[0, 0])
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = high.scaled_add(blank, 2, 0)
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = high.scaled_add(high, 2, 3)
+    assert_equal(high[0, 0], peak)
+
+
+def test_sparse_scaled_errors() raises:
+    var a = CSRMatrix(0, 4)
+    for value in [inf[.float64](), -inf[.float64](), nan[.float64]()]:
+        with assert_raises(error=MatrixError.nonfinite_input()):
+            _ = a.scaled_add(a, value, 1)
+        with assert_raises(error=MatrixError.nonfinite_input()):
+            _ = a.scaled_add(a, 1, value)
+    with assert_raises(error=MatrixError.incompatible_shapes()):
+        _ = a.scaled_add(CSRMatrix(0, 3))
+    with assert_raises(error=MatrixError.incompatible_shapes()):
+        _ = a.scaled_add(CSRMatrix(1, 4))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

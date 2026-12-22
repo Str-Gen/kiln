@@ -154,3 +154,85 @@ rebuild has a much smaller penalty on that same one-item case.
 | Ordered, 7 | 53.9 (0.12) | 101 (0.64) | 61.3 (0.91) | 107 (1.2) |
 | Scattered, 32,767 | 3.22e+05 (1.5e+04) | 4.07e+06 (4.7e+03) | 5.15e+04 (2.4e+02) | 1.7e+06 (4e+03) |
 | Cancellation, 32,767 | 6.94e+03 (26) | 8.56e+03 (72) | 2.93e+03 (5) | 3.72e+03 (9.5) |
+
+## C51 · Scaled addition
+
+`a.scaled_add(b, alpha=1, beta=1)` returns a new CSR matrix for
+αA+βB. Require equal shapes then finite scales, even on empty input.
+Both operands are read-only and can be the same matrix. Validate
+before allocating. A zero coefficient disables its stream. Reject
+overflow of the rounded answer. Drop both signs of rounded zero
+with no tolerance and preserve all other subnormals. Partial output
+is discarded on any error.
+
+In each row maintain the first unconsumed entry of each stream,
+using the column count as a sentinel for exhaustion. Consume the
+smaller column, or both on equality. This extends an increasing
+prefix without repeats since each input satisfies C49. At least
+one cursor advances per comparison. This is the merge invariant
+of CLRS fourth edition §2.3.1 applied to weighted keys.
+
+Compute a lone term with one multiplication. For a common column,
+round the exact two-product sum only once. If a scale has magnitude
+one, fuse the other product with that exact signed term. Otherwise
+try p=αx. For finite |p|≥2⁻⁹⁶⁸ the exact product has top exponent
+at least −969, allowing a rounding carry. Its at most 106 consecutive
+significand bits give a low bit no smaller than 2⁻¹⁰⁷⁴ in value.
+Thus `alpha.fma(x,-p)==0` proves exactness and a second FMA suffices.
+Below this threshold even a nonzero residual can round to zero.
+Use the C49 bins when the test fails, including overflowing p.
+These paths all implement the same rounding policy.
+
+For z₁ and z₂ input entries and z results the worst-case time is
+O(r+1+z₁+z₂). Each append is amortized O(1). The total number of
+items copied by doubling is O(z) over the complete merge. The
+result uses 8(r+1) offset bytes and 16z logical entry bytes, with
+at most twice the entry capacity for nonempty output. Growth adds
+at most another old array temporarily. Limit z to ⌊Int.max/16⌋
+to bound byte counts including individual growth allocations.
+
+Test 10×11 shapes from zero and four input lengths from seed
+20261222, reversing operands with coefficients exchanged. Compare
+exact dense dyadic models and all array invariants. Also test
+disjoint tails, alias cancellation, invalid shapes, scales on empty
+matrices, exact cancellation after product overflow, two half-unit
+subnormal products, residuals around the exponent threshold and
+failure without mutation. The [measurement](references.md#c51--scaled-csr-merge)
+uses prebuilt CSR inputs. Compare a version omitting the p check
+and one rebuilding from scaled triples. Rebuilding is equivalent
+on these dyadic inputs only.
+
+All 370,606 lines agreed on both hosts, including the 8,192
+integer-reference trials with 1,282 overflows. Median times were
+lower than the specified uBLAS adapter in all 25 groups per host.
+That adapter also pays for an intermediate matrix and zero removal.
+
+| 32,767 input triples per matrix | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Shared columns, two scales | 2.72e+05 (2.8e+03) | 3.49e+06 (3.2e+03) | 8.06e+04 (1.9e+02) | 1.87e+06 (5.8e+02) |
+| Shared columns, units | 1.14e+05 (4.9e+02) | 3.5e+06 (1.4e+04) | 7.75e+04 (3e+02) | 1.87e+06 (1.7e+03) |
+| Scattered | 8.24e+05 (1.3e+04) | 6.34e+06 (9.4e+03) | 3.3e+05 (1.2e+03) | 3.27e+06 (2.2e+03) |
+| Skew | 1.01e+04 (2.3e+02) | 4.47e+05 (1.4e+03) | 3.93e+03 (5) | 3.01e+05 (4.3e+02) |
+| Cancellation | 6.66e+04 (4.8e+02) | 2.62e+06 (2.5e+03) | 5.16e+04 (1.8e+02) | 1.42e+06 (1.1e+03) |
+
+The native rebuild was faster at seven scattered and skewed entries
+on both hosts. The ordered merge was faster in the other 23 groups.
+
+| Fixture | Intel native | Intel rebuild | AMD native | AMD rebuild |
+|---|---:|---:|---:|---:|
+| Skew, 7 | 373 (1.9) | 312 (2.1) | 182 (0.39) | 144 (0.16) |
+| Scattered, 7 | 387 (2.5) | 332 (1.1) | 183 (3.3) | 154 (1) |
+| Shared columns, 32,767 | 2.72e+05 (2.8e+03) | 2.72e+06 (5.1e+03) | 8.06e+04 (1.9e+02) | 1.01e+06 (1.6e+03) |
+
+Detecting exact products helped on all ten ordered and skewed
+non-unit groups on both CPUs. Unit-scale workloads bypass that
+test on both paths. Differences on cancellation illustrate the
+variation even between equivalent code paths. The test can also
+be wasted work for inexact products. No timing here characterizes
+the cost of a long series of such products.
+
+| Fixture | Intel native | Intel no test | AMD native | AMD no test |
+|---|---:|---:|---:|---:|
+| Shared columns, 32,767 | 2.72e+05 (2.8e+03) | 1.3e+07 (2.9e+04) | 8.06e+04 (1.9e+02) | 4.3e+06 (5.8e+02) |
+| Skew, 32,767 | 1.01e+04 (2.3e+02) | 1.68e+04 (81) | 3.93e+03 (5) | 5.89e+03 (0.5) |
+| Cancellation, 32,767 | 6.66e+04 (4.8e+02) | 5.58e+04 (1.9e+02) | 5.16e+04 (1.8e+02) | 5.19e+04 (4.1e+02) |

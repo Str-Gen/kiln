@@ -147,6 +147,75 @@ def _transpose(n: Int, mode: Int, work: StringSpan) raises:
         report(work, n, "rebuild", sample, turns, elapsed, checksum)
 
 
+def _summands(
+    a: CSRMatrix, b: CSRMatrix, alpha: Float64, beta: Float64
+) -> List[SparseEntry]:
+    # Only for the dyadic fixtures with exact individual products.
+    var data = List[SparseEntry](capacity=a.nnz() + b.nnz())
+    for i in range(a.rows()):
+        for k in range(a.row_offsets()[i], a.row_offsets()[i + 1]):
+            data.append(
+                SparseEntry(i, a.column_indices()[k], alpha * a.values()[k])
+            )
+        for k in range(b.row_offsets()[i], b.row_offsets()[i + 1]):
+            data.append(
+                SparseEntry(i, b.column_indices()[k], beta * b.values()[k])
+            )
+    return data^
+
+
+def _merge(n: Int, mode: Int, work: StringSpan) raises:
+    var inputs = List[CSRMatrix]()
+    var rows = max(8, (n + 7) // 8)
+    var pattern = 0 if mode >= 3 else mode
+    var exact = mode == 0 or mode == 2
+    var alpha = Float64(0.625) if exact else Float64(1)
+    var beta = Float64(-1.375) if exact else Float64(-1)
+    for variant in range(2):
+        var entries = _triples(n, pattern, variant)
+        inputs.append(CSRMatrix(rows, rows + 3, entries))
+    for variant in range(2):
+        ref a = inputs[variant]
+        ref b = inputs[variant if mode == 3 else 1 - variant]
+        var terms = _summands(a, b, alpha, beta)
+        _check(a.scaled_add(b, alpha, beta), terms)
+        _check(a._merge[False](b, alpha, beta), terms)
+        _check(CSRMatrix(a.rows(), a.cols(), terms), terms)
+    var turns = max(2, min(4096, 32768 // n))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(turns):
+            ref a = inputs[i % 2]
+            ref b = inputs[i % 2 if mode == 3 else 1 - i % 2]
+            keep(a)
+            keep(b)
+            checksum += _consume(a.scaled_add(b, alpha, beta))
+        var elapsed = perf_counter_ns() - start
+        report(work, n, "scalar", sample, turns, elapsed, checksum)
+        checksum = 0
+        start = perf_counter_ns()
+        for i in range(turns):
+            ref a = inputs[i % 2]
+            ref b = inputs[i % 2 if mode == 3 else 1 - i % 2]
+            keep(a)
+            keep(b)
+            var terms = _summands(a, b, alpha, beta)
+            checksum += _consume(CSRMatrix(a.rows(), a.cols(), terms))
+        elapsed = perf_counter_ns() - start
+        report(work, n, "rebuild", sample, turns, elapsed, checksum)
+        checksum = 0
+        start = perf_counter_ns()
+        for i in range(turns):
+            ref a = inputs[i % 2]
+            ref b = inputs[i % 2 if mode == 3 else 1 - i % 2]
+            keep(a)
+            keep(b)
+            checksum += _consume(a._merge[False](b, alpha, beta))
+        elapsed = perf_counter_ns() - start
+        report(work, n, "bins", sample, turns, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [7, 63, 511, 4095, 32767]:
@@ -159,3 +228,9 @@ def main() raises:
         _transpose(n, 1, "csr-transpose-scattered")
         _transpose(n, 2, "csr-transpose-skew")
         _transpose(n, 3, "csr-transpose-cancel")
+    for n in [7, 63, 511, 4095, 32767]:
+        _merge(n, 0, "csr-merge-ordered")
+        _merge(n, 1, "csr-merge-scattered")
+        _merge(n, 2, "csr-merge-skew")
+        _merge(n, 3, "csr-merge-cancel")
+        _merge(n, 4, "csr-merge-unit")

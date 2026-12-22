@@ -22,3 +22,10 @@ def main() raises:
 
     var swapped = matrix.transpose()
     print(swapped.rows(), swapped.cols(), swapped[3, 2])
+
+    var offset: List[SparseEntry] = [
+        SparseEntry(2, 3, 14),
+        SparseEntry(1, 0, 4),
+    ]
+    var combined = matrix.scaled_add(CSRMatrix(3, 4, offset), 1, -0.5)
+    print(combined.nnz(), combined[1, 0], combined[2, 3])
