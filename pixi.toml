@@ -42,6 +42,7 @@ test-horizon-blue1 = { depends-on = [
     "test-core-numbers",
     "test-smallest-last",
     "test-greedy-coloring",
+    "test-maximal-cliques",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -79,6 +80,7 @@ example-horizon-blue1 = { depends-on = [
     "example-core-numbers",
     "example-smallest-last",
     "example-greedy-coloring",
+    "example-maximal-cliques",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -150,6 +152,8 @@ test-smallest-last = "mojo run -I src tests/test_smallest_last.mojo"
 example-smallest-last = "mojo run -I src examples/smallest_last.mojo"
 test-greedy-coloring = "mojo run -I src tests/test_greedy_coloring.mojo"
 example-greedy-coloring = "mojo run -I src examples/greedy_coloring.mojo"
+test-maximal-cliques = "mojo run -I src tests/test_maximal_cliques.mojo"
+example-maximal-cliques = "mojo run -I src examples/maximal_cliques.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

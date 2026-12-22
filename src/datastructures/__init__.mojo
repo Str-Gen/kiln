@@ -270,3 +270,8 @@ from .simple_undirected_graph import SimpleUndirectedGraph
 from .core_numbers import core_numbers
 from .smallest_last import SmallestLastOrder, smallest_last_order
 from .greedy_coloring import VertexColoring, greedy_coloring
+from .maximal_cliques import (
+    CliqueSearchResult,
+    CliqueSearchStatus,
+    maximal_cliques,
+)

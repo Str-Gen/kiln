@@ -1749,3 +1749,53 @@ permutation affect the end-to-end choice of coloring strategy.
 | 8193 / 0 | 81.987 (80.110–94.457) | 67.777 (33.419–71.429) | 81.524 (78.739–95.014) | 28.103 (25.037–33.731) |
 | 8193 / 1 | 96.076 (95.335–100.258) | 53.928 (49.300–59.619) | 105.149 (104.267–106.711) | 20.380 (20.180–21.683) |
 | 8193 / 2 | 359.608 (355.260–392.980) | 168.734 (162.894–177.925) | 384.711 (379.203–437.270) | 168.614 (167.222–177.288) |
+
+## D36
+
+[Maximal cliques](maximal_cliques.md) compare Boost.Graph
+[bron_kerbosch_all_cliques](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/bron_kerbosch_all_cliques.hpp)
+with minimum size **one**. For n = 0, 6, 12, 21, consider each
+j < i in increasing i then j. Write y = x[i] >> j. Join j to i
+if y mod 8 is zero (case 0), y is odd (case 1), or floor(j/3)
+is below floor(i/3) (case 2). The first two cases share bits
+across a row. The third has joined independent triples.
+
+Prepare undirected graphs as in D33. Time enumeration including
+a visitor that accumulates the vertices as a bit mask in a
+reserved 2,187-element output buffer. Require completion within
+2^n states on the native side. Sort all emitted masks outside
+timing and keep duplicates. The mask width only limits this
+fixture. The reference visitor runs to completion. The native
+tests alone cover cancellation, budget and large vertex IDs.
+
+Both engines matched all 26,476 trace lines and 108 timing keys on
+each host. At n = 21 the native medians were lower on cases 1
+and 2. Sparse case 0 changed ranking between hosts and had
+overlapping spreads. The exponential workload and the masks make
+these small measurements specific to the named families.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.018 (0.018–0.028) | 0.020 (0.017–0.043) | 0.020 (0.010–0.021) | 0.030 (0.020–0.030) |
+| 0 / 1 | 0.018 (0.017–0.019) | 0.019 (0.017–0.039) | 0.020 (0.020–0.020) | 0.030 (0.020–0.031) |
+| 0 / 2 | 0.018 (0.017–0.018) | 0.019 (0.018–0.019) | 0.020 (0.010–0.020) | 0.030 (0.020–0.031) |
+| 6 / 0 | 0.495 (0.296–0.610) | 0.195 (0.112–0.304) | 0.391 (0.200–0.530) | 0.260 (0.090–0.381) |
+| 6 / 1 | 0.623 (0.424–0.776) | 0.359 (0.223–0.605) | 0.551 (0.461–3.345) | 0.381 (0.230–0.641) |
+| 6 / 2 | 0.738 (0.699–0.775) | 0.376 (0.361–0.408) | 0.571 (0.551–0.631) | 0.411 (0.410–0.421) |
+| 12 / 0 | 1.042 (0.751–1.954) | 0.670 (0.337–1.039) | 0.881 (0.641–1.332) | 0.781 (0.431–1.012) |
+| 12 / 1 | 2.950 (2.133–6.021) | 3.468 (2.643–7.432) | 2.113 (1.583–2.785) | 3.085 (2.213–6.099) |
+| 12 / 2 | 7.055 (6.930–7.166) | 7.023 (6.984–7.194) | 6.430 (6.379–6.519) | 7.201 (7.190–7.291) |
+| 21 / 0 | 2.227 (1.207–4.266) | 2.519 (1.180–6.951) | 2.043 (1.102–3.295) | 1.823 (0.981–4.868) |
+| 21 / 1 | 14.431 (11.880–20.846) | 40.625 (28.860–61.472) | 9.725 (8.112–12.819) | 29.535 (23.024–42.494) |
+| 21 / 2 | 195.994 (191.938–219.615) | 313.608 (296.734–345.186) | 210.448 (195.044–416.258) | 324.580 (323.638–335.516) |
+
+### Wave 9 verification
+
+The D33–D36 build input digest was
+`6daf118373724c5cbbfdadec01e23749711e3b09d0a969c42f035e2a10f5d38c`.
+Each clean offline build passed 131 tasks with 564 passes,
+zero failures and zero skips in 128 TestSuite runners. The
+four additions contributed 12 cases. All four examples
+matched their separate package consumers on both hosts.
+The two maintained drivers agreed over 5,600 and 108 data
+rows excluding timings.
