@@ -336,3 +336,4 @@ from .gap_buffer import GapBuffer
 from .byte_rope import ByteRope
 from .piece_table import PieceTable
 from .byte_history import ByteHistory
+from .radix_map import RadixMap

@@ -4161,3 +4161,49 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. AddressSanitizer passed 77 cases across 16 runners on AMD.
+
+## D81
+
+[Compressed radix map](radix_map.md) follows the D65 native
+protocol with seed 8101 and n = 0, 16, 1025, 8193. Rechecked
+Boost HEAD for wave 21. No direct equivalent identified for
+D81–D84. External comparisons deferred. Form a key from the
+four little-endian bytes of x followed by the two little-endian
+bytes of its index, with index as value. Case 0 builds these
+keys. Case 1 builds with 96 leading bytes of value 42. On the
+latter fixture time 512 lookups (case 2) or deletion of all
+even-indexed keys (case 3). Probe j selects key x at j mod n
+reduced modulo n, or empty for n = 0. Append 255 on odd j.
+Return −1 on a miss.
+
+Compare every key, each probe and full lexicographic output
+with ByteTrie outside timing. Emit map length and both retained
+byte counts after each workload, reserving 515 outputs. Count
+the map header plus arena capacity times the compiled entry
+size and all label capacities for compressed edges. Values fit
+inline. Exclude allocator overhead, caller fixtures and temporary
+buffers. Freed slots remain in both arenas.
+
+At n = 8193 the compressed arena retained about 1.09 MB
+and ByteTrie 3,145,768 bytes on the build traces. A 96-byte
+shared prefix extends one label. Long unique tails and allocator
+metadata would change the comparison. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.020–0.030) |
+| 0 / 1 | 0.020 (0.020–0.030) |
+| 0 / 2 | 1.242 (1.222–1.332) |
+| 0 / 3 | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.530 (0.500–0.581) |
+| 16 / 1 | 0.922 (0.862–0.961) |
+| 16 / 2 | 18.768 (16.676–21.803) |
+| 16 / 3 | 0.491 (0.450–0.551) |
+| 1025 / 0 | 173.472 (169.666–176.657) |
+| 1025 / 1 | 196.747 (194.273–200.963) |
+| 1025 / 2 | 112.931 (107.853–116.235) |
+| 1025 / 3 | 132.890 (126.311–141.123) |
+| 8193 / 0 | 1973.840 (1944.134–1995.262) |
+| 8193 / 1 | 2215.244 (2187.662–2278.490) |
+| 8193 / 2 | 153.932 (147.723–160.422) |
+| 8193 / 3 | 1264.038 (1236.808–1291.470) |
