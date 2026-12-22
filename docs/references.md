@@ -4849,3 +4849,8 @@ row. Mixed blocks low-three-bit zeros except on the top row
 and rightmost column. A fourth case sets all weights to v and
 opens all cells. Compare 9,466 distances. [Time](planning.md#c72--signed-monotone-grid-paths)
 n=3,16,65,257 with max(2,min(4096,⌊131072/(n(n+3))⌋)) native calls.
+
+### C73 · Squared-error segmentation
+
+No matching Boost optimizer was identified. External comparison
+is deferred. Use [exhaustive cuts, integer numerators and a two-pass model](partitions.md#c73--constant-segments-by-squared-error).

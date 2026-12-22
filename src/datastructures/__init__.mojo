@@ -25,6 +25,11 @@ from .planning import (
     PlanningError,
     weighted_schedule,
 )
+from .partitions import (
+    squared_error_partition,
+    ErrorPartition,
+    PartitionError,
+)
 from .scan import inclusive_scan, exclusive_scan
 from .sequences import (
     edit_script,
