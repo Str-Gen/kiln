@@ -35,7 +35,9 @@ n in 0, 16, 4099, 65537, then each case in order, then each sample
 once per input and taking the high 32 bits. All indices start at zero.
 Emit decimal fields with LF. With `--trace`, print n, case, sample and
 output length separated by spaces, then each output integer on its own
-line. Compare every byte across engines and machines before timing.
+line. On each host compare every byte across engines before timing.
+When both hosts are available, also compare their complete traces
+and timing keys. A single-host table leaves that check open.
 
 With no argument, replay each sample twice from fresh state, retaining
 the full untimed result and checking the second result after timing.
@@ -71,6 +73,13 @@ assignments was reproduced on both CPUs with 2,736 timing keys
 per engine and host. The original times are superseded.
 Differences between runs also include ordinary measurement
 variation. Some median rankings changed.
+
+The same replay also covers D45, D46, D48–D60, D62–D64 and D69.
+Across all 42 replays, the original and retained traces agreed
+over 41,468,275 lines per engine and host. Each engine produced
+5,580 retained timing rows per host. The Boost adapters were
+byte-identical to their respective originals. The later
+[native-only replays](#native-panels) are counted separately.
 
 ## D01
 
