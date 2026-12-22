@@ -190,6 +190,7 @@ def test_wildcards_scalars_and_reuse() raises:
     var pattern = String("**é?\\*\\?\\\\***")
     var compiled = WildcardPattern(pattern)
     pattern = String("changed")
+    assert_true(not compiled.matches(pattern))
     assert_true(compiled.matches("é😀*?\\"))
     assert_true(compiled.matches("\0é\n*?\\rest"))
     assert_true(not compiled.matches("ée\u0301*?\\"))
