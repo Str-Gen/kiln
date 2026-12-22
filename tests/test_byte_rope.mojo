@@ -161,12 +161,13 @@ def test_detached_bytes_and_shared_release() raises:
     var copy = t.copy()
     var flat = t.to_list()
     flat.clear()
-    t = ByteRope()
+    assert_equal(observer.strong_count(), UInt64(2))
+    _ = t^
     assert_equal(observer.strong_count(), UInt64(1))
     _check(
         copy, List[UInt8](length=513, fill_with=lambda i: UInt8((i + 1) % 256))
     )
-    copy = ByteRope()
+    _ = copy^
     assert_equal(observer.strong_count(), UInt64(0))
 
 

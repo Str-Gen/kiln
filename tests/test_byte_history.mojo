@@ -161,7 +161,7 @@ def test_reclaim_unshared_nodes_and_keep_external_handles() raises:
     h.apply(ByteRope())
     assert_equal(_live(seen), 127)
     assert_equal(saved.get(0), UInt8(11))
-    saved = ByteRope()
+    _ = saved^
     assert_true(_live(seen) > 0 and _live(seen) < 127)
     assert_equal(seen[0].strong_count(), UInt64(0))
     assert_true(h.undo())
