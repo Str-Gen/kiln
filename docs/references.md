@@ -3158,6 +3158,8 @@ the module's `include/boost/` directory.
 | [Compat](https://github.com/boostorg/compat) | `8af5736633c325fc48720859ce4791c8304fae71` |
 | [URL](https://github.com/boostorg/url) | `3940acdb76ac3ad525aab7bb530477fa916e0ff7` |
 | [Date_Time](https://github.com/boostorg/date_time) | `6248d64ed94916e446c83a038e8c8208ebb262ee` |
+| [Math](https://github.com/boostorg/math) | `4786dccb6968cc60996879e6eefd19bcc8ad0f10` |
+| [Multiprecision](https://github.com/boostorg/multiprecision) | `a585504efa59a27ab9c1a2d4f1daca6b152f6588` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -3796,3 +3798,43 @@ Compare 148,654 lines per host. The Boost parser accepts additional
 formats, so malformed spelling, diagnostics and the pre-1400 range
 remain native checks. [Measure](calendar.md#c28--exact-width-calendar-text)
 only the shared valid format.
+
+### C29 · Median and median absolute deviation
+
+Use `math/statistics/univariate_statistics.hpp` with mutable copies
+for `median` and `median_absolute_deviation`. The latter computes
+the median internally. First enumerate words of length 1…8 over
+(−0.5, 0.25, 1) by increasing ternary code, low digit first. Follow
+with all C29 timing inputs below ordered by n, distribution then
+variant. On this domain the middle averages and deviations are
+exact in binary64. Emit unsigned binary64 bits of median and MAD
+on each of 9,936 lines.
+
+For an additional independent exact model use
+`multiprecision/cpp_int.hpp`. From state 20261222 take consecutive
+C21 generator words without resetting across the following four
+modes. For each mode m = 0…3 and i = 0…8191 generate 1 + i mod 32
+binary64 values. Each value starts as one updated uint64 word w.
+
+1. For mode zero leave w unchanged.
+2. For mode one mask with `0x80ffffffffffffff`.
+3. For mode two set all bits in `0x7fc0000000000000`.
+4. For mode three retain the sign and choose by w mod 6 among zero,
+   minimum subnormal, minimum normal, one, the successor of one and
+   the largest finite binary64.
+
+If the encoded exponent is 2047, toggle bit 52. Express each value
+as an integer in units of 2⁻¹⁰⁷⁴ and sort. Let t be the sum of the
+two central entries (use the middle twice for odd length). Sort
+|2x−t| and form its central sum u likewise. Round t/2 and u/4 once
+each to nearest even in the original units, with zero canonicalized
+positive. Append unsigned bits in the same format as above. Compare
+42,704 complete lines on each CPU.
+
+For [measurements](sample-statistics.md#sample-measurements) use
+n = 1, 8, 31, 256, 4097, 65536. For each distribution prepare variants
+r = 0…3, each with C21 generator seed 20261222 + 17r. Let h be the
+upper 32 bits of each updated word. The four series are h mod 200001
+minus 100000, h mod 7 minus 3, min(i,n−i)+r for zero-based position i,
+and 7+r. Cycle variants from zero. Copy the input inside both timed
+operations to preserve caller order. Consume four times the result.

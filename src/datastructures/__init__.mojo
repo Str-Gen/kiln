@@ -13,6 +13,11 @@ from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
 from .scan import inclusive_scan, exclusive_scan
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
+from .sample_statistics import (
+    sample_median,
+    median_absolute_deviation,
+    sample_median_mad,
+)
 from .ordered_map import OrderedMap, MapEntry
 from .ordered_multiset import OrderedMultiSet
 
