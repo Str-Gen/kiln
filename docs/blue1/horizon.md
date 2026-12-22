@@ -1867,3 +1867,52 @@ and retains both the heap and two result buffers.
 | 8193 / 3 | 431.708 (394.113–461.110) | 77.580 (74.490–184.335) | 405.993 (367.444–429.679) | 57.607 (54.222–59.450) |
 | 8193 / 4 | 1479.692 (1453.905–1636.301) | 1447.952 (1436.335–1464.930) | 1450.239 (1441.296–1451.752) | 718.354 (711.183–721.760) |
 | 8193 / 5 | 58.986 (54.065–66.238) | 43.837 (37.714–49.346) | 36.625 (34.392–38.628) | 10.976 (10.246–11.267) |
+
+## D38
+
+[Budgeted paths](budgeted_shortest_path.md) compare Boost.Graph
+[r_c_shortest_paths](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/r_c_shortest_paths.hpp).
+Use its single-solution overload on directed vecS adjacency with
+input edge IDs, lexicographic (cost,usage) resource pairs, additive
+extension within budget and weak componentwise dominance. Use
+n = 1, 16, 129, 513, from vertex 0 to n−1. For i from 1 through
+n−1 and x = input i, start arcs at i−1.
+
+* Case 0 goes to i by either (8+x mod 8, 0) or
+  (x mod 7, 1+(x >> 12) mod 4). Budget 16.
+* Case 1 goes to (x >> (6j)) mod n by
+  (1+(x >> (3j)) mod 13, (x >> (8j)) mod 8) for j from 0
+  through 2. Budget 8.
+* Case 2 goes to i by (1+x mod 7, 0) and by each
+  (8+x mod 7+j, j+1) for j from 0 through 2. At i = n−1
+  every alternative consumes 17. Budget 16.
+
+Time graph preparation and search together from raw edges. Check
+the complete path separately, reversing the reference edge list,
+recomputing cost and usage and checking each endpoint. Emit the
+reachability flag, optimum cost and minimum usage. Use zero totals
+for unreachable. Other optimal edge choices are allowed. The
+reference uses per-label shared allocations. Native counts of
+settled and peak pending labels are tested separately with known
+frontier sizes. No comparison at extreme costs or budgets.
+
+All 528 trace lines and 108 timing keys agreed for both engines
+on both hosts. At n = 513 native medians were lower on each
+family. The nondominated frontier and the small integer budget
+limit the scope of that observation. Dense frontiers can still
+make a budgeted solve much larger than an unconstrained one.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 1 / 0 | 0.086 (0.082–0.113) | 0.083 (0.065–0.103) | 0.090 (0.080–0.110) | 0.100 (0.090–0.110) |
+| 1 / 1 | 0.084 (0.081–0.088) | 0.066 (0.065–0.079) | 0.090 (0.080–0.100) | 0.101 (0.090–0.110) |
+| 1 / 2 | 0.084 (0.081–0.112) | 0.067 (0.065–0.089) | 0.090 (0.080–0.090) | 0.100 (0.090–0.111) |
+| 16 / 0 | 4.892 (3.676–6.314) | 25.569 (20.472–30.003) | 4.086 (3.275–4.797) | 16.696 (12.028–20.641) |
+| 16 / 1 | 0.547 (0.388–0.916) | 2.305 (1.020–4.688) | 0.571 (0.271–0.791) | 2.944 (1.342–4.947) |
+| 16 / 2 | 1.372 (1.274–1.543) | 3.470 (3.229–3.957) | 1.202 (1.132–1.302) | 4.046 (3.805–4.357) |
+| 129 / 0 | 91.252 (76.639–102.127) | 443.679 (438.770–460.331) | 62.665 (54.453–70.406) | 391.902 (382.327–401.716) |
+| 129 / 1 | 1.532 (1.276–1.839) | 9.406 (8.521–12.083) | 1.422 (1.151–1.823) | 9.744 (8.242–10.967) |
+| 129 / 2 | 10.812 (10.223–11.033) | 33.401 (31.901–36.941) | 9.754 (9.705–9.865) | 29.535 (29.295–30.406) |
+| 513 / 0 | 302.971 (287.826–552.740) | 1984.052 (1959.617–2009.332) | 275.767 (264.059–311.490) | 1816.012 (1786.337–1828.320) |
+| 513 / 1 | 4.316 (3.726–6.528) | 26.137 (23.050–37.314) | 4.116 (3.465–5.909) | 27.391 (25.098–33.521) |
+| 513 / 2 | 46.913 (44.047–47.653) | 124.961 (122.406–129.862) | 39.780 (39.299–40.140) | 114.333 (112.220–117.578) |

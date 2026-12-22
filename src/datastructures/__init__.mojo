@@ -276,3 +276,4 @@ from .maximal_cliques import (
     maximal_cliques,
 )
 from .multi_source_dijkstra import MultiSourceDijkstra, MultiSourcePaths
+from .budgeted_shortest_path import BudgetedPath, budgeted_shortest_path
