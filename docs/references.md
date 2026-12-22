@@ -3237,3 +3237,20 @@ and the high byte after each update of the unsigned 64-bit generator
 starting at 20261222, multiplying by 6364136223846793005 and adding
 1442695040888963407 modulo 2⁶⁴. Validate against two scans and consume
 three times the low index plus the high index after every call.
+
+### C05 · Shortest repair
+
+This is a partial comparison. Inspect
+`algorithm/cxx11/is_sorted.hpp`, Range's `range/algorithm/stable_sort.hpp`
+and `range/iterator_range.hpp`. Boost supplies the sort and sortedness
+predicate. No dedicated shortest-repair operation was identified.
+Use the C04 encodings for n = 0…8. For each code, test ascending and
+descending order on fresh data. Try all subranges in order of length
+then starting position. Apply `boost::range::stable_sort` to a copy's
+subrange and stop at the first whole sequence satisfying
+`boost::algorithm::is_sorted`. Emit length, code, order (0 ascending),
+start, end and the full repaired list. Compare 19,682 rows including
+both bounds. In Mojo, use the library result and the pinned stable
+sort. Cross-check native width against scalar for ascending integers.
+The exhaustive adapter serves only to check correctness. Its work
+does not match the [timed search](sorted-operations.md#repair-measurements).
