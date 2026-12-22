@@ -1358,3 +1358,52 @@ unreachable vertex labels.
 | 16385 / 0 | 104.563 (102.005–108.786) | 76.304 (66.209–81.071) | 95.234 (93.481–98.259) | 52.599 (50.346–66.771) |
 | 16385 / 1 | 104.115 (101.151–109.042) | 157.939 (156.934–165.655) | 105.670 (105.149–106.872) | 71.408 (69.465–73.120) |
 | 16385 / 2 | 35.766 (35.284–37.485) | 9.991 (9.223–11.670) | 42.024 (41.884–42.274) | 4.787 (4.737–6.750) |
+
+## D28
+
+[DFS events](dfs_events.md) compare Boost.Graph
+[depth_first_search](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/depth_first_search.hpp)
+on D25 CSR at D26 sizes. After constructing CSR time a complete
+walk including event writes. Reserve 12n+8 integers. Emit kind,
+vertex, target and outgoing index per event, encoding discovery,
+finish, tree, back, forward and cross as 0 through 5 in that order.
+
+The Boost visitor maintains per-vertex row counters and records
+the output position at discovery. Split forward_or_cross_edge
+by discovery order. In addition to this mapping, Boost has a
+color map and its own explicit stack. The native walk uses only
+signed discovery numbers and frames beyond the caller's output
+buffer. Cancellation and the four-class distinction are checked
+independently by native tests.
+
+Both engines matched all 5,412,748 trace lines and 108 timing
+keys per host. For n = 16385 the native median was lower on
+the long path and higher on the random and hub-heavy inputs
+on both machines. Buffering each event for comparison incurs
+costs a counting visitor can avoid.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.026 (0.025–0.027) | 0.011 (0.010–0.012) | 0.020 (0.020–0.030) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.025 (0.025–0.026) | 0.011 (0.010–0.012) | 0.020 (0.020–0.030) | 0.020 (0.020–0.020) |
+| 0 / 2 | 0.026 (0.025–0.069) | 0.011 (0.010–0.012) | 0.020 (0.020–0.031) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.367 (0.300–0.411) | 0.101 (0.086–0.123) | 0.231 (0.211–0.250) | 0.130 (0.120–0.141) |
+| 16 / 1 | 0.456 (0.454–0.475) | 0.188 (0.187–0.197) | 0.301 (0.300–0.310) | 0.310 (0.300–0.311) |
+| 16 / 2 | 0.305 (0.300–0.339) | 0.089 (0.079–0.124) | 0.241 (0.221–0.260) | 0.121 (0.111–0.130) |
+| 4099 / 0 | 75.531 (62.502–293.531) | 46.814 (45.688–48.419) | 55.183 (54.272–275.997) | 33.561 (32.889–34.242) |
+| 4099 / 1 | 87.700 (85.909–99.776) | 216.046 (213.714–2603.230) | 61.573 (61.502–75.604) | 152.841 (152.290–166.221) |
+| 4099 / 2 | 53.933 (53.677–54.129) | 55.630 (45.813–76.927) | 43.225 (43.095–43.566) | 22.884 (20.912–23.155) |
+| 16385 / 0 | 247.163 (245.512–250.350) | 221.007 (218.444–225.870) | 242.787 (241.855–245.650) | 175.435 (174.063–177.408) |
+| 16385 / 1 | 349.932 (348.006–356.610) | 968.544 (959.093–990.886) | 247.243 (246.222–249.747) | 654.208 (652.816–658.404) |
+| 16385 / 2 | 217.551 (216.886–218.864) | 112.654 (111.092–114.312) | 175.776 (174.964–178.048) | 94.372 (93.791–95.083) |
+
+### Wave 7 verification
+
+The D25–D28 build input digest was
+`8824a8dc718f6af727960b1e497e9b3e1af7e106e7665d5260a835d1e7204e06`.
+Each clean offline build passed 123 tasks with 538 passes,
+zero failures and zero skips in 120 TestSuite runners. The
+four additions contributed 15 cases. All four examples
+matched their separate package consumers on both hosts.
+The two maintained drivers agreed over 5,600 and 108 data
+rows excluding timings.
