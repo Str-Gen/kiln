@@ -7,6 +7,9 @@ from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
 from datastructures import (
     autocorrelation,
+    lower_bound,
+    upper_bound,
+    spearman_correlation,
     sample_median,
     median_absolute_deviation,
     population_shape,
@@ -150,6 +153,54 @@ def _lag_batch(n: Int, k: Int, mode: Int, label: StringSpan) raises:
     _lags[simd_width_of[Float64]()](n, k, mode, label, "native")
 
 
+def _rank_pair(n: Int, mode: Int) -> Tuple[List[Float64], List[Float64]]:
+    if mode == 2:
+        var a = List[Float64]()
+        var b = List[Float64]()
+        for i in range(n):
+            a.append(Float64(i))
+            b.append(Float64(n - i))
+        return a^, b^
+    return _observations(n, mode, 0), _observations(n, mode, 1)
+
+
+def _position_ranks(v: List[Float64]) -> List[Float64]:
+    var ordered = v.copy()
+    sort[stable=True](ordered)
+    var result = List[Float64](capacity=len(v))
+    for x in v:
+        var lo = lower_bound(ordered, x)
+        var hi = upper_bound(ordered, x)
+        result.append(Float64(lo + hi - len(v)) / 2)
+    return result^
+
+
+def _spearman(n: Int, mode: Int, label: StringSpan) raises:
+    var (x, y) = _rank_pair(n, mode)
+    var a = _position_ranks(x)
+    var b = _position_ranks(y)
+    var aa = Float64(0)
+    var bb = Float64(0)
+    var ab = Float64(0)
+    for i in range(n):
+        aa += a[i] * a[i]
+        bb += b[i] * b[i]
+        ab += a[i] * b[i]
+    assert_true(abs(spearman_correlation(x, y) - ab / sqrt(aa * bb)) < 1e-12)
+    var iterations = max(1, min(512, 16384 // n))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for _ in range(iterations):
+            var v1 = black_box(Span(x))
+            var v2 = black_box(Span(y))
+            var rho = spearman_correlation(v1, v2)
+            keep(rho)
+            checksum += Int((rho + 2) * 65536 + 0.5)
+        var elapsed = perf_counter_ns() - start
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 8, 31, 256, 4097, 65536]:
@@ -169,3 +220,6 @@ def main() raises:
             _lag_batch(n, min(n - 1, 32), 1, "lag-alternating")
             _lag_batch(n, min(n - 1, 32), 2, "lag-impulse")
             _lag_batch(n, min(n - 1, 256), 0, "lag-long")
+            _spearman(n, 0, "spearman-uniform")
+            _spearman(n, 1, "spearman-ties")
+            _spearman(n, 2, "spearman-reverse")

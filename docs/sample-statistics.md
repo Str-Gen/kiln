@@ -205,3 +205,60 @@ longer prefixes and have little effect at n = 8. The compensated
 default preserves the scalar reduction order. Select
 `autocorrelation[simd_width_of[Float64]()]` explicitly for the measured
 target-width variant.
+
+## C32 · Spearman rank correlation
+
+`spearman_correlation(x, y)` computes Pearson correlation of average
+ranks. Reject unequal lengths, emptiness, nonfinite observations and
+then constant samples in that order. The latter includes a singleton.
+Either span can overlap the other. Values and positions stay intact.
+
+Sort a permutation of positions by observation. A tie occupies a
+contiguous interval [a,b) including both signs of zero. Assign each
+original position twice the centered one-based average rank, which is
+(a+1+b)−(n+1) = a−(n−b). The subtraction avoids overflowing an Int.
+Replacing ranks with their block mean preserves their sum. Thus the
+scores have zero mean, and the factor of two cancels when dividing
+the dot product by the product of the lengths. A nonconstant sample
+has positive squared norm. Cauchy–Schwarz bounds the exact result by
+one in magnitude, so project rounding excursions onto that interval.
+Scores are exact through magnitude 2⁵³. Larger scores and products
+may round. Each sum of squares is bounded by n³, and the product
+by n⁶ < 2³⁷⁸ on these hosts. Compensated reductions help with
+cancellation. Expect absolute error to be more meaningful than
+relative error near zero. Small perturbations that create or break
+ties can change the statistic discontinuously.
+
+The pinned `sort[stable=True]` forms bounded insertion runs and
+merges adjacent runs in doubling passes. Each pass touches O(n)
+elements. Two sorts plus scans take O(n log(n+1)) worst case and
+O(n) temporary storage for indices, merge scratch and two score
+arrays. See CLRS, fourth edition, §2.3. One comparison method is
+to sort sample copies and find each observation's lower and upper
+bounds independently, as in the maintained timing preflight.
+
+The native tests use the identity 1−6Σd²/(n(n²−1)) for every
+permutation at lengths 2…8 without ties, and count smaller and
+equal elements directly for all pairs of length-four ternary
+words and another 150 seeded series. They check offset subspans,
+constant samples, ordering of errors, symmetry, nonmutation and
+finite extremes.
+
+The [external adapter](references.md#c32--spearman-rank-correlation)
+includes ranking and allocation in both timings. Keep the result and
+accumulate the rounded (ρ+2)×65536. Median **µs** (MAD) follow.
+
+| Host and pair | n | Native | Adapter |
+|---|---:|---:|---:|
+| Intel uniform | 256 | 8.32 (0.043) | 9.44 (0.023) |
+| Intel uniform | 65,536 | 23,900 (11) | 20,400 (57) |
+| Intel tied | 65,536 | 16,400 (19) | 9,100 (45) |
+| Intel reversed | 65,536 | 7,600 (43) | 3,910 (18) |
+| AMD uniform | 256 | 7.93 (0.012) | 4.27 (0.0038) |
+| AMD uniform | 65,536 | 7,930 (2.7) | 8,150 (4.7) |
+| AMD tied | 65,536 | 6,270 (0.73) | 3,350 (2) |
+| AMD reversed | 65,536 | 3,280 (4.2) | 1,320 (1.4) |
+
+The adapter wins the largest tied and reverse cases on both hosts.
+The uniform comparison changes direction with CPU and size. Intel
+frequency variation also affects comparisons across batches.

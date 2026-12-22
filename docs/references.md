@@ -3888,3 +3888,25 @@ and the same uniform series at k=min(n−1,256). Use
 max(1,min(2048,⌊131072/(n(k+1))⌋)) calls per sample. [Time](sample-statistics.md#c31--lagged-autocorrelation)
 the complete normalized series adapter without Q or a p-value.
 Undefined cases and k=0 are native tests.
+
+### C32 · Spearman rank correlation
+
+Use `range/algorithm/stable_sort.hpp` to sort original positions with
+`boost::range::stable_sort`. Assign the average of each block's first
+and last one-based ranks, scatter into input order and apply
+`boost::math::statistics::correlation_coefficient` from
+`math/statistics/bivariate_statistics.hpp`. The rank adapter is
+specific to the comparison. Map NaN on a verified constant vector
+and Kiln's constant error to −2. Use C30's binary64 protocol and
+2×10⁻¹² absolute tolerance, allowing independent summation orders.
+The largest observed difference was 2.23×10⁻¹⁶ or less on each CPU.
+
+For n=2…8 use xᵢ=i² and all lexicographic permutations of 0…n−1
+as y via `boost::range::next_permutation` in
+`range/algorithm/permutation.hpp`. Then take 0…6560 in base three,
+alternating least significant digits into x and y to form length-four
+vectors. Append C30 sizes with pairs of C29 uniform variants 0 and 1,
+the same variants with ties, then xᵢ=i and yᵢ=n−i. Compare all
+52,808 outputs. [Time](sample-statistics.md#c32--spearman-rank-correlation)
+the last 15 inputs for max(1,min(512,⌊16384/n⌋)) calls per sample.
+Range delegates sorting and permutation to standard algorithms.

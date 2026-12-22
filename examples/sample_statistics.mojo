@@ -1,6 +1,11 @@
 """Calculate finite-sample summaries without changing the observation order."""
 
-from datastructures import autocorrelation, sample_median_mad, population_shape
+from datastructures import (
+    spearman_correlation,
+    autocorrelation,
+    sample_median_mad,
+    population_shape,
+)
 
 
 def main() raises:
@@ -11,3 +16,6 @@ def main() raises:
     var (skewness, excess) = population_shape(symmetric)
     print(skewness, excess)  # 0.0 -1.5
     print(autocorrelation(symmetric, 2))  # [1.0, 0.0, -0.5]
+    var votes: List[Float64] = [0, 1, 1, 2]
+    var penalties: List[Float64] = [7, 4, 4, 1]
+    print(spearman_correlation(votes, penalties))  # -1.0

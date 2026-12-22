@@ -15,6 +15,7 @@ enum StatisticsError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_state
     case constant_sample
     case invalid_lag
+    case length_mismatch
 
 
 @inline(.always)

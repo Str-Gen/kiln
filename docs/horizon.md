@@ -143,6 +143,58 @@ are cost on extreme decimal inputs, UUID output cost, nesting and
 allocation limits, and conditioning in the numerical waves. Include
 strict error-bound and resource checks before any numerical speedup.
 
+## Wave 8 integration and reassessment
+
+An external Mojo consumer of the C32 package runs record extraction
+without comparison code. For each zero-based i generate one compact
+UTF-8 object with these fields in order.
+
+- `meta` contains `a/b` set to literal π and `date` set to 2024-02-28
+  or 2024-02-29 by parity.
+- `url` contains `https://[::1]/a%2Fb//?tag=%2B\u0026flag&empty=#`
+  with a literal JSON escape before `flag`.
+- `v` contains the decimal integer i followed by `.25`.
+
+Reset a depth-eight validator per record. Feed chunks, finish and
+build the document from the same bytes. Resolve the name with
+`/meta/a~1b`, parse the date, check the three path segments, decode
+the first to `a/b`, verify the empty fragment, decode the tag to
+`+` and distinguish a missing value from an empty one. Check each
+reading and day before timing. Use the paired median/MAD operation
+on all readings, expecting n/2−0.25 and n/4. Include validation,
+materialization, lookups, decoding and aggregation. Consume both
+statistics and the sum of days.
+
+For i=7, verify all 107 two-chunk splits including empty chunks.
+Reject each of 106 proper prefixes. Repeat every split with day 30,
+invalid percent hex, an unescaped slash, an explicit value on
+`flag`, a bare decimal point after 7 or a lone high surrogate.
+Retry a valid record with the same validator after each rejection.
+Both hosts passed.
+
+At n=16, 256 and 4,096 the caller holds 1,702, 27,538 and 445,354
+payload bytes in n strings, plus headers and capacity slack. Allocate
+one n-element reading vector and one n-element working copy for the
+statistics. The validator stack is bounded. The per-record tree,
+copied strings and decoded fields add O(longest record) live bytes.
+The tree repeats the parse even when the caller wants four fields.
+
+The nine batches per host use chunks of 1, 31 and 4,096 bytes, two
+warmups and seven timed passes. At n=4,096 median ns per record (MAD)
+were as follows under the [verification method](#verification-method).
+
+| Host | Byte | 31 bytes | Whole record |
+|---|---:|---:|---:|
+| Intel | 2,090 (2.4) | 1,563 (6.3) | 3,337 (4.8) |
+| AMD | 2,068 (0.85) | 1,551 (0.69) | 1,527 (0.38) |
+
+Intel's whole-record median at 256 was 1,527 (11). The shift between
+batches limits conclusions about chunk size. Continue to C61–C62
+with the owned path as a check for selective extraction. Preserve
+strict validation of skipped values. For waves 9–12, prioritize
+tail accuracy, conditioning, resource limits and counterexamples.
+The network replay pilot remains on the independent D track.
+
 ## Components
 
 | Wave | IDs | Invariants, costs and verification |
@@ -154,7 +206,7 @@ strict error-bound and resource checks before any numerical speedup.
 | 5 | C17–C20 | [Structured data](json.md) |
 | 6 | C21–C24 | [URI components](url.md) |
 | 7 | C25–C28 | [Calendar arithmetic](calendar.md) |
-| 8 | C29–C31 | [Sample statistics](sample-statistics.md) |
+| 8 | C29–C32 | [Sample statistics](sample-statistics.md) |
 
 ### Full native checks
 
@@ -171,3 +223,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 5 | 69 | 66 / 457 | 69 | 66 / 457 |
 | 6 | 70 | 67 / 468 | 70 | 67 / 468 |
 | 7 | 71 | 68 / 478 | 71 | 68 / 478 |
+| 8 | 72 | 69 / 491 | 72 | 69 / 491 |

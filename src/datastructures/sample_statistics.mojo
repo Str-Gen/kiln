@@ -369,3 +369,61 @@ def autocorrelation[
         var product = _lag_product[width](deviations, lag)
         result.append(_correlation_limit(product / denominator))
     return result^
+
+
+def _rank_scores(
+    data: ImmSpan[Float64, _]
+) raises StatisticsError -> List[Float64]:
+    # Sort positions so the scores can be written back in the input order.
+    var n = len(data)
+    var indices = List[Int](capacity=n)
+    for i in range(n):
+        indices.append(i)
+    sort[stable=True](indices, lambda a, b {data}: data[a] < data[b])
+    if data[indices[0]] == data[indices[n - 1]]:
+        raise StatisticsError.constant_sample
+    var scores = List[Float64](length=n, fill=0)
+    var start = 0
+    while start < n:
+        var end = start + 1
+        var value = data[indices[start]]
+        while end < n and data[indices[end]] == value:
+            end += 1
+        # Twice the centered average rank for [start,end), formed
+        # without the possibly overflowing intermediate start+end.
+        var score = Float64(start - (n - end))
+        for i in range(start, end):
+            scores[indices[i]] = score
+        start = end
+    return scores^
+
+
+def spearman_correlation(
+    x: ImmSpan[Float64, _], y: ImmSpan[Float64, _]
+) raises StatisticsError -> Float64:
+    """Return Pearson correlation of average ranks, in [-1,1].
+
+    Reject length mismatch, then empty input, nonfinite observations
+    and a constant series, in that order. Equal finite values share the
+    average of their one-based ranks, including either sign of zero.
+    Both spans may alias and are read without mutation or retention.
+    For n pairs, O(n log(n+1)) worst-case time and O(n) scratch.
+    """
+    var n = len(x)
+    if n != len(y):
+        raise StatisticsError.length_mismatch
+    if not n:
+        raise StatisticsError.insufficient_samples
+    for i in range(n):
+        if not isfinite(x[i]) or not isfinite(y[i]):
+            raise StatisticsError.nonfinite_input
+    var a = _rank_scores(x)
+    var b = _rank_scores(y)
+    var aa = _Compensated()
+    var bb = _Compensated()
+    var ab = _Compensated()
+    for i in range(n):
+        aa.add(a[i] * a[i])
+        bb.add(b[i] * b[i])
+        ab.add(a[i] * b[i])
+    return _correlation_limit(ab.value() / sqrt(aa.value() * bb.value()))

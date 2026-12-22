@@ -7,6 +7,8 @@ from std.sys import simd_width_of
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from datastructures import (
     StatisticsError,
+    next_permutation,
+    spearman_correlation,
     autocorrelation,
     population_shape,
     population_skewness,
@@ -345,6 +347,113 @@ def test_lagged_widths_tails_and_guarded_windows() raises:
                 _close(vector[i], scalar[i])
             assert_equal(data[offset - 1], inf[.float64]())
             assert_equal(data[offset + n], inf[.float64]())
+
+
+def test_spearman_untied_permutations() raises:
+    for n in range(2, 9):
+        var x = List[Float64]()
+        var y = List[Float64]()
+        for i in range(n):
+            x.append(Float64(i * i))
+            y.append(Float64(i))
+        var seen = 0
+        while True:
+            var squares = 0
+            for i in range(n):
+                var diff = Int(y[i]) - i
+                squares += diff * diff
+            var expected = 1 - Float64(6 * squares) / Float64(n * (n * n - 1))
+            _close(spearman_correlation(x, y), expected)
+            seen += 1
+            if not next_permutation(y):
+                break
+        if n == 8:
+            assert_equal(seen, 40320)
+
+
+def _small_ranks(data: List[Float64]) -> List[Float64]:
+    # Average one-based positions by counting smaller and equal values.
+    var result = List[Float64]()
+    for x in data:
+        var less = 0
+        var equal = 0
+        for y in data:
+            less += Int(y < x)
+            equal += Int(y == x)
+        result.append(Float64(less) + Float64(equal + 1) / 2)
+    return result^
+
+
+def _check_spearman(x: List[Float64], y: List[Float64]) raises:
+    var a = _small_ranks(x)
+    var b = _small_ranks(y)
+    var total = Float64(0)
+    var sx = Float64(0)
+    var sy = Float64(0)
+    var mean = Float64(len(x) + 1) / 2
+    for i in range(len(x)):
+        var u = a[i] - mean
+        var v = b[i] - mean
+        total += u * v
+        sx += u * u
+        sy += v * v
+    if sx == 0 or sy == 0:
+        with assert_raises(error=StatisticsError.constant_sample):
+            _ = spearman_correlation(x, y)
+    else:
+        var expected = total / sqrt(sx * sy)
+        var a_before = x.copy()
+        var b_before = y.copy()
+        _close(spearman_correlation(x, y), expected)
+        _close(spearman_correlation(y, x), expected)
+        assert_equal(a_before, x)
+        assert_equal(b_before, y)
+
+
+def test_spearman_ties_signed_zero_and_magnitudes() raises:
+    # All pairs of four-element ternary words.
+    for code in range(6561):
+        var x = List[Float64]()
+        var y = List[Float64]()
+        var digits = code
+        for i in range(4):
+            x.append(Float64(digits % 3))
+            digits //= 3
+            y.append(Float64(digits % 3))
+            digits //= 3
+        _check_spearman(x, y)
+    var state = UInt64(20261222)
+    for n in range(1, 151):
+        var a = List[Float64]()
+        var b = List[Float64]()
+        for i in range(n):
+            state = state * 6364136223846793005 + 1442695040888963407
+            a.append(Float64(state >> 61))
+            b.append(Float64((state >> 40) % 19))
+        _check_spearman(a, b)
+    var big = bitcast[DType.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    var tiny = bitcast[DType.float64](UInt64(1))
+    var x: List[Float64] = [-big, -tiny, 0, -0.0, tiny, big]
+    var y: List[Float64] = [5, 3, 2, 1, 1, -1]
+    _check_spearman(x, y)
+    _close(spearman_correlation(x, x), 1)
+    _close(spearman_correlation(Span(x)[1:4], Span(y)[2:5]), -1)
+
+
+def test_spearman_bad_inputs() raises:
+    var empty = List[Float64]()
+    var a: List[Float64] = [1, 2]
+    with assert_raises(error=StatisticsError.insufficient_samples):
+        _ = spearman_correlation(empty, empty)
+    with assert_raises(error=StatisticsError.length_mismatch):
+        _ = spearman_correlation(a, empty)
+    for bad in [nan[.float64](), inf[.float64](), -inf[.float64]()]:
+        var b: List[Float64] = [1, bad]
+        var constant: List[Float64] = [1, 1]
+        with assert_raises(error=StatisticsError.nonfinite_input):
+            _ = spearman_correlation(b, a)
+        with assert_raises(error=StatisticsError.nonfinite_input):
+            _ = spearman_correlation(constant, b)
 
 
 def main() raises:
