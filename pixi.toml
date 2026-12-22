@@ -119,6 +119,7 @@ test-horizon-blue1 = { depends-on = [
     "test-dial-paths",
     "test-bidirectional-dijkstra",
     "test-loopless-paths",
+    "test-triangle-counts",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -233,6 +234,7 @@ example-horizon-blue1 = { depends-on = [
     "example-dial-paths",
     "example-bidirectional-dijkstra",
     "example-loopless-paths",
+    "example-triangle-counts",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -458,6 +460,8 @@ test-bidirectional-dijkstra = "mojo run -I src tests/test_bidirectional_dijkstra
 example-bidirectional-dijkstra = "mojo run -I src examples/bidirectional_dijkstra.mojo"
 test-loopless-paths = "mojo run -I src tests/test_loopless_paths.mojo"
 example-loopless-paths = "mojo run -I src examples/loopless_paths.mojo"
+test-triangle-counts = "mojo run -I src tests/test_triangle_counts.mojo"
+example-triangle-counts = "mojo run -I src examples/triangle_counts.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

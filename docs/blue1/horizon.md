@@ -5363,3 +5363,36 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. AMD AddressSanitizer passed 19 cases across five runners including the shared bucket queue.
+
+## D113
+
+[Degree-oriented intersections](triangle_counts.md) use Boost.Graph
+[clustering_coefficient](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/clustering_coefficient.hpp).
+Rechecked Boost HEAD and the graph gitlink for wave 29.
+Seed 11301, n = 1, 8, 47, 127. Use a path, star at 0, or
+path plus distinct pairs with (x[u]+x[v]) mod 5 below two.
+Prepare the graph outside timing. Time the solve and output
+into n+4 reserved slots. All fixtures are connected.
+Compare every vertex and the total with num_triangles_on_vertex
+on an undirected adjacency matrix. The reference examines
+neighbor pairs directly.
+
+All three 127-vertex AMD medians were lower for forward
+intersections. The matrix and adjacency lists differ in
+memory and neighbor lookup. The chord case showed a wider
+native timing range. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 1 / 0 | 0.050 (0.050–0.050) | 0.031 (0.030–0.040) |
+| 1 / 1 | 0.050 (0.040–0.050) | 0.040 (0.030–0.040) |
+| 1 / 2 | 0.050 (0.050–0.050) | 0.030 (0.030–0.040) |
+| 8 / 0 | 0.170 (0.170–0.171) | 0.190 (0.190–0.201) |
+| 8 / 1 | 0.160 (0.160–0.161) | 0.201 (0.200–0.211) |
+| 8 / 2 | 0.401 (0.361–0.461) | 0.300 (0.261–0.370) |
+| 47 / 0 | 0.792 (0.791–0.801) | 2.143 (2.133–4.837) |
+| 47 / 1 | 0.781 (0.771–0.782) | 3.195 (3.175–3.265) |
+| 47 / 2 | 5.679 (4.957–7.561) | 24.256 (23.446–26.820) |
+| 127 / 0 | 2.053 (2.043–2.054) | 15.052 (15.002–17.346) |
+| 127 / 1 | 1.983 (1.973–2.003) | 22.975 (22.965–23.095) |
+| 127 / 2 | 59.379 (43.696–253.663) | 362.156 (353.303–372.292) |
