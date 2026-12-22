@@ -1,5 +1,7 @@
 # Blue1 Horizon evidence
 
+[Verification status](horizon_status.md) · [Per-ID build records](horizon_verification.tsv) · [B01–B32 audit](audit.md) · [Peak memory](horizon_memory.md)
+
 Follow the [Mojo 1.3 protocol](../references.md#kiln-comparison-protocol-on-mojo-13).
 The native sources, tests, examples and any maintained drivers build
 from a clean export with the unchanged compiler and lockfile, independently
