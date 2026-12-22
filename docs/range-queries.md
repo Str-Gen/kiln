@@ -105,3 +105,4 @@ noncommutative first-nonempty operation. Scalar policies have no SIMD variant.
 Examples: `pixi run example-range-updates`, `pixi run example-static-ranges`.
 
 See [two Fenwick trees](blue1/range_fenwick.md) for checked range additions and sums.
+For static associative folds without idempotence see the [disjoint sparse table](blue1/disjoint_sparse_table.md).

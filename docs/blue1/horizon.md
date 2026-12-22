@@ -3559,3 +3559,48 @@ component checks passed and its retained-input replay is pending.
 | 65537 / 0 | 168.114 (167.613–169.786) |
 | 65537 / 1 | 9.094 (8.733–9.314) |
 | 65537 / 2 | 3.585 (3.495–3.626) |
+
+## D68
+
+[Static disjoint folds](disjoint_sparse_table.md) use the
+[native protocol](#native-panels). Seed 6801, default sizes.
+Use IntSum with the same initial values and windows as D67.
+Time construction in case 0, checking singletons and emitting
+the full sum. Time 128 prebuilt queries in case 1. In case 2
+take a = x mod (n+1), b = min(n,a+1+((x >> 13) mod 4))
+to emphasize short queries. Emit all answers in both query
+cases and check against linear folds. External comparison
+deferred.
+
+All 132 original outputs and 108 keys were reproduced on AMD.
+The measurements separate construction from lookups. The
+initial panel allowed early disposal of the table during
+queries and is excluded. Intel component checks passed and
+its retained-input replay is pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.020–0.020) |
+| 0 / 1 | 0.311 (0.301–0.321) |
+| 0 / 2 | 0.311 (0.310–0.321) |
+| 16 / 0 | 0.101 (0.091–0.130) |
+| 16 / 1 | 0.381 (0.370–0.391) |
+| 16 / 2 | 0.381 (0.361–0.391) |
+| 4099 / 0 | 32.088 (31.988–35.744) |
+| 4099 / 1 | 0.400 (0.391–0.401) |
+| 4099 / 2 | 0.501 (0.490–1.492) |
+| 65537 / 0 | 728.750 (726.537–733.157) |
+| 65537 / 1 | 0.561 (0.510–0.641) |
+| 65537 / 2 | 0.761 (0.681–0.842) |
+
+### Wave 17 verification
+
+The D65–D68 build input digest was
+`d99a61f5e1363de45f07db0a656f483a49b518204feafbadc83e9ea92bf92b58`.
+AMD passed 163 clean offline tasks with 698 passes, zero
+failures and zero skips in 160 TestSuite runners. The four
+additions contributed 19 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. Intel components passed. AddressSanitizer passed 102 cases across 23 runners on each host.
