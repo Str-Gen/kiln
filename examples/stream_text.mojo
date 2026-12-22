@@ -1,6 +1,8 @@
 """Stream split UTF data and preserve original positions."""
 
 from datastructures import (
+    LineReader,
+    LineRecord,
     UTF8Index,
     utf8_to_utf16,
     utf16_to_utf8,
@@ -26,3 +28,12 @@ def main() raises:
     print(String(from_utf8=bytes[: result.written]))
     var index = UTF8Index(data, 2)
     print(index.byte_offset(2), index.scalar(2))  # Emoji starts at byte 3.
+
+    var reader = LineReader()
+
+    def show(line: LineRecord):
+        print(line.start, line.data, line.ending)
+
+    reader.feed(StringSpan("first\r").as_bytes(), show)
+    reader.feed(StringSpan("\nlast\r").as_bytes(), show)
+    reader.finish(show)

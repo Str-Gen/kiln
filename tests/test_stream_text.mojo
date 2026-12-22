@@ -3,6 +3,9 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    LineReader,
+    LineRecord,
+    LineEnding,
     UTF8Index,
     utf8_to_utf16,
     utf16_to_utf8,
@@ -285,6 +288,115 @@ def test_sampled_invalid() raises:
         except:
             accepted = False
         assert_equal(accepted, count >= 0)
+
+
+def _check_lines(data: ImmSpan[UInt8, _]) raises:
+    # Reference uses lookahead in the complete input, with no pending state.
+    var expected = List[LineRecord]()
+    var start = 0
+    var i = 0
+    while i < len(data):
+        if data[i] != 10 and data[i] != 13:
+            i += 1
+            continue
+        var body = List[UInt8]()
+        body.extend(data[start:i])
+        var ending = LineEnding.lf if data[i] == 10 else LineEnding.cr
+        i += 1
+        if ending == LineEnding.cr and i < len(data) and data[i] == 10:
+            ending = LineEnding.crlf
+            i += 1
+        expected.append(LineRecord(start, body^, ending))
+        start = i
+    var tail = List[UInt8]()
+    tail.extend(data[start:])
+    expected.append(LineRecord(start, tail^, LineEnding.eof))
+    for cut in range(len(data) + 1):
+        var got = List[LineRecord]()
+
+        def collect(line: LineRecord) {mut got}:
+            got.append(line.copy())
+
+        var reader = LineReader()
+        reader.feed(data[:cut], collect)
+        reader.feed(data[:0], collect)
+        reader.feed(data[cut:], collect)
+        reader.finish(collect)
+        assert_equal(reader.consumed(), len(data))
+        assert_equal(len(got), len(expected))
+        for j in range(len(got)):
+            assert_equal(got[j].start, expected[j].start)
+            assert_equal(got[j].ending, expected[j].ending)
+            assert_equal(got[j].data, expected[j].data)
+
+
+def test_line_reader_splits() raises:
+    var symbols: List[UInt8] = [97, 13, 10]
+    var count = 1
+    for n in range(8):
+        for word in range(count):
+            var data = List[UInt8]()
+            var v = word
+            for _ in range(n):
+                data.append(symbols[v % 3])
+                v //= 3
+            _check_lines(data)
+        count *= 3
+    var raw: List[UInt8] = [255, 0, 13, 13, 10, 10, 0, 128, 13]
+    _check_lines(raw)
+    var text = String("café\r\n\rβ\nγ\r\r\nend")
+    var span = StringSpan(text)
+    var saved = List[LineRecord]()
+
+    def collect(line: LineRecord) {mut saved}:
+        saved.append(line.copy())
+
+    var reader = LineReader()
+    for i in range(span.byte_length()):
+        reader.feed(span.as_bytes()[i : i + 1], collect)
+    reader.finish(collect)
+    var pinned = span.splitlines()
+    assert_equal(len(saved), len(pinned))
+    for j in range(len(saved)):
+        assert_equal(String(from_utf8=saved[j].data[:]), String(pinned[j]))
+
+
+def test_line_reader_ownership_and_offsets() raises:
+    var reader = LineReader(start=Int.max - 3)
+    var data: List[UInt8] = [65, 13, 10, 66]
+    var saved = List[LineRecord]()
+
+    def save(line: LineRecord) {mut saved}:
+        saved.append(line.copy())
+
+    reader.feed(data[:2], save)
+    assert_equal(len(saved), 0)
+    data[0] = 70
+    var other = reader.copy()
+    with assert_raises(error=TextStreamError.offset_overflow()):
+        reader.feed(data[2:], save)
+    assert_equal(len(saved), 0)
+    assert_equal(reader.consumed(), Int.max - 1)
+    reader.feed(data[2:3], save)
+    reader.finish(save)
+    assert_equal(len(saved), 2)
+    assert_equal(saved[0].start, Int.max - 3)
+    assert_equal(saved[0].data[0], UInt8(65))
+    assert_equal(saved[0].ending, LineEnding.crlf)
+    assert_equal(saved[1].ending, LineEnding.eof)
+    assert_equal(saved[1].start, Int.max)
+    with assert_raises(error=TextStreamError.closed()):
+        reader.finish(save)
+    with assert_raises(error=TextStreamError.closed()):
+        reader.feed(data[:0], save)
+    other.finish(save)
+    assert_equal(saved[2].ending, LineEnding.cr)
+    assert_equal(saved[3].start, Int.max - 1)
+    reader.reset()
+    reader.finish(save)
+    assert_equal(saved[4].start, 0)
+    with assert_raises(error=TextStreamError.negative_offset()):
+        _ = LineReader(start=-1)
 
 
 def main() raises:

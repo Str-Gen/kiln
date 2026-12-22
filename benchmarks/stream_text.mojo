@@ -5,6 +5,9 @@ from std.benchmark import keep, black_box
 from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from datastructures import (
+    LineRecord,
+    LineReader,
+    LineEnding,
     UTF8Index,
     utf8_to_utf16,
     utf16_to_utf8,
@@ -236,6 +239,81 @@ def _lookup(n: Int, mode: Int, label: StringSpan) raises:
         )
 
 
+def _read_lines[chunk: Int](data: ImmSpan[UInt8, _]) raises -> Int:
+    var score = 0
+    var reader = LineReader()
+
+    def consume(line: LineRecord) {mut score}:
+        keep(line.data)
+        score += line.start + len(line.data) + 1
+        if line.data:
+            score += Int(line.data[0])
+        if line.ending == LineEnding.crlf:
+            score += 23
+        elif line.ending == LineEnding.cr:
+            score += 13
+        elif line.ending == LineEnding.lf:
+            score += 10
+
+    comptime if chunk == 0:
+        reader.feed(data, consume)
+    else:
+        for i in range(0, len(data), chunk):
+            reader.feed(data[i : min(i + chunk, len(data))], consume)
+    reader.finish(consume)
+    return score
+
+
+def _lines(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[List[UInt8]]()
+    for v in range(2):
+        var data = List[UInt8]()
+        for i in range(n):
+            var k = (i + v) % 17
+            if mode == 1 and (k == 0 or k == 6):
+                data.append(13)
+            elif mode == 1 and (k == 1 or k == 13):
+                data.append(10)
+            elif mode == 2:
+                data.append(UInt8(13 if k % 2 == 0 else 10))
+            else:
+                data.append(UInt8(65 + k))
+        var lines = StringSpan(from_utf8=data[:]).splitlines(keepends=True)
+        var at = 0
+        var expected = 0
+        for line in lines:
+            var bytes = line.as_bytes()
+            var end = len(bytes)
+            var term = 0
+            if bytes[end - 1] == 10:
+                term += 10
+                end -= 1
+            if end and bytes[end - 1] == 13:
+                term += 13
+                end -= 1
+            expected += at + end + 1 + term
+            if end:
+                expected += Int(bytes[0])
+            at += len(bytes)
+        assert_equal(at, n)
+        if data[n - 1] == 13 or data[n - 1] == 10:
+            expected += n + 1
+        comptime for chunk in [0, 1, 31]:
+            assert_equal(_read_lines[chunk](data), expected)
+        inputs.append(data^)
+    var turns = max(2, min(4096, 65536 // n))
+    comptime for chunk in [0, 1, 31]:
+        comptime name = "scalar" if chunk == 0 else "single" if chunk == 1 else "chunk"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for j in range(turns):
+                check += _read_lines[chunk](black_box(inputs[j % 2][:]))
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -250,3 +328,8 @@ def main() raises:
     for n in [1, 17, 257, 4097, 65539]:
         _lookup(n, 0, "lookup-ascii")
         _lookup(n, 1, "lookup-mixed")
+
+    for n in [1, 17, 257, 4097, 65539]:
+        _lines(n, 0, "lines-long")
+        _lines(n, 1, "lines-mixed")
+        _lines(n, 2, "lines-empty")

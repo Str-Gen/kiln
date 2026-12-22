@@ -155,3 +155,52 @@ Intel is pending.
 |---|---:|---:|
 | ASCII | 9.69 (0.28) | 5.66 (0.28) |
 | Mixed | 15.3 (0.28) | 7.5 (0.34) |
+
+## C80 · Lossless line reader
+
+`LineReader()` works on arbitrary bytes, including malformed
+UTF-8. An optional nonnegative `start=` sets the absolute
+position. Pass a nonthrowing callback to `feed` and `finish`.
+It borrows a `LineRecord` during that call only. Copy the
+record to keep its `start`, payload `data` and `ending` together.
+The payload excludes the terminator. An open reader's
+`consumed()` includes a pending CR. Closed state precedes offset
+overflow and both errors leave the reader and consumer unchanged.
+
+Between calls the buffer holds exactly the bytes after the last
+delivered terminator, except for at most one trailing CR. Delay
+that CR across empty chunks. Pair it with an immediately following
+LF or deliver it alone before processing the next byte. LF without
+a pending CR ends a record immediately. Thus CRLF is indivisible
+and concatenating payloads and terminators recovers the input.
+Finish resolves a dangling CR, always emits one `eof` record
+(empty on empty input or after a terminator) and closes until
+`reset()` discards state and reopens at zero.
+
+For b bytes over c feeds use O(1+b+c) total time plus callback
+work. One growth can copy the pending line. Capacity for the
+longest line is retained until reset or destruction. A stream
+without breaks may require the entire stream in memory. Reader
+copies own independent pending bytes. Saving a record takes
+linear payload work and storage. Other operations cost O(1)
+excluding callbacks.
+
+Check a complete-input lookahead model at every split of 3,280
+words through length seven over {a,CR,LF} and binary data.
+Also split multibyte text bytewise against pinned `splitlines`.
+Its other Unicode separators and omission of a trailing empty
+line differ from this contract. Test pending copies, source
+mutation, reset, offset rollback and closed calls. No matched
+Boost implementation was identified.
+
+At 65,539 bytes the table includes the work of the synchronous
+consumer. Whole feeds beat 31-byte chunks in 14/15 groups
+(losing on 17 unbroken bytes) and beat single bytes in 15/15.
+The full AMD suite passed 659 cases and the three additional
+runners. The Intel CPU lock was busy.
+
+| Fixture | AMD whole | AMD 31 bytes |
+|---|---:|---:|
+| Unbroken | 4.99e+04 (10) | 6.49e+04 (5.5) |
+| Mixed | 5.07e+04 (35) | 9.19e+04 (1.4e+02) |
+| Empty lines | 4.86e+04 (15) | 6.97e+04 (34) |

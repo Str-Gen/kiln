@@ -4952,3 +4952,15 @@ Start at UInt64 20261222 and update by multiplying by
 Compare strides 1, 32, 256 and pinned codepoint slices. Time
 construction at stride 32 separately with the usual alternation
 and consume scalar and sample counts.
+
+### C80 · Line boundaries
+
+Defer the external comparison. For the [native driver](stream-text.md#c80--lossless-line-reader)
+let n count bytes. At each position i take k=(i+v) mod 17.
+Use ASCII A+k for long lines. For mixed replace k=0,6 with CR
+and k=1,13 with LF. For empty lines use CR on even k and LF
+otherwise. Cross-check pinned `splitlines(keepends=True)`
+with the extra final empty record where needed. Compare whole,
+single-byte and 31-byte chunks including construction, delivery
+and destruction. Keep each payload and sum start, length, one,
+first byte when present and terminator byte sum.

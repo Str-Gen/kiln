@@ -357,3 +357,110 @@ struct UTF8Index(Copyable, Movable, Sized):
         var first = self.byte_offset(index)
         var (cp, _) = _read_utf8(self.bytes(), first)
         return UInt32(cp)
+
+
+enum LineEnding(Equatable, ImplicitlyCopyable, Writable):
+    """The exact terminator, or eof for the final unterminated record."""
+
+    case lf
+    case cr
+    case crlf
+    case eof
+
+
+@fieldwise_init
+struct LineRecord(Copyable, Movable):
+    """Absolute first byte and raw content excluding the terminator.
+
+    During delivery the reader owns the record. Copy in O(1+len(data))
+    time and space to keep it. Moves of an owned record cost O(1).
+    """
+
+    var start: Int
+    var data: List[UInt8]
+    var ending: LineEnding
+
+
+struct LineReader(Copyable, Movable):
+    """Split arbitrary byte chunks at CR, LF or CRLF without decoding.
+
+    Retain one reusable line buffer, O(1+longest line) space. A callback
+    borrows the record for that call only. Reader copies duplicate the
+    pending bytes independently. Moves take O(1). No input borrow escapes.
+    """
+
+    var _line: LineRecord
+    var _at: Int
+    var _cr: Bool
+    var _closed: Bool
+
+    def __init__(out self):
+        """Begin at zero in O(1)."""
+        self._line = LineRecord(0, List[UInt8](), LineEnding.eof)
+        self._at = 0
+        self._cr = False
+        self._closed = False
+
+    def __init__(out self, *, start: Int) raises TextStreamError:
+        """Begin at a nonnegative absolute byte offset in O(1)."""
+        if start < 0:
+            raise TextStreamError.negative_offset()
+        self = Self()
+        self._at = start
+        self._line.start = start
+
+    def consumed(self) -> Int:
+        """Absolute next byte offset including any pending CR. O(1)."""
+        return self._at
+
+    def reset(mut self):
+        """Discard the buffer and reopen at zero in O(1). No delivery."""
+        self = Self()
+
+    def _deliver(mut self, ending: LineEnding, emit: Some[def(LineRecord)]):
+        self._line.ending = ending
+        emit(self._line)
+        self._line.data.clear()
+        self._line.start = self._at
+        self._cr = False
+
+    def feed(
+        mut self, data: ImmSpan[UInt8, _], emit: Some[def(LineRecord)]
+    ) raises TextStreamError:
+        """Deliver each complete record. Empty chunks never resolve a CR.
+
+        Reject closed state and then offset overflow before mutation or
+        delivery. O(1+len(data)) amortized plus callbacks. A single call
+        can also copy the pending line on growth.
+        """
+        if self._closed:
+            raise TextStreamError.closed()
+        if len(data) > Int.max - self._at:
+            raise TextStreamError.offset_overflow()
+        for c in data:
+            if self._cr:
+                if c == 10:
+                    self._at += 1
+                    self._deliver(LineEnding.crlf, emit)
+                    continue
+                self._deliver(LineEnding.cr, emit)
+            self._at += 1
+            if c == 13:
+                self._cr = True
+            elif c == 10:
+                self._deliver(LineEnding.lf, emit)
+            else:
+                self._line.data.append(c)
+
+    def finish(mut self, emit: Some[def(LineRecord)]) raises TextStreamError:
+        """Resolve a pending CR and always deliver one final EOF record.
+
+        Empty input and trailing breaks end with an empty record. Close
+        until reset. Reject repeated calls. O(1) plus callback work.
+        """
+        if self._closed:
+            raise TextStreamError.closed()
+        self._closed = True
+        if self._cr:
+            self._deliver(LineEnding.cr, emit)
+        self._deliver(LineEnding.eof, emit)

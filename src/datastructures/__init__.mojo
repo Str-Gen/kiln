@@ -34,6 +34,9 @@ from .partitions import (
     PartitionError,
 )
 from .stream_text import (
+    LineReader,
+    LineRecord,
+    LineEnding,
     UTF8Index,
     utf8_to_utf16,
     utf16_to_utf8,
