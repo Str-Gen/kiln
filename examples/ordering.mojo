@@ -1,6 +1,7 @@
 """Order signed integer keys and reuse auxiliary storage."""
 
 from datastructures import (
+    count_inversions,
     SignedRadixScratch,
 )
 
@@ -12,3 +13,7 @@ def main() raises:
     scratch.sort(Span(values))
     print(values)
     print(scratch.capacity())
+
+    var data: List[Int] = [3, 1, 1, 2]
+    var inversions = count_inversions(data)
+    print(inversions.count, inversions.order)

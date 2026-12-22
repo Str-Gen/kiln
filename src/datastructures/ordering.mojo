@@ -5,9 +5,10 @@ from std.sys import size_of
 
 
 union OrderingError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid or unrepresentable capacity, before modifying input."""
+    """Unrepresentable capacity or inversion count above the supplied limit."""
 
     case invalid_capacity()
+    case count_overflow()
 
 
 def _radix_pass(
@@ -119,3 +120,71 @@ struct SignedRadixScratch(Movable):
     def sort(mut self, values: MutSpan[Int, _]) raises OrderingError:
         """As sort(values,key) with the signed identity projection."""
         self.sort(values, lambda k: k)
+
+
+@fieldwise_init
+struct InversionResult(Copyable, Movable):
+    """Checked inversion count and indices in stable sorted order.
+
+    Own the indices. Copies cost O(1+n) time and space and moves O(1).
+    """
+
+    var count: UInt64
+    var order: List[Int]
+
+
+def count_inversions[
+    T: AnyType
+](
+    data: ImmSpan[T, _],
+    less: Some[def(T, T) -> Bool],
+    *,
+    limit: UInt64 = UInt64(0xFFFFFFFFFFFFFFFF),
+) raises OrderingError -> InversionResult:
+    """Count i<j with less(data[j],data[i]) under a strict weak ordering.
+
+    Return zero and empty indices on empty input. Before allocation check
+    the two index buffers. Reject a count above limit without wrapping
+    or publishing a partial answer. No input mutation, copies or escaping
+    borrows. O(1+n log(n+1)) work, O(n) indices besides the result.
+    """
+    var n = len(data)
+    if n > Int.max // (2 * size_of[Int]()):
+        raise OrderingError.invalid_capacity()
+    var order = List[Int](capacity=n)
+    for i in range(n):
+        order.append(i)
+    var scratch = List[Int](length=n, fill=0)
+    var total = UInt64(0)
+    var width = 1
+    while width < n:
+        for start in range(0, n, 2 * width):
+            var middle = min(start + width, n)
+            var stop = min(start + 2 * width, n)
+            var left = start
+            var right = middle
+            for pos in range(start, stop):
+                if left == middle or (
+                    right < stop and less(data[order[right]], data[order[left]])
+                ):
+                    var increment = UInt64(middle - left)
+                    if increment > limit - total:
+                        raise OrderingError.count_overflow()
+                    total += increment
+                    scratch[pos] = order[right]
+                    right += 1
+                else:
+                    scratch[pos] = order[left]
+                    left += 1
+        swap(scratch, order)
+        width *= 2
+    return InversionResult(total, order^)
+
+
+def count_inversions[
+    T: Comparable
+](
+    data: ImmSpan[T, _], *, limit: UInt64 = UInt64(0xFFFFFFFFFFFFFFFF)
+) raises OrderingError -> InversionResult:
+    """As count_inversions(data,less,limit=limit), with ascending <."""
+    return count_inversions(data, lambda a, b: a < b, limit=limit)

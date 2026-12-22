@@ -4,6 +4,7 @@ from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.memory import bitcast
 from std.collections import ImmSpan
 from datastructures import (
+    count_inversions,
     SignedRadixScratch,
     OrderingError,
 )
@@ -115,6 +116,56 @@ def test_radix_move_only() raises:
         for i in range(k, 97, 3):
             assert_equal(tickets[j].payload[0], String(i))
             j += 1
+
+
+def test_inversions_exhaustive() raises:
+    var count = 1
+    for n in range(10):
+        for code in range(count):
+            var data = List[Int]()
+            var v = code
+            var expected = UInt64(0)
+            var order = List[Int]()
+            for i in range(n):
+                var x = v % 3
+                v //= 3
+                for y in data:
+                    expected += UInt64(y > x)
+                data.append(x)
+                order.append(i)
+            sort[stable=True](order, lambda i, j {data}: data[i] < data[j])
+            var result = count_inversions(data, limit=expected)
+            assert_equal(result.count, expected)
+            assert_equal(result.order, order)
+            if expected:
+                with assert_raises(error=OrderingError.count_overflow()):
+                    _ = count_inversions(data, limit=expected - 1)
+        count *= 3
+
+
+def test_inversion_large_and_custom() raises:
+    var n = 65539
+    var data = _keys(n, 3, 1)
+    var original = data.copy()
+    var result = count_inversions(data)
+    assert_equal(result.count, UInt64(n * (n - 1) // 2))
+    assert_equal(data, original)
+    for i in range(n):
+        assert_equal(result.order[i], n - 1 - i)
+    data.reverse()
+    assert_equal(count_inversions(data, limit=0).count, UInt64(0))
+    var words: List[String] = ["a", "c", "b", "b"]
+    var calls = 0
+
+    def descending(a: String, b: String) {mut calls} -> Bool:
+        calls += 1
+        return a > b
+
+    var answer = count_inversions(words, descending)
+    var expected: List[Int] = [1, 2, 3, 0]
+    assert_equal(answer.order, expected)
+    assert_equal(answer.count, UInt64(3))
+    assert_true(calls <= 8)
 
 
 def main() raises:

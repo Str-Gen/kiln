@@ -67,6 +67,8 @@ from .record_formats import (
     CSVError,
 )
 from .ordering import (
+    count_inversions,
+    InversionResult,
     SignedRadixScratch,
     OrderingError,
 )

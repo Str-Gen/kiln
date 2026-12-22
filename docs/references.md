@@ -5106,3 +5106,20 @@ descending at n=1,17,257,4097,65539. Use max(2,min(4096,⌊32768/n⌋))
 calls per batch. Copy inputs then sort with fresh scratch,
 reserved scratch, pinned stable sort or flat_stable_sort.
 Consume n plus the low 16 bits of first, middle and last.
+
+### C90 · Inversions
+
+Use Range's `range/algorithm/merge.hpp` and
+`range/algorithm/lower_bound.hpp`. Recursively sort each half
+of the original indices. For each sorted left index add its
+lower-bound position in the right half under the value order.
+Use `boost::range::merge` on those halves. Emit n and the count
+then all indices on C89's differential fixtures. This combines
+two operations in the adapter.
+
+[Time native counting](ordering.md#c90--inversion-counts)
+against enumeration plus pinned stable index sorting. Use
+random, ties, descending and ascending at n=1,17,257,1025,4097,
+with max(2,min(4096,⌊1048576/n²⌋)) calls per batch. Consume
+the count and middle index. Check full index order, count and
+comparison bound before timing.

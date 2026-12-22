@@ -5,6 +5,8 @@ from std.benchmark import keep, black_box
 from std.memory import bitcast
 from std.time import perf_counter_ns
 from datastructures import (
+    count_inversions,
+    InversionResult,
     SignedRadixScratch,
 )
 from timing import header, report
@@ -73,6 +75,55 @@ def _signed(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _pairs(data: List[Int]) -> InversionResult:
+    var count = UInt64(0)
+    var order = List[Int]()
+    for i in range(len(data)):
+        order.append(i)
+        for j in range(i):
+            count += UInt64(data[j] > data[i])
+    sort[stable=True](order, lambda i, j {data}: data[i] < data[j])
+    return InversionResult(count, order^)
+
+
+def _inversions(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[List[Int]]()
+    for v in range(2):
+        var data = _keys(n, mode, v)
+        var calls = 0
+
+        def compare(a: Int, b: Int) {mut calls} -> Bool:
+            calls += 1
+            return a < b
+
+        var expected = _pairs(data)
+        var got = count_inversions(data, compare)
+        assert_equal(got.count, expected.count)
+        assert_equal(got.order, expected.order)
+        var bound = 0
+        var width = 1
+        while width < n:
+            width *= 2
+            bound += n
+        assert_true(calls <= bound)
+        inputs.append(data^)
+    var turns = max(2, min(4096, 1048576 // (n * n)))
+    comptime for slow in [False, True]:
+        comptime name = "pairs" if slow else "scalar"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for j in range(turns):
+                ref data = inputs[j % 2]
+                keep(data)
+                var result = _pairs(data) if slow else count_inversions(data)
+                keep(result)
+                check += Int(result.count) + result.order[n // 2]
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -80,3 +131,9 @@ def main() raises:
         _signed(n, 1, "radix-ties")
         _signed(n, 2, "radix-extremes")
         _signed(n, 4, "radix-sorted")
+
+    for n in [1, 17, 257, 1025, 4097]:
+        _inversions(n, 0, "inversions-random")
+        _inversions(n, 1, "inversions-ties")
+        _inversions(n, 3, "inversions-descending")
+        _inversions(n, 4, "inversions-ascending")
