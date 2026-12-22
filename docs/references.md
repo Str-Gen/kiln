@@ -3313,3 +3313,19 @@ plus the right length on the left and j on the right for blocks.
 Split at ⌊n/2⌋ except at 1 and n−1 for the skewed cases. Sum first,
 middle and last values. C++ scratch allocation is implementation
 dependent.
+
+### C09 · ASCII case conversion
+
+Use `boost::algorithm::to_lower`, `to_upper` and their `_copy`
+variants from `algorithm/string/case_conv.hpp` with
+`std::locale::classic()`, always passing ranges with explicit lengths.
+For n = 0…257, input byte i is (47i+n) mod 256. Assert that copies and
+mutations agree, then emit n and both lists as unsigned integers.
+All 258 rows agreed per host.
+
+For [timing](text-operations.md#case-conversion-measurements), insert
+a guard 177 before each row r and use `boost::make_iterator_range`
+to skip it. Take the top byte of the C04 generator seeded with
+20261222 once per workload for lowercase, and 32+(i+r) mod 95 for
+uppercase. Use a reserved `std::string` and back inserter for copies.
+Check the full transformation by independent byte intervals first.
