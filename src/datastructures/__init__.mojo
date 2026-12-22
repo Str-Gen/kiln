@@ -255,3 +255,4 @@ from .histogram_crop import (
     HistogramCrop,
     crop_and_rebin,
 )
+from .graph_transpose import GraphTranspose

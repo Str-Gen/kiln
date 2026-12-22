@@ -32,6 +32,7 @@ test-horizon-blue1 = { depends-on = [
     "test-histogram-projection",
     "test-histogram-crop",
     "test-csr-arcs",
+    "test-graph-transpose",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -59,6 +60,7 @@ example-horizon-blue1 = { depends-on = [
     "example-histogram-projection",
     "example-histogram-crop",
     "example-csr-arcs",
+    "example-graph-transpose",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -110,6 +112,8 @@ test-histogram-crop = "mojo run -I src tests/test_histogram_crop.mojo"
 example-histogram-crop = "mojo run -I src examples/histogram_crop.mojo"
 test-csr-arcs = "mojo run -I src tests/test_csr_arcs.mojo"
 example-csr-arcs = "mojo run -I src examples/csr_arcs.mojo"
+test-graph-transpose = "mojo run -I src tests/test_graph_transpose.mojo"
+example-graph-transpose = "mojo run -I src examples/graph_transpose.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

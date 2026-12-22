@@ -1282,3 +1282,41 @@ construction and excludes subsequent traversal.
 | 65537 / 0 | 529.417 (524.216–537.973) | 875.853 (826.729–927.545) | 117.006 (114.893–118.128) | 143.957 (140.102–146.150) |
 | 65537 / 1 | 377.325 (343.163–389.953) | 1296.883 (1237.909–1334.789) | 107.953 (107.823–109.185) | 271.750 (253.192–289.286) |
 | 65537 / 2 | 571.453 (564.389–580.173) | 921.929 (885.166–951.767) | 225.250 (224.309–226.322) | 260.653 (260.173–261.495) |
+
+## D26
+
+[Arc-preserving transpose](graph_transpose.md) uses Boost.Graph
+[transpose_graph](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/transpose_graph.hpp)
+and [adjacency_list](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/adjacency_list.hpp).
+Use D25 arcs with n = 0, 16, 4099, 16385. Prepare native CSR
+and a Boost bidirectional vecS graph with a signed 64-bit bundled
+edge position, inserting edges in original CSR order. Only time
+constructing the reversed graph with original positions. Emit V
+then each reversed degree followed by pairs of destination and
+original position in row order. Reserve 3n+2 integers.
+
+The bidirectional input and output maintain both edge directions.
+The native input stores only outgoing arcs and the reverse output
+needs one position per arc. Compare the resulting rows and edge
+IDs. The allocation profiles differ.
+
+Both hosts matched all 1,691,591 trace lines and 108 timing
+keys. Native medians were lower across the three largest graph
+cases on each machine. The two graph representations have
+different adjacency storage costs, so the results tell us
+about these complete conversions.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.029 (0.028–0.044) | 0.013 (0.012–0.032) | 0.031 (0.030–0.040) | 0.020 (0.020–0.020) |
+| 0 / 1 | 0.028 (0.027–0.030) | 0.013 (0.012–0.013) | 0.031 (0.030–0.040) | 0.020 (0.020–0.020) |
+| 0 / 2 | 0.029 (0.028–0.044) | 0.013 (0.012–0.013) | 0.030 (0.030–0.030) | 0.020 (0.020–0.020) |
+| 16 / 0 | 0.180 (0.161–0.219) | 0.636 (0.514–0.706) | 0.170 (0.160–0.200) | 0.430 (0.360–0.541) |
+| 16 / 1 | 0.244 (0.227–0.271) | 0.727 (0.643–0.791) | 0.231 (0.230–0.260) | 0.651 (0.621–0.862) |
+| 16 / 2 | 0.189 (0.162–0.234) | 0.473 (0.375–0.518) | 0.160 (0.150–0.170) | 0.311 (0.290–0.360) |
+| 4099 / 0 | 35.773 (34.126–38.121) | 140.826 (132.693–148.326) | 31.948 (31.718–81.934) | 133.201 (131.599–143.968) |
+| 4099 / 1 | 38.949 (37.657–40.728) | 198.319 (196.338–208.608) | 43.486 (43.396–44.367) | 155.886 (155.064–157.177) |
+| 4099 / 2 | 27.423 (26.239–30.484) | 50.467 (48.403–52.299) | 27.281 (26.821–29.254) | 65.499 (64.648–69.134) |
+| 16385 / 0 | 157.316 (143.766–167.966) | 569.722 (553.016–644.706) | 135.945 (135.214–137.909) | 585.053 (581.968–668.790) |
+| 16385 / 1 | 156.766 (155.112–209.594) | 460.299 (436.461–533.227) | 173.642 (170.567–175.115) | 456.840 (454.476–459.063) |
+| 16385 / 2 | 112.014 (111.215–113.061) | 191.434 (184.411–196.506) | 109.205 (108.794–110.247) | 252.681 (248.535–253.943) |
