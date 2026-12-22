@@ -273,6 +273,7 @@ Boost comparisons remain relevant to the next solver work.
 | 20 | C77–C80 | [Streaming text](stream-text.md) |
 | 21 | C81–C84 | [Search and replace](search-replace.md) |
 | 22 | C85–C88 | [Record formats](record-formats.md) |
+| 23 | C89 | [Ordering and selection](ordering.md) |
 
 ### Full native checks
 

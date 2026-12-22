@@ -1,0 +1,121 @@
+"""Tagged stability, exact ordering and reuse checks."""
+
+from std.testing import TestSuite, assert_equal, assert_true, assert_raises
+from std.memory import bitcast
+from std.collections import ImmSpan
+from datastructures import (
+    SignedRadixScratch,
+    OrderingError,
+)
+from datastructures.ordering import _radix_pass
+
+
+@fieldwise_init
+struct _Row(Copyable, Movable):
+    var key: Int
+    var tag: Int
+
+
+def _keys(n: Int, mode: Int, v: Int) -> List[Int]:
+    var a = List[Int](capacity=n)
+    var state = UInt64(20261222 + 17 * v)
+    var ends: List[Int] = [Int.min, 0, Int.max, -1, 1, Int.min + 1, Int.max - 1]
+    for i in range(n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        if mode == 0:
+            a.append(Int(bitcast[.int64](state)))
+        elif mode == 1:
+            a.append(Int(state >> 61) - 4)
+        elif mode == 2:
+            a.append(ends[(i + v) % len(ends)])
+        elif mode == 3:
+            a.append(n - i)
+        else:
+            a.append(i // 3)
+    return a^
+
+
+def test_signed_radix_stability() raises:
+    var scratch = SignedRadixScratch()
+    assert_equal(scratch.capacity(), 0)
+    with assert_raises(error=OrderingError.invalid_capacity()):
+        scratch.reserve(-1)
+    with assert_raises(error=OrderingError.invalid_capacity()):
+        scratch.reserve(Int.max)
+    scratch.reserve(65539)
+    var reserved = scratch.capacity()
+    for n in [0, 1, 2, 7, 31, 256, 257, 4097, 65539, 17]:
+        for mode in range(5):
+            var data = _keys(n, mode, 1)
+            var rows = List[_Row]()
+            rows.append(_Row(0, -1))
+            for i in range(n):
+                rows.append(_Row(data[i], i))
+            rows.append(_Row(0, -2))
+            var expected = rows.copy()
+            sort[stable=True](expected[1 : n + 1], lambda a, b: a.key < b.key)
+            var calls = 0
+
+            def project(row: _Row) {mut calls} -> Int:
+                calls += 1
+                return row.key
+
+            scratch.sort(rows[1 : n + 1], project)
+            assert_equal(calls, n if n > 1 else 0)
+            for i in range(n + 2):
+                assert_equal(rows[i].key, expected[i].key)
+                assert_equal(rows[i].tag, expected[i].tag)
+            scratch.sort(Span(data))
+            for i in range(n):
+                assert_equal(data[i], expected[i + 1].key)
+            assert_equal(scratch.capacity(), reserved)
+    scratch.release()
+    assert_equal(scratch.capacity(), 0)
+
+
+def test_radix_byte_passes() raises:
+    var values = _keys(257, 2, 0)
+    values.extend(_keys(512, 0, 1))
+    var normalized = List[UInt64]()
+    var order = List[Int]()
+    for i in range(len(values)):
+        normalized.append(UInt64(values[i]) ^ UInt64(0x8000000000000000))
+        order.append(i)
+    var next_order = order.copy()
+    var mask = UInt64(0)
+    for p in range(8):
+        mask = (mask << 8) | 255
+        _radix_pass(normalized, order, Span(next_order), p)
+        var expected = order.copy()
+        sort[stable=True](
+            expected,
+            lambda i, j {normalized, mask}: (normalized[i] & mask)
+            < (normalized[j] & mask),
+        )
+        assert_equal(next_order, expected)
+        swap(order, next_order)
+    for i in range(1, len(order)):
+        assert_true(values[order[i - 1]] <= values[order[i]])
+
+
+@fieldwise_init
+struct _Ticket(Movable):
+    var value: Int
+    var payload: List[String]
+
+
+def test_radix_move_only() raises:
+    var tickets = List[_Ticket]()
+    for i in range(97):
+        tickets.append(_Ticket(i % 3, [String(i)]))
+    var scratch = SignedRadixScratch()
+    scratch.sort(Span(tickets), lambda t: t.value)
+    var j = 0
+    for k in range(3):
+        for i in range(k, 97, 3):
+            assert_equal(tickets[j].payload[0], String(i))
+            j += 1
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()

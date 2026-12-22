@@ -66,6 +66,10 @@ from .record_formats import (
     CSVRow,
     CSVError,
 )
+from .ordering import (
+    SignedRadixScratch,
+    OrderingError,
+)
 from .scan import inclusive_scan, exclusive_scan
 from .sequences import (
     edit_script,

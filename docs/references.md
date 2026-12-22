@@ -5088,3 +5088,21 @@ leave the last line unterminated. Compare whole input and 32-byte
 sinks with 11-byte input and three-byte sinks. Sum starts, line
 numbers and emitted lengths plus LF value, or subtract one on
 error. Use max(2,min(1024,⌊2048/n⌋)) batches of work per sample.
+
+### C89 · Signed radix
+
+Reuse the [Sort revision and headers](#boostsort-integer-keys).
+Check sign-normalized UInt64 with spreadsort integer_sort and
+original indices by signed key with flat_stable_sort. Check
+key agreement before emitting n then signed keys and original
+indices in stable order. Use n=0,1,2,17,257,4097,65539. Generate
+as C81, interpreting each state as signed 64-bit for random
+or top three bits minus four for ties. Cycle from offset v
+through Int.min, zero, Int.max, −1, one, Int.min+1 and Int.max−1
+for extremes. Descending uses n−i, ascending uses ⌊i/3⌋.
+
+[Time](ordering.md#c89--reusable-signed-radix-sort) all except
+descending at n=1,17,257,4097,65539. Use max(2,min(4096,⌊32768/n⌋))
+calls per batch. Copy inputs then sort with fresh scratch,
+reserved scratch, pinned stable sort or flat_stable_sort.
+Consume n plus the low 16 bits of first, middle and last.
