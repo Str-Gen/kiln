@@ -257,7 +257,7 @@ Boost comparisons remain relevant to the next solver work.
 | 10 | C37–C40 | [Checked interpolation](interpolation.md) |
 | 11 | C41–C44 | [Numerical integration](quadrature.md) |
 | 12 | C45–C48 | [Dense matrix operations](dense-matrix.md) |
-| 13 | C49–C51 | [Sparse and structured matrices](sparse-matrix.md) |
+| 13 | C49–C52 | [Sparse and structured matrices](sparse-matrix.md) |
 
 ### Full native checks
 
@@ -282,3 +282,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 10 | 74 | 71 / 526 | 74 | 71 / 526 |
 | 11 | 75 | 72 / 542 | 75 | 72 / 542 |
 | 12 | 76 | 73 / 560 | 76 | 73 / 560 |
+| 13 | 77 | 74 / 574 | 77 | 74 / 574 |

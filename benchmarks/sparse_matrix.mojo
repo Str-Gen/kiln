@@ -6,6 +6,7 @@ from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from datastructures.sparse_matrix import _check_entries
 from datastructures import (
+    BandedMatrix,
     CSRMatrix,
     SparseEntry,
 )
@@ -216,6 +217,105 @@ def _merge(n: Int, mode: Int, work: StringSpan) raises:
         report(work, n, "bins", sample, turns, elapsed, checksum)
 
 
+def _band_value(i: Int, j: Int, variant: Int) -> Float64:
+    return Float64((17 * i + 31 * j + 19 * variant) % 97 - 48) / 16
+
+
+def _band(r: Int, c: Int, lo: Int, hi: Int, v: Int) raises -> BandedMatrix:
+    var a = BandedMatrix(r, c, lo, hi)
+    for i in range(r):
+        for j in range(max(0, i - lo), min(c, i + hi + 1)):
+            a.set(i, j, _band_value(i, j, v))
+    return a^
+
+
+def _vector(c: Int, v: Int) -> List[Float64]:
+    var x = List[Float64](capacity=c)
+    var state = UInt64(20261222 + 17 * v)
+    for _ in range(c):
+        state = state * 6364136223846793005 + 1442695040888963407
+        x.append(Float64(Int(state >> 58) - 32) / 8)
+    return x^
+
+
+def _check_band(a: BandedMatrix, x: List[Float64], v: Int) raises:
+    var y = a.matvec(x)
+    var count = 0
+    for i in range(a.rows()):
+        var expected = Float64(0)
+        var first = max(0, i - a.lower())
+        var last = min(a.cols(), i + a.upper() + 1)
+        for j in range(first, last):
+            var item = _band_value(i, j, v)
+            assert_equal(a[i, j], item)
+            expected += item * x[j]
+            count += 1
+        if first:
+            assert_equal(a[i, first - 1], Float64(0))
+        if last < a.cols():
+            assert_equal(a[i, last], Float64(0))
+        assert_equal(y[i], expected)
+    assert_equal(count, a.stored_count())
+
+
+def _digest(y: List[Float64]) -> Int:
+    keep(y)
+    return Int((y[0] + y[len(y) // 2] + y[len(y) - 1]) * 128)
+
+
+def _bands(
+    n: Int, lo: Int, hi: Int, build_name: StringSpan, apply_name: StringSpan
+) raises:
+    var inputs = List[BandedMatrix]()
+    var vectors = List[List[Float64]]()
+    for v in range(2):
+        var a = _band(n, n + 3, lo, hi, v)
+        var x = _vector(n + 3, v)
+        _check_band(a, x, v)
+        inputs.append(a^)
+        vectors.append(x^)
+    var turns = max(2, min(4096, 65536 // inputs[0].stored_count()))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(turns):
+            var a = _band(n, n + 3, lo, hi, black_box(i % 2))
+            keep(a)
+            checksum += Int((a[0, 0] + a[n - 1, n - 1]) * 16)
+        var elapsed = perf_counter_ns() - start
+        report(build_name, n, "scalar", sample, turns, elapsed, checksum)
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(turns):
+            ref a = inputs[i % 2]
+            ref x = vectors[i % 2]
+            keep(a)
+            keep(x)
+            checksum += _digest(a.matvec(x))
+        var elapsed = perf_counter_ns() - start
+        report(apply_name, n, "scalar", sample, turns, elapsed, checksum)
+        checksum = 0
+        start = perf_counter_ns()
+        for i in range(turns):
+            ref x = vectors[i % 2]
+            keep(x)
+            var a = _band(n, n + 3, lo, hi, black_box(i % 2))
+            keep(a)
+            checksum += _digest(a.matvec(x))
+        elapsed = perf_counter_ns() - start
+        report(apply_name, n, "rebuild", sample, turns, elapsed, checksum)
+        start = perf_counter_ns()
+        for i in range(turns):
+            ref a = inputs[i % 2]
+            ref x = vectors[i % 2]
+            keep(a)
+            keep(x)
+            a._validate_vector(x)
+        elapsed = perf_counter_ns() - start
+        report(apply_name, n, "validation", sample, turns, elapsed, turns)
+
+
 def main() raises:
     header()
     for n in [7, 63, 511, 4095, 32767]:
@@ -234,3 +334,8 @@ def main() raises:
         _merge(n, 2, "csr-merge-skew")
         _merge(n, 3, "csr-merge-cancel")
         _merge(n, 4, "csr-merge-unit")
+    for n in [7, 63, 511, 4095, 32767]:
+        _bands(n, 0, 0, "band-build-diagonal", "band-apply-diagonal")
+        _bands(n, 1, 1, "band-build-tridiag", "band-apply-tridiag")
+        _bands(n, 2, 5, "band-build-upper", "band-apply-upper")
+        _bands(n, min(n - 1, 15), 1, "band-build-lower", "band-apply-lower")

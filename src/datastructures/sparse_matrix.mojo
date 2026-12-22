@@ -284,3 +284,149 @@ struct CSRMatrix(Copyable, Movable):
                     result._values.append(value)
             result._offsets[i + 1] = result.nnz()
         return result^
+
+
+comptime _Wide = SIMD[DType.int128, 1]
+
+
+def _ramp(n: _Wide, cols: _Wide) -> _Wide:
+    # Sum min(k, cols) over k=1..n, including the empty range.
+    if n <= 0:
+        return 0
+    var m = min(n, cols)
+    return ((m * (m + 1)) >> 1) + (n - m) * m
+
+
+def _band_prefix(rows: Int, cols: Int, lower: Int, upper: Int) -> _Wide:
+    # Sum row stops minus row starts, clipping both at cols.
+    var n = _Wide(rows)
+    var c = _Wide(cols)
+    var u = _Wide(upper)
+    return _ramp(n + u, c) - _ramp(u, c) - _ramp(n - 1 - _Wide(lower), c)
+
+
+struct BandedMatrix(Copyable, Movable):
+    """Own only the in-band Float64 cells, packed by increasing row and column.
+
+    Copy O(stored_count+1), move O(1). No borrowed outputs or resizing.
+    """
+
+    var _rows: Int
+    var _cols: Int
+    var _lower: Int
+    var _upper: Int
+    var _values: List[Float64]
+
+    def __init__(
+        out self, rows: Int, cols: Int, lower: Int, upper: Int
+    ) raises MatrixError:
+        """Allocate zeroed cells where -upper <= row-col <= lower.
+
+        Dimensions must be nonnegative. Require 0<=lower<=max(rows-1,0)
+        and 0<=upper<=max(cols-1,0). Empty axes store no cells. Reject a
+        byte count above Int.max. O(stored_count+1) time and space.
+        """
+        if (
+            rows < 0
+            or cols < 0
+            or lower < 0
+            or upper < 0
+            or lower > max(0, rows - 1)
+            or upper > max(0, cols - 1)
+        ):
+            raise MatrixError.invalid_shape()
+        var count = _band_prefix(rows, cols, lower, upper)
+        if count > _Wide(Int.max // 8):
+            raise MatrixError.storage_bounds()
+        self._rows = rows
+        self._cols = cols
+        self._lower = lower
+        self._upper = upper
+        self._values = List[Float64](length=Int(count), fill=0)
+
+    def rows(self) -> Int:
+        """Return the row count in O(1)."""
+        return self._rows
+
+    def cols(self) -> Int:
+        """Return the column count in O(1)."""
+        return self._cols
+
+    def lower(self) -> Int:
+        """Return the number of lower diagonals in O(1)."""
+        return self._lower
+
+    def upper(self) -> Int:
+        """Return the number of upper diagonals in O(1)."""
+        return self._upper
+
+    def stored_count(self) -> Int:
+        """Return the in-band cell count including zeros in O(1)."""
+        return len(self._values)
+
+    def _start(self, i: Int) -> Int:
+        return min(self._cols, max(0, i - self._lower))
+
+    def _stop(self, i: Int) -> Int:
+        if self._upper >= self._cols - 1 - i:
+            return self._cols
+        return i + 1 + self._upper
+
+    def _position(self, i: Int, j: Int) raises MatrixError -> Int:
+        if i < 0 or i >= self._rows or j < 0 or j >= self._cols:
+            raise MatrixError.index_out_of_bounds()
+        var start = self._start(i)
+        if j < start or j >= self._stop(i):
+            return -1
+        var offset = _band_prefix(i, self._cols, self._lower, self._upper)
+        return Int(offset) + (j - start)
+
+    def __getitem__(self, row: Int, col: Int) raises MatrixError -> Float64:
+        """Read a cell or +0 beyond the band in O(1). Reject invalid indices."""
+        var k = self._position(row, col)
+        return self._values[k] if k >= 0 else 0
+
+    def set(mut self, row: Int, col: Int, value: Float64) raises MatrixError:
+        """Write one finite value in O(1). Fail without mutation on bad indices,
+        storage_bounds for an out-of-band write (even zero), or nonfinite input.
+        """
+        var k = self._position(row, col)
+        if k < 0:
+            raise MatrixError.storage_bounds()
+        if not isfinite(value):
+            raise MatrixError.nonfinite_input()
+        self._values[k] = value
+
+    def _validate_vector(self, x: ImmSpan[Float64, _]) raises MatrixError:
+        if len(x) != self._cols:
+            raise MatrixError.incompatible_shapes()
+        if self._rows > Int.max // 8:
+            raise MatrixError.storage_bounds()
+        if self._rows:
+            for j in range(self._stop(self._rows - 1)):
+                if not isfinite(x[j]):
+                    raise MatrixError.nonfinite_input()
+
+    def matvec(
+        self, x: ImmSpan[Float64, _]
+    ) raises MatrixError -> List[Float64]:
+        """Return an owned row product for a borrowed vector of length cols.
+
+        Require finite components in columns touching the band, including
+        stored zeros. Ignore other components. Accumulate by increasing
+        column with fused multiply-add, giving +0 for an empty row. Reject
+        an unrepresentable result allocation and nonfinite sums. No input
+        changes on failure. O(rows+stored_count+1) work, O(1) scratch.
+        """
+        self._validate_vector(x)
+        var y = List[Float64](capacity=self._rows)
+        var k = 0
+        for i in range(self._rows):
+            var total = Float64(0)
+            for j in range(self._start(i), self._stop(i)):
+                total = self._values[k].fma(x[j], total)
+                k += 1
+            if not isfinite(total):
+                raise MatrixError.arithmetic_failure()
+            y.append(total)
+        return y^

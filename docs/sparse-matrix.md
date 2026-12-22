@@ -236,3 +236,82 @@ the cost of a long series of such products.
 | Shared columns, 32,767 | 2.72e+05 (2.8e+03) | 1.3e+07 (2.9e+04) | 8.06e+04 (1.9e+02) | 4.3e+06 (5.8e+02) |
 | Skew, 32,767 | 1.01e+04 (2.3e+02) | 1.68e+04 (81) | 3.93e+03 (5) | 5.89e+03 (0.5) |
 | Cancellation, 32,767 | 6.66e+04 (4.8e+02) | 5.58e+04 (1.9e+02) | 5.16e+04 (1.8e+02) | 5.19e+04 (4.1e+02) |
+
+## C52 · Packed band matrices
+
+`BandedMatrix(r,c,l,u)` initializes just the cells with −u≤i−j≤l
+to zero. Require nonnegative dimensions, 0≤l≤max(r−1,0) and
+0≤u≤max(c−1,0). Empty axes store no cells. The constant-time
+`rows()`, `cols()`, `lower()`, `upper()` and `stored_count()`
+return the dimensions, diagonal counts and total packed length s.
+Construction and independent copy cost O(1+s), moving costs O(1).
+The only variable storage is 8s payload bytes.
+
+For row i use [min(c,max(0,i−l)), min(c,i+u+1)). The number
+of cells before row i is the sum of those right boundaries minus
+the sum of the left boundaries. With F(n)=0 for n≤0 and otherwise
+F(n)=m(m+1)/2+(n−m)m for m=min(n,c), F(n) sums min(k,c)
+from k=1 to n. Hence the prefix is
+
+    F(i+u) − F(u) − F(i−1−l).
+
+Use signed 128-bit intermediates. Each triangular product is below
+2¹²⁶. Each full sum is bounded by (i+u)c<2¹²⁷. Reject packed lengths
+above ⌊Int.max/8⌋. Add the within-row displacement only for an
+in-band cell. This gives O(1) checked access with no padding or
+offset list. Both `a[i,j]` and `a.set(i,j,v)` reject out-of-range
+indices. Outside the band, read +0 and reject writes, including
+zero, with `storage_bounds`. Reject nonfinite in-band writes.
+A failed update changes nothing.
+
+`a.matvec(x)` requires c entries and a representable r-value
+output. Check finite components over the union of active column
+intervals. That union is a prefix ending at the last row's stop,
+since successive starts advance at most one, with no gaps.
+Require finiteness even for stored zeros. Ignore untouched columns.
+Traverse the packed array once. Each row accumulates from +0 in
+increasing column order by FMA, so after j products it contains
+the specified rounded prefix. Empty rows return +0. A nonfinite
+result is an error. Cancellation can lose relative precision and
+intermediate overflow can prevent a finite exact sum. Inputs stay
+unchanged. Time is O(1+r+s), bounded by O(1+r(1+l+u)), with
+an owned 8r-byte output and O(1) scratch.
+
+Enumerate every permitted band for r=0…9, c=0…10, totaling 2,576
+configurations. Use C49's recurrence from 20261222, assign dyadic
+values and compare against dense expansion and exact products.
+Reject out-of-band writes at every absent position. Test invalid
+indices, deep copies, nonfinite vector entries inside and outside
+the active prefix, fused residuals, overflow and shapes at Int.max.
+[Time](references.md#c52--banded-products) construction with writes,
+matrix-vector multiplication on reused matrices, vector validation
+and a rebuild followed by multiplication separately.
+
+Both hosts matched all 2,598,341 lines. Construction with checked
+cell writes lost to uBLAS in **all 20 groups per CPU**. The packed
+format recomputes a wide prefix for every indexed write and checks
+finiteness. The sequential product avoids those offset calculations.
+Its median was lower in 20 groups on Intel and 19 on AMD. The
+seven-row AMD diagonal was slower. At 32,767 rows, vector validation
+alone for the tridiagonal took 18,024 (703) ns on Intel and
+10,211 (1,758) ns on AMD. Differences include validation and the
+adapters' traversal choices.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Build diagonal, 7 | 82 (0.37) | 49.3 (0.031) | 89.5 (0.16) | 22.5 (0.01) |
+| Apply diagonal, 7 | 27.6 (0.32) | 67.7 (0.63) | 27.6 (0.036) | 27.2 (0.0051) |
+| Build tridiagonal, 32,767 | 1.31e+06 (5.2e+03) | 1.06e+06 (1.4e+03) | 6.55e+05 (3.9e+02) | 1.87e+05 (3e+02) |
+| Apply tridiagonal, 32,767 | 1.37e+05 (3.5e+03) | 4.89e+05 (9.1e+02) | 6.47e+04 (6.4e+02) | 1.97e+05 (2e+03) |
+| Build lower-heavy, 32,767 | 7.3e+06 (8.2e+03) | 3.01e+06 (1.7e+03) | 3.57e+06 (6.2e+02) | 1.12e+06 (7.1e+02) |
+| Apply lower-heavy, 32,767 | 5.72e+05 (5.1e+04) | 2.58e+06 (8.1e+02) | 2.08e+05 (7.3e+02) | 1.16e+06 (7.1e+03) |
+
+Reusing a prepared band for multiplication had lower medians than
+rebuilding on every call in all 20 groups per host. Construction
+remains important when a caller applies a matrix only once.
+
+| Fixture | Intel reused | Intel rebuilt | AMD reused | AMD rebuilt |
+|---|---:|---:|---:|---:|
+| Diagonal, 7 | 27.6 (0.32) | 96.9 (0.69) | 27.6 (0.036) | 103 (0.066) |
+| Tridiagonal, 32,767 | 1.37e+05 (3.5e+03) | 1.45e+06 (4.3e+03) | 6.47e+04 (6.4e+02) | 7.21e+05 (6.6e+02) |
+| Lower-heavy, 32,767 | 5.72e+05 (5.1e+04) | 7.79e+06 (6.8e+03) | 2.08e+05 (7.3e+02) | 3.78e+06 (3.7e+02) |

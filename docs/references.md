@@ -4449,3 +4449,28 @@ equal to 1 set α=−1, for 2 set β=1, for 3 set β=−α and y=x.
 Compute αx+βy exactly then round once. Emit overflow or signed bits
 with either zero canonicalized to +0. The direct uBLAS comparison
 excludes this extended domain.
+
+### C52 · Banded products
+
+Use uBLAS `banded.hpp`, `operation.hpp`, row-major
+`banded_matrix<double>` and `vector<double>(prod(a,x))`.
+Clear the storage and fill only in-band entries with
+((17i+31j+19v)%97−48)/16 for variant v. Generate x from the C49
+seed for v, one step per component with ((state>>58)−32)/8.
+Emit r,c,l,u and the count of in-band positions. Follow each row's
+values times 16 with the signed bits of the corresponding output.
+For C52's small shapes emit dense rows (v=0). For every timed shape
+emit the in-band cells only, both v=0 and 1. Exact dyadic products
+and sums avoid differences from FMA contraction. Native mutation
+errors, huge dimensions and invalid vector values are outside this
+comparison.
+
+For each C49 size n use n×(n+3) with bands (0,0), (1,1), (2,5)
+and (min(15,n−1),1). [Time](sparse-matrix.md#c52--packed-band-matrices)
+each group on alternating variants with max(2,min(4096,⌊65536/s⌋))
+iterations for s stored native values. Consume 16 times the sum
+of the two extreme diagonal values after building, and 128 times
+the sum of first, middle and last outputs after multiplication.
+uBLAS stores n(1+l+u) cells including corner padding. Its adapter
+assumes finite operands. Native validation is included in complete
+call timings.

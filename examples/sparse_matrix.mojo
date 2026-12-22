@@ -1,6 +1,7 @@
 """Sparse matrices built from coordinate triples."""
 
 from datastructures import (
+    BandedMatrix,
     CSRMatrix,
     SparseEntry,
 )
@@ -29,3 +30,12 @@ def main() raises:
     ]
     var combined = matrix.scaled_add(CSRMatrix(3, 4, offset), 1, -0.5)
     print(combined.nnz(), combined[1, 0], combined[2, 3])
+
+    var tri = BandedMatrix(4, 4, 1, 1)
+    for i in range(4):
+        tri.set(i, i, 2)
+        if i > 0:
+            tri.set(i, i - 1, -1)
+            tri.set(i - 1, i, -1)
+    var x: List[Float64] = [1, 2, 3, 4]
+    print(tri.stored_count(), tri.matvec(x))

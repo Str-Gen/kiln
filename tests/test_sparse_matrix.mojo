@@ -5,6 +5,7 @@ from std.memory import bitcast
 from std.math import inf, nan, ldexp
 from std.collections import ImmSpan
 from datastructures import (
+    BandedMatrix,
     CSRMatrix,
     SparseEntry,
     MatrixError,
@@ -289,6 +290,117 @@ def test_sparse_scaled_errors() raises:
         _ = a.scaled_add(CSRMatrix(0, 3))
     with assert_raises(error=MatrixError.incompatible_shapes()):
         _ = a.scaled_add(CSRMatrix(1, 4))
+
+
+def test_bands_exhaustive_dense_model() raises:
+    var state = UInt64(20261222)
+    for r in range(10):
+        for c in range(11):
+            for lower in range(max(r, 1)):
+                for upper in range(max(c, 1)):
+                    var a = BandedMatrix(r, c, lower, upper)
+                    assert_equal(a.rows(), r)
+                    assert_equal(a.cols(), c)
+                    assert_equal(a.lower(), lower)
+                    assert_equal(a.upper(), upper)
+                    var dense = List[Float64](length=r * c, fill=0)
+                    var count = 0
+                    for i in range(r):
+                        for j in range(c):
+                            assert_equal(a[i, j], Float64(0))
+                            if -upper <= i - j and i - j <= lower:
+                                state = (
+                                    state * 6364136223846793005
+                                    + 1442695040888963407
+                                )
+                                var value = (
+                                    Float64(Int(state >> 52) - 2048) / 16
+                                )
+                                dense[i * c + j] = value
+                                a.set(i, j, value)
+                                count += 1
+                            else:
+                                with assert_raises(
+                                    error=MatrixError.storage_bounds()
+                                ):
+                                    a.set(i, j, 0)
+                    assert_equal(a.stored_count(), count)
+                    var vector = List[Float64]()
+                    for j in range(c):
+                        vector.append(Float64(3 * j - 7) / 8)
+                    var y = a.matvec(vector)
+                    assert_equal(len(y), r)
+                    for i in range(r):
+                        var expected = Float64(0)
+                        for j in range(c):
+                            assert_equal(a[i, j], dense[i * c + j])
+                            expected += dense[i * c + j] * vector[j]
+                        assert_equal(y[i], expected)
+
+
+def test_band_bounds_and_storage() raises:
+    for size in [-1, Int.min]:
+        with assert_raises(error=MatrixError.invalid_shape()):
+            _ = BandedMatrix(size, 2, 0, 0)
+        with assert_raises(error=MatrixError.invalid_shape()):
+            _ = BandedMatrix(2, size, 0, 0)
+    for d in [-1, 3, Int.max]:
+        with assert_raises(error=MatrixError.invalid_shape()):
+            _ = BandedMatrix(3, 4, d, 0)
+        with assert_raises(error=MatrixError.invalid_shape()):
+            _ = BandedMatrix(4, 3, 0, d)
+    with assert_raises(error=MatrixError.storage_bounds()):
+        _ = BandedMatrix(Int.max, Int.max, Int.max - 1, Int.max - 1)
+    var tall = BandedMatrix(Int.max, 1, 1, 0)
+    assert_equal(tall.stored_count(), 2)
+    assert_equal(tall[Int.max - 1, 0], Float64(0))
+    var v: List[Float64] = [1]
+    with assert_raises(error=MatrixError.storage_bounds()):
+        _ = tall.matvec(v)
+    var wide = BandedMatrix(1, Int.max, 0, 1)
+    wide.set(0, 1, 3)
+    assert_equal(wide.stored_count(), 2)
+    assert_equal(wide[0, 1], Float64(3))
+    assert_equal(wide[0, Int.max - 1], Float64(0))
+
+
+def test_band_failure_atomicity_and_copy() raises:
+    var a = BandedMatrix(2, 5, 0, 1)
+    a.set(1, 2, -3)
+    var b = a.copy()
+    b.set(1, 2, 9)
+    assert_equal(a[1, 2], Float64(-3))
+    for k in [-1, 5, Int.max]:
+        with assert_raises(error=MatrixError.index_out_of_bounds()):
+            _ = a[1, k]
+        with assert_raises(error=MatrixError.index_out_of_bounds()):
+            a.set(k, 0, 1)
+    var x: List[Float64] = [2, 0, 4, nan[.float64](), 0]
+    var expected: List[Float64] = [0, -12]
+    assert_equal(a.matvec(x), expected)
+    with assert_raises(error=MatrixError.incompatible_shapes()):
+        _ = a.matvec(x[:4])
+    for bad in [nan[.float64](), inf[.float64](), -inf[.float64]()]:
+        with assert_raises(error=MatrixError.nonfinite_input()):
+            a.set(1, 2, bad)
+        assert_equal(a[1, 2], Float64(-3))
+        x[0] = bad
+        with assert_raises(error=MatrixError.nonfinite_input()):
+            _ = a.matvec(x)
+    x[0] = 0
+    x[2] = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = a.matvec(x)
+    assert_equal(a[1, 2], Float64(-3))
+
+
+def test_band_fused_order() raises:
+    var u = ldexp(Float64(1), -52)
+    var a = BandedMatrix(1, 2, 0, 1)
+    a.set(0, 0, -1)
+    a.set(0, 1, 1 + u)
+    var x: List[Float64] = [1, 1 - u]
+    assert_equal(a.matvec(x)[0], -u * u)
 
 
 def main() raises:
