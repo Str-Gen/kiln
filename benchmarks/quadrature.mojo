@@ -3,10 +3,11 @@
 from std.benchmark import keep, black_box
 from std.math import exp, log, sqrt
 from std.memory import bitcast
-from datastructures.quadrature import _finite_de
+from datastructures.quadrature import _finite_de, _semi_de
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
 from datastructures import (
+    exp_sinh,
     tanh_sinh,
     tanh_sinh_distances,
     QuadratureResult,
@@ -240,6 +241,70 @@ def _finite[mode: Int](digits: Int, name: StringSpan) raises:
             )
 
 
+def _semi[
+    mode: Int, table: Bool
+](s: Float64, tol: Float64) raises -> QuadratureResult:
+    def f(x: Float64) {s} -> Float64:
+        comptime if mode == 0:
+            return exp(-x / s)
+        elif mode == 1:
+            return exp(-x / s) / sqrt(x)
+        elif mode == 2:
+            var y = 1 / (1 + x / s)
+            return y * y
+        else:
+            return exp(x / s)
+
+    var a = Float64(-1 if mode == 3 else 0)
+    comptime if table:
+        return exp_sinh(
+            f,
+            a,
+            to_left=mode == 3,
+            absolute_tolerance=0,
+            relative_tolerance=tol,
+        )
+    else:
+        return _semi_de[False](f, a, mode == 3, 1, 0, tol, 24577)
+
+
+def _infinite[mode: Int](digits: Int, name: StringSpan) raises:
+    var tol = _tolerance(digits)
+    var inputs = List[Float64]()
+    for i in range(1, 33):
+        var s = Float64(i) / 8
+        var q = _semi[mode, True](s, tol)
+        var direct = _semi[mode, False](s, tol)
+        assert_equal(q.status, QuadratureStatus.converged)
+        assert_equal(q.status, direct.status)
+        var exact = s
+        comptime if mode == 1:
+            exact = sqrt(3.141592653589793 * s)
+        elif mode == 3:
+            exact = s * exp(-1 / s)
+        assert_true(abs(q.value - exact) <= 4 * tol * exact)
+        assert_true(abs(direct.value - exact) <= 4 * tol * exact)
+        inputs.append(s)
+    comptime for table in [True, False]:
+        for sample in range(-2, 7):
+            var checksum = 0
+            var start = perf_counter_ns()
+            for i in range(256):
+                var q = _semi[mode, table](black_box(inputs[i % 32]), tol)
+                keep(q)
+                checksum += Int(q.value * 65536 + 0.5)
+            var elapsed = perf_counter_ns() - start
+            report(
+                name,
+                digits,
+                "scalar" if table else "direct",
+                sample,
+                256,
+                elapsed,
+                checksum,
+            )
+
+
 def main() raises:
     header()
     for n in [2, 17, 257, 4097, 65537]:
@@ -254,3 +319,7 @@ def main() raises:
         _finite[1](digits, "tanh-log")
         _finite[2](digits, "tanh-beta")
         _finite[3](digits, "tanh-smooth")
+        _infinite[0](digits, "expsinh-exp")
+        _infinite[1](digits, "expsinh-gamma")
+        _infinite[2](digits, "expsinh-rational")
+        _infinite[3](digits, "expsinh-left")

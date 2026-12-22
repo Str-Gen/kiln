@@ -2,7 +2,7 @@
 
 from std.bit import count_leading_zeros
 from std.collections import Array, ImmSpan
-from std.math import cos, cosh, sinh, exp, frexp, ldexp, inf, isfinite
+from std.math import log, cos, cosh, sinh, exp, frexp, ldexp, inf, isfinite
 from std.builtin.globals import global_constant
 from ._compensated import _Compensated
 from std.memory import bitcast
@@ -16,6 +16,7 @@ enum QuadratureError(Equatable, ImplicitlyCopyable, Writable):
     case arithmetic_failure
     case nonfinite_evaluation
     case invalid_budget
+    case invalid_scale
     case invalid_tolerance
 
 
@@ -358,6 +359,104 @@ def _finite_node[
     return _finite_factor(t)
 
 
+def _validate_de(
+    absolute: Float64, relative: Float64, budget: Int
+) raises QuadratureError:
+    if (
+        not isfinite(absolute)
+        or not isfinite(relative)
+        or absolute < 0
+        or relative > 1
+        or relative < 0
+        or (absolute == 0 and relative == 0)
+    ):
+        raise QuadratureError.invalid_tolerance
+    if budget < 0:
+        raise QuadratureError.invalid_budget
+
+
+struct _DEState:
+    var result: QuadratureResult
+    var total: _DETotal
+    var last: Array[Float64, 2]
+    var tail: Array[Float64, 2]
+    var fraction: Float64
+    var exponent: Int
+    var previous_small: Bool
+
+    def __init__(out self, scale: Float64):
+        self.result = QuadratureResult(
+            0, inf[.float64](), 0, 0, QuadratureStatus.exhausted
+        )
+        self.total = _DETotal()
+        self.last = Array[Float64, 2](fill=-1)
+        self.tail = Array[Float64, 2](fill=0)
+        var pair = frexp(scale)
+        self.fraction = pair[0]
+        self.exponent = Int(pair[1])
+        self.previous_small = False
+
+    def add(
+        mut self,
+        value: Float64,
+        weight: Float64,
+        distance: Float64,
+        side: Int,
+        t: Float64,
+    ) raises QuadratureError:
+        self.result.evaluations += 1
+        if not isfinite(value):
+            raise QuadratureError.nonfinite_evaluation
+        if t > self.last[side]:
+            self.last[side] = t
+            self.tail[side] = 4 * (abs(value) * distance)
+        self.total.add(value, weight * 0.5 if t == 6 else weight)
+
+    def finish(
+        mut self, absolute: Float64, relative: Float64
+    ) raises QuadratureError -> Bool:
+        # Only commit a new value when the full set of new nodes is in.
+        if self.result.evaluations == 0:
+            self.result.status = QuadratureStatus.resolution_limit
+            return True
+        var level = self.result.levels
+        var shift = self.exponent + self.total.exponent - level
+        var current = _de_value(
+            self.total.signed.value() * self.fraction, shift
+        )
+        if not isfinite(current):
+            raise QuadratureError.arithmetic_failure
+        var change = abs(current - self.result.value)
+        self.result.value = current
+        self.result.levels += 1
+        if level == 0:
+            return False
+        var target = max(absolute, relative * abs(current))
+        var rounding = _de_value(
+            self.total.magnitude * abs(self.fraction), shift - 49
+        )
+        var omitted = self.tail[0] + self.tail[1]
+        self.result.error_estimate = max(change, max(omitted, rounding))
+        var small = change <= target
+        if (
+            level >= 3
+            and small
+            and self.previous_small
+            and self.result.error_estimate <= target
+        ):
+            self.result.status = QuadratureStatus.converged
+            return True
+        if level >= 8:
+            if rounding > target:
+                self.result.status = QuadratureStatus.resolution_limit
+                return True
+            if omitted > target:
+                self.result.status = QuadratureStatus.unresolved_tail
+                return True
+        self.previous_small = small
+        return False
+
+
 def _finite_de[
     distances: Bool, table: Bool = True
 ](
@@ -370,32 +469,15 @@ def _finite_de[
 ) raises QuadratureError -> QuadratureResult:
     if not isfinite(a) or not isfinite(b):
         raise QuadratureError.nonfinite_input
-    if (
-        not isfinite(absolute)
-        or not isfinite(relative)
-        or absolute < 0
-        or relative > 1
-        or relative < 0
-        or (absolute == 0 and relative == 0)
-    ):
-        raise QuadratureError.invalid_tolerance
-    if budget < 0:
-        raise QuadratureError.invalid_budget
+    _validate_de(absolute, relative, budget)
     if a == b:
         return QuadratureResult(0, 0, 0, 0, QuadratureStatus.converged)
-    var result = QuadratureResult(
-        0, inf[.float64](), 0, 0, QuadratureStatus.exhausted
-    )
     var lo = min(a, b)
     var hi = max(a, b)
     var width = hi - lo
     if not isfinite(width):
         raise QuadratureError.arithmetic_failure
-    var scale = frexp(width)
-    var total = _DETotal()
-    var last = Array[Float64, 2](fill=-1)
-    var tail = Array[Float64, 2](fill=0)
-    var previous_small = False
+    var state = _DEState(b - a)
     for level in range(18):
         var limit = 6 << level
         var h = ldexp(Float64(1), Int32(-level))
@@ -421,55 +503,12 @@ def _finite_de[
                 if x <= lo or x >= hi:
                     continue
                 y = 0
-            if result.evaluations == budget:
-                return result
-            var value = f(x, y)
-            result.evaluations += 1
-            if not isfinite(value):
-                raise QuadratureError.nonfinite_evaluation
-            var side = Int(k > 0)
-            if t > last[side]:
-                last[side] = t
-                tail[side] = 4 * (abs(value) * distance)
-            if abs(k) == limit:
-                weight *= 0.5
-            total.add(value, weight)
-        if result.evaluations == 0:
-            result.status = QuadratureStatus.resolution_limit
-            return result
-        var shift = Int(scale[1]) + total.exponent - level
-        var current = _de_value(total.signed.value() * scale[0], shift)
-        if not isfinite(current):
-            raise QuadratureError.arithmetic_failure
-        if a > b:
-            current = -current
-        var change = abs(current - result.value)
-        result.value = current
-        result.levels += 1
-        if level == 0:
-            continue
-        var target = max(absolute, relative * abs(current))
-        var rounding = _de_value(total.magnitude * scale[0], shift - 49)
-        var omitted = tail[0] + tail[1]
-        result.error_estimate = max(change, max(omitted, rounding))
-        var small = change <= target
-        if (
-            level >= 3
-            and small
-            and previous_small
-            and result.error_estimate <= target
-        ):
-            result.status = QuadratureStatus.converged
-            return result
-        if level >= 8:
-            if rounding > target:
-                result.status = QuadratureStatus.resolution_limit
-                return result
-            if omitted > target:
-                result.status = QuadratureStatus.unresolved_tail
-                return result
-        previous_small = small
-    return result
+            if state.result.evaluations == budget:
+                return state.result
+            state.add(f(x, y), weight, distance, Int(k > 0), t)
+        if state.finish(absolute, relative):
+            break
+    return state.result
 
 
 def tanh_sinh(
@@ -484,8 +523,8 @@ def tanh_sinh(
     """Integrate over the open interior of finite a,b with finite width.
 
     Check finite nonnegative tolerances (at least one positive) and a
-    relative tolerance at most one. Require a nonnegative callback budget. Equal bounds give zero without
-    calls. Reverse bounds reverse the sign. Stop on nonfinite evaluation
+    relative tolerance at most one. Require a nonnegative callback budget.
+    Equal bounds give zero without calls. Reverse bounds reverse the sign. Stop on nonfinite evaluation
     or estimate. The borrowed callback can have effects that persist.
     Require two successive changes within max(absolute,relative*abs(value))
     and check tail and rounding indicators. No rigorous error bound.
@@ -516,4 +555,130 @@ def tanh_sinh_distances(
     """
     return _finite_de[True](
         f, a, b, absolute_tolerance, relative_tolerance, max_evaluations
+    )
+
+
+def _semi_factor(t: Float64) -> Tuple[Float64, Float64]:
+    var half_pi = Float64(1.5707963267948966)
+    var x = exp(half_pi * sinh(t))
+    return x, (half_pi * cosh(t)) * x
+
+
+def _semi_coefficients() -> Array[Float64, 770]:
+    var data = Array[Float64, 770](fill=0)
+    for i in range(385):
+        var (delta, weight) = _semi_factor(Float64(i - 192) / 32)
+        data[2 * i] = delta
+        data[2 * i + 1] = weight
+    return data^
+
+
+def _semi_node[
+    table: Bool
+](k: Int, level: Int, h: Float64) -> Tuple[Float64, Float64]:
+    comptime if table:
+        if level <= 5:
+            comptime data = _semi_coefficients()
+            ref factors = global_constant[data]()
+            var i = (k + (6 << level)) << (6 - level)
+            return factors[i], factors[i + 1]
+    return _semi_factor(Float64(k) * h)
+
+
+def _power_tail(edge: Float64, inner: Float64) -> Float64:
+    # Both samples are 4 * distance * abs(f). Test for decay per unit
+    # log(distance) on the last unit interval of transformed coordinates.
+    if edge == 0:
+        return 0
+    if edge >= inner:
+        return inf[.float64]()
+    var drop = log(inner) - log(edge)
+    if drop <= 0:
+        return inf[.float64]()
+    var spacing = Float64(1.5707963267948966) * (
+        sinh(Float64(6)) - sinh(Float64(5))
+    )
+    return edge * max(Float64(1), 0.5 * spacing / drop)
+
+
+def _semi_de[
+    table: Bool
+](
+    f: Some[def(Float64) -> Float64],
+    a: Float64,
+    to_left: Bool,
+    scale: Float64,
+    absolute: Float64,
+    relative: Float64,
+    budget: Int,
+) raises QuadratureError -> QuadratureResult:
+    if not isfinite(a):
+        raise QuadratureError.nonfinite_input
+    if not isfinite(scale) or scale <= 0:
+        raise QuadratureError.invalid_scale
+    _validate_de(absolute, relative, budget)
+    var state = _DEState(scale)
+    var step = -scale if to_left else scale
+    if a + step == a:
+        state.result.status = QuadratureStatus.resolution_limit
+        return state.result
+    var inner = Array[Float64, 2](fill=0)
+    for level in range(18):
+        var limit = 6 << level
+        var h = ldexp(Float64(1), Int32(-level))
+        for k in range(
+            -limit + Int(level != 0), limit + 1, 1 if level == 0 else 2
+        ):
+            if state.result.evaluations == budget:
+                return state.result
+            var (delta, weight) = _semi_node[table](k, level, h)
+            var distance = scale * delta
+            var x = step.fma(delta, a)
+            if not isfinite(distance) or not isfinite(x):
+                raise QuadratureError.arithmetic_failure
+            if x == a:
+                continue
+            var value = f(x)
+            var side = Int(k > 0)
+            state.add(value, weight, distance, side, Float64(abs(k)) * h)
+            if level == 0 and abs(k) == 5:
+                inner[side] = 4 * (abs(value) * distance)
+        if level == 0:
+            for i in range(2):
+                if state.last[i] == 6:
+                    state.tail[i] = _power_tail(state.tail[i], inner[i])
+        if state.finish(absolute, relative):
+            break
+    return state.result
+
+
+def exp_sinh(
+    f: Some[def(Float64) -> Float64],
+    a: Float64 = 0,
+    *,
+    to_left: Bool = False,
+    scale: Float64 = 1,
+    absolute_tolerance: Float64 = 1e-12,
+    relative_tolerance: Float64 = 1e-12,
+    max_evaluations: Int = 24577,
+) raises QuadratureError -> QuadratureResult:
+    """Integrate from finite a to +infinity, or from -infinity to a.
+
+    Set to_left for the second case. Supply a finite positive distance
+    scale. Use tanh_sinh's tolerance and evaluation budget rules. Sample
+    strictly inside the chosen half-line, retaining no callback or storage.
+    Stop on nonfinite evaluations or overflowing locations or estimates.
+    Side effects persist. An unresolved tail can indicate slow decay or
+    divergence. Finite probing cannot establish integrability or detect
+    features beyond the sampled range. Check status and vary the scale.
+    Linear work in at most 1572865 grid points, O(1) scratch.
+    """
+    return _semi_de[True](
+        f,
+        a,
+        to_left,
+        scale,
+        absolute_tolerance,
+        relative_tolerance,
+        max_evaluations,
     )

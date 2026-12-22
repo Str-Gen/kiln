@@ -1,7 +1,8 @@
 """Integrate supplied samples, preserving their order and orientation."""
 
-from std.math import sqrt
+from std.math import exp, sqrt
 from datastructures import (
+    exp_sinh,
     tanh_sinh,
     tanh_sinh_distances,
     QuadratureStatus,
@@ -22,3 +23,9 @@ def main() raises:
         print(area.value)  # Approximately pi.
     var limited = tanh_sinh(lambda x: 1 / sqrt(x), 0, 1, max_evaluations=8)
     print(limited.status, limited.evaluations)
+    var tail = exp_sinh(lambda x: exp(-x), max_evaluations=2048)
+    if tail.status == QuadratureStatus.converged:
+        print(tail.value, tail.evaluations)  # Integral from zero to infinity.
+    print(
+        exp_sinh(lambda x: 1 / x, 1).status
+    )  # Harmonic tail does not decay fast enough.

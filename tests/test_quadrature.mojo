@@ -2,9 +2,10 @@
 
 from std.math import log, sqrt, exp, inf, nan, ldexp
 from std.memory import bitcast
-from datastructures.quadrature import _finite_node
+from datastructures.quadrature import _finite_node, _semi_node
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from datastructures import (
+    exp_sinh,
     tanh_sinh,
     tanh_sinh_distances,
     QuadratureResult,
@@ -323,6 +324,132 @@ def test_tanh_sinh_limits_and_validation() raises:
     with assert_raises(error=QuadratureError.nonfinite_evaluation):
         _ = tanh_sinh(fail, 0, 1)
     assert_equal(trial, 7)
+
+
+def test_exp_sinh_integrals_and_scaling() raises:
+    for rate in [Float64(0.125), Float64(1), Float64(16)]:
+        _expect_integral(exp_sinh(lambda x {rate}: exp(-rate * x)), 1 / rate)
+        _expect_integral(
+            exp_sinh(lambda x {rate}: exp(rate * x), to_left=True), 1 / rate
+        )
+        _expect_integral(
+            exp_sinh(lambda x {rate}: exp(-rate * (x - 2)), 2), 1 / rate
+        )
+        _expect_integral(
+            exp_sinh(lambda x {rate}: exp(rate * (x + 3)), -3, to_left=True),
+            1 / rate,
+        )
+    _expect_integral(
+        exp_sinh(lambda x: exp(-x) / sqrt(x)), sqrt(Float64(3.141592653589793))
+    )
+    _expect_integral(exp_sinh(lambda x: 1 / ((1 + x) * (1 + x))), 1)
+    _expect_integral(exp_sinh(lambda x: 1 / (1 + x * x)), 1.5707963267948966)
+    # Form the decaying product first. At the furthest abscissa x^3
+    # already overflows and multiplying infinity by zero is invalid.
+    with assert_raises(error=QuadratureError.nonfinite_evaluation):
+        _ = exp_sinh(lambda x: x * x * x * exp(-x))
+    _expect_integral(exp_sinh(lambda x: exp(-x) * x * x * x), 6)
+    for shift in [-480, -240, 0, 240, 480]:
+        var s = ldexp(Float64(1), Int32(shift))
+        _expect_integral(exp_sinh(lambda x {s}: exp(-x / s) / s, scale=s), 1)
+
+
+def test_exp_sinh_divergence_and_truncations() raises:
+    # Each dyadic annulus contributes log 2 to the harmonic integral
+    # and at least one half to the integral of a positive constant.
+    var harmonic = Float64(0)
+    var constant = Float64(0)
+    var left = Float64(1)
+    for k in range(24):
+        var right = 2 * left
+        harmonic += gauss_legendre[16](lambda x: 1 / x, left, right)
+        constant += gauss_legendre[2](lambda x: Float64(1), left, right)
+        assert_true(abs(harmonic - Float64(k + 1) * log(Float64(2))) <= 2e-14)
+        assert_equal(constant, right - 1)
+        left = right
+    var divergent = exp_sinh(lambda x: 1 / x, 1)
+    assert_equal(divergent.status, QuadratureStatus.unresolved_tail)
+    assert_true(divergent.value > harmonic)
+    var flat = exp_sinh(lambda x: Float64(1))
+    assert_equal(flat.status, QuadratureStatus.unresolved_tail)
+    assert_true(flat.value > constant)
+    var near = exp_sinh(lambda x: exp(-x) / x)
+    assert_equal(near.status, QuadratureStatus.unresolved_tail)
+    var early = exp_sinh(lambda x: 1 / (1 + x), max_evaluations=27)
+    assert_equal(early.status, QuadratureStatus.exhausted)
+    assert_equal(early.evaluations, 27)
+    assert_equal(early.levels, 2)
+
+
+def test_exp_sinh_slow_but_integrable_tail() raises:
+    # The exact integral is 50. Judge the unobserved remainder even
+    # when the last two grid estimates have settled at a smaller value.
+    var slow = exp_sinh(
+        lambda x: exp(-1.02 * log(1 + x)),
+        absolute_tolerance=0,
+        relative_tolerance=4e-4,
+    )
+    assert_equal(slow.status, QuadratureStatus.unresolved_tail)
+    assert_true(abs(50 - slow.value) > 4e-4 * 50)
+    assert_true(slow.error_estimate >= abs(50 - slow.value))
+    _expect_integral(exp_sinh(lambda x: exp(-1.25 * log(1 + x))), 4)
+
+
+def test_exp_sinh_coefficients() raises:
+    for level in range(7):
+        var limit = 6 << level
+        var h = Float64(1) / Float64(1 << level)
+        var last = Float64(0)
+        for k in range(-limit, limit + 1):
+            var (d, w) = _semi_node[True](k, level, h)
+            var (delta, weight) = _semi_node[False](k, level, h)
+            assert_true(d > last and w > 0)
+            last = d
+            assert_true(abs(d - delta) <= 1e-13 * delta)
+            assert_true(abs(w - weight) <= 1e-13 * weight)
+
+
+def test_exp_sinh_budget_and_error_paths() raises:
+    for budget in [0, 1, 12, 13, 14, 24, 25, 26, 48, 49, 96, 97, 128, 24577]:
+        var calls = 0
+
+        def cb(x: Float64) {mut calls} -> Float64:
+            calls += 1
+            if x <= 0:
+                return inf[.float64]()
+            return exp(-x)
+
+        var r = exp_sinh(cb, max_evaluations=budget)
+        assert_equal(calls, r.evaluations)
+        assert_true(calls <= budget)
+        if r.status == QuadratureStatus.converged:
+            _expect_integral(r, 1)
+        else:
+            assert_equal(r.status, QuadratureStatus.exhausted)
+            assert_equal(calls, budget)
+    var count = 0
+
+    def fail(x: Float64) {mut count} -> Float64:
+        count += 1
+        return nan[.float64]()
+
+    for bad in [Float64(0), Float64(-1), nan[.float64](), inf[.float64]()]:
+        with assert_raises(error=QuadratureError.invalid_scale):
+            _ = exp_sinh(fail, scale=bad)
+    with assert_raises(error=QuadratureError.nonfinite_input):
+        _ = exp_sinh(fail, -inf[.float64]())
+    with assert_raises(error=QuadratureError.invalid_budget):
+        _ = exp_sinh(fail, max_evaluations=-1)
+    with assert_raises(error=QuadratureError.invalid_tolerance):
+        _ = exp_sinh(fail, relative_tolerance=0, absolute_tolerance=0)
+    var too_far = exp_sinh(fail, 1e100)
+    assert_equal(too_far.status, QuadratureStatus.resolution_limit)
+    assert_equal(count, 0)
+    with assert_raises(error=QuadratureError.nonfinite_evaluation):
+        _ = exp_sinh(fail)
+    assert_equal(count, 1)
+    with assert_raises(error=QuadratureError.arithmetic_failure):
+        _ = exp_sinh(lambda x: Float64(0), scale=1e200)
 
 
 def main() raises:

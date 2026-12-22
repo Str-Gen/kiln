@@ -14,6 +14,7 @@ from .scan import inclusive_scan, exclusive_scan
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
 from .quadrature import (
+    exp_sinh,
     tanh_sinh,
     tanh_sinh_distances,
     QuadratureResult,

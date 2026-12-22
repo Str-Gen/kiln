@@ -4230,3 +4230,24 @@ rules after preflight, including the native direct-coefficient
 baseline. Consume ⌊65536|v|+1/2⌋. Compare values and end-to-end
 costs for these inputs only. Callback order, evaluation counts,
 stopping policies, validation and error indicators differ.
+
+### C44 · Semi-infinite integration
+
+Use `boost::math::quadrature::exp_sinh<double>` in
+`math/quadrature/exp_sinh.hpp` with its default constructor and
+explicit infinite bound. Use C43's order of tolerances and b=i/8,
+i=1…256. Evaluate exp(−x/b), exp(−x/b)/√x and (1+x/b)⁻² on the
+positive ray from zero. Evaluate exp(x/b) on (−∞,−1]. Use the
+default native scale. Their answers are b, √(πb), b and b exp(−1/b).
+Check convergence and compare the two native coefficient paths.
+Use [C43's timing protocol](quadrature.md#c44--semi-infinite-integration).
+
+The original fixed 5×10⁻¹² scaled difference check missed 67 of
+3,072 matching-tolerance comparisons. Preserve that diagnostic.
+Require both implementations to meet the requested relative
+tolerance against the analytic answer. Require the paired gap
+to be at most twice that tolerance times the answer. Independently
+check every native output against the Boost 10⁻¹³ run using the
+original fixed threshold. No divergent fixtures are timed or passed
+to Boost. Hard callback limits, convergence status, scale choice
+and failure handling are native coverage.

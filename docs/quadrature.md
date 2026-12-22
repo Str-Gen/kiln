@@ -261,3 +261,73 @@ tolerances can vary with CPU frequency as well as work.
 | Smooth, 10⁻¹⁰ | 1.15e+04 (2.7) | 343 (1.3) | 5.37e+03 (1.1) | 361 (0.2) |
 | Log, 10⁻¹³ | 7.39e+03 (12) | 457 (0.29) | 9.76e+03 (2.9) | 490 (0.36) |
 | Beta, 10⁻¹³ | 2.6e+03 (0.25) | 234 (0.14) | 3.53e+03 (1.3) | 259 (0.039) |
+
+## C44 · Semi-infinite integration
+
+`exp_sinh(f,a)` integrates from a finite bound a (default zero)
+to +∞. Set `to_left=True` to integrate from −∞ to a. With a
+positive finite `scale` s (default one), take
+
+    d = s exp((π/2) sinh(t)),    x = a ± d.
+
+Use the minus sign for the left ray. Its coordinate order reverses
+the orientation of the parameter integral. Both cases therefore
+use positive weights (π/2) cosh(t)d. Treat s as an overall factor
+during accumulation. Use a signed-coordinate table of 385 pairs
+(6,160 read-only bytes) through refinement level five. The closest
+and furthest theoretical distances are about 2.5×10⁻¹³⁸s and
+4.04×10¹³⁷s. These are finite limits even after refinement.
+
+Use [C43's budget and stopping rules](#bounded-adaptive-rules),
+including validation, levels, nonfinite errors, O(1) scratch,
+callback ownership and no rollback of side effects. If adding
+the signed scale to a leaves it unchanged, return a resolution
+limit before calling f. Skip other locations that round to a.
+Raise on overflowing distances and coordinates. An integrable
+function can fail when evaluated naively at distant nodes. For
+example, x³ overflows before multiplying by exp(−x) at the upper
+cutoff. First multiply x by exp(−x), then by x twice more.
+
+### Decay and limits
+
+Write g=d|f(x)|, the absolute contribution per unit of log d.
+When the nodes at |t|=5 and 6 are both available, estimate the
+power of decay p from log(g₅/g₆) divided by the log-distance
+separation. For g₆>0 a nonpositive drop makes the tail indicator
+infinite. Otherwise use max(4g₆,2g₆/p) for positive p, or zero
+when g₆=0. If g were a pure decaying power, integrating it in
+log distance would give g₆/p. At a clipped finite endpoint retain
+C43's indicator from the last representable sample. This heuristic
+cannot exclude delayed peaks, stalled decay or a divergent tail.
+
+Tests integrate exp(−rx) for three rates, both directions, shifted
+origins, rational tails and gamma integrals with known answers.
+Check scaling factors through 2⁻⁴⁸⁰ and 2⁴⁸⁰ and callback counts
+across budget boundaries. On 24 doubling intervals verify bounded
+integrals of the constant and harmonic functions against width
+and log 2 respectively. Their positive contributions never become
+summable. Neither full ray passes the convergence test. Also reject
+a 1/x singularity at the finite end. Conversely (1+x)⁻¹·⁰² has
+integral 50, yet the part beyond the sampled range exceeds a
+4×10⁻⁴ relative target. The test requires an unresolved tail
+there and checks that its indicator covers the missing mass.
+
+Of 3,072 [pairs](references.md#c44--semi-infinite-integration) on
+each host, 67 exceeded the fixed 5×10⁻¹² scaled difference target.
+All 67 were at requested tolerance 10⁻⁶. The maximum relative errors
+against analytic answers there were below 5.83×10⁻⁹ for Boost and
+3.12×10⁻¹² for Kiln. Both met each requested tolerance. The largest
+scaled difference between native results and the refined 10⁻¹³
+Boost reference was below 3.12×10⁻¹². Treat fixed-threshold agreement
+at matched loose settings as partial. On these inputs native direct
+coefficients cost 1.38 to 2.71 times as much as reuse. All 12 paired
+timing groups per host favored Boost. Selected medians follow.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Exp, 10⁻⁶ | 1.29e+04 (7.1) | 717 (10) | 6.52e+03 (2.4) | 395 (0.16) |
+| Gamma, 10⁻⁶ | 1.3e+04 (19) | 880 (0.41) | 6.42e+03 (0.74) | 486 (0.62) |
+| Rational, 10⁻¹⁰ | 4.99e+03 (4.1) | 285 (0.43) | 2.8e+03 (1.8) | 150 (0.31) |
+| Left, 10⁻¹⁰ | 3.43e+04 (1.1e+02) | 1.44e+03 (6) | 1.65e+04 (7.7) | 751 (0.11) |
+| Exp, 10⁻¹³ | 4.36e+04 (2.8e+02) | 1.48e+03 (5.2) | 2.1e+04 (5.2) | 762 (1.7) |
+| Gamma, 10⁻¹³ | 4.5e+04 (2.1e+02) | 1.92e+03 (3.8) | 2.13e+04 (4.6) | 1.01e+03 (2.8) |
