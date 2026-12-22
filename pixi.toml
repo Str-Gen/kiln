@@ -41,6 +41,7 @@ test-horizon-blue1 = { depends-on = [
     "test-block-cut-forest",
     "test-core-numbers",
     "test-smallest-last",
+    "test-greedy-coloring",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -77,6 +78,7 @@ example-horizon-blue1 = { depends-on = [
     "example-block-cut-forest",
     "example-core-numbers",
     "example-smallest-last",
+    "example-greedy-coloring",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -146,6 +148,8 @@ test-core-numbers = "mojo run -I src tests/test_core_numbers.mojo"
 example-core-numbers = "mojo run -I src examples/core_numbers.mojo"
 test-smallest-last = "mojo run -I src tests/test_smallest_last.mojo"
 example-smallest-last = "mojo run -I src examples/smallest_last.mojo"
+test-greedy-coloring = "mojo run -I src tests/test_greedy_coloring.mojo"
+example-greedy-coloring = "mojo run -I src examples/greedy_coloring.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

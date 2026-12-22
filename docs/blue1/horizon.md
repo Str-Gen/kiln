@@ -1716,3 +1716,36 @@ different rankings preclude a general speed claim.
 | 8193 / 0 | 255.157 (249.138–270.341) | 569.574 (364.719–587.867) | 231.289 (228.445–243.317) | 107.031 (93.732–110.037) |
 | 8193 / 1 | 275.642 (269.349–288.244) | 414.519 (410.874–486.919) | 240.393 (240.042–241.865) | 98.849 (90.076–105.249) |
 | 8193 / 2 | 754.171 (749.925–804.943) | 1202.535 (944.214–1264.138) | 741.360 (733.026–745.075) | 425.392 (411.932–465.172) |
+
+## D35
+
+[Greedy coloring](greedy_coloring.md) compares Boost.Graph
+[sequential_vertex_coloring](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/sequential_vertex_coloring.hpp)
+on [D33](#d33) inputs with seed 3501. For case 0 supply increasing
+order, case 1 decreasing, case 2 increasing followed by swaps of
+i with x[i] mod (i+1) for i descending from n−1 through 1.
+Prepare orders outside timing. Time result allocation and coloring
+including native permutation checks. Use size_t iterator maps for
+the reference order and colors. Emit count then every vertex color.
+The panel omits invalid permutations and the cost of obtaining
+a smallest-last order.
+
+Full outputs agreed on each machine for 288,090 trace lines and
+108 timing keys. At 8193 vertices native medians were higher in
+all three families on both hosts. Ordering and validating a
+permutation affect the end-to-end choice of coloring strategy.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.033 (0.032–0.034) | 0.011 (0.010–0.012) | 0.040 (0.040–0.050) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.033 (0.032–0.034) | 0.011 (0.010–0.011) | 0.040 (0.040–0.051) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.034 (0.032–0.036) | 0.011 (0.010–0.012) | 0.040 (0.040–0.050) | 0.020 (0.020–0.020) |
+| 16 / 0 | 0.397 (0.360–0.525) | 0.051 (0.036–0.089) | 0.180 (0.160–0.290) | 0.070 (0.040–0.170) |
+| 16 / 1 | 0.353 (0.316–0.466) | 0.029 (0.028–0.040) | 0.161 (0.150–0.200) | 0.040 (0.030–0.051) |
+| 16 / 2 | 0.716 (0.534–1.060) | 0.088 (0.074–0.110) | 0.310 (0.260–0.441) | 0.110 (0.090–0.190) |
+| 513 / 0 | 4.229 (4.101–11.855) | 1.644 (1.549–1.853) | 4.257 (4.136–5.188) | 1.092 (1.032–1.162) |
+| 513 / 1 | 3.360 (3.048–4.189) | 0.726 (0.670–0.756) | 3.616 (3.535–223.307) | 0.731 (0.721–0.741) |
+| 513 / 2 | 18.315 (17.623–19.463) | 7.329 (6.829–8.666) | 9.544 (9.164–10.827) | 4.026 (3.796–4.477) |
+| 8193 / 0 | 81.987 (80.110–94.457) | 67.777 (33.419–71.429) | 81.524 (78.739–95.014) | 28.103 (25.037–33.731) |
+| 8193 / 1 | 96.076 (95.335–100.258) | 53.928 (49.300–59.619) | 105.149 (104.267–106.711) | 20.380 (20.180–21.683) |
+| 8193 / 2 | 359.608 (355.260–392.980) | 168.734 (162.894–177.925) | 384.711 (379.203–437.270) | 168.614 (167.222–177.288) |
