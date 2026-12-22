@@ -3,6 +3,8 @@
 from std.math import inf, nan
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
+    leave_one_out,
+    StatisticsError,
     bootstrap_interval,
     AliasSampler,
     Reservoir,
@@ -227,6 +229,59 @@ def test_bootstrap_checks_before_callbacks() raises:
     with assert_raises(error=ResampleError.invalid_size()):
         _ = bootstrap_interval(x, draws, first, 0, 1)
     assert_equal(calls, 2)
+
+
+def test_leave_one_out_rebuild() raises:
+    for n in [2, 3, 7, 32, 63, 257, 1025]:
+        for shift in [Float64(0), Float64(1 << 44)]:
+            for scale in [0, 1]:
+                var x = List[Float64]()
+                for i in range(n):
+                    x.append(shift + Float64(scale * ((71 * i) % 23 - 7)))
+                var estimates = leave_one_out(x)
+                assert_equal(len(estimates), n)
+                for k in range(n):
+                    var s = 0
+                    var ss = 0
+                    var d = n - 1
+                    for j in range(n):
+                        if j != k:
+                            var v = Int(x[j] - shift)
+                            s += v
+                            ss += v * v
+                    var expected = Float64(ss * d - s * s) / Float64(d * d)
+                    var mean = shift + Float64(s) / Float64(d)
+                    assert_true(
+                        abs(estimates[k].mean - mean)
+                        <= max(Float64(1e-13), shift * 2.3e-16)
+                    )
+                    assert_true(abs(estimates[k].variance - expected) < 1e-12)
+
+
+def test_leave_one_out_rejections_and_outliers() raises:
+    var x = List[Float64]()
+    with assert_raises(error=StatisticsError.insufficient_samples):
+        _ = leave_one_out(x)
+    x.append(1.7e308)
+    with assert_raises(error=StatisticsError.insufficient_samples):
+        _ = leave_one_out(x)
+    x.append(-1.7e308)
+    var y = leave_one_out(x)
+    assert_equal(y[0].mean, x[1])
+    assert_equal(y[1].mean, x[0])
+    assert_equal(y[1].variance, Float64(0))
+    x.append(2)
+    with assert_raises(error=StatisticsError.arithmetic_overflow):
+        _ = leave_one_out(x)
+    x[0] = 1
+    x[1] = nan[.float64]()
+    with assert_raises(error=StatisticsError.nonfinite_input):
+        _ = leave_one_out(x)
+    x[1] = 1e100
+    var e = leave_one_out(x)
+    x.clear()
+    assert_equal(e[1].mean, Float64(1.5))
+    assert_equal(e[1].variance, Float64(0.25))
 
 
 def main() raises:

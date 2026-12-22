@@ -5258,3 +5258,18 @@ All quartile ranks are integral here. Compare to materializing
 all B rows and sorting their sums with default sort. Include
 allocation and disposal. Sum both endpoints across
 max(2,min(512,⌊32768/(nB)⌋)) intervals per batch.
+
+### C100 · Omission estimates
+
+Rebuild each omitted list at n=3,7,32,63,257,1025 using
+observation (71i mod 23)−7 with shift zero or 2⁴⁴. Subtract
+the known shift before calling Math's
+`math/statistics/univariate_statistics.hpp` mean and variance.
+Restore the shift for rounding, then compare both means relative
+to that origin and both population variances. See the
+[measured discrepancies](resampling.md#c100--leave-one-out-mean-and-variance).
+
+Time both shifts at n=2,17,257,1025 against n separate native
+RunningStats passes. Check every omission and consume a rounded
+checksum of first centered mean and last variance. Include output
+allocation. Use max(1,min(512,⌊65536/n²⌋)) runs per batch.

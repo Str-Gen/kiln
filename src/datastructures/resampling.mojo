@@ -1,6 +1,7 @@
 """Streaming samples and statistical resampling. See docs/resampling.md."""
 
 from std.sys import size_of
+from .statistics import RunningStats, StatisticsError
 from std.math import isfinite
 from std.collections import ImmSpan
 
@@ -226,3 +227,46 @@ def bootstrap_interval(
         values.append(value)
     sort[stable=True](values)
     return _percentile(values, low), _percentile(values, high)
+
+
+@fieldwise_init
+struct OmissionEstimate(ImplicitlyCopyable):
+    """Mean and population variance after omitting one observation."""
+
+    var mean: Float64
+    var variance: Float64
+
+
+def leave_one_out(
+    data: ImmSpan[Float64, _]
+) raises StatisticsError -> List[OmissionEstimate]:
+    """Return one owned estimate per omitted index, in original order.
+
+    Require 2..2^53 finite values. Reject any unrepresentable centered
+    intermediate via StatisticsError. O(n) work and O(n) auxiliary space.
+    No mutation of inputs. Merge order affects rounding.
+    """
+    var n = len(data)
+    if n < 2:
+        raise StatisticsError.insufficient_samples
+    if n > (1 << 53) or n > Int.max // size_of[RunningStats]():
+        raise StatisticsError.count_overflow
+    var prefixes = List[RunningStats](capacity=n)
+    var prefix = RunningStats()
+    for i in range(n):
+        prefixes.append(prefix.copy())
+        if i + 1 < n:
+            prefix.update(data[i])
+    var output = List[OmissionEstimate](capacity=n)
+    var suffix = RunningStats()
+    for i in range(n - 1, -1, -1):
+        # Both intervals exclude i. Merge before inserting the omitted item.
+        ref combined = prefixes[i]
+        combined.merge(suffix)
+        output.append(
+            OmissionEstimate(combined.mean(), combined.population_variance())
+        )
+        if i:
+            suffix.update(data[i])
+    output.reverse()
+    return output^

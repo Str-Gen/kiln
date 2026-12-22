@@ -1,6 +1,7 @@
 """Replay supplied draws without global RNG state."""
 
 from datastructures import (
+    leave_one_out,
     bootstrap_interval,
     AliasSampler,
     Reservoir,
@@ -32,3 +33,7 @@ def main() raises:
         return (a[0] + a[1]) / 2
 
     print(bootstrap_interval(data, indices, mean, 0.25, 0.75))
+
+    data.append(6)
+    for result in leave_one_out(data):
+        print(result.mean, result.variance)

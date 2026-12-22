@@ -128,3 +128,41 @@ differ, so this does not isolate allocation costs.
 | 64, 257 | 1.8e+04 (14) | 1.59e+04 (15) |
 | 8, 4097 | 1.11e+05 (85) | 8.16e+04 (5.9e+02) |
 | 64, 4097 | 3.3e+05 (2e+02) | 3.12e+05 (1.8e+04) |
+
+## C100 · Leave-one-out mean and variance
+
+`leave_one_out` returns the mean and population variance after
+omitting each zero-based index. Require 2…2⁵³ finite observations
+and representable working storage. Two observations yield two
+singletons of variance zero. Propagate StatisticsError on invalid
+inputs or intermediate overflow. No mutation or retained references.
+
+Use Kiln [RunningStats](statistics.md) to store the forward prefix
+strictly before each element. Traverse backward, merging each
+prefix with the reverse suffix strictly after that element, then
+update the suffix. This visits every included observation once
+per estimate through disjoint summary states. Reverse the output
+to restore index order. O(n) operations, 32n bytes of prefixes
+and 16n bytes of owned results. Avoid subtracting a dominant outlier
+from a global sum of squares. Centering and merge order affect
+rounding. Intermediate centered moments can overflow even for
+a representable variance.
+
+Recompute sums and squares in integers after subtracting known
+offsets. Include constants, opposite limits and an isolated
+10¹⁰⁰ outlier. The [Boost.Math comparison](references.md#c100--omission-estimates)
+found 97 of 5,548 results beyond the initial absolute 10⁻¹¹
+target. All were shifted means differing by one Float64 step
+(1/256 at 2⁴⁴). Keep those discrepancies. Extended the integer
+model through n=1,025 and checked the shifted means within one
+step. Largest unshifted mean and variance differences against
+Boost were 1.16×10⁻¹⁴ and 1.71×10⁻¹³ respectively, rounded up.
+
+The linear procedure had lower medians in 6 of 8 groups.
+Both two-item cases favored reconstruction.
+
+| n, shift | AMD merged | AMD rebuilt |
+|---|---:|---:|
+| 2, zero | 45.2 (0.078) | 25.4 (0.02) |
+| 257, zero | 5.79e+03 (20) | 5.2e+05 (7.3e+02) |
+| 1025, 2⁴⁴ | 2.29e+04 (19) | 8.29e+06 (1.2e+03) |

@@ -4,6 +4,9 @@ from std.testing import assert_equal, assert_true
 from std.benchmark import keep, black_box
 from std.time import perf_counter_ns
 from datastructures import (
+    leave_one_out,
+    OmissionEstimate,
+    RunningStats,
     bootstrap_interval,
     AliasSampler,
     Reservoir,
@@ -165,6 +168,52 @@ def _bootstrap(b: Int, n: Int, label: StringSpan) raises:
             )
 
 
+def _omit[full: Bool](x: List[Float64]) raises -> List[OmissionEstimate]:
+    comptime if full:
+        var estimates = List[OmissionEstimate](capacity=len(x))
+        for i in range(len(x)):
+            var r = RunningStats()
+            for j in range(len(x)):
+                if i != j:
+                    r.update(x[j])
+            estimates.append(
+                OmissionEstimate(r.mean(), r.population_variance())
+            )
+        return estimates^
+    else:
+        return leave_one_out(x)
+
+
+def _omissions(n: Int, shift: Float64, label: StringSpan) raises:
+    var x = List[Float64]()
+    for i in range(n):
+        x.append(shift + Float64((71 * i) % 23 - 7))
+    var a = _omit[True](x)
+    var b = _omit[False](x)
+    for i in range(n):
+        assert_true(
+            abs(a[i].mean - b[i].mean)
+            <= max(Float64(1e-11), shift * 2.220446049250313e-16)
+        )
+        assert_true(abs(a[i].variance - b[i].variance) < 1e-10)
+    var turns = max(1, min(512, 65536 // (n * n)))
+    comptime for full in [False, True]:
+        comptime name = "full" if full else "scalar"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for _ in range(turns):
+                keep(x)
+                var outp = _omit[full](x)
+                keep(outp)
+                check += Int(
+                    100 * (outp[0].mean - shift + outp[n - 1].variance) + 0.5
+                )
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -176,3 +225,6 @@ def main() raises:
         if n < 65539:
             _bootstrap(n, 8, "bootstrap-8")
             _bootstrap(n, 64, "bootstrap-64")
+    for n in [2, 17, 257, 1025]:
+        _omissions(n, 0, "omissions-base")
+        _omissions(n, 1 << 44, "omissions-offset")

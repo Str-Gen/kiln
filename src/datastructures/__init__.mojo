@@ -85,6 +85,8 @@ from .rolling import (
     WindowError,
 )
 from .resampling import (
+    leave_one_out,
+    OmissionEstimate,
     bootstrap_interval,
     AliasSampler,
     AliasCell,
