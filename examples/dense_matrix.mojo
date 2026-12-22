@@ -1,6 +1,6 @@
 """Use a transposed window without copying the underlying samples."""
 
-from datastructures import matmul, matmul_scalar, MatrixView
+from datastructures import triangular_solve, matmul, matmul_scalar, MatrixView
 
 
 def main() raises:
@@ -16,3 +16,9 @@ def main() raises:
     # Return an independent row-major 2 by 2 Gram matrix.
     var gram = matmul(a, a.transpose())
     print(gram, matmul_scalar(a, a.transpose()) == gram)
+    # The upper triangle and stored diagonal are unused.
+    var lower: List[Float64] = [0, 0, 0, 2, 0, 0, 3, -1, 0]
+    var rhs: List[Float64] = [1, 4, 4]
+    print(
+        triangular_solve(MatrixView(Span(lower), 3, 3), rhs, unit_diagonal=True)
+    )  # [1,2,3]

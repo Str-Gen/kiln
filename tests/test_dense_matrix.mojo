@@ -4,7 +4,13 @@ from std.collections import ImmSpan
 from std.math import nan, inf, isnan, ldexp
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
-from datastructures import matmul, matmul_scalar, MatrixView, MatrixError
+from datastructures import (
+    triangular_solve,
+    matmul,
+    matmul_scalar,
+    MatrixView,
+    MatrixError,
+)
 
 
 def _check_const(
@@ -337,6 +343,119 @@ def test_dense_product_validation() raises:
     with assert_raises(error=MatrixError.arithmetic_failure()):
         _ = matmul_scalar(x, x)
     assert_equal(huge[0], 1e200)
+
+
+def _triangular_model(n: Int, upper: Bool, unit: Bool) raises:
+    var storage = List[Float64](length=2 + n * (n + 3), fill=nan[.float64]())
+    var rhs = List[Float64](length=n, fill=0)
+    var expected = List[Float64]()
+    var state = UInt64(20261222 + n)
+    var a = MatrixView(Span(storage), n, n, offset=1, row_stride=n + 3)
+    for i in range(n):
+        expected.append(Float64((17 * i + 5) % 29 - 14) / 8)
+    for i in range(n):
+        for j in range(n):
+            state = state * 6364136223846793005 + 1442695040888963407
+            if (j > i and not upper) or (j < i and upper):
+                continue
+            var coeff = Float64(Int(state >> 60) - 8) / 1024
+            if i == j:
+                coeff = Float64(1 if unit else (-2 if i % 2 else 4))
+            if i != j or not unit:
+                a[i, j] = coeff
+            rhs[i] += coeff * expected[j]
+    var before = rhs.copy()
+    var solved = triangular_solve(a, rhs, upper=upper, unit_diagonal=unit)
+    assert_equal(solved, expected)
+    assert_equal(rhs, before)
+    for i in range(n):
+        var value = solved[i] if unit else a[i, i] * solved[i]
+        for j in range(n):
+            if (j > i and upper) or (j < i and not upper):
+                value += a[i, j] * solved[j]
+        assert_equal(value, rhs[i])
+    # Form a separate right side for the opposite orientation.
+    var opposite = List[Float64](length=n, fill=0)
+    for i in range(n):
+        for j in range(n):
+            if (j > i and not upper) or (j < i and upper):
+                continue
+            opposite[j] += (1 if unit and i == j else a[i, j]) * expected[i]
+    assert_equal(
+        triangular_solve(
+            a.transpose(), opposite, upper=not upper, unit_diagonal=unit
+        ),
+        expected,
+    )
+    assert_true(isnan(storage[0]) and isnan(storage[len(storage) - 1]))
+
+
+def test_triangular_known_solutions_and_inactive_half() raises:
+    for n in range(34):
+        for upper in [False, True]:
+            for unit in [False, True]:
+                _triangular_model(n, upper, unit)
+    for n in [64, 97, 128]:
+        _triangular_model(n, False, True)
+        _triangular_model(n, True, False)
+
+
+def test_triangular_residual_and_alias() raises:
+    var coefficients: List[Float64] = [3, 0, 0, 0.2, 4.7, 0, 0.1, -0.5, -1.7]
+    var a = MatrixView(Span(coefficients), 3, 3)
+    var rhs: List[Float64] = [1, 2, -3]
+    for upper in [False, True]:
+        var v = a.transpose() if upper else a
+        var x = triangular_solve(v, rhs, upper=upper)
+        for i in range(3):
+            var r = -rhs[i]
+            var bound = abs(rhs[i])
+            for j in range(3):
+                r += v[i, j] * x[j]
+                bound += abs(v[i, j] * x[j])
+            assert_true(abs(r) <= 1e-15 * bound)
+    var col = Span(coefficients)[0:3].as_imm()
+    var y = triangular_solve(a.transpose(), col, upper=True)
+    assert_equal(y[0], 1)
+    assert_equal(y[1], 0)
+    assert_equal(y[2], 0)
+    assert_equal(coefficients[0], 3)
+
+
+def test_triangular_pivot_classification_and_failures() raises:
+    var data = List[Float64](length=25, fill=0)
+    var a = MatrixView(Span(data), 5, 5)
+    var rhs = List[Float64](length=5, fill=1)
+    for i in range(5):
+        a[i, i] = 1
+    for i in range(5):
+        a[i, i] = -0.0
+        for upper in [False, True]:
+            with assert_raises(error=MatrixError.singular_pivot(i)):
+                _ = triangular_solve(a, rhs, upper=upper)
+            assert_equal(
+                triangular_solve(a, rhs, upper=upper, unit_diagonal=True), rhs
+            )
+        a[i, i] = 1
+    with assert_raises(error=MatrixError.invalid_shape()):
+        _ = triangular_solve(a.slice(0, 0, 4, 5), rhs)
+    with assert_raises(error=MatrixError.incompatible_shapes()):
+        _ = triangular_solve(a, Span(rhs)[:4])
+    a[4, 0] = nan[.float64]()
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = triangular_solve(a, rhs)
+    assert_equal(triangular_solve(a, rhs, upper=True), rhs)
+    a[4, 0] = 0
+    var tiny = bitcast[.float64](UInt64(1))
+    a[3, 3] = tiny
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = triangular_solve(a, rhs)
+    assert_equal(rhs[3], 1)
+    rhs[3] = tiny
+    assert_equal(triangular_solve(a, rhs)[3], 1)
+    rhs[1] = inf[.float64]()
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = triangular_solve(a, rhs)
 
 
 def main() raises:

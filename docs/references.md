@@ -4312,3 +4312,30 @@ max(2,min(1024,⌊262144/(mkp)⌋)) products. Retain the output and
 consume the sum of its first, middle (index ⌊mp/2⌋) and last values
 times 64. Time native finite scans separately with an existing
 output. Use identical input sequences for the five native variants.
+
+### C47 · Triangular solves
+
+Use `inplace_solve` on a copy of the input vector with
+`lower_tag`, `upper_tag`, `unit_lower_tag` and `unit_upper_tag`
+from `numeric/ublas/triangular.hpp`. Enable
+`BOOST_UBLAS_SINGULAR_CHECK`. Check shapes and finiteness of
+the right side, active coefficients and result. For n=0…65,
+129,512,1025 take the four modes in the listed order. Start
+the C29 recurrence at 20261222+n and advance once per cell
+in row order. Store ((state>>60)−8)/8192 in active off-diagonal
+cells. A stored diagonal alternates 4 and −2, beginning at 4.
+Use NaN for every unused cell, including implicit unit diagonals.
+
+For v=0,1 take xᵢ=((17i+5+3v) mod 29)−14 and form the right
+side independently as Ax. Compare each solution exactly with x
+and emit the length and integer entries. For n≤10 and stored
+diagonals, separately zero each pivot and solve for an all-ones
+right side. Match the singular exception to a native failure and
+check its index natively. Compare 31,150 lines including 110
+failures. The exact fixtures avoid differences between fused
+and separate multiply and subtract.
+
+[Time](dense-matrix.md#c47--triangular-systems) complete solves
+at n=1,7,32,129,512,1025 with alternating right sides,
+max(2,min(4096,⌊524288/n²⌋)) calls. Consume the sum at indices
+0, ⌊n/2⌋ and n−1. Also time validation alone on the native side.

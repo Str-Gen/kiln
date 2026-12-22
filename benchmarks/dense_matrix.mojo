@@ -3,8 +3,10 @@
 from std.benchmark import keep, black_box
 from std.testing import assert_equal
 from std.time import perf_counter_ns
+from std.math import nan
+from datastructures.dense_matrix import _validate_triangle
 from datastructures.dense_matrix import _product_size, _check_result
-from datastructures import matmul, matmul_scalar, MatrixView
+from datastructures import triangular_solve, matmul, matmul_scalar, MatrixView
 from timing import header, report
 
 
@@ -169,6 +171,81 @@ def _gemm(n: Int, mode: Int, label: StringSpan) raises:
             report(label, n, variant, sample, times, elapsed, checksum)
 
 
+def _tri_data(n: Int, upper: Bool, unit: Bool) -> List[Float64]:
+    var a = List[Float64](length=n * n, fill=nan[.float64]())
+    var state = UInt64(20261222 + n)
+    for i in range(n):
+        for j in range(n):
+            state = state * 6364136223846793005 + 1442695040888963407
+            if (j > i and upper) or (j < i and not upper):
+                a[i * n + j] = Float64(Int(state >> 60) - 8) / 8192
+            elif i == j and not unit:
+                a[i * n + j] = Float64(-2 if i % 2 else 4)
+    return a^
+
+
+def _tri_rhs(
+    a: MatrixView[Float64, _], upper: Bool, unit: Bool, variant: Int
+) raises -> Tuple[List[Float64], List[Float64]]:
+    var x = List[Float64]()
+    var result = List[Float64]()
+    for i in range(a.rows()):
+        x.append(Float64((17 * i + 5 + 3 * variant) % 29 - 14))
+    for i in range(a.rows()):
+        var total = Float64(0)
+        for j in range(a.cols()):
+            if (
+                (j > i and upper)
+                or (j < i and not upper)
+                or (i == j and not unit)
+            ):
+                total += a[i, j] * x[j]
+            elif i == j:
+                total += x[i]
+        result.append(total)
+    return result^, x^
+
+
+def _solve_triangle(n: Int, upper: Bool, unit: Bool, label: StringSpan) raises:
+    var data = _tri_data(n, upper, unit)
+    var a = MatrixView(Span(data), n, n)
+    var (first, x) = _tri_rhs(a, upper, unit, 0)
+    var (second, y) = _tri_rhs(a, upper, unit, 1)
+    assert_equal(triangular_solve(a, first, upper=upper, unit_diagonal=unit), x)
+    assert_equal(
+        triangular_solve(a, second, upper=upper, unit_diagonal=unit), y
+    )
+    var times = max(2, min(4096, 524288 // (n * n)))
+    comptime for validation in [False, True]:
+        for sample in range(-2, 7):
+            var checksum = 0
+            var start = perf_counter_ns()
+            for i in range(times):
+                var rhs = black_box(Span(first) if i % 2 == 0 else Span(second))
+                comptime if validation:
+                    _validate_triangle(black_box(a), rhs.as_imm(), upper, unit)
+                    checksum += n
+                else:
+                    var answer = triangular_solve(
+                        black_box(a),
+                        rhs.as_imm(),
+                        upper=upper,
+                        unit_diagonal=unit,
+                    )
+                    keep(answer)
+                    checksum += Int(answer[0] + answer[n // 2] + answer[n - 1])
+            var elapsed = perf_counter_ns() - start
+            report(
+                label,
+                n,
+                "validation" if validation else "scalar",
+                sample,
+                times,
+                elapsed,
+                checksum,
+            )
+
+
 def main() raises:
     header()
     for n in [1, 7, 32, 129, 512]:
@@ -177,3 +254,8 @@ def main() raises:
         _gemm(n, 0, "gemm-square")
         _gemm(n, 1, "gemm-wide")
         _gemm(n, 2, "gemm-transposed")
+    for n in [1, 7, 32, 129, 512, 1025]:
+        _solve_triangle(n, False, False, "tri-lower")
+        _solve_triangle(n, True, False, "tri-upper")
+        _solve_triangle(n, False, True, "tri-unit-lower")
+        _solve_triangle(n, True, True, "tri-unit-upper")

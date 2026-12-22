@@ -210,7 +210,7 @@ The network replay pilot remains on the independent D track.
 | 9 | C33–C36 | [Probability distributions](distributions.md) |
 | 10 | C37–C40 | [Checked interpolation](interpolation.md) |
 | 11 | C41–C44 | [Numerical integration](quadrature.md) |
-| 12 | C45–C46 | [Dense matrix operations](dense-matrix.md) |
+| 12 | C45–C47 | [Dense matrix operations](dense-matrix.md) |
 
 ### Full native checks
 

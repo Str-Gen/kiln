@@ -15,6 +15,7 @@ union MatrixError(Equatable, ImplicitlyCopyable, Writable):
     case incompatible_shapes()
     case nonfinite_input()
     case arithmetic_failure()
+    case singular_pivot(Int)
 
 
 def _fits(count: Int, step: Int, before: Int, after: Int) -> Bool:
@@ -441,4 +442,74 @@ def matmul[
                 else:
                     _packed_panel[width](a, b, Span(result), j, k, nc, kc)
         _check_result(result)
+    return result^
+
+
+def _validate_triangle(
+    a: MatrixView[Float64, _], rhs: ImmSpan[Float64, _], upper: Bool, unit: Bool
+) raises MatrixError __accesses(imm a.origin):
+    var n = a.rows()
+    if n != a.cols():
+        raise MatrixError.invalid_shape()
+    if n != len(rhs):
+        raise MatrixError.incompatible_shapes()
+    for x in rhs:
+        if not isfinite(x):
+            raise MatrixError.nonfinite_input()
+    for i in range(n):
+        var first = i + Int(unit) if upper else 0
+        var end = n if upper else i + Int(not unit)
+        for j in range(first, end):
+            var c = a._data[a._index(i, j)]
+            if not isfinite(c):
+                raise MatrixError.nonfinite_input()
+            if i == j and c == 0:
+                raise MatrixError.singular_pivot(i)
+
+
+def _substitute(
+    a: MatrixView[Float64, _],
+    solution: MutSpan[Float64, _],
+    upper: Bool,
+    unit: Bool,
+) raises MatrixError __accesses(imm a.origin):
+    # The first t entries in solve order contain the final solution.
+    # This internal routine assumes validated coefficients and pivots.
+    var n = a.rows()
+    for t in range(n):
+        var i = n - 1 - t if upper else t
+        var value = solution[i]
+        for p in range(t):
+            var j = n - 1 - p if upper else p
+            value = (-a._data[a._index(i, j)]).fma(solution[j], value)
+        if not unit:
+            value /= a._data[a._index(i, i)]
+        if not isfinite(value):
+            raise MatrixError.arithmetic_failure()
+        solution[i] = value
+
+
+def triangular_solve(
+    a: MatrixView[Float64, _],
+    rhs: ImmSpan[Float64, _],
+    *,
+    upper: Bool = False,
+    unit_diagonal: Bool = False,
+) raises MatrixError -> List[Float64] __accesses(imm a.origin):
+    """Solve a square lower or upper system into an independent vector.
+
+    Check shape, then length and finite RHS, then active cells in row
+    order. Require finite coefficients and report either signed zero on
+    a stored diagonal as singular_pivot(i), zero based. Never read the
+    opposite triangle or an implicit unit diagonal. Use fused updates
+    in substitution order. Reject nonfinite solutions. This tests exact
+    zero and does not estimate conditioning. Empty systems give [].
+    Read-only inputs may alias and remain unchanged on failure.
+    O(n*n+1) worst-case work, n output values and O(1) scratch.
+    """
+    _validate_triangle(a, rhs, upper, unit_diagonal)
+    var result = List[Float64](capacity=len(rhs))
+    for value in rhs:
+        result.append(value)
+    _substitute(a, Span(result), upper, unit_diagonal)
     return result^

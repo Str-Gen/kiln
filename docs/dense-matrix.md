@@ -186,3 +186,57 @@ substantial spread.
 | Square 31 | 2.21e+04 (4.1) | 3.15e+05 (2.7e+02) | 7.51e+03 (3.6) | 1.25e+05 (1.4e+02) |
 | Transposed 256 | 8.28e+06 (3.1e+03) | 1.66e+08 (1e+05) | 3.56e+06 (1.1e+04) | 6.69e+07 (1.8e+04) |
 | Square 256 | 1.16e+07 (3.7e+03) | 1.41e+08 (2.5e+07) | 4.35e+06 (3.1e+05) | 6.69e+07 (4.3e+04) |
+
+## C47 · Triangular systems
+
+`triangular_solve(a,rhs,upper=False,unit_diagonal=False)` accepts
+a square Float64 view and an equal-length right side. Both are
+read-only and may overlap. The owned result has n entries. The
+zero-order system gives an empty list. Validate the shape, right
+side and active triangle in that order. Require finite values
+where read. Ignore the other half and all diagonal entries when
+using an implicit unit diagonal. Either sign of a stored zero
+on the diagonal causes `singular_pivot(i)` at zero-based index i.
+Check rows from the top, even for an upper system.
+
+Use the triangular substitutions of CLRS, fourth edition, §28.1.
+At step t the first t components in solve order are final. In
+a lower system row i=t has no unknown to the right of i. Subtract
+the known contributions in increasing order with fused updates,
+then divide by the diagonal unless it is implicitly one. This
+satisfies row i in exact arithmetic without changing an earlier
+solution component. For an upper system reverse both the rows
+and the known columns. A nonzero diagonal makes each step unique.
+The two loops perform n(n−1)/2 updates and at most n divisions.
+Worst-case time is O(n²+1), with n output values and constant
+scratch. The internal substitution mutates only a private copy
+of the right side. Nonfinite solutions raise `arithmetic_failure`
+and leave no partial output. A nonzero pivot can be arbitrarily
+small. There is no condition estimate or automatic rescaling.
+
+Tests construct dyadic solutions and independent right sides
+for all four configurations at orders 0…33 and additional systems
+through 128. Use NaNs in ignored entries, transpose the views,
+check complete residuals and preserve inputs. A small non-dyadic
+system allows 10⁻¹⁵ times |bᵢ|+Σ|aᵢⱼxⱼ| in each residual to
+cover three rounded updates and the independent residual sum.
+Test every zero pivot position at n=5, an aliased right side,
+and the smallest subnormal pivot with both finite and overflowing
+solutions.
+
+Both hosts matched all 31,150 [uBLAS lines](references.md#c47--triangular-solves)
+including 110 singular cases. The native solver had lower medians
+in the 20 groups of order 7 or greater on each host. At order 1
+the uBLAS adapter was competitive or faster. For a stored lower
+diagonal at order 1,025 validation alone took 539,763 ns (974)
+on Intel and 212,345 ns (546) on AMD. It is included in complete
+solve timings below.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Upper 1 | 25.8 (0.26) | 19.9 (0.014) | 21.5 (0.0046) | 10.2 (0.0024) |
+| Lower 7 | 97.7 (1.3) | 263 (0.1) | 66.2 (0.15) | 110 (0.22) |
+| Unit lower 129 | 1.79e+04 (8.1) | 7.74e+04 (1.1e+03) | 7.75e+03 (5.5) | 2.61e+04 (1.9) |
+| Upper 512 | 3.46e+05 (1.1e+04) | 1.22e+06 (5.6e+03) | 1.45e+05 (3.1e+02) | 4.79e+05 (3.8e+02) |
+| Lower 1,025 | 1.39e+06 (2.7e+03) | 4.87e+06 (2e+04) | 5.77e+05 (2.6e+02) | 1.94e+06 (4.3e+03) |
+| Unit upper 1,025 | 1.41e+06 (2.3e+04) | 4.84e+06 (1.4e+04) | 5.8e+05 (3.4e+02) | 1.63e+06 (2.2e+03) |
