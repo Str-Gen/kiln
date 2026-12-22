@@ -75,3 +75,172 @@ struct CholeskyFactorization(Copyable, Movable, Sized):
         var l = MatrixView(Span(self._l), self._n, self._n)
         var y = triangular_solve(l, rhs)
         return triangular_solve(l.transpose(), y, upper=True)
+
+
+def _reflector(
+    mut data: List[Float64], m: Int, n: Int, k: Int
+) raises MatrixError -> Float64:
+    # Normalize before forming x[0]-beta to avoid cancellation and overflow.
+    var first = k * n + k
+    var peak = Float64(0)
+    for i in range(k, m):
+        peak = max(peak, abs(data[i * n + k]))
+    if peak == 0:
+        return 0
+    var s = Float64(0)
+    for i in range(k, m):
+        var t = data[i * n + k] / peak
+        s = t.fma(t, s)
+    var beta = sqrt(s)
+    if data[first] >= 0:
+        beta = -beta
+    var alpha = data[first] / peak
+    var tau = 1 - alpha / beta
+    data[first] = beta * peak
+    if not isfinite(data[first]):
+        raise MatrixError.arithmetic_failure()
+    for i in range(k + 1, m):
+        var idx = i * n + k
+        var v = (data[idx] / peak) / (alpha - beta)
+        if v == 0 and data[idx] != 0:
+            raise MatrixError.arithmetic_failure()
+        data[idx] = v
+    return tau
+
+
+def _reduce(
+    mut data: List[Float64], m: Int, n: Int, k: Int, tau: Float64
+) raises MatrixError:
+    for j in range(k + 1, n):
+        var d = data[k * n + j]
+        for i in range(k + 1, m):
+            d = data[i * n + k].fma(data[i * n + j], d)
+        d *= tau
+        data[k * n + j] -= d
+        if not isfinite(data[k * n + j]):
+            raise MatrixError.arithmetic_failure()
+        for i in range(k + 1, m):
+            var t = (-data[i * n + k]).fma(d, data[i * n + j])
+            if not isfinite(t):
+                raise MatrixError.arithmetic_failure()
+            data[i * n + j] = t
+
+
+struct QRFactorization(Copyable, Movable):
+    """Owned unpivoted Householder QR, m by n with m>=n. O(mn+n+1) copy."""
+
+    var _qr: List[Float64]
+    var _tau: List[Float64]
+    var _rows: Int
+    var _small: Int
+
+    def __init__(
+        out self,
+        a: MatrixView[Float64, _],
+        *,
+        tolerance: Optional[Float64] = None,
+    ) raises MatrixError __accesses(imm a.origin):
+        """Read a finite tall or square matrix, including zero columns.
+
+        Mark diagonals small relative to their original column peak. Require
+        tolerance in [0,1), default 8*m*epsilon capped at 0.5. No pivoting.
+        Reject nonfinite arithmetic and lost nonzero reflector components.
+        O(m n²+1) work, mn+n retained values and n temporary peaks.
+        """
+        var m = a.rows()
+        var n = a.cols()
+        if m < n:
+            raise MatrixError.invalid_shape()
+        var count = _storage_size(m, n)
+        var tol = tolerance.or_else(
+            min(Float64(0.5), Float64(m) * 1.7763568394002505e-15)
+        )
+        if not isfinite(tol) or tol < 0 or tol >= 1:
+            raise MatrixError.invalid_tolerance()
+        var data = List[Float64](capacity=count)
+        var peaks = List[Float64](length=n, fill=0)
+        if n:
+            for i in range(m):
+                for j in range(n):
+                    var x = a[i, j]
+                    if not isfinite(x):
+                        raise MatrixError.nonfinite_input()
+                    data.append(x)
+                    peaks[j] = max(peaks[j], abs(x))
+        var tau = List[Float64](capacity=n)
+        var first = -1
+        for k in range(n):
+            var t = _reflector(data, m, n, k)
+            tau.append(t)
+            if first < 0 and abs(data[k * n + k]) <= tol * peaks[k]:
+                first = k
+            if t != 0:
+                _reduce(data, m, n, k, t)
+        self._rows = m
+        self._qr = data^
+        self._tau = tau^
+        self._small = first
+
+    def rows(self) -> Int:
+        """Number of input rows, O(1)."""
+        return self._rows
+
+    def cols(self) -> Int:
+        """Number of input columns, O(1)."""
+        return len(self._tau)
+
+    def first_small_diagonal(self) -> Int:
+        """First flagged R diagonal index, or -1. O(1). Heuristic only."""
+        return self._small
+
+    def upper(self) -> List[Float64]:
+        """Copy the leading n by n R factor, row-major, in O(n²+1)."""
+        var n = self.cols()
+        var r = List[Float64](length=n * n, fill=0)
+        for i in range(n):
+            for j in range(i, n):
+                r[i * n + j] = self._qr[i * n + j]
+        return r^
+
+    def _apply(
+        self, x: ImmSpan[Float64, _], transpose: Bool
+    ) raises MatrixError -> List[Float64]:
+        var m = self._rows
+        var n = self.cols()
+        if len(x) != m:
+            raise MatrixError.incompatible_shapes()
+        var y = List[Float64](capacity=m)
+        for v in x:
+            if not isfinite(v):
+                raise MatrixError.nonfinite_input()
+            y.append(v)
+        for j in range(n):
+            var k = j if transpose else n - 1 - j
+            if self._tau[k] == 0:
+                continue
+            var d = y[k]
+            for i in range(k + 1, m):
+                d = self._qr[i * n + k].fma(y[i], d)
+            d *= self._tau[k]
+            y[k] -= d
+            if not isfinite(y[k]):
+                raise MatrixError.arithmetic_failure()
+            for i in range(k + 1, m):
+                y[i] = (-self._qr[i * n + k]).fma(d, y[i])
+                if not isfinite(y[i]):
+                    raise MatrixError.arithmetic_failure()
+        return y^
+
+    def apply_q(
+        self, x: ImmSpan[Float64, _]
+    ) raises MatrixError -> List[Float64]:
+        """Copy m finite entries and apply Q. Reject overflow. O(m(n+1)+1) work.
+        """
+        return self._apply(x, False)
+
+    def apply_qt(
+        self, x: ImmSpan[Float64, _]
+    ) raises MatrixError -> List[Float64]:
+        """Copy m finite entries and apply Qᵀ. Reject overflow. O(m(n+1)+1) work.
+        """
+        return self._apply(x, True)

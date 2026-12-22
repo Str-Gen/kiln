@@ -103,6 +103,7 @@ from .numerical_stability import (
     NumericError,
 )
 from .linear_systems import (
+    QRFactorization,
     CholeskyFactorization,
 )
 from .scan import inclusive_scan, exclusive_scan

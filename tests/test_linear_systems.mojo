@@ -3,6 +3,7 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.math import nan, inf
 from datastructures import (
+    QRFactorization,
     CholeskyFactorization,
     MatrixView,
     MatrixError,
@@ -73,6 +74,77 @@ def test_cholesky_pivots_and_shape() raises:
     rhs[1] = 6
     var x = factor.solve(rhs)
     assert_true(abs(x[0] - 1) < 1e-14 and abs(x[1] - 1) < 1e-14)
+
+
+def _verify_qr(a: List[Float64], m: Int, n: Int) raises:
+    var saved = a.copy()
+    var qr = QRFactorization(MatrixView(Span(a), m, n))
+    assert_equal(a, saved)
+    assert_equal(qr.rows(), m)
+    assert_equal(qr.cols(), n)
+    var r = qr.upper()
+    assert_equal(len(r), n * n)
+    for j in range(m):
+        var e = List[Float64](length=m, fill=0)
+        e[j] = 1
+        var check = qr.apply_qt(qr.apply_q(e))
+        for i in range(m):
+            assert_true(abs(check[i] - e[i]) < 5e-14)
+    for j in range(n):
+        var col = List[Float64](length=m, fill=0)
+        for i in range(n):
+            col[i] = r[i * n + j]
+            if j < i:
+                assert_equal(col[i], Float64(0))
+        var result = qr.apply_q(col)
+        for i in range(m):
+            assert_true(abs(result[i] - a[i * n + j]) < 2e-12)
+
+
+def test_qr_reconstruction_and_orthogonality() raises:
+    for m in [0, 1, 7, 32]:
+        for n in range(min(m, 8) + 1):
+            var a = List[Float64]()
+            for i in range(m):
+                for j in range(n):
+                    a.append(Float64((17 * i + 31 * j + i * j) % 23 - 11))
+            _verify_qr(a, m, n)
+    var near: List[Float64] = [1, 1, 2, 2, 3, 3, 4, 4 + 1e-10]
+    _verify_qr(near, 4, 2)
+    var q = QRFactorization(MatrixView(Span(near), 4, 2))
+    assert_equal(q.first_small_diagonal(), -1)
+    var t = QRFactorization(
+        MatrixView(Span(near), 4, 2), tolerance=Float64(1e-8)
+    )
+    assert_equal(t.first_small_diagonal(), 1)
+    near[7] = 4
+    var singular = QRFactorization(MatrixView(Span(near), 4, 2))
+    assert_equal(singular.first_small_diagonal(), 1)
+    _verify_qr(near, 4, 2)
+
+
+def test_qr_breakdown_and_scale() raises:
+    var a: List[Float64] = [0, 0, 0, 0]
+    var q = QRFactorization(MatrixView(Span(a), 2, 2))
+    assert_equal(q.first_small_diagonal(), 0)
+    with assert_raises(error=MatrixError.incompatible_shapes()):
+        _ = q.apply_q(a)
+    with assert_raises(error=MatrixError.invalid_shape()):
+        _ = QRFactorization(MatrixView(Span(a), 1, 4))
+    with assert_raises(error=MatrixError.invalid_tolerance()):
+        _ = QRFactorization(MatrixView(Span(a), 2, 2), tolerance=Float64(-1))
+    a[0] = nan[.float64]()
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = QRFactorization(MatrixView(Span(a), 2, 2))
+    for scale in [Float64(1e-250), Float64(1e250)]:
+        a[0] = 3 * scale
+        a[1] = 4 * scale
+        var f = QRFactorization(MatrixView(Span(a), 2, 1))
+        assert_true(abs(f.upper()[0] / scale + 5) < 1e-14)
+    a[0] = 1.7e308
+    a[1] = 1.7e308
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = QRFactorization(MatrixView(Span(a), 2, 1))
 
 
 def main() raises:

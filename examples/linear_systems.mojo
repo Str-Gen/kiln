@@ -1,6 +1,7 @@
 """Reuse factors on read-only matrix views."""
 
 from datastructures import (
+    QRFactorization,
     CholeskyFactorization,
     MatrixView,
 )
@@ -11,3 +12,7 @@ def main() raises:
     var rhs: List[Float64] = [6, 7]
     var l = CholeskyFactorization(MatrixView(Span(a), 2, 2))
     print(l.lower(), l.solve(rhs))
+
+    var tall: List[Float64] = [1, 0, 1, 1, 1, 2]
+    var qr = QRFactorization(MatrixView(Span(tall), 3, 2))
+    print(qr.upper(), qr.first_small_diagonal())

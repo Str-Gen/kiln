@@ -5340,3 +5340,11 @@ substitution is covered externally.
 at n=1,4,16,64,128 for all-ones solutions. Include the factorization
 in the rebuild path. Consume both endpoint values and n. C105–107
 use max(2,min(4096,⌊32768/n²⌋)) calls per batch.
+
+### C106 · Compact QR
+
+No matching compact unpivoted Boost interface identified.
+[Time applying Qᵀ](linear-systems.md#c106--compact-householder-qr)
+to ones, with or without rebuilding. Use C105 batches through
+n=64. For m=2n set Aᵢⱼ=((17i+31j+ij) mod 23−11)/128 plus two
+on the diagonal. Consume length and 1,000 times the endpoint sum.

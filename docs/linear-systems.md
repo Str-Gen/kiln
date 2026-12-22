@@ -50,3 +50,41 @@ Factor reuse had lower medians at all five sizes.
 | 1 | 40.6 (0.024) | 64.8 (1.3) |
 | 16 | 338 (1.8) | 1.05e+03 (4.5) |
 | 64 | 3.68e+03 (3.8) | 2.76e+04 (2.8e+02) |
+
+## C106 · Compact Householder QR
+
+`QRFactorization` accepts finite m×n input with m≥n, including
+zero columns. Compute the norm of each trailing column after
+division by its maximum magnitude. Choose β opposite in sign
+to the leading component α. In scaled coordinates form a vector
+v with leading one and tail xᵢ/(α−β). Set τ=1−α/β, or zero
+for a zero column. This avoids cancellation and forming a large
+unscaled difference. Reject nonfinite intermediates and lost
+nonzero reflector components.
+
+H=I−τvvᵀ is symmetric and orthogonal since τ=2/(vᵀv) for
+a nontrivial reflector. H sends the current column to the axis
+and preserves earlier zeros. Store the rescaled β and remaining
+upper entries of R above the reflector tails. Applying reflectors
+in increasing order computes Qᵀ, reversed order computes Q.
+Both operations copy m finite inputs and require O(m(n+1)+1)
+time. `upper()` returns the n×n leading triangle with zeros
+below. No borrow escapes. Factorization uses O(mn²+1) time,
+8(mn+n) retained bytes and n temporary peaks.
+
+`first_small_diagonal()` returns −1 or the first index where
+the absolute diagonal is at most tolerance times its original
+column peak. Default min(0.5,8mε), accepted range [0,1).
+An unpivoted diagnostic can miss ill conditioning. Check every
+basis vector through 32 rows for orthogonality within 5×10⁻¹⁴
+and reconstruction within 2×10⁻¹² on bounded inputs. Check zero,
+near-dependent and repeated columns and scales 10⁻²⁵⁰ and 10²⁵⁰.
+[Boost comparison](references.md#c106--compact-qr) deferred.
+
+Applying previously stored reflectors won all four groups.
+
+| n | AMD reuse | AMD rebuild |
+|---|---:|---:|
+| 1 | 20.9 (0.16) | 75.3 (0.13) |
+| 16 | 454 (0.16) | 5.86e+03 (5.7) |
+| 64 | 7.47e+03 (89) | 3.53e+05 (2.5e+03) |
