@@ -88,6 +88,7 @@ test-horizon-blue1 = { depends-on = [
     "test-piece-table",
     "test-byte-history",
     "test-radix-map",
+    "test-aho-corasick",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -171,6 +172,7 @@ example-horizon-blue1 = { depends-on = [
     "example-piece-table",
     "example-byte-history",
     "example-radix-map",
+    "example-aho-corasick",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -334,6 +336,8 @@ test-byte-history = "mojo run -I src tests/test_byte_history.mojo"
 example-byte-history = "mojo run -I src examples/byte_history.mojo"
 test-radix-map = "mojo run -I src tests/test_radix_map.mojo"
 example-radix-map = "mojo run -I src examples/radix_map.mojo"
+test-aho-corasick = "mojo run -I src tests/test_aho_corasick.mojo"
+example-aho-corasick = "mojo run -I src examples/aho_corasick.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

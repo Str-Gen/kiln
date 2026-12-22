@@ -4207,3 +4207,46 @@ metadata would change the comparison. Intel pending.
 | 8193 / 1 | 2215.244 (2187.662–2278.490) |
 | 8193 / 2 | 153.932 (147.723–160.422) |
 | 8193 / 3 | 1264.038 (1236.808–1291.470) |
+
+## D82
+
+[Streaming Aho–Corasick](aho_corasick.md) uses D65's native
+protocol with seed 8201 and n = 0, 16, 1025, 16385. Initial
+patterns are empty, [1], [2,1], [1,2,1], [2,1]. For cases
+0–2 scan x mod 4 and add floor(n/128) patterns. Pattern i
+among the additions takes 3+(i mod 8) two-bit symbols from
+x at i, low bits first. Time compilation, single-feed search,
+or a first empty feed then seven-byte chunks with output
+concatenation. Case 3 times single-feed search on zeros with
+the initial five patterns plus 1–16 nested all-zero needles.
+
+Check all ordered records against per-ID KMP scans outside
+timing. Emit each match count, total records, state count and
+retained state-array plus terminal-ID capacities in bytes
+(excluding headers outside those arrays, output and allocator
+overhead). Comparisons with Boost are deferred.
+
+At n = 16,385 the zero stream produced 278,426 records from
+22 states. The output list dominates the storage in that case.
+The chunked case additionally pays for merging result Lists.
+All ordered matches agreed with the independent scans on AMD.
+Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.170 (0.160–0.171) |
+| 0 / 1 | 0.040 (0.030–0.041) |
+| 0 / 2 | 0.030 (0.030–0.030) |
+| 0 / 3 | 0.040 (0.030–0.070) |
+| 16 / 0 | 0.170 (0.170–0.180) |
+| 16 / 1 | 0.200 (0.181–0.211) |
+| 16 / 2 | 0.371 (0.350–0.471) |
+| 16 / 3 | 0.381 (0.371–0.410) |
+| 1025 / 0 | 0.882 (0.801–1.052) |
+| 1025 / 1 | 10.866 (10.155–11.247) |
+| 1025 / 2 | 26.991 (26.059–28.402) |
+| 1025 / 3 | 29.134 (28.914–30.046) |
+| 16385 / 0 | 13.561 (13.400–14.242) |
+| 16385 / 1 | 286.863 (283.488–297.770) |
+| 16385 / 2 | 591.092 (577.001–603.171) |
+| 16385 / 3 | 1232.561 (1088.313–1463.570) |
