@@ -229,3 +229,4 @@ from .point_in_polygon import PointLocation, point_in_polygon
 from .segment_intersection import SegmentHit, segment_intersection
 from .rectangle_union import IntRect, rectangle_union_area
 from .global_min_cut import GlobalCut, global_min_cut
+from .general_matching import general_matching
