@@ -202,3 +202,4 @@ from .small_vector import SmallVector
 from .static_vector import StaticVector
 
 from .cma_es import CMAESResult, cma_es
+from .bounded_string import BoundedString
