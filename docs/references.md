@@ -4991,3 +4991,14 @@ Rotate the target left by ⌊n/3⌋+v. For the four-symbol case
 with v=1 set its last symbol to −1. Compare all offsets and
 equality budget against direct modular scanning. Consume count
 plus first and last offsets if present.
+
+### C83 · Rolling wildcard matching
+
+External comparison deferred. [Native driver](search-replace.md#c83--reusable-wildcard-patterns)
+uses C77 sizes and batch counts. Match star plus escaped question
+mark against n−1 copies of β and a question mark or exclamation
+mark. Match 32 copies of star-a followed by star-Z against n−1
+copies of a followed by Z or z. Finally match 129+v stars against
+n copies of a or b. Check results by construction and consume
+the Boolean. Time compiling and matching together against reuse
+with a fresh row per match.

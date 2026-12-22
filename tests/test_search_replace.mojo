@@ -1,10 +1,12 @@
 """Direct prefix scans and independent search models."""
 
-from std.testing import TestSuite, assert_equal, assert_true
+from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan, Deque
 from datastructures import (
+    WildcardPattern,
     rotation_offsets,
     z_array,
+    SearchError,
 )
 
 
@@ -128,6 +130,92 @@ def test_rotations_periodic_budget() raises:
     calls = 0
     assert_equal(len(rotation_offsets(a[:0], b, equal)), 0)
     assert_equal(calls, 0)
+
+
+def _pattern_word(n: Int, var code: Int) -> String:
+    var symbols: List[Int] = [97, 98, 63, 42, 92]
+    var word = String()
+    for _ in range(n):
+        word.write(chr(symbols[code % 5]))
+        code //= 5
+    return word^
+
+
+def _expand(p: ImmSpan[UInt8, _], text: ImmSpan[UInt8, _]) -> Bool:
+    if not p:
+        return len(text) == 0
+    if p[0] == 42:
+        for i in range(len(text) + 1):
+            if _expand(p[1:], text[i:]):
+                return True
+        return False
+    if not text:
+        return False
+    if p[0] == 92:
+        return p[1] == text[0] and _expand(p[2:], text[1:])
+    return (p[0] == 63 or p[0] == text[0]) and _expand(p[1:], text[1:])
+
+
+def test_wildcards_exhaustive() raises:
+    var texts = List[String]()
+    var count = 1
+    for n in range(4):
+        for i in range(count):
+            texts.append(_pattern_word(n, i))
+        count *= 5
+    count = 1
+    for n in range(6):
+        for i in range(count):
+            var pattern = _pattern_word(n, i)
+            var bytes = StringSpan(pattern).as_bytes()
+            var j = n
+            while j and bytes[j - 1] == 92:
+                j -= 1
+            if (n - j) % 2:
+                with assert_raises(error=SearchError.dangling_escape(n - 1)):
+                    _ = WildcardPattern(pattern)
+                continue
+            var compiled = WildcardPattern(pattern)
+            for text in texts:
+                assert_equal(
+                    compiled.matches(text),
+                    _expand(bytes, StringSpan(text).as_bytes()),
+                )
+        count *= 5
+
+
+def test_wildcards_scalars_and_reuse() raises:
+    var pattern = String("**é?\\*\\?\\\\***")
+    var compiled = WildcardPattern(pattern)
+    pattern = String("changed")
+    assert_true(compiled.matches("é😀*?\\"))
+    assert_true(compiled.matches("\0é\n*?\\rest"))
+    assert_true(not compiled.matches("ée\u0301*?\\"))
+    assert_true(WildcardPattern("?").matches("😀"))
+    assert_true(not WildcardPattern("?").matches("e\u0301"))
+    with assert_raises(error=SearchError.dangling_escape(4)):
+        _ = WildcardPattern("😀\\")
+    var prefix = WildcardPattern("é世*")
+    var suffix = WildcardPattern("*é世")
+    var inside = WildcardPattern("*é世*")
+    var literal = WildcardPattern("é世")
+    for text in [
+        String("é世"),
+        String("é世a"),
+        String("bé世"),
+        String("b世a"),
+        String("aé世b"),
+    ]:
+        assert_equal(prefix.matches(text), text.startswith("é世"))
+        assert_equal(suffix.matches(text), text.endswith("é世"))
+        assert_equal(inside.matches(text), Bool(text.find("é世")))
+        assert_equal(literal.matches(text), text == "é世")
+    var stars = String()
+    for _ in range(65539):
+        stars.write("*")
+    var all_text = WildcardPattern(stars)
+    assert_equal(all_text.token_count(), 1)
+    assert_true(all_text.matches(stars))
 
 
 def main() raises:

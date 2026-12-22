@@ -5,6 +5,7 @@ from std.benchmark import keep, black_box
 from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from datastructures import (
+    WildcardPattern,
     rotation_offsets,
     z_array,
 )
@@ -127,6 +128,59 @@ def _rotation_time(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _wild_time(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[String]()
+    var patterns = List[String]()
+    var compiled = List[WildcardPattern]()
+    for v in range(2):
+        var pattern = String()
+        var text = String()
+        if mode == 0:
+            pattern.write("*\\?")
+            for _ in range(n - 1):
+                text.write("β")
+            text.write("?" if v == 0 else "!")
+        elif mode == 1:
+            for _ in range(32):
+                pattern.write("*a")
+            pattern.write("*Z")
+            for _ in range(n - 1):
+                text.write("a")
+            text.write("Z" if v == 0 else "z")
+        else:
+            for _ in range(129 + v):
+                pattern.write("*")
+            for _ in range(n):
+                text.write("a" if v == 0 else "b")
+        var p = WildcardPattern(pattern)
+        var expected = mode == 2 or (v == 0 and (mode == 0 or n >= 33))
+        assert_equal(p.matches(text), expected)
+        assert_equal(
+            p.token_count(), 2 if mode == 0 else 66 if mode == 1 else 1
+        )
+        patterns.append(pattern^)
+        inputs.append(text^)
+        compiled.append(p^)
+    var turns = max(2, min(4096, 65536 // n))
+    comptime for reuse in [False, True]:
+        comptime name = "reuse" if reuse else "scalar"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for i in range(turns):
+                var text = black_box(StringSpan(inputs[i % 2]))
+                comptime if reuse:
+                    check += Int(compiled[i % 2].matches(text))
+                else:
+                    var mask = WildcardPattern(
+                        black_box(StringSpan(patterns[i % 2]))
+                    )
+                    check += Int(mask.matches(text))
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 1025, 4097]:
@@ -138,3 +192,8 @@ def main() raises:
         _rotation_time(n, 0, "rotation-four")
         _rotation_time(n, 1, "rotation-equal")
         _rotation_time(n, 5, "rotation-period")
+
+    for n in [1, 17, 257, 4097, 65539]:
+        _wild_time(n, 0, "wild-escape")
+        _wild_time(n, 1, "wild-nested")
+        _wild_time(n, 2, "wild-stars")

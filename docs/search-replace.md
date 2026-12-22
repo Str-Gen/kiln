@@ -84,3 +84,49 @@ Intel verification is pending.
 | Four symbols | 1.94e+04 (26) | 6.08e+03 (1.3) |
 | Equal | 3.04e+04 (96) | 1.24e+07 (2.5e+03) |
 | Period five | 1.99e+04 (15) | 2.49e+06 (1.2e+03) |
+
+## C83 · Reusable wildcard patterns
+
+`WildcardPattern(pattern).matches(text)` matches whole strings
+of Unicode scalars. A question mark takes one scalar including
+newlines. An asterisk takes any number. Backslash quotes any
+following scalar. A dangling escape reports its byte offset
+even if a match could already be ruled out. No normalization
+or path separators are assumed.
+
+Preflight token count and syntax before allocation, then emit
+literal scalars and two negative operator codes. Adjacent stars
+collapse since any split of a sequence between them is allowed.
+A quoted star stays literal. For m pattern scalars retain 8t
+bytes for t≤m tokens and no source references. Construction
+costs O(1+m) with constant scratch. Copies cost O(1+t), moves
+and token count O(1).
+
+Apply dynamic programming (CLRS fourth edition, chapter 14).
+After each text prefix, row j records whether the first j tokens
+match it. Initially only empty and all-star prefixes match.
+A literal or question mark requires the previous diagonal entry
+and matching the new scalar. A star either consumes nothing
+(current left) or another scalar (previous above). Save the old
+diagonal before each overwrite. For n text scalars this takes
+O((1+n)(1+t)) time and t+1 local Boolean cells. No recursion
+or mutation of the compiled pattern.
+
+Exhaust 3,906 patterns through length five over a, b and the
+three special symbols. Reject 651 dangling escapes. Compare
+507,780 matches against direct recursive expansion on all texts
+through length three over the same alphabet. Check literal,
+prefix, suffix and substring overlap with the pinned String API.
+Include combining marks, NUL, source replacement and 65,539
+adjacent stars. No matched external implementation was found.
+
+At n=17 the patterns retain 16, 528 and 8 token bytes
+respectively. Reuse won 14/15 groups. The exception at 65,539
+scalars with the escaped question mark had a 61 ns difference
+within the MAD of either measurement. Intel is pending.
+
+| Fixture | AMD fresh | AMD reuse |
+|---|---:|---:|
+| Escaped | 129 (0.16) | 110 (0.065) |
+| Repeated star and a | 1.25e+03 (0.25) | 590 (0.17) |
+| Star run | 1.37e+03 (0.13) | 85.4 (0.036) |
