@@ -3,6 +3,7 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    UTF8Index,
     utf8_to_utf16,
     utf16_to_utf8,
     TranscodeStatus,
@@ -218,6 +219,72 @@ def test_transcode_surrogates_and_replacement() raises:
         _ = utf8_to_utf16(raw, Span(output), -1)
     with assert_raises(error=TextStreamError.invalid_start()):
         _ = utf16_to_utf8(units, Span(bytes), 7)
+
+
+def test_sampled_offsets() raises:
+    var text = String("a\0\u0301\U0010ffff")
+    var state = UInt64(20261222)
+    for i in range(513):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var cp = Int(state >> 32) % 0x110000
+        if 0xD800 <= cp and cp < 0xE000:
+            cp = 0xE000
+        if i % 7 == 0:
+            cp %= 128
+        elif i % 7 == 1:
+            cp %= 2048
+        text.write(chr(cp))
+    var span = StringSpan(text)
+    for stride in [1, 2, 7, 32, 63, 512, Int.max]:
+        var data = List[UInt8]()
+        data.extend(span.as_bytes())
+        var index = UTF8Index(data, stride)
+        data.clear()
+        assert_equal(len(index), span.count_codepoints())
+        assert_equal(index.sample_count(), 1 + (len(index) - 1) // stride)
+        var at = 0
+        var k = 0
+        for cp in span.codepoints():
+            assert_equal(index.byte_offset(k), at)
+            assert_equal(index.scalar(k), cp.to_u32())
+            var piece = span[codepoint=k]
+            assert_equal(piece.byte_length(), index.byte_offset(k + 1) - at)
+            at += piece.byte_length()
+            k += 1
+        assert_equal(index.byte_offset(k), span.byte_length())
+        assert_equal(String(from_utf8=index.bytes()), text)
+        var copied = index.copy()
+        assert_equal(copied.scalar(k - 1), index.scalar(k - 1))
+
+
+def test_sampled_invalid() raises:
+    var data = List[UInt8]()
+    var index = UTF8Index(data)
+    assert_equal(index.byte_offset(0), 0)
+    assert_equal(index.sample_count(), 0)
+    with assert_raises(error=TextStreamError.out_of_bounds()):
+        _ = index.scalar(0)
+    with assert_raises(error=TextStreamError.out_of_bounds()):
+        _ = index.byte_offset(-1)
+    with assert_raises(error=TextStreamError.out_of_bounds()):
+        _ = index.byte_offset(Int.max)
+    with assert_raises(error=TextStreamError.invalid_stride()):
+        _ = UTF8Index(data, 0)
+    data.extend([97, 98, 240, 144, 128])
+    with assert_raises(error=TextStreamError.truncated_utf8(5)):
+        _ = UTF8Index(data)
+    data.append(127)
+    with assert_raises(error=TextStreamError.invalid_utf8(5)):
+        _ = UTF8Index(data)
+    for c in range(128, 256):
+        data[2] = UInt8(c)
+        var (_, count) = _pinned(data)
+        var accepted = True
+        try:
+            _ = UTF8Index(data, 3)
+        except:
+            accepted = False
+        assert_equal(accepted, count >= 0)
 
 
 def main() raises:

@@ -5,6 +5,7 @@ from std.benchmark import keep, black_box
 from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from datastructures import (
+    UTF8Index,
     utf8_to_utf16,
     utf16_to_utf8,
     TranscodeStatus,
@@ -171,6 +172,70 @@ def _encoding[wide: Bool](n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _lookup(n: Int, mode: Int, label: StringSpan) raises:
+    var data = _bytes(n, mode, 0)
+    var text = StringSpan(from_utf8=data[:])
+    var one = UTF8Index(data, 1)
+    var sampled = UTF8Index(data, 32)
+    var sparse = UTF8Index(data, 256)
+    var at = 0
+    var i = 0
+    for cp in text.codepoints():
+        assert_equal(one.byte_offset(i), at)
+        assert_equal(sampled.byte_offset(i), at)
+        assert_equal(sparse.byte_offset(i), at)
+        assert_equal(one.scalar(i), cp.to_u32())
+        assert_equal(sampled.scalar(i), cp.to_u32())
+        assert_equal(sparse.scalar(i), cp.to_u32())
+        at += chr(Int(cp)).byte_length()
+        i += 1
+    assert_equal(at, len(data))
+    var probes = List[Int]()
+    var state = UInt64(20261222)
+    var count = max(32, min(4096, 1048576 // n))
+    for _ in range(count):
+        state = state * 6364136223846793005 + 1442695040888963407
+        probes.append(Int(state >> 32) % n)
+    comptime for method in [0, 1, 2, 3]:
+        comptime name = "scalar" if method == 0 else "dense" if method == 1 else "sparse" if method == 2 else "pinned"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for query in probes:
+                var k = black_box(query)
+                comptime if method == 0:
+                    check += Int(sampled.scalar(k))
+                elif method == 1:
+                    check += Int(one.scalar(k))
+                elif method == 2:
+                    check += Int(sparse.scalar(k))
+                else:
+                    for cp in text[codepoint=k].codepoints():
+                        check += Int(cp)
+            report(
+                label, n, name, sample, count, perf_counter_ns() - start, check
+            )
+    var other = _bytes(n, mode, 1)
+    var turns = max(2, min(4096, 65536 // n))
+    for sample in range(-2, 7):
+        var check = 0
+        var start = perf_counter_ns()
+        for j in range(turns):
+            var view = Span(data) if j % 2 == 0 else Span(other)
+            var index = UTF8Index(black_box(view))
+            keep(index)
+            check += len(index) + index.sample_count()
+        report(
+            label,
+            n,
+            "construct",
+            sample,
+            turns,
+            perf_counter_ns() - start,
+            check,
+        )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -182,3 +247,6 @@ def main() raises:
         _encoding[False](n, 0, "encode8-ascii")
         _encoding[True](n, 1, "encode16-mixed")
         _encoding[False](n, 1, "encode8-mixed")
+    for n in [1, 17, 257, 4097, 65539]:
+        _lookup(n, 0, "lookup-ascii")
+        _lookup(n, 1, "lookup-mixed")

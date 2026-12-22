@@ -1,6 +1,7 @@
 """Stream split UTF data and preserve original positions."""
 
 from datastructures import (
+    UTF8Index,
     utf8_to_utf16,
     utf16_to_utf8,
     UTF8Validator,
@@ -23,3 +24,5 @@ def main() raises:
     var bytes = List[UInt8](length=4, fill=0)
     var result = utf16_to_utf8(units[: rest.written], Span(bytes))
     print(String(from_utf8=bytes[: result.written]))
+    var index = UTF8Index(data, 2)
+    print(index.byte_offset(2), index.scalar(2))  # Emoji starts at byte 3.

@@ -1,6 +1,7 @@
 """Streaming text at byte and Unicode scalar boundaries. See docs/stream-text.md."""
 
 from std.collections import ImmSpan, MutSpan
+from std.sys import size_of
 
 
 union TextStreamError(Equatable, ImplicitlyCopyable, Writable):
@@ -12,6 +13,8 @@ union TextStreamError(Equatable, ImplicitlyCopyable, Writable):
     case offset_overflow()
     case closed()
     case invalid_start()
+    case invalid_stride()
+    case out_of_bounds()
 
 
 struct _UTF8State(ImplicitlyCopyable):
@@ -269,3 +272,88 @@ def utf16_to_utf8(
         at = stop
         out_pos += width
     return TranscodeResult(at, out_pos, TranscodeStatus.complete)
+
+
+struct UTF8Index(Copyable, Movable, Sized):
+    """Own a validated UTF-8 snapshot and sampled scalar boundaries.
+
+    For b bytes, n scalars, stride s>0, store b bytes and ceil(n/s)
+    indices. Copies duplicate both arrays in linear work and space.
+    Moves cost O(1). No public mutation.
+    """
+
+    var _data: List[UInt8]
+    var _samples: List[Int]
+    var _stride: Int
+    var _count: Int
+
+    def __init__(
+        out self, data: ImmSpan[UInt8, _], stride: Int = 32
+    ) raises TextStreamError:
+        """Check stride then validate and own a copy. Empty has no samples.
+
+        O(1+b) time and constant scratch besides the result. Invalid
+        UTF-8 reports the same offsets as UTF8Validator. Retain no borrow.
+        """
+        if stride <= 0:
+            raise TextStreamError.invalid_stride()
+        var validator = UTF8Validator()
+        validator.feed(data)
+        validator.finish()
+        var n = validator.scalar_count()
+        var samples = 1 + (n - 1) // stride if n else 0
+        if samples > Int.max // size_of[Int]():
+            raise TextStreamError.offset_overflow()
+        self._stride = stride
+        self._count = n
+        self._data = List[UInt8](capacity=len(data))
+        self._samples = List[Int](capacity=samples)
+        var skip = 0
+        for i in range(len(data)):
+            self._data.append(data[i])
+            if (data[i] & 192) != 128:
+                if not skip:
+                    self._samples.append(i)
+                    skip = stride
+                skip -= 1
+
+    def __len__(self) -> Int:
+        """Number of Unicode scalars, in O(1)."""
+        return self._count
+
+    def sample_count(self) -> Int:
+        """Number of stored offsets, in O(1)."""
+        return len(self._samples)
+
+    def bytes(self) -> ImmSpan[UInt8, origin_of(self._data[0])]:
+        """Borrow all validated bytes in O(1), until ownership changes or ends.
+        """
+        return self._data[:]
+
+    def byte_offset(self, index: Int) raises TextStreamError -> Int:
+        """Locate the boundary before index, including n for the end.
+
+        Require 0<=index<=n. Empty allows only zero. O(1+min(s,n))
+        worst-case work and O(1) scratch. No mutation.
+        """
+        if index < 0 or index > self._count:
+            raise TextStreamError.out_of_bounds()
+        if index == self._count:
+            return len(self._data)
+        var pos = self._samples[index // self._stride]
+        for _ in range(index % self._stride):
+            pos += 1
+            while (self._data[pos] & 192) == 128:
+                pos += 1
+        return pos
+
+    def scalar(self, index: Int) raises TextStreamError -> UInt32:
+        """Read code point at 0<=index<n, so empty always fails.
+
+        O(1+min(s,n)) worst-case work, O(1) scratch. No borrow escapes.
+        """
+        if index == self._count:
+            raise TextStreamError.out_of_bounds()
+        var first = self.byte_offset(index)
+        var (cp, _) = _read_utf8(self.bytes(), first)
+        return UInt32(cp)

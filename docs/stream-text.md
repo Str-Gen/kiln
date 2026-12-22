@@ -113,3 +113,45 @@ about 131 µs and paging 227 µs. Intel is pending.
 | ASCII → UTF-8 | 8.62e+04 (35) | 4.07e+04 (1e+03) |
 | Mixed → UTF-16 | 1.83e+05 (70) | 9.7e+04 (20) |
 | Mixed → UTF-8 | 1.51e+05 (1.8e+04) | 8.93e+04 (8.8e+02) |
+
+## C79 · Sampled UTF-8 positions
+
+`UTF8Index(data,stride=32)` owns an immutable snapshot. Reject
+nonpositive strides before checking the entire input with C77.
+For b bytes, n scalars, stride s, allocate b bytes and
+8⌈n/s⌉ offset bytes on these hosts. Guard the sample allocation
+before multiplying. Construction and deep copies cost O(1+b)
+time, with O(1) scratch. Moves, `len`, `sample_count` and
+borrowing `bytes()` take O(1). The borrow ends with the owner.
+
+In valid UTF-8 every byte outside 80–BF starts a scalar. Record
+every sth such position from zero. For 0≤k<n,
+`byte_offset(k)` starts at sample ⌊k/s⌋ and skips k mod s
+scalars. Each skip reaches the next lead in at most four bytes.
+It cannot run past the last lead because the requested scalar
+exists. `scalar(k)` then decodes that scalar to UInt32. Both
+take O(1+min(s,n)) worst-case time and constant scratch.
+Only `byte_offset(n)` permits the end, returning b even for the
+empty index. All other invalid indices raise `out_of_bounds()`.
+
+Compare every position in a 517-scalar string with the pinned
+iterator and codepoint slices at seven strides through Int.max.
+Mix NUL, combining marks, U+10FFFF and a deterministic sample
+(seed 20261222). Clear the source, copy the index, try truncated
+and illegal bytes. [Boost.Locale](references.md#c79--scalar-boundaries)
+agreed on all 279,664 AMD position and end rows. This checks
+boundaries and values only.
+
+At n=65539 the default stores 2,049 offsets (16,392 bytes)
+versus 65,539 (524,312 bytes) at stride one. Construction of
+the default took 75,013 (50) ns for ASCII and 249,857 (231) ns
+for mixed. The default won 8/10 lookup groups against pinned
+codepoint slices, losing on both singletons. It won only those
+two against stride one and all ten against stride 256. The
+table shows lookups at n=65539, excluding construction.
+Intel is pending.
+
+| Fixture | AMD stride 32 | AMD stride 1 |
+|---|---:|---:|
+| ASCII | 9.69 (0.28) | 5.66 (0.28) |
+| Mixed | 15.3 (0.28) | 7.5 (0.34) |

@@ -4935,3 +4935,20 @@ and growth rules. Native fresh storage zeroes one UInt16 per
 input byte or three UInt8 per input UInt16. Reuse an existing
 2n-unit or 4n-byte sink for native whole and five-unit paged
 calls. Check all resulting units outside the timer.
+
+### C79 · Scalar boundaries
+
+Walk C77's valid fixtures for both variants with Locale's
+`utf_traits<unsigned char>::decode` in `locale/utf.hpp`.
+Emit the byte iterator difference before each decode and the
+returned scalar. Append total bytes and −1 for the end.
+The adapter supplies no sampled index.
+
+For [native timing](stream-text.md#c79--sampled-utf-8-positions)
+use variant zero with max(32,min(4096,⌊1048576/n⌋)) lookups.
+Start at UInt64 20261222 and update by multiplying by
+6364136223846793005 and adding 1442695040888963407 modulo
+2⁶⁴. Use high 32 bits modulo n. Consume the sum of scalars.
+Compare strides 1, 32, 256 and pinned codepoint slices. Time
+construction at stride 32 separately with the usual alternation
+and consume scalar and sample counts.
