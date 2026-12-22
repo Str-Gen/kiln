@@ -5273,3 +5273,19 @@ Time both shifts at n=2,17,257,1025 against n separate native
 RunningStats passes. Check every omission and consume a rounded
 checksum of first centered mean and last variance. Include output
 allocation. Use max(1,min(512,⌊65536/n²⌋)) runs per batch.
+
+### C101 · Summation
+
+Use Math's `math/tools/compensated_arithmetic.hpp` internal
+`detail::two_sum_error` to accumulate correction terms in
+serial order with finite and overflow checks. Record every
+rounded corrected prefix as a signed 64-bit bit pattern. This
+internal helper may change upstream. At n=1,17,257,4097,65539
+generate n triples. Let v=((17i mod 19)−8)/16. Use (v,v,v)
+or (2⁵⁸,v,−2⁵⁸). Time serial accumulation including validation
+and consume 16 times the final sum. Also measure the native
+32-term partition merged left to right.
+
+[Wave 26 timings](numerical-stability.md#c101--mergeable-compensated-sums)
+use max(2,min(4096,⌊65536/n⌋)) calls per batch at these same
+sizes. Prepare input before timing and include result disposal.
