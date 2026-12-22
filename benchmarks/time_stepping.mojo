@@ -6,6 +6,7 @@ from std.time import perf_counter_ns
 from std.math import exp, floor
 from std.memory import bitcast
 from datastructures import (
+    DenseStep,
     StepStatus,
     Dopri5,
 )
@@ -148,6 +149,71 @@ def _control(n: Int, mode: Int, work: StringSpan) raises:
         report(work, n, "scalar", sample, turns, elapsed, checksum)
 
 
+def _query_sum(values: List[Float64]) -> Int:
+    keep(values)
+    return Int(
+        floor(
+            (values[0] + values[len(values) // 2] + values[len(values) - 1])
+            * 65536
+            + 0.5
+        )
+    )
+
+
+def _dense(n: Int) raises:
+    var y = _initial_values(n, 0)
+    var a = Dopri5(0, y)
+    var h = Float64(1) / 16
+    _ = a.trial(_diagonal, h)
+    a.accept()
+    var curve = DenseStep(a)
+    for k in range(33):
+        var t = h * Float64(k) / 32
+        var state = curve.value(t)
+        var rebuilt = DenseStep(a).value(t)
+        for j in range(n):
+            var rate = 1 + Float64(j % 7) / 8
+            var expected = y[j] * exp(-t * rate)
+            var z = rate * h
+            var bound = abs(y[j]) * z * z * z * z * z * 0.001 + 2e-15
+            assert_true(abs(state[j] - expected) <= bound)
+            assert_equal(state[j], curve.component(t, j))
+            assert_equal(state[j], rebuilt[j])
+    var turns = max(32, min(4096, 65536 // n))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(turns):
+            var t = black_box(h * Float64(1 + i % 31) / 32)
+            checksum += _query_sum(curve.value(t))
+        var elapsed = perf_counter_ns() - start
+        report("dense-query", n, "scalar", sample, turns, elapsed, checksum)
+        checksum = 0
+        start = perf_counter_ns()
+        for i in range(turns):
+            var t = black_box(h * Float64(1 + i % 31) / 32)
+            keep(a)
+            checksum += _query_sum(DenseStep(a).value(t))
+        elapsed = perf_counter_ns() - start
+        report("dense-query", n, "rebuild", sample, turns, elapsed, checksum)
+        checksum = 0
+        start = perf_counter_ns()
+        for _ in range(turns):
+            keep(a)
+            var built = DenseStep(a)
+            keep(built)
+            checksum += len(built)
+        elapsed = perf_counter_ns() - start
+        report("dense-query", n, "construct", sample, turns, elapsed, checksum)
+        checksum = 0
+        start = perf_counter_ns()
+        for i in range(turns):
+            var t = black_box(h * Float64(1 + i % 31) / 32)
+            checksum += Int(floor(curve.component(t, i % n) * 65536 + 0.5))
+        elapsed = perf_counter_ns() - start
+        report("dense-query", n, "component", sample, turns, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 2, 7, 32, 257, 4096]:
@@ -156,3 +222,5 @@ def main() raises:
         _control(n, 0, "control-accepted")
         _control(n, 1, "control-rejected")
         _control(n, 2, "control-retried")
+    for n in [1, 2, 7, 32, 257, 4096]:
+        _dense(n)

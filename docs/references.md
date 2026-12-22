@@ -4536,3 +4536,23 @@ more sensitive because small estimates are divided by scales down
 to 10⁻⁸ before fractional powers and subsequent feedback. Retain
 maxima and check exact rollback independently. No equivalence near
 arbitrary decision thresholds or on stalled clocks is implied.
+
+### C55 · Continuous extension
+
+Use C53's `runge_kutta_dopri5.hpp` directly for `calc_state`,
+the continuous extension used by the dense output stepper.
+Preserve the accepted old and new states and derivatives and the
+internal stages. Evaluate immediately after a single `do_step`.
+For k=0…255 use C53's first coupled trial with dimension 1+k%11.
+Sample both endpoints and the intervening 15 equally spaced times.
+Also use the C53 timing sizes and diagonal field from t=0 with
+h=1/16, variant zero and 33 equally spaced times including endpoints.
+Compare 170,943 values using the C53 tolerance, which allows for
+different polynomial bases and stage arithmetic.
+
+[Time](time-stepping.md#c55--dense-output) the latter fixtures
+with indices 1 through 31 cyclically for
+max(32,min(4096,⌊65536/n⌋)) vector queries. Allocate the returned
+vector in both cases. Sum first, middle and last entries with C53
+scaling and rounding. Native snapshots own coefficients and survive
+later advances. The external stepper depends on current stages.

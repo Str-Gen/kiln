@@ -1,6 +1,7 @@
 """Inspect a trial before accepting a time step."""
 
 from datastructures import (
+    DenseStep,
     StepStatus,
     Dopri5,
 )
@@ -32,5 +33,8 @@ def main() raises:
     )
     if controlled.status == StepStatus.accepted:
         print(solver.time(), solver.state()[0], controlled.attempts)
+        var segment = DenseStep(solver)
+        var middle = (segment.start_time() + segment.end_time()) * 0.5
+        print(middle, segment.component(middle, 0))
     else:
         print(controlled.status, controlled.next_step)

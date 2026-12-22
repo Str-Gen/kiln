@@ -193,3 +193,79 @@ favored Kiln.
 | Accept, 4096 | 1.93e+05 (3.9e+02) | 2.53e+05 (8.6e+02) | 8.12e+04 (95) | 6.06e+04 (1.2e+02) |
 | Reject, 4096 | 1.93e+05 (6.2e+02) | 2.52e+05 (1.1e+03) | 8.13e+04 (1.3e+02) | 6e+04 (1.8e+02) |
 | Retry, 4096 | 5.4e+05 (2.1e+03) | 3.99e+05 (2.5e+03) | 2.28e+05 (54) | 1.08e+05 (61) |
+
+## C55 · Dense output
+
+Construct `DenseStep(solver)` immediately after an accepted manual
+or controlled step. At that point the swapped buffers contain both
+endpoints, their slopes and the unchanged internal stages. The next
+trial or controlled call invalidates this opportunity, including
+an unsuccessful call. Before any acceptance or after invalidation,
+construction raises `no_interval`. A successful snapshot is owned
+and remains usable independently of the solver. It stores six
+n-element lists (48n payload bytes). Construction and independent
+copy take O(n) work and space. A move costs O(1).
+
+The start and end times and dimension are available in O(1) from
+`start_time()`, `end_time()` and `len`. The start can be greater than
+the end. `component(t,i)` takes O(1) for a valid index. `value(t)`
+returns a new vector in O(n) time and space. Require a finite t
+in the closed interval. Return the original bits at either endpoint.
+No operation calls the system. Reject nonfinite coefficients on
+construction and nonfinite interpolated values on evaluation.
+
+### Continuous extension
+
+With u=(t−t₀)/h and v=(t₁−t)/h form the cubic Hermite blend of
+the two states and their derivatives. Add h u²v²(a+ub), computing
+a and b once from weighted differences kⱼ−k₁. The weights on k₁
+are implicit since each column sums to zero including k₁.
+For each row below, add the row multiplier times its intercept
+or slope divided by its denominator to the corresponding weight.
+
+| Stage | Multiplier | Intercept | Slope | Denominator |
+|---:|---:|---:|---:|---:|
+| 3 | 100 | 882725551 | −15701508 | 32700410799 |
+| 4 | −25 | 443332067 | −31403016 | 1880347072 |
+| 5 | 32805 | 23143187 | −3489224 | 199316789632 |
+| 6 | −55 | 29972135 | −7076736 | 822651844 |
+| 7 | 10 | 7414447 | −829305 | 29380423 |
+
+The correction and its first derivative vanish at both ends.
+Substitute the C53 tree factors into these continuous weights.
+Through order four the result for tree size p is uᵖ divided by
+the tree's subtree-size product. The output is a polynomial of
+degree at most five, so checking six distinct u values would
+suffice for exact polynomial identities in exact arithmetic.
+The native floating tests check 129 values within 2×10⁻¹⁴ for
+these eight monomials. They also halve h in each direction for
+the oscillator, requiring a reduction above 20× in the largest
+interior error, consistent with O(h⁵) local interpolation error.
+
+Form the smaller blend weight from the nearer endpoint. Combine
+the two tangent terms before adding the blend. In a straight-line
+test spanning the largest finite positive duration, separately
+adding the opposing tangents moved the midpoint by one ulp.
+Factoring equal slopes restored the exact midpoint. Tests also
+exercise the smallest positive query time, overflowing coefficients,
+signed-zero endpoints, snapshots after retries and callback counts.
+Use [separate timings](references.md#c55--continuous-extension)
+for construction, evaluation from saved coefficients, rebuilding
+per query and single-component access.
+
+Both hosts agreed on the numerical traces. The maximum scaled
+difference from Odeint was below 6.55×10⁻¹⁶ over 170,943 values
+per host. C53 replay reproduced all 45,582 prior pairs. Odeint
+had lower vector query medians at all sizes. Reuse reduced every
+native median compared with constructing a new interval per query.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| n=1 | 65.6 (0.37) | 28.6 (0.0071) | 28.8 (0.79) | 15.9 (0.063) |
+| n=32 | 291 (0.98) | 48.4 (0.058) | 162 (0.25) | 19.9 (0.015) |
+| n=4096 | 3.07e+04 (41) | 4.82e+03 (8.9) | 1.76e+04 (35) | 1.49e+03 (1.6) |
+
+At n=4096 the snapshot alone took 26,921 (169) on Intel and
+10,476 (30) on AMD. Rebuilding for each vector took 57,300 (250)
+and 28,100 (34). Reading a single component from an existing
+snapshot took 23 (1.1) and 8.75 (0).

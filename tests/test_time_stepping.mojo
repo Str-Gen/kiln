@@ -4,6 +4,7 @@ from std.testing import TestSuite, assert_true, assert_equal, assert_raises
 from std.math import exp, sin, cos, inf, nan, ldexp
 from std.memory import bitcast
 from datastructures import (
+    DenseStep,
     StepStatus,
     Dopri5,
     StepError,
@@ -421,6 +422,137 @@ def test_controlled_callback_failure_after_rejection() raises:
     assert_equal(b.state()[0], large[0])
     with assert_raises(error=StepError.no_trial()):
         b.accept()
+
+
+def test_dense_step_coefficients_and_no_calls() raises:
+    var start = List[Float64](length=17, fill=0)
+    var a = Dopri5(0, start)
+    var calls = 0
+
+    def counted(
+        t: Float64, y: List[Float64], mut dy: List[Float64]
+    ) {mut calls}:
+        calls += 1
+        _tree_system(t, y, dy)
+
+    with assert_raises(error=StepError.no_interval()):
+        _ = DenseStep(a)
+    _ = a.trial(counted, 1)
+    with assert_raises(error=StepError.no_interval()):
+        _ = DenseStep(a)
+    a.accept()
+    var segment = DenseStep(a)
+    assert_equal(segment.start_time(), Float64(0))
+    assert_equal(segment.end_time(), Float64(1))
+    assert_equal(len(segment), 17)
+    var den = [1, 2, 6, 3, 24, 12, 8, 4]
+    for j in range(129):
+        var t = Float64(j) / 128
+        var y = segment.value(t)
+        for k in range(8):
+            var p = 1 if k == 0 else (2 if k == 1 else (3 if k < 4 else 4))
+            var x = Float64(1)
+            for _ in range(p):
+                x *= t
+            assert_true(abs(y[k] - x / Float64(den[k])) < 2e-14)
+            assert_equal(segment.component(t, k), y[k])
+    assert_equal(calls, 7)
+
+
+def test_dense_step_accuracy_and_ownership() raises:
+    var initial: List[Float64] = [1, -0.0]
+    for direction in [-1, 1]:
+        var previous = Float64(1)
+        for k in range(1, 7):
+            var a = Dopri5(0, initial)
+            var h = Float64(direction) * ldexp(Float64(1), Int32(-k))
+            _ = a.trial(oscillator, h)
+            a.accept()
+            var curve = DenseStep(a)
+            var left = curve.value(0)
+            var right = curve.value(h)
+            for i in range(2):
+                assert_equal(
+                    bitcast[.uint64](left[i]), bitcast[.uint64](initial[i])
+                )
+                assert_equal(
+                    bitcast[.uint64](right[i]), bitcast[.uint64](a.state()[i])
+                )
+            var peak = Float64(0)
+            for j in range(1, 32):
+                var t = h * Float64(j) / 32
+                var y = curve.value(t)
+                peak = max(peak, abs(y[0] - cos(t)))
+                peak = max(peak, abs(y[1] + sin(t)))
+            assert_true(peak < previous / 20)
+            previous = peak
+            var saved = curve.copy()
+            _ = a.trial(oscillator, h, reuse_derivative=True)
+            with assert_raises(error=StepError.no_interval()):
+                _ = DenseStep(a)
+            a.accept()
+            right[0] = 0
+            assert_equal(curve.value(h), saved.value(h))
+            assert_true(curve.component(h, 0) > 0.8)
+
+
+def test_dense_after_controlled_acceptance() raises:
+    var initial: List[Float64] = [1]
+    var a = Dopri5(0, initial)
+    var result = a.controlled_step(
+        decay, 4, absolute_tolerance=1e-10, relative_tolerance=1e-10
+    )
+    assert_equal(result.status, StepStatus.accepted)
+    assert_true(result.attempts > 1)
+    var segment = DenseStep(a)
+    var t = a.time() / 2
+    assert_true(abs(segment.component(t, 0) - exp(-t)) < 4e-10)
+    for bad in [Float64(-1), a.time() * 2, nan[.float64](), inf[.float64]()]:
+        with assert_raises(error=StepError.outside_interval()):
+            _ = segment.value(bad)
+    for j in [-1, 1, Int.max]:
+        with assert_raises(error=StepError.index_out_of_bounds()):
+            _ = segment.component(t, j)
+    var rejected = a.controlled_step(decay, 5, max_retries=0)
+    assert_equal(rejected.status, StepStatus.exhausted)
+    with assert_raises(error=StepError.no_interval()):
+        _ = DenseStep(a)
+    assert_equal(segment.end_time(), a.time())
+    assert_equal(segment.component(a.time(), 0), a.state()[0])
+
+
+def test_dense_step_extreme_clocks_and_coefficients() raises:
+    var initial: List[Float64] = [0]
+    var peak = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+
+    def constant(t: Float64, y: List[Float64], mut dy: List[Float64]):
+        dy[0] = 1
+
+    var a = Dopri5(0, initial)
+    _ = a.trial(constant, peak)
+    a.accept()
+    var line = DenseStep(a)
+    var tiny = bitcast[.float64](UInt64(1))
+    assert_equal(line.component(tiny, 0), tiny)
+    assert_equal(line.component(peak / 2, 0), peak / 2)
+    for j in range(1, 64):
+        var t = peak * (Float64(j) / 64)
+        assert_true(abs(line.component(t, 0) / t - 1) < 8e-16)
+    var b = Dopri5(0, initial)
+    var calls = 0
+
+    def spike(
+        t: Float64, y: List[Float64], mut dy: List[Float64]
+    ) {peak, mut calls}:
+        calls += 1
+        dy[0] = peak if calls == 7 else 0
+
+    _ = b.trial(spike, 1)
+    b.accept()
+    with assert_raises(error=StepError.arithmetic_failure()):
+        _ = DenseStep(b)
+    assert_equal(b.state()[0], Float64(0))
+    assert_equal(calls, 7)
 
 
 def main() raises:

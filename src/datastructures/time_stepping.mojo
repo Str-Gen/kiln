@@ -17,6 +17,9 @@ union StepError(Equatable, ImplicitlyCopyable, Writable):
     case no_trial()
     case invalid_tolerance()
     case invalid_budget()
+    case no_interval()
+    case outside_interval()
+    case index_out_of_bounds()
 
 
 enum StepStatus(Equatable, ImplicitlyCopyable, Writable):
@@ -138,6 +141,8 @@ struct Dopri5(Copyable, Movable, Sized):
     """
 
     var _time: Float64
+    var _previous: Float64
+    var _has_interval: Bool
     var _state: List[Float64]
     var _target: Float64
     var _candidate: List[Float64]
@@ -160,6 +165,8 @@ struct Dopri5(Copyable, Movable, Sized):
         if not isfinite(time):
             raise StepError.nonfinite_input()
         self._time = time
+        self._previous = time
+        self._has_interval = False
         self._state = _initial(state)
         self._target = time
         self._candidate = List[Float64](length=len(state), fill=0)
@@ -223,6 +230,7 @@ struct Dopri5(Copyable, Movable, Sized):
     ) raises StepError -> Int:
         """Replace the pending trial without changing the accepted time or state.
 
+        Invalidate the previous interval before checking the step.
         Require a finite nonzero signed step and a distinct finite clock
         endpoint. Integrate over the representable endpoint difference.
         The borrowed system(t,y,dy) must fill every dy entry with a finite
@@ -232,6 +240,7 @@ struct Dopri5(Copyable, Movable, Sized):
         nonfinite stages, estimates or outputs with no pending trial.
         O(n) work plus calls, O(1) scratch beyond the owned buffers.
         """
+        self._has_interval = False
         self._pending = False
         self._target = _next_time(self._time, step)
         var h = self._target - self._time
@@ -346,7 +355,9 @@ struct Dopri5(Copyable, Movable, Sized):
     def _commit_trial(mut self):
         swap(self._state, self._candidate)
         swap(self._k1, self._k7)
+        self._previous = self._time
         self._time = self._target
+        self._has_interval = True
         self._pending = False
         self._ready = True
 
@@ -382,7 +393,7 @@ struct Dopri5(Copyable, Movable, Sized):
     ) raises StepError -> ControlledStep:
         """Try one signed step and at most max_retries shorter attempts.
 
-        Clear any pending trial. Require finite nonnegative tolerances,
+        Clear any pending trial and interval. Require finite nonnegative tolerances,
         at least one positive and relative at most one. Require a retry
         count in 0..Int.max//7-1. See trial for step and callback rules.
         The system must stay unchanged over retries, which reuse k1.
@@ -395,6 +406,7 @@ struct Dopri5(Copyable, Movable, Sized):
         effects persist. O(attempts*n) work plus at most 7 calls per
         attempt and O(1) scratch beyond the solver.
         """
+        self._has_interval = False
         self._pending = False
         if (
             not isfinite(absolute_tolerance)
@@ -439,3 +451,152 @@ struct Dopri5(Copyable, Movable, Sized):
                 return ControlledStep(
                     StepStatus.exhausted, h, proposal, ratio, attempted, calls
                 )
+
+
+struct DenseStep(Copyable, Movable, Sized):
+    """Owned Dormand–Prince continuous extension over one accepted step.
+
+    Take the snapshot before the solver starts its next trial. It remains
+    independent of the solver and callback. Copy O(n), move O(1).
+    """
+
+    var _start: Float64
+    var _end: Float64
+    var _left: List[Float64]
+    var _right: List[Float64]
+    var _first: List[Float64]
+    var _last: List[Float64]
+    var _constant: List[Float64]
+    var _linear: List[Float64]
+
+    def __init__(out self, solver: Dopri5) raises StepError:
+        """Copy the current accepted interval in O(n) work and space.
+
+        Raise no_interval before acceptance or after starting another
+        trial or controlled step. Reject nonfinite coefficients. Do not
+        mutate the solver or evaluate the differential equation.
+        """
+        if not solver._has_interval:
+            raise StepError.no_interval()
+        # Acceptance swaps the old state and start derivative into
+        # the candidate and k7 slots. Stages 3 through 6 are unchanged.
+        var constant = List[Float64](capacity=len(solver))
+        var linear = List[Float64](capacity=len(solver))
+        for i in range(len(solver)):
+            var k = solver._k7[i]
+            var d3 = solver._k3[i] - k
+            var d4 = solver._k4[i] - k
+            var d5 = solver._k5[i] - k
+            var d6 = solver._k6[i] - k
+            var d7 = solver._k1[i] - k
+            # The correction to endpoint Hermite interpolation is
+            # h * theta^2 * (1-theta)^2 * (a + theta*b).
+            var a = (
+                (Float64(100 * 882725551) / 32700410799) * d3
+                - (Float64(25 * 443332067) / 1880347072) * d4
+                + (Float64(32805 * 23143187) / 199316789632) * d5
+                - (Float64(55 * 29972135) / 822651844) * d6
+                + (Float64(10 * 7414447) / 29380423) * d7
+            )
+            var b = (
+                -(Float64(100 * 15701508) / 32700410799) * d3
+                + (Float64(25 * 31403016) / 1880347072) * d4
+                - (Float64(32805 * 3489224) / 199316789632) * d5
+                + (Float64(55 * 7076736) / 822651844) * d6
+                - (Float64(10 * 829305) / 29380423) * d7
+            )
+            if not isfinite(a) or not isfinite(b):
+                raise StepError.arithmetic_failure()
+            constant.append(a)
+            linear.append(b)
+        self._start = solver._previous
+        self._end = solver._time
+        self._left = solver._candidate.copy()
+        self._right = solver._state.copy()
+        self._first = solver._k7.copy()
+        self._last = solver._k1.copy()
+        self._constant = constant^
+        self._linear = linear^
+
+    def __len__(self) -> Int:
+        """Return the state dimension in O(1)."""
+        return len(self._left)
+
+    def start_time(self) -> Float64:
+        """Return the earlier solver state time in O(1), possibly larger."""
+        return self._start
+
+    def end_time(self) -> Float64:
+        """Return the newly accepted clock in O(1)."""
+        return self._end
+
+    def _check(self, t: Float64) raises StepError:
+        if (
+            not isfinite(t)
+            or t < min(self._start, self._end)
+            or t > max(self._start, self._end)
+        ):
+            raise StepError.outside_interval()
+
+    def _interpolate(self, t: Float64, i: Int) raises StepError -> Float64:
+        if t == self._start:
+            return self._left[i]
+        if t == self._end:
+            return self._right[i]
+        var h = self._end - self._start
+        var u = (t - self._start) / h
+        var v = (self._end - t) / h
+        # Use the nearer endpoint for the smaller Hermite weight.
+        var start = self._left[i]
+        var finish = self._right[i]
+        var delta = finish - start
+        var base: Float64
+        if u <= v:
+            var w = u * u * (3 - 2 * u)
+            base = (
+                w.fma(delta, start) if isfinite(delta) else (1 - w) * start
+                + w * finish
+            )
+        else:
+            var w = v * v * (3 - 2 * v)
+            base = (
+                w.fma(-delta, finish) if isfinite(delta) else (1 - w) * finish
+                + w * start
+            )
+        var d = (t - self._start) * v * v
+        var b = (t - self._end) * u * u
+        var correction = self._linear[i].fma(u, self._constant[i])
+        # Combine the two tangent terms before adding the endpoint
+        # blend. At the midpoint equal slopes then cancel directly.
+        var tangent: Float64
+        if self._first[i] == self._last[i]:
+            tangent = self._first[i] * (d + b)
+        else:
+            tangent = self._first[i].fma(d, self._last[i] * b)
+        var value = base + correction.fma(d * u, tangent)
+        if not isfinite(value):
+            raise StepError.arithmetic_failure()
+        return value
+
+    def component(self, t: Float64, index: Int) raises StepError -> Float64:
+        """Read a single component in O(1) from the closed interval.
+
+        Require 0<=index<len(self) and finite in-range t. Endpoints
+        return the stored bits. Raise on nonfinite arithmetic.
+        """
+        if index < 0 or index >= len(self):
+            raise StepError.index_out_of_bounds()
+        self._check(t)
+        return self._interpolate(t, index)
+
+    def value(self, t: Float64) raises StepError -> List[Float64]:
+        """Evaluate every component at a finite closed-interval time.
+
+        Return an owned vector in O(n) time and space. Same arithmetic
+        and endpoint policy as component. No extrapolation or mutation.
+        """
+        self._check(t)
+        var result = List[Float64](capacity=len(self))
+        for i in range(len(self)):
+            result.append(self._interpolate(t, i))
+        return result^
