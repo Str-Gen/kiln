@@ -1674,3 +1674,45 @@ buckets for D34 avoids maintaining two pruning implementations.
 | 8193 / 0 | 249.334 (243.648–258.793) | 147.560 (92.797–155.134) | 223.477 (219.021–227.604) | 85.900 (76.445–87.732) |
 | 8193 / 1 | 266.711 (263.343–276.660) | 134.969 (134.123–137.277) | 234.224 (233.042–235.055) | 61.733 (61.442–63.005) |
 | 8193 / 2 | 749.165 (738.946–796.321) | 305.165 (299.804–313.218) | 719.086 (701.238–725.845) | 316.938 (314.635–319.152) |
+
+## D34
+
+[Smallest-last order](smallest_last.md) compares Boost.Graph
+[smallest_last_vertex_ordering](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/smallest_last_ordering.hpp)
+on [D33](#d33) inputs with seed 3401. Use explicit order,
+degree and marker iterator property maps over size_t vectors.
+The zero-vertex adapter returns empty vectors because the
+reference starts its index at n−1. Its degree map retains
+deletion degrees. Scan the returned order left to right, keeping
+the largest prefix with the maximum deletion degree at its end.
+Time allocations, ordering and certificate extraction together.
+Check permutation and degrees from earlier neighbors outside
+reference timing. Emit degeneracy and witness size, then the
+interleaved order and degree arrays. Reserve 2n+2 integers.
+
+Exact comparison here relies on matching adjacency iteration
+and bucket tie rules. Other valid tie choices may yield different
+permutations. The native tests independently replay each deletion.
+
+The first AMD comparison included a later source in the build
+directory. Its digest mismatch invalidated that run. Replaying
+the isolated D34 snapshot produced identical inputs and all
+576,048 trace lines and 108 timing keys agreed across engines
+and hosts. At 8193 vertices native medians were higher on AMD
+and lower on Intel. The substantial Intel reference spread and
+different rankings preclude a general speed claim.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.016 (0.015–0.017) | 0.025 (0.024–0.029) | 0.041 (0.040–0.050) | 0.020 (0.010–0.021) |
+| 0 / 1 | 0.016 (0.015–0.017) | 0.025 (0.023–0.026) | 0.040 (0.040–0.050) | 0.020 (0.010–0.021) |
+| 0 / 2 | 0.016 (0.015–0.017) | 0.025 (0.024–0.027) | 0.050 (0.040–0.050) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.608 (0.518–0.674) | 0.469 (0.364–0.539) | 0.551 (0.501–0.781) | 0.220 (0.181–0.321) |
+| 16 / 1 | 0.539 (0.475–0.561) | 0.409 (0.402–0.420) | 0.461 (0.451–0.530) | 0.170 (0.170–0.171) |
+| 16 / 2 | 1.016 (0.889–1.190) | 0.974 (0.774–1.268) | 0.971 (0.861–1.062) | 0.521 (0.401–1.232) |
+| 513 / 0 | 14.040 (13.661–191.767) | 14.753 (14.235–18.554) | 13.891 (13.571–14.051) | 4.997 (4.867–5.609) |
+| 513 / 1 | 12.900 (12.782–14.015) | 11.205 (10.172–11.387) | 12.129 (12.078–12.189) | 4.016 (3.986–4.036) |
+| 513 / 2 | 44.536 (41.090–49.586) | 56.658 (52.148–58.384) | 35.734 (34.492–39.009) | 15.263 (14.441–16.034) |
+| 8193 / 0 | 255.157 (249.138–270.341) | 569.574 (364.719–587.867) | 231.289 (228.445–243.317) | 107.031 (93.732–110.037) |
+| 8193 / 1 | 275.642 (269.349–288.244) | 414.519 (410.874–486.919) | 240.393 (240.042–241.865) | 98.849 (90.076–105.249) |
+| 8193 / 2 | 754.171 (749.925–804.943) | 1202.535 (944.214–1264.138) | 741.360 (733.026–745.075) | 425.392 (411.932–465.172) |
