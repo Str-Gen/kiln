@@ -205,3 +205,47 @@ def last_mismatch[
         if not equal(left[i], right[i]):
             return i
     return None
+
+
+def minmax_indices[
+    T: Comparable
+](values: ImmSpan[T, _]) -> Optional[Tuple[Int, Int]]:
+    """Indices of the first minimum and last maximum under <, or None if empty.
+
+    Require a strict weak ordering. Borrow values without changing them
+    or retaining references. One pass, exactly floor(3(n-1)/2) comparisons
+    for positive n, O(1) scratch, no allocation and no element copies.
+    """
+    return minmax_indices(values, _ascending[T])
+
+
+def minmax_indices[
+    T: AnyType
+](values: ImmSpan[T, _], less: Some[def(T, T) -> Bool]) -> Optional[
+    Tuple[Int, Int]
+]:
+    """As minmax_indices, using the supplied strict weak order."""
+    var n = len(values)
+    if n == 0:
+        return None
+
+    var low = 0
+    var high = 0
+    var i = 1
+    if n % 2 == 0:
+        if less(values[1], values[0]):
+            low = 1
+        else:
+            high = 1
+        i = 2
+
+    # The prefix has both tie rules established and the rest has even length.
+    while i < n:
+        # Equal pairs keep the earlier minimum and later maximum.
+        var flipped = less(values[i + 1], values[i])
+        var smaller = i + Int(flipped)
+        var larger = i + Int(not flipped)
+        low = smaller if less(values[smaller], values[low]) else low
+        high = high if less(values[larger], values[high]) else larger
+        i += 2
+    return (low, high)

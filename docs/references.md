@@ -3219,3 +3219,21 @@ For timing, fill both windows at the same offsets with (17i+97) mod 256.
 Use equal bytes, flip the low bit at both ends or flip only at ⌊n/2⌋.
 Apply barriers to both inputs before each forward and reverse pair.
 Use [the same batching and checks](range-operations.md#mismatch-measurements).
+
+### C04 · Extrema
+
+Use `boost::first_min_last_max_element` from
+`algorithm/minmax_element.hpp` with natural order and with
+`std::greater`. For n = 0…9 use the same ternary encodings as
+[C02](#c02--permutations), subtracting one from each digit. Emit
+length, encoding, then the two zero-based indices for each comparator,
+with (−1, −1) for empty. Compare all 29,524 rows. Boost can use fewer
+comparisons for some odd inputs. Only the native tests impose the
+exact pairwise count.
+
+For timing, reproduce the [driver](../benchmarks/range_operations.mojo)
+with signed 64-bit values. Use constant 7, increasing i, decreasing n−i,
+and the high byte after each update of the unsigned 64-bit generator
+starting at 20261222, multiplying by 6364136223846793005 and adding
+1442695040888963407 modulo 2⁶⁴. Validate against two scans and consume
+three times the low index plus the high index after every call.

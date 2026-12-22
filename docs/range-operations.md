@@ -197,3 +197,69 @@ over seven samples after two warmups. All 24 checksums agreed per host.
 Long matching runs benefited from native width on both CPUs. A first-byte
 check before vector scanning still left a cost on short inputs in an AMD
 trial. Use the explicit width only when substantial agreement is likely.
+
+## C04 · Two extrema in one pass
+
+`minmax_indices(values)` borrows a span and returns the first minimum
+and the last maximum as a pair of indices. An empty span returns
+`None`, a singleton returns (0, 0), and a constant sequence of length
+n > 0 returns (0, n−1). Pass a strict weak ordering in place of the
+default `<` as the second argument. For example, use a comparator with
+an explicit NaN policy when ordinary floating-point order would fail.
+No input changes, references escape, elements are copied or heap space
+is used.
+
+Use the simultaneous minimum and maximum algorithm of CLRS fourth
+edition §9.1. Seed both indices from the first element for odd lengths,
+or order the first pair with one comparison for even lengths. Process
+the remaining elements in pairs. A tie directs the earlier element to
+the low comparison and the later to the high comparison. Replace the
+minimum only on strict improvement. Replace the maximum on improvement
+or equivalence. After each pair the indices therefore satisfy both tie
+rules for the whole visited prefix.
+
+For n > 0 there are exactly ⌊3(n−1)/2⌋ comparisons, one per initial
+even pair and three per subsequent pair. The comparison model lower
+bound holds already for distinct elements. All but the minimum must
+lose candidacy for minimum and all but the maximum for maximum. An
+adversary can limit comparisons eliminating two candidates to the
+⌊n/2⌋ meetings of two previously unseen elements by ranking previous
+winners above unseen elements and previous losers below them. The
+remaining comparisons each eliminate at most one candidate. This gives
+2n−2−⌊n/2⌋ comparisons, matching the implementation. Time is Θ(n+1)
+and scratch is O(1). The scalar pairing preserves the exact comparator
+call budget for arbitrary borrowed records.
+
+The pinned stdlib's pairwise `min` and `max` check values. Independent
+scans from opposite ends check ties. Count every comparator call in
+both orders over all 29,524 ternary words of lengths zero through nine,
+plus extreme integers, long constant and nearly constant inputs and
+a move-only record ordered by a projected group. The [external
+trace](references.md#c04--extrema) checks both indices.
+
+### Extrema measurements
+
+Follow [the build and CPU protocol](horizon.md#verification-method)
+and use the [four distributions](references.md#c04--extrema) at lengths
+2, 17, 256, 4,099 and 65,539. The driver reuses one n-integer list,
+checking both indices before timing. Each batch contains ⌊262144/n⌋
+queries clamped to [4, 65536]. Median ns per query (MAD), seven batches
+after two warmups. All 20 workload checksums agreed per host.
+
+| CPU | Keys | n | Two scans | Pairwise | Boost |
+|---|---|---:|---:|---:|---:|
+| Intel | Tied | 2 | 0.786 (0.0002) | 0.891 (0.006) | 1.36 (0.045) |
+| Intel | Tied | 65,539 | 31,965 (99) | 22,700 (31) | 38,800 (32) |
+| Intel | Mixed | 65,539 | 30,695 (64) | 22,600 (21) | 83,600 (370) |
+| AMD | Tied | 2 | 0.740 (0.0002) | 0.962 (0) | 1.85 (0.0003) |
+| AMD | Tied | 65,539 | 42,396 (5.3) | 21,500 (5) | 42,300 (7.5) |
+| AMD | Mixed | 65,539 | 44,705 (5) | 24,200 (7.5) | 51,800 (3,500) |
+
+The two scans were cheaper at n = 2. A first pairwise implementation
+branched to exchange the two candidate indices. On mixed keys it lost
+to two scans. In a separate same-executable trial with the mixed
+65,539-key case and 15 queries per batch, using complementary Boolean
+offsets reduced the median from 220,057 (555) to 50,006 (61) ns on
+Intel and from 49,168 (2,508) to 24,776 (461) ns on AMD. Ordered inputs
+did not consistently benefit. Both versions use one ordering comparison
+per pair and the same two comparisons against the running extrema.

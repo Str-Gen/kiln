@@ -3,6 +3,7 @@
 from datastructures import (
     first_mismatch,
     last_mismatch,
+    minmax_indices,
     next_permutation,
     prev_permutation,
     rotate,
@@ -25,3 +26,7 @@ def main() raises:
     var revised: List[Int] = [2, 3, 1, 4]
     print(first_mismatch(jobs, revised).value())  # 1
     print(last_mismatch(jobs, revised).value())  # 3, missing in jobs
+
+    var delays: List[Int] = [7, 2, 2, 4, 7]
+    var (first_low, last_high) = minmax_indices(delays).value()
+    print(first_low, last_high)  # 1 4

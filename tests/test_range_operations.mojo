@@ -9,6 +9,7 @@ from datastructures import (
     RangeError,
     first_mismatch,
     last_mismatch,
+    minmax_indices,
     next_permutation,
     prev_permutation,
     rotate,
@@ -301,6 +302,77 @@ def test_mismatch_unaligned_bytes_and_tails() raises:
                 _check_bytes[width](x, y, 0, n - 1)
                 y[0] = 127
                 y[n - 1] = 127
+
+
+def _extrema_model(row: ImmSpan[Int, _], descending: Bool) raises:
+    var calls = 0
+
+    def before(a: Int, b: Int) {mut calls, descending} -> Bool:
+        calls += 1
+        return a > b if descending else a < b
+
+    var n = len(row)
+    var actual = minmax_indices(row, before)
+    if not descending:
+        assert_equal(actual, minmax_indices(row))
+    if n == 0:
+        assert_equal(Bool(actual), False)
+        assert_equal(calls, 0)
+        return
+    var first = 0
+    var last = n - 1
+    for i in range(1, n):
+        if row[i] > row[first] if descending else row[i] < row[first]:
+            first = i
+    for j in range(n - 2, -1, -1):
+        if row[j] < row[last] if descending else row[j] > row[last]:
+            last = j
+    var low = row[0]
+    var high = row[0]
+    for i in range(1, n):
+        low = min(low, row[i])
+        high = max(high, row[i])
+    var (got_first, got_last) = actual.value()
+    assert_equal(got_first, first)
+    assert_equal(got_last, last)
+    assert_equal(row[got_first], high if descending else low)
+    assert_equal(row[got_last], low if descending else high)
+    assert_equal(calls, 3 * (n - 1) // 2)
+
+
+def test_minmax_ternary_windows_and_budget() raises:
+    var count = 1
+    for n in range(10):
+        for code in range(count):
+            var v = code
+            var data: List[Int] = [Int.min]
+            for _ in range(n):
+                data.append(v % 3 - 1)
+                v //= 3
+            data.append(Int.max)
+            _extrema_model(Span(data)[1 : n + 1], False)
+            _extrema_model(Span(data)[1 : n + 1], True)
+        count *= 3
+    var extremes: List[Int] = [Int.max, Int.min, Int.min, 0, Int.max]
+    _extrema_model(extremes, False)
+    _extrema_model(extremes, True)
+    var long = List[Int](length=65538, fill=17)
+    _extrema_model(long, False)
+    long[0] = 18
+    _extrema_model(Span(long)[:65537], True)
+
+
+def test_minmax_move_only_projection_ties() raises:
+    var drops = ArcPointer[List[Int]](List[Int](length=6, fill=0))
+    var tickets = List[Ticket]()
+    for i in [3, 5, 0, 4, 1, 2]:
+        tickets.append(Ticket(i, String(i), drops.copy()))
+    var (first, last) = minmax_indices(tickets, _ticket_group).value()
+    assert_equal(first, 2)
+    assert_equal(last, 3)
+    assert_equal(drops[], List[Int](length=6, fill=0))
+    tickets.clear()
+    assert_equal(drops[], List[Int](length=6, fill=1))
 
 
 def main() raises:

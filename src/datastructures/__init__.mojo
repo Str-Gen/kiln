@@ -78,6 +78,7 @@ from .range_operations import (
     RangeError,
     first_mismatch,
     last_mismatch,
+    minmax_indices,
     next_permutation,
     prev_permutation,
     rotate,

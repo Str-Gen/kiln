@@ -1,17 +1,19 @@
 """Guarded span operations. Input preparation and validation are untimed."""
 
 from std.benchmark import black_box, keep
+from std.collections import ImmSpan
 from std.testing import assert_equal
 from std.time import perf_counter_ns
 from std.sys import simd_width_of
 from datastructures import (
     first_mismatch,
     last_mismatch,
+    minmax_indices,
     next_permutation,
     prev_permutation,
 )
 from datastructures.range_operations import _rotate
-from timing import header, report
+from timing import header, measure, report
 
 
 def _rotation[native: Bool](n: Int, pivot: Int, label: StringSpan) raises:
@@ -133,6 +135,48 @@ def _mismatch[width: Int](n: Int, pattern: Int, label: StringSpan) raises:
         )
 
 
+def _two_scans(data: ImmSpan[Int, _]) -> Tuple[Int, Int]:
+    var lo = 0
+    var hi = 0
+    for i in range(1, len(data)):
+        if data[i] < data[lo]:
+            lo = i
+    for i in range(1, len(data)):
+        if data[i] >= data[hi]:
+            hi = i
+    return (lo, hi)
+
+
+def _extrema(n: Int, pattern: Int, label: StringSpan) raises:
+    var data = List[Int](capacity=n)
+    var state = UInt64(20261222)
+    for i in range(n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        if pattern == 0:
+            data.append(7)
+        elif pattern == 1:
+            data.append(i)
+        elif pattern == 2:
+            data.append(n - i)
+        else:
+            data.append(Int(state >> 56))
+    var view = Span(data)
+    var expected = _two_scans(view)
+    assert_equal(minmax_indices(view).value(), expected)
+
+    def separate(i: Int) {view} -> Int:
+        var (a, b) = _two_scans(black_box(view))
+        return 3 * a + b
+
+    def paired(i: Int) {view} -> Int:
+        var (a, b) = minmax_indices(black_box(view)).value()
+        return 3 * a + b
+
+    var iterations = max(4, min(65536, 262144 // n))
+    measure(label, n, "two", iterations, separate)
+    measure(label, n, "scalar", iterations, paired)
+
+
 def main() raises:
     header()
     for n in [3, 17, 63, 64, 65, 127, 128, 129, 257, 4099, 65539, 1048579]:
@@ -151,3 +195,8 @@ def main() raises:
             _mismatch[width](n, 0, "equal")
             _mismatch[width](n, 1, "ends")
             _mismatch[width](n, 2, "middle")
+    for n in [2, 17, 256, 4099, 65539]:
+        _extrema(n, 0, "tied")
+        _extrema(n, 1, "increasing")
+        _extrema(n, 2, "decreasing")
+        _extrema(n, 3, "mixed")
