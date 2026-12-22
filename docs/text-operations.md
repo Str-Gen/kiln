@@ -60,3 +60,57 @@ Use native width for large contiguous buffers. It can cost more on
 short tails, for example 33 bytes on the 64-lane AMD host. The Boost
 adapter pays for locale-aware conversion, and short C++ strings may
 fit inline. Results apply to these interfaces and distributions.
+
+## C10 · Join byte fields
+
+`join_bytes(fields, separator)` accepts a span of byte lists or a span
+of borrowed byte spans. All input is read-only. Fields and separator
+may overlap. The returned list is independent and never retains a
+borrow. An empty field still occupies its place. Zero fields produce
+an empty list. One field produces a copy without any separator.
+
+For f > 0, preflight f−1 gaps. Before multiplying, compare the
+separator length to ⌊Int.max/(f−1)⌋ when f > 1, then add each field
+length only if it fits the remaining range. Since all terms are
+nonnegative, this rejects exactly unrepresentable totals with
+`TextError.size_overflow`, before allocation. Allocate exactly b
+output bytes for the checked total. At each step the list holds
+precisely the preceding fields and intervening gaps. Append one
+separator except before the first field, then the field. Thus no
+growth or temporary folded string is needed. The two overloads
+share the size check and use explicit loops to preserve each
+source's origin. Work is Θ(f+b+1), scratch O(1). Successful allocation
+is assumed throughout, including for large representable totals.
+
+The default suite checks 1,093 sequences of up to six fields with
+three separators each by appending individual bytes. Check capacity,
+a 65,539-byte separator, overlapping slices, output independence and
+exact Int.max size boundaries with synthetic lengths. Compare UTF-8
+fields and separators, including NUL, with pinned `String.join`.
+[External cases](references.md#c10--byte-join) cover ordinary byte
+lists.
+
+### Join measurements
+
+The [driver](../benchmarks/text_operations.mojo) varies field count
+f over 1, 3, 16, 257 and 4,099, and (field, gap) lengths over (0,1),
+(3,1), (128,0), (11,7) and (1,130). Keep input lists fixed. Validate
+full output against a growing List before measuring. Time allocation,
+concatenation, consumption of length and middle byte when present,
+and release, with ⌊524288/(f+b)⌋ iterations clamped to [2,4096].
+All 25 workloads agreed in checksums across three methods. Same
+[builds and machines](horizon.md#verification-method), median ns (MAD)
+of seven samples after two warmups.
+
+| Lengths | f | Host | Growing List | Checked join | Boost |
+|---|---:|---|---:|---:|---:|
+| 3, 1 | 1 | Intel | 13.9 (0.19) | 14.5 (0.018) | 3.78 (0.004) |
+| 3, 1 | 1 | AMD | 15.1 (0.052) | 16.1 (0.002) | 2.6 (0.005) |
+| 3, 1 | 4,099 | Intel | 4,990 (24) | 11,100 (41) | 22,500 (10) |
+| 3, 1 | 4,099 | AMD | 5,390 (10) | 11,700 (4.4) | 20,100 (170) |
+| 128, 0 | 4,099 | Intel | 23,200 (130) | 15,400 (82) | 38,600 (110) |
+| 128, 0 | 4,099 | AMD | 21,500 (140) | 13,800 (80) | 37,400 (75) |
+
+Preflight pays off for the larger fields and long gaps. A growing
+List with fewer length checks is faster on the tiny fields. Boost
+wins on single short strings, where it can often avoid allocating.

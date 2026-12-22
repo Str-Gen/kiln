@@ -86,3 +86,68 @@ def ascii_upper[width: Int = 1](data: ImmSpan[UInt8, _]) -> List[UInt8]:
     power-of-two width.
     """
     return _case_copy[True, width](data)
+
+
+enum TextError(Equatable, ImplicitlyCopyable, Writable):
+    """The result size is not representable as a nonnegative Int."""
+
+    case size_overflow
+
+
+def _join_length(
+    count: Int, separator: Int, length: Some[def(Int) -> Int]
+) raises TextError -> Int:
+    """Preflight nonnegative field and separator lengths without allocation."""
+    if count == 0:
+        return 0
+    var gaps = count - 1
+    if gaps and separator > Int.max // gaps:
+        raise TextError.size_overflow
+    var total = gaps * separator
+    for i in range(count):
+        var size = length(i)
+        if size > Int.max - total:
+            raise TextError.size_overflow
+        total += size
+    return total
+
+
+def _join_buffer[
+    T: Sized
+](fields: ImmSpan[T, _], separator: ImmSpan[UInt8, _]) raises TextError -> List[
+    UInt8
+]:
+    var total = _join_length(
+        len(fields), len(separator), lambda i {fields}: len(fields[i])
+    )
+    return List[UInt8](capacity=total)
+
+
+def join_bytes(
+    fields: ImmSpan[List[UInt8], _], separator: ImmSpan[UInt8, _]
+) raises TextError -> List[UInt8]:
+    """Own the concatenation with one separator between consecutive fields.
+
+    No fields give empty output. A single field gives an independent copy.
+    Empty fields still delimit gaps. Borrow all sources without mutation.
+    Reject Int size overflow before allocation. For f fields and b result
+    bytes use O(f+b+1) time, b bytes of output and O(1) scratch.
+    """
+    var result = _join_buffer(fields, separator)
+    for i in range(len(fields)):
+        if i:
+            result.extend(separator)
+        result.extend(Span(fields[i]))
+    return result^
+
+
+def join_bytes(
+    fields: ImmSpan[ImmSpan[UInt8, _], _], separator: ImmSpan[UInt8, _]
+) raises TextError -> List[UInt8]:
+    """As join_bytes for borrowed fields. Overlapping slices are allowed."""
+    var result = _join_buffer(fields, separator)
+    for i in range(len(fields)):
+        if i:
+            result.extend(separator)
+        result.extend(fields[i])
+    return result^

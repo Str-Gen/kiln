@@ -3329,3 +3329,19 @@ to skip it. Take the top byte of the C04 generator seeded with
 20261222 once per workload for lowercase, and 32+(i+r) mod 95 for
 uppercase. Use a reserved `std::string` and back inserter for copies.
 Check the full transformation by independent byte intervals first.
+
+### C10 · Byte join
+
+Use `boost::algorithm::join` from `algorithm/string/join.hpp` with
+a vector of strings and an explicit-length string separator. Visit
+f = 0…6, every ternary code in order, and three gap codes. Low trits
+first, fields are [], [0] or [255,0,65], separators [], [0] or
+[255,45,0]. Emit f, code, gap code and unsigned output bytes.
+All 3,279 outputs agreed per host. Native tests cover arithmetic
+overflow, capacity and borrowed input.
+
+For [timing](text-operations.md#join-measurements), fill field i at
+position j with (17i+31j) mod 256 and separator position j with
+7j mod 256. Use the same lengths, iteration counts and consumption
+as the native driver. Compare the entire output with direct
+concatenation before timing.
