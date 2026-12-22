@@ -3765,13 +3765,12 @@ Both medians were highest for the wide random workload.
 
 The D69–D72 build input digest was
 `77f55f9a6882fdfced9254388e19252a2220852eb99e91ed7e6e859aa3b05111`.
-AMD passed 167 clean offline tasks with 715 passes, zero
+Both hosts passed 167 clean offline tasks with 715 passes, zero
 failures and zero skips in 164 TestSuite runners. The four
 additions contributed 17 cases. All four examples matched
-separate package consumers on AMD. The maintained drivers
-completed with 5,600 and 108 data rows. The shared Intel lock
-was busy at this checkpoint. The full Intel suite and driver
-comparison remain pending. All four Intel component checks passed.
+separate package consumers. The maintained drivers agreed
+on 5,600 and 108 data rows excluding timings. All four Intel
+component checks passed.
 
 ## D41 gap relabeling
 
