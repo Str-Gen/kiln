@@ -1961,3 +1961,51 @@ No general speed advantage follows.
 | 161 / 0 | 566.338 (543.620–570.037) | 486.483 (453.712–501.502) | 252.891 (246.653–257.108) | 248.005 (241.795–254.834) |
 | 161 / 1 | 299.880 (273.412–311.347) | 290.347 (278.700–311.480) | 138.629 (126.731–146.761) | 157.648 (144.528–165.429) |
 | 161 / 2 | 467.505 (463.036–473.613) | 406.421 (402.865–449.556) | 222.896 (221.504–225.711) | 228.405 (224.980–236.517) |
+
+## D40
+
+[Closeness](closeness_centrality.md) uses [D39 inputs](#d39)
+with seed 4001. Compare Boost.Graph
+[closeness_centrality](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/closeness_centrality.hpp)
+with one D27 breadth_first_search per vertex. Record tree-edge
+distances with zero at the source and the Boost numeric infinity
+sentinel for unreachable vertices. Compare its default reciprocal
+for n > 1, zero for singletons. The adapter separately scans the
+distances to compute r and S and the other three formulas in
+the documented operation order. Time adjacency construction,
+all traversals and all measures. Emit six integers per vertex,
+r and S followed by binary64 bits of reciprocal, normalized,
+local and adjusted. Exact bit comparison is confined to these
+small sums. Directed cases are covered by native tests.
+
+The engines matched 48,048 trace lines and 108 timing keys on
+each host. At n = 161 all three native medians were lower on
+both machines. The AMD path run included a high outlier. Only
+the reciprocal measure uses the reference centrality primitive
+directly. The additional measures include adapter costs.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.016 (0.015–0.017) | 0.012 (0.011–0.021) | 0.020 (0.020–0.021) | 0.020 (0.020–0.020) |
+| 0 / 1 | 0.016 (0.015–0.017) | 0.012 (0.011–0.013) | 0.020 (0.020–0.030) | 0.020 (0.020–0.020) |
+| 0 / 2 | 0.016 (0.015–0.016) | 0.012 (0.012–0.012) | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 1.454 (1.388–1.858) | 1.863 (1.803–2.042) | 1.463 (1.352–1.672) | 2.043 (1.983–2.113) |
+| 16 / 1 | 1.047 (0.842–1.318) | 1.369 (1.241–1.657) | 1.081 (0.882–1.232) | 1.623 (1.432–1.993) |
+| 16 / 2 | 1.284 (1.188–1.508) | 1.731 (1.601–1.860) | 1.362 (1.272–1.462) | 1.883 (1.783–1.993) |
+| 65 / 0 | 19.434 (18.116–21.529) | 25.060 (24.546–25.649) | 16.765 (16.195–16.996) | 25.058 (23.656–25.398) |
+| 65 / 1 | 10.502 (9.286–11.474) | 15.864 (14.844–17.160) | 8.623 (8.032–10.035) | 16.405 (15.713–17.787) |
+| 65 / 2 | 14.447 (13.902–14.814) | 20.535 (19.769–21.413) | 14.623 (14.191–15.213) | 22.845 (22.423–23.115) |
+| 161 / 0 | 96.897 (95.652–101.739) | 124.817 (123.889–127.820) | 88.914 (87.432–305.661) | 132.740 (131.709–133.762) |
+| 161 / 1 | 52.630 (46.687–56.413) | 81.381 (74.126–85.582) | 43.336 (37.897–47.111) | 82.715 (76.746–88.724) |
+| 161 / 2 | 74.585 (73.482–76.539) | 110.262 (108.403–124.425) | 80.681 (79.130–82.575) | 124.629 (123.977–126.441) |
+
+### Wave 10 verification
+
+The D37–D40 build input digest was
+`7f4f6a871331dafb2b9c733f31ebabaa396d4c895c651573c059731eb012f1df`.
+Each clean offline build passed 135 tasks with 579 passes,
+zero failures and zero skips in 132 TestSuite runners. The
+four additions contributed 15 cases. All four examples
+matched their separate package consumers on both hosts.
+The two maintained drivers agreed over 5,600 and 108 data
+rows excluding timings. The D37 edge snapshot can retain unused List capacity at this revision. A length-bounded copy is under separate verification.
