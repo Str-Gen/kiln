@@ -5027,3 +5027,48 @@ Intel results remain pending.
 | 4099 / 0 | 41.863 (38.719–44.818) | 1959.147 (1942.622–1974.290) |
 | 4099 / 1 | 7.081 (6.740–7.341) | 1857.153 (1849.221–1865.456) |
 | 4099 / 2 | 40.431 (39.480–41.352) | 1993.629 (1990.775–1998.025) |
+
+## D104
+
+[Independent set](forest_independent_set.md) uses the D65 native protocol
+with D97 shapes, weights, n = 0, 16, 4099, 65537 and seed
+10401. Time one solve with validation and witness construction.
+Outside timing verify order, independence and objective. For
+a separate check eliminate leaves in decreasing ID order.
+A leaf with positive residual weight x contributes x unless
+the parent is taken. Add x to a constant and subtract x from
+the parent's residual weight to preserve this choice. Ignore
+nonpositive leaves. Verify the constant after the final root
+and emit the weight and number of vertices chosen. No matching
+Boost solve was identified.
+
+AMD covers the full solve. The chain and star differ in
+stack depth and fan-out. Timings include the selected ID
+list, whose size varies with the weights. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.020–0.030) |
+| 0 / 1 | 0.020 (0.020–0.030) |
+| 0 / 2 | 0.020 (0.020–0.031) |
+| 16 / 0 | 0.741 (0.721–0.921) |
+| 16 / 1 | 0.611 (0.591–0.641) |
+| 16 / 2 | 0.721 (0.701–0.761) |
+| 4099 / 0 | 105.629 (103.556–110.326) |
+| 4099 / 1 | 49.314 (47.762–51.418) |
+| 4099 / 2 | 106.581 (105.329–107.723) |
+| 65537 / 0 | 2299.902 (2292.840–2308.124) |
+| 65537 / 1 | 876.133 (871.275–889.352) |
+| 65537 / 2 | 2138.138 (2126.830–2159.930) |
+
+### Wave 26 verification
+
+The D101–D104 build input digest was
+`820f6fc2ce23370be83c6502643897eb25f3b13264c0c2b482408928f7bba768`.
+AMD passed 199 clean offline tasks with 856 passes, zero
+failures and zero skips in 196 TestSuite runners. The four
+additions contributed 13 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending.
