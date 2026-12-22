@@ -95,3 +95,53 @@ of seven samples after two warmups.
 The adapter is faster for tiny records. Its fixed schema combines
 bounds checks. Scratch growth and copying dominate large writes.
 The Intel large-write medians are close relative to the spread.
+
+## C16 · Canonical UUIDs
+
+[`UUID`](../src/datastructures/uuid.mojo) owns an inline
+`Array[UInt8,16]` in text order. Construct it from exactly 16 bytes
+or 36 ASCII bytes in 8-4-4-4-12 hex groups. Case is insignificant on
+input. Check length before reporting the first incorrect byte. No
+normalization of bits, alignment requirement or host-order conversion.
+Equality includes all bits. `to_bytes()` returns a copy. `version()`
+is the raw high nibble of byte 6, including unassigned values. Byte 8
+prefixes 0, 10, 110 and 111 partition the variant space into NCS,
+RFC, Microsoft and reserved. No generator or validity policy for a
+specific version is implied.
+
+After i bytes, the text cursor has advanced by 2i plus one for each
+group boundary already crossed. Each digit maps bijectively to its
+lowercase hex nibble after folding ASCII case. Encoding and decoding
+therefore invert each other on the 128-bit domain. Four hyphens and
+32 hex digits fit the local output array exactly. The writer receives
+only ASCII. All operations take constant time and space for this fixed
+width, excluding the destination writer's own growth.
+
+The native tests use pinned `hex`, `atol` in base 16 and String case
+conversion. They check every individual bit, all 16 × 256 metadata
+combinations, both extremes, independent copies, every text truncation,
+nine invalid characters at each of 36 positions and invalid binary
+lengths. The [external check](references.md#c16--uuid) covers the common
+text grammar and known-version classification. No matching pinned
+stdlib UUID codec was found.
+
+### UUID measurements
+
+The [driver](../benchmarks/records.mojo) verifies complete text and
+bytes before timing. Use the same warmups, samples and build as for
+records. Fixtures retain n inline UUID values, n string descriptors
+and 36n text bytes plus allocator overhead. Parsing includes a 16-byte
+value copy. Formatting includes writing and releasing a new string.
+All eight [paired workloads](references.md#c16--uuid) agreed in
+checksum. Times are median ns per UUID (MAD).
+
+| Path | n | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|---:|
+| Parse | 1 | 26.9 (0.02) | 26.8 (0.074) | 30.3 (0.18) | 18.8 (0.052) |
+| Parse | 4,099 | 111 (0.12) | 130 (1.2) | 104 (0.81) | 101 (0.19) |
+| Format | 1 | 37.2 (0.78) | 6.14 (0.008) | 38.7 (0.056) | 8.31 (0.005) |
+| Format | 4,099 | 36.6 (0.29) | 6.12 (0.012) | 38.6 (0.042) | 8.38 (0.005) |
+
+The parse ordering depends on batch and CPU. Boost formatting wins
+throughout this sweep. Keep the scalar contract and flag formatting
+as a potential future optimization for UUID-heavy producers.

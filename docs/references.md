@@ -3153,6 +3153,7 @@ the module's `include/boost/` directory.
 | [Algorithm](https://github.com/boostorg/algorithm) | `b2ce2859f938e076e39bd35b22cab10c24d9a235` |
 | [Charconv](https://github.com/boostorg/charconv) | `cca644c37d2b1d39e347fbea0766d0e328d4a6f5` |
 | [Endian](https://github.com/boostorg/endian) | `4bffdf3defc2836409e72622066a40d8396088ae` |
+| [UUID](https://github.com/boostorg/uuid) | `c540c88833d72ef2e2ae4448471e5e5e9e7774a9` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -3462,3 +3463,22 @@ For [timing](records.md#record-measurements), start r at zero in each
 batch. Consume the same read sum, or on publication the width plus
 the second and last bytes. Count rejected writes for buffers short
 by one byte.
+
+### C16 · UUID
+
+Use `uuid/uuid.hpp`, `uuid/string_generator.hpp` and `uuid/uuid_io.hpp`
+for Boost.UUID byte access, parsing, metadata and `to_string`. Start with
+nil. Then set only bit i for i = 0…127 (byte ⌊i/8⌋, mask 1 shifted
+left by i mod 8). Next vary byte 6 as 16v+15 for v = 0…15 and byte 8
+from 0…255 with other bytes zero. Finally generate 16,384 UUIDs, one
+high byte per step of the [C13 generator](#c13--decimal-parsing).
+Emit lowercase text, parse it back, then emit the version (−1 for
+unknown, mapping native raw versions outside 1…8), variant index 0…3
+and 16 bytes in order. All 20,609 lines must agree. Restrict parsing
+comparisons to canonical grouping. The Boost generator accepts some
+additional forms such as braces.
+
+For [timing](records.md#uuid-measurements), generate n = 1, 17, 257,
+4,099 UUIDs from the same reset stream and capitalize a…f in odd
+zero-based text rows. Cycle the batch max(1, ⌊4096/n⌋) times. Consume
+both endpoint bytes of the parsed UUID or the formatted string.

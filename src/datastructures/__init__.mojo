@@ -201,6 +201,7 @@ from .horspool import HorspoolPattern
 from .decimal import DecimalError, parse_decimal, format_decimal
 from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .records import RecordCursor, RecordWriter
+from .uuid import UUID, UUIDError, UUIDVariant
 from .text_operations import (
     ascii_starts_with_ignore_case,
     ascii_ends_with_ignore_case,

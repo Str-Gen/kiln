@@ -1,10 +1,10 @@
 """Check complete mixed-endian rows before measuring publication or reads."""
 
 from std.benchmark import black_box, keep
-from std.collections import ImmSpan, MutSpan
+from std.collections import Array, ImmSpan, MutSpan
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
-from datastructures import EndianError, RecordCursor, RecordWriter
+from datastructures import UUID, EndianError, RecordCursor, RecordWriter
 from timing import header, report
 
 
@@ -133,9 +133,56 @@ def _record[mode: Int](n: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, rows, elapsed, checksum)
 
 
+def _uuid[parse: Bool](n: Int, label: StringSpan) raises:
+    var state = UInt64(20261222)
+    var texts = List[String]()
+    var ids = List[UUID]()
+    for row in range(n):
+        var bytes = Array[UInt8, 16](fill=0)
+        var expected = String()
+        for i in range(16):
+            state = state * 6364136223846793005 + 1442695040888963407
+            bytes[i] = UInt8(state >> 56)
+            if i == 4 or i == 6 or i == 8 or i == 10:
+                expected.write("-")
+            if bytes[i] < 16:
+                expected.write("0")
+            expected.write(hex(bytes[i], prefix=""))
+        var id = UUID(from_bytes=Span(bytes))
+        assert_equal(String(id), expected)
+        var input = expected.upper() if row % 2 else expected.copy()
+        var parsed = UUID(input)
+        assert_equal(parsed, id)
+        assert_equal(parsed.to_bytes(), bytes)
+        texts.append(input^)
+        ids.append(id^)
+    var iterations = n * max(1, 4096 // n)
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(iterations):
+            var r = i % n
+            comptime if parse:
+                var id = UUID(black_box(StringSpan(texts[r])))
+                var bytes = id.to_bytes()
+                keep(Span(bytes))
+                checksum += Int(bytes[0]) + Int(bytes[15])
+            else:
+                ref id = ids[r]
+                keep(id)
+                var text = String(id)
+                keep(text.as_bytes())
+                checksum += Int(text.as_bytes()[0]) + Int(text.as_bytes()[35])
+        var elapsed = perf_counter_ns() - start
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [0, 3, 31, 255, 4099, 65539]:
         _record[0](n, "decode")
         _record[1](n, "publish")
         _record[2](n, "reject")
+    for n in [1, 17, 257, 4099]:
+        _uuid[True](n, "parse-uuid")
+        _uuid[False](n, "emit-uuid")

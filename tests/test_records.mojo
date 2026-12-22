@@ -1,10 +1,18 @@
 """Independent wire fixtures, all truncations and rollback after partial work."""
 
 from std.bit import byte_swap
-from std.collections import ImmSpan
+from std.collections import Array, ImmSpan
 from std.sys import Endian
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
-from datastructures import EndianError, RecordCursor, RecordWriter, load_integer
+from datastructures import (
+    UUID,
+    UUIDError,
+    UUIDVariant,
+    EndianError,
+    RecordCursor,
+    RecordWriter,
+    load_integer,
+)
 
 
 def _wire() -> List[UInt8]:
@@ -203,6 +211,99 @@ def test_record_cursor_bad_lengths_empty_and_scalar_overlap() raises:
     with assert_raises(error=EndianError.out_of_bounds):
         _ = far.read_payload[.big](buf)
     assert_equal(far.position(), Int.max)
+
+
+def _hex_model(data: ImmSpan[UInt8, _]) -> String:
+    var text = String()
+    for i in range(len(data)):
+        if i == 4 or i == 6 or i == 8 or i == 10:
+            text.write("-")
+        if data[i] < 16:
+            text.write("0")
+        text.write(hex(data[i], prefix=""))
+    return text^
+
+
+def _check_uuid(data: ImmSpan[UInt8, _]) raises:
+    var expected = _hex_model(data)
+    var id = UUID(from_bytes=data)
+    assert_equal(String(id), expected)
+    assert_equal(UUID(expected), id)
+    assert_equal(UUID(expected.upper()), id)
+    var bytes = id.to_bytes()
+    assert_true(Span(bytes) == data)
+    var position = 0
+    for i in range(16):
+        if i == 4 or i == 6 or i == 8 or i == 10:
+            position += 1
+        var token = expected[byte = position : position + 2]
+        assert_equal(atol(token, 16), Int(bytes[i]))
+        position += 2
+    assert_equal(id.version(), Int(data[6]) // 16)
+    var top = Int(data[8])
+    if top < 128:
+        assert_equal(id.variant(), UUIDVariant.ncs)
+    elif top < 192:
+        assert_equal(id.variant(), UUIDVariant.rfc)
+    elif top < 224:
+        assert_equal(id.variant(), UUIDVariant.microsoft)
+    else:
+        assert_equal(id.variant(), UUIDVariant.reserved)
+
+
+def test_uuid_every_bit_and_variant() raises:
+    var bytes = Array[UInt8, 16](fill=0)
+    _check_uuid(Span(bytes))
+    for bit in range(128):
+        bytes[bit // 8] = UInt8(1 << (bit % 8))
+        _check_uuid(Span(bytes))
+        bytes[bit // 8] = 0
+    for version in range(16):
+        for variant in range(256):
+            bytes[6] = UInt8(version * 16 + 15)
+            bytes[8] = UInt8(variant)
+            _check_uuid(Span(bytes))
+    bytes = {fill = 255}
+    _check_uuid(Span(bytes))
+
+
+def test_uuid_canonical_order_and_independence() raises:
+    var text = String("00112233-4455-6677-8899-aAbBcCdDeEfF")
+    var id = UUID(text)
+    assert_equal(String(id), text.lower())
+    var bytes = id.to_bytes()
+    for i in range(16):
+        assert_equal(bytes[i], UInt8(17 * i))
+    var copy = UUID(from_bytes=Span(bytes))
+    bytes[6] = 0
+    assert_equal(copy, id)
+    assert_equal(id.version(), 6)
+    assert_equal(id.variant(), UUIDVariant.rfc)
+    var next = UUID(from_bytes=Span(bytes))
+    assert_true(next != id)
+
+
+def test_uuid_reject_noncanonical_lengths_and_symbols() raises:
+    var text = String("00112233-4455-6677-8899-aabbccddeeff")
+    for n in range(36):
+        with assert_raises(error=UUIDError.invalid_length()):
+            _ = UUID(text[byte=:n])
+    for n in [0, 1, 15, 17, 36]:
+        var bytes = List[UInt8](length=n, fill=0)
+        with assert_raises(error=UUIDError.invalid_length()):
+            _ = UUID(from_bytes=bytes)
+    with assert_raises(error=UUIDError.invalid_length()):
+        _ = UUID(String("{") + text + "}")
+    with assert_raises(error=UUIDError.invalid_length()):
+        _ = UUID("00112233445566778899aabbccddeeff")
+    for i in range(36):
+        for c in [0, 32, 47, 58, 64, 71, 96, 103, 127]:
+            var raw = List[UInt8]()
+            raw.extend(text.as_bytes())
+            raw[i] = UInt8(c)
+            var bad = String(from_utf8=Span(raw))
+            with assert_raises(error=UUIDError.invalid_character(i)):
+                _ = UUID(bad)
 
 
 def main() raises:

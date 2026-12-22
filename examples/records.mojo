@@ -1,6 +1,6 @@
 """Stage and consume a length-prefixed record in a caller-owned buffer."""
 
-from datastructures import EndianError, RecordCursor, RecordWriter
+from datastructures import UUID, EndianError, RecordCursor, RecordWriter
 
 
 def main() raises:
@@ -24,3 +24,7 @@ def main() raises:
 
     print(input.read_record[Tuple[UInt16, Int]](decode))  # (42, 4)
     print(input.position())  # 8
+    var id = UUID("00112233-4455-6677-8899-aabbccddeeff")
+    var bytes = id.to_bytes()
+    print(id.version(), id.variant())  # 6, RFC variant
+    print(UUID(from_bytes=Span(bytes)))

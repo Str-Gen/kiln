@@ -107,7 +107,7 @@ validate the whole certificate separately before measuring.
 | 1 | C01–C04 | [Range operations](range-operations.md) |
 | 2 | C05–C08 | [Sorted and grouped data](sorted-operations.md) |
 | 3 | C09–C12 | [Text transformations](text-operations.md) |
-| 4 | C13–C15 | [Number codecs](decimal.md) and [binary records](records.md) |
+| 4 | C13–C16 | [Number codecs](decimal.md) and [binary records and UUIDs](records.md) |
 
 ### Full native checks
 
@@ -120,3 +120,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 1 | 64 | 61 / 403 | 64 | 61 / 403 |
 | 2 | 65 | 62 / 414 | 65 | 62 / 414 |
 | 3 | 66 | 63 / 426 | 66 | 63 / 426 |
+| 4 | 68 | 65 / 443 | 68 | 65 / 443 |
