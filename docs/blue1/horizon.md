@@ -5688,3 +5688,42 @@ the same output contract. Intel is pending.
 | 1025 / 0 | 95.505 (93.411–317.379) | 1431.030 (1429.217–1437.561) |
 | 1025 / 1 | 49.394 (49.154–71.628) | 1430.179 (1429.418–1430.990) |
 | 1025 / 2 | 23.776 (22.073–25.909) | 1522.078 (1518.442–1526.905) |
+
+## D122
+
+[Diameter](farthest_pair.md) uses Boost.Geometry
+[distance](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/distance.hpp) and
+[convex hull](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/convex_hull.hpp).
+Seed 12201, n = 0, 2, 127, 1025. Use coordinates
+(x mod 10007 − 5003, (x >> 15) mod 10009 − 5004),
+the line (i,2i) or (x mod 8,(x >> 15) mod 8).
+Prepare points outside timing. Time construction and pair
+selection. Build an open counterclockwise hull and map
+each hull position back to its first ID by scanning.
+Try every distinct hull pair plus IDs 0 and 1 for degeneracy.
+Round the square of the reference distance to nearest integer.
+The squared distances here are below 2.1·10⁸, keeping Float64
+roundoff well below half a unit. Compare both IDs and the
+squared distance after timing, or −1 on absence. Extreme
+coordinates use independent exact native checks.
+
+The Boost hull adapter had the lower median across all
+three 1,025-point fixtures on AMD. The native call includes
+two sorts, one retaining original IDs and one inside the
+existing hull routine. These timings include hull construction
+and give no isolated caliper cost. Intel is pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.020–0.020) | 0.020 (0.020–0.021) |
+| 0 / 2 | 0.020 (0.020–0.021) | 0.010 (0.010–0.010) |
+| 2 / 0 | 0.131 (0.130–0.151) | 0.130 (0.100–0.140) |
+| 2 / 1 | 0.130 (0.120–0.140) | 0.101 (0.100–0.110) |
+| 2 / 2 | 0.140 (0.120–0.160) | 0.110 (0.100–0.141) |
+| 127 / 0 | 3.335 (3.125–3.516) | 2.584 (2.284–2.944) |
+| 127 / 1 | 1.462 (1.442–1.492) | 1.422 (1.412–1.432) |
+| 127 / 2 | 3.135 (3.045–3.566) | 2.273 (2.113–2.714) |
+| 1025 / 0 | 59.560 (59.069–63.335) | 29.725 (27.331–31.417) |
+| 1025 / 1 | 20.401 (20.310–21.362) | 10.776 (10.696–10.786) |
+| 1025 / 2 | 51.508 (50.026–56.906) | 26.389 (25.789–44.908) |
