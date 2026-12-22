@@ -311,3 +311,4 @@ from .clip_segment import ClippedSegment, clip_segment
 from .convex_intersection import ConvexPolygon
 from .spatial_join import intersection_join, self_intersection_join
 from .r_tree import SpatialNeighbors
+from .r_tree import BoxMove

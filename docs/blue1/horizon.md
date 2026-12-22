@@ -3048,3 +3048,67 @@ replay was pending at this checkpoint.
 | 4096 / 1 | 163.303 (160.288–187.721) | 18.079 (16.962–21.298) | 140.312 (134.924–163.958) | 18.438 (16.905–22.594) |
 | 4096 / 2 | 7433.367 (7421.760–7539.874) | 5078.519 (2700.007–5927.315) | 5786.586 (5776.140–5981.450) | 2481.717 (2469.117–2500.725) |
 | 4096 / 3 | 2.419 (2.390–2.436) | 1.171 (1.115–1.405) | 2.043 (1.993–2.093) | 0.441 (0.431–0.461) |
+
+## D59
+
+[Batch relocation](box_relocation.md) compares [D57's Boost
+R-tree](#d57). The adapter retains the old box by ID for exact
+removal, then reinserts the new box with the same ID. Check
+that each removal succeeded. The native implementation has no
+ID index or external old-box table. Reference rollback, arena
+reuse and payload stability are outside the comparison.
+
+Seed 5901. For stream word x place the original 2×2 box at
+(x mod 1024, (x >> 10) mod 1024), its replacement at
+((x >> 20) mod 1024, ((31x) >> 4) mod 1024). Prepare all
+changes and the old packed trees before timing. Use the same
+input sequence for cases 2 through 5, advancing it once.
+
+* Cases 0, 1 and 2 move the last one, max(1,floor(n/8)) or
+  all records in descending ID order. Time one whole batch.
+* Case 3 times replacing the old tree with a freshly packed
+  tree of all new records including disposal of the old one.
+  For cases 0–3 emit every ID in ascending order followed
+  by low and high x then low and high y outside timing.
+* Cases 4 and 5 perform case 2 or case 3 before timing. Time
+  32 intersection queries with 31×31 windows at (x mod 1024,
+  (x >> 13) mod 1024), taking x from position j mod n for
+  query j. Include temporary hit Lists and collecting j·n+ID.
+  Sort outside timing. Reserve 32n+1 integers in each case.
+
+Both engines matched 964,928 lines and 216 timing keys per
+host. At 4,096 records, a single native relocation cost more
+than the corresponding reference change. A full batch was
+faster than individual reference updates. Repacking the native
+tree instead of moving all records had similar median cost on
+Intel and a lower median on AMD. The next 32 native queries
+cost 606.010 versus 45.931 µs on Intel and 482.448 versus
+25.268 µs on AMD for refit versus repack. Preserving topology
+can leave poorly grouped boxes even when covers are exact.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 1 / 0 | 0.033 (0.032–0.070) | 0.016 (0.014–0.016) | 0.040 (0.030–0.060) | 0.020 (0.020–0.021) |
+| 1 / 1 | 0.032 (0.031–0.053) | 0.015 (0.013–0.015) | 0.040 (0.030–0.040) | 0.020 (0.020–0.030) |
+| 1 / 2 | 0.032 (0.032–0.060) | 0.014 (0.013–0.016) | 0.031 (0.030–0.050) | 0.020 (0.020–0.031) |
+| 1 / 3 | 0.045 (0.043–0.052) | 0.028 (0.026–0.047) | 0.050 (0.040–0.051) | 0.030 (0.030–0.030) |
+| 1 / 4 | 0.568 (0.558–0.581) | 0.064 (0.057–0.076) | 0.511 (0.510–0.521) | 0.070 (0.050–0.090) |
+| 1 / 5 | 0.577 (0.558–0.618) | 0.060 (0.055–0.087) | 0.511 (0.500–0.521) | 0.060 (0.060–0.070) |
+| 16 / 0 | 0.267 (0.245–0.301) | 0.045 (0.042–0.247) | 0.160 (0.150–0.190) | 0.040 (0.040–0.310) |
+| 16 / 1 | 0.284 (0.264–0.311) | 0.215 (0.066–0.416) | 0.200 (0.170–0.251) | 0.261 (0.080–1.052) |
+| 16 / 2 | 0.531 (0.516–0.583) | 1.213 (1.032–2.029) | 0.330 (0.310–0.331) | 1.112 (0.921–1.752) |
+| 16 / 3 | 0.629 (0.604–0.656) | 0.168 (0.151–0.236) | 0.390 (0.371–0.411) | 0.120 (0.101–0.161) |
+| 16 / 4 | 1.614 (1.546–1.962) | 0.289 (0.235–0.361) | 1.221 (1.042–1.522) | 0.211 (0.190–0.251) |
+| 16 / 5 | 1.050 (0.895–1.185) | 0.272 (0.208–0.389) | 0.841 (0.751–0.951) | 0.221 (0.190–0.251) |
+| 257 / 0 | 3.866 (3.813–3.986) | 0.977 (0.186–1.083) | 2.233 (2.214–2.254) | 0.551 (0.140–0.651) |
+| 257 / 1 | 5.799 (5.666–6.061) | 12.781 (11.001–14.266) | 3.936 (3.886–4.006) | 8.734 (7.221–9.094) |
+| 257 / 2 | 11.430 (11.400–11.530) | 69.722 (61.126–72.917) | 8.303 (8.262–8.372) | 59.840 (51.398–64.868) |
+| 257 / 3 | 12.120 (11.825–12.585) | 13.029 (12.420–14.009) | 8.293 (8.093–9.054) | 6.450 (6.169–7.041) |
+| 257 / 4 | 26.635 (24.734–31.857) | 3.470 (3.138–3.667) | 12.249 (11.347–13.580) | 2.093 (1.832–2.434) |
+| 257 / 5 | 3.880 (3.405–4.920) | 2.894 (2.398–3.764) | 2.143 (1.923–2.223) | 1.252 (1.141–1.603) |
+| 4096 / 0 | 59.291 (59.118–61.469) | 2.295 (2.118–2.536) | 35.463 (35.394–35.594) | 2.354 (2.263–2.493) |
+| 4096 / 1 | 121.493 (121.222–124.919) | 284.607 (269.357–290.362) | 95.193 (95.003–96.516) | 267.174 (252.872–277.759) |
+| 4096 / 2 | 249.749 (248.493–260.484) | 1702.496 (1639.390–1838.048) | 202.666 (202.165–204.458) | 1597.843 (1547.286–1638.985) |
+| 4096 / 3 | 251.675 (250.312–269.425) | 339.034 (320.077–1430.920) | 189.285 (188.805–190.687) | 304.250 (295.956–309.236) |
+| 4096 / 4 | 606.010 (550.634–648.168) | 10.839 (10.082–11.546) | 482.448 (442.377–517.351) | 11.037 (10.215–11.517) |
+| 4096 / 5 | 45.931 (42.644–50.289) | 10.250 (9.463–11.588) | 25.268 (23.926–27.481) | 8.833 (8.633–9.445) |

@@ -65,6 +65,22 @@ struct Box[D: Int](Copyable, Movable):
 
 
 @fieldwise_init
+struct BoxMove[D: Int](Copyable, Movable):
+    """A stable ID and replacement box, validated on relocation. O(D) copy."""
+
+    var id: Int
+    var box: Box[Self.D]
+
+
+@fieldwise_init
+struct _MoveTarget(ImplicitlyCopyable):
+    var id: Int
+    var request: Int
+    var node: Int
+    var slot: Int
+
+
+@fieldwise_init
 struct SpatialRecord[T: Copyable & Deinitable, D: Int](Copyable, Movable):
     """Owned snapshot: stable tree-local ID, box and generic payload."""
 
@@ -366,6 +382,67 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
         if self._size == 0:
             self.clear()
         return True
+
+    def _locate_moves(self, index: Int, mut targets: List[_MoveTarget]):
+        ref node = self._nodes[index]
+        if node.level:
+            for entry in node.entries:
+                self._locate_moves(entry.child, targets)
+            return
+        for i in range(len(node.entries)):
+            var id = node.entries[i].record.value().id
+            # Both IDs are nonnegative, so signed subtraction is safe.
+            if case .some(j) = Span(targets).binary_search_by(
+                lambda item: item.id - id
+            ):
+                targets[j].node = index
+                targets[j].slot = i
+
+    def _refit(mut self, index: Int):
+        if not self._nodes[index].level:
+            return
+        for i in range(len(self._nodes[index].entries)):
+            var child = self._nodes[index].entries[i].child
+            self._refit(child)
+            var cover = self._bounds(child)
+            self._nodes[index].entries[i].box = cover^
+
+    def relocate(mut self, changes: List[BoxMove[Self.D]]) raises:
+        """Replace b live boxes in place. See docs/blue1/box_relocation.md.
+
+        Borrow requests. Reject duplicates, invalid geometry, missing IDs
+        and unrepresentable buffers before mutation. Preserve IDs and
+        payloads. Empty is a no-op. Nonempty valid input takes O(n(D+
+        log(b+1))) time and O(b+hD) scratch for height h.
+        """
+        var b = len(changes)
+        if not b:
+            return
+        if b > len(self) or b > Int.max // size_of[_MoveTarget]():
+            raise Error("too many box moves")
+        var targets = List[_MoveTarget](capacity=b)
+        for i in range(b):
+            ref move = changes[i]
+            move.box.validate()
+            if move.id < 0 or move.id >= self._next_id:
+                raise Error("unknown box ID")
+            targets.append(_MoveTarget(move.id, i, -1, -1))
+        sort[stable=True](targets, lambda a, b: a.id < b.id)
+        for i in range(1, b):
+            if targets[i].id == targets[i - 1].id:
+                raise Error("duplicate box move")
+        self._locate_moves(self._root, targets)
+        for t in targets:
+            if t.node < 0:
+                raise Error("removed box ID")
+
+        # All checks are complete. No arena or payload operations below.
+        for t in targets:
+            ref box = changes[t.request].box
+            ref entry = self._nodes[t.node].entries[t.slot]
+            entry.box = box.copy()
+            entry.record.value().box = box.copy()
+        self._refit(self._root)
 
     def query(
         self, box: Box[Self.D]

@@ -52,8 +52,9 @@ Intersection and enumeration return owned copies with `id`, `box` and `value` in
 order. No borrowed references escape, so later mutation never invalidates a
 snapshot. Changing a snapshot does not change the indexed geometry. IDs are
 never reused, including after clear or removal of the final record. `Int.MAX`
-is the exhaustion sentinel and is not issued. Update is explicitly remove plus
-insert, which creates a new ID.
+is the exhaustion sentinel and is never issued. Removing and reinserting
+creates a new ID. [Batch relocation](blue1/box_relocation.md) can change
+geometry while retaining the ID and payload.
 
 ## Invariants and correctness
 
