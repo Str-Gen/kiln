@@ -91,3 +91,41 @@ verification is pending.
 | Ties | 1.74e+05 (3e+03) | 2.52e+06 (3.9e+03) |
 | Descending | 9.59e+04 (2.3e+02) | 2.48e+06 (5.7e+02) |
 | Ascending | 1.05e+05 (3.6e+02) | 2.47e+06 (2.6e+02) |
+
+## C91 · Several stable ranks
+
+`select_rank_indices(data,ranks[,less])` returns the original
+index at each requested zero-based rank, in request order and
+with repetitions. Resolve equivalent values by original index.
+Check all ranks before comparing. Report `invalid_rank(i)` at
+the first bad request, including any rank on empty data. Empty
+requests return immediately. Neither input changes. No values
+are copied or borrowed beyond the call.
+
+Stable-sort a copy of q requests, compact duplicates and choose
+the median distinct requested rank. Apply the existing scalar
+[selector](selection.md) to the current interval of indices.
+It spends at most four interval lengths on heuristic partition
+scans before falling back to groups of five (CLRS fourth edition,
+§9.3). The selected index is final and the remaining ranks
+belong to disjoint left and right intervals. Recurse only into
+requested sides. Gather by original rank requests into the same
+q slots. Each level processes at most n positions. With u unique
+requests, cost O(1+q log(q+1)+n log(u+1)) worst case, O(n+q)
+storage and logarithmic stack depth.
+
+Test against pinned stable sorting through 65,539 elements and
+compare duplicate and scrambled requests, ties, reverse string
+order, bad ranks and exact comparator counts before and after
+adding 4,096 identical requests. [Boost.Range](references.md#c91--several-ranks)
+matched 1,260 AMD index and value pairs.
+
+At 65,539 elements, the largest gain was for a few ranks.
+Selection won 7/15 groups. Sorting the requests can cost more
+than sorting a short input. Intel verification is pending.
+
+| Fixture | AMD native | AMD full sort |
+|---|---:|---:|
+| Five requests | 1.02e+06 (5.7e+03) | 3.34e+06 (1.7e+03) |
+| 65 requests | 2.36e+06 (1.4e+04) | 3.34e+06 (2.5e+03) |
+| 65 requests with ties | 2.48e+06 (1.7e+03) | 2.52e+06 (8.9e+02) |

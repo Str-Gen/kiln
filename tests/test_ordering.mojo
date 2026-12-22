@@ -4,6 +4,7 @@ from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.memory import bitcast
 from std.collections import ImmSpan
 from datastructures import (
+    select_rank_indices,
     count_inversions,
     SignedRadixScratch,
     OrderingError,
@@ -166,6 +167,70 @@ def test_inversion_large_and_custom() raises:
     assert_equal(answer.order, expected)
     assert_equal(answer.count, UInt64(3))
     assert_true(calls <= 8)
+
+
+def test_rank_indices_repeated() raises:
+    for n in [0, 1, 2, 7, 17, 257, 4097, 65539]:
+        for mode in range(5):
+            var data = _keys(n, mode, 1)
+            var held = data.copy()
+            var order = List[Int]()
+            var ranks = List[Int]()
+            for i in range(n):
+                order.append(i)
+                if i < 37:
+                    ranks.append((i * 179 + 11) % n)
+            if n:
+                ranks.append(n - 1)
+                ranks.append(0)
+                ranks.append(n // 2)
+                ranks.append(n // 2)
+            sort[stable=True](order, lambda i, j {data}: data[i] < data[j])
+            var got = select_rank_indices(data, ranks)
+            assert_equal(len(got), len(ranks))
+            for i in range(len(ranks)):
+                assert_equal(got[i], order[ranks[i]])
+            assert_equal(data, held)
+    var words: List[String] = ["b", "a", "b", "d", "a"]
+    var requests: List[Int] = [2, 0, 3, 2, 1, 4]
+    var expected: List[Int] = [2, 3, 1, 2, 0, 4]
+    assert_equal(
+        select_rank_indices(words, requests, lambda x, y: x > y), expected
+    )
+
+
+def test_rank_indices_rejection_and_budget() raises:
+    var calls = 0
+
+    def less(x: Int, y: Int) {mut calls} -> Bool:
+        calls += 1
+        return x < y
+
+    var data = _keys(4097, 1, 0)
+    var ranks = List[Int]()
+    assert_equal(len(select_rank_indices(data, ranks, less)), 0)
+    ranks.append(0)
+    with assert_raises(error=OrderingError.invalid_rank(0)):
+        _ = select_rank_indices(data[:0], ranks, less)
+    ranks.append(-1)
+    with assert_raises(error=OrderingError.invalid_rank(1)):
+        _ = select_rank_indices(data, ranks, less)
+    ranks[1] = len(data)
+    with assert_raises(error=OrderingError.invalid_rank(1)):
+        _ = select_rank_indices(data, ranks, less)
+    assert_equal(calls, 0)
+    ranks[1] = len(data) // 2
+    ranks.append(len(data) - 1)
+    var got = select_rank_indices(data, ranks, less)
+    var once = calls
+    assert_true(once > 0 and once < 100 * len(data))
+    for _ in range(4096):
+        ranks.append(len(data) // 2)
+    calls = 0
+    var repeated = select_rank_indices(data, ranks, less)
+    assert_equal(calls, once)
+    for i in range(3, len(repeated)):
+        assert_equal(repeated[i], got[1])
 
 
 def main() raises:

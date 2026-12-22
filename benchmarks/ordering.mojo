@@ -5,6 +5,7 @@ from std.benchmark import keep, black_box
 from std.memory import bitcast
 from std.time import perf_counter_ns
 from datastructures import (
+    select_rank_indices,
     count_inversions,
     InversionResult,
     SignedRadixScratch,
@@ -124,6 +125,57 @@ def _inversions(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _rank_sort(data: List[Int], ranks: List[Int]) -> List[Int]:
+    var order = List[Int](capacity=len(data))
+    for i in range(len(data)):
+        order.append(i)
+    sort[stable=True](order, lambda i, j {data}: data[i] < data[j])
+    var result = List[Int](capacity=len(ranks))
+    for k in ranks:
+        result.append(order[k])
+    return result^
+
+
+def _rank_batch(n: Int, mode: Int, count: Int, label: StringSpan) raises:
+    var inputs = List[List[Int]]()
+    var ranks = List[Int]()
+    for i in range(count):
+        ranks.append(((i * 17) % count) * n // count)
+    ranks.append(n // 2)
+    ranks.append(n // 2)
+    for v in range(2):
+        var data = _keys(n, mode, v)
+        var calls = 0
+
+        def compare(a: Int, b: Int) {mut calls} -> Bool:
+            calls += 1
+            return a < b
+
+        var expected = _rank_sort(data, ranks)
+        assert_equal(select_rank_indices(data, ranks, compare), expected)
+        assert_true(calls <= 1024 * n)
+        assert_equal(select_rank_indices(data, ranks), expected)
+        inputs.append(data^)
+    var turns = max(2, min(4096, 32768 // n))
+    comptime for full in [False, True]:
+        comptime name = "full" if full else "scalar"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for j in range(turns):
+                ref data = inputs[j % 2]
+                keep(data)
+                keep(ranks)
+                var result = _rank_sort(
+                    data, ranks
+                ) if full else select_rank_indices(data, ranks)
+                keep(result)
+                check += result[0] + result[len(result) - 1]
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -137,3 +189,8 @@ def main() raises:
         _inversions(n, 1, "inversions-ties")
         _inversions(n, 3, "inversions-descending")
         _inversions(n, 4, "inversions-ascending")
+
+    for n in [1, 17, 257, 4097, 65539]:
+        _rank_batch(n, 0, 3, "ranks-few")
+        _rank_batch(n, 0, 63, "ranks-many")
+        _rank_batch(n, 1, 63, "ranks-ties")

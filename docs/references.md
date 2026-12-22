@@ -5123,3 +5123,16 @@ random, ties, descending and ascending at n=1,17,257,1025,4097,
 with max(2,min(4096,⌊1048576/n²⌋)) calls per batch. Consume
 the count and middle index. Check full index order, count and
 comparison bound before timing.
+
+### C91 · Several ranks
+
+Use Range's `range/algorithm/nth_element.hpp` on new indices
+for each rank with value then original-index ordering. Use C89
+nonempty differential inputs. Request n−1, zero, ⌊n/2⌋ twice,
+then (179i+11) mod n for i=0…16. Compare both index and value.
+
+[Time native selection](ordering.md#c91--several-stable-ranks)
+against pinned stable sorting at C89 timing sizes and batch
+counts. For k=3 or 63 on random and k=63 on ties request
+⌊((17i mod k)n)/k⌋ for 0≤i<k and add ⌊n/2⌋ twice. Check all
+indices and count comparisons. Consume first and last indices.

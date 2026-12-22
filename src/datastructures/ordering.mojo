@@ -2,13 +2,15 @@
 
 from std.collections import ImmSpan, MutSpan
 from std.sys import size_of
+from .selection import _select
 
 
 union OrderingError(Equatable, ImplicitlyCopyable, Writable):
-    """Unrepresentable capacity or inversion count above the supplied limit."""
+    """Size failure, excessive inversion count or invalid request index."""
 
     case invalid_capacity()
     case count_overflow()
+    case invalid_rank(Int)
 
 
 def _radix_pass(
@@ -188,3 +190,73 @@ def count_inversions[
 ) raises OrderingError -> InversionResult:
     """As count_inversions(data,less,limit=limit), with ascending <."""
     return count_inversions(data, lambda a, b: a < b, limit=limit)
+
+
+def _multi(
+    order: MutSpan[Int, _],
+    base: Int,
+    ranks: ImmSpan[Int, _],
+    before: Some[def(Int, Int) -> Bool],
+):
+    if not ranks:
+        return
+    var mid = len(ranks) // 2
+    var k = ranks[mid] - base
+    # Reuse the scalar selection budget. Beyond four scans of this
+    # interval the selector switches to deterministic groups of five.
+    _select(order, k, before, 4 * len(order))
+    _multi(order[:k], base, ranks[:mid], before)
+    _multi(order[k + 1 :], base + k + 1, ranks[mid + 1 :], before)
+
+
+def select_rank_indices[
+    T: AnyType
+](
+    data: ImmSpan[T, _], ranks: ImmSpan[Int, _], less: Some[def(T, T) -> Bool]
+) raises OrderingError -> List[Int]:
+    """Own original indices at the requested zero-based stable ranks.
+
+    Require strict weak ordering. Resolve ties by original index. Preserve
+    order and repetitions of requests. Check every rank before comparing.
+    Empty requests return empty, even for empty data. Neither input changes,
+    no elements are copied and no borrow escapes. For n elements, q queries
+    and u distinct ranks take O(1+q log(q+1)+n log(u+1)) worst-case work
+    and O(n+q) storage, including the result.
+    """
+    if not ranks:
+        return List[Int]()
+    for i in range(len(ranks)):
+        if ranks[i] < 0 or ranks[i] >= len(data):
+            raise OrderingError.invalid_rank(i)
+    if len(data) > Int.max // size_of[Int]():
+        raise OrderingError.invalid_capacity()
+    var unique = List[Int](capacity=len(ranks))
+    unique.extend(ranks)
+    sort[stable=True](unique)
+    var count = 1
+    for i in range(1, len(unique)):
+        if unique[i] != unique[count - 1]:
+            unique[count] = unique[i]
+            count += 1
+    var order = List[Int](capacity=len(data))
+    for i in range(len(data)):
+        order.append(i)
+
+    def before(i: Int, j: Int) {data, less} -> Bool:
+        if less(data[i], data[j]):
+            return True
+        return not less(data[j], data[i]) and i < j
+
+    _multi(Span(order), 0, unique[:count], before)
+    for i in range(len(ranks)):
+        unique[i] = order[ranks[i]]
+    return unique^
+
+
+def select_rank_indices[
+    T: Comparable
+](data: ImmSpan[T, _], ranks: ImmSpan[Int, _]) raises OrderingError -> List[
+    Int
+]:
+    """As select_rank_indices(data,ranks,less), using ascending <."""
+    return select_rank_indices(data, ranks, lambda a, b: a < b)
