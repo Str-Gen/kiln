@@ -105,7 +105,7 @@ validate the whole certificate separately before measuring.
 | Wave | IDs | Invariants, costs and verification |
 |---|---|---|
 | 1 | C01–C04 | [Range operations](range-operations.md) |
-| 2 | C05–C06 | [Sorted and grouped data](sorted-operations.md) |
+| 2 | C05–C07 | [Sorted and grouped data](sorted-operations.md) |
 
 ### Full native checks
 

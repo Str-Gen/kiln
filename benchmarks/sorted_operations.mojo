@@ -7,6 +7,7 @@ from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
 from datastructures import (
     first_mismatch,
+    gather,
     last_mismatch,
     smallest_k,
     sort_subrange,
@@ -115,6 +116,60 @@ def _rank_batch[
         )
 
 
+def _selected(value: Int) -> Bool:
+    return value & 1 == 1
+
+
+def _gather(n: Int, pivot: Int, pattern: Int, label: StringSpan) raises:
+    var iterations = max(2, min(4096, 65536 // n))
+    var source = List[Int](capacity=n * iterations)
+    var state = UInt64(20261222)
+    for i in range(iterations * n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var bit = 0
+        if pattern == 1:
+            bit = 1
+        elif pattern == 2:
+            bit = i % 2
+        elif pattern == 3:
+            bit = Int(state >> 63)
+        source.append(2 * (i % n) + bit)
+
+    var data = source.copy()
+    for i in range(0, len(source), n):
+        var first = List[Int]()
+        var matches = List[Int]()
+        var last = List[Int]()
+        for j in range(n):
+            var x = source[i + j]
+            if _selected(x):
+                matches.append(x)
+            elif j < pivot:
+                first.append(x)
+            else:
+                last.append(x)
+        var window = Span(data)[i : i + n]
+        var (lo, hi) = gather(window, pivot, _selected)
+        assert_equal(lo, len(first))
+        assert_equal(hi, lo + len(matches))
+        assert_true(window[:lo] == Span(first))
+        assert_true(window[lo:hi] == Span(matches))
+        assert_true(window[hi:] == Span(last))
+
+    for sample in range(-2, 7):
+        data.clear()
+        data.extend(Span(source))
+        var checksum = 0
+        var begin = perf_counter_ns()
+        for i in range(0, len(data), n):
+            var window = Span(data)[i : i + n]
+            var (lo, hi) = gather(black_box(window), pivot, _selected)
+            keep(window)
+            checksum += lo * 3 + hi + window[n // 2]
+        var elapsed = perf_counter_ns() - begin
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [3, 17, 64, 257, 4099, 65539, 1048579]:
@@ -132,3 +187,10 @@ def main() raises:
             _rank_batch[partial](n, 0, n, 0, "whole")
             _rank_batch[partial](n, mid, mid + k, 1, "down")
             _rank_batch[partial](n, mid, mid + k, 2, "repeat")
+    for n in [3, 32, 257, 4099, 65539]:
+        _gather(n, n // 2, 0, "none")
+        _gather(n, n // 2, 1, "all")
+        _gather(n, n // 2, 2, "alternate")
+        _gather(n, n // 2, 3, "mixed")
+        _gather(n, 0, 3, "front")
+        _gather(n, n, 3, "back")

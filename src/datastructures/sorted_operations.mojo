@@ -2,7 +2,7 @@
 
 from std.collections import ImmSpan, MutSpan
 from .bounds import _ascending, lower_bound, upper_bound
-from .range_operations import minmax_indices
+from .range_operations import RangeError, minmax_indices
 from .selection import SelectionError, nth_element, smallest_k
 
 
@@ -112,3 +112,61 @@ def sort_subrange[
     nth_element(values, start, less)
     if start + 1 < end:
         _ = smallest_k[sorted=True](values[start + 1 :], end - start - 1, less)
+
+
+def _group_side[
+    T: Movable
+](
+    values: MutSpan[T, _],
+    selected: Some[def(T) -> Bool],
+    matches_first: Bool,
+    mut destinations: List[Int],
+) -> Int:
+    """Stably partition one side and return its first group length."""
+    destinations.clear()
+    var leading = 0
+    var trailing = 0
+    for i in range(len(values)):
+        if selected(values[i]) == matches_first:
+            destinations.append(leading)
+            leading += 1
+        else:
+            # Encode the rank in the second group until its base is known.
+            destinations.append(~trailing)
+            trailing += 1
+
+    if leading and trailing:
+        for i in range(len(values)):
+            if destinations[i] < 0:
+                destinations[i] = leading + ~destinations[i]
+        for i in range(len(values)):
+            while destinations[i] != i:
+                var j = destinations[i]
+                # SAFETY: the destinations are a permutation of [0,n).
+                # The record now at j is final. Its mark follows it.
+                values.unsafe_swap_elements(i, j)
+                destinations[i] = destinations[j]
+                destinations[j] = j
+    return leading
+
+
+def gather[
+    T: Movable
+](
+    values: MutSpan[T, _], pivot: Int, selected: Some[def(T) -> Bool]
+) raises RangeError -> Tuple[Int, Int]:
+    """Group selected records around a gap and return their half-open bounds.
+
+    The gap can be anywhere in [0,n]. Reject an invalid pivot before
+    inspection or mutation. Match each record once from left to right.
+    Stay on each side of the gap and preserve relative order within
+    each class. No matches give (pivot, pivot), including (0, 0) on
+    empty input. Positions can change. No escaping references or copies.
+    Worst-case O(n+1) time with max(pivot, n-pivot) scratch indices.
+    """
+    if pivot < 0 or pivot > len(values):
+        raise RangeError.invalid_pivot
+    var scratch = List[Int](capacity=max(pivot, len(values) - pivot))
+    var lo = _group_side(values[:pivot], selected, False, scratch)
+    var count = _group_side(values[pivot:], selected, True, scratch)
+    return (lo, pivot + count)

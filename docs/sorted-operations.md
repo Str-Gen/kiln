@@ -150,3 +150,69 @@ keys. Four distinct values let three-way full sorting finish in very
 few partitions. A full sort was competitive there and was faster on
 the 17-value decreasing input. Boost was faster on both large central
 windows above. The full-window request uses the baseline sorter itself.
+
+## C07 · Stable gather around a gap
+
+`gather(values, pivot, selected)` keeps each record on its original
+side of the gap. It places selected left records last on the left,
+and selected right records first on the right. Return [lo, hi), the
+combined selected block, with lo ≤ pivot ≤ hi. Both classes keep
+their original relative order. No matches give (pivot, pivot), all
+matches give (0, n) and empty input gives (0, 0). A pivot outside
+[0, n] raises `RangeError.invalid_pivot` before any predicate call
+or mutation. Evaluate the predicate once per record from left to right.
+Positions can change. Elements are movable and need no copy operation.
+
+Apply the rank argument from stable counting sort (CLRS fourth
+edition §8.2) separately to each half. The first class stores its
+zero-based ranks. The second stores their bitwise complements, which
+are negative. When the first class size is known, decode the second
+ranks and add that size. The resulting destinations are disjoint,
+cover every position exactly once and increase within each class.
+Each swap fixes the destination of at least one misplaced element.
+Move the other destination with its element. No later swap can
+disturb a fixed position, since it is the only one with that address
+as destination. The algorithm therefore terminates in at most n swaps.
+A uniform half is already ordered.
+
+Time is Θ(n+1), optimal for arbitrary predicates. One reusable list
+reserves max(pivot, n−pivot) indices, eight bytes each on these hosts,
+independent of the size of the record. Empty input allocates nothing.
+For each nonuniform half of length s there are s rank writes, one
+rewrite per second-class member and two index writes per swap.
+There is no payload buffer. The tradeoff is extra index traffic and
+potentially scattered swaps. Sequential predicate evaluation and
+dependent swaps favor a scalar implementation.
+
+Pinned stdlib `partition` selects by rank and has no corresponding
+stability contract. Its SIMD gather intrinsic reads indexed lanes.
+Filtered lists model the operation over all 20,481 membership-mask
+and pivot combinations through length ten. Tests check guards, visit
+order and every original index. Four invalid pivots leave values and
+the predicate counter unchanged. A move-only payload test checks
+release exactly once. The [external comparison](references.md#c07--gather)
+also checks every returned index and complete arrangement.
+
+### Gather measurements
+
+Use [the CPU and build protocol](horizon.md#verification-method).
+The driver times 3, 32, 257, 4,099 and 65,539 signed 64-bit integers.
+At a central gap select none, all, alternating members or a seeded
+subset. Also test both endpoint gaps on the seeded data. Batch
+⌊65536/n⌋ rows clamped to [2, 4096], restoring input outside timing.
+Two n × batch lists hold the source and work rows. Timing includes
+scratch allocation and release, plus consumption of the bounds and
+middle item. Validate whole arrangements before timing. All 30 checksums
+agreed per host. Median ns (MAD), seven batches after two warmups.
+
+| Members | n | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|---:|
+| Seeded | 3 | 58 (0.24) | 42 (0.37) | 28.6 (0.078) | 21.8 (0.024) |
+| None | 65,539 | 74,200 (110) | 83,000 (30) | 42,200 (10) | 58,300 (20) |
+| Alternating | 65,539 | 653,000 (12,000) | 132,000 (46) | 332,000 (4,300) | 69,200 (200) |
+| Seeded | 65,539 | 1,530,000 (2,900) | 491,000 (1,100) | 668,000 (7,600) | 205,000 (320) |
+
+The index approach avoids the permutation pass when nothing matches.
+Boost's stable partitions were considerably faster on the large
+alternating and mixed integer workloads. This result leaves the
+performance of large move-only payloads open.

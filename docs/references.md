@@ -3276,3 +3276,19 @@ or high two bits for ties. For each shape, restore fresh rows outside
 the timed batch. Check each whole row as above before sampling.
 Consume the first selected key plus three times the last.
 The default comparison is ascending in these runs.
+
+### C07 · Gather
+
+Use `boost::algorithm::gather` from `algorithm/gather.hpp`, which
+delegates to two C++ stable partitions. For n = 0…10, loop over masks
+0…2ⁿ−1 and then pivots 0…n. Set the i-th integer to 2i plus mask bit
+i. Select odd values. Emit length, mask, pivot, both returned iterator
+offsets and the full result on each of 20,481 lines. Only Mojo checks
+invalid pivots, predicate visit order and move-only destruction.
+
+For [timing](sorted-operations.md#gather-measurements), keep the same
+integer encoding. Use a constant low bit, the parity of the flat source
+index across rows, or the high bit of the C04 generator seeded once
+per workload. Check three filtered lists before timing. Match the
+[driver's](../benchmarks/sorted_operations.mojo) batches and sum
+3lo + hi + value at index ⌊n/2⌋ for consumption.

@@ -5,7 +5,13 @@ from std.collections import ImmSpan
 from std.sys import simd_width_of
 from std.memory import ArcPointer
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
-from datastructures import SelectionError, sort_subrange, unsorted_interval
+from datastructures import (
+    RangeError,
+    SelectionError,
+    gather,
+    sort_subrange,
+    unsorted_interval,
+)
 
 
 def _repair_model(data: List[Int], descending: Bool) raises:
@@ -305,6 +311,76 @@ def test_sort_subrange_move_only_and_edge_work() raises:
     sort_subrange(data, len(data) - 1, len(data), before)
     assert_equal(data[len(data) - 1], 4099)
     assert_equal(calls, len(data) - 1)
+
+
+def test_gather_all_membership_masks_and_pivots() raises:
+    for n in range(11):
+        for mask in range(1 << n):
+            var source: List[Job] = [Job(0, -1)]
+            for i in range(n):
+                source.append(Job((mask >> i) & 1, i))
+            source.append(Job(1, -2))
+            for pivot in range(n + 1):
+                var before = List[Job]()
+                var matching = List[Job]()
+                var after = List[Job]()
+                for i in range(n):
+                    if source[i + 1].priority:
+                        matching.append(source[i + 1].copy())
+                    elif i < pivot:
+                        before.append(source[i + 1].copy())
+                    else:
+                        after.append(source[i + 1].copy())
+                var expected = before.copy()
+                expected.extend(Span(matching))
+                expected.extend(Span(after))
+
+                var calls = List[Int]()
+
+                def selected(job: Job) {mut calls} -> Bool:
+                    calls.append(job.index)
+                    return job.priority == 1
+
+                var actual = source.copy()
+                var window = Span(actual)[1 : n + 1]
+                var (lo, hi) = gather(window, pivot, selected)
+                assert_equal(lo, len(before))
+                assert_equal(hi, lo + len(matching))
+                assert_true(lo <= pivot and pivot <= hi)
+                _same_jobs(window, expected)
+                assert_equal(actual[0].index, -1)
+                assert_equal(actual[n + 1].index, -2)
+                assert_equal(len(calls), n)
+                for i in range(n):
+                    assert_equal(calls[i], i)
+
+
+def test_gather_rollback_and_move_only() raises:
+    var source = _jobs([0, 1, 1, 0])
+    var data = source.copy()
+    var calls = 0
+
+    def selected(job: Job) {mut calls} -> Bool:
+        calls += 1
+        return job.priority == 1
+
+    for bad in [Int.min, -1, 5, Int.max]:
+        with assert_raises(error=RangeError.invalid_pivot):
+            _ = gather(data, bad, selected)
+        _same_jobs(data, source)
+        assert_equal(calls, 0)
+
+    var drops = ArcPointer[List[Int]](List[Int](length=10, fill=0))
+    var items = _parcels(10, drops)
+    var bounds = gather(items, 5, lambda x: x.index % 3 == 0)
+    assert_equal(bounds, (3, 7))
+    var order: List[Int] = [1, 2, 4, 0, 3, 6, 9, 5, 7, 8]
+    for i in range(10):
+        assert_equal(items[i].index, order[i])
+        assert_equal(items[i].payload, String(order[i]))
+        assert_equal(drops[][i], 0)
+    items.clear()
+    assert_equal(drops[], List[Int](length=10, fill=1))
 
 
 def main() raises:
