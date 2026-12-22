@@ -125,6 +125,12 @@ were small. Varying chunk size had a much larger effect.
 | Mixed 4096, 31 | 2.53e+05 (2.2e+02) | 7.69e+04 (6.1e+02) |
 | Mixed 4096, 4096 | 1.66e+05 (1e+02) | 7.16e+04 (2.1e+02) |
 
+The archived C61 input passed on Intel under the shared lock,
+including the sanitizer build. The 52,320 events and 36 summary
+records matched the AMD trace. The maximum scaled error against
+Boost was below 8.53×10⁻¹⁴. Boost was faster in all 18 groups.
+Reuse won 10 of 18 against rebuilding.
+
 ## C62 · Selecting JSON fields as chunks arrive
 
 Run `pixi run example-json-fields` or `pixi run test-json-fields`.

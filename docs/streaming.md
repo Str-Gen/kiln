@@ -275,3 +275,24 @@ Keep the portable scalar default.
 | Absent 1, n=65,539 | 1.94e+05 (70) | 3.64e+04 (51) |
 | Absent 32, n=65,539 | 1.94e+05 (53) | 4.01e+05 (2.5e+02) |
 | First 64, n=65,539 | 16.3 (0.015) | 7.03 (0.0024) |
+
+## Intel verification
+
+The shared Intel machine completed the archived C57–C60 inputs
+under the CPU lock. The component and sanitizer runs passed.
+The full C60 command passed 609 tests plus the three additional
+runners. The Intel trace files matched their AMD counterparts
+for all four assignments, including the floating-point pilot.
+
+| ID | Trace rows | Scalar faster than Boost | Selected native comparison |
+|---|---:|---:|---|
+| C57 | 657,801 | 23/28 | Width 16 beat scalar in 27/28 |
+| C58 | 6,240 | 0/7 | Width 8 beat ordered scalar in 6/7 |
+| C59 | 481,399 | 16/35 | Width 16 beat scalar in 25/35 |
+| C60 | 131,901 | 5/30 | Width 16 beat scalar in 30/30 |
+
+On the 1,048,579-element irregular C57 fixture, scalar on
+Intel took 413,618 (253) ns and width 16 took 982,300 (10,928).
+Width 16 won the corresponding AMD fixture. This reversal and
+C58's different reduction order both matter when selecting
+a width. C60 scalar reuse beat rebuilding in 29 of 30 groups.
