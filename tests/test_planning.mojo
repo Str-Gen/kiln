@@ -3,6 +3,9 @@
 from std.testing import TestSuite, assert_true, assert_equal, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    MatrixShape,
+    MatrixChainPlan,
+    matrix_chain,
     Booking,
     RoomPlan,
     assign_rooms,
@@ -174,6 +177,102 @@ def test_rooms_half_open_ties() raises:
     data.append(Booking(Int.max, Int.min))
     with assert_raises(error=PlanningError.invalid_interval(5)):
         _ = assign_rooms(data)
+
+
+def _all_costs(dims: ImmSpan[Int, _], a: Int, b: Int) -> List[Int]:
+    var costs = List[Int]()
+    if a + 1 == b:
+        costs.append(0)
+    for k in range(a + 1, b):
+        var left = _all_costs(dims, a, k)
+        var right = _all_costs(dims, k, b)
+        for x in left:
+            for y in right:
+                costs.append(x + y + dims[a] * dims[k] * dims[b])
+    return costs^
+
+
+def _check_products(dims: ImmSpan[Int, _], plan: MatrixChainPlan) raises:
+    var n = len(dims) - 1
+    assert_equal(len(plan.products), n - 1)
+    var live = List[Int]()
+    for i in range(n):
+        live.append(i + 1)
+    var total = 0
+    for p in plan.products:
+        assert_true(
+            0 <= p.first
+            and p.first < p.split
+            and p.split < p.stop
+            and p.stop <= n
+        )
+        assert_equal(live[p.first], p.split)
+        assert_equal(live[p.split], p.stop)
+        live[p.first] = p.stop
+        live[p.split] = -1
+        total += dims[p.first] * dims[p.split] * dims[p.stop]
+    assert_equal(live[0], n)
+    assert_equal(total, plan.cost)
+
+
+def test_matrix_chain_enumeration() raises:
+    for n in range(1, 8):
+        for mask in range(1 << (n + 1)):
+            var dims = List[Int]()
+            var matrices = List[MatrixShape]()
+            for i in range(n + 1):
+                dims.append(3 if (mask >> i) & 1 else 1)
+                if i:
+                    matrices.append(MatrixShape(dims[i - 1], dims[i]))
+            var costs = _all_costs(dims, 0, n)
+            sort(costs)
+            var plan = matrix_chain(matrices)
+            assert_equal(plan.cost, costs[0])
+            _check_products(dims, plan)
+    var example: List[MatrixShape] = [
+        MatrixShape(30, 35),
+        MatrixShape(35, 15),
+        MatrixShape(15, 5),
+        MatrixShape(5, 10),
+        MatrixShape(10, 20),
+        MatrixShape(20, 25),
+    ]
+    assert_equal(matrix_chain(example).cost, 15125)
+
+
+def test_matrix_chain_cost_limits() raises:
+    var data = List[MatrixShape]()
+    assert_equal(matrix_chain(data).cost, 0)
+    data.append(MatrixShape(Int.max, 1))
+    data.append(MatrixShape(1, 1))
+    assert_equal(matrix_chain(data).cost, Int.max)
+    data.append(MatrixShape(1, 1))
+    with assert_raises(error=PlanningError.cost_overflow()):
+        _ = matrix_chain(data)
+    data.append(MatrixShape(2, 1))
+    with assert_raises(error=PlanningError.incompatible_chain(3)):
+        _ = matrix_chain(data)
+    data[3] = MatrixShape(1, -1)
+    with assert_raises(error=PlanningError.negative_dimension(3)):
+        _ = matrix_chain(data)
+    var huge = Int.max // 3
+    var shapes: List[MatrixShape] = [
+        MatrixShape(huge, 1),
+        MatrixShape(1, huge),
+        MatrixShape(huge, 1),
+    ]
+    var plan = matrix_chain(shapes)
+    assert_equal(plan.cost, huge * 2)
+    assert_equal(plan.products[0].first, 1)
+    var zero: List[MatrixShape] = [
+        MatrixShape(Int.max, Int.max),
+        MatrixShape(Int.max, 0),
+    ]
+    assert_equal(matrix_chain(zero).cost, 0)
+    var equal = List[MatrixShape](length=65, fill=MatrixShape(2, 2))
+    var tied = matrix_chain(equal)
+    for i in range(64):
+        assert_equal(tied.products[i].split, 64 - i)
 
 
 def main() raises:

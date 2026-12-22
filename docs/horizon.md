@@ -268,7 +268,7 @@ Boost comparisons remain relevant to the next solver work.
 | 15 | C57–C60 | [Streaming algorithms](streaming.md) |
 | 16 | C61–C64 | [End-to-end workloads](workloads.md) |
 | 17 | C65–C68 | [Sequence dynamic programming](sequences.md) |
-| 18 | C69–C70 | [Scheduling and planning](planning.md) |
+| 18 | C69–C71 | [Scheduling and planning](planning.md) |
 
 ### Full native checks
 

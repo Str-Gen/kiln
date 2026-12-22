@@ -4820,3 +4820,9 @@ the final heap size and each original room assignment, including
 the scheduling policy. Only heap operations have a Boost
 counterpart. Use the same native [timing](planning.md#c70--half-open-room-assignment)
 schedule as C69.
+
+### C71 · Matrix-chain costs
+
+External comparison deferred. No matching Boost parenthesization
+solver was identified. Check [native costs and product order](planning.md#c71--matrix-chain-parenthesization)
+by exhaustive enumeration and replay.

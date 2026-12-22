@@ -1,6 +1,7 @@
 """Scheduling and costed plans with original coordinates. See docs/planning.md."""
 
 from std.collections import ImmSpan
+from std.sys import size_of
 from std.collections.binary_heap import BinaryHeap
 from .bounds import _bound_index
 
@@ -10,6 +11,9 @@ union PlanningError(Equatable, ImplicitlyCopyable, Writable):
 
     case invalid_interval(Int)
     case cost_overflow()
+    case negative_dimension(Int)
+    case incompatible_chain(Int)
+    case table_too_large()
 
 
 @fieldwise_init
@@ -158,3 +162,103 @@ def assign_rooms(items: ImmSpan[Booking, _]) raises PlanningError -> RoomPlan:
         heap.push(_Release(items[i].finish, room))
         rooms[i] = room
     return RoomPlan(len(heap), rooms^)
+
+
+@fieldwise_init
+struct MatrixShape(ImplicitlyCopyable):
+    """Numbers of rows and columns. Zero is a valid dimension."""
+
+    var rows: Int
+    var cols: Int
+
+
+@fieldwise_init
+struct ChainProduct(ImplicitlyCopyable):
+    """Multiply adjacent partial products [first,split) and [split,stop)."""
+
+    var first: Int
+    var split: Int
+    var stop: Int
+
+
+@fieldwise_init
+struct MatrixChainPlan(Copyable, Movable):
+    """Minimum scalar multiplication count and owned postorder products.
+
+    Original matrix numbers are zero-based. Copying is linear in products.
+    Moving takes O(1).
+    """
+
+    var cost: Int
+    var products: List[ChainProduct]
+
+
+def _chain_cost(left: Int, right: Int, a: Int, b: Int, c: Int) -> Int:
+    # Negative is an unreachable cost. No overflowing intermediate is formed.
+    if left < 0 or right < 0 or left > Int.max - right:
+        return -1
+    var base = left + right
+    if not a or not b or not c:
+        return base
+    if a > (Int.max - base) // b // c:
+        return -1
+    return base + a * b * c
+
+
+def matrix_chain(
+    shapes: ImmSpan[MatrixShape, _]
+) raises PlanningError -> MatrixChainPlan:
+    """Choose a parenthesization for conventional dense matrix products.
+
+    Check nonnegative dimensions and compatibility in original order.
+    Empty and single chains use zero operations. Choose the first split
+    of minimum cost for each range. Reject an unrepresentable table size
+    or optimum. No multiplication of data, input mutation, partial result
+    on failure or retained reference. O(1+n³) time, O(n²) scratch and
+    O(n) output.
+    """
+    var n = len(shapes)
+    for i in range(n):
+        if shapes[i].rows < 0 or shapes[i].cols < 0:
+            raise PlanningError.negative_dimension(i)
+        if i and shapes[i - 1].cols != shapes[i].rows:
+            raise PlanningError.incompatible_chain(i)
+    if n < 2:
+        return MatrixChainPlan(0, List[ChainProduct]())
+    if n > Int.max // size_of[Int]() // n:
+        raise PlanningError.table_too_large()
+    var best = List[Int](length=n * n, fill=-1)
+    var cut = List[Int](length=n * n, fill=0)
+    for i in range(n):
+        best[i * n + i] = 0
+    for length in range(2, n + 1):
+        for i in range(n - length + 1):
+            var j = i + length - 1
+            var at = i * n + j
+            for k in range(i + 1, j + 1):
+                var cost = _chain_cost(
+                    best[i * n + k - 1],
+                    best[k * n + j],
+                    shapes[i].rows,
+                    shapes[k].rows,
+                    shapes[j].cols,
+                )
+                if cost >= 0 and (best[at] < 0 or cost < best[at]):
+                    best[at] = cost
+                    cut[at] = k
+    if best[n - 1] < 0:
+        raise PlanningError.cost_overflow()
+    # Reverse root-right-left order to execute children before each parent.
+    var stack = List[Tuple[Int, Int]]()
+    var products = List[ChainProduct](capacity=n - 1)
+    stack.append((0, n))
+    while len(stack):
+        var (i, j) = stack.pop()
+        var k = cut[i * n + j - 1]
+        products.append(ChainProduct(i, k, j))
+        if k - i > 1:
+            stack.append((i, k))
+        if j - k > 1:
+            stack.append((k, j))
+    products.reverse()
+    return MatrixChainPlan(best[n - 1], products^)

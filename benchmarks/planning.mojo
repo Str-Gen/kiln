@@ -4,6 +4,9 @@ from std.testing import assert_equal, assert_true
 from std.benchmark import keep, black_box
 from std.time import perf_counter_ns
 from datastructures import (
+    MatrixShape,
+    MatrixChainPlan,
+    matrix_chain,
     Booking,
     RoomPlan,
     assign_rooms,
@@ -182,6 +185,99 @@ def _rooms(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _chain_data(n: Int, mode: Int, v: Int) -> List[MatrixShape]:
+    var shapes = List[MatrixShape]()
+    var state = UInt64(20261222 + 17 * v)
+    var d = 0
+    for i in range(n + 1):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var next = 1 + Int(state >> 58)
+        if mode == 1:
+            next = 16 + v
+        elif mode == 2:
+            next = 1 if i % 2 else 64 + v
+        if i:
+            shapes.append(MatrixShape(d, next))
+        d = next
+    return shapes^
+
+
+def _top_down(
+    data: List[MatrixShape], i: Int, j: Int, mut memo: List[Int]
+) -> Int:
+    if j - i == 1:
+        return 0
+    var index = i * len(data) + j - 1
+    if memo[index] < 0:
+        var best = Int.max
+        for k in range(i + 1, j):
+            var left = _top_down(data, i, k, memo)
+            var right = _top_down(data, k, j, memo)
+            best = min(
+                best,
+                left + right + data[i].rows * data[k].rows * data[j - 1].cols,
+            )
+        memo[index] = best
+    return memo[index]
+
+
+def _chain_check(data: List[MatrixShape], plan: MatrixChainPlan) raises -> Int:
+    var live = List[Int]()
+    for i in range(len(data)):
+        live.append(i + 1)
+    var total = 0
+    for p in plan.products:
+        assert_true(
+            0 <= p.first
+            and p.first < p.split
+            and p.split < p.stop
+            and p.stop <= len(data)
+        )
+        assert_equal(live[p.first], p.split)
+        assert_equal(live[p.split], p.stop)
+        live[p.first] = p.stop
+        live[p.split] = -1
+        total += data[p.first].rows * data[p.split].rows * data[p.stop - 1].cols
+    assert_equal(live[0], len(data))
+    assert_equal(total, plan.cost)
+    return total
+
+
+def _chains(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[List[MatrixShape]]()
+    var plans = List[MatrixChainPlan]()
+    for v in range(2):
+        var data = _chain_data(n, mode, v)
+        var plan = matrix_chain(data)
+        var memo = List[Int](length=n * n, fill=-1)
+        assert_equal(_chain_check(data, plan), _top_down(data, 0, n, memo))
+        plans.append(plan^)
+        inputs.append(data^)
+    var turns = max(2, min(4096, 1048576 // n // n // n))
+    comptime for validate in [False, True]:
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for i in range(turns):
+                ref data = inputs[i % 2]
+                keep(data)
+                comptime if validate:
+                    check += _chain_check(data, plans[i % 2])
+                else:
+                    var plan = matrix_chain(black_box(data[:]))
+                    keep(plan)
+                    check += plan.cost
+            report(
+                label,
+                n,
+                "check" if validate else "plan",
+                sample,
+                turns,
+                perf_counter_ns() - start,
+                check,
+            )
+
+
 def main() raises:
     header()
     for n in [7, 64, 1025, 16385]:
@@ -194,3 +290,7 @@ def main() raises:
         _rooms(n, 1, "rooms-touch")
         _rooms(n, 2, "rooms-conflict")
         _rooms(n, 3, "rooms-empty")
+    for n in [2, 7, 32, 129]:
+        _chains(n, 0, "chain-random")
+        _chains(n, 1, "chain-square")
+        _chains(n, 2, "chain-skew")

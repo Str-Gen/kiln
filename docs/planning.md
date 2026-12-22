@@ -117,3 +117,62 @@ longer than assigning the sentinel IDs.
 | Touching, 16,385 | 3.33e+05 (5.6e+02) | 1.62e+04 (1.4e+02) |
 | Conflicting, 16,385 | 3.1e+05 (3.3e+02) | 1.94e+04 (30) |
 | Empty, 16,385 | 6.74e+03 (16) | 9.55e+03 (40) |
+
+## C71 · Matrix-chain parenthesization
+
+`matrix_chain` takes consecutive `MatrixShape(rows,cols)` values.
+Check each shape and its preceding boundary in order, reporting
+`negative_dimension(i)` or `incompatible_chain(i)` before any
+cost computation. Zero is a legal dimension. The shapes describe
+mathematical products. This operation neither allocates the
+matrices nor promises that they fit in memory.
+
+Use matrix-chain multiplication from CLRS, fourth edition, §14.2.
+Let D be the dimensions, so operand i is Dᵢ×Dᵢ₊₁. For the half-open
+chain [i,j) with final split k, the two subproducts have outer
+dimensions Dᵢ,Dⱼ and shared dimension Dₖ. Their conventional
+multiplication adds DᵢDₖDⱼ scalar multiplications. Replacing either
+subplan with a cheaper one preserves these dimensions and reduces
+the cost. Start with zero on single matrices and minimize over
+all splits in increasing length, preferring the smallest k on
+ties. Empty and single chains require no products.
+
+Use −1 internally for an unrepresentable cost. Subcosts and all
+increments are nonnegative, so discarding an overflowing alternative
+cannot hide a representable optimum. Test available headroom
+before adding. A zero factor contributes zero even if multiplying
+the other factors would overflow. Otherwise compare with successive
+integer quotients of the remaining headroom before multiplying.
+Report `cost_overflow()` only for an unrepresentable optimum.
+Guard each table size against Int overflow (`table_too_large()`).
+The two n² Int arrays occupy 16n² bytes on the test hosts.
+
+Collect the chosen splits iteratively in root, right, left order.
+Reversing the list gives executable postorder. Each `ChainProduct`
+combines adjacent live ranges [first,split) and [split,stop). The
+n−1 records for a nonempty chain encode the full parenthesization.
+Time is O(1+n³), since every triple of ordered boundaries is visited
+once. Scratch is O(n²), including the O(n) traversal stack.
+
+Tests enumerate all parenthesizations for the 508 dimension
+vectors over {1,3} with 1…7 operands. Replay every product on live
+ranges. Also check the CLRS example (15,125), the exact signed
+limit, overflowing alternatives, zero dimensions and a 65-way
+chain of equal squares. [External comparison](references.md#c71--matrix-chain-costs)
+is deferred. Time 2,7,32,129 matrices for max(2,min(4096,⌊1048576/n³⌋))
+calls. A separate memoized top-down model checks costs outside
+timing. For variants v=0,1 take the high six bits plus one from
+C69's generator for each successive dimension, or set every
+dimension to 16+v, or alternate 64+v and 1.
+
+All 12 AMD groups passed cost and replay checks. At n=129
+the planner evaluates 357,760 possible splits and the checker
+replays only the 128 chosen products. The cost and split
+tables use 266,256 bytes in total.
+
+| Fixture | AMD plan | AMD check |
+|---|---:|---:|
+| Random, 2 | 69.5 (0.44) | 32.1 (0.085) |
+| Random, 129 | 1.87e+06 (5.3e+02) | 396 (0) |
+| Square, 129 | 1.37e+06 (3.9e+02) | 366 (0) |
+| Alternating, 129 | 1.37e+06 (2.2e+02) | 390 (0) |

@@ -1,6 +1,8 @@
 """Read each plan in original input coordinates."""
 
 from datastructures import (
+    MatrixShape,
+    matrix_chain,
     Booking,
     assign_rooms,
     WeightedJob,
@@ -24,3 +26,12 @@ def main() raises:
     ]
     var plan_rooms = assign_rooms(bookings)
     print(plan_rooms.count, plan_rooms.rooms)
+    var factors: List[MatrixShape] = [
+        MatrixShape(10, 30),
+        MatrixShape(30, 5),
+        MatrixShape(5, 60),
+    ]
+    var chain = matrix_chain(factors)
+    print(chain.cost)
+    for product in chain.products:
+        print(product.first, product.split, product.stop)
