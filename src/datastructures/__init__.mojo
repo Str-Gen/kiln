@@ -102,6 +102,9 @@ from .numerical_stability import (
     CompensatedSum,
     NumericError,
 )
+from .linear_systems import (
+    CholeskyFactorization,
+)
 from .scan import inclusive_scan, exclusive_scan
 from .sequences import (
     edit_script,

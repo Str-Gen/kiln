@@ -18,6 +18,8 @@ union MatrixError(Equatable, ImplicitlyCopyable, Writable):
     case singular_pivot(Int)
     case unstable_pivot(Int)
     case invalid_tolerance()
+    case asymmetric()
+    case nonpositive_pivot(Int)
 
 
 def _fits(count: Int, step: Int, before: Int, after: Int) -> Bool:

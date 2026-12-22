@@ -5326,3 +5326,17 @@ Check estimates for finiteness and sign only.
 with C101 sizes and batches at t=((i mod 65)−32)/8. Compare
 automatic and fixed 2⁻¹⁶ steps. Keep estimates and consume
 rounded 100 times the slope plus 300, and the evaluation count.
+
+### C105 · Positive definite systems
+
+Use uBLAS `numeric/ublas/{matrix,vector,triangular}.hpp` with
+row-major doubles and checked lower and upper inplace_solve.
+Generate L with diagonal 2 and first subdiagonal 1/4. Use
+b=LLᵀx where xⱼ=(17j+v mod 13)−6 for v=0…4, n=1…64.
+Compare solution bits after normalizing zero signs. Only
+substitution is covered externally.
+
+[Time native solves](linear-systems.md#c105--cholesky-factorization)
+at n=1,4,16,64,128 for all-ones solutions. Include the factorization
+in the rebuild path. Consume both endpoint values and n. C105–107
+use max(2,min(4096,⌊32768/n²⌋)) calls per batch.

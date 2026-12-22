@@ -1,0 +1,79 @@
+"""Matrix reconstructions and independent residual checks."""
+
+from std.testing import TestSuite, assert_equal, assert_true, assert_raises
+from std.math import nan, inf
+from datastructures import (
+    CholeskyFactorization,
+    MatrixView,
+    MatrixError,
+    LUFactorization,
+)
+
+
+def test_cholesky_reconstruct_and_solve() raises:
+    for n in [0, 1, 2, 3, 7, 17, 33]:
+        var l = List[Float64](length=n * n, fill=0)
+        var a = List[Float64](length=n * n, fill=0)
+        var rhs = List[Float64](length=n, fill=0)
+        for i in range(n):
+            l[i * n + i] = 2
+            for j in range(i):
+                l[i * n + j] = Float64((17 * i + 5 * j) % 7 - 3) / 32
+        for i in range(n):
+            for j in range(n):
+                for k in range(n):
+                    a[i * n + j] += l[i * n + k] * l[j * n + k]
+                rhs[i] += a[i * n + j] * Float64(j - 3)
+        var saved = a.copy()
+        var factor = CholeskyFactorization(MatrixView(Span(a), n, n))
+        assert_equal(len(factor), n)
+        assert_equal(a, saved)
+        assert_equal(factor.lower(), l)
+        var lu = LUFactorization(MatrixView(Span(a), n, n))
+        a.clear()
+        var solved = factor.solve(rhs)
+        var other = lu.solve(rhs)
+        assert_equal(len(solved), n)
+        for i in range(n):
+            assert_equal(solved[i], Float64(i - 3))
+            assert_true(abs(other[i] - solved[i]) < 1e-12)
+        var copy = factor.copy()
+        assert_equal(solved, copy.solve(rhs))
+
+
+def test_cholesky_pivots_and_shape() raises:
+    var a: List[Float64] = [1, 2, 2, 1]
+    with assert_raises(error=MatrixError.nonpositive_pivot(1)):
+        _ = CholeskyFactorization(MatrixView(Span(a), 2, 2))
+    a[0] = -1
+    with assert_raises(error=MatrixError.nonpositive_pivot(0)):
+        _ = CholeskyFactorization(MatrixView(Span(a), 2, 2))
+    a[0] = 4
+    with assert_raises(error=MatrixError.nonpositive_pivot(1)):
+        _ = CholeskyFactorization(MatrixView(Span(a), 2, 2))
+    a[1] = 0
+    with assert_raises(error=MatrixError.asymmetric()):
+        _ = CholeskyFactorization(MatrixView(Span(a), 2, 2))
+    a[1] = nan[.float64]()
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = CholeskyFactorization(MatrixView(Span(a), 2, 2))
+    with assert_raises(error=MatrixError.invalid_shape()):
+        _ = CholeskyFactorization(MatrixView(Span(a), 1, 3))
+    a[1] = 2
+    a[3] = 3
+    var factor = CholeskyFactorization(
+        MatrixView(Span(a), 2, 2, offset=3, row_stride=-2, col_stride=-1)
+    )
+    var rhs: List[Float64] = [5]
+    with assert_raises(error=MatrixError.incompatible_shapes()):
+        _ = factor.solve(rhs)
+    rhs.append(inf[.float64]())
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = factor.solve(rhs)
+    rhs[1] = 6
+    var x = factor.solve(rhs)
+    assert_true(abs(x[0] - 1) < 1e-14 and abs(x[1] - 1) < 1e-14)
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()
