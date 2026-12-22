@@ -3812,3 +3812,41 @@ size increased on both CPUs. Retain the original default.
 | 513 / 0 | 30.362 (29.485–36.939) | 31.821 (31.119–33.605) | 21.983 (21.262–23.665) | 23.456 (22.203–24.297) |
 | 513 / 1 | 58.443 (37.879–79.157) | 28.660 (28.086–44.653) | 54.713 (34.462–77.107) | 24.307 (23.987–39.499) |
 | 513 / 2 | 36.446 (27.832–15737.719) | 32.282 (29.275–111.692) | 23.415 (17.767–14186.795) | 20.681 (17.526–90.838) |
+
+## D73
+
+[Dense Fenwick grid](fenwick_2d.md) uses the D65 native protocol
+with seed 7301 over square grids of side s = 0, 4, 65 and
+257 (table size n = s²). No matching Boost operation was
+identified. Defer comparison. Use xᵢ mod 257 − 128 in row-major
+order. Case 0 builds from these values. Cases 1 and 2 operate
+on a prebuilt grid. For operation j of 128, let x,y be successive
+inputs at j and j+1 cyclically, or zero when empty.
+
+* Case 1 adds (x >> 16) mod 71 − 35 at (x mod s,y mod s).
+  Skip edits on an empty grid. For both cases 0 and 1, check
+  every cell and the total against a flat array and emit the total.
+* Case 2 sums rectangles. Sort x mod (s+1) and (x >> 16) mod
+  (s+1) as row bounds, and do the same for y for the columns.
+  Check all outputs by direct scans. Retain all prepared
+  inputs and the grid beyond timing.
+
+The two native replays agreed on all 132 output lists and
+108 timing keys. At side 257 a batch of 128 sums had a higher
+median than a batch of 128 additions on both CPUs. A rectangle
+answer can require four independent prefix traversals.
+
+| n / case | Intel Mojo | AMD Mojo |
+|---|---:|---:|
+| 0 / 0 | 0.055 (0.042–0.058) |  0.020 (0.020–0.020) |
+| 0 / 1 | 0.052 (0.052–0.053) |  0.020 (0.010–0.021) |
+| 0 / 2 | 0.608 (0.589–0.641) |  0.150 (0.150–0.160) |
+| 16 / 0 | 0.168 (0.146–0.201) |  0.080 (0.070–0.081) |
+| 16 / 1 | 1.894 (1.734–256.283) |  0.400 (0.381–0.500) |
+| 16 / 2 | 1.388 (0.737–1.833) |  0.430 (0.250–0.461) |
+| 4225 / 0 | 21.004 (20.385–22.720) |  6.330 (6.149–6.460) |
+| 4225 / 1 | 3.778 (3.282–4.114) |  1.051 (0.982–1.102) |
+| 4225 / 2 | 7.065 (6.102–7.628) |  2.404 (2.234–2.514) |
+| 66049 / 0 | 125.223 (113.295–195.090) |  106.892 (106.410–110.377) |
+| 66049 / 1 | 2.331 (2.143–2.593) |  1.893 (1.793–2.043) |
+| 66049 / 2 | 5.388 (4.836–6.105) |  4.697 (4.497–5.138) |

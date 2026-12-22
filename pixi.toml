@@ -79,6 +79,7 @@ test-horizon-blue1 = { depends-on = [
     "test-wavelet-matrix",
     "test-persistent-segment-tree",
     "test-offline-distinct",
+    "test-fenwick-2d",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -153,6 +154,7 @@ example-horizon-blue1 = { depends-on = [
     "example-wavelet-matrix",
     "example-persistent-segment-tree",
     "example-offline-distinct",
+    "example-fenwick-2d",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -298,6 +300,8 @@ test-persistent-segment-tree = "mojo run -I src tests/test_persistent_segment_tr
 example-persistent-segment-tree = "mojo run -I src examples/persistent_segment_tree.mojo"
 test-offline-distinct = "mojo run -I src tests/test_offline_distinct.mojo"
 example-offline-distinct = "mojo run -I src examples/offline_distinct.mojo"
+test-fenwick-2d = "mojo run -I src tests/test_fenwick_2d.mojo"
+example-fenwick-2d = "mojo run -I src examples/fenwick_2d.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
