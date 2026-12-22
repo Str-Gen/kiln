@@ -1,12 +1,13 @@
 """Probability models independent of the production evaluation algorithms."""
 
-from std.math import log, log1p, comb, erfc, erf, exp, inf, nan, sqrt
+from std.math import factorial, log, log1p, comb, erfc, erf, exp, inf, nan, sqrt
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
     DistributionError,
     NormalDistribution,
     BinomialDistribution,
+    PoissonDistribution,
 )
 
 
@@ -274,6 +275,122 @@ def test_binomial_domain_and_point_masses() raises:
             assert_equal(dist.survival(Int.max), 0)
             assert_equal(dist.pmf(Int.min), 0)
             assert_equal(dist.pmf(Int.max), 0)
+
+
+def test_poisson_factorials_and_upper_recurrence() raises:
+    for rate in [0.125, 0.5, 1.0, 2.25, 5.0, 12.0, 16.0, 24.0, 64.0]:
+        var dist = PoissonDistribution(rate)
+        var power = Float64(1)
+        var accumulated = Float64(0)
+        for k in range(21):
+            var mass = exp(-rate) * power / Float64(factorial(k))
+            accumulated += mass
+            var tail = Float64(0)
+            var term = mass
+            for j in range(k + 1, 513):
+                term *= rate / Float64(j)
+                tail += term
+            var (p, q) = dist.tails(k)
+            _near(p, accumulated)
+            _near(q, tail)
+            _near(dist.pmf(k), mass)
+            assert_equal(dist.cdf(k), p)
+            assert_equal(dist.survival(k), q)
+            assert_equal(p + q, 1)
+            power *= rate
+
+
+def _direct_poisson(rate: Float64, k: Int) raises:
+    # Normalize at the requested count and sum both sides directly.
+    # Only use this model within four standard deviations of the mean.
+    var left = Float64(1)
+    var right = Float64(0)
+    var w = Float64(1)
+    var j = k
+    while j > 0 and w >= 1e-28:
+        w *= Float64(j) / rate
+        left += w
+        j -= 1
+    w = 1
+    j = k
+    while w >= 1e-28:
+        j += 1
+        w *= rate / Float64(j)
+        right += w
+    var d = PoissonDistribution(rate)
+    var (p, q) = d.tails(k)
+    var total = left + right
+    _near(p, left / total, 3e-12)
+    _near(q, right / total, 3e-12)
+    _near(d.pmf(k), 1 / total, 3e-12)
+
+
+def test_poisson_large_threshold_and_recurrence() raises:
+    for k in [100, 1024, 65534, 65535, 65536, 65537, 1000000, 1 << 32]:
+        for shift in [-4, -1, 0, 1, 4]:
+            var rate = Float64(k) + Float64(shift) * sqrt(Float64(k))
+            _direct_poisson(rate, k)
+    for k in [65536, 1000000, 1 << 32, 1 << 53, Int.max]:
+        var rate = Float64(k)
+        var dist = PoissonDistribution(rate)
+        var previous = dist.cdf(k - 33)
+        for i in reversed(range(33)):
+            var (p, q) = dist.tails(k - i)
+            var mass = dist.pmf(k - i)
+            assert_true(p > previous)
+            assert_true(abs((p - previous) - mass) < 2e-14)
+            assert_equal(p + q, 1)
+            previous = p
+        if k >= 1 << 53:
+            _near(dist.pmf(k), Float64(0.39894228040143267794) / sqrt(rate))
+
+
+def test_poisson_tiny_rate_and_underflow() raises:
+    var tiny = bitcast[DType.float64](UInt64(1))
+    var largest = bitcast[DType.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    assert_equal(PoissonDistribution(tiny).pmf(1), tiny)
+    assert_equal(PoissonDistribution(tiny).survival(0), tiny)
+    assert_equal(PoissonDistribution(745).pmf(0), tiny)
+    assert_equal(PoissonDistribution(746).pmf(0), 0)
+    assert_equal(PoissonDistribution(746).cdf(0), 0)
+    for k in [0, 20, 65535, 65536, Int.max]:
+        var huge = PoissonDistribution(largest)
+        assert_equal(huge.pmf(k), 0)
+        assert_equal(huge.cdf(k), 0)
+        assert_equal(huge.survival(k), 1)
+    for rate in [0.0, 1.0, 1000000.0]:
+        var small = PoissonDistribution(rate)
+        assert_equal(small.pmf(Int.max), 0)
+        assert_equal(small.cdf(Int.max), 1)
+        assert_equal(small.survival(Int.max), 0)
+
+
+def test_poisson_domain_and_monotonicity() raises:
+    for invalid in [
+        nan[DType.float64](),
+        inf[DType.float64](),
+        -inf[DType.float64](),
+        Float64(-1),
+    ]:
+        with assert_raises(error=DistributionError.invalid_rate):
+            _ = PoissonDistribution(invalid)
+    var point = PoissonDistribution(-0.0)
+    assert_equal(point.pmf(0), 1)
+    assert_equal(point.pmf(1), 0)
+    assert_equal(point.cdf(0), 1)
+    assert_equal(point.survival(0), 0)
+    for rate in [0.0, 0.125, 1.0, 7.5, 16.0, 100.0]:
+        var d = PoissonDistribution(rate)
+        assert_equal(d.pmf(Int.min), 0)
+        assert_equal(d.cdf(-1), 0)
+        assert_equal(d.survival(Int.min), 1)
+        var p0 = Float64(0)
+        var q0 = Float64(1)
+        for k in range(301):
+            var (p, q) = d.tails(k)
+            assert_true(p >= p0 and q <= q0)
+            p0 = p
+            q0 = q
 
 
 def main() raises:

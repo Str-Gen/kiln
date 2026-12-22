@@ -187,3 +187,140 @@ endpoint. Those timings do not characterize an interior tail.
 The recurrence is competitive for small counts and some narrow
 laws. It costs considerably more on broad laws and distant upper
 queries. Repeated queries do not cache a table.
+
+## C35 · Poisson counts
+
+`PoissonDistribution(rate)` accepts a finite λ≥0 and stores one
+Float64. Zero gives unit mass at zero. For negative k the CDF and
+`pmf(k)` are zero and survival is one. All signed Int thresholds
+are accepted. Construction, copies and scratch are constant size.
+No rate-dependent allocation, unbounded summation or subtraction
+from a rounded near-one CDF is required. Tails and masses can
+underflow independently.
+
+### Small thresholds
+
+For 0≤k<65,536 and λ≥131,072, the lower-tail Chernoff bound
+exp(−λ/8) at half the mean is below half a subnormal step.
+Otherwise start with weight 2⁵¹² at ⌊λ⌋. Adjacent masses have
+upward ratio λ/(j+1) and downward ratio j/λ. Sum as in C34,
+with the same early exits. The two walks together take at most
+262,144 steps. Beyond the cap the upward ratio is below 1/2,
+so the infinite remainder is less than the last included weight.
+Even without early exit, Markov's inequality applied to 2ˣ gives
+a tail bound of exp(λ−262144 log 2), far below underflow.
+
+### Large thresholds
+
+For k≥65,536, avoid a walk of length proportional to √k. Integrating
+by parts k times identifies the CDF with the integral of
+exp(−t)tᵏ/k! from λ to infinity. Its value **at** λ as a density is
+the Poisson mass at k. Divide by the integral over the full positive
+axis to remove the unknown normalizing constant. Use the substitution
+
+    t = k(1+r),   u = sign(r)√(2(r−log(1+r))),   s = √k u.
+
+The integrand relative to its mode becomes exp(−s²/2). The Jacobian
+is √k F(u) with F=dr/du. Let N be the full integral of
+φ(s)F(s/√k), where φ is the standard normal density. For λ≥k,
+integrate from z=|s(λ)| to infinity and divide by N to get the CDF.
+For λ<k, integrate the reflected side for survival. In either case
+the point mass is φ(z)/(√k N).
+
+Form λ−k before dividing. Above 2⁵³ subtract an exactly representable
+multiple of 2,048 and then its low bits. This preserves differences
+between adjacent counts near Int.max. Past 48√k in either direction
+the transformed distance exceeds 44 by monotonicity and the bound
+2(r−log(1+r))≥r²/(1+max(0,r)) at the cutoff. Inside, |r|<3/16.
+Evaluate 2(r−log(1+r))/r² as the sum of 2(−r)ʲ/(j+2), j=0…25,
+with remainder bounded by 2(3/16)²⁶/(28(1−3/16)) < 1.11×10⁻²⁰.
+Multiply its square root by |λ−k|/√k. At z≥39 both the distant
+tail and the density round to zero. Indeed F≤1+|u| and N≥1/2.
+For r≥0 use r/√(1+r)≤u≤r and F=(1+r)u/r. For r=−v<0,
+−v−log(1−v)≤v²/(2(1−v)) gives F≤1. These bounds reduce the
+distant tail to at most 2(Q(z)+φ(z)/√k).
+
+### Coefficients and truncation
+
+Write r=uA(u). Implicit differentiation gives A²+uAA′=1+uA.
+With a₀=1, coefficient matching yields
+
+    aₙ = aₙ₋₁/(n+2) − (1/2) Σ aⱼ aₙ₋ⱼ     for 1 ≤ j < n,
+    cₙ = (n+1)aₙ,     F(u) = Σ cₙ uⁿ.
+
+Generate through degree 48 at compile time. To bound the omitted
+coefficients replace the minus with plus and 1/(n+2) by 1/3.
+The resulting nonconstant majorant B satisfies
+B=w(1+B)/3+B²/2. Iterating from zero at w=1/2 is increasing
+and bounded by 1/3. Consequently |aₙ|≤2ⁿ/3 for n≥1, the series
+converges here and solves the implicit equation on the branch
+through zero. At |s|≤48 the tail of F is bounded by the sum of
+(n+1)(3/8)ⁿ/3 for n≥49, less than 3.62×10⁻²⁰. Outside this
+interval the true integrand is bounded by (1+|s|/√k)φ(s).
+Each polynomial term times φ decays with log slope at most −47
+in |s| there. Even the combined integral beyond 48 is below 10⁻⁴⁹⁰.
+
+Use Jⱼ=∫ from z to infinity of φ(s)(s/√k)ʲ ds. Integration by
+parts gives J₀=Q(z), J₁=φ(z)/√k and
+
+    Jⱼ = (z/√k)ʲ⁻¹ J₁ + ((j−1)/k) Jⱼ₋₂.
+
+Flip odd signs for the reflected side. The full integral uses
+only even moments, beginning with one and multiplying by
+(j−1)/k at each even order. Compensate both sums. The work bound
+on this branch is fixed by the two degrees, with 49 coefficients
+shared read-only. Arithmetic error, particularly rounding in z
+before exponentiation, dominates the analytic omissions.
+
+### Checks and limits
+
+Use `std.math.factorial` through 20, explicit upper sums through
+512, and an independent two-sided recurrence normalized at the
+requested count for offsets through four standard deviations up to
+k=2³². Allow 3×10⁻¹² relative plus two subnormal steps for those
+long plain sums. Test the switch at 65,536, successive CDF increments
+through Int.max, the smallest rate, zero-count underflow at rates
+745 and 746, and the largest finite rate. The timing preflight also
+checks adjacent mass ratios and cumulative steps.
+
+[External comparison](references.md#c35--poisson-counts) is partial.
+The direct distribution exceeded its iteration budget on large
+counts and disagreed with refined integration on smaller ones.
+Keep the direct results for diagnosis. Use separate quadrature
+for k≥10⁹ in the accuracy trace. No external implementation is
+called from the package or used as a fallback.
+
+### Measurements and comparison gaps
+
+All 30,810 native results passed the selected comparison rule on
+both hosts, with maximum absolute error below 3.47×10⁻¹⁶ and
+residual relative error below 5.39×10⁻¹³. Native streams matched
+bit for bit. The two reference builds differed on the survival
+and mass at row 4,127, by at most 1.09×10⁻¹³ relatively. Direct
+Boost results exceeded tolerance against separate integration on
+910 of 2,022 values in the large-count overlap, by up to
+3.74×10⁻¹⁰ relatively. Changing quadrature order and panel size
+there changed each integral by at most 1.16×10⁻¹⁶ relatively.
+
+The table reports five of 15 matched query groups. Times below
+are ns (MAD), with the original unscaled moment accumulation.
+The n=65,536 central group crosses the algorithm switch.
+
+| Operation and λ | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| CDF 1 | 141 (0.15) | 36.8 (0.016) | 79.1 (0.014) | 21.2 (0.02) |
+| CDF 1,024 | 4,200 (0.88) | 334 (0.95) | 2,230 (2.8) | 196 (0.07) |
+| CDF 65,536 | 16,600 (12) | 1,600 (6.1) | 8,840 (3.2) | 985 (2.9) |
+| CDF 1,000,000 | 398 (0.11) | 5,770 (3) | 216 (0.0088) | 3,590 (1.3) |
+| Mass 1,000,000 | 397 (0.088) | 43.5 (0.047) | 220 (0.78) | 18.8 (0.02) |
+
+The fixed-work branch helped large central CDF queries. The
+recurrence was expensive at smaller counts. Individual mass queries
+also pay for both tails here. Direct Boost mass evaluation won at
+all matched sizes. Native timings at λ=2³² are unpaired.
+
+The two-unit absolute allowance exposes a remaining risk. At rate
+191400.01008127938 and count 208448 the original upper tail was
+eight minimum subnormal units versus nine by independent summation.
+The component tolerance allows this difference. Track it separately
+from the problems with the large-count external comparison.

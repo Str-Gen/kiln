@@ -3965,3 +3965,43 @@ prebuilt binary64 distributions, with one native `tails` call or
 a direct Boost CDF plus its complement. Consume the upper result
 with twice the weight. Run 16×min(128,max(1,⌊1024/⌊√n⌋⌋)) queries
 per sample. Each arithmetic path uses constant scratch.
+
+### C35 · Poisson counts
+
+Use `boost::math::poisson_distribution<long double>` from
+`math/distributions/poisson.hpp` and C34's three outputs and
+probability rule on 10,270 positive-rate fixtures. For k=0…128
+within each rate use δ, 10⁻³⁰⁰, 10⁻¹⁰⁰, 10⁻¹⁶, 10⁻⁶, 0.125,
+0.5, 1, 2.25, 8, 16, 24, 64, 100, 500, 745, 746, 1000 and 10³⁰.
+For k=10000,65534,65535,65536,65537,10⁶,10⁹,2³²,2⁴⁰,2⁵³,2⁶³−1
+take λ=k+z√k for z=−40…40 in quarter steps with binary64
+arithmetic. Then use 4,096 C29 steps from 20261222. Take
+k=2000+(state>>43), z=(((state>>16) mod 8001)−4000)/100.
+Append the two sets of timing keys below, once each. Test zero rate
+and negative thresholds in Mojo.
+
+The first direct run exhausted one million lower-gamma series
+iterations in the 2⁴⁰ region. For the 1,637 rows with k≥10⁹
+independently integrate f(y)=exp(k log1pmx(y/√k)) on [−50,b]
+and [b,50], b=(λ−k)/√k, in long double. Use
+`boost::math::log1pmx` from `math/special_functions/log1p.hpp`
+and `boost::math::quadrature::gauss<long double,30>` from
+`math/quadrature/gauss.hpp` with unit panels and a short last
+panel. Repeat with order 20 and half-length panels. This computes
+the gamma integral in linearly shifted coordinates without the
+native inverse series. Concavity of log f bounds each discarded
+tail by its endpoint height over its absolute log slope, less than
+10⁻⁵⁴⁰ here. Divide the right integral, left integral and f(b)/√k
+by the sum of the two integrals. Require each integral to change by
+less than 10⁻¹⁴ relatively on refinement. Preserve direct results
+for the overlap 10⁹≤k<2⁴⁰ in each host's comparison log, including
+disagreements. The direct Boost comparison remains partial.
+
+For λ=n=1,16,1024,65536,1000000,4294967296 let
+k=max(0,n+⌊√n⌋z) for z=−8…7 then 9…24. [Time](distributions.md#c35--poisson-counts)
+CDF and mass on the first set, survival on the second, against
+prebuilt binary64 distributions. Run 2,048 calls for n<64,
+128 through 65,536 and 1,024 above that. Exclude 2³² from paired
+timing. Its direct binary64 preflight produced a maximum complement
+sum error of 2.09×10⁻¹² on AMD. Keep those 32 direct triples as
+diagnostics and retain the independent native timings.

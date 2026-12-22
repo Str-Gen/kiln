@@ -1,11 +1,15 @@
 """Validate each probability before measuring a batch of scalar queries."""
 
 from std.benchmark import black_box, keep
-from std.math import erfc, sqrt, lgamma, log, log1p
+from std.math import exp, erfc, sqrt, lgamma, log, log1p
 from std.memory import bitcast
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
-from datastructures import NormalDistribution, BinomialDistribution
+from datastructures import (
+    NormalDistribution,
+    BinomialDistribution,
+    PoissonDistribution,
+)
 from timing import header, report
 
 
@@ -130,6 +134,42 @@ def _binomial(n: Int, mode: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _poisson_key(n: Int, slot: Int, far: Bool) -> Int:
+    var s = Int(sqrt(Float64(n)))
+    return max(0, n + s * (slot + 9 if far else slot - 8))
+
+
+def _poisson[mode: Int](n: Int, label: StringSpan) raises:
+    var rate = Float64(n)
+    var d = PoissonDistribution(rate)
+    var keys = List[Int]()
+    for slot in range(16):
+        var k = _poisson_key(n, slot, mode == 2)
+        keys.append(k)
+        var (p, q) = d.tails(k)
+        assert_equal(p + q, 1)
+        var mass = d.pmf(k)
+        if k == 0:
+            _check_probability(mass, exp(-rate))
+        else:
+            _check_probability(mass, d.pmf(k - 1) * rate / Float64(k))
+        assert_true(abs(p - d.cdf(k - 1) - mass) < 1e-12)
+    var iterations = 2048 if n < 64 else (128 if n <= 65536 else 1024)
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(iterations):
+            var k = black_box(keys[i % 16])
+            comptime if mode == 0:
+                checksum += _consume(d.cdf(k))
+            elif mode == 1:
+                checksum += _consume(d.pmf(k))
+            else:
+                checksum += _consume(d.survival(k))
+        var elapsed = perf_counter_ns() - start
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 31, 1024, 16384]:
@@ -142,3 +182,7 @@ def main() raises:
         _binomial(n, 0, "binomial-center")
         _binomial(n, 1, "binomial-rare")
         _binomial(n, 2, "binomial-upper")
+    for n in [1, 16, 1024, 65536, 1000000, 4294967296]:
+        _poisson[0](n, "poisson-cdf")
+        _poisson[1](n, "poisson-pmf")
+        _poisson[2](n, "poisson-upper")

@@ -1,6 +1,8 @@
 """Checked distribution functions. See docs/distributions.md."""
 
-from std.math import erfc, exp, isfinite
+from std.builtin.globals import global_constant
+from std.collections import Array
+from std.math import erfc, exp, isfinite, sqrt
 from std.memory import bitcast
 from ._compensated import _Compensated
 
@@ -13,6 +15,7 @@ enum DistributionError(Equatable, ImplicitlyCopyable, Writable):
     case nonfinite_argument
     case invalid_trials
     case invalid_probability
+    case invalid_rate
 
 
 def _normal_extreme(z: Float64) -> Float64:
@@ -31,6 +34,15 @@ def _normal_extreme(z: Float64) -> Float64:
     var residual = quarter.fma(z, -e)
     var root = exp(e)
     return (scale.fma(2 * residual, scale) * root) * root
+
+
+def _normal_small(z: Float64) -> Float64:
+    # Nonnegative standardized argument, possibly positive infinity.
+    if z >= 39:
+        return 0
+    if z >= 37.5:
+        return _normal_extreme(z)
+    return erfc(z * Float64(0.70710678118654752440084436)) * 0.5
 
 
 struct NormalDistribution(ImplicitlyCopyable):
@@ -72,13 +84,7 @@ struct NormalDistribution(ImplicitlyCopyable):
             # Finite operands can overflow subtraction only with opposite
             # signs. Here dividing first cannot cause cancellation.
             z = x / self._scale - self._mean / self._scale
-        var small = Float64(0)
-        if abs(z) >= 37.5:
-            if abs(z) < 39:
-                small = _normal_extreme(abs(z))
-        else:
-            var u = abs(z) * Float64(0.70710678118654752440084436)
-            small = erfc(u) * 0.5
+        var small = _normal_small(abs(z))
         if z < 0:
             return small, 1 - small
         return 1 - small, small
@@ -217,3 +223,168 @@ struct BinomialDistribution(ImplicitlyCopyable):
     def survival(self, k: Int) -> Float64:
         """Return P(X > k). See tails for endpoint behavior."""
         return self.tails(k)[1]
+
+
+def _small_poisson(rate: Float64, k: Int) -> Tuple[Float64, Float64, Float64]:
+    if rate >= 131072:
+        # Even the largest supported k on this branch is below half
+        # the mean. The lower tail is bounded by exp(-rate/8).
+        return 0, 1, 0
+    var mode = Int(rate)
+    var scale = bitcast[.float64](UInt64(1535) << 52)
+    var left = _Compensated()
+    var right = _Compensated()
+    var point = scale if mode == k else Float64(0)
+    if mode <= k:
+        left.add(scale)
+    else:
+        right.add(scale)
+    comptime for up in [False, True]:
+        var j = mode
+        var weight = scale
+        var steps = 262144 - mode if up else mode
+        for _ in range(steps):
+            comptime if up:
+                j += 1
+                weight = (weight * rate) / Float64(j)
+            else:
+                weight = (weight * Float64(j)) / rate
+                j -= 1
+            if j == k:
+                point = weight
+            if j <= k:
+                left.add(weight)
+                comptime if not up:
+                    if weight <= 1e-23 * left.value():
+                        break
+            else:
+                right.add(weight)
+                comptime if up:
+                    if weight <= 1e-23 * right.value():
+                        break
+            if weight < 1e-185:
+                break
+    return _normalize_counts(left.value(), right.value(), point)
+
+
+comptime _POISSON_ORDER = 48
+
+
+def _jacobian() -> Array[Float64, _POISSON_ORDER + 1]:
+    # Invert u**2/2 = r - log(1+r) on the branch with sign(u)=sign(r).
+    # If r=u*A(u), then A**2 + u*A*A' = 1+u*A. Match coefficients,
+    # then differentiate r to get the change-of-variable factor.
+    var a = Array[Float64, _POISSON_ORDER + 1](fill=0)
+    a[0] = 1
+    for n in range(1, _POISSON_ORDER + 1):
+        var product = Float64(0)
+        for i in range(1, n):
+            product += a[i] * a[n - i]
+        a[n] = a[n - 1] / Float64(n + 2) - product * 0.5
+    for i in range(1, _POISSON_ORDER + 1):
+        a[i] *= Float64(i + 1)
+    return a^
+
+
+def _large_poisson(rate: Float64, k: Int) -> Tuple[Float64, Float64, Float64]:
+    # The CDF is the upper integral of exp(-t)*t**k/k! from rate.
+    # Work in Gaussian coordinates centered at t=k.
+    var count = Float64(k)
+    var root = sqrt(count)
+    var diff = rate - count
+    if k > 1 << 53:
+        # Keep low integer bits through subtraction, even at Int.max.
+        diff = (rate - Float64(k & ~2047)) - Float64(k & 2047)
+    if abs(diff) >= 48 * root:
+        return Float64(diff < 0), Float64(diff > 0), 0
+
+    # h = 2*(r-log(1+r))/r**2. The series avoids cancellation
+    # and |r| < 3/16. Its removable singularity at zero has h=1.
+    var r = diff / count
+    var h = Float64(0)
+    comptime for j in range(26):
+        h = h.fma(-r, Float64(2) / Float64(27 - j))
+    var z = (abs(diff) / root) * sqrt(h)
+    if z >= 39:
+        return Float64(diff < 0), Float64(diff > 0), 0
+
+    comptime coefficients = _jacobian()
+    ref c = global_constant[coefficients]()
+    var scale = Float64(0.39894228040143267793994606) / root
+    var decay = exp(-0.25 * z * z)
+    var density = (scale * decay) * decay
+    var t = z / root
+    var power = t
+    var sign = Float64(-1 if diff < 0 else 1)
+    var even = _normal_small(z)
+    var odd = density
+    var area = _Compensated()
+    area.add(even)
+    area.add(sign * c[1] * odd)
+    var whole = Float64(1)
+    var normalization = _Compensated()
+    normalization.add(whole)
+    # Integrate successive Gaussian moments by parts. On the lower
+    # half-line only odd powers change sign. The full integral uses
+    # just even powers and provides the point-mass normalization.
+    for j in range(2, _POISSON_ORDER + 1):
+        var ratio = Float64(j - 1) / count
+        if j % 2 == 0:
+            even = power * density + ratio * even
+            area.add(c[j] * even)
+            whole *= ratio
+            normalization.add(c[j] * whole)
+        else:
+            odd = power * density + ratio * odd
+            area.add(sign * c[j] * odd)
+        power *= t
+    var norm = normalization.value()
+    var tail = area.value() / norm
+    var mass = density / norm
+    if diff < 0:
+        return 1 - tail, tail, mass
+    return tail, 1 - tail, mass
+
+
+struct PoissonDistribution(ImplicitlyCopyable):
+    """Poisson law for any finite nonnegative rate and Int threshold.
+
+    Construction and copies take O(1). Read-only queries use constant
+    space. Below count 65536, at most 262144 recurrence steps. Above
+    that, fixed degree 48 integration in normal coordinates. Tiny masses
+    and tails can round to zero, independently of the opposite tail.
+    """
+
+    var _rate: Float64
+
+    def __init__(out self, rate: Float64) raises DistributionError:
+        """Reject negative and nonfinite rates. Zero denotes a point at zero."""
+        if not isfinite(rate) or rate < 0:
+            raise DistributionError.invalid_rate
+        self._rate = rate
+
+    def _evaluate(self, k: Int) -> Tuple[Float64, Float64, Float64]:
+        if k < 0:
+            return 0, 1, 0
+        if self._rate == 0:
+            return 1, 0, Float64(k == 0)
+        if k < 65536:
+            return _small_poisson(self._rate, k)
+        return _large_poisson(self._rate, k)
+
+    def pmf(self, k: Int) -> Float64:
+        """Return P(X = k), zero for k < 0 or on underflow."""
+        return self._evaluate(k)[2]
+
+    def tails(self, k: Int) -> Tuple[Float64, Float64]:
+        """Return P(X <= k) and P(X > k), or (0,1) for negative k."""
+        var (p, q, _) = self._evaluate(k)
+        return p, q
+
+    def cdf(self, k: Int) -> Float64:
+        """Return P(X <= k), zero for k < 0 or on underflow."""
+        return self._evaluate(k)[0]
+
+    def survival(self, k: Int) -> Float64:
+        """Return P(X > k), one for k < 0 and zero on upper underflow."""
+        return self._evaluate(k)[1]

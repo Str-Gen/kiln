@@ -17,6 +17,7 @@ from .distributions import (
     DistributionError,
     NormalDistribution,
     BinomialDistribution,
+    PoissonDistribution,
 )
 from .sample_statistics import (
     spearman_correlation,
