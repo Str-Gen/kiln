@@ -152,3 +152,66 @@ Keep width one for ordered semantics.
 | 7 | 3.96 (0.0049) | 1.68 (0) |
 | 65,539 | 2.44e+04 (49) | 2.46e+04 (82) |
 | 1,048,579 | 4e+05 (4.5e+02) | 3.95e+05 (5.1e+02) |
+
+## C59 · Bounded mask compaction
+
+Call `compact_masked[width](values, flags, output, start)` with
+initialized, disjoint mutable output. Check equal input lengths
+first, then start in [0,n] (default zero). Raise
+`StreamError.length_mismatch()` or `invalid_start()` before
+writing. Select each nonzero UInt8 flag. The result is
+`(next, written)` with next the **first selected input that
+would not fit**, or n. Resume on the same input and flags from
+next. Empty input yields (0,0). Even when capacity is zero the
+cursor skips zeros. An unchanged cursor with more work requires
+a nonempty destination to make progress.
+
+Invariant before each decision is that the written prefix owns exactly
+the selected values from start up to but excluding the cursor,
+in input order. A zero flag extends that interval without a write.
+Each nonzero flag either stops the call before that element or
+overwrites the next slot with one value copy. Unused slots and
+both inputs stay unchanged. No resize or reference escapes.
+References to replaced **contents** expire. Copy semantics for
+nested references follow the element type.
+
+With mask width 8, 16, 32 or 64, load complete blocks at the
+current cursor. On an all-selected block with capacity, copy the
+whole interval in order. Otherwise use stdlib `pack_bits` on
+nonzero lanes. Each low set bit found by `count_trailing_zeros`
+is the next selected lane. Clear only that bit. A scalar tail
+uses the width-one rule. Time is O(1+n−start) worst case and
+scratch is O(1) at fixed width and constant copy/destruction cost.
+Exactly written copies replace as many old values. Block reads
+may inspect up to w−1 flags beyond a stopping point. Repeated
+positive-capacity calls process n inputs in O(n+1) total at fixed w.
+
+Test `filter` on indices, guards, exact stopping point and a second
+call on all masks of length 0 through 10 and capacities 0 through
+n+1, with all five widths. Also check 259 offset and tail lengths,
+eight capacities, opaque strings, invalid requests and copy/drop
+counts through mixed blocks. Separate compiler probes reject
+aliased output and invalid width.
+
+[Measure](references.md#c59--copying-selected-elements) compaction
+into reused n-slot storage and a second native pass with successive
+windows of at most 31 slots. Check all values and counts before
+timing. Output payload for k Int values is 8k bytes. Reading a
+flag does not require copying an unselected element.
+
+AMD matched 481,399 trace rows, including partial outputs. Scalar
+had lower medians than the external adapter in four of 35 groups.
+Widths 8, 16, 32 and 64 beat the native scalar median in 26, 26,
+26 and 21 groups respectively. At n=1,048,579 with half selected,
+width 32 took 435,000 (200). With 31-slot windows it took
+424,000 (190) versus scalar 2,850,000 (240). Across those
+windowed groups width 32 won 21, lost 13 and tied once.
+These results include copy assignment of Int, with little
+predictive value for costly user-defined copies.
+
+| Fixture | AMD scalar | AMD Boost |
+|---|---:|---:|
+| None, 7 | 7.21 (0.0027) | 2.5 (0.00024) |
+| All, 1,048,579 | 4.67e+05 (2.3e+02) | 4.06e+05 (2.8e+02) |
+| Random, 1,048,579 | 1.01e+06 (3.8e+02) | 1.11e+06 (3.8e+02) |
+| Half, 1,048,579 | 2.75e+06 (9.3e+03) | 3.07e+06 (7.5e+03) |

@@ -1,6 +1,7 @@
 """Stream ordered values with segment boundaries."""
 
 from datastructures import (
+    compact_masked,
     transform_reduce,
     dot_product,
     IntSum,
@@ -26,3 +27,10 @@ def main() raises:
     print(
         transform_reduce(weights, measurements, Float64(0), difference, larger)
     )
+
+    var buffer = List[Int](length=1, fill=0)
+    var cursor = 0
+    while cursor < len(values):
+        var (following, count) = compact_masked(values, flags, buffer, cursor)
+        print(buffer[:count])
+        cursor = following

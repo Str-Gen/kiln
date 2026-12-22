@@ -1,9 +1,11 @@
 """Independent models and boundary checks for streaming algorithms."""
 
+from std.iter import filter
 from std.memory import ArcPointer, bitcast
 from std.testing import TestSuite, assert_true, assert_equal, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    compact_masked,
     transform_reduce,
     dot_product,
     Monoid,
@@ -236,6 +238,139 @@ def test_reordered_dot() raises:
                 bitcast[.uint64](actual),
                 bitcast[.uint64](_lane_model(x, y, seed, w)),
             )
+
+
+def _compact_check[
+    width: Int
+](
+    a: ImmSpan[Int, _], flags: ImmSpan[UInt8, _], start: Int, capacity: Int
+) raises:
+    var indices = List[Int]()
+    for i in range(start, len(a)):
+        indices.append(i)
+    var selected = List[Int]()
+    for j in filter(indices, lambda (i: Int) {flags} -> Bool: flags[i] != 0):
+        selected.append(j)
+    var dest = List[Int](length=capacity + 2, fill=-6)
+    var (pos, count) = compact_masked[width](
+        a, flags, dest[1 : capacity + 1], start
+    )
+    assert_equal(count, min(len(selected), capacity))
+    assert_equal(pos, len(a) if count == len(selected) else selected[count])
+    assert_equal(dest[0], -6)
+    for k in range(capacity + 1):
+        assert_equal(dest[k + 1], a[selected[k]] if k < count else -6)
+    var tail = List[Int](length=len(a), fill=-1)
+    var (end, remaining) = compact_masked[width](a, flags, tail, pos)
+    assert_equal(end, len(a))
+    assert_equal(remaining + count, len(selected))
+    for k in range(remaining):
+        assert_equal(tail[k], a[selected[count + k]])
+
+
+def test_all_compaction_masks_and_capacities() raises:
+    for n in range(11):
+        var a = List[Int]()
+        for i in range(n):
+            a.append(10 + 3 * i)
+        for mask in range(1 << n):
+            var flags = List[UInt8]()
+            for i in range(n):
+                flags.append(UInt8(1 + i if (mask >> i) & 1 else 0))
+            for capacity in range(n + 2):
+                comptime for w in [1, 8, 16, 32, 64]:
+                    _compact_check[w](a, flags, 0, capacity)
+
+
+def test_compaction_failure_and_ownership() raises:
+    var a: List[String] = ["one", "two", "three", "four"]
+    var b: List[UInt8] = [255, 0, 128, 0]
+    var dest: List[String] = ["old", "keep", "more"]
+    var before = dest.copy()
+    with assert_raises(error=StreamError.length_mismatch()):
+        _ = compact_masked(a, b[:3], dest)
+    for invalid in [-1, 5, Int.max]:
+        with assert_raises(error=StreamError.invalid_start()):
+            _ = compact_masked(a, b, dest, invalid)
+    assert_equal(dest, before)
+    var (pos, n) = compact_masked(a, b, dest, 1)
+    assert_equal(pos, 4)
+    assert_equal(n, 1)
+    a[2] = "replaced"
+    assert_equal(dest[0], String("three"))
+    assert_equal(dest[1], String("keep"))
+    assert_equal(dest[2], String("more"))
+    var (at, count) = compact_masked(a, b, dest[:0], 1)
+    assert_equal(at, 2)
+    assert_equal(count, 0)
+
+
+def test_compaction_blocks_and_resume() raises:
+    var values = List[Int]()
+    var flags = List[UInt8]()
+    var state = UInt64(20261222)
+    for i in range(321):
+        state = state * 6364136223846793005 + 1442695040888963407
+        values.append(3 * i + 1)
+        flags.append(
+            UInt8(
+                255 if i
+                < 75 else 0 if i
+                < 142 else state >> 56 if state >> 63 else 0
+            )
+        )
+    for n in range(259):
+        var offset = n % 63
+        var a = values[offset : n + offset]
+        var b = flags[1 : 1 + n]
+        var start = (13 * n) % (n + 1)
+        for capacity in [0, 1, 7, 8, 31, 62, 64, n]:
+            comptime for w in [1, 8, 16, 32, 64]:
+                _compact_check[w](a, b, start, capacity)
+
+
+@fieldwise_init
+struct _Ticket(Copyable, Movable):
+    var value: Int
+    var copies: ArcPointer[Int]
+    var drops: ArcPointer[Int]
+
+    def __init__(out self, *, copy: Self):
+        self.value = copy.value
+        self.copies = copy.copies.copy()
+        self.drops = copy.drops.copy()
+        self.copies[] += 1
+
+    def __deinit__(deinit self):
+        self.drops[] += 1
+
+
+def _check_ticket_lifetimes(
+    copies: ArcPointer[Int], drops: ArcPointer[Int]
+) raises:
+    var source = List[_Ticket]()
+    var out_data = List[_Ticket]()
+    var flags = List[UInt8]()
+    for i in range(35):
+        source.append(_Ticket(i, copies.copy(), drops.copy()))
+        flags.append(UInt8(i < 16 or i % 2 == 0))
+    for i in range(21):
+        out_data.append(_Ticket(-i, copies.copy(), drops.copy()))
+    var (next, count) = compact_masked[16](source, flags, out_data)
+    assert_equal(next, 26)
+    assert_equal(count, 21)
+    assert_equal(copies[], 21)
+    assert_equal(drops[], 21)
+    assert_equal(out_data[20].value, 24)
+    assert_equal(source[26].value, 26)
+
+
+def test_compaction_copy_and_drop() raises:
+    var copies = ArcPointer[Int](0)
+    var drops = ArcPointer[Int](0)
+    _check_ticket_lifetimes(copies, drops)
+    assert_equal(copies[], 21)
+    assert_equal(drops[], 56 + 21)
 
 
 def main() raises:

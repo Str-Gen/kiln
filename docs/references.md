@@ -4623,3 +4623,24 @@ Use C57's sizes, starts, update rule and schedule, resetting to
 20261222 per size. Generate n+2 pairs ((s>>56)−128)/8 and
 (((s>>40)&255)−128)/16, start the fold at 3 and consume the result
 times 128. Check against integer arithmetic and native materialization.
+
+### C59 · Copying selected elements
+
+Use Algorithm `cxx11/copy_if.hpp` on increasing indices from
+start through n−1 with a predicate testing the corresponding
+flag. Emit next index, count and the entire prefix that fits.
+The limit and next index come from the adapter. Compare all
+flag masks of lengths 0…9, all starts, capacities 0…n+1,
+values 10+3i and flag i+1 for each selected bit. Also compare
+C57 timing fixtures through 65,539 at both offsets with capacities
+0, 31 and n from zero. Add a fifth flag schedule, 255 for
+nonnegative values and zero otherwise.
+
+[Time](streaming.md#c59--bounded-mask-compaction) only full-capacity
+queries against `copy_if` directly on values. The predicate takes
+the current element by reference and uses its position for the
+flag. Use all seven C57 sizes, offsets and iteration schedule
+with the five flag patterns and a reusable output starting at
+offset 1. Consume count plus the middle and last outputs if any.
+Both sides check complete outputs against a streaming filter.
+Boost does not provide this resume contract.

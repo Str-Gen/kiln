@@ -2,9 +2,10 @@
 
 from std.benchmark import keep, black_box
 from std.testing import assert_equal
-from std.collections import ImmSpan
+from std.collections import ImmSpan, MutSpan
 from std.time import perf_counter_ns
 from datastructures import (
+    compact_masked,
     dot_product,
     IntSum,
     segmented_inclusive_scan,
@@ -144,6 +145,65 @@ def _dot[
         )
 
 
+@inline(.never)
+def _compact_all[
+    width: Int
+](
+    a: ImmSpan[Int, _],
+    b: ImmSpan[UInt8, _],
+    dest: MutSpan[Int, _],
+    capacity: Int,
+) raises -> Int:
+    var cursor = 0
+    var count = 0
+    while cursor < len(a):
+        var (pos, written) = compact_masked[width](
+            a, b, dest[count : min(len(dest), count + capacity)], cursor
+        )
+        cursor = pos
+        count += written
+    return count
+
+
+def _compact[
+    width: Int
+](
+    a: ImmSpan[Int, _],
+    b: ImmSpan[UInt8, _],
+    label: StringSpan,
+    name: StringSpan,
+    cap: Int,
+) raises:
+    var n = len(a) - 2
+    var out_data = List[Int](length=n + 2, fill=0)
+    for s in range(1, 3):
+        var dest = out_data[1 : n + 1]
+        var total = _compact_all[width](a[s : s + n], b[s : s + n], dest, cap)
+        var at = 0
+        for i in range(s, s + n):
+            if b[i] != 0:
+                assert_equal(dest[at], a[i])
+                at += 1
+        assert_equal(total, at)
+    var turns = _iterations(n)
+    for sample in range(-2, 7):
+        var check = 0
+        var start = perf_counter_ns()
+        for i in range(turns):
+            var s = 1 + i % 2
+            var count = _compact_all[width](
+                black_box(a[s : s + n]),
+                black_box(b[s : s + n]),
+                out_data[1 : n + 1],
+                cap,
+            )
+            keep(out_data)
+            check += count
+            if count:
+                check += out_data[1 + count // 2] + out_data[count]
+        report(label, n, name, sample, turns, perf_counter_ns() - start, check)
+
+
 def main() raises:
     header()
     for n in [1, 7, 32, 257, 4095, 65539, 1048579]:
@@ -168,3 +228,23 @@ def main() raises:
         _dot[4](x, y, "v4")
         _dot[8](x, y, "v8")
         _dot[16](x, y, "v16")
+    for n in [1, 7, 32, 257, 4095, 65539, 1048579]:
+        for mode in range(5):
+            var (a, b) = _data(n, mode)
+            if mode == 4:
+                for i in range(n + 2):
+                    b[i] = UInt8(255 if a[i] >= 0 else 0)
+            var label = [
+                "compact-none",
+                "compact-all",
+                "compact-periodic",
+                "compact-random",
+                "compact-half",
+            ][mode]
+            _compact[1](a, b, label, "scalar", n)
+            _compact[8](a, b, label, "v8", n)
+            _compact[16](a, b, label, "v16", n)
+            _compact[32](a, b, label, "v32", n)
+            _compact[64](a, b, label, "v64", n)
+            _compact[1](a, b, label, "paged", 31)
+            _compact[32](a, b, label, "paged32", 31)

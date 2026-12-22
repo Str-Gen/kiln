@@ -12,6 +12,7 @@ from .segment_tree import SegmentTree
 from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
 from .scan import inclusive_scan, exclusive_scan
 from .streaming import (
+    compact_masked,
     transform_reduce,
     dot_product,
     StreamError,

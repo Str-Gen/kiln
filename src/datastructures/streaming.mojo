@@ -1,8 +1,8 @@
 """Ordered streaming algorithms on borrowed spans."""
 
-from std.collections import ImmSpan
-from std.bit import log2_floor
-from std.memory import bitcast
+from std.collections import ImmSpan, MutSpan
+from std.bit import log2_floor, count_trailing_zeros
+from std.memory import bitcast, pack_bits
 from .monoid import IntSum, Monoid
 
 
@@ -10,6 +10,7 @@ union StreamError(Equatable, ImplicitlyCopyable, Writable):
     """Invalid streaming inputs, detected before the first output."""
 
     case length_mismatch()
+    case invalid_start()
 
 
 def _segmented_sum[
@@ -159,3 +160,59 @@ def dot_product[
         return x + y
 
     return transform_reduce(a, b, initial, product, add)
+
+
+def compact_masked[
+    T: Copyable & Deinitable, //, width: Int = 1
+](
+    values: ImmSpan[T, _],
+    flags: ImmSpan[UInt8, _],
+    output: MutSpan[T, _],
+    start: Int = 0,
+) raises StreamError -> Tuple[Int, Int]:
+    """Copy selected elements into initialized output. Return (next, written).
+
+    From start through the end, copy one value per nonzero flag in order.
+    next is the first selected index that did not fit or len(values).
+    Even an empty output skips unselected input. Empty input returns (0,0).
+    Check lengths then 0<=start<=len(values) before writing. Require
+    disjoint output storage. Preserve the unwritten suffix. No resizing
+    or escaping references. Mask width 1 (scalar), 8, 16, 32 or 64.
+    O(1+len(values)-start) worst-case work and
+    O(1) scratch with constant-cost value copies and destruction.
+    """
+    if len(values) != len(flags):
+        raise StreamError.length_mismatch()
+    if start < 0 or start > len(values):
+        raise StreamError.invalid_start()
+    comptime assert width == 1 or (
+        8 <= width and width <= 64 and (width & (width - 1)) == 0
+    ), "compact_masked width must be 1, 8, 16, 32 or 64"
+    var written = 0
+    var cursor = start
+    comptime if width > 1:
+        while len(values) - cursor >= width:
+            # SAFETY: Complete block of byte flags at cursor, with
+            # equal input lengths checked above. No extra alignment.
+            var mask = flags.unsafe_ptr().unsafe_load[width=width](cursor).ne(0)
+            if mask.reduce_and() and len(output) - written >= width:
+                for j in range(width):
+                    output[written + j] = values[cursor + j].copy()
+                written += width
+            else:
+                var bits = UInt64(pack_bits(mask))
+                while bits != 0:
+                    var index = cursor + Int(count_trailing_zeros(bits))
+                    if written == len(output):
+                        return (index, written)
+                    output[written] = values[index].copy()
+                    written += 1
+                    bits &= bits - 1
+            cursor += width
+    for i in range(cursor, len(values)):
+        if flags[i] != 0:
+            if written == len(output):
+                return (i, written)
+            output[written] = values[i].copy()
+            written += 1
+    return (len(values), written)
