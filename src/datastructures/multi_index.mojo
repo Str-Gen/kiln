@@ -3,6 +3,7 @@
 from std.iter import StopIteration
 from std.sys import size_of
 from .hash_map import HashMap, _default_hash
+from .hash_set import HashSet
 from .red_black_tree import RedBlackTree, _Link
 
 
@@ -196,6 +197,63 @@ struct MultiIndex[
             _ = self._ordered.remove(Self._OrderKey(old^, row.ticket, position))
             _ = self._ordered.insert(Self._OrderKey(new^, row.ticket, position))
         row.record = record^
+        return True
+
+    def replace_many(
+        mut self, targets: List[Self.T.Primary], var records: List[Self.T]
+    ) raises -> Bool:
+        """Replace distinct original keys simultaneously, retaining tickets.
+
+        Consume all proposed records. Unequal lengths raise. Missing or
+        repeated targets and final key conflicts return False unchanged.
+        Empty batches succeed. Expected amortized O(1+k log(n+2)) for
+        k targets. See docs/blue1/bulk_replace.md for storage and bounds.
+        """
+        var k = len(targets)
+        if k != len(records):
+            raise Error("replacement count mismatch")
+        if k > len(self):
+            return False
+        if not k:
+            return True
+
+        # Check all original bindings before interpreting destination keys.
+        var positions = List[Int](capacity=k)
+        var selected = HashSet[Self.T.Primary, Self.hash_key]()
+        var incoming = HashSet[Self.T.Primary, Self.hash_key]()
+        selected.reserve(k)
+        incoming.reserve(k)
+        for key in targets:
+            guard case .some(position) = self._primary.get(key) else:
+                return False
+            if not selected.insert(key.copy()):
+                return False
+            positions.append(position)
+        for j in range(k):
+            var key = records[j].primary_key()
+            if key in self._primary and key not in selected:
+                return False
+            if not incoming.insert(key^):
+                return False
+
+        # Remove every old binding first, freeing the full key cycle.
+        for j in range(k):
+            var position = positions[j]
+            ref row = self._rows[position]
+            _ = self._primary.remove(targets[j])
+            _ = self._ordered.remove(
+                Self._OrderKey(row.record.secondary_key(), row.ticket, position)
+            )
+        # The original n entries fit at half load, so insertion can clean
+        # tombstones but cannot enter the checked capacity-growth path.
+        while len(positions):
+            var position = positions.pop()
+            ref row = self._rows[position]
+            row.record = records.pop()
+            _ = self._primary._insert[False](row.record.primary_key(), position)
+            _ = self._ordered.insert(
+                Self._OrderKey(row.record.secondary_key(), row.ticket, position)
+            )
         return True
 
     def erase(mut self, key: Self.T.Primary) -> Bool:

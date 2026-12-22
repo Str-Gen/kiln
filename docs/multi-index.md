@@ -29,6 +29,8 @@ order regardless of rotations and storage reuse. No physical ID escapes.
   limits raise before any logical mutation. Allocation follows the stdlib.
   Updates take logarithmic tree work plus amortized expected constant
   hashing and dense storage work. Space is O(n+1).
+- [Bulk replacement](blue1/bulk_replace.md) applies a batch of key changes
+  simultaneously, including cycles, while keeping each original ticket.
 - Finish using references and range cursors before any mutable call, move
   or destruction. Never mutate a projected key through an external alias.
   Use replace for all record edits. The store is move-only.

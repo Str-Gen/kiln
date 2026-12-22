@@ -14,6 +14,7 @@ test-horizon-blue1 = { depends-on = [
     "test-ranked-multimap",
     "test-lexicographic-index",
     "test-random-access-index",
+    "test-bulk-replace",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -23,6 +24,7 @@ example-horizon-blue1 = { depends-on = [
     "example-ranked-multimap",
     "example-lexicographic-index",
     "example-random-access-index",
+    "example-bulk-replace",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -38,6 +40,8 @@ test-lexicographic-index = "mojo run -I src tests/test_lexicographic_index.mojo"
 example-lexicographic-index = "mojo run -I src examples/lexicographic_index.mojo"
 test-random-access-index = "mojo run -I src tests/test_random_access_index.mojo"
 example-random-access-index = "mojo run -I src examples/random_access_index.mojo"
+test-bulk-replace = "mojo run -I src tests/test_bulk_replace.mojo"
+example-bulk-replace = "mojo run -I src examples/bulk_replace.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

@@ -369,3 +369,61 @@ no evidence for an optimization based on a fixed distance cutoff.
 | 4099 / 1 | 68.198 (66.416–75.199) | 37.897 (36.279–38.588) | 53.981 (53.711–56.205) | 32.369 (32.129–33.331) |
 | 4099 / 2 | 1017.794 (1003.988–1062.891) | 184.623 (175.715–194.687) | 266.002 (264.039–270.578) | 145.279 (142.785–153.101) |
 | 4099 / 3 | 222.036 (220.842–232.551) | 250.647 (243.537–273.240) | 187.773 (187.413–189.155) | 251.169 (231.089–255.986) |
+
+## D08
+
+[Simultaneous replacement](bulk_replace.md). Use the D01 Boost.MultiIndex
+hashed unique key and D04 ordered unique composite key on (priority,
+original ticket). The adapter saves each old row, removes those keys,
+inserts the proposed rows with the saved tickets and, on conflict,
+deletes the accepted prefix and restores all saved rows. The native
+implementation validates before detaching. The external adapter only
+models batches with distinct live targets.
+
+Use n in 0, 16, 257, 4099. Prefill (id,priority,stamp,ticket) =
+(j,j mod 7,j,j) for j in [0,127). For each i use width w=2 in
+case 0 and 17 in cases 1 and 2. At offset j in [0,w), target
+(x+j) mod 127 and propose id (x+((j+1) mod w)) mod 127,
+priority ((x >> 8)+j) mod 7, stamp 127+17i+j. In case 2 replace
+the final destination with (x+w) mod 127 to force an outside conflict.
+
+Time n batches including allocation and construction of proposal lists,
+replacement and result writes. Emit the success bit, then stamp and
+priority at each target in proposal order. At n≤16 include every
+ordered id after each proposal. After timing emit all (id,priority,stamp)
+in the ordered view. Reserve 35n+2413 Int slots. The 2,413 cover
+16 complete traversals and the final triples. Both engines use O(w)
+transaction buffers, with hash table cleanup as described in the native
+contract. The rejected workload includes Boost adapter rollback.
+
+Both hosts matched 3,724,380 trace lines and 108 timing keys.
+For n=4099, accepted swaps and rotations took longer in the native
+implementation on both machines. The rejected workload cost less
+because the native preflight avoids deleting and restoring nodes.
+The latter comparison includes a specific rollback strategy.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.033 (0.031–0.041) | 0.012 (0.011–0.013) | 0.020 (0.010–0.021) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.032 (0.031–0.033) | 0.012 (0.011–0.012) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.032 (0.030–0.034) | 0.011 (0.010–0.012) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 23.320 (21.587–37.368) | 6.285 (6.088–6.645) | 9.204 (8.833–12.860) | 5.839 (5.609–6.209) |
+| 16 / 1 | 100.155 (94.199–371.430) | 21.921 (19.108–23.344) | 35.854 (34.011–274.795) | 16.334 (15.333–17.226) |
+| 16 / 2 | 28.660 (26.957–33.278) | 32.503 (30.726–36.143) | 14.492 (13.991–14.763) | 26.000 (24.547–27.752) |
+| 257 / 0 | 122.436 (118.668–175.350) | 35.469 (33.729–37.764) | 73.891 (72.830–76.906) | 29.044 (28.172–30.616) |
+| 257 / 1 | 749.695 (737.676–799.425) | 310.100 (305.754–321.064) | 635.289 (629.631–640.046) | 311.840 (309.997–318.901) |
+| 257 / 2 | 167.629 (163.116–192.622) | 509.806 (498.199–518.405) | 146.541 (144.768–148.023) | 511.883 (501.677–521.447) |
+| 4099 / 0 | 1617.467 (1604.610–1789.880) | 646.924 (640.916–656.843) | 1464.800 (1456.288–1474.265) | 646.545 (641.788–650.322) |
+| 4099 / 1 | 11832.775 (11724.179–11873.076) | 11222.992 (11186.602–11298.603) | 10245.103 (10221.198–10284.212) | 5169.572 (5151.175–5184.185) |
+| 4099 / 2 | 2661.454 (2588.857–2707.468) | 18476.639 (18353.814–18616.845) | 2332.300 (2329.526–2339.230) | 8488.682 (8456.915–8519.789) |
+
+### Wave 2 verification
+
+The D05–D08 input digest was
+`d54f2a14cfb9da1c058c0796b10a4d9773081826e91d947df1e8087e37c1ece8`.
+Each host passed 103 tasks offline, with 473 passes and zero failures
+or skips across 100 TestSuite runners. The four new runners contributed
+13 cases. All four source and package consumers matched, as did the
+5,600 and 108 maintained driver rows outside timing columns. Independent
+contracts cover failed edits and record lifetimes. External comparisons
+do not establish equivalence of allocation, rollback or handle semantics.
