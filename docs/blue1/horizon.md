@@ -5541,3 +5541,33 @@ conversion alone. Intel pending.
 | 1025 / 0 | 10.616 (10.496–10.806) | 69.815 (69.085–71.819) |
 | 1025 / 1 | 25.268 (24.917–27.972) | 75.233 (73.581–77.517) |
 | 1025 / 2 | 80.271 (76.866–86.521) | 287.173 (253.563–305.861) |
+
+## D118
+
+[Directed Euler trails](directed_euler_trail.md) use D65's native protocol with n = 0, 16,
+4099, 65537 arcs and seed 11801. Prepare a path through n+1
+vertices, a closed walk over x[i] mod 257 and loops alternating
+between two vertices in a 257-vertex graph. The last case is
+infeasible when n ≥ 2. Time construction and traversal from
+pairs. Verify existence, original ID permutation and continuity
+after timing. Emit vertex count and endpoints, or −1 on failure.
+No matching Boost trail algorithm was identified.
+
+The 65537-arc path needs a distinct row for nearly every
+arc. The walk on 257 vertices reuses rows, and rejection
+on the loop case explores only one component. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.040 (0.030–0.040) |
+| 0 / 1 | 0.030 (0.030–0.040) |
+| 0 / 2 | 0.040 (0.030–0.040) |
+| 16 / 0 | 0.661 (0.651–0.771) |
+| 16 / 1 | 0.941 (0.931–1.042) |
+| 16 / 2 | 0.741 (0.731–0.771) |
+| 4099 / 0 | 131.218 (128.954–354.385) |
+| 4099 / 1 | 56.225 (55.394–69.716) |
+| 4099 / 2 | 15.223 (14.902–15.633) |
+| 65537 / 0 | 2508.046 (2499.112–2528.657) |
+| 65537 / 1 | 672.655 (585.854–684.823) |
+| 65537 / 2 | 223.227 (221.444–260.042) |

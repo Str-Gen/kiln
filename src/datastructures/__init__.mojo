@@ -380,3 +380,4 @@ from .clustering_coefficients import (
 from .eccentricities import ComponentExtremes, Eccentricities, eccentricities
 from .mean_distance import MeanDistance, mean_distance
 from .bipartite_cover import BipartiteCover, bipartite_cover
+from .directed_euler_trail import EulerTrail, directed_euler_trail
