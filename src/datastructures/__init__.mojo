@@ -259,3 +259,9 @@ from .graph_transpose import GraphTranspose
 from .multi_source_bfs import MultiSourceBFSResult, multi_source_bfs
 from .dfs_events import DFSEvent, DFSEventKind, dfs_events
 from .incremental_connectivity import connect_edges
+from .offline_connectivity import (
+    ConnectivityAnswer,
+    ConnectivityEvent,
+    ConnectivityOp,
+    offline_connectivity,
+)

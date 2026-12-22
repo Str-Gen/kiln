@@ -1447,3 +1447,47 @@ prevalidation.
 | 65537 / 0 | 718.333 (710.552–731.050) | 561.589 (547.443–633.382) | 694.198 (692.715–700.707) | 523.119 (520.005–533.244) |
 | 65537 / 1 | 261.491 (260.613–274.453) | 95.973 (95.343–113.492) | 272.601 (258.190–279.883) | 106.221 (98.379–107.012) |
 | 65537 / 2 | 232.561 (228.534–237.285) | 155.117 (145.126–159.189) | 214.644 (213.392–215.826) | 150.518 (145.049–151.989) |
+
+## D30
+
+[Connectivity over time](offline_connectivity.md) compares repeated
+Boost.Graph [connected_components](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/connected_components.hpp)
+on an undirected vecS adjacency_list. Use n events for n in
+0, 16, 513, 4099. Use 41 vertices for nonempty logs and zero
+otherwise. Cases 0, 1, 2 use windows W of 0, 32, 128 and endpoint
+domains D of 41, 41, 6 respectively. At position i divisible by 4
+add (x mod D,(x >> 8) mod D). At positions congruent to 2 with
+floor(i/4) ≥ W, remove one copy of the edge added at i−2−4W in
+reverse order. Else query (x mod 41,(x >> 12) mod 41).
+
+Time the entire prepared log. The native call builds intervals,
+a tree over queries and a rollback forest. The reference keeps
+live edges, removes a single descriptor at a time and recomputes
+labels per query. Count the occurrences of each requested label
+for sizes. Outside timing emit time, connectivity, sizes in argument
+order and component count per query. Reserve 5n integers. The
+reference reserves n answer records and one label array. The native
+code reserves exactly the query count for answers and up to four
+tree rows per query. This measures a snapshot baseline, with no
+direct reference for rollback or interval scheduling.
+
+Both engines matched 399,817 trace lines and 108 timing keys on
+each host. At 4,099 events the native offline algorithm took
+less median time in all three windows on both machines. The
+reference rebuilds connectivity on each query. Native execution
+requires the complete log and stores interval references.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.015 (0.015–0.017) | 0.014 (0.013–0.015) | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.016 (0.015–0.016) | 0.013 (0.013–0.014) | 0.020 (0.020–0.020) | 0.020 (0.010–0.021) |
+| 0 / 2 | 0.015 (0.015–0.016) | 0.013 (0.013–0.014) | 0.020 (0.020–0.030) | 0.020 (0.020–0.021) |
+| 16 / 0 | 0.586 (0.533–0.617) | 3.645 (3.429–3.743) | 0.450 (0.431–0.491) | 4.336 (4.276–4.427) |
+| 16 / 1 | 0.812 (0.784–0.926) | 4.928 (4.874–4.974) | 0.701 (0.671–0.751) | 6.610 (6.500–6.750) |
+| 16 / 2 | 0.797 (0.597–0.904) | 4.959 (4.907–5.015) | 0.751 (0.661–0.851) | 6.399 (6.319–6.530) |
+| 513 / 0 | 11.103 (11.064–13.488) | 105.747 (104.296–127.669) | 11.197 (11.116–12.780) | 136.036 (134.803–137.567) |
+| 513 / 1 | 48.614 (47.113–51.535) | 128.065 (123.617–148.843) | 32.289 (30.976–35.243) | 172.861 (169.987–177.998) |
+| 513 / 2 | 18.825 (17.646–20.106) | 188.572 (187.875–197.363) | 16.135 (15.843–16.425) | 235.696 (234.725–238.860) |
+| 4099 / 0 | 119.209 (117.920–139.201) | 858.721 (841.446–874.119) | 120.962 (119.610–123.376) | 1127.081 (1118.087–1159.110) |
+| 4099 / 1 | 412.303 (404.911–437.266) | 1006.667 (995.769–1032.740) | 360.554 (356.298–367.975) | 1300.843 (1288.965–1317.008) |
+| 4099 / 2 | 152.154 (146.981–165.842) | 1265.214 (1242.293–1329.904) | 123.066 (121.423–125.279) | 1573.085 (1568.718–1581.507) |
