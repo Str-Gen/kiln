@@ -125,6 +125,7 @@ test-horizon-blue1 = { depends-on = [
     "test-mean-distance",
     "test-bipartite-cover",
     "test-directed-euler-trail",
+    "test-strong-orientation",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -245,6 +246,7 @@ example-horizon-blue1 = { depends-on = [
     "example-mean-distance",
     "example-bipartite-cover",
     "example-directed-euler-trail",
+    "example-strong-orientation",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -482,6 +484,8 @@ test-bipartite-cover = "mojo run -I src tests/test_bipartite_cover.mojo"
 example-bipartite-cover = "mojo run -I src examples/bipartite_cover.mojo"
 test-directed-euler-trail = "mojo run -I src tests/test_directed_euler_trail.mojo"
 example-directed-euler-trail = "mojo run -I src examples/directed_euler_trail.mojo"
+test-strong-orientation = "mojo run -I src tests/test_strong_orientation.mojo"
+example-strong-orientation = "mojo run -I src examples/strong_orientation.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

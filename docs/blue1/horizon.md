@@ -5571,3 +5571,38 @@ on the loop case explores only one component. Intel pending.
 | 65537 / 0 | 2508.046 (2499.112–2528.657) |
 | 65537 / 1 | 672.655 (585.854–684.823) |
 | 65537 / 2 | 223.227 (221.444–260.042) |
+
+## D119
+
+[Strong orientations](strong_orientation.md) use Boost.Graph
+[strong_components](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/strong_components.hpp).
+Use seed 11901, n = 2, 16, 257, 4097. List the path 0 through
+n−1 first. Close the cycle in cases zero and one. In case one
+append (i,x[i] mod (i+1)) in order. DFS follows the path and
+first meets each added incidence at its higher endpoint. Thus
+the input directions are the expected orientation. Time native
+construction and bridge verification versus constructing the
+directed graph and testing its SCC count. Emit success and
+every oriented arc, checking bridge zero on native path failure.
+SCC verifies this certificate. General infeasibility is checked
+by deletion in native tests.
+
+At 4097 vertices the AMD medians were lower for checking
+the supplied direction with SCC than for native orientation
+and bridge detection. The two tasks have different outputs
+on failure. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 2 / 0 | 0.391 (0.371–0.461) | 0.130 (0.120–0.150) |
+| 2 / 1 | 0.481 (0.440–0.581) | 0.150 (0.140–0.180) |
+| 2 / 2 | 0.311 (0.300–0.331) | 0.100 (0.100–0.111) |
+| 16 / 0 | 1.533 (1.493–1.572) | 0.480 (0.471–0.481) |
+| 16 / 1 | 2.413 (2.264–2.524) | 0.701 (0.691–0.711) |
+| 16 / 2 | 1.442 (1.432–1.452) | 0.460 (0.450–0.471) |
+| 257 / 0 | 19.639 (19.589–20.611) | 7.412 (7.401–7.492) |
+| 257 / 1 | 32.199 (31.848–32.279) | 12.199 (12.038–12.358) |
+| 257 / 2 | 19.499 (19.449–19.590) | 7.662 (7.642–7.742) |
+| 4097 / 0 | 340.294 (331.821–358.451) | 135.073 (129.645–174.163) |
+| 4097 / 1 | 549.830 (546.986–562.649) | 229.627 (197.097–251.290) |
+| 4097 / 2 | 337.730 (334.104–340.684) | 118.198 (117.727–119.851) |
