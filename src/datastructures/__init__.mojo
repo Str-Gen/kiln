@@ -220,3 +220,4 @@ from .split_interval_set import SplitIntervalSet
 from .split_interval_map import SplitIntervalMap
 from .variable_histogram import VariableHistogram
 from .category_histogram import CategoryHistogram
+from .graph_blocks import GraphBlocks, graph_blocks
