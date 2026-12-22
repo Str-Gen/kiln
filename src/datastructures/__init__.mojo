@@ -217,3 +217,4 @@ from .bipartite import BipartiteResult, bipartite
 from .dag_paths import dag_paths
 from .prim import prim
 from .split_interval_set import SplitIntervalSet
+from .split_interval_map import SplitIntervalMap
