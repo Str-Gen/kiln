@@ -3,6 +3,7 @@
 from std.collections import Set
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
+    TimeWindowSum,
     SlidingDistinct,
     SlidingMedian,
     SlidingExtrema,
@@ -162,6 +163,60 @@ def test_sliding_distinct_churn() raises:
         assert_equal(churn.push(i), min(i + 1, 17))
         assert_equal(churn.capacity(), cap)
         assert_equal(churn.frequency(i - 17), 0)
+
+
+comptime _Wide = SIMD[DType.int128, 1]
+
+
+def test_time_window_model() raises:
+    for duration in [0, 1, 7, 64, 100000, Int.max]:
+        var window = TimeWindowSum(duration)
+        var times = List[Int]()
+        var values = _series(1025, 0, 1)
+        var now = -500
+        for i in range(len(values)):
+            now += (i % 7) // 2
+            if i % 100 == 99:
+                now += 20000
+            times.append(now)
+            var total = _Wide(0)
+            var count = 0
+            for j in range(i + 1):
+                if _Wide(times[j]) >= _Wide(now) - _Wide(duration):
+                    total += _Wide(values[j])
+                    count += 1
+            assert_true(window.push(now, values[i]) == total)
+            assert_equal(len(window), count)
+            if i % 37 == 0:
+                with assert_raises(error=WindowError.late_event()):
+                    _ = window.push(now - 1, 999)
+                assert_equal(len(window), count)
+                assert_true(window.total() == total)
+        window.reset()
+        assert_equal(len(window), 0)
+        assert_true(window.total() == 0)
+        assert_true(window.push(Int.min, 5) == 5)
+
+
+def test_time_window_boundaries() raises:
+    with assert_raises(error=WindowError.invalid_duration()):
+        _ = TimeWindowSum(-1)
+    var w = TimeWindowSum(Int.max)
+    assert_true(w.push(Int.min, Int.max) == _Wide(Int.max))
+    assert_true(w.push(-1, Int.max) == _Wide(Int.max) * 2)
+    assert_true(w.advance(0) == _Wide(Int.max))
+    assert_true(w.push(0, Int.min) == -1)
+    assert_true(w.advance(Int.max) == _Wide(Int.min))
+    var equal = TimeWindowSum(0)
+    assert_true(equal.advance(-1) == 0)
+    assert_true(equal.push(0, 3) == 3)
+    assert_true(equal.push(0, 4) == 7)
+    assert_true(equal.advance(1) == 0)
+    with assert_raises(error=WindowError.late_event()):
+        _ = equal.advance(0)
+    assert_equal(len(equal), 0)
+    with assert_raises(error=WindowError.late_event()):
+        _ = equal.push(0, 9)
 
 
 def main() raises:

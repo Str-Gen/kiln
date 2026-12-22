@@ -2,15 +2,18 @@
 
 from std.collections import Deque
 from std.sys import size_of
+from std.os import abort
 from .order_statistic_tree import OrderStatisticTree
 from .hash_map import HashMap
 
 
 union WindowError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid capacity or exhausted sample index."""
+    """Invalid window, exhausted sample index or late event."""
 
     case invalid_width()
     case index_overflow()
+    case invalid_duration()
+    case late_event()
 
 
 @fieldwise_init
@@ -240,3 +243,79 @@ struct SlidingDistinct[T: Copyable & Deinitable & Hashable & Equatable](
         if self._slot == self._width:
             self._slot = 0
         return self.distinct()
+
+
+comptime _WideSum = SIMD[DType.int128, 1]
+
+
+@fieldwise_init
+struct _Event(ImplicitlyCopyable):
+    var at: Int
+    var value: Int
+
+
+struct TimeWindowSum(Movable, Sized):
+    """Sum Int observations on the inclusive interval [now-duration,now].
+
+    Use nondecreasing Int timestamps and retain every live event, including
+    ties. All values and sums are owned. Widening to signed 128 bits covers
+    every representable deque length and all timestamp differences.
+    """
+
+    var _duration: Int
+    var _events: Deque[_Event]
+    var _latest: Int
+    var _sum: _WideSum
+
+    def __init__(out self, duration: Int) raises WindowError:
+        """Begin empty in O(1). Reject negative durations."""
+        if duration < 0:
+            raise WindowError.invalid_duration()
+        self._duration = duration
+        self._events = Deque[_Event](shrink=False)
+        self._latest = Int.min
+        self._sum = 0
+
+    def __len__(self) -> Int:
+        """Current event count, O(1)."""
+        return len(self._events)
+
+    def total(self) -> _WideSum:
+        """Exact 128-bit sum in O(1), zero when empty."""
+        return self._sum
+
+    def reset(mut self):
+        """Clear events and time in O(1+live events). Release grown storage."""
+        self._events.clear()
+        self._latest = Int.min
+        self._sum = 0
+
+    def advance(mut self, now: Int) raises WindowError -> _WideSum:
+        """Advance without insertion. Return zero if no events remain.
+
+        Reject a backward move before mutation. O(1+expired) worst-case,
+        amortized O(1) over pushes and advances.
+        """
+        if now < self._latest:
+            raise WindowError.late_event()
+        self._latest = now
+        var first = _WideSum(now) - _WideSum(self._duration)
+        while self._events and _WideSum(self._events[0].at) < first:
+            try:
+                self._sum -= _WideSum(self._events.popleft().value)
+            except:
+                # The guard checked nonempty and no intervening call mutates it.
+                abort("time window lost a live event")
+        return self._sum
+
+    def push(mut self, now: Int, value: Int) raises WindowError -> _WideSum:
+        """Advance, insert and return the new sum. Equal times are valid.
+
+        Reject late events before any change. Amortized O(1) work, worst
+        O(1+peak live count) on growth or bulk expiration. Storage stays
+        O(1+peak live count) until reset.
+        """
+        _ = self.advance(now)
+        self._events.append(_Event(now, value))
+        self._sum += _WideSum(value)
+        return self._sum

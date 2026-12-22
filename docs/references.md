@@ -5194,3 +5194,15 @@ and counts. Compare size and count of the newest key.
 [Time native distinct counts](rolling.md#c95--distinct-counts)
 at C94 sizes, widths and distributions. Rebuild a fresh stdlib
 Set per window in the comparison. Sum all distinct counts.
+
+### C96 · Time windows
+
+No matching Boost interface was identified for an advancing
+inclusive time window with tied arrivals, typed late rejection
+and signed 128-bit totals. External comparison deferred.
+
+[Time native aggregation](rolling.md#c96--inclusive-time-windows)
+using C93 sizes and batches. Set time to ⌊i/3⌋+1000⌊i/257⌋.
+Use durations 0,17,100 and random, tied, random inputs respectively.
+Compare with backward scans to the first excluded timestamp.
+Sum all totals, which fit Int on these bounded fixtures.

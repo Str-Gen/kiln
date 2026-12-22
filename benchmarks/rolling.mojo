@@ -5,6 +5,7 @@ from std.benchmark import keep
 from std.time import perf_counter_ns
 from std.collections import Set
 from datastructures import (
+    TimeWindowSum,
     SlidingDistinct,
     SlidingMedian,
     SlidingExtrema,
@@ -120,6 +121,26 @@ def _sets(data: List[Int], width: Int) raises -> Int:
     return result
 
 
+def _time_sum(data: List[Int], duration: Int) raises -> Int:
+    var w = TimeWindowSum(duration)
+    var result = 0
+    for i in range(len(data)):
+        var now = i // 3 + 1000 * (i // 257)
+        result += Int(w.push(now, data[i]))
+    return result
+
+
+def _time_rebuild(data: List[Int], duration: Int) raises -> Int:
+    var result = 0
+    for i in range(len(data)):
+        var low = i // 3 + 1000 * (i // 257) - duration
+        var j = i
+        while j >= 0 and j // 3 + 1000 * (j // 257) >= low:
+            result += data[j]
+            j -= 1
+    return result
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -139,3 +160,8 @@ def main() raises:
         _measure(n, 31, 1, "distinct-ties", _distinct, _sets)
         _measure(n, 256, 0, "distinct-random", _distinct, _sets)
         _measure(n, 256, 2, "distinct-sorted", _distinct, _sets)
+
+    for n in [1, 17, 257, 4097, 65539]:
+        _measure(n, 0, 0, "time-zero", _time_sum, _time_rebuild)
+        _measure(n, 17, 1, "time-short", _time_sum, _time_rebuild)
+        _measure(n, 100, 0, "time-burst", _time_sum, _time_rebuild)

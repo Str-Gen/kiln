@@ -115,3 +115,35 @@ one-item streams with wider reservations. Selected n=4,097 results follow.
 | Ties, w=31 | 4.82e+04 (15) | 8.85e+05 (1.2e+03) |
 | Random, w=256 | 1.79e+05 (2.5e+03) | 1.6e+07 (8.5e+03) |
 | Sorted, w=256 | 1.26e+05 (1.8e+04) | 1.59e+07 (1.3e+04) |
+
+## C96 · Inclusive time windows
+
+`TimeWindowSum(duration)` requires a nonnegative Int duration.
+`advance(now)` rejects backward moves before mutation and
+expires the prefix strictly older than now−duration. `push`
+advances before inserting. Equal timestamps remain distinct,
+even for duration zero. Empty totals are zero and reset allows
+any timestamp again. Nondecreasing arrival order makes the
+expired set a prefix. Removing each expired value once from
+the sum leaves precisely the closed interval.
+
+Widen both timestamp subtraction and value accumulation to
+signed 128 bits. Even Int.max copies of Int.min fit. The pinned
+Deque uses 16 bytes per event slot, retaining O(1+peak live
+events) until reset. Each event enters and leaves at most once.
+Amortized O(1) updates, worst O(1+peak) on growth or bulk
+expiration. Total and current length take O(1).
+
+Replay every interval using direct filtering over the original
+timestamps. Check duration zero, exact endpoints, signed limits,
+large gaps and rollback after a typed late-event error.
+[External comparison](references.md#c96--time-windows) remains open.
+
+The online sum won 8 of 15 groups and lost all duration-zero
+groups. Results for n=65,539 follow.
+
+| Duration | AMD online | AMD scan |
+|---|---:|---:|
+| Zero | 1.79e+05 (1.3e+02) | 1.36e+05 (1.4e+02) |
+| 17 | 1.96e+05 (1.8e+02) | 2.13e+06 (2e+03) |
+| 100 | 1.92e+05 (1e+02) | 5.79e+06 (3.1e+03) |
