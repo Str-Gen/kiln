@@ -1193,3 +1193,53 @@ driver discards the preliminary fill interval on both sides.
 | 65537 / 0 | 8.238 (7.928–10.556) | 2.375 (2.364–2.455) | 8.503 (8.483–8.813) | 1.622 (1.542–1.682) |
 | 65537 / 1 | 36.123 (35.620–38.723) | 8.379 (8.295–8.772) | 39.450 (39.359–41.452) | 5.167 (5.108–5.228) |
 | 65537 / 2 | 1.666 (1.614–2.095) | 0.521 (0.516–0.562) | 1.632 (1.622–1.652) | 0.360 (0.270–0.401) |
+
+## D24
+
+[Cropping and grouping](histogram_crop.md) use D21 with the D20
+Boost regular axis on each dimension. For Boost fill at (a+0.5,
+b+0.5) to put each observation strictly inside the intended bin
+or flow. Before timing specify slice_and_rebin on the row interval
+[1, 1+2 floor((R−2)/2)) with factor 2 and column interval
+[2, 2+3 floor((C−3)/3)) with factor 3. Use crop in case 1, shrink
+otherwise. Time the dense reduction, including a new result table,
+with both flows on each output axis.
+
+Emit discarded weight first, then all result cells in D21 order.
+Reserve 8,548 integers. In the Boost adapter compute discarded
+weight by subtracting complete totals after timing. The native
+operation includes checked discard accumulation. Only full groups
+are compared here, with small counts. As in D23 shape drives the
+timed work. Native tests cover sparse grids and partial groups.
+
+Both hosts matched all 77,792 trace lines and 108 timing keys.
+The native median exceeded the Boost median for all three cases
+after 65,537 observations. Native discard accounting occurs in
+the reduction interval. The reference derives that field outside
+the timed region, so the times cover different amounts of work.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 5.201 (4.528–5.231) | 6.297 (2.990–8.726) | 4.958 (4.957–4.998) | 4.466 (4.447–8.413) |
+| 0 / 1 | 22.894 (22.834–22.933) | 11.885 (11.411–13.167) | 23.466 (23.445–23.545) | 21.562 (21.513–21.622) |
+| 0 / 2 | 0.998 (0.990–1.041) | 0.446 (0.445–0.477) | 0.951 (0.951–0.962) | 0.801 (0.801–0.811) |
+| 16 / 0 | 4.520 (4.500–4.587) | 2.493 (2.357–2.530) | 4.958 (4.948–4.968) | 4.126 (4.097–4.136) |
+| 16 / 1 | 22.848 (22.806–22.902) | 11.442 (11.081–11.847) | 23.516 (23.435–23.526) | 20.771 (20.751–20.842) |
+| 16 / 2 | 0.928 (0.917–0.951) | 0.471 (0.465–0.530) | 0.951 (0.941–220.653) | 0.791 (0.791–0.812) |
+| 4099 / 0 | 4.530 (4.516–4.543) | 2.409 (2.168–2.586) | 4.967 (4.957–4.978) | 4.166 (4.147–4.177) |
+| 4099 / 1 | 23.107 (22.885–23.750) | 9.514 (9.456–9.538) | 23.496 (23.425–30.596) | 20.181 (20.161–22.965) |
+| 4099 / 2 | 0.963 (0.926–1.103) | 0.485 (0.472–0.542) | 0.952 (0.951–0.971) | 0.821 (0.811–0.832) |
+| 65537 / 0 | 4.589 (4.538–4.742) | 2.535 (2.481–2.599) | 4.987 (4.947–5.008) | 4.156 (4.126–5.969) |
+| 65537 / 1 | 23.097 (22.863–25.061) | 9.462 (9.428–9.526) | 23.565 (23.475–23.856) | 20.251 (20.161–20.361) |
+| 65537 / 2 | 0.989 (0.945–1.041) | 0.481 (0.469–0.505) | 0.971 (0.952–1.002) | 0.811 (0.801–0.831) |
+
+### Wave 6 verification
+
+The D21–D24 build input digest was
+`843e86b9ab3ff9f45542589fd39cbf242768b6641dba240832f73d17df03baaf`.
+Each clean offline build passed 119 tasks with 523 passes,
+zero failures and zero skips in 116 TestSuite runners. The
+four additions contributed 12 cases. All four examples
+matched their separate package consumers on both hosts.
+The two maintained drivers agreed over 5,600 and 108 data
+rows excluding timings. The grids and reductions are scalar.

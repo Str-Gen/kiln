@@ -112,3 +112,9 @@ For unequal widths, the [count](blue1/variable_histogram.md),
 [weighted](blue1/weighted_histogram.md) and [profile](blue1/profile_histogram.md)
 histograms share edge validation and boundary rules. Weighted and
 profile observations must be finite.
+
+For pairs of integer coordinates use a [dense grid](blue1/dense_histogram_2d.md)
+or a [sparse table of occupied pairs](blue1/sparse_histogram_2d.md).
+Both support [projections](blue1/histogram_projection.md) and
+[cropping and regrouping](blue1/histogram_crop.md) with explicit
+treatment of out-of-range observations.
