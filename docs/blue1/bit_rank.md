@@ -34,3 +34,5 @@ high word bits, first bits of blocks and pseudorandom bits (seed
 List and stdlib BitSet. A separate copy test mutates, resizes and
 replaces the input and the original directory. Negative and overlong
 endpoints raise. See the [enumeration replay](horizon.md#d13).
+
+Use [select](bit_select.md) to invert the counts for either bit value.
