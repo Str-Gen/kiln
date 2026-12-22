@@ -242,3 +242,4 @@ from .random_access_index import RandomAccessIndex
 from .ordered_map import MapTransfer
 from .bit_rank import BitRank
 from .dynamic_bitset import BitOrder
+from .integer_histogram import IntegerAxis, IntegerHistogram

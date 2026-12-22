@@ -919,3 +919,40 @@ four new runners contributed 12 cases. All four examples matched
 separate package consumers. Both maintained drivers agreed across
 5,600 and 108 rows excluding timing fields. AddressSanitizer passed
 20 cases in the four new and two existing bitset runners on each host.
+
+## D17
+
+[Integer bins](integer_histogram.md) compare Boost.Histogram
+[axis::integer](https://github.com/boostorg/histogram/blob/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram/axis/integer.hpp)
+with signed 64-bit inputs on [−128,129). The external histogram uses
+vector<uint64_t> storage. Boost subtracts before converting and uses
+a smaller index type, so extreme signed differences are tested only
+in Mojo.
+
+Prebuild 259 zero counts. For case 0 use k=(x mod 257)−128, for
+case 1 use k=(x mod 2049)−1024, and for case 2 use k=0 unless
+x mod 16 is zero, then k=((x >> 8) mod 257)−128. Time n index
+queries, writes of those indices and fills with increment (x >> 16)
+mod 8. Emit all 259 counts including flows in ascending bin order
+after timing. Reserve n+259 integers. No batch buffer is required.
+
+The 2,332,836 trace lines and 108 timing keys matched per host.
+At 65,537 observations, the native path has lower medians for each
+case on both CPUs. The wide range with frequent out-of-bounds
+coordinates is the slowest case for both adapters. These timings
+include writing one index per query and classifying again on fill.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.039 (0.033–0.048) | 0.011 (0.009–0.012) | 0.020 (0.010–0.021) | 0.010 (0.010–0.020) |
+| 0 / 1 | 0.039 (0.038–0.040) | 0.011 (0.010–0.012) | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.039 (0.038–0.041) | 0.011 (0.010–0.012) | 0.020 (0.020–0.021) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.115 (0.114–0.119) | 0.049 (0.046–0.052) | 0.050 (0.040–0.050) | 0.050 (0.040–0.051) |
+| 16 / 1 | 0.155 (0.102–0.227) | 0.080 (0.043–0.144) | 0.080 (0.060–0.090) | 0.050 (0.040–0.071) |
+| 16 / 2 | 0.105 (0.085–0.165) | 0.042 (0.037–0.045) | 0.051 (0.030–0.081) | 0.050 (0.040–0.060) |
+| 4099 / 0 | 15.116 (14.941–15.507) | 9.031 (8.972–9.096) | 8.303 (8.293–8.323) | 8.292 (8.252–8.313) |
+| 4099 / 1 | 56.605 (55.648–73.924) | 28.648 (24.352–34.215) | 13.220 (12.039–17.236) | 9.524 (8.974–10.175) |
+| 4099 / 2 | 14.803 (14.246–293.064) | 7.575 (7.498–7.713) | 8.603 (8.233–9.053) | 9.174 (8.753–9.374) |
+| 65537 / 0 | 107.361 (106.842–120.668) | 205.643 (203.813–232.263) | 132.951 (132.741–134.483) | 176.897 (176.266–189.657) |
+| 65537 / 1 | 431.938 (431.119–434.335) | 608.920 (603.309–631.309) | 401.666 (399.823–416.750) | 466.084 (463.500–468.157) |
+| 65537 / 2 | 104.183 (103.029–113.962) | 180.257 (176.810–196.784) | 144.709 (142.715–147.182) | 191.990 (190.508–193.182) |
