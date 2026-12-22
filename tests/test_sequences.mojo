@@ -2,7 +2,12 @@
 
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
+from std.sys import size_of
+from datastructures.sequences import _script_capacity
 from datastructures import (
+    edit_script,
+    EditKind,
+    EditStep,
     levenshtein_distance,
     levenshtein_within,
     SequenceError,
@@ -221,6 +226,87 @@ def test_distance_boundaries() raises:
     assert_equal(levenshtein_distance(first, second), 3)
     assert_true(not levenshtein_within(first, second, 2))
     assert_equal(levenshtein_within(first, second, 3).or_else(-1), 3)
+
+
+def _replay(
+    a: ImmSpan[Int, _], b: ImmSpan[Int, _], steps: List[EditStep]
+) raises:
+    var rebuilt = List[Int]()
+    var moves = 0
+    var i = 0
+    var j = 0
+    for step in steps:
+        assert_equal(step.source, i)
+        assert_equal(step.target, j)
+        if step.kind != EditKind.insert:
+            assert_true(i < len(a))
+        if step.kind != EditKind.remove:
+            assert_true(j < len(b))
+        if step.kind == EditKind.keep:
+            assert_equal(a[i], b[j])
+            rebuilt.append(a[i])
+        else:
+            moves += 1
+            if step.kind == EditKind.replace:
+                assert_true(a[i] != b[j])
+            if step.kind != EditKind.remove:
+                rebuilt.append(b[j])
+        if step.kind != EditKind.insert:
+            i += 1
+        if step.kind != EditKind.remove:
+            j += 1
+    assert_equal(i, len(a))
+    assert_equal(j, len(b))
+    assert_equal(len(rebuilt), len(b))
+    for k in range(len(b)):
+        assert_equal(rebuilt[k], b[k])
+    assert_equal(moves, levenshtein_distance(a, b))
+    assert_equal(moves, _edit_table(a, b))
+
+
+def test_edit_script_exhaustive() raises:
+    for m in range(7):
+        for x in range(1 << m):
+            var a = _digits(m, x, 2)
+            for n in range(7):
+                for y in range(1 << n):
+                    var b = _digits(n, y, 2)
+                    var steps = edit_script(a, b)
+                    _replay(a, b, steps)
+
+
+def test_edit_boundaries_and_ties() raises:
+    comptime limit = Int.max // size_of[EditStep]()
+    assert_equal(_script_capacity(limit - 1, 1), limit)
+    with assert_raises(error=SequenceError.script_too_large):
+        _ = _script_capacity(limit, 1)
+    with assert_raises(error=SequenceError.script_too_large):
+        _ = _script_capacity(1, Int.max)
+    var a: List[Int] = [1, 2]
+    var b: List[Int] = [2, 1]
+    var swapped = edit_script(a, b)
+    # Three cuts cost two. The smallest split is zero.
+    assert_equal(len(swapped), 3)
+    assert_equal(swapped[0].kind, EditKind.remove)
+    assert_equal(swapped[1].kind, EditKind.keep)
+    assert_equal(swapped[2].kind, EditKind.insert)
+    assert_equal(swapped[2].source, 2)
+    var longer: List[Int] = [0, 0, 1, 1, 7, 8]
+    var steps = edit_script(a[:1], longer)
+    _replay(a[:1], longer, steps)
+    assert_equal(steps[2].kind, EditKind.keep)
+    for k in range(len(steps)):
+        assert_equal(steps[k].source, 0 if k <= 2 else 1)
+    var w: List[String] = ["orange", "red", "blue"]
+    var target: List[String] = ["blue", "blue"]
+    var edits = edit_script(w, target)
+    assert_equal(edits[len(edits) - 1].kind, EditKind.keep)
+    assert_equal(len(edit_script(w[:0], w[:0])), 0)
+    var huge = List[Int](length=65539, fill=3)
+    var trailing = edit_script(a, huge)
+    assert_equal(len(trailing), len(huge))
+    assert_equal(trailing[0].source, 0)
+    assert_equal(trailing[len(trailing) - 1].target, len(huge) - 1)
 
 
 def main() raises:

@@ -1,6 +1,7 @@
 """Subsequences and sequence alignment. See docs/sequences.md."""
 
 from std.collections import ImmSpan
+from std.sys import size_of
 from .bounds import _ascending, _bound_index
 
 
@@ -185,6 +186,7 @@ enum SequenceError(Equatable, ImplicitlyCopyable, Writable):
     """Invalid sequence alignment arguments."""
 
     case negative_cutoff
+    case script_too_large
 
 
 def _edit_row[
@@ -293,3 +295,125 @@ def levenshtein_within[
     if len(a) < len(b):
         return _band_distance(b, a, cutoff)
     return _band_distance(a, b, cutoff)
+
+
+enum EditKind(Equatable, ImplicitlyCopyable, Writable):
+    """Actions of a minimum-cost Levenshtein script."""
+
+    case keep
+    case replace
+    case remove
+    case insert
+
+
+@fieldwise_init
+struct EditStep(ImplicitlyCopyable):
+    """An action at the original source and target cursors before it runs.
+
+    Insert emits target[target] just before the source cursor, including
+    at the end. Remove consumes only the source element. Keep and replace
+    consume one element on each side, emitting the source or target
+    respectively. Keep costs zero. All other actions cost one.
+    """
+
+    var kind: EditKind
+    var source: Int
+    var target: Int
+
+
+def _script_capacity(m: Int, n: Int) raises SequenceError -> Int:
+    if m > Int.max // size_of[EditStep]() - n:
+        raise SequenceError.script_too_large
+    return m + n
+
+
+def _edit_crossing[T: Equatable](a: ImmSpan[T, _], b: ImmSpan[T, _]) -> Int:
+    var mid = len(a) // 2
+    var prefix = _edit_row[False](a[:mid], b)
+    var suffix = _edit_row[True](a[mid:], b)
+    var cut = 0
+    var best = mid + suffix[len(b) - 1]
+    for j in range(1, len(b) + 1):
+        var right = suffix[len(b) - 1 - j] if j < len(b) else len(a) - mid
+        var cost = prefix[j - 1] + right
+        if cost < best:
+            cut = j
+            best = cost
+    return cut
+
+
+def _recover_edits[
+    T: Equatable
+](
+    a: ImmSpan[T, _],
+    b: ImmSpan[T, _],
+    x: Int,
+    y: Int,
+    mut steps: List[EditStep],
+):
+    if not len(a):
+        for j in range(len(b)):
+            steps.append(EditStep(EditKind.insert, x, y + j))
+    elif not len(b):
+        for i in range(len(a)):
+            steps.append(EditStep(EditKind.remove, x + i, y))
+    elif len(a) == 1 or len(b) == 1:
+        # Keep the first equal element if any, otherwise replace the first.
+        var at = 0
+        var kind = EditKind.replace
+        for k in range(max(len(a), len(b))):
+            if a[k if len(a) > 1 else 0] == b[k if len(b) > 1 else 0]:
+                at = k
+                kind = EditKind.keep
+                break
+        if len(a) == 1:
+            for j in range(at):
+                steps.append(EditStep(EditKind.insert, x, y + j))
+            steps.append(EditStep(kind, x, y + at))
+            for j in range(at + 1, len(b)):
+                steps.append(EditStep(EditKind.insert, x + 1, y + j))
+        else:
+            for i in range(at):
+                steps.append(EditStep(EditKind.remove, x + i, y))
+            steps.append(EditStep(kind, x + at, y))
+            for i in range(at + 1, len(a)):
+                steps.append(EditStep(EditKind.remove, x + i, y + 1))
+    else:
+        var mid = len(a) // 2
+        var cut = _edit_crossing(a, b)
+        _recover_edits(a[:mid], b[:cut], x, y, steps)
+        _recover_edits(a[mid:], b[cut:], x + mid, y + cut, steps)
+
+
+def edit_script[
+    T: Equatable
+](source: ImmSpan[T, _], target: ImmSpan[T, _]) raises SequenceError -> List[
+    EditStep
+]:
+    """Own a minimum unit-cost script from source to target, including keeps.
+
+    Require stable equivalence. Empty operands need only insertions or
+    removals. Two empty operands give []. Split the longer axis (source on
+    ties) at midpoints throughout, taking the earliest minimizing cut on
+    the opposite axis. A singleton keeps the first match or replaces the
+    first element. For lengths m>=n in either order, use O(1+m+mn) time,
+    O(n+log(m+1)) scratch and O(m+n) output. Reject an unrepresentable
+    worst-case output reservation of m+n steps. No input copies, mutation
+    or escaping references.
+    """
+    var steps = List[EditStep](
+        capacity=_script_capacity(len(source), len(target))
+    )
+    if len(source) < len(target):
+        _recover_edits(target, source, 0, 0, steps)
+        for i in range(len(steps)):
+            var step = steps[i]
+            var kind = step.kind
+            if kind == EditKind.insert:
+                kind = EditKind.remove
+            elif kind == EditKind.remove:
+                kind = EditKind.insert
+            steps[i] = EditStep(kind, step.target, step.source)
+    else:
+        _recover_edits(source, target, 0, 0, steps)
+    return steps^

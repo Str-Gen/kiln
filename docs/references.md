@@ -4783,3 +4783,9 @@ Use the [native full tables and projection checks](sequences.md#c66--longest-com
 External comparison deferred. No matching Boost cutoff operation
 was identified. [Native checks](sequences.md#c67--banded-levenshtein-distance)
 include a full shortest-path model and narrow bands.
+
+### C68 · Edit script
+
+External comparison deferred. No matching Boost edit-script
+interface was identified. [Native replay](sequences.md#c68--minimum-edit-script)
+checks every coordinate and optimal cost.

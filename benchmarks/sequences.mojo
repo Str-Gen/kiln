@@ -4,6 +4,8 @@ from std.testing import assert_equal, assert_true
 from std.benchmark import keep, black_box
 from std.time import perf_counter_ns
 from datastructures import (
+    edit_script,
+    EditKind,
     levenshtein_distance,
     levenshtein_within,
     longest_common_subsequence,
@@ -217,6 +219,58 @@ def _distance(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _script(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[Tuple[List[Int], List[Int]]]()
+    for v in range(2):
+        var pair = _strings(n, mode, v)
+        var d = _edit_check(pair[0], pair[1])
+        var steps = edit_script(pair[0], pair[1])
+        var a = 0
+        var b = 0
+        var cost = 0
+        for step in steps:
+            assert_equal(step.source, a)
+            assert_equal(step.target, b)
+            if step.kind == EditKind.keep:
+                assert_equal(pair[0][a], pair[1][b])
+            else:
+                cost += 1
+            if step.kind != EditKind.insert:
+                a += 1
+            if step.kind != EditKind.remove:
+                b += 1
+        assert_equal(a, len(pair[0]))
+        assert_equal(b, len(pair[1]))
+        assert_equal(cost, d)
+        inputs.append(pair^)
+    var turns = max(2, min(4096, 262144 // n // len(inputs[0][1])))
+    comptime for script in [False, True]:
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for i in range(turns):
+                ref data = inputs[i % 2]
+                var first = black_box(data[0][:])
+                var second = black_box(data[1][:])
+                comptime if script:
+                    var result = edit_script(first, second)
+                    keep(result)
+                    for step in result:
+                        if step.kind != EditKind.keep:
+                            check += 1
+                else:
+                    check += levenshtein_distance(first, second)
+            report(
+                label,
+                n,
+                "script" if script else "distance",
+                sample,
+                turns,
+                perf_counter_ns() - start,
+                check,
+            )
+
+
 def main() raises:
     header()
     for n in [7, 64, 1025, 65539]:
@@ -234,3 +288,8 @@ def main() raises:
         _distance(n, 1, "edit-near")
         _distance(n, 2, "edit-skew")
         _distance(n, 3, "edit-disjoint")
+    for n in [7, 32, 129, 1025]:
+        _script(n, 0, "script-random")
+        _script(n, 1, "script-near")
+        _script(n, 2, "script-skew")
+        _script(n, 3, "script-disjoint")

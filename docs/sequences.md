@@ -178,3 +178,58 @@ is deferred.
 | Random, 129 | 2.37e+04 (36) | 115 (0.16) |
 | Near, 1025 | 1.55e+06 (6.5e+02) | 1.1e+04 (5) |
 | Disjoint, 1025 | 1.55e+06 (2.5e+02) | 75 (0.5) |
+
+## C68 · Minimum edit script
+
+`edit_script(source,target)` returns an owned list of `EditStep`
+including zero-cost keeps. Each step records original source
+and target cursors immediately **before** its action. The script
+contains coordinates, so replay needs the original elements.
+
+| EditKind | Emit | Advance source | Advance target | Cost |
+|---|---|---:|---:|---:|
+| keep | source element | 1 | 1 | 0 |
+| replace | target element | 1 | 1 | 1 |
+| remove | nothing | 1 | 0 | 1 |
+| insert | target element | 0 | 1 | 1 |
+
+An insertion at i precedes original element i, with i equal to
+the source length for appending. Several insertions can have the
+same source position. Empty inputs give only insertions or only
+removals, or no steps for two empty inputs. The caller must handle
+`SequenceError.script_too_large` if reserving m+n records would
+exceed Int.max bytes. That guard also bounds every cost sum.
+
+Take the longer length m as the first axis (source on ties) and
+n as the other. Halve the first range throughout. A path must
+cross its midpoint row. At each column the sum of C67's forward
+and reverse distances gives the cheapest path through that
+vertex, since the two parts concatenate. Choose the smallest
+minimizing column, release the rows and recurse in order. With
+a singleton, use the first match, saving a replacement. Without
+a match, replace at the first opportunity. For transposed inputs
+swap both coordinates and exchange inserts with removals. Each
+transformed step follows the reverse correspondence at equal cost.
+
+The rectangle argument in C66 gives O(1+m+mn) time including
+output. Two rows and the halving recursion need O(n+log(m+1))
+scratch, and the script reserves m+n records. Replay all 16,129
+C66 pairs, checking cursor progress, unchanged keeps, final
+contents and exact costs against C67 and the full edit graph.
+Also test the three-way tie for [1,2] to [2,1], repeated
+insertions, strings, both reservation limits and a 2 by 65,539
+case. The C66 timing schedule compares distance alone with
+materializing the script and counting non-keep steps.
+
+On AMD the distance call used less time across the 16 groups.
+The script path took approximately twice as long on the three
+1,025 by 1,025 cases. The benchmark includes counting edits in
+the returned script. [External comparison](references.md#c68--edit-script)
+is deferred.
+
+| Fixture | AMD distance | AMD script + count |
+|---|---:|---:|
+| Random, 7 | 61.6 (0.032) | 305 (0.41) |
+| Near, 129 | 2.41e+04 (6.7) | 4.96e+04 (68) |
+| Random, 1025 | 1.55e+06 (5e+02) | 3.1e+06 (1e+03) |
+| Skew, 1025 | 6.43e+03 (88) | 1.41e+04 (12) |

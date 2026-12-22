@@ -267,7 +267,7 @@ Boost comparisons remain relevant to the next solver work.
 | 14 | C53–C56 | [Time stepping](time-stepping.md) |
 | 15 | C57–C60 | [Streaming algorithms](streaming.md) |
 | 16 | C61–C64 | [End-to-end workloads](workloads.md) |
-| 17 | C65–C67 | [Sequence dynamic programming](sequences.md) |
+| 17 | C65–C68 | [Sequence dynamic programming](sequences.md) |
 
 ### Full native checks
 
@@ -296,3 +296,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 14 | 78 | 75 / 594 | 78 | 75 / 594 |
 | 15 | Pending | CPU lock | 79 | 76 / 609 |
 | 16 | Pending | CPU lock | 81 | 78 / 626 |
+| 17 | Pending | CPU lock | 82 | 79 / 634 |

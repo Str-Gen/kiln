@@ -1,6 +1,7 @@
 """Read witnesses in original sequence coordinates."""
 
 from datastructures import (
+    edit_script,
     levenshtein_distance,
     levenshtein_within,
     longest_common_subsequence,
@@ -19,3 +20,5 @@ def main() raises:
     print(longest_common_subsequence(readings, next))  # Matched index pairs.
     print(levenshtein_distance(readings, next))
     print(levenshtein_within(readings, next, 2).or_else(-1))  # Over budget.
+    for step in edit_script(readings, next):
+        print(step.kind, step.source, step.target)
