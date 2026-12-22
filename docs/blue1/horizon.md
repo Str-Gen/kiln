@@ -4476,3 +4476,43 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending.
+
+## D89
+
+[Generational slots](slot_arena.md) have a partial comparison
+with Boost.Pool
+[object_pool](https://github.com/boostorg/pool/blob/740c8076f9d02f0216e8f3dbb15d2fd80f67d7f4/include/boost/pool/object_pool.hpp).
+Rechecked HEAD and the Pool gitlink
+`740c8076f9d02f0216e8f3dbb15d2fd80f67d7f4` (BSL 1.0).
+The external executable uses live pointers only. It never
+follows a released pointer. It lacks generation and ownership
+checks. Its ordered release can require a linear search.
+
+Use n = 0, 16, 513, 4097, seed 8901. Prepare empty owners
+and reserve n keys or pointers. Case 0 times insertion of n
+stream words. Other cases prepare those entries outside timing
+and address j = xᵢ mod n for i in [0,n). Case 1 emits the
+current value. Case 2 emits the removed value and replaces
+its key with a fresh insertion of i. Afterwards emit all n
+live values in key-array order. Reserve 2n output integers.
+
+At n = 4097 the live-pointer adapter had lower medians on
+all three AMD batches. Replacing the just-released element
+lets it reuse the same storage. It provides no stale-key
+rejection. The largest native insertion outlier was over nine
+times its median. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.010–0.020) | 0.010 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.010–0.020) | 0.020 (0.020–0.020) |
+| 0 / 2 | 0.020 (0.010–0.021) | 0.010 (0.010–0.020) |
+| 16 / 0 | 0.160 (0.151–0.170) | 0.040 (0.040–0.051) |
+| 16 / 1 | 0.050 (0.050–0.060) | 0.040 (0.030–0.041) |
+| 16 / 2 | 0.240 (0.231–0.260) | 0.030 (0.030–0.040) |
+| 513 / 0 | 3.235 (3.225–3.285) | 1.071 (0.981–1.112) |
+| 513 / 1 | 1.282 (1.272–1.282) | 0.691 (0.681–0.691) |
+| 513 / 2 | 6.710 (6.700–6.730) | 0.681 (0.671–0.681) |
+| 4097 / 0 | 25.318 (25.067–245.841) | 10.957 (10.797–11.267) |
+| 4097 / 1 | 11.087 (11.047–11.337) | 5.428 (5.418–5.439) |
+| 4097 / 2 | 53.401 (53.290–53.511) | 5.898 (5.859–6.169) |
