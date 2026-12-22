@@ -1125,3 +1125,38 @@ The layout and the cost of checking UInt64 headroom differ.
 | 65537 / 0 | 361.480 (358.461–379.663) | 427.879 (421.373–458.657) | 190.267 (189.636–192.311) | 280.554 (277.579–289.256) |
 | 65537 / 1 | 327.277 (322.260–357.762) | 373.436 (369.125–400.526) | 195.635 (194.984–197.538) | 237.970 (236.136–270.659) |
 | 65537 / 2 | 317.127 (310.694–329.283) | 154.538 (153.030–158.606) | 194.383 (193.502–196.206) | 163.937 (163.356–166.561) |
+
+## D22
+
+[Sparse grids](sparse_histogram_2d.md) use D21's replay with the
+[Boost storage adaptor](https://github.com/boostorg/histogram/blob/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram/storage_adaptor.hpp)
+over [Boost.Unordered](https://github.com/boostorg/unordered/blob/636164f1357cf217374313820a457c31b50fcfc7/include/boost/unordered/unordered_map.hpp)
+unordered_map from size_t to UInt64. When (x >> 8) mod 4 is zero
+replace the fill with a logical zero assignment at (a,b), clamping
+each index to its nearest flow if necessary. Time n edits from
+empty, including storage growth. Emit and reserve as for D21.
+
+Compare counts only. The external adaptor uses a flattened key.
+A zero-weight addition may leave physical storage there. Native
+occupied iteration, reclamation and axes whose product exceeds
+the index range are checked independently.
+
+All 465,256 trace lines and 108 timing keys matched on both
+hosts. At 65,537 edits the native tuple-key table had higher
+median times in all three cases on both CPUs. A sparse format
+can save cells for a wide domain but adds lookup overhead.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.015 (0.014–0.016) | 0.012 (0.011–0.016) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.015 (0.014–0.015) | 0.012 (0.011–0.016) | 0.020 (0.010–0.020) | 0.011 (0.010–0.020) |
+| 0 / 2 | 0.015 (0.015–0.016) | 0.012 (0.011–0.017) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.457 (0.305–0.852) | 0.190 (0.138–0.426) | 0.340 (0.220–0.631) | 0.280 (0.151–0.560) |
+| 16 / 1 | 0.534 (0.303–0.579) | 0.244 (0.153–0.293) | 0.410 (0.280–0.440) | 0.300 (0.160–0.441) |
+| 16 / 2 | 0.262 (0.232–0.294) | 0.112 (0.092–0.135) | 0.231 (0.200–0.250) | 0.111 (0.100–0.131) |
+| 4099 / 0 | 144.311 (142.184–148.058) | 93.407 (92.085–97.001) | 107.513 (105.529–111.338) | 72.950 (70.246–73.641) |
+| 4099 / 1 | 162.457 (161.243–168.918) | 115.910 (113.691–117.772) | 131.949 (129.465–134.783) | 97.437 (95.495–101.113) |
+| 4099 / 2 | 65.911 (62.921–67.064) | 28.295 (27.492–28.683) | 51.898 (49.485–52.909) | 26.159 (25.839–26.730) |
+| 65537 / 0 | 1790.145 (1773.104–1821.484) | 988.010 (975.742–1020.713) | 1549.088 (1544.341–1561.306) | 806.187 (801.070–813.979) |
+| 65537 / 1 | 2034.419 (2018.144–2107.790) | 1191.694 (1178.128–1214.563) | 1774.338 (1766.246–1780.888) | 989.584 (977.806–1001.992) |
+| 65537 / 2 | 1014.649 (1008.746–1022.497) | 432.116 (427.054–434.158) | 855.491 (851.986–866.669) | 462.138 (454.987–466.154) |
