@@ -358,6 +358,68 @@ def _rational(n: Int, d: Int, suffix: StringSpan) raises:
             )
 
 
+def _batch_queries(xs: List[Float64], mode: Int, variant: Int) -> List[Float64]:
+    var n = len(xs)
+    var count = [1, 17, 4096, 4096][mode]
+    var qs = List[Float64](capacity=count)
+    for i in range(count):
+        var pos = 64 * (n - 1) - variant
+        if mode == 1 or mode == 2:
+            pos = min(64 * (n - 1), 64 * (n - 1) * i // (count - 1) + variant)
+        elif mode == 3:
+            pos = 64 * min(n - 1, (n - 1) * (i // 64) // 63 + variant)
+        var k = min(n - 2, pos // 64)
+        qs.append(xs[k] + Float64(pos - 64 * k) * (xs[k + 1] - xs[k]) / 64)
+    return qs^
+
+
+def _binary_batch(f: CubicHermite, qs: List[Float64]) raises -> List[Float64]:
+    var result = List[Float64](capacity=len(qs))
+    for i in range(len(qs)):
+        if i and qs[i] < qs[i - 1]:
+            raise "decreasing query"
+        result.append(f.value(qs[i]))
+    return result^
+
+
+def _batch[
+    method: Int
+](n: Int, mode: Int, label: StringSpan, name: StringSpan) raises:
+    var xs = _hermite_knots(n)
+    var y = _knots(n, 0)
+    var slopes = _knots(n, 1)
+    var f = CubicHermite(xs, y, slopes)
+    var inputs = List[List[Float64]]()
+    for v in range(2):
+        var qs = _batch_queries(xs, mode, v)
+        var expected = _binary_batch(f, qs)
+        assert_equal(f.values_sorted(qs), expected)
+        assert_equal(f._sorted[False, False](qs), expected)
+        inputs.append(qs^)
+    var count = max(2, min(256, min(8192 // len(inputs[0]), 65536 // n)))
+    for sample in range(-2, 7):
+        var check = 0
+        var start = perf_counter_ns()
+        for i in range(count):
+            ref q = inputs[i % 2]
+            keep(q)
+            var values: List[Float64]
+            comptime if method == 0:
+                values = f.values_sorted(q)
+            elif method == 1:
+                values = f._sorted[False, False](q)
+            elif method == 2:
+                values = _binary_batch(f, q)
+            else:
+                var curve = CubicHermite(xs, y, slopes)
+                values = curve.values_sorted(q)
+            keep(values)
+            check += Int(1048576 * values[len(values) // 2]) + Int(
+                1048576 * values[len(values) - 1]
+            )
+        report(label, n, name, sample, count, perf_counter_ns() - start, check)
+
+
 def main() raises:
     header()
     for n in [2, 9, 33, 129, 513]:
@@ -379,3 +441,15 @@ def main() raises:
         _rational(n, 0, "d0")
         _rational(n, 3, "d3")
         _rational(n, 7, "d7")
+    for n in [2, 17, 257, 4097, 65537]:
+        for mode in range(4):
+            var label = [
+                "batch-single",
+                "batch-sparse",
+                "batch-spread",
+                "batch-knots",
+            ][mode]
+            _batch[0](n, mode, label, "scalar")
+            _batch[1](n, mode, label, "linear")
+            _batch[2](n, mode, label, "binary")
+            _batch[3](n, mode, label, "rebuild")

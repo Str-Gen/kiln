@@ -3,7 +3,7 @@
 from std.collections import ImmSpan
 from std.math import frexp, isfinite, ldexp
 from std.memory import bitcast
-from .bounds import lower_bound, upper_bound
+from .bounds import lower_bound, upper_bound, _gallop_index
 from ._compensated import _Compensated
 
 
@@ -18,6 +18,7 @@ enum InterpolationError(Equatable, ImplicitlyCopyable, Writable):
     case arithmetic_failure
     case ill_conditioned
     case invalid_degree
+    case decreasing_query
 
 
 def _observations(
@@ -251,7 +252,7 @@ struct CubicHermite(Copyable, Movable):
     """Piecewise cubic through finite values and derivatives on increasing knots.
 
     Store three independent copies. O(n) construction and copy time and
-    space. Queries are read-only with no escaping references or allocation,
+    space. Single queries are read-only with no escaping references or allocation,
     taking O(log n) worst-case time and O(1) scratch. No extrapolation.
     """
 
@@ -305,6 +306,61 @@ struct CubicHermite(Copyable, Movable):
         slopes at knots. Raise arithmetic_failure on nonfinite evaluation.
         """
         return self._segment[True](self._interval(x), x)
+
+    def _sorted[
+        prime: Bool, gallop: Bool = True
+    ](self, queries: ImmSpan[Float64, _]) raises InterpolationError -> List[
+        Float64
+    ]:
+        var out_data = List[Float64](capacity=len(queries))
+        var cursor = 0
+        var last = len(self._x) - 1
+        for i in range(len(queries)):
+            var q = queries[i]
+            _check_domain(q, self._x[0], self._x[last])
+            if i and q < queries[i - 1]:
+                raise InterpolationError.decreasing_query
+            comptime if gallop:
+                if i and bitcast[.uint64](queries[i - 1]) == bitcast[.uint64](
+                    q
+                ):
+                    out_data.append(out_data[i - 1])
+                    continue
+                if cursor < last - 1 and self._x[cursor + 1] <= q:
+                    cursor += 1
+                    if cursor < last - 1 and self._x[cursor + 1] <= q:
+                        # The next knot is already known to be at most q.
+                        var stop = _gallop_index(
+                            Span(self._x), q, lambda a, b: a <= b, cursor + 1
+                        )
+                        cursor = min(last - 1, stop - 1)
+            else:
+                while cursor < last - 1 and self._x[cursor + 1] <= q:
+                    cursor += 1
+            out_data.append(self._segment[prime](cursor, q))
+        return out_data^
+
+    def values_sorted(
+        self, queries: ImmSpan[Float64, _]
+    ) raises InterpolationError -> List[Float64]:
+        """Own one value per finite nondecreasing query in the closed domain.
+
+        Repeated queries are valid. Empty returns an empty list. Apply
+        domain, order and arithmetic checks per query, discarding partial
+        results on error. O(n+q) worst-case work on n knots and q queries,
+        O(q) output, O(1) scratch. No mutation or retained borrows.
+        """
+        return self._sorted[False](queries)
+
+    def derivatives_sorted(
+        self, queries: ImmSpan[Float64, _]
+    ) raises InterpolationError -> List[Float64]:
+        """As values_sorted for dy/dx, including empty inputs and ties.
+
+        O(n+q) worst-case work, O(q) owned output, O(1) scratch. Preserve
+        inputs and publish no output on a domain, order or arithmetic error.
+        """
+        return self._sorted[True](queries)
 
 
 def _secant(

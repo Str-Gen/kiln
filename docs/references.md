@@ -4717,3 +4717,22 @@ variant 0 through 16,384 records outside timing to compare peak
 native selector capacity with just the owned tree's node array.
 Read the capacity after each feed, as both retained scratch lists
 grow without shrinking.
+
+### C63 · Ordered Hermite evaluation
+
+Use C38's `math/interpolators/cubic_hermite.hpp`, grids, ordinates
+and slopes at n=2,17,257,4097,65537. Subdivide each interval into
+64 parts, globally numbering positions from 0 to M=64(n−1).
+Alternate v=0,1. Single takes M−v. Sparse and spread take q=17
+and 4096 positions min(M,⌊Mi/(q−1)⌋+v) at i=0…q−1. For knots,
+repeat each knot min(n−1,⌊(n−1)j/63⌋+v) 64 times for j=0…63.
+Compare all 82,100 value and first derivative pairs by signed
+binary64 bits. These exact dyadic fixtures do not establish an
+error bound on arbitrary curves.
+
+[Time](workloads.md#c63--sorted-hermite-queries) values only,
+calling the interpolator point by point after finite, domain and
+order checks in the adapter. Reserve q outputs and consume the
+middle and last scaled by 2²⁰ and individually truncated. Use
+max(2,min(256,⌊8192/q⌋,⌊65536/n⌋)) batches. The Boost wrapper
+supplies no corresponding cursor or sorted traversal.

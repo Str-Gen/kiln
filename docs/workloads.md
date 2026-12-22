@@ -235,3 +235,61 @@ groups, including this one at 1,240,000 (1,600).
 | Small 1024, 4096 | 3.44e+05 (1.2e+03) | 2.02e+05 (2.7e+02) |
 | Wide 1024, 7 | 1.25e+06 (7.4e+02) | 8.44e+05 (3e+02) |
 | Wide 1024, 4096 | 1.12e+06 (1.1e+03) | 4.25e+05 (7.7e+02) |
+
+## C63 · Sorted Hermite queries
+
+Use [the interpolation example](../examples/interpolation.mojo)
+and `pixi run test-interpolation`. A [C38](interpolation.md) curve
+owns three arrays of n binary64 values, 24n payload bytes. Calling
+`values_sorted` or `derivatives_sorted` with q borrowed queries
+allocates only the result, 8q payload bytes. An empty batch succeeds.
+For each query first check finiteness and the closed domain, then
+order against its predecessor (`decreasing_query`), then arithmetic.
+Errors discard the private output. Neither input changes. No
+references escape.
+
+The scalar scan keeps the rightmost knot at most the query, clamped
+to the penultimate knot so the upper endpoint has a segment. As
+queries never decrease, no skipped interval can be needed again.
+The public path advances once and uses exponential search from the
+next known qualifying knot if the gap is larger. Follow the bracket
+with binary search. On a bitwise repeat, copy the previous answer.
+This leaves signed zeros distinct and preserves C38 knot handling.
+With gaps gᵢ the cost is O(1+q+Σlog(1+gᵢ)), hence O(1+q+n) worst
+case since Σgᵢ≤n. Both paths use constant scratch. Independent C38
+lookups cost O(1+q log n).
+
+[Tests](../tests/test_interpolation.mojo) compare cubic values with
+pinned `polynomial_evaluate` and slopes with the analytic derivative
+at 1,337 points including tripled knots. Compare bits against
+individual evaluations on seven grids through 65,537 knots, with
+random positive spacing, signed zero, repeated endpoints and sorted
+random queries from seed 20261222. Also check unchanged and disjoint
+storage, late order failures, error precedence, nonfinite arguments
+and intermediate overflow. The pinned math module has no Hermite
+batch interface.
+
+[Measure](../benchmarks/interpolation.mojo) sorting checks, output
+allocation and evaluation together, excluding query generation and
+preflight. Compare against a plain monotone scan, point lookups,
+rebuilding C38 per batch and [Boost.Math](references.md#c63--ordered-hermite-evaluation).
+The rebuilding path needs another 24n live payload bytes alongside
+its input arrays and 8q output. The measurements below are per batch.
+
+AMD agreed with Boost on all 82,100 value and slope pairs.
+The public path had a lower median in 9 of 20 external groups,
+12 versus a linear scan, 18 versus independent point queries and
+20 versus rebuilding. Point queries won on sparse batches at
+4,097 and 65,537 knots. At 65,537 the linear scan took
+44,000 (210) on spread queries versus 48,300 (55) with exponential
+search. On a single query near the end the linear path took
+18,200 (5). Setup took 91,158 (155). At this size the three
+knot arrays occupy 1,572,888 bytes and a 4,096-query result
+occupies 32,768 bytes.
+
+| 65,537 knots | AMD native | AMD Boost |
+|---|---:|---:|
+| Single | 55 (5) | 35 (0.5) |
+| Sparse | 480 (0.5) | 176 (4.5) |
+| Spread | 4.83e+04 (55) | 1.54e+05 (2.6e+03) |
+| Repeated knots | 7.52e+03 (4.5) | 3.03e+04 (25) |

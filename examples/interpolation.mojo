@@ -26,3 +26,7 @@ def main() raises:
     print(smooth.value(0.5), clamped.value(0.5))
     var local = BarycentricRational(x, y, degree=2)
     print(local.value(2))  # 4, using all three samples.
+
+    var ordered: List[Float64] = [0, 0.5, 1, 1, 2, 3]
+    print(curve.values_sorted(ordered))
+    print(curve.derivatives_sorted(ordered))

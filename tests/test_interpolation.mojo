@@ -512,5 +512,102 @@ def test_rational_invalid_data_and_query() raises:
             _ = BarycentricRational(y, x, 1)
 
 
+def test_sorted_hermite_knots_and_ties() raises:
+    var knots: List[Float64] = [-5, -2.5, -1, 0, 0.125, 0.25, 2, 5.25]
+    var values = List[Float64]()
+    var slopes = List[Float64]()
+    var points = List[Float64]()
+    for x in knots:
+        values.append(_cubic(x))
+        slopes.append(_slope(x))
+        for _ in range(3):
+            points.append(x)
+    for k in range(-640, 673):
+        points.append(Float64(k) / 128)
+    sort(points)
+    var f = CubicHermite(knots, values, slopes)
+    var before = points.copy()
+    var batch = f.values_sorted(points)
+    var gradient = f.derivatives_sorted(points)
+    assert_equal(points, before)
+    for i in range(len(points)):
+        var q = points[i]
+        var expected = polynomial_evaluate[
+            [Float64(-5), Float64(2), Float64(-3), Float64(1)]
+        ](q)
+        _close(batch[i], expected)
+        _close(gradient[i], _slope(q))
+    batch[0] = 42
+    assert_equal(f.value(-5), _cubic(-5))
+    assert_equal(len(f.derivatives_sorted(points[:0])), 0)
+    assert_equal(len(f.values_sorted(points[:0])), 0)
+
+
+def test_sorted_hermite_against_independent_lookups() raises:
+    var state = UInt64(20261222)
+    for n in [2, 3, 7, 17, 257, 4097, 65537]:
+        var xs = List[Float64]()
+        var ys = List[Float64]()
+        var ms = List[Float64]()
+        var x = Float64(0)
+        for i in range(n):
+            state = state * 6364136223846793005 + 1442695040888963407
+            xs.append(x)
+            ys.append(
+                -0.0 if i == 0 else Float64(Int(state >> 44) - 524288) / 79
+            )
+            ms.append(Float64(Int(state & 32767) - 16384) / 127)
+            x += Float64(1 + Int(state >> 60)) / 16
+        var f = CubicHermite(xs, ys, ms)
+        for length in [1, 3, 1024]:
+            var qs = List[Float64]()
+            for _ in range(length):
+                state = state * 6364136223846793005 + 1442695040888963407
+                var j = Int(state >> 32) % (n - 1)
+                var u = Float64(Int(state % 65)) / 64
+                qs.append(xs[j] + (xs[j + 1] - xs[j]) * u)
+            qs.append(xs[0])
+            qs.append(xs[n - 1])
+            qs.append(xs[n - 1])
+            sort(qs)
+            var actual = f.values_sorted(qs)
+            var dy = f.derivatives_sorted(qs)
+            for i in range(len(qs)):
+                assert_equal(
+                    bitcast[.uint64](actual[i]),
+                    bitcast[.uint64](f.value(qs[i])),
+                )
+                assert_equal(
+                    bitcast[.uint64](dy[i]),
+                    bitcast[.uint64](f.derivative(qs[i])),
+                )
+
+
+def test_sorted_hermite_errors() raises:
+    var x: List[Float64] = [0, 1, 2]
+    var f = CubicHermite(x, x, x)
+    var qs: List[Float64] = [0, 1, 1, 0.75, 2]
+    with assert_raises(error=InterpolationError.decreasing_query):
+        _ = f.values_sorted(qs)
+    with assert_raises(error=InterpolationError.decreasing_query):
+        _ = f.derivatives_sorted(qs)
+    qs[3] = nan[.float64]()
+    with assert_raises(error=InterpolationError.nonfinite_argument):
+        _ = f.values_sorted(qs)
+    qs[3] = -1
+    with assert_raises(error=InterpolationError.out_of_domain):
+        _ = f.derivatives_sorted(qs)
+    qs[3] = 2
+    assert_equal(f.values_sorted(qs), qs)
+    var high = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    var knots: List[Float64] = [0, 4]
+    var data: List[Float64] = [high, high]
+    var slopes: List[Float64] = [high, -high]
+    var sharp = CubicHermite(knots, data, slopes)
+    with assert_raises(error=InterpolationError.arithmetic_failure):
+        _ = sharp.values_sorted(qs)
+    assert_equal(sharp.values_sorted(knots), data)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
