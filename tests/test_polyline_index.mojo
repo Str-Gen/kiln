@@ -51,7 +51,7 @@ def test_every_short_grid_path() raises:
 
 def test_repeated_points_and_snapshot() raises:
     var source = List[P]()
-    for i in range(65537):
+    for _ in range(65537):
         source.append(P(4, 3))
     source.append(P(1, -1))
     source.append(P(1, -1))
@@ -118,6 +118,17 @@ def test_hidden_positive_interval_is_rejected() raises:
     with assert_raises():
         _ = _advance(stop, 1)
     assert_true(_advance(stop, 16).main > stop.main)
+
+
+def test_compact_snapshot() raises:
+    var values = List[P](capacity=65537)
+    values.append(P(1, 2))
+    values.append(P(4, 2))
+    values.append(P(4, 6))
+    var path = PolylineIndex(values)
+    values.clear()
+    assert_equal(path.total_length(), Float64(7))
+    assert_true(path._points.capacity() <= 8)
 
 
 def main() raises:

@@ -153,7 +153,7 @@ def _subdivision(size: Int, scale: Int) raises:
             if size == 6 and (j >= 3 or i < 3):
                 continue
             var v = j
-            for t in range(scale):
+            for _ in range(scale):
                 edges.append(E(n, v))
                 v = n
                 n += 1
@@ -258,7 +258,7 @@ def test_random_sparse_multigraphs_and_relabelings() raises:
         var n = 7 + sample % 26
         var edges = List[E]()
         var reverse = List[E]()
-        for j in range((sample // 2) % (4 * n)):
+        for _ in range((sample // 2) % (4 * n)):
             s = s * 6364136223846793005 + 1442695040888963407
             var u = Int(s >> 32) % n
             var v = Int(s >> 16) % n

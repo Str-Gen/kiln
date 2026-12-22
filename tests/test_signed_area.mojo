@@ -24,7 +24,7 @@ def test_all_short_rings() raises:
             var ring = List[P]()
             var shifted = List[P]()
             var rest = code
-            for i in range(n):
+            for _ in range(n):
                 var x = rest % 3 - 1
                 var y = (rest // 3) % 3 - 1
                 rest //= 9

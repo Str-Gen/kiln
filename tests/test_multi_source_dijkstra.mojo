@@ -192,5 +192,17 @@ def test_long_zero_chain_and_full_frontier() raises:
     assert_equal(work.result().edge_path_to(n - 1), path)
 
 
+def test_compact_snapshot() raises:
+    var values = List[E](capacity=65537)
+    values.append(E(0, 1, 1))
+    values.append(E(1, 2, 1))
+    values.append(E(0, 2, 3))
+    var work = MultiSourceDijkstra(3, values)
+    values.clear()
+    work.search([0])
+    assert_equal(work.result().distances[2], 2)
+    assert_true(work._edges.capacity() <= 8)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

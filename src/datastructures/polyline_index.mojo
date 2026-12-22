@@ -51,7 +51,9 @@ struct PolylineIndex(Copyable, Movable, Sized):
         for i in range(1, len(points)):
             total = _advance(total, _squared_length(points[i - 1], points[i]))
             prefix.append(total.main + total.correction)
-        self._points = points.copy()
+        self._points = List[IntPoint](
+            length=len(points), fill_with=lambda i: points[i].copy()
+        )
         self._prefix = prefix^
 
     def __len__(self) -> Int:

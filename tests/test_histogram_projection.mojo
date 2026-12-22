@@ -33,7 +33,7 @@ def test_refill_all_marginals() raises:
             var cols = List[Int]()
             var weights = List[UInt64]()
             var s = UInt64(2301)
-            for i in range(2048):
+            for _ in range(2048):
                 s = s * 6364136223846793005 + 1442695040888963407
                 var x = Int((s >> 32) % UInt64(r + 8)) - 6
                 var y = Int((s >> 16) % UInt64(c + 8)) + 4

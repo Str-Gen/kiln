@@ -85,7 +85,9 @@ struct MultiSourceDijkstra(Movable):
         var queue = _Queue(n)
         queue._heap.reserve(n)
         var offsets, indices = _weighted_adjacency(n, Span(edges))
-        self._edges = edges.copy()
+        self._edges = List[WeightedEdge](
+            length=len(edges), fill_with=lambda i: edges[i].copy()
+        )
         self._offsets = offsets^
         self._indices = indices^
         self._queue = queue^

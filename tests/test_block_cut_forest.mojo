@@ -114,6 +114,7 @@ def test_long_path_large_fanout_and_copy() raises:
         assert_false(star.separates(i, i + 1, n - 1))
     var copy = path.copy()
     path = BlockCutForest(0, [])
+    assert_equal(path.vertex_count(), 0)
     assert_true(copy.separates(0, 4, 2))
 
 

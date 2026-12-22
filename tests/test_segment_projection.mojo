@@ -80,7 +80,7 @@ def test_large_and_pathological_projections() raises:
     var wide = False
     for _ in range(2048):
         var v = List[P]()
-        for j in range(3):
+        for _ in range(3):
             s = s * 6364136223846793005 + 1442695040888963407
             v.append(
                 P(Int(s >> 32) % (2 * m + 1) - m, Int(s >> 1) % (2 * m + 1) - m)

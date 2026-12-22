@@ -61,10 +61,9 @@ Preparation copies E edges once, builds E integer indices with
 V+1 offsets, and allocates the indexed heap and positions,
 V overflow flags and two sets of four V-element arrays. Check
 the weighted graph and priority entry bounds before allocation.
-Construction uses O(V+E+1) work and live elements. On this pin,
-List.copy() also reserves the source List's entire capacity C.
-The owned edge buffer can therefore retain O(C) slots, even for
-a short edge list. For S supplied IDs, a
+Construction uses O(V+E+1) work and storage. Allocate the edge
+snapshot for E entries even when the caller reserves more space.
+For S supplied IDs, a
 search costs O(1+S+V+(V+E)log(V+1)) worst case. The reset touches
 V entries, duplicates never require a second insertion, and
 each edge can cause at most one decrease or insertion. The

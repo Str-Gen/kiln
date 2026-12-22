@@ -30,7 +30,7 @@ def _exercise[hash_key: def(Int) thin -> UInt64]() raises:
     var s = UInt64(1201)
     for batch in range(128):
         m.reserve(257 + batch)
-        for i in range(80):
+        for _ in range(80):
             s = s * 6364136223846793005 + 1442695040888963407
             var k = Int((s >> 32) % 201)
             if (s >> 24) % 4 == 0:

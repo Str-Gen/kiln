@@ -16,7 +16,9 @@ struct CategoryHistogram[K: Copyable & Deinitable & Equatable](
             for j in range(i):
                 if labels[i] == labels[j]:
                     raise Error("duplicate label")
-        self._labels = labels.copy()
+        self._labels = List[Self.K](
+            length=len(labels), fill_with=lambda i: labels[i].copy()
+        )
         self._counts = List[UInt64](length=len(labels) + 1, fill=0)
 
     def __len__(self) -> Int:

@@ -48,9 +48,9 @@ Absolute position accuracy is limited by cumulative distance
 rounding, especially on short intervals following long prefixes.
 No exact-real or correctly rounded coordinate guarantee is made.
 
-At D52 construction, storage and copy use O(n + input capacity) for n vertices, including
+Construction, storage and copy use O(n) for n vertices, including
 one copied IntPoint and one Float64 prefix per vertex. Allocation
-follows List. Length, total and prefix access are O(1). Each lookup
+uses the live length, independent of input capacity. Length, total and prefix access are O(1). Each lookup
 takes O(log(n+1)) worst case with O(1) scratch. Lookups return
 two scalar coordinates. No SIMD reduction is used because update
 order affects the prefix values.

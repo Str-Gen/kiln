@@ -125,7 +125,7 @@ def test_multiplicity_and_direction() raises:
         var n = 1 + r % 6
         var a = List[Arc]()
         var b = List[Arc]()
-        for j in range(1 + r % 23):
+        for _ in range(1 + r % 23):
             s = s * 6364136223846793005 + 1442695040888963407
             var u = Int(s >> 32) % n
             var v = Int(s >> 24) % n

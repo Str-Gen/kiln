@@ -3230,3 +3230,14 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. All four Intel component builds, consumers and retained comparisons passed.
+
+### Snapshot capacity review after D60
+
+Three tests reproduced excess retained storage in D20, D37 and
+D52. On the pinned compiler, copying a List of three elements
+reserved for 65,537 also copies the reservation. Constructing
+a fresh List by live length now bounds snapshot storage. Tests
+clear the source, verify the result and inspect capacity. The
+same 13 affected runners passed 52 cases on both hosts, including
+the three new tests. The D20, D37 and D52 timings above describe
+the earlier implementation. They do not measure this change.

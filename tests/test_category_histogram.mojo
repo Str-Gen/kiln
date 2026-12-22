@@ -48,5 +48,16 @@ def test_categories() raises:
     assert_equal(h[0], first)
 
 
+def test_compact_snapshot() raises:
+    var values = List[String](capacity=65537)
+    values.append("alpha")
+    values.append("beta")
+    values.append("gamma")
+    var h = CategoryHistogram(values)
+    values.clear()
+    assert_equal(h.index("beta"), 1)
+    assert_true(h._labels.capacity() <= 8)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

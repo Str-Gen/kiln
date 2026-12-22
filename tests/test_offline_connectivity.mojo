@@ -71,7 +71,7 @@ def test_short_lifetimes_and_reversed_deletions() raises:
         var rest = code
         var live = List[Int](length=3, fill=0)
         var valid = True
-        for j in range(5):
+        for _ in range(5):
             var a = rest % 3
             var b = (a + 1) % 3
             var op = (rest // 3) % 3

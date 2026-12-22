@@ -88,7 +88,7 @@ def test_overlapping_cycles_reordering_and_parallel_edges() raises:
     for r in range(257):
         var arcs = List[Tuple[Int, Int]]()
         var n = 2 + r % 14
-        for i in range(r % 64):
+        for _ in range(r % 64):
             seed = seed * 6364136223846793005 + 1442695040888963407
             var u = Int(seed >> 32) % n
             var v = Int(seed >> 24) % n

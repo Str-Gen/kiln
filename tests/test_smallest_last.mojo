@@ -72,7 +72,7 @@ def test_ties_and_reinsertions() raises:
     for run in range(80):
         var n = 23 + run % 23
         var edges = List[E]()
-        for i in range(run * 5):
+        for _ in range(run * 5):
             s = s * 6364136223846793005 + 1442695040888963407
             var u = Int(s >> 32) % n
             var v = (u + 1 + Int(s >> 17) % (n - 1)) % n
