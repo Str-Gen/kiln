@@ -169,6 +169,9 @@ struct CircularBuffer[T: Movable & Deinitable](
         """O(1) transfer of the last value. Empty raises unchanged."""
         if not self._len:
             raise Error("empty circular buffer")
+        return self._pop_nonempty()
+
+    def _pop_nonempty(mut self) -> Self.T:
         self._len -= 1
         # The former last slot is live and is leaving the ring.
         return (
@@ -271,3 +274,20 @@ struct CircularBuffer[T: Movable & Deinitable](
         slots[: self._len - first].unsafe_assume_init().unsafe_deinit_elements()
         self._len = 0
         self._head = 0
+
+    def linearize(mut self):
+        """Make the second chunk empty, preserving order and capacity.
+
+        Finish borrows first. O(1) if contiguous, otherwise O(n) moves
+        and O(n) scratch. No payload copies. Empty is unchanged.
+        """
+        if self._len <= self.capacity() - self._head:
+            return
+        var tmp = List[Self.T](capacity=self._len)
+        # Drain in reverse, then reverse again. All pops are nonempty
+        # and the restored prefix fits without eviction.
+        while self._len:
+            tmp.append(self._pop_nonempty())
+        self._head = 0
+        while len(tmp):
+            _ = self.append(tmp.pop())
