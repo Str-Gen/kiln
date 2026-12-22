@@ -999,3 +999,44 @@ contract. No throughput advantage is claimed.
 | 65537 / 0 | 3303.006 (3291.059–3331.857) | 2295.885 (2291.789–2328.830) | 2836.852 (2833.537–2840.607) | 2072.118 (2061.151–2083.405) |
 | 65537 / 1 | 1945.262 (1931.372–1961.596) | 344.057 (341.274–361.147) | 1499.003 (1497.250–1500.845) | 381.436 (365.041–389.578) |
 | 65537 / 2 | 1.303 (1.277–1.657) | 0.163 (0.152–0.173) | 1.242 (1.232–1.432) | 0.161 (0.150–0.200) |
+
+## D19
+
+[Per-bin profiles](profile_histogram.md) use the D17 Boost.Histogram
+revision, make_profile with variable edges 0 through 256 and the
+[mean accumulator](https://github.com/boostorg/histogram/blob/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram/accumulators/mean.hpp).
+Let k = (x mod 260) − 2. In case 2 replace k by zero if x mod 16
+is nonzero. Put c = 2 + clamp(k,−1,256). Sample c+0.5 at k in
+the first histogram and, in cases 1 and 2, c−0.5 in the second.
+Time just the n fills for case 0 or the single merge after filling
+for cases 1 and 2. Initialize both tables before the fills.
+
+After timing emit count, mean if nonempty, and sample variance if
+count exceeds one, per bin including flows from low to high. Encode
+each Float64 by its signed 64-bit bit pattern. Reserve 774 integers.
+Constant samples per shard and equal counts allow an exact check
+of the merge correction and final division. General unequal merges,
+roundoff, nonfinite results and atomic rejection use separate native
+models. Boost stores three doubles per bin. Native bins store one
+count and four doubles, and merge uses an independent output buffer.
+
+The 60,336 trace lines and 108 timing keys matched on each host.
+At n=65,537 the native fill median is lower on Intel and higher
+on AMD. Both merge workloads have higher native medians on both
+CPUs. Each merge scans exactly 258 bins, some of which can be
+empty depending on the distribution. No general speedup follows.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.015 (0.014–0.015) | 0.024 (0.023–0.032) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 1.759 (1.655–1.845) | 0.385 (0.368–0.395) | 1.292 (1.291–1.292) | 0.150 (0.150–0.161) |
+| 0 / 2 | 1.664 (1.650–1.676) | 0.386 (0.370–0.395) | 1.292 (1.282–1.483) | 0.160 (0.150–0.161) |
+| 16 / 0 | 0.530 (0.518–0.566) | 0.349 (0.257–0.476) | 0.450 (0.440–0.591) | 0.120 (0.100–0.180) |
+| 16 / 1 | 1.784 (1.779–1.795) | 0.631 (0.534–0.692) | 1.432 (1.422–1.453) | 0.200 (0.180–0.221) |
+| 16 / 2 | 1.686 (1.666–3.687) | 0.408 (0.381–0.469) | 1.322 (1.311–1.512) | 0.180 (0.170–0.181) |
+| 4099 / 0 | 264.559 (262.327–499.869) | 312.377 (310.612–315.890) | 239.982 (239.482–245.932) | 113.331 (112.150–115.755) |
+| 4099 / 1 | 3.442 (3.432–3.899) | 0.810 (0.787–0.837) | 3.636 (3.625–3.675) | 0.391 (0.380–0.400) |
+| 4099 / 2 | 2.158 (2.128–2.957) | 0.492 (0.444–0.595) | 1.853 (1.843–1.873) | 0.200 (0.190–0.241) |
+| 65537 / 0 | 4364.756 (4330.930–4413.573) | 5037.299 (5014.795–5093.066) | 4126.529 (4123.644–4131.086) | 2084.887 (2063.615–2092.518) |
+| 65537 / 1 | 3.499 (3.466–7.767) | 0.832 (0.813–0.844) | 3.675 (3.655–3.696) | 0.391 (0.390–0.420) |
+| 65537 / 2 | 4.826 (4.812–4.867) | 0.466 (0.450–0.492) | 1.883 (1.873–1.883) | 0.220 (0.190–0.260) |
