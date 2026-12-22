@@ -5429,3 +5429,35 @@ described for D113. Intel pending.
 | 127 / 0 | 2.514 (2.493–2.524) | 29.975 (29.805–30.086) |
 | 127 / 1 | 2.473 (2.463–2.944) | 22.324 (22.294–22.344) |
 | 127 / 2 | 57.877 (37.637–72.320) | 357.871 (352.923–374.365) |
+
+## D115
+
+[Eccentricity](eccentricities.md) use Boost.Graph
+[eccentricity](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/eccentricity.hpp).
+Seed 11501, n = 1, 8, 47, 127. Use a path, star at 0, or
+path plus distinct pairs with (x[u]+x[v]) mod 5 below two.
+Prepare the graph outside timing. Time the solve and output
+into n+4 reserved slots. All fixtures are connected.
+Use Boost.Graph [BFS](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/breadth_first_search.hpp)
+on an adjacency list with a tree-edge distance map per source.
+Compare eccentricity at each vertex, radius and diameter.
+Native tests independently check centers and farthest IDs.
+
+At 127 vertices all three AMD medians were lower for
+Kiln. Both sides include one BFS per vertex and differ in
+how they clear their work arrays. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 1 / 0 | 0.100 (0.090–0.100) | 0.050 (0.050–0.051) |
+| 1 / 1 | 0.100 (0.090–0.101) | 0.050 (0.040–0.051) |
+| 1 / 2 | 0.100 (0.090–0.101) | 0.050 (0.040–0.050) |
+| 8 / 0 | 0.280 (0.270–0.281) | 0.461 (0.451–0.461) |
+| 8 / 1 | 0.240 (0.240–0.250) | 0.441 (0.421–0.461) |
+| 8 / 2 | 0.391 (0.331–0.481) | 0.601 (0.561–0.671) |
+| 47 / 0 | 8.062 (8.022–8.232) | 10.876 (10.827–11.007) |
+| 47 / 1 | 5.438 (5.338–5.679) | 9.104 (9.093–9.143) |
+| 47 / 2 | 16.986 (15.524–18.117) | 33.581 (30.897–34.693) |
+| 127 / 0 | 59.059 (58.869–59.160) | 70.707 (70.456–71.077) |
+| 127 / 1 | 35.854 (35.634–35.994) | 56.205 (56.075–56.335) |
+| 127 / 2 | 275.256 (268.295–391.681) | 510.490 (503.490–514.456) |

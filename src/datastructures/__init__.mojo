@@ -377,3 +377,4 @@ from .clustering_coefficients import (
     ClusteringCoefficients,
     clustering_coefficients,
 )
+from .eccentricities import ComponentExtremes, Eccentricities, eccentricities
