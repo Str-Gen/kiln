@@ -5177,3 +5177,47 @@ Intel pending.
 | 4097 / 0 | 98.639 (94.893–100.432) | 397.310 (384.551–405.943) |
 | 4097 / 1 | 91.378 (89.405–95.704) | 375.847 (371.791–377.069) |
 | 4097 / 2 | 86.961 (86.530–87.402) | 371.170 (369.328–372.903) |
+
+## D108
+
+[DIMACS writer](write_dimacs.md) compares Boost.Graph
+[write_dimacs_max_flow](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/write_dimacs.hpp)
+under BSL 1.0, using D107 endpoints with seed 10801, n = 0, 16,
+257, 4097 and capacities xᵢ mod 1000000. Construct both inputs
+before timing. Include the reference stream write and extraction
+of an owned string. Its fixed leading generator comment is
+removed only after timing. Emit every remaining byte with
+64+20n words reserved. Source-major input avoids reordering
+the graph for comparison. Native round trips separately test
+arbitrary original record order.
+
+The three 4097-arc AMD medians were lower for Kiln.
+The stream implementation pays for an additional header
+and extraction. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.061 (0.060–0.071) | 0.160 (0.160–0.191) |
+| 0 / 1 | 0.060 (0.060–0.070) | 0.160 (0.160–0.171) |
+| 0 / 2 | 0.060 (0.060–0.070) | 0.161 (0.160–0.171) |
+| 16 / 0 | 0.561 (0.541–0.581) | 1.011 (0.992–1.032) |
+| 16 / 1 | 0.561 (0.551–0.591) | 1.001 (0.991–1.031) |
+| 16 / 2 | 0.561 (0.540–0.591) | 0.971 (0.941–1.021) |
+| 257 / 0 | 9.985 (9.895–10.106) | 13.761 (13.691–13.851) |
+| 257 / 1 | 9.765 (9.734–9.865) | 13.460 (13.420–13.521) |
+| 257 / 2 | 9.735 (9.504–9.825) | 12.989 (12.819–13.120) |
+| 4097 / 0 | 156.346 (154.474–239.091) | 223.127 (220.783–226.191) |
+| 4097 / 1 | 153.392 (151.599–155.615) | 217.899 (217.398–219.401) |
+| 4097 / 2 | 150.137 (149.185–156.927) | 211.249 (208.716–214.013) |
+
+### Wave 27 verification
+
+The D105–D108 build input digest was
+`3d559abfdd7ab94535ef26e7f5394dd5a51ff69abd87d6d4d3b4c05e87c3b19f`.
+AMD passed 203 clean offline tasks with 869 passes, zero
+failures and zero skips in 200 TestSuite runners. The four
+additions contributed 13 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending.

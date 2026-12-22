@@ -367,3 +367,4 @@ from .forest_independent_set import ForestIndependentSet, forest_independent_set
 from .filtered_graph import FilteredGraph, FilteredArc, filtered_graph
 from .grid_graph import GridGraph
 from .read_dimacs import DimacsFlow, read_dimacs
+from .write_dimacs import write_dimacs

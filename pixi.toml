@@ -114,6 +114,7 @@ test-horizon-blue1 = { depends-on = [
     "test-filtered-graph",
     "test-grid-graph",
     "test-read-dimacs",
+    "test-write-dimacs",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -223,6 +224,7 @@ example-horizon-blue1 = { depends-on = [
     "example-filtered-graph",
     "example-grid-graph",
     "example-read-dimacs",
+    "example-write-dimacs",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -438,6 +440,8 @@ test-grid-graph = "mojo run -I src tests/test_grid_graph.mojo"
 example-grid-graph = "mojo run -I src examples/grid_graph.mojo"
 test-read-dimacs = "mojo run -I src tests/test_read_dimacs.mojo"
 example-read-dimacs = "mojo run -I src examples/read_dimacs.mojo"
+test-write-dimacs = "mojo run -I src tests/test_write_dimacs.mojo"
+example-write-dimacs = "mojo run -I src examples/write_dimacs.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
