@@ -3604,3 +3604,50 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. Intel components passed. AddressSanitizer passed 102 cases across 23 runners on each host.
+
+## D69
+
+[Merge-sort tree](merge_sort_tree.md) compares Boost.Range
+[`equal_range`](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/equal_range.hpp)
+and [sort](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/sort.hpp)
+at gitlink `7481e429b023655a6e77799d5f2cf4788145d494`
+(BSL 1.0). Boost provides sorted-window primitives. No
+direct indexed counterpart was identified. Count equals by
+iterator distance or subtract the two lower iterators for
+a range. Report every count.
+
+Seed 6901, n = 0, 16, 1025, 8193. For each of 64 requests
+j use x from position j mod n, or j when n is zero. Order
+x mod (n+1) and (x >> 10) mod (n+1) as position boundaries.
+Case 0 stores (xᵢ mod 7)−3 and counts (x mod 9)−4. The
+remaining cases store (xᵢ mod 65)−32 and query a value
+interval beginning at ((x >> 8) mod 63)−31 with length
+(x >> 18) mod 16. Case 2 always uses all positions.
+
+In cases 0–1 time tree construction and all searches against
+64 independent slice copies, sorts and searches on the
+reference side. In case 2 compare only repeated queries on
+a prebuilt tree and a presorted whole vector. Allocation and
+preprocessing choices differ. The timed adapters do not
+establish relative performance against another range index.
+
+Both hosts agreed on the retained-input replay of 8,580
+trace lines and 108 timing keys. At n = 8,193 the native
+medians for 64 arbitrary windows including construction were
+lower than repeated sorting on both hosts. For the prebuilt
+full-range case both CPUs favored the single sorted vector.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.089 (0.079–0.132) | 0.099 (0.089–0.112) | 0.070 (0.070–0.080) | 0.090 (0.090–0.101) |
+| 0 / 1 | 0.102 (0.082–0.108) | 0.171 (0.146–0.174) | 0.090 (0.080–0.090) | 0.160 (0.150–0.161) |
+| 0 / 2 | 0.082 (0.080–0.085) | 0.134 (0.132–0.135) | 0.080 (0.080–0.090) | 0.150 (0.140–0.151) |
+| 16 / 0 | 1.154 (1.045–1.359) | 0.943 (0.836–1.140) | 1.262 (1.101–1.492) | 0.881 (0.761–1.042) |
+| 16 / 1 | 1.144 (1.018–1.228) | 1.090 (0.992–1.329) | 1.122 (1.012–1.202) | 1.011 (0.871–1.162) |
+| 16 / 2 | 1.616 (1.600–1.627) | 0.433 (0.417–0.519) | 1.442 (1.432–1.452) | 0.361 (0.350–0.381) |
+| 1025 / 0 | 56.493 (55.464–61.187) | 278.713 (237.729–304.150) | 43.896 (43.235–52.860) | 231.840 (196.777–248.094) |
+| 1025 / 1 | 69.700 (64.991–295.341) | 444.960 (388.935–525.227) | 51.558 (50.436–53.801) | 381.215 (314.996–431.692) |
+| 1025 / 2 | 20.547 (19.316–22.557) | 4.259 (3.580–4.821) | 12.449 (11.648–12.849) | 2.424 (1.933–2.774) |
+| 8193 / 0 | 400.889 (396.562–418.822) | 2043.003 (1795.931–2357.250) | 386.464 (384.460–410.490) | 1828.780 (1585.083–2074.651) |
+| 8193 / 1 | 477.163 (471.788–495.554) | 3763.555 (3279.524–4155.660) | 468.087 (465.232–471.992) | 3166.940 (2698.633–3438.780) |
+| 8193 / 2 | 40.019 (36.719–45.368) | 6.874 (5.571–7.418) | 36.775 (33.520–38.448) | 7.301 (6.810–7.562) |

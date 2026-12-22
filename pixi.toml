@@ -75,6 +75,7 @@ test-horizon-blue1 = { depends-on = [
     "test-frequency-fenwick",
     "test-range-fenwick",
     "test-disjoint-sparse-table",
+    "test-merge-sort-tree",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -145,6 +146,7 @@ example-horizon-blue1 = { depends-on = [
     "example-frequency-fenwick",
     "example-range-fenwick",
     "example-disjoint-sparse-table",
+    "example-merge-sort-tree",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -282,6 +284,8 @@ test-range-fenwick = "mojo run -I src tests/test_range_fenwick.mojo"
 example-range-fenwick = "mojo run -I src examples/range_fenwick.mojo"
 test-disjoint-sparse-table = "mojo run -I src tests/test_disjoint_sparse_table.mojo"
 example-disjoint-sparse-table = "mojo run -I src examples/disjoint_sparse_table.mojo"
+test-merge-sort-tree = "mojo run -I src tests/test_merge_sort_tree.mojo"
+example-merge-sort-tree = "mojo run -I src examples/merge_sort_tree.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
