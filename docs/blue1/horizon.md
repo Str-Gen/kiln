@@ -3424,13 +3424,13 @@ give no error bound for arbitrary inputs.
 
 The D61–D64 build input digest was
 `b254930b157bf29fc3203fc7cbdbbe636be195e9978d35b36d054d373e895c99`.
-AMD passed 159 clean offline tasks with 679 passes, zero
+Both hosts passed 159 clean offline tasks with 679 passes, zero
 failures and zero skips in 156 TestSuite runners. The four
 additions contributed 18 cases. All four examples matched
-separate package consumers on AMD. The maintained drivers
-completed with 5,600 and 108 data rows. The shared Intel lock
-was busy at this checkpoint. The full Intel suite and driver
-comparison remain pending. Intel component checks and all comparisons passed. The full AMD run includes the three additional snapshot cases.
+separate package consumers. The maintained drivers agreed
+on 5,600 and 108 data rows excluding timings. All component
+checks and comparisons passed. Both full runs include the
+three additional snapshot cases.
 
 ## D65
 
