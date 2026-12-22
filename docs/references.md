@@ -3151,6 +3151,7 @@ the module's `include/boost/` directory.
 |---|---|
 | [Range](https://github.com/boostorg/range) | `7481e429b023655a6e77799d5f2cf4788145d494` |
 | [Algorithm](https://github.com/boostorg/algorithm) | `b2ce2859f938e076e39bd35b22cab10c24d9a235` |
+| [Charconv](https://github.com/boostorg/charconv) | `cca644c37d2b1d39e347fbea0766d0e328d4a6f5` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -3374,3 +3375,32 @@ For [timing](text-operations.md#edge-measurements), in row r add
 end of the data by one byte 255. Alternate the specified mismatches
 and use explicit iterator ranges. Check every Boolean before
 accumulating the number of matches.
+
+### C13 · Decimal parsing
+
+Use `boost::charconv::from_chars` (double, general format) from
+`charconv/from_chars.hpp`. Compile the module's `src/from_chars.cpp`
+in the external translation unit. Inspect `src/from_chars_float_impl.hpp`
+and `charconv/detail/fast_float/` for the upstream floating paths.
+Pass explicit ends. Emit `ok`, consumed bytes and unsigned Float64 bits,
+or `range` and consumed bytes, or `invalid` after checking zero consumed.
+Skip nonfinite spellings since the domains differ. First visit
+
+`""`, `"+"`, `"."`, `"-."`, `" 0"`, `"+1"`, `"-.125E+2|"`, `"1e-"`, `"2.E+x"`,
+`"00.25E1e2"`, `".1.2"`, `"0x10"`, `"-0.00e999999999999999999999999999"`,
+`"-.0"`, `"-0e-000"`, `"1e309"`, `"-1.7976931348623159e308"`, `"1e-324"`,
+`"-2.47e-324"`, `"1e-99999999999999999999"`, `"2e18446744073709551616"`,
+`"1.7976931348623157e308"`, `"1.7976931348623158e308"`, `"2.4703282292062328e-324"`,
+`"-5e-324"`, `"2.2250738585072014e-308"`, `"1.00000000000000011102230246251565404236316680908203125"`.
+
+Next take 32,768 outputs of the C04 word generator, seed 20261222.
+For i from zero, prepend minus on odd rows and append `e`, the signed
+decimal exponent ((71i) mod 660) − 350 and `,x` to the unsigned decimal
+word. Finally emit the [timing fixtures](decimal.md#parsing-measurements)
+in size order, compact then wide. At each size and distribution reset
+the generator. For rows r = 0…63, use minus on odd rows. Consume a
+fresh high byte k per digit. Start with 1+(k mod 9) and use k mod 10
+thereafter. Insert a point after the first digit if there are more.
+Append `e` and ((13r) mod 11) − 5 or ((179r) mod 541) − 270. All
+34,075 rows agreed per host. The benchmark consumes result bits and
+the input pointer difference, excluding string generation.

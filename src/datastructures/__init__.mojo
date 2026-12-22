@@ -198,6 +198,7 @@ from .bayesian_optimization import (
 )
 
 from .horspool import HorspoolPattern
+from .decimal import DecimalError, parse_decimal
 from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .text_operations import (
     ascii_starts_with_ignore_case,
