@@ -258,6 +258,7 @@ enum QuadratureStatus(Equatable, ImplicitlyCopyable, Writable):
     case exhausted
     case resolution_limit
     case unresolved_tail
+    case sampled_zero
 
 
 @fieldwise_init
@@ -268,6 +269,9 @@ struct QuadratureResult(ImplicitlyCopyable):
     intervals. evaluations counts every callback, including those from an
     unfinished level. levels counts only complete grids. Convergence is a
     numerical stopping test and cannot certify arbitrary functions.
+    On nonempty intervals sampled_zero means every evaluation was zero.
+    Its estimate is zero with infinite error. Split at known features or
+    vary the scale before interpreting the result.
     """
 
     var value: Float64
@@ -444,7 +448,14 @@ struct _DEState:
             and self.previous_small
             and self.result.error_estimate <= target
         ):
-            self.result.status = QuadratureStatus.converged
+            # No signal can also mean that every node missed the support.
+            # Cancellation has a positive absolute sum and follows the
+            # regular tolerance and roundoff tests.
+            if self.total.magnitude == 0:
+                self.result.status = QuadratureStatus.sampled_zero
+                self.result.error_estimate = inf[.float64]()
+            else:
+                self.result.status = QuadratureStatus.converged
             return True
         if level >= 8:
             if rounding > target:
@@ -527,7 +538,8 @@ def tanh_sinh(
     Equal bounds give zero without calls. Reverse bounds reverse the sign. Stop on nonfinite evaluation
     or estimate. The borrowed callback can have effects that persist.
     Require two successive changes within max(absolute,relative*abs(value))
-    and check tail and rounding indicators. No rigorous error bound.
+    and check tail and rounding indicators. Return sampled_zero if all
+    interior samples are zero at this stop. No rigorous error bound.
     Linear work in at most 1572865 grid points, O(1) scratch.
     """
 
@@ -670,7 +682,8 @@ def exp_sinh(
     Stop on nonfinite evaluations or overflowing locations or estimates.
     Side effects persist. An unresolved tail can indicate slow decay or
     divergence. Finite probing cannot establish integrability or detect
-    features beyond the sampled range. Check status and vary the scale.
+    features beyond the sampled range. As in tanh_sinh, sampled_zero
+    is inconclusive. Check status and vary the scale.
     Linear work in at most 1572865 grid points, O(1) scratch.
     """
     return _semi_de[True](

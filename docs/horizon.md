@@ -195,6 +195,52 @@ strict validation of skipped values. For waves 9–12, prioritize
 tail accuracy, conditioning, resource limits and counterexamples.
 The network replay pilot remains on the independent D track.
 
+## Wave 12 numerical review
+
+The first wave 12 revision passed 559 suite cases and the three
+manual runners per host. A separate package consumer then combined
+C33, C38, C42 and C48. At 64, 128, 256 and 512 equal intervals
+on [−4,4], sample the standard normal CDF and its analytic density
+exp(−x²/2)/√(2π). Build a cubic Hermite curve. On each interval
+also solve for power coefficients in the normalized coordinate
+using the endpoint values and the two slopes multiplied by the
+width. Reuse one LU factorization of the four constraints at 0 and
+1. Compare both midpoint values to the CDF and integrate the
+curve's derivative with the two-node Gauss rule. Both hosts agreed.
+
+| Intervals | Max midpoint error | Max difference of cubic values | Max integral error vs knot increment |
+|---:|---:|---:|---:|
+| 64 | 3.48×10⁻⁷ | 1.12×10⁻¹⁶ | 6.94×10⁻¹⁸ |
+| 128 | 2.19×10⁻⁸ | 1.12×10⁻¹⁶ | 3.47×10⁻¹⁸ |
+| 256 | 1.37×10⁻⁹ | 1.12×10⁻¹⁶ | 1.74×10⁻¹⁸ |
+| 512 | 8.55×10⁻¹¹ | 1.12×10⁻¹⁶ | 8.68×10⁻¹⁹ |
+
+Upper bounds are rounded up. This is a well-scaled consistency
+check on 960 intervals. It does not characterize tail-relative
+accuracy or ill-conditioned systems.
+
+Two stress cases changed the adaptive quadrature API.
+
+* Integrate the indicator of (1/4,1/4+2⁻²⁰) over [0,1].
+  All 74 samples missed it at the stopping test. Splitting at
+  the two boundaries gave 9.53674316318×10⁻⁷ in 87 calls, close
+  to the exact 2⁻²⁰. With absolute tolerance 10⁻¹⁸ and relative
+  tolerance zero the ordinary split integral reported an unresolved
+  tail after 1,403 calls. Supplying the distances from the endpoints
+  recovered the exact value in 193 calls.
+* Integrate exp(−x/s)/s for x>0 and s=10⁻²⁰⁰. The default scale
+  gave only zeros in 97 calls. Setting the distance scale to s
+  yielded 1 in 762 calls.
+
+Both probes originally appeared to converge to zero. The revised
+[C43 and C44 stopping rule](quadrature.md#all-zero-samples-on-a-nonempty-domain)
+reports `sampled_zero`. This still cannot detect a missed peak
+when other features produce nonzero samples. The native regression
+adds one case. Repeating the full wave and the integration checks
+produced the table below. General cancellation, sensitivity to
+conditioning, finite sample budgets and the limited domain of the
+Boost comparisons remain relevant to the next solver work.
+
 ## Components
 
 | Wave | IDs | Invariants, costs and verification |
@@ -234,4 +280,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 9 | 73 | 70 / 510 | 73 | 70 / 510 |
 | 10 | 74 | 71 / 526 | 74 | 71 / 526 |
 | 11 | 75 | 72 / 542 | 75 | 72 / 542 |
-| 12 | 76 | 73 / 559 | 76 | 73 / 559 |
+| 12 | 76 | 73 / 560 | 76 | 73 / 560 |

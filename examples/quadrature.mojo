@@ -29,3 +29,13 @@ def main() raises:
     print(
         exp_sinh(lambda x: 1 / x, 1).status
     )  # Harmonic tail does not decay fast enough.
+    # Resolve a narrow density by supplying its characteristic scale.
+    var s = Float64(1e-200)
+
+    def density(x: Float64) {s} -> Float64:
+        return exp(-x / s) / s
+
+    var result = exp_sinh(density)
+    if result.status == QuadratureStatus.sampled_zero:
+        result = exp_sinh(density, scale=s)
+    print(result.status, result.value)

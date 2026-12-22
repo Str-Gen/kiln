@@ -331,3 +331,18 @@ timing groups per host favored Boost. Selected medians follow.
 | Left, 10⁻¹⁰ | 3.43e+04 (1.1e+02) | 1.44e+03 (6) | 1.65e+04 (7.7) | 751 (0.11) |
 | Exp, 10⁻¹³ | 4.36e+04 (2.8e+02) | 1.48e+03 (5.2) | 2.1e+04 (5.2) | 762 (1.7) |
 | Gamma, 10⁻¹³ | 4.5e+04 (2.1e+02) | 1.92e+03 (3.8) | 2.13e+04 (4.6) | 1.01e+03 (2.8) |
+
+### All-zero samples on a nonempty domain
+
+A cross-component check exposed two false convergence reports on
+nonzero integrals with unobserved support. At the regular convergence
+test, if **all** evaluations were zero, both adaptive rules now
+return `sampled_zero`, a zero estimate and infinite error. This
+applies even to an identically zero function. A positive absolute
+sum distinguishes signed cancellation. Empty finite intervals
+still converge with no calls. Earlier exhaustion retains priority.
+
+The [wave 12 review](horizon.md#wave-12-numerical-review) records
+the pulse and density examples. Partition around known features
+or supply a meaningful scale. This check addresses a specific
+ambiguity. Nonzero samples still cannot rule out missed mass.

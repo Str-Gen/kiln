@@ -452,5 +452,54 @@ def test_exp_sinh_budget_and_error_paths() raises:
         _ = exp_sinh(lambda x: Float64(0), scale=1e200)
 
 
+def test_adaptive_no_signal_is_distinct_from_cancellation() raises:
+    # A pulse narrower than the gap between samples defeats change-only
+    # stopping. Splitting at its edges gives the independently known area.
+    var width = ldexp(Float64(1), Int32(-20))
+
+    def pulse(t: Float64) {width} -> Float64:
+        return Float64(1 if 0.25 < t and t < 0.25 + width else 0)
+
+    var missed = tanh_sinh(pulse, 0, 1)
+    assert_equal(missed.status, QuadratureStatus.sampled_zero)
+    assert_equal(missed.value, 0)
+    assert_equal(missed.error_estimate, inf[.float64]())
+    assert_true(missed.evaluations > 0)
+    var strict = tanh_sinh(
+        pulse,
+        0.25,
+        0.25 + width,
+        absolute_tolerance=1e-18,
+        relative_tolerance=0,
+    )
+    assert_equal(strict.status, QuadratureStatus.unresolved_tail)
+    var inside = tanh_sinh_distances(
+        lambda l, r: Float64(1),
+        0.25,
+        0.25 + width,
+        absolute_tolerance=1e-18,
+        relative_tolerance=0,
+    )
+    assert_equal(inside.status, QuadratureStatus.converged)
+    assert_true(abs(inside.value - width) < 1e-18)
+    var s = Float64(1e-200)
+
+    def density(x: Float64) {s} -> Float64:
+        return exp(-x / s) / s
+
+    var lost = exp_sinh(density)
+    assert_equal(lost.status, QuadratureStatus.sampled_zero)
+    assert_equal(lost.error_estimate, inf[.float64]())
+    _expect_integral(exp_sinh(density, scale=s), 1)
+    var zero = tanh_sinh_distances(lambda l, r: Float64(0), 0, 1)
+    assert_equal(zero.status, QuadratureStatus.sampled_zero)
+    assert_equal(
+        exp_sinh(lambda x: Float64(0), max_evaluations=3).status,
+        QuadratureStatus.exhausted,
+    )
+    _expect_integral(tanh_sinh(lambda x: x, -1, 1), 0)
+    _expect_integral(tanh_sinh(pulse, 0, 0), 0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

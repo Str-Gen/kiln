@@ -4373,3 +4373,12 @@ alternate right sides with the C47 consumption rule. Measure
 solving with saved factors separately from rebuilding for each
 solve. Use max(2,min(512,⌊524288/n³⌋)) iterations for both groups
 involving factorization and C47 counts for reused solves.
+
+### C44 follow-up · Ambiguous zero samples
+
+Repeat C43 followed by C44, including their two tolerance policies,
+all 6,144 values and 24 timing groups. Compare the concatenated
+reference and native streams separately to their previous versions.
+No previously matched numeric output changed. The status distinction
+and recovery examples in the [wave 12 review](horizon.md#wave-12-numerical-review)
+are native checks. No external status equivalence is claimed.
