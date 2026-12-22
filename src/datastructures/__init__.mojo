@@ -248,3 +248,4 @@ from .profile_histogram import ProfileBin, ProfileHistogram
 from .rebinned_histogram import RebinFlow, RebinRemainder, RebinnedHistogram
 from .dense_histogram_2d import DenseHistogram2D
 from .sparse_histogram_2d import HistogramCell, SparseHistogram2D
+from .histogram_projection import project_rows, project_columns

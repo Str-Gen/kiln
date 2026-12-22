@@ -1160,3 +1160,36 @@ can save cells for a wide domain but adds lookup overhead.
 | 65537 / 0 | 1790.145 (1773.104–1821.484) | 988.010 (975.742–1020.713) | 1549.088 (1544.341–1561.306) | 806.187 (801.070–813.979) |
 | 65537 / 1 | 2034.419 (2018.144–2107.790) | 1191.694 (1178.128–1214.563) | 1774.338 (1766.246–1780.888) | 989.584 (977.806–1001.992) |
 | 65537 / 2 | 1014.649 (1008.746–1022.497) | 432.116 (427.054–434.158) | 855.491 (851.986–866.669) | 462.138 (454.987–466.154) |
+
+## D23
+
+[Marginals](histogram_projection.md) compare dense
+[Boost projection](https://github.com/boostorg/histogram/blob/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram/algorithm/project.hpp)
+after the D21 fills. Time constructing both projections, first
+axis 0, then axis 1, using inner coverage in case 1 and all cells
+in cases 0 and 2. Emit the row totals in order including flows,
+then the column totals likewise. Reserve 292 integers. Additional
+result storage is R+C+4 counts. The number of input slots for
+projection is fixed within a case even when n changes. Mixed flow
+flags and sparse inputs are outside this comparison.
+
+Both hosts matched all 18,260 trace lines and 108 timing keys.
+The native median exceeded the reference median for each
+geometry at n = 65,537. Native projection validates logical
+indices and checks every contributing addition. The scratch
+driver discards the preliminary fill interval on both sides.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 7.942 (7.905–8.021) | 2.468 (2.346–2.563) | 8.453 (8.443–9.574) | 1.603 (1.592–1.653) |
+| 0 / 1 | 35.803 (35.625–42.172) | 8.337 (8.270–8.401) | 39.259 (39.209–41.423) | 5.088 (5.047–5.108) |
+| 0 / 2 | 1.582 (1.567–1.610) | 0.506 (0.494–0.546) | 1.603 (1.602–1.613) | 0.341 (0.340–0.361) |
+| 16 / 0 | 7.814 (7.787–8.044) | 2.357 (2.341–2.393) | 8.473 (8.443–8.493) | 1.603 (1.582–1.653) |
+| 16 / 1 | 35.649 (35.261–38.214) | 8.344 (8.272–8.870) | 39.379 (39.260–39.409) | 5.088 (5.077–5.148) |
+| 16 / 2 | 1.582 (1.564–1.596) | 0.536 (0.530–0.594) | 1.622 (1.612–1.633) | 0.341 (0.321–0.351) |
+| 4099 / 0 | 7.906 (7.895–7.976) | 2.367 (2.349–2.784) | 8.473 (8.452–8.533) | 1.613 (1.602–1.663) |
+| 4099 / 1 | 35.636 (35.597–36.412) | 8.319 (8.292–8.369) | 39.610 (39.309–39.750) | 5.108 (5.048–5.128) |
+| 4099 / 2 | 1.595 (1.587–1.617) | 0.509 (0.499–0.579) | 1.613 (1.612–1.683) | 0.341 (0.310–0.351) |
+| 65537 / 0 | 8.238 (7.928–10.556) | 2.375 (2.364–2.455) | 8.503 (8.483–8.813) | 1.622 (1.542–1.682) |
+| 65537 / 1 | 36.123 (35.620–38.723) | 8.379 (8.295–8.772) | 39.450 (39.359–41.452) | 5.167 (5.108–5.228) |
+| 65537 / 2 | 1.666 (1.614–2.095) | 0.521 (0.516–0.562) | 1.632 (1.622–1.652) | 0.360 (0.270–0.401) |
