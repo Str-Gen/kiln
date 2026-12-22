@@ -11,6 +11,9 @@ from .dynamic_bitset import DynamicBitSet
 from .segment_tree import SegmentTree
 from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
 from .planning import (
+    Booking,
+    RoomPlan,
+    assign_rooms,
     WeightedJob,
     JobSchedule,
     PlanningError,

@@ -75,3 +75,45 @@ and score. Only the independent reference checks optimality.
 | Touching, 16,385 | 1.14e+06 (8.3e+04) | 1.37e+04 (16) |
 | Conflicting, 16,385 | 1.07e+06 (6.2e+04) | 3.66e+03 (10) |
 | Instant, 16,385 | 1.54e+06 (4.2e+03) | 1.56e+04 (30) |
+
+## C70 · Half-open room assignment
+
+`assign_rooms` takes `Booking(start,finish)` values. Validate
+as in C69. Each nonempty [start,finish) occupies a room. Endpoints
+can touch. Empty bookings use no room and get −1. An empty input
+needs zero rooms. `RoomPlan.rooms` gives one entry per original
+booking, with live room IDs in [0,count).
+
+Following interval partitioning in CLRS, fourth edition, §15.1,
+stable-sort nonempty bookings by start and use the pinned
+`BinaryHeap` as a min-heap by reversing the comparison on
+(finish,room), avoiding signed negation. Retain one latest release
+per allocated room. Reuse the earliest available one, preferring
+the lowest room number on a tie. If that first release exceeds
+the new start, all allocated rooms are simultaneously occupied
+there. The new booking forces one more in any feasible solution.
+Thus each increase in count is necessary, and the final allocation
+is minimal. Use O(1+n log(n+1)) time, O(n) scratch including the
+heap and one result integer per input.
+
+Tests independently sort arrivals and departures using pinned sort.
+Process departures first on ties. Compare against peak occupancy
+and check all same-room pairs on 1,040 inputs through 64 bookings
+(seed 20261222). Also exercise empty and simultaneous intervals,
+reversed endpoints, signed extremes and ownership. On the C69
+fixtures [compare heap decisions](references.md#c70--room-releases)
+and separately time checking one last finish per room with indices
+already in start order. Setup of that checking order is excluded.
+
+AMD agreed on every room and count in the 139,848-row external
+trace. Among the 16 native groups the all-empty case avoids
+sorting and heap operations. Verifying its full output can take
+longer than assigning the sentinel IDs.
+
+| Fixture | AMD plan | AMD check |
+|---|---:|---:|
+| Random, 7 | 108 (0.19) | 22.8 (0.0049) |
+| Random, 16,385 | 9.95e+05 (8.9e+02) | 1.87e+04 (80) |
+| Touching, 16,385 | 3.33e+05 (5.6e+02) | 1.62e+04 (1.4e+02) |
+| Conflicting, 16,385 | 3.1e+05 (3.3e+02) | 1.94e+04 (30) |
+| Empty, 16,385 | 6.74e+03 (16) | 9.55e+03 (40) |

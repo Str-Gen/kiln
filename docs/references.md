@@ -3162,6 +3162,7 @@ the module's `include/boost/` directory.
 | [Multiprecision](https://github.com/boostorg/multiprecision) | `a585504efa59a27ab9c1a2d4f1daca6b152f6588` |
 | [uBLAS](https://github.com/boostorg/ublas) | `212d9b43ad02080bb5a5d8729fcbc2e281516708` |
 | [Odeint](https://github.com/boostorg/odeint) | `485a46baa908df8569756ae80d72b0861427788c` |
+| [Heap](https://github.com/boostorg/heap) | `a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -4806,3 +4807,16 @@ uses start n−1−i and duration one. Conflicting uses [0,1] for
 all jobs. Instantaneous uses random starts with zero duration.
 Rewards take bits 32…37 minus 16. [Time](planning.md#c69--weighted-interval-scheduling)
 max(2,min(4096,⌊32768/n⌋)) native calls per batch.
+
+### C70 · Room releases
+
+Use C69 fixtures without rewards. Stable-sort by start, ignore
+empty bookings and drive Boost.Heap's `heap/d_ary_heap.hpp`
+with arity two and `std::greater` on (finish,room) pairs.
+If the top finish permits reuse, pop it and reuse the room.
+Otherwise use the old heap size. Push the new release. Compare
+the final heap size and each original room assignment, including
+−1 for empty bookings, on all 139,848 rows. The adapter supplies
+the scheduling policy. Only heap operations have a Boost
+counterpart. Use the same native [timing](planning.md#c70--half-open-room-assignment)
+schedule as C69.

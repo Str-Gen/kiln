@@ -4,6 +4,9 @@ from std.testing import assert_equal, assert_true
 from std.benchmark import keep, black_box
 from std.time import perf_counter_ns
 from datastructures import (
+    Booking,
+    RoomPlan,
+    assign_rooms,
     WeightedJob,
     JobSchedule,
     weighted_schedule,
@@ -103,6 +106,82 @@ def _schedule(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _room_count(items: List[Booking]) -> Int:
+    var arrivals = List[Int]()
+    var releases = List[Int]()
+    for x in items:
+        if x.start < x.finish:
+            arrivals.append(x.start)
+            releases.append(x.finish)
+    sort(arrivals)
+    sort(releases)
+    var used = 0
+    var best = 0
+    for i in range(len(arrivals)):
+        while releases[used] <= arrivals[i]:
+            used += 1
+        best = max(best, i + 1 - used)
+    return best
+
+
+def _room_check(
+    items: List[Booking], order: List[Int], plan: RoomPlan
+) raises -> Int:
+    assert_equal(len(plan.rooms), len(items))
+    var last = List[Int](length=plan.count, fill=Int.min)
+    for i in order:
+        var room = plan.rooms[i]
+        if items[i].start == items[i].finish:
+            assert_equal(room, -1)
+        else:
+            assert_true(0 <= room and room < plan.count)
+            assert_true(last[room] <= items[i].start)
+            last[room] = items[i].finish
+    return plan.count
+
+
+def _rooms(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[List[Booking]]()
+    var orders = List[List[Int]]()
+    var plans = List[RoomPlan]()
+    for v in range(2):
+        var source = _jobs(n, mode, v)
+        var data = List[Booking]()
+        var order = List[Int]()
+        for i in range(n):
+            data.append(Booking(source[i].start, source[i].finish))
+            order.append(i)
+        sort(order, lambda x, y {data}: data[x].start < data[y].start)
+        var plan = assign_rooms(data)
+        assert_equal(_room_check(data, order, plan), _room_count(data))
+        plans.append(plan^)
+        inputs.append(data^)
+        orders.append(order^)
+    var turns = max(2, min(4096, 32768 // n))
+    comptime for validate in [False, True]:
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for i in range(turns):
+                ref data = inputs[i % 2]
+                keep(data)
+                comptime if validate:
+                    check += _room_check(data, orders[i % 2], plans[i % 2])
+                else:
+                    var plan = assign_rooms(black_box(data[:]))
+                    keep(plan)
+                    check += plan.count
+            report(
+                label,
+                n,
+                "check" if validate else "plan",
+                sample,
+                turns,
+                perf_counter_ns() - start,
+                check,
+            )
+
+
 def main() raises:
     header()
     for n in [7, 64, 1025, 16385]:
@@ -110,3 +189,8 @@ def main() raises:
         _schedule(n, 1, "jobs-touch")
         _schedule(n, 2, "jobs-conflict")
         _schedule(n, 3, "jobs-instant")
+    for n in [7, 64, 1025, 16385]:
+        _rooms(n, 0, "rooms-random")
+        _rooms(n, 1, "rooms-touch")
+        _rooms(n, 2, "rooms-conflict")
+        _rooms(n, 3, "rooms-empty")
