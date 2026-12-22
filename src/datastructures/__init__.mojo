@@ -333,3 +333,4 @@ from .rectangle_weights import WeightedPoint, rectangle_weights
 from .sparse_fenwick_2d import SparseFenwick2D
 from .interval_coverage import IntervalCoverage
 from .gap_buffer import GapBuffer
+from .byte_rope import ByteRope

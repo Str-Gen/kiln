@@ -4036,3 +4036,38 @@ reference's bulk shifts. Intel pending.
 | 65537 / 0 | 1.412 (1.392–1.422) | 42.604 (41.773–42.795) |
 | 65537 / 1 | 5002.612 (5001.090–5144.045) | 49.034 (48.123–50.326) |
 | 65537 / 2 | 1682.380 (1629.570–2025.227) | 44.918 (43.025–46.951) |
+
+## D78
+
+[Byte rope](byte_rope.md) follows the D65 native protocol with
+seed 7801. No Boost equivalent identified for a shared, balanced
+byte rope. Defer comparison. Use the low bytes as initial data.
+Prepare 128 cuts from x at j mod n, reduced modulo n+1, or zero
+when empty. Measure construction, 128 indexed reads (reduce each
+cut modulo n), or 128 rotations by splitting at the cut and
+concatenating suffix then prefix with a read of the new first
+byte. Use −1 for missing bytes on empty inputs. Rotations include
+release of replaced roots and retain the original throughout.
+Check every observed byte via modular offsets, the final flattened
+List and preservation of the input snapshot. Also emit final
+length and height. Full flattening and checks are outside timing.
+
+For the 65,537-byte trace AMD recorded height 11 after building
+and 12 after 128 rotations, retaining all bytes. These heights
+describe these cuts only. Reference counting, node allocation
+and small leaf copies contribute to the edit time. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.080 (0.070–0.081) |
+| 0 / 2 | 0.161 (0.160–0.190) |
+| 16 / 0 | 0.040 (0.040–0.051) |
+| 16 / 1 | 0.310 (0.300–0.311) |
+| 16 / 2 | 13.351 (11.287–14.312) |
+| 4099 / 0 | 1.292 (1.272–1.392) |
+| 4099 / 1 | 0.651 (0.551–0.691) |
+| 4099 / 2 | 84.057 (80.542–306.092) |
+| 65537 / 0 | 19.910 (19.740–21.352) |
+| 65537 / 1 | 1.392 (1.332–2.243) |
+| 65537 / 2 | 112.039 (109.595–122.655) |

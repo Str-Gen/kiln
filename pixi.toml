@@ -84,6 +84,7 @@ test-horizon-blue1 = { depends-on = [
     "test-sparse-fenwick-2d",
     "test-interval-coverage",
     "test-gap-buffer",
+    "test-byte-rope",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -163,6 +164,7 @@ example-horizon-blue1 = { depends-on = [
     "example-sparse-fenwick-2d",
     "example-interval-coverage",
     "example-gap-buffer",
+    "example-byte-rope",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -318,6 +320,8 @@ test-interval-coverage = "mojo run -I src tests/test_interval_coverage.mojo"
 example-interval-coverage = "mojo run -I src examples/interval_coverage.mojo"
 test-gap-buffer = "mojo run -I src tests/test_gap_buffer.mojo"
 example-gap-buffer = "mojo run -I src examples/gap_buffer.mojo"
+test-byte-rope = "mojo run -I src tests/test_byte_rope.mojo"
+example-byte-rope = "mojo run -I src examples/byte_rope.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
