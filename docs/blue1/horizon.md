@@ -4250,3 +4250,36 @@ Intel pending.
 | 16385 / 1 | 286.863 (283.488–297.770) |
 | 16385 / 2 | 591.092 (577.001–603.171) |
 | 16385 / 3 | 1232.561 (1088.313–1463.570) |
+
+## D83
+
+[Bounded approximate lookup](approximate_keys.md) uses D65's
+native protocol with seed 8301 and n = 0, 16, 1025, 8193. For
+each key take eight successive two-bit symbols from x, low bits
+first, followed by two little-endian bytes of the key index.
+Build before timing. Query the first key (ten zeros when
+empty) with bounds 0, 2 and 10. Include result construction.
+Check all matches, scores and order against full rectangular
+tables over all dictionary keys. Emit matches, summed distance,
+visited edge bytes and pruned branches. Boost comparison deferred.
+
+On the n = 8193 traces the exact lookup examined about 30
+edge bytes. At threshold ten it examined over 35,000 and
+returned every key. Pruning depends on the query and threshold.
+Memory for copied matches is separate from row workspace.
+Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.010–0.021) |
+| 0 / 2 | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.421 (0.361–0.491) |
+| 16 / 1 | 1.362 (1.202–1.602) |
+| 16 / 2 | 4.146 (4.086–4.226) |
+| 1025 / 0 | 0.721 (0.691–0.801) |
+| 1025 / 1 | 28.533 (26.090–32.519) |
+| 1025 / 2 | 183.237 (182.475–183.988) |
+| 8193 / 0 | 1.081 (1.011–1.142) |
+| 8193 / 1 | 85.359 (70.216–92.089) |
+| 8193 / 2 | 1225.851 (1224.449–1228.965) |

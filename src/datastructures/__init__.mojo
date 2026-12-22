@@ -338,3 +338,8 @@ from .piece_table import PieceTable
 from .byte_history import ByteHistory
 from .radix_map import RadixMap
 from .aho_corasick import AhoCorasick, AhoScanner, PatternMatch
+from .approximate_keys import (
+    ApproximateKey,
+    ApproximateLookup,
+    approximate_keys,
+)
