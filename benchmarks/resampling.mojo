@@ -4,6 +4,7 @@ from std.testing import assert_equal, assert_true
 from std.benchmark import keep, black_box
 from std.time import perf_counter_ns
 from datastructures import (
+    bootstrap_interval,
     AliasSampler,
     Reservoir,
 )
@@ -112,6 +113,58 @@ def _alias(n: Int, sparse: Bool, label: StringSpan) raises:
             )
 
 
+def _sum(values: List[Float64]) -> Float64:
+    var s = Float64(0)
+    for x in values:
+        s += x
+    return s
+
+
+def _interval[
+    full: Bool
+](x: List[Float64], draws: List[Int]) raises -> Tuple[Float64, Float64]:
+    comptime if full:
+        var data = List[List[Float64]]()
+        var b = len(draws) // len(x)
+        for i in range(b):
+            var row = List[Float64](capacity=len(x))
+            for j in range(len(x)):
+                row.append(x[draws[i * len(x) + j]])
+            data.append(row^)
+        var s = List[Float64]()
+        for a in data:
+            s.append(_sum(a))
+        sort(s)
+        return s[b // 4], s[3 * b // 4]
+    else:
+        return bootstrap_interval(x, draws, _sum, 0.25, 0.75)
+
+
+def _bootstrap(b: Int, n: Int, label: StringSpan) raises:
+    var x = List[Float64]()
+    for i in range(n):
+        x.append(Float64(3 * i - 7))
+    var draws = List[Int]()
+    var state = UInt64(20261222)
+    for _ in range(b * n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        draws.append(Int(state >> 32) % n)
+    assert_equal(_interval[True](x, draws), _interval[False](x, draws))
+    var turns = max(2, min(512, 32768 // (b * n)))
+    comptime for full in [False, True]:
+        comptime name = "full" if full else "scalar"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for _ in range(turns):
+                keep(draws)
+                var (a, c) = _interval[full](x, draws)
+                check += Int(a + c)
+            report(
+                label, b, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -120,3 +173,6 @@ def main() raises:
         _reservoir(n, max(1, n // 2), "reservoir-half")
         _alias(n, False, "alias-dense")
         _alias(n, True, "alias-sparse")
+        if n < 65539:
+            _bootstrap(n, 8, "bootstrap-8")
+            _bootstrap(n, 64, "bootstrap-64")

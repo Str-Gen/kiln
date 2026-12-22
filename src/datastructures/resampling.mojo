@@ -1,6 +1,7 @@
 """Streaming samples and statistical resampling. See docs/resampling.md."""
 
 from std.sys import size_of
+from std.math import isfinite
 from std.collections import ImmSpan
 
 
@@ -15,6 +16,9 @@ union ResampleError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_total()
     case invalid_ticket()
     case invalid_column()
+    case nonfinite_statistic(Int)
+    case nonfinite_observation(Int)
+    case invalid_probability()
 
 
 struct Reservoir[T: Copyable & Deinitable](Movable, Sized):
@@ -167,3 +171,58 @@ struct AliasSampler(Movable, Sized):
         if ticket < 0 or ticket >= self._total:
             raise ResampleError.invalid_ticket()
         return column if ticket < c.cut else c.alias
+
+
+def _percentile(sorted_values: List[Float64], p: Float64) -> Float64:
+    var r = p * Float64(len(sorted_values) - 1)
+    var i = Int(r)
+    var f = r - Float64(i)
+    var x = sorted_values[i]
+    if f == 0:
+        return x
+    var y = sorted_values[i + 1]
+    if x < 0 and y > 0:
+        return (1 - f) * x + f * y
+    return min(y, x + f * (y - x))
+
+
+def bootstrap_interval(
+    data: ImmSpan[Float64, _],
+    indices: ImmSpan[Int, _],
+    statistic: Some[def(List[Float64]) -> Float64],
+    low: Float64,
+    high: Float64,
+) raises ResampleError -> Tuple[Float64, Float64]:
+    """Evaluate two linearly interpolated percentiles of row statistics.
+
+    Require finite nonempty input of length n, B positive complete rows of n
+    zero-based indices, B <= 2^53 and 0 <= low <= high <= 1. Validate all
+    inputs before invoking statistic on borrowed scratch in row order. Reject
+    the first nonfinite result without rolling back callback side effects.
+    O(n+B) extra space and O(B*(n+log(B+1))) work plus B callbacks.
+    """
+    var n = len(data)
+    if n == 0 or len(indices) == 0 or len(indices) % n:
+        raise ResampleError.invalid_size()
+    var b = len(indices) // n
+    if b > (1 << 53) or n > Int.max // size_of[Float64]():
+        raise ResampleError.invalid_size()
+    if not (0 <= low and low <= high and high <= 1):
+        raise ResampleError.invalid_probability()
+    for i in range(n):
+        if not isfinite(data[i]):
+            raise ResampleError.nonfinite_observation(i)
+    for i in range(len(indices)):
+        if indices[i] < 0 or indices[i] >= n:
+            raise ResampleError.bad_draw(i)
+    var values = List[Float64](capacity=b)
+    var sample = List[Float64](length=n, fill=0)
+    for row in range(b):
+        for j in range(n):
+            sample[j] = data[indices[row * n + j]]
+        var value = statistic(sample)
+        if not isfinite(value):
+            raise ResampleError.nonfinite_statistic(row)
+        values.append(value)
+    sort[stable=True](values)
+    return _percentile(values, low), _percentile(values, high)

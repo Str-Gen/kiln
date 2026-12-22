@@ -1,7 +1,9 @@
 """Enumerated draws and independent statistical reconstructions."""
 
+from std.math import inf, nan
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
+    bootstrap_interval,
     AliasSampler,
     Reservoir,
     ResampleError,
@@ -142,6 +144,89 @@ def test_alias_rejections() raises:
         _ = w.draw(0, 1)
     with assert_raises(error=ResampleError.invalid_ticket()):
         _ = w.draw(1, -1)
+
+
+def _sum(values: List[Float64]) -> Float64:
+    var s = Float64(0)
+    for x in values:
+        s += x
+    return s
+
+
+def test_bootstrap_complete_small_experiments() raises:
+    for n in range(1, 6):
+        var x = List[Float64]()
+        var b = 1
+        for i in range(n):
+            x.append(Float64(2 * i - 3))
+            b *= n
+        var draws = List[Int]()
+        var sums = List[Int]()
+        for row in range(b):
+            var word = row
+            var value = 0
+            for _ in range(n):
+                value += 2 * (word % n) - 3
+                draws.append(word % n)
+                word //= n
+            sums.append(value)
+        sort(sums)
+        for q in range(5):
+            var rank = q * (b - 1)
+            var lo = rank // 4
+            var hi = (rank + 3) // 4
+            var ref_value = (
+                Float64(sums[lo] * (4 - rank % 4) + sums[hi] * (rank % 4)) / 4
+            )
+            var p = Float64(q) / 4
+            var ci = bootstrap_interval(x, draws, _sum, p, 1)
+            assert_equal(ci, (ref_value, Float64(sums[b - 1])))
+            assert_equal(ci, bootstrap_interval(x, draws, _sum, p, 1))
+        draws.reverse()
+        assert_equal(
+            bootstrap_interval(x, draws, _sum, 0, 1),
+            (Float64(sums[0]), Float64(sums[b - 1])),
+        )
+
+
+def test_bootstrap_checks_before_callbacks() raises:
+    var x: List[Float64] = [-1.7e308, 1.7e308]
+    var draws: List[Int] = [0, 0, 1, 1]
+    var calls = 0
+
+    def first(a: List[Float64]) {mut calls} -> Float64:
+        calls += 1
+        return a[0]
+
+    assert_equal(
+        bootstrap_interval(x, draws, first, 0.5, 0.5), (Float64(0), Float64(0))
+    )
+    assert_equal(calls, 2)
+    draws[3] = 2
+    with assert_raises(error=ResampleError.bad_draw(3)):
+        _ = bootstrap_interval(x, draws, first, 0, 1)
+    draws[3] = -1
+    with assert_raises(error=ResampleError.bad_draw(3)):
+        _ = bootstrap_interval(x, draws, first, 0, 1)
+    draws[3] = 0
+    with assert_raises(error=ResampleError.nonfinite_statistic(0)):
+        _ = bootstrap_interval(x, draws, _sum, 0, 1)
+    for p in [nan[.float64](), inf[.float64](), Float64(-0.2), Float64(0.9)]:
+        with assert_raises(error=ResampleError.invalid_probability()):
+            _ = bootstrap_interval(x, draws, first, p, 0.5)
+    x[1] = nan[.float64]()
+    with assert_raises(error=ResampleError.nonfinite_observation(1)):
+        _ = bootstrap_interval(x, draws, first, 0, 1)
+    _ = draws.pop()
+    with assert_raises(error=ResampleError.invalid_size()):
+        _ = bootstrap_interval(x, draws, first, 0, 1)
+    draws.clear()
+    with assert_raises(error=ResampleError.invalid_size()):
+        _ = bootstrap_interval(x, draws, first, 0, 1)
+    x.clear()
+    with assert_raises(error=ResampleError.invalid_size()):
+        _ = bootstrap_interval(x, draws, first, 0, 1)
+    assert_equal(calls, 2)
 
 
 def main() raises:

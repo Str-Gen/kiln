@@ -5242,3 +5242,19 @@ unless i is divisible by seven. Compare building per batch with
 reuse. For j=0…256 use column (71j+v) mod n and ticket (97j+13v)
 mod T. Alternate v across max(2,min(128,⌊65536/n⌋)) batches and
 sum all returned categories. These deterministic queries test cost.
+
+### C99 · Bootstrap statistics
+
+For n=1,2,3,7,32 and B=1…257, generate B rows of n draws
+using the high 32 bits of the continuous C93 generator at v=0
+modulo n. Use observation 3i−7 and sum each resample. Compare
+the minimum, doubled median and maximum against Range extrema
+as in C93 and Math median as in C94. Modulo inputs are replay
+fixtures. Boost covers the summaries only.
+
+[Time native bootstrap quartiles](resampling.md#c99--bootstrap-percentiles)
+for n=8,64 at B=1,17,257,4097. Restart the generator per size.
+All quartile ranks are integral here. Compare to materializing
+all B rows and sorting their sums with default sort. Include
+allocation and disposal. Sum both endpoints across
+max(2,min(512,⌊32768/(nB)⌋)) intervals per batch.

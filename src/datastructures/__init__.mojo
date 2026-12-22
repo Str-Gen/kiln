@@ -85,6 +85,7 @@ from .rolling import (
     WindowError,
 )
 from .resampling import (
+    bootstrap_interval,
     AliasSampler,
     AliasCell,
     Reservoir,

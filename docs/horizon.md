@@ -275,7 +275,7 @@ Boost comparisons remain relevant to the next solver work.
 | 22 | C85–C88 | [Record formats](record-formats.md) |
 | 23 | C89–C92 | [Ordering and selection](ordering.md) |
 | 24 | C93–C96 | [Rolling analytics](rolling.md) |
-| 25 | C97–C98 | [Statistical resampling](resampling.md) |
+| 25 | C97–C99 | [Statistical resampling](resampling.md) |
 
 ### Full native checks
 

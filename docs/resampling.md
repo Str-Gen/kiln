@@ -87,3 +87,44 @@ The table reports time per batch.
 | Sparse 257 | 1.54e+03 (6.1) | 682 (0.31) |
 | Dense 65,539 | 2.13e+05 (6.1e+02) | 686 (5) |
 | Sparse 65,539 | 2.18e+05 (1e+03) | 696 (5) |
+
+## C99 · Bootstrap percentiles
+
+`bootstrap_interval(data,indices,statistic,low,high)` accepts
+n finite observations with n positive and B nonempty complete rows of n zero-based indices, stored
+consecutively. Require B≤2⁵³ and ordered probabilities in [0,1].
+A bootstrap experiment normally draws each index independently
+with replacement. Supply that stream explicitly to replay it.
+
+Check every input before calling the statistic. Reuse an n-value
+borrowed list in row order. Reject a nonfinite result at its
+zero-based row. The library stores no input references and cannot
+undo callback effects. Each row gives one statistic with the same
+multiplicity as in the draw stream. Sort these B numbers with the
+pinned stable merge sort to give O(B log(B+1)) worst-case sorting.
+Total work is O(B(n+log(B+1))) plus callback costs. Scratch is
+O(n+B) including the sort buffer and sample.
+
+For p interpolate between the floor and ceiling of the Float64
+rank p(B−1). Return an exact stored element for integral ranks.
+Opposite signs use weighted endpoints to avoid overflowing their
+difference. This is the type 7 definition. Fractional ranks round
+at large B. These are empirical intervals without a coverage
+guarantee. The pinned math library supplies no bootstrap driver.
+
+Check all ordered resamples for n=1…5 against independently
+computed integer quartile ranks, replay, boundaries, malformed
+rows, callback counts and opposite-sign extremes. The
+[Boost comparison](references.md#c99--bootstrap-statistics) matched
+1,285 endpoint and median triples on AMD.
+
+Row reuse won 4 of 8 groups. Materializing all rows won both
+largest groups. The sort algorithms and input validation also
+differ, so this does not isolate allocation costs.
+
+| n, B | AMD row reuse | AMD full |
+|---|---:|---:|
+| 8, 17 | 171 (0.046) | 493 (1.3) |
+| 64, 257 | 1.8e+04 (14) | 1.59e+04 (15) |
+| 8, 4097 | 1.11e+05 (85) | 8.16e+04 (5.9e+02) |
+| 64, 4097 | 3.3e+05 (2e+02) | 3.12e+05 (1.8e+04) |
