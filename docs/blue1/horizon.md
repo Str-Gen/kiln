@@ -5252,3 +5252,36 @@ conversion on each side. Intel pending.
 | 4097 / 0 | 38.308 (37.757–97.237) | 83.546 (82.014–85.840) |
 | 4097 / 1 | 72.399 (70.546–73.261) | 277.138 (273.292–290.469) |
 | 4097 / 2 | 23.455 (23.164–23.716) | 72.379 (71.618–74.673) |
+
+## D110
+
+[Circular Dial search](dial_paths.md) use the distance overlap with
+Boost.Graph [Dijkstra](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dijkstra_shortest_paths.hpp).
+With seed 11001 and n = 1, 16, 257, 4097 generate a chain
+from zero with weight x[i] mod 16. Case one also adds
+i → x[i] mod n with weight (x[i] >> 10) mod 16 and
+a zero arc to the cyclic predecessor. Case two omits the
+chain edge from floor(n/2). Time adjacency construction from
+triples, solve and emission of all distances
+(−1 when unreachable). Boost computes all distances. Dial uses bound 15.
+Witness selection and parent chains are checked separately in Mojo.
+
+The 4097-vertex AMD medians favored Boost on the two chain
+cases and Dial on the graph with chords and zero cycles.
+The wheel has per-bucket allocation and occupancy costs.
+Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 1 / 0 | 0.170 (0.160–0.180) | 0.060 (0.060–0.080) |
+| 1 / 1 | 0.201 (0.190–0.220) | 0.100 (0.090–0.110) |
+| 1 / 2 | 0.170 (0.160–0.180) | 0.060 (0.060–0.061) |
+| 16 / 0 | 0.801 (0.781–0.822) | 0.281 (0.270–0.320) |
+| 16 / 1 | 1.151 (0.831–1.221) | 1.332 (1.222–1.443) |
+| 16 / 2 | 0.551 (0.511–0.571) | 0.251 (0.250–0.271) |
+| 257 / 0 | 10.586 (10.516–10.606) | 5.378 (5.138–5.478) |
+| 257 / 1 | 8.844 (8.473–10.967) | 16.405 (16.014–16.645) |
+| 257 / 2 | 5.869 (5.829–5.939) | 5.058 (4.857–5.237) |
+| 4097 / 0 | 166.231 (164.589–171.969) | 79.440 (78.318–80.001) |
+| 4097 / 1 | 146.551 (142.345–149.586) | 346.713 (335.386–364.099) |
+| 4097 / 2 | 90.596 (90.287–92.500) | 73.721 (71.568–75.254) |

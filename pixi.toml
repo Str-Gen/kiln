@@ -116,6 +116,7 @@ test-horizon-blue1 = { depends-on = [
     "test-read-dimacs",
     "test-write-dimacs",
     "test-zero-one-bfs",
+    "test-dial-paths",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -227,6 +228,7 @@ example-horizon-blue1 = { depends-on = [
     "example-read-dimacs",
     "example-write-dimacs",
     "example-zero-one-bfs",
+    "example-dial-paths",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -446,6 +448,8 @@ test-write-dimacs = "mojo run -I src tests/test_write_dimacs.mojo"
 example-write-dimacs = "mojo run -I src examples/write_dimacs.mojo"
 test-zero-one-bfs = "mojo run -I src tests/test_zero_one_bfs.mojo"
 example-zero-one-bfs = "mojo run -I src examples/zero_one_bfs.mojo"
+test-dial-paths = "mojo run -I src tests/test_dial_paths.mojo"
+example-dial-paths = "mojo run -I src examples/dial_paths.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

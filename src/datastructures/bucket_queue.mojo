@@ -87,6 +87,22 @@ struct BucketQueue[T: Movable & Deinitable](Movable, Sized):
         """Move out the oldest item at the least priority in O(h). Reject empty.
         """
         var i = self.peek_priority()
+        return self.pop_at(i)
+
+    def occupied(self, i: Int) raises -> Bool:
+        """Test whether bucket i has entries in O(1). Invalid priority raises.
+        """
+        if i < 0 or i >= self.limit():
+            raise Error("invalid bucket priority")
+        return Bool(self._rows[i])
+
+    def pop_at(mut self, i: Int) raises -> BucketEntry[Self.T]:
+        """Move out the oldest item at priority i, even above the minimum.
+
+        O(h) worst time. Reject invalid or empty rows before mutation.
+        """
+        if not self.occupied(i):
+            raise Error("empty priority row")
         var value = self._rows[i].value().popleft()
         if not self._rows[i].value():
             self._rows[i] = None

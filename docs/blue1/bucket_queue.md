@@ -12,6 +12,12 @@ BucketEntry with priority and value, FIFO among ties. Both reject
 empty. `limit()` and `len` report the exclusive priority limit
 and number of entries. No payload copies or escaped borrows.
 
+[D110](dial_paths.md) adds `occupied(i)` to check a valid priority
+in O(1) and `pop_at(i)` to remove its oldest entry in O(h) time
+without affecting FIFO order elsewhere. Invalid priorities raise,
+as does removing from an empty row. Both minimum and direct removal
+share the same occupancy repair. See [direct removal tests](../../tests/test_dial_paths.mojo).
+
 ## Occupancy proof
 
 A priority has a pinned Deque exactly when nonempty. One
