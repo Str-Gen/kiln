@@ -3,8 +3,9 @@
 from std.iter import filter
 from std.memory import ArcPointer, bitcast
 from std.testing import TestSuite, assert_true, assert_equal, assert_raises
-from std.collections import ImmSpan
+from std.collections import ImmSpan, Set
 from datastructures import (
+    ByteSet,
     compact_masked,
     transform_reduce,
     dot_product,
@@ -371,6 +372,76 @@ def test_compaction_copy_and_drop() raises:
     _check_ticket_lifetimes(copies, drops)
     assert_equal(copies[], 21)
     assert_equal(drops[], 56 + 21)
+
+
+def _nested_find(
+    data: ImmSpan[UInt8, _], needles: ImmSpan[UInt8, _], start: Int
+) -> Optional[Int]:
+    for i in range(start, len(data)):
+        for b in needles:
+            if data[i] == b:
+                return i
+    return None
+
+
+def test_single_byte_queries() raises:
+    var all_bytes = List[UInt8]()
+    for i in range(256):
+        all_bytes.append(UInt8((i * 71) % 256))
+    for k in range(256):
+        var one: List[UInt8] = [UInt8(k), UInt8(k)]
+        var matcher = ByteSet(one)
+        assert_equal(len(matcher), 1)
+        one[0] = 0
+        one[1] = 0
+        for b in all_bytes:
+            assert_equal(b in matcher, b == UInt8(k))
+        for start in range(257):
+            var expected = all_bytes.try_index(UInt8(k), start=start)
+            comptime for w in [1, 8, 16, 32, 64]:
+                assert_equal(matcher.find_first[w](all_bytes, start), expected)
+
+
+def test_byte_sets_against_nested_model() raises:
+    var data = List[UInt8]()
+    var state = UInt64(20261222)
+    for _ in range(401):
+        state = state * 6364136223846793005 + 1442695040888963407
+        data.append(UInt8(state >> 56))
+    for n in [0, 1, 2, 3, 7, 15, 16, 31, 32, 63, 64, 127, 128, 255, 256, 512]:
+        var needles = List[UInt8]()
+        var unique = Set[UInt8]()
+        for k in range(n):
+            var value = UInt8((k * 73 + 255) % 256)
+            needles.append(value)
+            unique.add(value)
+        var matcher = ByteSet(needles)
+        assert_equal(len(matcher), len(unique))
+        for k in range(256):
+            assert_equal(UInt8(k) in matcher, UInt8(k) in unique)
+        for size in range(322):
+            var offset = size % 64
+            var window = data[offset : offset + size]
+            var start = size // 3
+            var expected = _nested_find(window, needles, start)
+            comptime for w in [1, 8, 16, 32, 64]:
+                assert_equal(matcher.find_first[w](window, start), expected)
+        for start in [-1, 402, Int.max]:
+            with assert_raises(error=StreamError.invalid_start()):
+                _ = matcher.find_first(data, start)
+
+
+def test_byte_set_full_block_extremes() raises:
+    for size in [8, 16, 32, 64]:
+        var bytes = List[UInt8](length=size + 2, fill=16)
+        var needles: List[UInt8] = [0, 255, 1, 15, 32, 48, 127, 254]
+        var matcher = ByteSet(needles)
+        for k in range(size):
+            bytes[1 + k] = 255
+            comptime for w in [1, 8, 16, 32, 64]:
+                var result = matcher.find_first[w](bytes[1 : size + 1])
+                assert_equal(result, Optional[Int](k))
+            bytes[1 + k] = 16
 
 
 def main() raises:

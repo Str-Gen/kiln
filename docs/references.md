@@ -4644,3 +4644,25 @@ with the five flag patterns and a reusable output starting at
 offset 1. Consume count plus the middle and last outputs if any.
 Both sides check complete outputs against a streaming filter.
 Boost does not provide this resume contract.
+
+### C60 · Finding any byte
+
+Range `algorithm/find_first_of.hpp` with `iterator_range.hpp`
+for both inputs. Convert an iterator to its offset from the whole
+input or −1 on miss. For data (71i)%256 over i=0…255, compare
+all 257 starts against two copies of each byte in turn and each
+prefix of that data of length 0…256. Also compare both variants
+of every [timing fixture](streaming.md#c60--reusable-byte-membership).
+
+Use C57's first six sizes. In order take m=1,4,32,64,8 and use
+needles 0…m−1 in forward and reverse order for variants v=0,1.
+For each size and mode initialize C29's generator at 20261222+17v.
+Discard the first step, then take one step per byte on a window
+starting at offset 1. For the first four groups use 64+((s>>32)%192),
+forcing a final m−1 for m=4 and an initial m−1 for m=64. For m=8
+use the high byte instead. Alternate variants, consuming the index
+or −1, for 4,096 iterations for m=64,8 and
+max(3,min(4096,⌊1048576/(nm)⌋)) otherwise. Time the range search
+without preprocessing. On the native side construct the table
+alone over 4,096 alternating inputs consuming its cardinality,
+then also measure scalar reconstruction plus lookup.

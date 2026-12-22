@@ -1,6 +1,7 @@
 """Stream ordered values with segment boundaries."""
 
 from datastructures import (
+    ByteSet,
     compact_masked,
     transform_reduce,
     dot_product,
@@ -34,3 +35,8 @@ def main() raises:
         var (following, count) = compact_masked(values, flags, buffer, cursor)
         print(buffer[:count])
         cursor = following
+
+    var separators = ByteSet(StringSpan(",;").as_bytes())
+    var row = StringSpan("temp;22,ok").as_bytes()
+    print(separators.find_first(row))
+    print(separators.find_first(row, 5))

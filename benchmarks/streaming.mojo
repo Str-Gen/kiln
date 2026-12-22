@@ -5,6 +5,7 @@ from std.testing import assert_equal
 from std.collections import ImmSpan, MutSpan
 from std.time import perf_counter_ns
 from datastructures import (
+    ByteSet,
     compact_masked,
     dot_product,
     IntSum,
@@ -204,6 +205,100 @@ def _compact[
         report(label, n, name, sample, turns, perf_counter_ns() - start, check)
 
 
+def _byte_data(
+    n: Int, mode: Int, variant: Int
+) -> Tuple[List[UInt8], List[UInt8]]:
+    var count = [1, 4, 32, 64, 8][mode]
+    var state = UInt64(20261222 + 17 * variant)
+    var needles = List[UInt8]()
+    for i in range(count):
+        needles.append(UInt8(count - 1 - i if variant else i))
+    var data = List[UInt8]()
+    for i in range(n + 1):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var item = UInt8(64 + Int((state >> 32) % 192))
+        if mode == 4:
+            item = UInt8(state >> 56)
+        if (mode == 1 and i == n) or (mode == 3 and i == 1):
+            item = UInt8(count - 1)
+        data.append(item)
+    return (data^, needles^)
+
+
+@inline(.never)
+def _lookup[
+    width: Int
+](
+    data: ImmSpan[UInt8, _], needles: ImmSpan[UInt8, _], query: ByteSet
+) raises -> Int:
+    comptime if width == 0:
+        var fresh = ByteSet(needles)
+        keep(fresh)
+        return fresh.find_first(data).or_else(-1)
+    else:
+        return query.find_first[width](data).or_else(-1)
+
+
+def _search[
+    width: Int
+](n: Int, mode: Int, label: StringSpan, name: StringSpan) raises:
+    var inputs = List[List[UInt8]]()
+    var sets = List[List[UInt8]]()
+    var queries = List[ByteSet]()
+    for variant in range(2):
+        var (data, needles) = _byte_data(n, mode, variant)
+        var query = ByteSet(needles)
+        var answer = -1
+        for i in range(n):
+            if data[1 + i] in needles:
+                answer = i
+                break
+        assert_equal(_lookup[width](data[1:], needles, query), answer)
+        inputs.append(data^)
+        sets.append(needles^)
+        queries.append(query^)
+    var count = 4096 if mode >= 3 else max(
+        3, min(4096, 1048576 // (n * len(sets[0])))
+    )
+    for sample in range(-2, 7):
+        var checksum = 0
+        var begin = perf_counter_ns()
+        for i in range(count):
+            var k = i % 2
+            keep(inputs[k])
+            keep(sets[k])
+            keep(queries[k])
+            checksum += _lookup[width](inputs[k][1:], sets[k], queries[k])
+        report(
+            label, n, name, sample, count, perf_counter_ns() - begin, checksum
+        )
+
+
+def _build_byte_set(mode: Int):
+    var sets = List[List[UInt8]]()
+    for variant in range(2):
+        var (_, needles) = _byte_data(1, mode, variant)
+        sets.append(needles^)
+    var n = len(sets[0])
+    for sample in range(-2, 7):
+        var check = 0
+        var begin = perf_counter_ns()
+        for i in range(4096):
+            keep(sets[i % 2])
+            var query = ByteSet(sets[i % 2])
+            keep(query)
+            check += len(query)
+        report(
+            "byteset-build",
+            n,
+            "construct",
+            sample,
+            4096,
+            perf_counter_ns() - begin,
+            check,
+        )
+
+
 def main() raises:
     header()
     for n in [1, 7, 32, 257, 4095, 65539, 1048579]:
@@ -248,3 +343,20 @@ def main() raises:
             _compact[64](a, b, label, "v64", n)
             _compact[1](a, b, label, "paged", 31)
             _compact[32](a, b, label, "paged32", 31)
+    for mode in range(5):
+        _build_byte_set(mode)
+    for n in [1, 7, 32, 257, 4095, 65539]:
+        for mode in range(5):
+            var label = [
+                "membership-absent1",
+                "membership-last4",
+                "membership-absent32",
+                "membership-first64",
+                "membership-random8",
+            ][mode]
+            _search[1](n, mode, label, "scalar")
+            _search[0](n, mode, label, "rebuild")
+            _search[8](n, mode, label, "v8")
+            _search[16](n, mode, label, "v16")
+            _search[32](n, mode, label, "v32")
+            _search[64](n, mode, label, "v64")

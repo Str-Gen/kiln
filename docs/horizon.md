@@ -265,7 +265,7 @@ Boost comparisons remain relevant to the next solver work.
 | 12 | C45–C48 | [Dense matrix operations](dense-matrix.md) |
 | 13 | C49–C52 | [Sparse and structured matrices](sparse-matrix.md) |
 | 14 | C53–C56 | [Time stepping](time-stepping.md) |
-| 15 | C57–C59 | [Streaming algorithms](streaming.md) |
+| 15 | C57–C60 | [Streaming algorithms](streaming.md) |
 
 ### Full native checks
 
@@ -292,3 +292,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 12 | 76 | 73 / 560 | 76 | 73 / 560 |
 | 13 | 77 | 74 / 574 | 77 | 74 / 574 |
 | 14 | 78 | 75 / 594 | 78 | 75 / 594 |
+| 15 | Pending | CPU lock | 79 | 76 / 609 |

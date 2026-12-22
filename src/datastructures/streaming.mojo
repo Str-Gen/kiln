@@ -216,3 +216,85 @@ def compact_masked[
             output[written] = values[i].copy()
             written += 1
     return (len(values), written)
+
+
+struct ByteSet(Copyable, Movable, Sized):
+    """Fixed membership table for a reusable set of bytes. O(1) copy and move.
+    """
+
+    var _table: Array[UInt8, 32]
+    var _size: Int
+
+    def __init__(out self, needles: ImmSpan[UInt8, _]):
+        """Build from any m bytes in O(m+1) time and O(1) space.
+
+        Duplicates have no effect. Empty input builds the empty set.
+        No mutation, allocation or retained reference.
+        """
+        self._table = Array[UInt8, 32](fill=0)
+        self._size = 0
+        for b in needles:
+            var i = Int(b & 31)
+            var bit = UInt8(1) << (b >> 5)
+            if (self._table[i] & bit) == 0:
+                self._table[i] |= bit
+                self._size += 1
+
+    def __len__(self) -> Int:
+        """Return the number of distinct bytes, from 0 to 256, in O(1)."""
+        return self._size
+
+    def __contains__(self, value: UInt8) -> Bool:
+        """Test one byte without mutation in O(1)."""
+        return (self._table[Int(value & 31)] & (UInt8(1) << (value >> 5))) != 0
+
+    def find_first[
+        width: Int = 1
+    ](
+        self, data: ImmSpan[UInt8, _], start: Int = 0
+    ) raises StreamError -> Optional[Int]:
+        """Return the first member's byte index from start, or None.
+
+        Require 0<=start<=len(data), else raise invalid_start.
+        Empty set or suffix never matches. No mutation or retained
+        borrow. Width 1 (scalar), 8, 16, 32 or 64.
+        O(1+len(data)-start) worst-case time, O(1) scratch.
+        """
+        comptime assert width == 1 or (
+            8 <= width and width <= 64 and (width & (width - 1)) == 0
+        ), "find_first width must be 1, 8, 16, 32 or 64"
+        if start < 0 or start > len(data):
+            raise StreamError.invalid_start()
+        if self._size == 0:
+            return None
+        var cursor = start
+        comptime if width > 1:
+            # SAFETY: Load both complete 16-byte halves of the inline
+            # 32-byte table. No alignment beyond UInt8 is required.
+            var lower = self._table.unsafe_ptr().unsafe_load[width=16](0)
+            var upper = self._table.unsafe_ptr().unsafe_load[width=16](16)
+            var one_hot = SIMD[.uint8, 16](
+                1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128
+            )
+            while len(data) - cursor >= width:
+                # SAFETY: All lanes exist. Dynamic shuffle indices
+                # lie in 0..15 for each half and 0..7 for the bit.
+                var block = data.unsafe_ptr().unsafe_load[width=width](cursor)
+                var indices = block & 15
+                var entries = (
+                    (block & 16)
+                    .eq(0)
+                    .select(
+                        lower._dynamic_shuffle(indices),
+                        upper._dynamic_shuffle(indices),
+                    )
+                )
+                var bits = one_hot._dynamic_shuffle(block >> 5)
+                var hits = pack_bits((entries & bits).ne(0))
+                if hits != 0:
+                    return cursor + Int(count_trailing_zeros(hits))
+                cursor += width
+        for i in range(cursor, len(data)):
+            if data[i] in self:
+                return i
+        return None

@@ -215,3 +215,63 @@ predictive value for costly user-defined copies.
 | All, 1,048,579 | 4.67e+05 (2.3e+02) | 4.06e+05 (2.8e+02) |
 | Random, 1,048,579 | 1.01e+06 (3.8e+02) | 1.11e+06 (3.8e+02) |
 | Half, 1,048,579 | 2.75e+06 (9.3e+03) | 3.07e+06 (7.5e+03) |
+
+## C60 · Reusable byte membership
+
+Build `ByteSet(needles)` from any m bytes in O(m+1) time with
+constant scratch. It owns 32 inline table bytes and an Int count.
+No allocation or retained borrow. Copy and move are constant time.
+As in direct addressing (CLRS fourth edition §11.1), each byte
+has a unique position. For b, use table byte b mod 32 and bit
+⌊b/32⌋. Only a clear-to-set transition increments the count.
+Thus `len` is the distinct count including zero for an empty set,
+and `b in query` tests exactly that position. Both take O(1).
+
+`query.find_first[width](data, start)` returns the first matching
+index at or after start as `Optional[Int]`. Start defaults to 0.
+Require 0≤start≤n, otherwise raise `StreamError.invalid_start()`
+even when the set is empty. No match, empty suffix and empty set
+all return `None`. Results are byte positions. No input changes,
+resizing or retained references. Worst-case O(1+n−start) time and
+O(1) scratch with fixed widths.
+
+The scalar default tests each byte. At widths 8, 16, 32 and 64,
+the low nibble selects one byte from each half of the same table,
+bit 4 selects the half, and the top three bits select a one-hot
+mask. All dynamic shuffle indices are in range. This path depends
+on the pinned stdlib's private `SIMD._dynamic_shuffle` operation.
+Recheck its contract on upgrades. Only full blocks are loaded,
+starting at any byte offset. The lowest set bit of a packed hit
+mask gives the earliest match in the first nonempty block.
+Finish any tail in scalar order. The algorithm may read up to
+w−1 bytes beyond a hit while staying within the span.
+
+Compare the table to pinned `Set[UInt8]`, all 65,536 singleton
+membership pairs, singleton first positions at every start via
+`List.try_index`, and nested scans on offset windows at 322 lengths
+for sixteen input sizes through 512. Test first and last lanes,
+NUL, byte 255, source mutation, duplicates and invalid starts.
+
+[Time](references.md#c60--finding-any-byte) a fresh build,
+a reused lookup and lookup including rebuilding separately.
+Compare complete positions to list membership before timing.
+The external range search takes the original needles directly.
+
+AMD matched 131,901 trace rows. Scalar beat direct external
+search in five of 30 groups. Medians were lower with a reused
+table than with a rebuilt table in all 30, though the differences
+on long misses are small relative to spread. Constructing sets of
+1 and 64 needles took 3.89 (0.0024) and 37.1 (0.0073). Each
+explicit width had a lower median than scalar in these groups,
+including some trials too short to enter a vector loop. Such
+differences include compiler layout effects. Width 64 took
+611 (3.3) on the largest absent-32 case, but 13.9 (0.0098)
+on the largest first-64 case where direct search took 7.03.
+Keep the portable scalar default.
+
+| Fixture | AMD scalar | AMD Boost |
+|---|---:|---:|
+| Absent 1, n=1 | 16.2 (0.0046) | 1.12 (0) |
+| Absent 1, n=65,539 | 1.94e+05 (70) | 3.64e+04 (51) |
+| Absent 32, n=65,539 | 1.94e+05 (53) | 4.01e+05 (2.5e+02) |
+| First 64, n=65,539 | 16.3 (0.015) | 7.03 (0.0024) |
