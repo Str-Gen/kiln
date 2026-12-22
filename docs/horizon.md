@@ -104,4 +104,4 @@ validate the whole certificate separately before measuring.
 
 | Wave | IDs | Invariants, costs and verification |
 |---|---|---|
-| 1 | C01 | [Range operations](range-operations.md) |
+| 1 | C01–C02 | [Range operations](range-operations.md) |

@@ -3180,3 +3180,21 @@ For timing, reproduce [the native driver](../benchmarks/range_operations.mojo)
 with the same inputs, preflight, batches, checksums and two warmups.
 Use seven `steady_clock` samples, with an optimizer barrier on the pivot
 and mutated storage. Restore each batch before timing.
+
+### C02 · Permutations
+
+The Range header `range/algorithm/permutation.hpp` delegates to the C++
+standard library. For length n = 0…7, enumerate integers 0…3ⁿ−1 and
+expand each into n signed 64-bit ternary digits, least significant
+first. Apply `boost::range::next_permutation` then `prev_permutation`
+to separate fresh copies. Repeat with `std::greater`. Emit length,
+integer, operation number 0…3, Boolean as 0 or 1, and all resulting
+digits. Compare 13,120 lines. Equivalence by projection and the exact
+call budget are additional native checks.
+
+Time pairs of next and previous under the default ordering with the
+same three deterministic inputs per length as the [driver](../benchmarks/range_operations.mojo).
+Use fresh compiler barriers before each step and keep the result live
+before undoing. Check both flags, the intermediate arrangement and
+restoration outside timing. The checksum adds the two flags, last
+intermediate key and first restored key.

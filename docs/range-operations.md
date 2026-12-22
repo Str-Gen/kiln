@@ -73,3 +73,67 @@ on both hosts. Below the threshold the dispatch itself can cost time.
 Boost was faster on most of these midpoint cases. The result at the
 largest size changed with CPU. These observations apply to contiguous
 64-bit integers on the tested machines, with no speed guarantee.
+
+## C02 · Lexicographic permutations
+
+On a mutable span, `next_permutation(values)` advances to the least
+arrangement strictly greater than the current one. `prev_permutation`
+does the same with the order reversed. Either returns `True` for a step
+and `False` for wraparound. On wrap, next produces the first arrangement
+and previous the last. Empty and singleton inputs wrap unchanged. Pass
+`less` as a second argument to replace `<`. Both require a consistent
+strict weak order. Equivalence means neither key precedes the other.
+Equivalent keys can trade places, including on wrap. Positions can
+change while the original allocation and object ownership are preserved.
+
+The longest nonincreasing suffix already realizes its greatest ordering.
+Any advance must change the prefix. If none remains, reversing the whole
+sequence wraps. Otherwise the element just before the suffix has a strict
+successor in it. Swap with the rightmost such element. This chooses the
+smallest increase at the latest possible position and leaves the suffix
+nonincreasing, including ties. Reversal then gives the smallest possible
+completion. The reverse comparator gives the same proof for a step back.
+
+For a proper suffix of length s the pivot scan uses s comparisons and
+the successor search at most s−1, since the first suffix element was
+already compared. There are 1 + ⌊s/2⌋ swaps. A wrap for n ≥ 1 uses n−1
+comparisons and ⌊n/2⌋ swaps. This gives O(1) scratch elements, no
+allocation or copies, a constant best case and optimal Θ(n) worst-case
+time since a wrap can move every element. The two early-exit searches
+can inspect a single pair and use arbitrary comparators. They stay scalar.
+
+The pinned stdlib supplies lists, spans and swaps. It has no matching
+step operation. For every composition of lengths through seven, recurse
+over remaining symbol counts in increasing order and compare guarded
+results against circular neighbors. This covers all 52,610 distinct
+normalized words, each in both directions and both orders. Additional
+tests use a move-only record, equivalent keys and worst-case comparison
+counts through n = 4,099. See [the trace](references.md#c02--permutations).
+
+### Permutation measurements
+
+On the [same two hosts and builds](horizon.md#verification-method), compare
+a pair of steps, next followed by previous. Inputs are increasing integers
+from zero (short step), decreasing integers (wrap) and n−2, n−1 followed
+by decreasing n−3 through zero (long successful suffix). For lengths
+3, 17, 257, 4,099 and 65,539 use 65,536 short pairs per sample. For
+the other patterns clamp ⌊262144/n⌋ to [4, 65536]. Preflight the full
+arrangements and compare flags, restoration and checksums as in the
+[external protocol](references.md#c02--permutations). Both hosts agreed
+on all traces and checksums. Median ns per pair (MAD) after two warmups
+and seven measured samples, using three n-element lists outside timing.
+
+| Input | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| Short, n = 3 | 2.77 (0.014) | 2.64 (0.001) | 3.46 (0.004) | 2.04 (0.0002) |
+| Short, n = 4,099 | 2.77 (0.016) | 2.95 (0.00008) | 3.45 (0.006) | 2.22 (0.0005) |
+| Wrap, n = 4,099 | 4,170 (0.22) | 1,900 (1.5) | 3,000 (2.9) | 1,890 (0.49) |
+| Long, n = 4,099 | 5,140 (13) | 2,250 (5.3) | 4,100 (13) | 2,650 (1.6) |
+
+Boost was faster on long suffixes. An experiment using `Span.reverse`
+for integer suffixes of at least 16 native vector widths helped some
+long AMD cases. A short step at n = 4,099 cost 7.85 (0.00064) ns with
+the branch versus 6.15 (0.018) ns without it on Intel in that repeat.
+Absolute Intel times varied across sessions by over a factor of two.
+Treat within-session comparisons as observations for this workload.
+Keep the scalar reversal for the common short step.

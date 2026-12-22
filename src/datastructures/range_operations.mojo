@@ -2,6 +2,7 @@
 
 from std.collections import MutSpan
 from std.sys import simd_width_of
+from .bounds import _ascending
 
 
 enum RangeError(Equatable, ImplicitlyCopyable, Writable):
@@ -47,3 +48,58 @@ def _rotate[
     _reverse(values[:pivot])
     _reverse(values[pivot:])
     _reverse(values)
+
+
+def next_permutation[T: Movable & Comparable](values: MutSpan[T, _]) -> Bool:
+    """Advance one lexicographic step under < and return True.
+
+    At the last arrangement restore the first and return False. Empty
+    and singleton spans return False unchanged. Elements can move, even
+    among equivalent keys. No copies, allocation or escaping borrows.
+    Worst case O(n) comparisons and moves, O(1) temporary elements.
+    """
+    return next_permutation(values, _ascending[T])
+
+
+def next_permutation[
+    T: Movable
+](values: MutSpan[T, _], less: Some[def(T, T) -> Bool]) -> Bool:
+    """As next_permutation, using the supplied strict weak order."""
+    if len(values) < 2:
+        return False
+
+    # Find the longest nonincreasing suffix.
+    var first = len(values) - 1
+    while first > 0 and not less(values[first - 1], values[first]):
+        first -= 1
+    if first == 0:
+        _reverse(values)
+        return False
+
+    # The rightmost strict successor leaves the suffix nonincreasing.
+    var pivot = first - 1
+    var successor = len(values) - 1
+    while successor > first and not less(values[pivot], values[successor]):
+        successor -= 1
+    # SAFETY: 0 <= pivot < first <= successor < len(values).
+    values.unsafe_swap_elements(pivot, successor)
+    _reverse(values[first:])
+    return True
+
+
+def prev_permutation[T: Movable & Comparable](values: MutSpan[T, _]) -> Bool:
+    """Step back one arrangement under < and return True.
+
+    At the first arrangement restore the last and return False. Empty
+    and singleton spans return False unchanged. Elements can move, even
+    among equivalent keys. No copies, allocation or escaping borrows.
+    Worst case O(n) comparisons and moves, O(1) temporary elements.
+    """
+    return prev_permutation(values, _ascending[T])
+
+
+def prev_permutation[
+    T: Movable
+](values: MutSpan[T, _], less: Some[def(T, T) -> Bool]) -> Bool:
+    """As prev_permutation, using the supplied strict weak order."""
+    return next_permutation(values, lambda a, b {less}: less(b, a))
