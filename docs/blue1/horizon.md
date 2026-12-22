@@ -504,3 +504,50 @@ each insertion. No conclusion follows about alternative batch APIs.
 | 16385 / 0 | 86.315 (84.559–87.176) | 71382.128 (70958.009–71664.039) | 61.924 (61.583–71.188) | 17720.667 (17670.401–17749.941) |
 | 16385 / 1 | 49.465 (48.816–51.178) | 18146.406 (18047.235–18189.913) | 40.942 (39.940–42.595) | 4299.941 (4291.177–4317.126) |
 | 16385 / 2 | 72.484 (71.560–73.241) | 1087.743 (1082.952–1095.805) | 50.035 (49.926–50.486) | 437.320 (430.580–440.565) |
+
+## D11
+
+[Ordered map transfer](node_transfer.md) compares Boost.Container
+[map](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/map.hpp)
+extract and insert with a
+[node_handle](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/node_handle.hpp).
+The adapter uses equal default allocators. On conflict, reinsert the
+returned node into the source. No payload reconstruction is needed.
+
+Use n in 0, 16, 4099, 16385. At key i the left value is x, the right
+value −1−x. Prebuild only left for case 0 or both for case 1. For case
+2 exclude multiples of three on the left and keys congruent to one on
+the right. In cases 0 and 1 transfer each key in ascending order from
+left to right. In case 2 transfer x mod (n+1) from left to right when
+bit 20 of x is set and from right to left otherwise.
+
+Time n transfers, recording 1 for moved, 0 for missing or −1 for
+conflict. After each transfer for n≤16 and after timing for all n,
+emit each map's size and sorted key/value pairs, left first. Reserve
+5n+1058 integers. The native small snapshots include temporary List
+copies. Large cases use constant scratch per transfer. Native private
+link and lifetime checks cover identity independently.
+
+Both hosts matched 2,656,544 trace lines and 108 timing keys.
+At n=16385 successful transfers took longer in Mojo. Conflict-only
+and mixed transfer medians were lower in Mojo, which avoids extracting
+a conflicting key. Intel conflict samples have considerable spread.
+AddressSanitizer builds at `-O1 --sanitize address` passed 33 cases
+per machine on this snapshot, covering node transfer, sorted multiset,
+flat-map upsert, red-black tree, ordered collections, MultiIndex and
+bulk replacement. The checks exercise selected paths only.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.032 (0.031–0.033) | 0.025 (0.023–0.026) | 0.020 (0.010–0.020) | 0.020 (0.010–0.021) |
+| 0 / 1 | 0.032 (0.032–0.033) | 0.024 (0.023–0.025) | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.032 (0.031–0.034) | 0.024 (0.023–0.025) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 2.648 (2.622–2.786) | 0.981 (0.972–1.006) | 0.941 (0.931–0.952) | 0.450 (0.431–0.741) |
+| 16 / 1 | 3.312 (3.290–10.476) | 2.083 (2.034–2.268) | 1.372 (1.362–1.392) | 0.871 (0.851–1.031) |
+| 16 / 2 | 3.308 (3.090–3.672) | 1.727 (1.514–2.191) | 1.262 (1.182–1.472) | 0.872 (0.691–1.182) |
+| 4099 / 0 | 201.279 (199.741–209.876) | 140.428 (136.073–150.318) | 242.155 (240.483–245.200) | 62.073 (61.933–62.284) |
+| 4099 / 1 | 101.017 (100.582–101.854) | 444.271 (431.043–455.307) | 112.019 (108.724–116.045) | 288.816 (285.321–296.177) |
+| 4099 / 2 | 241.417 (234.423–252.851) | 798.968 (782.574–811.290) | 255.456 (244.930–263.097) | 422.077 (414.165–424.621) |
+| 16385 / 0 | 1111.704 (1092.836–1127.020) | 612.936 (598.610–643.843) | 1314.093 (1306.451–1331.620) | 273.723 (272.301–276.738) |
+| 16385 / 1 | 1053.652 (472.736–1087.801) | 2410.313 (2404.575–2483.599) | 586.065 (583.461–590.120) | 1489.899 (1482.077–1493.434) |
+| 16385 / 2 | 2746.289 (2702.498–2822.683) | 4268.696 (4235.865–4320.788) | 1367.614 (1348.756–1386.653) | 2189.445 (2182.975–2205.369) |

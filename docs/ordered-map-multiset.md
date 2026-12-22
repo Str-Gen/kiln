@@ -8,6 +8,8 @@ storage. There are no foreign runtime dependencies or rank/count metadata.
 
 For linear-time construction from counted or expanded runs, see
 [stable sorted input](blue1/sorted_multiset.md).
+[Node transfer](blue1/node_transfer.md) moves an existing map entry into
+another map with no payload operations.
 
 ## Ordering and ownership contract
 
