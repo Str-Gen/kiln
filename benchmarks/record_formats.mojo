@@ -5,6 +5,7 @@ from std.benchmark import keep, black_box
 from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from datastructures import (
+    parse_ini,
     CSVWriter,
     CSVField,
     CSVReader,
@@ -166,6 +167,40 @@ def _csv_output(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _ini_text(n: Int, mode: Int, v: Int) -> String:
+    var s = String("; header\r\n")
+    for i in range(n):
+        if mode and i % 8 == 0:
+            s.write(" [ s", i // 8, " ]\n")
+        s.write("\tk", i, " = v", i + v, "=x \r\n")
+    return s^
+
+
+def _ini(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[String]()
+    for v in range(2):
+        var source = _ini_text(n, mode, v)
+        var tree = parse_ini(source)
+        assert_equal(len(tree), 1 + ((n + 7) // 8 if mode else 0))
+        for i in range(n):
+            var name = String("s") + String(i // 8) if mode else String()
+            var key = String("k") + String(i)
+            var value = String("v") + String(i + v) + String("=x")
+            assert_equal(tree[name][key], value)
+        inputs.append(source^)
+    var turns = max(2, min(512, 2048 // n))
+    for sample in range(-2, 7):
+        var check = 0
+        var start = perf_counter_ns()
+        for j in range(turns):
+            var result = parse_ini(black_box(StringSpan(inputs[j % 2])))
+            keep(result)
+            check += len(result) - 1 + len(result[""])
+        report(
+            label, n, "scalar", sample, turns, perf_counter_ns() - start, check
+        )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097]:
@@ -177,3 +212,7 @@ def main() raises:
         _csv_output(n, 0, "output-simple")
         _csv_output(n, 1, "output-last")
         _csv_output(n, 2, "output-quotes")
+
+    for n in [1, 17, 257, 1025]:
+        _ini(n, 0, "ini-flat")
+        _ini(n, 1, "ini-sections")

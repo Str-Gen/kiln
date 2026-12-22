@@ -282,3 +282,139 @@ struct CSVWriter[origin: ImmOrigin](Movable):
             destination[k] = self._next()
             k += 1
         return k
+
+
+union INIError(Equatable, ImplicitlyCopyable, Writable):
+    """Configuration and total size errors or the one-based failing line."""
+
+    case invalid_limit()
+    case too_large()
+    case line_limit(Int)
+    case entry_limit(Int)
+    case section_limit(Int)
+    case duplicate_key(Int)
+    case duplicate_section(Int)
+    case syntax(Int)
+
+
+struct _INIBuilder(Movable):
+    var sections: Dict[String, Dict[String, String]]
+    var root: Dict[String, String]
+    var name: String
+    var entries: Dict[String, String]
+    var count: Int
+    var number: Int
+
+    def __init__(out self):
+        self.sections = Dict[String, Dict[String, String]]()
+        self.root = Dict[String, String]()
+        self.name = String()
+        self.entries = Dict[String, String]()
+        self.count = 0
+        self.number = 0
+
+    def _save(mut self):
+        if not self.name:
+            swap(self.root, self.entries)
+            return
+        var previous = Dict[String, String]()
+        swap(previous, self.entries)
+        self.sections[self.name.copy()] = previous^
+
+    def _add(
+        mut self,
+        source: StringSpan,
+        line: LineRecord,
+        max_line: Int,
+        max_sections: Int,
+        max_entries: Int,
+    ) raises INIError:
+        if line.ending == LineEnding.eof and not line.data:
+            return
+        self.number += 1
+        if len(line.data) > max_line:
+            raise INIError.line_limit(self.number)
+        var stop = line.start + len(line.data)
+        var trimmed = source[byte = line.start : stop].strip(" \t")
+        if not trimmed or trimmed.startswith("#") or trimmed.startswith(";"):
+            return
+        if trimmed.startswith("["):
+            if not trimmed.endswith("]"):
+                raise INIError.syntax(self.number)
+            var inside = trimmed[byte = 1 : trimmed.byte_length() - 1].strip(
+                " \t"
+            )
+            if not inside or inside.find("[") or inside.find("]"):
+                raise INIError.syntax(self.number)
+            self._save()
+            var name = String(inside)
+            if name in self.sections or name in self.root:
+                raise INIError.duplicate_section(self.number)
+            if len(self.sections) >= max_sections:
+                raise INIError.section_limit(self.number)
+            self.name = name^
+            return
+        var delimiter = trimmed.find("=").or_else(-1)
+        if delimiter <= 0:
+            raise INIError.syntax(self.number)
+        var key = String(trimmed[byte=:delimiter].strip(" \t"))
+        if key in self.entries:
+            raise INIError.duplicate_key(self.number)
+        if self.count == max_entries:
+            raise INIError.entry_limit(self.number)
+        self.entries[key^] = String(
+            trimmed[byte = delimiter + 1 :].strip(" \t")
+        )
+        self.count += 1
+
+
+def parse_ini(
+    source: StringSpan,
+    *,
+    max_bytes: Int = 1048576,
+    max_line: Int = 65536,
+    max_sections: Int = 1024,
+    max_entries: Int = 65536,
+) raises INIError -> Dict[String, Dict[String, String]]:
+    """Parse bounded, case-sensitive INI into owned section dictionaries.
+
+    The empty name always holds the root, even for empty input. Retain
+    empty named sections. Strip spaces and tabs. Ignore whole-line # and
+    semicolon comments. Split at the first equals sign with no escapes.
+    Reject duplicate keys, section names and section/root-key collisions.
+    Check nonnegative limits, total input bytes, then physical lines in
+    order. Line limits exclude breaks. All keys count toward max_entries.
+    No partial publication, mutation or retained input views. For b bytes
+    use O(1+b) expected time and storage, O(1+b²) under hash collisions.
+    """
+    if min(max_bytes, max_line, max_sections, max_entries) < 0:
+        raise INIError.invalid_limit()
+    if source.byte_length() > max_bytes:
+        raise INIError.too_large()
+    var builder = _INIBuilder()
+    var failure = Optional[INIError]()
+
+    def visit(
+        line: LineRecord,
+    ) {mut failure, mut builder, source, max_line, max_sections, max_entries}:
+        if not failure:
+            try:
+                builder._add(source, line, max_line, max_sections, max_entries)
+            except err:
+                failure = err
+
+    var reader = LineReader()
+    try:
+        reader.feed(source.as_bytes(), visit)
+        reader.finish(visit)
+    except:
+        raise INIError.too_large()
+    if failure:
+        raise failure.value()
+    builder._save()
+    var root = Dict[String, String]()
+    swap(root, builder.root)
+    var result = Dict[String, Dict[String, String]]()
+    swap(result, builder.sections)
+    result[""] = root^
+    return result^

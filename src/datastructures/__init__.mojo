@@ -55,6 +55,8 @@ from .search_replace import (
     SearchError,
 )
 from .record_formats import (
+    parse_ini,
+    INIError,
     CSVWriter,
     CSVReader,
     CSVField,

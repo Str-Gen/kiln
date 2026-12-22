@@ -3166,6 +3166,7 @@ the module's `include/boost/` directory.
 | [Graph](https://github.com/boostorg/graph) | `fca983ec9ddb07bfc89c8da391757e09ca95bdfd` |
 | [PropertyMap](https://github.com/boostorg/property_map) | `e50f16089854fe0a987f8b10d65c19e69021ff78` |
 | [Locale](https://github.com/boostorg/locale) | `699822701b1ddadb020f153a3effca2cfc3b49d3` |
+| [PropertyTree](https://github.com/boostorg/property_tree) | `7a7b02b09d38c542ff84d10c14eafdabc21105f1` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -5042,3 +5043,24 @@ byte with comma or CR, or replace even positions with quotes.
 Check every output byte before timing. Include writer creation
 and reuse a 2n+6 byte destination. Compare one span against
 five-byte pieces and consume size plus middle byte.
+
+### C87 · Bounded INI
+
+Use PropertyTree's `property_tree/ptree.hpp` and
+`property_tree/ini_parser.hpp`, with `boost::property_tree::read_ini`
+on an istringstream using the classic locale. No empty named
+sections or lone CR breaks in the shared domain. Compare root
+child count and every section, key and value. Prefix each of
+five failures with 0…32 CRLF comment lines. Compare line numbers
+for a duplicate key, repeated populated section, missing equals,
+empty key and missing closing bracket.
+
+[Time](record-formats.md#c87--bounded-ini) n=1,17,257,1025 entries
+with max(2,min(512,⌊2048/n⌋)) parses per batch. Start with a
+semicolon comment. Use tab-prefixed k followed by i=0…n−1,
+space-equals-space then v followed by i+variant, equals-x and
+space CRLF. Use flat input or add a padded LF header s followed
+by ⌊i/8⌋ every eight entries. Include stream or reader setup,
+dictionary or tree allocation and release. Keep the tree and
+count top-level keys and named sections. Only native enforces
+the configured limits.

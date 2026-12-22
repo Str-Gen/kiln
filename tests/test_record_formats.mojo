@@ -3,6 +3,8 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    parse_ini,
+    INIError,
     CSVWriter,
     CSVError,
     CSVReader,
@@ -242,6 +244,79 @@ def test_csv_writer_minimal() raises:
             raw.append(34)
         raw.extend([13, 10])
         _csv_golden(fields, raw)
+
+
+def test_ini_nested_model() raises:
+    for count in range(17):
+        var source = String("\t; intro\r\n # note\n global\t= 1 = 2 \t\r")
+        var expected = Dict[String, Dict[String, String]]()
+        var root = Dict[String, String]()
+        root["global"] = "1 = 2"
+        expected[""] = root^
+        for s in range(count):
+            var name = String("section-") + String(s)
+            source.write(" [  ", name, " ] \t\r\n")
+            var group = Dict[String, String]()
+            for i in range(s % 7):
+                var key = String("key-") + String(i)
+                var value = String("β #;=") + String(17 * s + i)
+                group[key.copy()] = value.copy()
+                source.write("\t", key, "\t =\t", value, "\t\n")
+            expected[name.copy()] = group^
+        var actual = parse_ini(
+            source, max_bytes=source.byte_length(), max_sections=count
+        )
+        source = String("discard")
+        assert_equal(source, "discard")
+        assert_equal(len(actual), len(expected))
+        for name in expected:
+            assert_true(name in actual)
+            assert_equal(len(actual[name]), len(expected[name]))
+            for key in expected[name]:
+                assert_equal(actual[name][key], expected[name][key])
+    var parsed = parse_ini(
+        "x=\r[区]\rA=\t# literal ; yes\ra=value=more\r[empty]"
+    )
+    assert_equal(parsed[""]["x"], "")
+    assert_equal(parsed["区"]["A"], "# literal ; yes")
+    assert_equal(parsed["区"]["a"], "value=more")
+    assert_equal(len(parsed["empty"]), 0)
+    var empty = parse_ini(
+        "", max_bytes=0, max_line=0, max_entries=0, max_sections=0
+    )
+    assert_equal(len(empty), 1)
+    assert_equal(len(empty[""]), 0)
+
+
+def test_ini_limits_and_diagnostics() raises:
+    with assert_raises(error=INIError.invalid_limit()):
+        _ = parse_ini("", max_bytes=-1)
+    with assert_raises(error=INIError.too_large()):
+        _ = parse_ini("é=", max_bytes=2)
+    with assert_raises(error=INIError.line_limit(2)):
+        _ = parse_ini(";\r\nx=ab", max_line=3)
+    with assert_raises(error=INIError.entry_limit(4)):
+        _ = parse_ini("a=x\n#\r[b]\nc=y", max_entries=1)
+    with assert_raises(error=INIError.section_limit(2)):
+        _ = parse_ini("[a]\n[b]", max_sections=1)
+    with assert_raises(error=INIError.duplicate_key(3)):
+        _ = parse_ini("[a]\n a = 1\r\n a=2")
+    with assert_raises(error=INIError.duplicate_section(3)):
+        _ = parse_ini("[a]\n#\n[ a ]")
+    with assert_raises(error=INIError.duplicate_section(2)):
+        _ = parse_ini("a=1\n[a]\nkey=v")
+    for bad in [
+        String("[]"),
+        String("[ ]"),
+        String("[a] extra"),
+        String("[a"),
+        String("[a[b]"),
+        String("b"),
+        String("=x"),
+        String(" \t =  "),
+    ]:
+        with assert_raises(error=INIError.syntax(2)):
+            _ = parse_ini(String("; ok\n") + bad)
 
 
 def main() raises:

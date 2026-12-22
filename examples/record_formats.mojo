@@ -1,6 +1,7 @@
 """Read and write record streams with stable source positions."""
 
 from datastructures import (
+    parse_ini,
     CSVWriter,
     CSVReader,
     CSVRow,
@@ -26,3 +27,6 @@ def main() raises:
     while not writer.done():
         var k = writer.write(Span(bytes))
         print(bytes[:k])
+
+    var config = parse_ini("title=demo\n[paths]\nroot = /tmp\n")
+    print(config["paths"]["root"])

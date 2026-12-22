@@ -98,3 +98,52 @@ destinations won each of the three workloads. Intel is pending.
 | Ordinary | 1.24e+05 (8.2e+02) | 1.6e+05 (1.2e+02) |
 | Special last byte | 1.23e+05 (1.2e+02) | 1.6e+05 (75) |
 | Many quotes | 1.17e+05 (30) | 1.73e+05 (50) |
+
+## C87 · Bounded INI sections
+
+`parse_ini` reads a UTF-8 StringSpan into an owned nested
+`Dict[String,Dict[String,String]]`. The empty section name
+always holds root keys, even on empty input. Preserve empty
+named sections. Treat case literally. Trim only ASCII spaces
+and tabs around lines, keys, values and section names. Ignore
+blank lines and lines beginning with # or semicolon after
+trimming. A header must have a nonempty bracket-free name
+inside brackets and nothing after it. Otherwise require a
+nonempty key and split at the first equals sign. No inline
+comments, quotes, escapes, interpolation or repeated sections.
+Reject duplicate keys in a section, repeated headers and
+collisions between root keys and section names.
+
+All limits are inclusive and nonnegative. Check total bytes
+(default 1,048,576) before [C80](stream-text.md#c80--lossless-line-reader).
+Each physical line is buffered before checking its 65,536-byte
+default limit excluding the terminator. Check syntax and
+duplicates before the corresponding count limits (1,024 named
+sections and 65,536 total entries). Report the first failing
+line, one-based, for per-line errors. The local builder has
+exactly one open dictionary and all preceding sections are
+complete. Move it into place on a header or EOF. Keep root
+keys separate until publication to avoid copying them on
+each header. A failure prevents any dictionary escaping.
+For b input bytes use O(1+b) expected time and storage,
+O(1+b²) worst-case work under hash collisions. Names and
+values use pinned String semantics and survive source changes.
+
+Compare nested dictionaries generated for zero to 16 sections
+with independently constructed keys and values. Cover bounded
+counts, whitespace, case, malformed headers, root conflicts,
+Unicode and physical line numbers. [Boost.PropertyTree](references.md#c87--bounded-ini)
+matched 5,381 AMD output and diagnostic rows on the common
+dialect. Its parser can discard empty sections, accept trailing
+header text and trim other whitespace.
+
+For one entry Boost was faster in both layouts. The native
+parser won the other six groups. Input and output construction
+costs differ as described in the appendix. Intel is pending.
+
+| Fixture | AMD native | AMD Boost |
+|---|---:|---:|
+| Flat, one | 281 (0.94) | 195 (0.16) |
+| Grouped, one | 352 (1.6) | 307 (1.3) |
+| Flat, 1,025 | 8.7e+04 (2.4e+02) | 2.35e+05 (6e+02) |
+| Grouped, 1,025 | 9.27e+04 (1.2e+02) | 1.89e+05 (1.4e+03) |
