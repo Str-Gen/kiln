@@ -5771,3 +5771,52 @@ Intel is pending.
 | 4097 / 0 | 3619.574 (3602.038–3630.461) | 1892.317 (1878.926–1956.944) |
 | 4097 / 1 | 4712.954 (4695.809–4731.562) | 3154.883 (3131.467–3182.584) |
 | 4097 / 2 | 5209.695 (5197.566–5249.143) | 2068.412 (2048.943–2075.573) |
+
+## D124
+
+[Minimum disks](enclosing_disk.md) use D65's native protocol with n = 0, 16,
+257, 4097 and fixture seed 12401. Use points (i,0), repeated
+(5,6), and (x mod 1001 − 500,(x >> 12) mod 1001 − 500).
+Prepare points before timing and include the internal permutation,
+solve and support reconstruction. Afterwards verify analytic
+radii for line and coincident inputs and check all positions
+and support distances with absolute radial slack 1e−8 at
+this scale. Emit Float64 center and radius bits and every
+support ID, or −1 on absence. No corresponding Boost solver
+was identified.
+
+At 4,097 points on AMD the median was 27.261 µs on
+the line, 20.251 µs on equal points and 123.836 µs on
+the random clouds. Cloud samples ranged from 36.135 to
+177.308 µs with different inputs. The seed fixes the
+permutation and gives no guarantee of linear time.
+Intel is pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.020–0.020) |
+| 0 / 2 | 0.020 (0.020–0.021) |
+| 16 / 0 | 0.140 (0.130–0.150) |
+| 16 / 1 | 0.121 (0.120–0.130) |
+| 16 / 2 | 0.370 (0.230–0.661) |
+| 257 / 0 | 5.628 (5.598–5.658) |
+| 257 / 1 | 1.272 (1.192–1.322) |
+| 257 / 2 | 8.163 (5.128–10.366) |
+| 4097 / 0 | 27.261 (27.050–27.581) |
+| 4097 / 1 | 20.251 (20.150–20.301) |
+| 4097 / 2 | 123.836 (36.135–177.308) |
+
+### Wave 31 verification
+
+The D121–D124 build input digest was
+`0f64c75c6595c711f9bdc7f6e7ca5e96941932b650b1a60ab9ec1f7a089ad201`.
+AMD passed 219 clean offline tasks with 927 passes, zero
+failures and zero skips in 216 TestSuite runners. The four
+additions contributed 17 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. AMD AddressSanitizer passed 24 cases in six runners.
+The scaled grid study in [D124](enclosing_disk.md#additional-amd-range-check)
+also checked D121 and D122 on the final package.
