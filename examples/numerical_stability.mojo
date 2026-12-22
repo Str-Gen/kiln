@@ -1,6 +1,8 @@
 """Checked scalar arithmetic using the public package."""
 
 from datastructures import (
+    softmax,
+    log_sum_exp,
     CompensatedSum,
 )
 
@@ -13,3 +15,6 @@ def main() raises:
     b.add(1)
     a.merge(b)
     print(a.value())
+
+    var scores: List[Float64] = [1000, 1001, 999]
+    print(log_sum_exp(scores), softmax(scores))

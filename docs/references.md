@@ -5289,3 +5289,13 @@ and consume 16 times the final sum. Also measure the native
 [Wave 26 timings](numerical-stability.md#c101--mergeable-compensated-sums)
 use max(2,min(4096,⌊65536/n⌋)) calls per batch at these same
 sizes. Prepare input before timing and include result disposal.
+
+### C102 · Normalization
+
+No matching Boost normalization contract was identified, including
+the split at multiple positive infinities. External comparison
+deferred. [Time native softmax](numerical-stability.md#c102--stable-exponential-weights)
+with the C101 sizes and batches. Generate (17i mod 21)−10 plus
+zero or 10,000. Compare to allocating weights from exp(x−log_sum_exp(x)).
+Check every entry within 2×10⁻¹², keep both lists and consume the
+rounded sum of first and last weights times one million.

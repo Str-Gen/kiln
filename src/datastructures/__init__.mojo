@@ -94,6 +94,8 @@ from .resampling import (
     ResampleError,
 )
 from .numerical_stability import (
+    softmax,
+    log_sum_exp,
     CompensatedSum,
     NumericError,
 )

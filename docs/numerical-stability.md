@@ -53,3 +53,38 @@ The two implementations perform different residual arithmetic.
 | Small 17 | 42.1 (0.016) | 57 (0.031) |
 | Cancellation 257 | 639 (0.16) | 875 (0.16) |
 | Cancellation 65,539 | 1.63e+05 (76) | 2.23e+05 (1e+02) |
+
+## C102 · Stable exponential weights
+
+`log_sum_exp(x)` and `softmax(x)` scan the full input for NaNs
+before accepting an infinite maximum. Any NaN raises. A positive
+infinity gives positive infinite log mass and equal weights on
+the positive infinities, zero elsewhere. Empty and all-negative-
+infinity inputs give negative infinite log mass and a zero-mass
+error on normalization. Finite inputs with negative infinities
+give those entries zero weight.
+
+Subtracting the largest finite score preserves ratios. Shifted
+exponentials are at most one with at least one unit contribution.
+A very negative difference can underflow in exp without losing
+the denominator. For log mass, exclude one maximum, accumulate
+the other terms with compensation and use pinned log1p before
+adding back the maximum. This preserves a small tail such as
+exp(−50) at zero. The final addition can still lose low bits.
+For softmax divide each shifted exponential by the compensated
+sum directly. O(n+1) time and constant scratch, plus 8n bytes
+of owned output for softmax.
+
+Check against pinned exp and log at moderate scores, translations
+by 10,000, equal scores, opposite finite extremes, the tiny tail,
+infinities and NaNs. [External comparison](references.md#c102--normalization)
+is deferred.
+
+Direct normalization had the lower median in all ten groups.
+The alternative evaluates the shifted exponential twice on most entries.
+
+| Fixture | AMD direct | AMD via log |
+|---|---:|---:|
+| Base 17 | 113 (0.31) | 165 (0.23) |
+| Base 65,539 | 3.68e+05 (4e+02) | 4.94e+05 (2.1e+02) |
+| Shifted 65,539 | 3.68e+05 (2e+02) | 4.94e+05 (2.8e+02) |

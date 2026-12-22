@@ -276,7 +276,7 @@ Boost comparisons remain relevant to the next solver work.
 | 23 | C89–C92 | [Ordering and selection](ordering.md) |
 | 24 | C93–C96 | [Rolling analytics](rolling.md) |
 | 25 | C97–C100 | [Statistical resampling](resampling.md) |
-| 26 | C101 | [Numerical stability](numerical-stability.md) |
+| 26 | C101–C102 | [Numerical stability](numerical-stability.md) |
 
 ### Full native checks
 

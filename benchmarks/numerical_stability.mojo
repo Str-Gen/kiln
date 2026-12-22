@@ -1,9 +1,12 @@
 """Time verified numerical operations on deterministic fixtures."""
 
+from std.math import exp
 from std.testing import assert_equal, assert_true
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from datastructures import (
+    softmax,
+    log_sum_exp,
     CompensatedSum,
 )
 from timing import header, report
@@ -80,8 +83,37 @@ def _sums(n: Int, cancel: Bool, label: StringSpan) raises:
     _measure(n, label, single, chunks, "chunks")
 
 
+def _normalize(n: Int, shift: Float64, label: StringSpan) raises:
+    var x = List[Float64]()
+    for i in range(n):
+        x.append(shift + Float64(17 * i % 21 - 10))
+    var weights = softmax(x)
+    var z = log_sum_exp(x)
+    for i in range(n):
+        assert_true(abs(weights[i] - exp(x[i] - z)) < 2e-12)
+
+    def direct() raises {x, n} -> Int:
+        keep(x)
+        var w = softmax(x)
+        keep(w)
+        return Int((w[0] + w[n - 1]) * 1e6 + 0.5)
+
+    def via_log() raises {x, n} -> Int:
+        keep(x)
+        var normalizer = log_sum_exp(x)
+        var w = List[Float64](capacity=n)
+        for t in x:
+            w.append(exp(t - normalizer))
+        keep(w)
+        return Int((w[0] + w[n - 1]) * 1e6 + 0.5)
+
+    _measure(n, label, direct, via_log, "log")
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
         _sums(n, False, "sum-small")
         _sums(n, True, "sum-cancel")
+        _normalize(n, 0, "softmax-base")
+        _normalize(n, 10000, "softmax-shift")
