@@ -2466,13 +2466,11 @@ are end-to-end costs with the supplied representations.
 
 The D45–D48 build input digest was
 `94f3deb8e3532f22f5538e6380211b8e695e0cd73143b85baef565242d0dcc3c`.
-AMD passed 143 clean offline tasks with 614 passes, zero
+Both hosts passed 143 clean offline tasks with 614 passes, zero
 failures and zero skips in 140 TestSuite runners. The four
 additions contributed 18 cases. All four examples matched
-separate package consumers on AMD. The maintained drivers
-completed with 5,600 and 108 data rows. The shared Intel lock
-was busy at this checkpoint. The full Intel suite and driver
-comparison remain pending. All four Intel component and package checks passed.
+separate package consumers. The maintained drivers agreed
+on 5,600 and 108 data rows excluding timings.
 
 ## D49
 
