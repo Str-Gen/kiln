@@ -1,0 +1,23 @@
+"""Inspect a trial before accepting a time step."""
+
+from datastructures import (
+    Dopri5,
+)
+
+
+def decay(t: Float64, y: List[Float64], mut dy: List[Float64]):
+    dy[0] = -y[0]
+
+
+def main() raises:
+    var y: List[Float64] = [1]
+    var solver = Dopri5(0, y)
+    var calls = solver.trial(decay, 0.125)
+    print(
+        calls,
+        solver.trial_time(),
+        solver.trial_state()[0],
+        solver.estimate()[0],
+    )
+    solver.accept()
+    print(solver.time(), solver.state()[0])

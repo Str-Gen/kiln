@@ -3161,6 +3161,7 @@ the module's `include/boost/` directory.
 | [Math](https://github.com/boostorg/math) | `4786dccb6968cc60996879e6eefd19bcc8ad0f10` |
 | [Multiprecision](https://github.com/boostorg/multiprecision) | `a585504efa59a27ab9c1a2d4f1daca6b152f6588` |
 | [uBLAS](https://github.com/boostorg/ublas) | `212d9b43ad02080bb5a5d8729fcbc2e281516708` |
+| [Odeint](https://github.com/boostorg/odeint) | `485a46baa908df8569756ae80d72b0861427788c` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -4474,3 +4475,32 @@ the sum of first, middle and last outputs after multiplication.
 uBLAS stores n(1+l+u) cells including corner padding. Its adapter
 assumes finite operands. Native validation is included in complete
 call timings.
+
+### C53 · Embedded trials
+
+C53–C56 use Boost.Odeint headers under `numeric/odeint/stepper/`
+and `std::vector<double>`. With `runge_kutta_dopri5.hpp`, use
+`runge_kutta_dopri5::do_step` taking input state and initial
+derivative, output state and final derivative, signed step and
+error vector. Compare the candidate and signed error, including
+the second step with the preceding endpoint derivative. Stage
+arithmetic and fused combinations differ. Use the C38 bit protocol
+and an 8×10⁻¹⁵ scaled tolerance for the bounded single and double
+steps, allowing several dozen binary64 rounding units. No claim
+covers failed callbacks, nonfinite states or extreme clocks.
+
+For k=0…2047 set n=1+k%17, t=(k%31−15)/8 and h=(1+k%23)/128,
+negating h on odd k. Apply h then h/2. For variant v=k draw y
+from the C29 recurrence starting at 20261222+17v, one step per
+component with yᵢ=((state>>52)−2048)/1024. The coupled rate at i
+is (yⱼ−2yᵢ)/4+t(i%5−2)/8 where j=(i+1)%n. Also compare both
+trial inputs below. Emit 45,582 pairs of signed bit patterns.
+
+[Time](time-stepping.md#c53--embedded-rungekutta-trial) the diagonal
+field −(1+i%7/8)yᵢ for n=1,2,7,32,257,4096 with variant zero.
+Alternate h=1/16 and −1/32 from time zero without accepting. Use
+max(2,min(4096,⌊65536/n⌋)) trials. Include the first derivative
+on both sides and reuse stage buffers. Separately time native
+construction, rebuilding per call and caching the first derivative.
+Consume the first, middle and last candidate plus the first error,
+scaled by 65536 and rounded to nearest, ties upward.
