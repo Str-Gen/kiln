@@ -70,6 +70,7 @@ test-horizon-blue1 = { depends-on = [
     "test-weighted-matching",
     "test-directed-cycles",
     "test-cuthill-mckee",
+    "test-page-rank",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -135,6 +136,7 @@ example-horizon-blue1 = { depends-on = [
     "example-weighted-matching",
     "example-directed-cycles",
     "example-cuthill-mckee",
+    "example-page-rank",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -262,6 +264,8 @@ test-directed-cycles = "mojo run -I src tests/test_directed_cycles.mojo"
 example-directed-cycles = "mojo run -I src examples/directed_cycles.mojo"
 test-cuthill-mckee = "mojo run -I src tests/test_cuthill_mckee.mojo"
 example-cuthill-mckee = "mojo run -I src examples/cuthill_mckee.mojo"
+test-page-rank = "mojo run -I src tests/test_page_rank.mojo"
+example-page-rank = "mojo run -I src examples/page_rank.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

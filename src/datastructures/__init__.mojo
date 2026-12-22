@@ -320,3 +320,4 @@ from .directed_cycles import (
     directed_cycles,
 )
 from .cuthill_mckee import CuthillMcKeeOrder, cuthill_mckee
+from .page_rank import PageRankResult, page_rank

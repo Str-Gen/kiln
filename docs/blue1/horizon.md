@@ -3370,3 +3370,69 @@ sorting batch. These timings assume starts are already supplied.
 | 16385 / 1 | 109.223 (105.079–110.759) | 481.600 (473.810–548.080) | 157.368 (142.775–172.120) | 353.103 (340.775–357.280) |
 | 16385 / 2 | 313.666 (312.232–319.780) | 230.722 (228.090–249.874) | 327.144 (324.280–339.873) | 202.756 (202.336–208.235) |
 | 16385 / 3 | 116.439 (107.555–118.383) | 1024.361 (462.080–1045.525) | 92.610 (91.989–94.192) | 263.648 (263.328–265.020) |
+
+## D64
+
+[PageRank](page_rank.md) compares Boost.Graph
+[`page_rank`](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/page_rank.hpp)
+at D61's gitlink. Its incidence-graph update initializes each
+destination to 1−d. Its initial rank per vertex is 1 divided
+by the final size parameter. Pass 1 for that parameter to
+initialize all scores to one, then divide outputs by n. This
+maintains n times the native scale. Expand each dangling row
+into n outgoing arcs to simulate uniform redistribution.
+Iteration-limit flags and early convergence remain native
+checks. Time four complete steps including initialization,
+native validation and final reference rescaling. Prepare the
+graphs, including sink expansion, before timing.
+
+Seed 6401, n = 1, 16, 128, 512. Use directed vecS adjacency
+and damping 3/4. Case 0 is a ring. Case 1 sends two arcs
+from u to (xᵤ >> 6j) mod n for j = 0, 1. Case 2 makes rows
+with xᵤ mod 5 = 0 sinks and otherwise sends four arcs with
+j = 0 through 3 by the same rule. Case 3 is all sinks.
+Compare every rank in vertex order scaled by 2⁵³, requiring
+exact integral conversion. The initial denominator divides
+2⁹. Each step needs at most 2+9 more binary places for these
+inputs. Nonnegative partial probabilities sum to at most
+one, so 9+4(2+9) = 53 suffices throughout. Scaling by n on
+the reference side is exact. Dense reference rows can make
+the two workloads very different for sinks.
+
+All 29,084 lines and 144 timing keys matched on each host.
+At 512 vertices native medians were higher on the ring and
+two-arc graph but lower in both cases with sinks. The reference
+conversion to dense outgoing rows causes much of the added
+work on sink-heavy inputs. Results on this exact dyadic subset
+give no error bound for arbitrary inputs.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 1 / 0 | 0.125 (0.120–0.162) | 0.034 (0.033–0.038) | 0.140 (0.130–0.141) | 0.040 (0.040–0.060) |
+| 1 / 1 | 0.128 (0.126–0.134) | 0.042 (0.041–0.056) | 0.140 (0.140–0.141) | 0.050 (0.050–0.051) |
+| 1 / 2 | 0.143 (0.122–0.151) | 0.057 (0.034–0.058) | 0.160 (0.130–0.161) | 0.070 (0.050–0.081) |
+| 1 / 3 | 0.122 (0.120–0.123) | 0.033 (0.033–0.042) | 0.140 (0.130–0.141) | 0.050 (0.050–0.051) |
+| 16 / 0 | 0.624 (0.600–0.662) | 0.077 (0.074–0.080) | 0.681 (0.681–0.721) | 0.080 (0.080–0.090) |
+| 16 / 1 | 0.721 (0.712–0.734) | 0.088 (0.085–0.097) | 0.782 (0.781–0.801) | 0.100 (0.090–0.101) |
+| 16 / 2 | 0.878 (0.824–0.935) | 0.239 (0.170–0.356) | 0.981 (0.942–1.032) | 0.151 (0.130–0.190) |
+| 16 / 3 | 0.628 (0.618–0.660) | 0.279 (0.276–0.313) | 0.731 (0.731–0.741) | 0.310 (0.310–0.321) |
+| 128 / 0 | 4.198 (4.183–4.251) | 0.498 (0.489–0.511) | 4.938 (4.927–4.948) | 0.500 (0.491–0.501) |
+| 128 / 1 | 5.041 (5.003–5.081) | 0.555 (0.547–0.566) | 5.778 (5.758–5.799) | 0.621 (0.621–0.631) |
+| 128 / 2 | 6.324 (6.145–6.473) | 5.082 (4.245–5.805) | 6.980 (6.930–7.061) | 4.357 (3.705–5.057) |
+| 128 / 3 | 4.319 (4.298–4.432) | 19.170 (18.680–20.364) | 5.348 (5.348–5.358) | 18.327 (18.228–27.662) |
+| 512 / 0 | 17.319 (17.142–17.431) | 2.076 (2.035–2.165) | 19.480 (19.460–19.519) | 1.942 (1.933–1.953) |
+| 512 / 1 | 20.532 (20.409–21.269) | 3.071 (2.613–3.189) | 22.955 (22.895–23.065) | 2.424 (2.384–2.453) |
+| 512 / 2 | 26.055 (25.606–28.728) | 66.213 (56.960–73.763) | 27.802 (27.422–27.992) | 59.179 (51.999–64.778) |
+| 512 / 3 | 17.171 (17.035–17.736) | 410.789 (404.941–462.611) | 21.332 (21.282–27.331) | 290.949 (289.356–299.532) |
+
+### Wave 16 verification
+
+The D61–D64 build input digest was
+`b254930b157bf29fc3203fc7cbdbbe636be195e9978d35b36d054d373e895c99`.
+AMD passed 159 clean offline tasks with 679 passes, zero
+failures and zero skips in 156 TestSuite runners. The four
+additions contributed 18 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. Intel component checks and all comparisons passed. The full AMD run includes the three additional snapshot cases.
