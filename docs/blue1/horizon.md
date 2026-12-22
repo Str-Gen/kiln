@@ -1799,3 +1799,71 @@ four additions contributed 12 cases. All four examples
 matched their separate package consumers on both hosts.
 The two maintained drivers agreed over 5,600 and 108 data
 rows excluding timings.
+
+## D37
+
+[Labelled Dijkstra](multi_source_dijkstra.md) compares Boost.Graph
+[dijkstra_shortest_paths](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dijkstra_shortest_paths.hpp).
+For n = 0, 16, 513, 8193, take (x >> 5) mod n from the first up
+to 16 inputs as sources, including repeats. For each vertex i,
+use x = input i and mode = case mod 3.
+
+* Mode 0 joins i to (i+1) mod n with cost x mod 2 and adds a
+  zero-cost reverse arc.
+* Mode 1 adds arcs to (x >> (5j)) mod n with cost
+  (x >> (3j)) mod 32 for j = 0 through 4.
+* Mode 2 starts each block at b = 32 floor(i/32). Join i to
+  b + x mod min(32,n−b) for cost x mod 23. If i > b also
+  join i−1 to i for cost x mod 7.
+
+Cases 0–2 time workspace construction from these input edges.
+Cases 3–5 time one complete search on an existing workspace
+after a warm search with the same sources. Use directed vecS
+adjacency with a synthetic source n on the reference side.
+Multiply graph weights by 16 and give synthetic arcs their
+zero-based source positions as weights. Integer quotient and
+remainder decode distance and owner rank. Even (n−1)·31·16+15
+fits Int64 on these fixtures. Retain the distance and predecessor
+maps between searches. Boost still constructs its internal heap.
+The native workspace also supports changing source lists.
+
+Validate every predecessor chain outside timing for acyclicity,
+source, edge endpoints and tightness. The reference gives vertex
+predecessors. Check that at least one such arc exists. Native
+predecessors must also give the correct original edge ID. Emit
+distance and owner ID for every vertex into 2n integers. Allow
+different valid predecessors. The comparison excludes overflow.
+
+Both engines matched all 1,151,568 trace lines and 216 timing
+keys on each host. At 8193 vertices native setup medians were
+lower for all families and search medians were higher in all six
+host and family combinations. On the Intel five-arc workload
+the search time spreads overlapped. Reuse avoids the native setup
+and retains both the heap and two result buffers.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.052 (0.051–0.066) | 0.018 (0.017–0.020) | 0.050 (0.040–0.050) | 0.020 (0.020–0.030) |
+| 0 / 1 | 0.050 (0.049–0.051) | 0.017 (0.017–0.027) | 0.050 (0.040–0.050) | 0.030 (0.020–0.031) |
+| 0 / 2 | 0.050 (0.048–0.058) | 0.019 (0.017–0.034) | 0.050 (0.041–0.050) | 0.020 (0.020–0.030) |
+| 0 / 3 | 0.016 (0.015–0.016) | 0.045 (0.044–0.062) | 0.020 (0.020–0.020) | 0.051 (0.050–0.131) |
+| 0 / 4 | 0.016 (0.014–0.017) | 0.046 (0.044–0.047) | 0.020 (0.020–0.020) | 0.050 (0.050–0.090) |
+| 0 / 5 | 0.016 (0.015–0.016) | 0.046 (0.044–0.062) | 0.020 (0.020–0.021) | 0.060 (0.050–0.070) |
+| 16 / 0 | 0.339 (0.307–0.411) | 0.853 (0.778–0.897) | 0.240 (0.230–0.260) | 0.511 (0.500–0.551) |
+| 16 / 1 | 0.381 (0.312–0.467) | 1.807 (1.690–2.182) | 0.301 (0.290–0.451) | 1.853 (1.752–2.213) |
+| 16 / 2 | 0.247 (0.240–0.295) | 0.625 (0.549–0.705) | 0.210 (0.201–0.221) | 0.491 (0.471–0.511) |
+| 16 / 3 | 0.744 (0.684–0.821) | 0.226 (0.198–0.334) | 0.781 (0.741–0.881) | 0.270 (0.201–0.300) |
+| 16 / 4 | 0.647 (0.595–0.699) | 0.271 (0.231–0.302) | 0.711 (0.621–0.791) | 0.260 (0.240–0.291) |
+| 16 / 5 | 0.536 (0.467–0.664) | 0.200 (0.165–0.228) | 0.591 (0.541–0.731) | 0.210 (0.170–0.251) |
+| 513 / 0 | 4.004 (2.837–4.137) | 13.925 (13.431–14.734) | 2.674 (2.554–2.804) | 15.313 (15.062–15.593) |
+| 513 / 1 | 9.099 (6.660–9.691) | 31.084 (30.731–31.603) | 5.128 (4.998–11.768) | 35.223 (34.772–36.014) |
+| 513 / 2 | 3.296 (3.101–3.971) | 14.066 (13.870–14.418) | 2.484 (2.403–2.563) | 15.463 (15.373–21.212) |
+| 513 / 3 | 24.495 (23.183–28.341) | 4.725 (4.458–5.048) | 24.377 (23.005–26.019) | 3.876 (3.716–3.926) |
+| 513 / 4 | 62.153 (57.697–66.092) | 23.719 (17.480–26.865) | 41.342 (39.600–41.743) | 8.182 (7.872–8.833) |
+| 513 / 5 | 23.140 (16.650–26.841) | 5.332 (4.174–5.897) | 18.308 (14.602–20.842) | 3.826 (3.155–4.747) |
+| 8193 / 0 | 67.450 (65.014–73.461) | 217.772 (195.326–230.115) | 43.796 (42.654–54.482) | 237.108 (234.714–240.123) |
+| 8193 / 1 | 154.462 (152.290–162.869) | 477.333 (460.029–488.921) | 85.129 (84.367–88.413) | 551.142 (542.399–557.261) |
+| 8193 / 2 | 60.879 (57.835–64.803) | 216.760 (208.848–223.251) | 40.572 (39.099–45.869) | 238.520 (237.168–240.142) |
+| 8193 / 3 | 431.708 (394.113–461.110) | 77.580 (74.490–184.335) | 405.993 (367.444–429.679) | 57.607 (54.222–59.450) |
+| 8193 / 4 | 1479.692 (1453.905–1636.301) | 1447.952 (1436.335–1464.930) | 1450.239 (1441.296–1451.752) | 718.354 (711.183–721.760) |
+| 8193 / 5 | 58.986 (54.065–66.238) | 43.837 (37.714–49.346) | 36.625 (34.392–38.628) | 10.976 (10.246–11.267) |

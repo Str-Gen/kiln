@@ -275,3 +275,4 @@ from .maximal_cliques import (
     CliqueSearchStatus,
     maximal_cliques,
 )
+from .multi_source_dijkstra import MultiSourceDijkstra, MultiSourcePaths

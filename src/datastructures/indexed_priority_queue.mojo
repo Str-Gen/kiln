@@ -195,6 +195,14 @@ struct IndexedPriorityQueue[T: Copyable & Deinitable & Comparable](
         O(log(n+1)) heap work; shrinking O(n) worst-case, O(1) amortized.
         Removed IDs can immediately be reused.
         """
+        var result = self._remove_retaining_capacity(id)
+        self._compact()
+        return result^
+
+    def _remove_retaining_capacity(
+        mut self, id: Int
+    ) raises -> PriorityEntry[Self.T]:
+        # Fixed-size graph workspaces reserve once and reuse across searches.
         var pos = self._position(id)
         var last = len(self) - 1
         if pos != last:
@@ -203,7 +211,6 @@ struct IndexedPriorityQueue[T: Copyable & Deinitable & Comparable](
         self._positions[id] = -1
         if pos < len(self):
             self._repair(pos)
-        self._compact()
         return result^
 
     def pop_min(mut self) raises -> PriorityEntry[Self.T]:
