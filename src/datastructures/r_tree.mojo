@@ -1,6 +1,7 @@
 """Dynamic scalar quadratic R-tree. See docs/r-tree.md for full contracts."""
 from std.collections import Array
 from std.memory import bitcast
+from std.sys import size_of
 from .ball_tree import Point
 from .priority_queue import PriorityQueue
 from ._box_distance import _Squared
@@ -70,6 +71,18 @@ struct SpatialRecord[T: Copyable & Deinitable, D: Int](Copyable, Movable):
     var id: Int
     var box: Box[Self.D]
     var value: Self.T
+
+
+@fieldwise_init
+struct SpatialNeighbors[T: Copyable & Deinitable, D: Int](Copyable, Movable):
+    """Owned nearest hits and traversal counts. See docs/blue1/filtered_nearest.md.
+
+    Storage and copy O(1+hits·D) plus payload storage and copy costs.
+    """
+
+    var records: List[SpatialRecord[Self.T, Self.D]]
+    var visited_nodes: Int
+    var examined_entries: Int
 
 
 @fieldwise_init
@@ -414,26 +427,61 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
     def _knn(
         self, point: Point[Self.D], k: Int
     ) raises -> Tuple[List[SpatialRecord[Self.T, Self.D]], Int]:
+        var records, _, count = self._nearest_search(
+            point, k, lambda _box: True
+        )
+        return records^, count
+
+    def knn_intersecting(
+        self, point: Point[Self.D], window: Box[Self.D], k: Int
+    ) raises -> SpatialNeighbors[Self.T, Self.D]:
+        """Copy up to k nearest whole boxes intersecting the closed window.
+
+        Borrow inputs. Break exact distance ties by ID. Empty, k=0 and
+        misses return no records. Reject invalid inputs even when empty.
+        For E examined entries, O(D+E(D+log(E+1))) time plus copies,
+        O(1+E) scratch and output space proportional to returned records.
+        """
+        window.validate()
+        var hits, nodes, count = self._nearest_search(
+            point, k, lambda b: b.intersects(window)
+        )
+        return SpatialNeighbors[Self.T, Self.D](hits^, nodes, count)
+
+    def _nearest_search(
+        self,
+        point: Point[Self.D],
+        k: Int,
+        eligible: Some[def(Box[Self.D]) -> Bool],
+    ) raises -> Tuple[List[SpatialRecord[Self.T, Self.D]], Int, Int]:
         point.validate()
         if k < 0:
             raise Error("k must be nonnegative")
         var limit = min(k, len(self))
-        var hits = List[SpatialRecord[Self.T, Self.D]](capacity=limit)
+        comptime Record = SpatialRecord[Self.T, Self.D]
         if limit == 0:
-            return hits^, 0
+            return List[Record](), 0, 0
+        # Both heaps contain disjoint subtrees or distinct records.
+        if len(self) > Int.max // size_of[_Candidate]() // 2:
+            raise Error("nearest search capacity overflow")
         var frontier = PriorityQueue[_Candidate, _nearer]()
         var best = PriorityQueue[_Candidate, _farther]()
         var visited = 0
+        var nodes = 0
         frontier.push(_Candidate(_Squared(), self._root, -1, -1))
         while len(frontier):
             var current = frontier.pop()
             # Branch IDs are -1 so equal bounds always stay eligible.
             if len(best) == limit and _nearer(best.peek_ref(), current):
                 break
+            nodes += 1
             ref node = self._nodes[current.node]
             for i in range(len(node.entries)):
                 visited += 1
                 ref entry = node.entries[i]
+                # Only hereditary rejection predicates are valid here.
+                if not eligible(entry.box):
+                    continue
                 var distance = _squared(point, entry.box)
                 if node.level:
                     var branch = _Candidate(distance^, entry.child, -1, -1)
@@ -448,10 +496,13 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
                             continue
                         _ = best.pop()
                     best.push(hit^)
+        if len(best) > Int.max // size_of[Record]():
+            raise Error("nearest result capacity overflow")
+        var hits = List[Record](capacity=len(best))
         while len(best):
             var item = best.pop()
             hits.append(
                 self._nodes[item.node].entries[item.slot].record.value().copy()
             )
         hits.reverse()
-        return hits^, visited
+        return hits^, nodes, visited

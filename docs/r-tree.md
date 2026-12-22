@@ -152,6 +152,9 @@ and query iterators.
 
 ## Nearest closed boxes
 
+[Window-filtered nearest search](blue1/filtered_nearest.md) adds a closed
+intersection predicate and reports traversal counts.
+
 Run `pixi run example-rtree-nearest` and `pixi run test-rtree-nearest`.
 Use the same `Point[D]` from `datastructures.ball_tree` as BallTree.
 `tree.knn(point, k)` returns a List of min(k,n) owned SpatialRecord

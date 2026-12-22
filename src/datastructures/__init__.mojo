@@ -310,3 +310,4 @@ from .ring_convexity import RingConvexity, ring_convexity
 from .clip_segment import ClippedSegment, clip_segment
 from .convex_intersection import ConvexPolygon
 from .spatial_join import intersection_join, self_intersection_join
+from .r_tree import SpatialNeighbors

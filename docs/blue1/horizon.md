@@ -2988,3 +2988,63 @@ quadratic collection buffer belongs to this comparison only.
 | 257 / 1 | 93.844 (90.036–96.245) | 78.247 (73.926–84.255) | 47.301 (44.838–54.422) | 70.346 (65.989–73.531) |
 | 257 / 2 | 445.387 (435.051–467.920) | 210.854 (207.418–220.308) | 167.363 (167.193–168.414) | 205.670 (203.187–208.095) |
 | 257 / 3 | 0.051 (0.046–0.057) | 5.621 (5.457–5.670) | 0.050 (0.040–0.070) | 4.747 (4.717–4.777) |
+
+## D58
+
+[Filtered nearest](filtered_nearest.md) compares [D57's Boost
+R-tree](#d57) with nearest and intersection predicates together.
+Request n neighbors on a nonempty reference tree and advance
+the [incremental distance iterator](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/index/detail/rtree/visitors/distance_query.hpp)
+until the distance exceeds the eighth or no hit remains.
+Check nondecreasing comparable distances and sort collected
+(distance, ID) pairs, returning at most eight. Integer squared
+distances are exact in binary64 here. The tie adapter's
+iteration, storage and sorting are timed. Boost's default
+eight-neighbor query alone need not select the lowest IDs
+at the cutoff. The native query copies complete hits and
+uses the full binary64 exact key on these small integers too.
+
+Seed 5801. Start 2×2 boxes at (xᵢ mod 512, (xᵢ >> 10) mod 512).
+For j = 0 through 31 let v be x indexed by j mod n, or j when
+n = 0. Query (a,b) = ((v >> 6) mod 512, (v >> 18) mod 512).
+Use the following four closed windows.
+
+* Case 0 centers a 192×192 window at the query.
+* Case 1 starts a 16×16 window at (b,a).
+* Case 2 uses case 0's window but replaces all records with
+  [0,512]², forcing every distance to tie.
+* Case 3 uses a disjoint 4×4 window at (600,600).
+
+Time all 32 queries and emit counts followed by IDs in order.
+Reserve 288 integers. Replay with a separate native driver
+to total the visited nodes and examined entries, and to retain
+the largest single-query entry count in each batch.
+
+Both engines matched 22,119 lines and 144 timing keys on each
+host. At 4,096 records, native medians exceeded the reference
+in all four cases on both CPUs. A separate AMD replay over
+288 queries per case (excluding warmups) visited an average
+of 27.31, 21.30, 585 and 1 nodes per query respectively.
+Mean entries examined were 218.50, 170.42, 4,680 and 8.
+The maxima were 376, 232, 4,680 and 8. Tied overlapping boxes
+forced a full traversal including branches. The Intel counter
+replay was pending at this checkpoint.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.248 (0.241–0.251) | 0.031 (0.031–0.071) | 0.110 (0.090–0.121) | 0.040 (0.030–0.060) |
+| 0 / 1 | 0.243 (0.240–0.246) | 0.052 (0.028–0.071) | 0.110 (0.110–0.120) | 0.040 (0.030–0.040) |
+| 0 / 2 | 0.242 (0.239–0.247) | 0.030 (0.027–0.032) | 0.111 (0.110–0.120) | 0.030 (0.030–0.041) |
+| 0 / 3 | 0.243 (0.241–0.245) | 0.031 (0.027–0.032) | 0.111 (0.110–0.120) | 0.040 (0.030–0.060) |
+| 8 / 0 | 6.495 (4.173–9.521) | 0.890 (0.661–1.315) | 5.848 (3.375–9.114) | 1.102 (0.701–1.433) |
+| 8 / 1 | 2.517 (2.431–2.598) | 0.507 (0.485–0.531) | 2.013 (1.983–2.163) | 0.481 (0.441–0.511) |
+| 8 / 2 | 39.911 (39.852–42.099) | 3.754 (3.695–3.777) | 37.706 (37.466–39.029) | 4.697 (4.667–4.747) |
+| 8 / 3 | 2.333 (2.327–2.342) | 0.459 (0.455–0.469) | 1.893 (1.873–1.903) | 0.401 (0.400–0.421) |
+| 257 / 0 | 147.059 (139.299–369.494) | 29.741 (27.952–32.572) | 134.774 (129.225–141.724) | 21.732 (20.421–24.247) |
+| 257 / 1 | 15.548 (14.092–18.006) | 3.498 (3.023–3.868) | 13.651 (11.908–15.723) | 2.284 (2.013–2.704) |
+| 257 / 2 | 519.729 (519.051–525.598) | 116.459 (114.188–117.478) | 427.866 (425.753–429.678) | 138.910 (138.840–141.384) |
+| 257 / 3 | 2.322 (2.311–2.357) | 0.469 (0.450–0.500) | 1.823 (1.793–1.843) | 0.411 (0.390–0.411) |
+| 4096 / 0 | 413.683 (402.432–431.420) | 51.918 (44.742–57.572) | 387.595 (376.058–403.479) | 52.309 (48.644–62.044) |
+| 4096 / 1 | 163.303 (160.288–187.721) | 18.079 (16.962–21.298) | 140.312 (134.924–163.958) | 18.438 (16.905–22.594) |
+| 4096 / 2 | 7433.367 (7421.760–7539.874) | 5078.519 (2700.007–5927.315) | 5786.586 (5776.140–5981.450) | 2481.717 (2469.117–2500.725) |
+| 4096 / 3 | 2.419 (2.390–2.436) | 1.171 (1.115–1.405) | 2.043 (1.993–2.093) | 0.441 (0.431–0.461) |
