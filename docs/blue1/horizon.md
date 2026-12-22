@@ -3912,25 +3912,25 @@ and j+1 cyclically, or zero when empty.
   answer by a direct scan. Keep the grid and prepared data
   live through both clock reads.
 
-AMD passed the 132 output checks and 108 timing keys.
+Both hosts passed the 132 output checks and 108 timing keys.
 The largest case indexes 16,385 distinct declared sites on
 a billion-by-billion grid without materializing the grid.
-Intel verification is pending under the shared lock.
+Separate package consumers also agreed.
 
-| n / case | AMD Mojo |
-|---|---:|
-| 0 / 0 | 0.020 (0.020–0.030) |
-| 0 / 1 | 0.020 (0.010–0.020) |
-| 0 / 2 | 0.120 (0.120–0.141) |
-| 16 / 0 | 1.041 (0.981–1.092) |
-| 16 / 1 | 3.575 (3.455–3.746) |
-| 16 / 2 | 3.896 (3.885–3.926) |
-| 1025 / 0 | 149.676 (148.845–154.073) |
-| 1025 / 1 | 32.640 (31.447–34.401) |
-| 1025 / 2 | 15.373 (14.963–16.676) |
-| 16385 / 0 | 3332.741 (3306.542–3436.568) |
-| 16385 / 1 | 78.278 (75.885–80.762) |
-| 16385 / 2 | 64.968 (63.355–71.147) |
+| n / case | Intel Mojo | AMD Mojo |
+|---|---:|---:|
+| 0 / 0 | 0.045 (0.044–0.048) |  0.020 (0.020–0.030) |
+| 0 / 1 | 0.041 (0.039–0.042) |  0.020 (0.010–0.020) |
+| 0 / 2 | 0.373 (0.348–0.545) |  0.120 (0.120–0.141) |
+| 16 / 0 | 2.622 (2.422–2.983) |  1.041 (0.981–1.092) |
+| 16 / 1 | 9.449 (8.963–10.473) |  3.575 (3.455–3.746) |
+| 16 / 2 | 10.684 (10.251–11.789) |  3.896 (3.885–3.926) |
+| 1025 / 0 | 405.858 (276.238–502.223) |  149.676 (148.845–154.073) |
+| 1025 / 1 | 40.399 (36.685–50.294) |  32.640 (31.447–34.401) |
+| 1025 / 2 | 16.755 (16.266–17.731) |  15.373 (14.963–16.676) |
+| 16385 / 0 | 3895.237 (3770.287–3934.626) |  3332.741 (3306.542–3436.568) |
+| 16385 / 1 | 176.137 (79.605–180.907) |  78.278 (75.885–80.762) |
+| 16385 / 2 | 147.198 (137.150–156.217) |  64.968 (63.355–71.147) |
 
 ## D76
 
@@ -3961,7 +3961,8 @@ On AMD all three n = 4099 medians were lower for the
 fixed-grid implementation. The reference traverses retained
 segments for each length and maintains a second map for exact
 removal. Neither the cost of choosing the grid nor unbounded
-online endpoint insertion is represented. Intel pending.
+online endpoint insertion is represented. Intel component checks
+passed and the Intel Boost comparison is pending.
 
 | n / case | AMD Mojo | AMD Boost |
 |---|---:|---:|
@@ -4018,7 +4019,8 @@ ends shifted 16,769,151 versus 8,400,960. Random edits averaged
 about 5.65 versus 10.44 million bytes. AMD medians favored the gap
 only for the local trace at that size. The scalar loops move one
 byte at a time. The logical count cannot predict the cost of the
-reference's bulk shifts. Intel pending.
+reference's bulk shifts. Intel movement counts agreed. The Intel
+Boost timing comparison is pending.
 
 | n / case | AMD Mojo | AMD Boost |
 |---|---:|---:|
@@ -4053,22 +4055,22 @@ length and height. Full flattening and checks are outside timing.
 For the 65,537-byte trace AMD recorded height 11 after building
 and 12 after 128 rotations, retaining all bytes. These heights
 describe these cuts only. Reference counting, node allocation
-and small leaf copies contribute to the edit time. Intel pending.
+and small leaf copies contribute to the edit time. Intel outputs and timing keys matched.
 
-| n / case | AMD Mojo |
-|---|---:|
-| 0 / 0 | 0.020 (0.010–0.020) |
-| 0 / 1 | 0.080 (0.070–0.081) |
-| 0 / 2 | 0.161 (0.160–0.190) |
-| 16 / 0 | 0.040 (0.040–0.051) |
-| 16 / 1 | 0.310 (0.300–0.311) |
-| 16 / 2 | 13.351 (11.287–14.312) |
-| 4099 / 0 | 1.292 (1.272–1.392) |
-| 4099 / 1 | 0.651 (0.551–0.691) |
-| 4099 / 2 | 84.057 (80.542–306.092) |
-| 65537 / 0 | 19.910 (19.740–21.352) |
-| 65537 / 1 | 1.392 (1.332–2.243) |
-| 65537 / 2 | 112.039 (109.595–122.655) |
+| n / case | Intel Mojo | AMD Mojo |
+|---|---:|---:|
+| 0 / 0 | 0.041 (0.040–0.055) |  0.020 (0.010–0.020) |
+| 0 / 1 | 0.484 (0.277–0.594) |  0.080 (0.070–0.081) |
+| 0 / 2 | 0.407 (0.402–0.605) |  0.161 (0.160–0.190) |
+| 16 / 0 | 0.074 (0.069–0.079) |  0.040 (0.040–0.051) |
+| 16 / 1 | 0.805 (0.779–0.977) |  0.310 (0.300–0.311) |
+| 16 / 2 | 38.930 (30.563–45.267) |  13.351 (11.287–14.312) |
+| 4099 / 0 | 2.707 (2.655–2.945) |  1.292 (1.272–1.392) |
+| 4099 / 1 | 1.927 (1.609–2.902) |  0.651 (0.551–0.691) |
+| 4099 / 2 | 151.843 (126.761–173.177) |  84.057 (80.542–306.092) |
+| 65537 / 0 | 23.691 (20.734–26.670) |  19.910 (19.740–21.352) |
+| 65537 / 1 | 2.407 (2.037–3.121) |  1.392 (1.332–2.243) |
+| 65537 / 2 | 131.070 (128.173–153.172) |  112.039 (109.595–122.655) |
 
 ## D79
 
@@ -4088,26 +4090,26 @@ timing, then emit the final piece and byte counts.
 At n = 65,537 the local stream retained three pieces after 256
 edits. The scattered stream retained 509–513. The timing includes
 rebuilding descriptors at each edit. The original source stays
-fixed while inserted bytes accumulate. Intel pending.
+fixed while inserted bytes accumulate. Intel outputs and timing keys matched.
 
-| n / case | AMD Mojo |
-|---|---:|
-| 0 / 0 | 0.020 (0.010–0.021) |
-| 0 / 1 | 4.397 (4.376–4.417) |
-| 0 / 2 | 4.387 (4.377–4.397) |
-| 0 / 3 | 0.491 (0.490–0.501) |
-| 16 / 0 | 0.030 (0.030–0.040) |
-| 16 / 1 | 6.240 (6.219–6.289) |
-| 16 / 2 | 42.965 (39.279–44.568) |
-| 16 / 3 | 3.906 (3.895–5.569) |
-| 4099 / 0 | 0.060 (0.050–0.061) |
-| 4099 / 1 | 6.319 (6.300–6.359) |
-| 4099 / 2 | 63.516 (61.843–65.739) |
-| 4099 / 3 | 5.128 (4.927–5.298) |
-| 65537 / 0 | 0.541 (0.501–0.621) |
-| 65537 / 1 | 6.260 (6.230–6.920) |
-| 65537 / 2 | 63.115 (60.882–66.581) |
-| 65537 / 3 | 5.268 (4.907–5.538) |
+| n / case | Intel Mojo | AMD Mojo |
+|---|---:|---:|
+| 0 / 0 | 0.018 (0.015–0.019) |  0.020 (0.010–0.021) |
+| 0 / 1 | 4.799 (4.756–5.214) |  4.397 (4.376–4.417) |
+| 0 / 2 | 4.784 (4.743–4.921) |  4.387 (4.377–4.397) |
+| 0 / 3 | 0.518 (0.505–0.735) |  0.491 (0.490–0.501) |
+| 16 / 0 | 0.030 (0.029–0.048) |  0.030 (0.030–0.040) |
+| 16 / 1 | 6.625 (6.569–6.717) |  6.240 (6.219–6.289) |
+| 16 / 2 | 51.219 (45.862–53.488) |  42.965 (39.279–44.568) |
+| 16 / 3 | 3.780 (3.751–3.804) |  3.906 (3.895–5.569) |
+| 4099 / 0 | 0.052 (0.048–0.083) |  0.060 (0.050–0.061) |
+| 4099 / 1 | 6.559 (6.533–6.588) |  6.319 (6.300–6.359) |
+| 4099 / 2 | 71.815 (70.096–74.051) |  63.516 (61.843–65.739) |
+| 4099 / 3 | 8.289 (7.856–10.462) |  5.128 (4.927–5.298) |
+| 65537 / 0 | 0.927 (0.832–1.044) |  0.541 (0.501–0.621) |
+| 65537 / 1 | 6.679 (6.600–6.754) |  6.260 (6.230–6.920) |
+| 65537 / 2 | 73.973 (69.214–81.952) |  63.115 (60.882–66.581) |
+| 65537 / 3 | 8.348 (7.444–9.029) |  5.268 (4.907–5.538) |
 
 ## D80
 
@@ -4127,26 +4129,26 @@ count in all cases.
 Each limit permits a different number of retained versions,
 so these AMD medians describe different memory lifetimes.
 The last case measures navigation through already built roots.
-Replaying all retained bytes is excluded. Intel pending.
+Replaying all retained bytes is excluded. Intel outputs and timing keys matched.
 
-| n / case | AMD Mojo |
-|---|---:|
-| 0 / 0 | 21.993 (21.953–22.033) |
-| 0 / 1 | 23.786 (23.716–23.816) |
-| 0 / 2 | 16.926 (16.895–18.508) |
-| 0 / 3 | 8.112 (8.102–8.132) |
-| 16 / 0 | 69.595 (64.087–79.309) |
-| 16 / 1 | 70.346 (66.080–80.832) |
-| 16 / 2 | 59.269 (55.774–66.991) |
-| 16 / 3 | 8.133 (8.112–8.142) |
-| 4099 / 0 | 238.951 (236.026–241.565) |
-| 4099 / 1 | 237.809 (236.317–241.024) |
-| 4099 / 2 | 184.038 (180.873–185.029) |
-| 4099 / 3 | 8.232 (8.203–8.302) |
-| 65537 / 0 | 334.896 (329.037–337.410) |
-| 65537 / 1 | 329.628 (326.583–335.196) |
-| 65537 / 2 | 260.503 (254.644–262.005) |
-| 65537 / 3 | 8.593 (8.333–8.864) |
+| n / case | Intel Mojo | AMD Mojo |
+|---|---:|---:|
+| 0 / 0 | 74.377 (70.108–74.749) |  21.993 (21.953–22.033) |
+| 0 / 1 | 78.329 (77.456–79.156) |  23.786 (23.716–23.816) |
+| 0 / 2 | 53.810 (53.656–56.006) |  16.926 (16.895–18.508) |
+| 0 / 3 | 28.576 (28.406–29.840) |  8.112 (8.102–8.132) |
+| 16 / 0 | 229.762 (211.880–264.401) |  69.595 (64.087–79.309) |
+| 16 / 1 | 238.769 (218.227–275.569) |  70.346 (66.080–80.832) |
+| 16 / 2 | 195.462 (186.189–221.566) |  59.269 (55.774–66.991) |
+| 16 / 3 | 28.724 (26.505–30.494) |  8.133 (8.112–8.142) |
+| 4099 / 0 | 620.030 (613.242–667.945) |  238.951 (236.026–241.565) |
+| 4099 / 1 | 621.941 (612.552–629.209) |  237.809 (236.317–241.024) |
+| 4099 / 2 | 511.480 (482.134–531.448) |  184.038 (180.873–185.029) |
+| 4099 / 3 | 22.890 (22.824–25.637) |  8.232 (8.203–8.302) |
+| 65537 / 0 | 860.560 (849.400–885.376) |  334.896 (329.037–337.410) |
+| 65537 / 1 | 867.410 (851.618–890.484) |  329.628 (326.583–335.196) |
+| 65537 / 2 | 645.233 (637.585–706.252) |  260.503 (254.644–262.005) |
+| 65537 / 3 | 23.022 (22.943–23.177) |  8.593 (8.333–8.864) |
 
 ### Wave 20 verification
 
@@ -4158,7 +4160,7 @@ additions contributed 22 cases. All four examples matched
 separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
-comparison remain pending. AddressSanitizer passed 77 cases across 16 runners on AMD.
+comparison remain pending. AddressSanitizer passed 77 cases across 16 runners on both hosts.
 
 ## D81
 
