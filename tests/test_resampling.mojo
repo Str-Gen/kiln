@@ -2,6 +2,7 @@
 
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
+    AliasSampler,
     Reservoir,
     ResampleError,
 )
@@ -75,6 +76,72 @@ def test_reservoir_failure_reuse() raises:
     r.reset()
     assert_equal(len(r), 0)
     assert_equal(sample[1], "third")
+
+
+def _mass(weights: List[Int]) raises:
+    var sampler = AliasSampler(weights)
+    var counts = List[Int](length=len(weights), fill=0)
+    var total = 0
+    for value in weights:
+        total += value
+    assert_equal(sampler.total(), total)
+    for i in range(len(sampler)):
+        var cell = sampler.cell(i)
+        assert_true(0 <= cell.cut and cell.cut <= total)
+        assert_true(0 <= cell.alias and cell.alias < len(weights))
+        for t in range(total):
+            var j = sampler.draw(i, t)
+            assert_equal(j, i if t < cell.cut else cell.alias)
+            counts[j] += 1
+    for i in range(len(weights)):
+        assert_equal(counts[i], len(weights) * weights[i])
+
+
+def test_alias_exact_mass() raises:
+    var count = 1
+    for n in range(1, 7):
+        count *= 4
+        for word in range(1, count):
+            var weights = List[Int]()
+            var v = word
+            for _ in range(n):
+                weights.append(v % 4)
+                v //= 4
+            _mass(weights)
+    var extreme: List[Int] = [0, Int.max - 1, 1]
+    var table = AliasSampler(extreme)
+    extreme.clear()
+    assert_equal(table.total(), Int.max)
+    assert_equal(table.draw(0, 0), 1)
+    assert_equal(table.draw(2, 2), 2)
+    assert_equal(table.draw(2, 3), 1)
+    assert_equal(table.draw(1, Int.max - 1), 1)
+
+
+def test_alias_rejections() raises:
+    var weights = List[Int]()
+    with assert_raises(error=ResampleError.invalid_total()):
+        _ = AliasSampler(weights)
+    weights.extend([0, 0])
+    with assert_raises(error=ResampleError.invalid_total()):
+        _ = AliasSampler(weights)
+    weights[1] = -1
+    with assert_raises(error=ResampleError.negative_weight(1)):
+        _ = AliasSampler(weights)
+    weights[0] = 1
+    weights[1] = Int.max
+    with assert_raises(error=ResampleError.invalid_total()):
+        _ = AliasSampler(weights)
+    weights[1] = 0
+    var w = AliasSampler(weights)
+    with assert_raises(error=ResampleError.invalid_column()):
+        _ = w.draw(2, 0)
+    with assert_raises(error=ResampleError.invalid_column()):
+        _ = w.cell(-1)
+    with assert_raises(error=ResampleError.invalid_ticket()):
+        _ = w.draw(0, 1)
+    with assert_raises(error=ResampleError.invalid_ticket()):
+        _ = w.draw(1, -1)
 
 
 def main() raises:

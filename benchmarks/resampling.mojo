@@ -4,6 +4,7 @@ from std.testing import assert_equal, assert_true
 from std.benchmark import keep, black_box
 from std.time import perf_counter_ns
 from datastructures import (
+    AliasSampler,
     Reservoir,
 )
 from timing import header, report
@@ -71,9 +72,51 @@ def _reservoir(n: Int, k: Int, label: StringSpan) raises:
             )
 
 
+def _batch(table: AliasSampler, v: Int) raises -> Int:
+    var s = 0
+    for i in range(257):
+        s += table.draw(
+            (71 * i + v) % len(table), (97 * i + 13 * v) % table.total()
+        )
+    return s
+
+
+def _alias(n: Int, sparse: Bool, label: StringSpan) raises:
+    var weights = List[Int](capacity=n)
+    for i in range(n):
+        weights.append(0 if sparse and i % 7 else 1 + (17 * i) % 31)
+    var table = AliasSampler(weights)
+    var mass = List[Int](length=n, fill=0)
+    for i in range(n):
+        var c = table.cell(i)
+        mass[i] += c.cut
+        mass[c.alias] += table.total() - c.cut
+    for i in range(n):
+        assert_equal(mass[i], weights[i] * n)
+    var turns = max(2, min(128, 65536 // n))
+    comptime for reuse in [False, True]:
+        comptime name = "reuse" if reuse else "scalar"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for j in range(turns):
+                comptime if reuse:
+                    keep(table)
+                    check += _batch(table, j % 2)
+                else:
+                    keep(weights)
+                    var built = AliasSampler(weights)
+                    check += _batch(built, j % 2)
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
         _reservoir(n, 1, "reservoir-one")
         _reservoir(n, min(17, n), "reservoir-small")
         _reservoir(n, max(1, n // 2), "reservoir-half")
+        _alias(n, False, "alias-dense")
+        _alias(n, True, "alias-sparse")

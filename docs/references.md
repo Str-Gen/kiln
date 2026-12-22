@@ -5225,3 +5225,20 @@ Use input 0 through n−1. Alternate precomputed draws across
 max(2,min(4096,⌊65536/n⌋)) streams. Include construction,
 sample transfer and disposal for the reservoir and full swap
 model. Consume both endpoint slots and k.
+
+### C98 · Integer alias tables
+
+Use Random's `random/discrete_distribution.hpp` with int outcomes
+and unsigned 64-bit weights. Multiply the decoded integral
+`probabilities()` entries by n and compare to native ticket counts
+reconstructed from every cut and alias. Check all nonzero weight
+vectors over 0…3 through length six plus the timing fixtures for
+n>1. This covers categorical mass. Internal table layouts and
+engine consumption can differ.
+
+[Time native draws](resampling.md#c98--exact-integer-alias-sampling)
+on C97 sizes with weight 1+(17i mod 31), either dense or zero
+unless i is divisible by seven. Compare building per batch with
+reuse. For j=0…256 use column (71j+v) mod n and ticket (97j+13v)
+mod T. Alternate v across max(2,min(128,⌊65536/n⌋)) batches and
+sum all returned categories. These deterministic queries test cost.

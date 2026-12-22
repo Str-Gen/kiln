@@ -85,6 +85,8 @@ from .rolling import (
     WindowError,
 )
 from .resampling import (
+    AliasSampler,
+    AliasCell,
     Reservoir,
     ResampleError,
 )

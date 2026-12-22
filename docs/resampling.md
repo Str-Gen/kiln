@@ -49,3 +49,41 @@ full swap model won at n=65,539 with half-size sampling.
 | 1 | 2.49e+04 (1.7e+02) | 4.37e+04 (30) |
 | 17 | 2.58e+04 (55) | 4.16e+04 (5.4e+02) |
 | 32,769 | 8.04e+04 (7.2e+02) | 3.79e+04 (1.8e+02) |
+
+## C98 · Exact integer alias sampling
+
+`AliasSampler(weights)` requires nonnegative Int weights summing
+to a positive representable Int T. Empty, negative, zero-total
+and overflowing inputs fail before table construction. No borrows
+escape. The immutable table exposes copies of its cells. To draw,
+supply an independent uniform column in [0,n) and ticket in [0,T).
+Each cell chooses itself below its cut and its alias otherwise.
+Invalid indices or tickets raise without changing the table.
+Randomness and independence are the caller's responsibility.
+
+Initially each category i has n times its weight in tickets.
+Use signed 128-bit products. Keep stacks of categories below T
+and at least T. Fill one column using all the tickets of a small
+category plus its deficit from a large one. Reclassify the donor.
+This retires one column and exactly T tickets. The average mass
+over remaining columns stays T. A donor therefore exists whenever
+a small category remains. At termination all remaining masses
+equal T and their self cells need no edits. Every category receives
+exactly its original mass and thus probability weight/T.
+
+O(n) setup and O(1) checked draws. Reserve 16n bytes of cells plus
+16n scaled masses and two 8n work stacks on these machines. Enumerate
+all column and ticket pairs for the 5,454 nonzero base-four vectors
+of lengths one through six. Exercise Int.max totals separately.
+[Boost.Random](references.md#c98--integer-alias-tables) agreed on
+170,747 reconstructed masses on AMD.
+
+Reusing the table won all ten groups for batches of 257 draws.
+The table reports time per batch.
+
+| Fixture | AMD build + draw | AMD reuse |
+|---|---:|---:|
+| Dense 1 | 802 (0.31) | 710 (0.55) |
+| Sparse 257 | 1.54e+03 (6.1) | 682 (0.31) |
+| Dense 65,539 | 2.13e+05 (6.1e+02) | 686 (5) |
+| Sparse 65,539 | 2.18e+05 (1e+03) | 696 (5) |

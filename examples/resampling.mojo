@@ -1,6 +1,7 @@
 """Replay supplied draws without global RNG state."""
 
 from datastructures import (
+    AliasSampler,
     Reservoir,
 )
 
@@ -18,3 +19,7 @@ def main() raises:
     for i in range(5):
         r.push(i, draw)
     print(r.take())
+
+    var weights: List[Int] = [0, 5, 1]
+    var table = AliasSampler(weights)
+    print(table.total(), table.draw(0, 0), table.draw(2, 1))

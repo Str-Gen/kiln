@@ -1,6 +1,7 @@
 """Streaming samples and statistical resampling. See docs/resampling.md."""
 
 from std.sys import size_of
+from std.collections import ImmSpan
 
 
 union ResampleError(Equatable, ImplicitlyCopyable, Writable):
@@ -10,6 +11,10 @@ union ResampleError(Equatable, ImplicitlyCopyable, Writable):
     case too_short()
     case bad_draw(Int)
     case count_overflow()
+    case negative_weight(Int)
+    case invalid_total()
+    case invalid_ticket()
+    case invalid_column()
 
 
 struct Reservoir[T: Copyable & Deinitable](Movable, Sized):
@@ -78,3 +83,87 @@ struct Reservoir[T: Copyable & Deinitable](Movable, Sized):
         swap(sample, self._items)
         self._seen = 0
         return sample^
+
+
+comptime _Mass = SIMD[DType.int128, 1]
+
+
+@fieldwise_init
+struct AliasCell(ImplicitlyCopyable):
+    """Tickets below cut select the column itself, all others select alias."""
+
+    var cut: Int
+    var alias: Int
+
+
+struct AliasSampler(Movable, Sized):
+    """Exact integer alias table. Immutable after O(n) setup using O(n) space.
+    """
+
+    var _cells: List[AliasCell]
+    var _total: Int
+
+    def __init__(out self, weights: ImmSpan[Int, _]) raises ResampleError:
+        """Consume no input. Require nonnegative weights with positive Int sum.
+        """
+        var n = len(weights)
+        if n > Int.max // size_of[_Mass]():
+            raise ResampleError.invalid_size()
+        var total = 0
+        for i in range(n):
+            if weights[i] < 0:
+                raise ResampleError.negative_weight(i)
+            if weights[i] > Int.max - total:
+                raise ResampleError.invalid_total()
+            total += weights[i]
+        if total == 0:
+            raise ResampleError.invalid_total()
+        var mass = List[_Mass](capacity=n)
+        var small = List[Int](capacity=n)
+        var large = List[Int](capacity=n)
+        self._cells = List[AliasCell](capacity=n)
+        self._total = total
+        for i in range(n):
+            var scaled = _Mass(weights[i]) * _Mass(n)
+            mass.append(scaled)
+            self._cells.append(AliasCell(total, i))
+            if scaled < _Mass(total):
+                small.append(i)
+            else:
+                large.append(i)
+        # Each iteration retires one column with exactly total tickets.
+        # Remaining mass equals total times the number of open columns.
+        while len(small):
+            var a = small.pop()
+            var b = large.pop()
+            self._cells[a] = AliasCell(Int(mass[a]), b)
+            mass[b] -= _Mass(total) - mass[a]
+            if mass[b] < _Mass(total):
+                small.append(b)
+            else:
+                large.append(b)
+
+    def __len__(self) -> Int:
+        """Number of categories, including zero weights, in O(1)."""
+        return len(self._cells)
+
+    def total(self) -> Int:
+        """Exclusive upper ticket bound, O(1)."""
+        return self._total
+
+    def cell(self, i: Int) raises ResampleError -> AliasCell:
+        """Copy the cell at zero-based index i in O(1). Reject invalid indices.
+        """
+        if i < 0 or i >= len(self):
+            raise ResampleError.invalid_column()
+        return self._cells[i]
+
+    def draw(self, column: Int, ticket: Int) raises ResampleError -> Int:
+        """Map independent uniform column and ticket to a category in O(1).
+
+        Check both zero-based ranges before sampling. The caller owns the RNG.
+        """
+        var c = self.cell(column)
+        if ticket < 0 or ticket >= self._total:
+            raise ResampleError.invalid_ticket()
+        return column if ticket < c.cut else c.alias
