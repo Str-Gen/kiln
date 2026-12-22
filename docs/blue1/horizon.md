@@ -2260,3 +2260,48 @@ retained-lifetime replays.
 | 16385 / 0 | 768.372 (741.672–808.238) | 448.987 (428.039–540.091) | 655.730 (649.250–673.697) | 476.629 (471.682–513.935) |
 | 16385 / 1 | 645.768 (633.592–684.575) | 523.424 (504.168–564.830) | 589.750 (588.338–592.234) | 546.545 (544.442–547.387) |
 | 16385 / 2 | 309.506 (298.864–324.893) | 30.761 (29.419–31.285) | 279.973 (279.402–281.515) | 30.646 (28.843–32.188) |
+
+## D46
+
+[Trial-limited graph isomorphism](graph_isomorphism.md) against
+Boost.Graph [`isomorphism`](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/isomorphism.hpp)
+with a writable permutation map. Construct CSR or directed vecS
+adjacency before timing. Use n = 6, 12, 32, 96 vertices and a
+permutation built by appending i then swapping with position
+xᵢ mod (i+1). Apply it to the second graph. Case 0 uses a path
+with chords i → i+2+(xᵢ mod (n−i−2)) where i+2 < n. Case 1 uses
+a directed cycle. In case 2 keep the first cycle and split the
+second into two equal cycles before relabeling.
+
+Time the full search including mapping allocation. Kiln has
+a million trials available and must finish. Validate each verdict
+against construction and every positive witness by checking the
+bijection and sorted mapped edge codes n·u+v against all target
+arcs after timing. Emit the verdict followed on success by those
+sorted codes with 2n+1 slots. Nonunique labelings are immaterial.
+This panel covers simple digraphs. Native tests cover loops,
+parallel arcs and exhaustion. The scratch bounds are for Kiln,
+and the reference provides no matching search budget.
+
+The retained-lifetime replay matched all 4,950 trace lines
+and 108 timing keys on each host. At 96 vertices both positive
+cases had higher native medians on both CPUs. The negative
+case took much longer than a positive cycle on both engines.
+The ordering of the negative-case medians changed between CPUs
+and the Intel ranges overlap. The trial budget remains important
+even for small graphs with repeated degree signatures.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 6 / 0 | 2.461 (2.282–2.562) | 0.795 (0.738–0.932) | 1.542 (1.492–1.623) | 0.822 (0.811–0.842) |
+| 6 / 1 | 1.952 (1.860–2.121) | 0.644 (0.599–0.671) | 1.182 (1.162–1.242) | 0.631 (0.621–0.641) |
+| 6 / 2 | 2.727 (2.643–2.916) | 0.860 (0.847–0.904) | 1.652 (1.633–1.673) | 0.711 (0.711–0.732) |
+| 12 / 0 | 4.362 (4.304–4.564) | 1.716 (1.609–1.891) | 2.935 (2.915–3.014) | 1.412 (1.352–1.442) |
+| 12 / 1 | 3.141 (3.062–3.283) | 1.026 (0.991–1.087) | 1.983 (1.953–2.033) | 0.991 (0.981–1.001) |
+| 12 / 2 | 6.293 (6.135–6.425) | 2.205 (2.199–2.236) | 4.166 (4.146–4.216) | 1.432 (1.422–1.443) |
+| 32 / 0 | 11.352 (11.081–11.707) | 5.041 (4.508–5.365) | 7.602 (7.501–7.722) | 4.036 (3.736–4.356) |
+| 32 / 1 | 7.121 (7.039–7.514) | 2.603 (2.566–2.720) | 4.737 (4.697–7.451) | 2.553 (2.483–2.814) |
+| 32 / 2 | 32.975 (30.744–33.208) | 14.065 (13.979–14.402) | 21.533 (21.502–21.553) | 7.831 (7.772–7.882) |
+| 96 / 0 | 31.646 (31.274–263.701) | 21.053 (20.252–22.715) | 24.247 (23.505–40.882) | 15.834 (15.684–17.296) |
+| 96 / 1 | 17.070 (16.993–17.404) | 11.029 (10.812–11.170) | 13.861 (13.821–15.644) | 11.057 (10.786–12.179) |
+| 96 / 2 | 180.433 (165.290–212.944) | 187.583 (185.474–213.195) | 180.393 (179.741–184.919) | 151.118 (144.739–151.989) |
