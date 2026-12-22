@@ -352,3 +352,4 @@ from .slot_arena import SlotArena, SlotKey
 from .dense_slot_map import DenseSlotMap
 from .linked_deque import LinkedDeque
 from .sparse_set import SparseSet
+from .min_max_heap import MinMaxHeap

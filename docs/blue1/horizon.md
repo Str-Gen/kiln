@@ -4631,3 +4631,40 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending.
+
+## D93
+
+[Min–max heap](min_max_heap.md) has a partial comparison with
+Boost.Container [multiset](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/set.hpp)
+at gitlink `4b9cff56a71d530eb17156edb66cea3f33dfd64c` (BSL 1.0).
+Rechecked HEAD for wave 24. Use seed 9301, n = 0, 16, 1025,
+16385. Insert xᵢ, increasing i, or xᵢ mod 8 before timing.
+Time alternating removals beginning at the minimum. Boost
+erases by iterator. Emit all keys in order into a reserved
+n-item list. The implementations differ in allocation and
+release costs. A separate native replay counts comparisons
+during insertion and removal and checks all outputs against
+the uninstrumented heap. Measure the latter's Int buffer
+capacity before draining.
+
+At n = 16,385 the native Int buffer occupied 262,144 bytes.
+Across nine measured samples the average comparison counts for
+insertion were about 39,906, 103,780 and 36,268. Removal used
+627,883, 621,279 and 551,824 respectively. All three native
+drain medians exceeded the iterator-based reference medians
+on AMD. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.010–0.020) | 0.020 (0.010–0.021) |
+| 0 / 1 | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.130 (0.100–0.200) | 0.150 (0.121–0.200) |
+| 16 / 1 | 0.111 (0.110–0.120) | 0.120 (0.110–0.121) |
+| 16 / 2 | 0.101 (0.091–0.121) | 0.120 (0.120–0.140) |
+| 1025 / 0 | 26.480 (26.440–26.721) | 13.711 (13.169–14.432) |
+| 1025 / 1 | 25.509 (25.438–28.102) | 10.166 (10.135–10.295) |
+| 1025 / 2 | 23.235 (22.775–23.696) | 10.716 (10.506–10.946) |
+| 16385 / 0 | 653.166 (650.271–656.451) | 265.982 (259.842–270.288) |
+| 16385 / 1 | 624.313 (623.261–625.104) | 174.443 (173.172–176.487) |
+| 16385 / 2 | 551.372 (549.149–554.407) | 183.116 (174.053–190.067) |
