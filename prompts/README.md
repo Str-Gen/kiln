@@ -1,5 +1,7 @@
 # Kiln prompts for GPT-6.3 Astra
 
+[Boost expansion](expansion/README.md) adds two opt-in queues of 32 assignments each.
+
 ## Launch two independent sessions from nuccore
 
 Run once from the parent directory. Leave the main clone for integration.

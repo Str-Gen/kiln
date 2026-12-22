@@ -4,6 +4,9 @@ The CPU-first library uses the exact Mojo release pinned in [pixi.toml](../pixi.
 See the [Kiln project map](kiln.md) for current coverage, proposed module
 boundaries and priorities against Boost HEAD.
 
+See the [Boost expansion plan](../prompts/expansion/README.md) for the next
+64 proposed assignments and separate worktree launch prompts.
+
 ## CPU algorithms on Mojo 1.3.0
 
 | Need | Public API and contract |
