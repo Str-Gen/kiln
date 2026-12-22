@@ -1,6 +1,6 @@
 """Streaming record formats. See docs/record-formats.md."""
 
-from std.collections import ImmSpan
+from std.collections import ImmSpan, MutSpan
 from .stream_text import LineEnding, LineReader, LineRecord
 
 
@@ -12,6 +12,7 @@ union CSVError(Equatable, ImplicitlyCopyable, Writable):
     case unterminated(Int)
     case offset_overflow()
     case closed()
+    case empty_row()
 
 
 @fieldwise_init
@@ -187,3 +188,97 @@ struct CSVReader(Movable):
         _csv_read[True](
             self._lines, self._state, StringSpan("").as_bytes(), emit
         )
+
+
+enum _CSVStage(Equatable, ImplicitlyCopyable):
+    case begin
+    case body
+    case doubled
+    case separator
+    case lf
+    case done
+
+
+struct CSVWriter[origin: ImmOrigin](Movable):
+    """Emit one borrowed nonempty field sequence with a CRLF terminator.
+
+    Ignore source offsets. Quote exactly fields containing comma, quote,
+    CR or LF. Double each quote. Empty fields have no payload or quotes.
+    The input must outlive the writer. Constant state and O(1) moves.
+    """
+
+    var _fields: ImmSpan[CSVField, Self.origin]
+    var _field: Int
+    var _at: Int
+    var _quoted: Bool
+    var _stage: _CSVStage
+
+    def __init__(
+        out self, fields: ImmSpan[CSVField, Self.origin]
+    ) raises CSVError:
+        """Reject zero fields in O(1). Use one empty field for a blank line."""
+        if not fields:
+            raise CSVError.empty_row()
+        self._fields = fields
+        self._field = 0
+        self._at = 0
+        self._quoted = False
+        self._stage = _CSVStage.begin
+
+    def done(self) -> Bool:
+        """True once LF has been written. O(1)."""
+        return self._stage == _CSVStage.done
+
+    def reset(mut self):
+        """Restart the same row without changing its storage. O(1)."""
+        self._field = 0
+        self._at = 0
+        self._quoted = False
+        self._stage = _CSVStage.begin
+
+    def _next(mut self) -> UInt8:
+        if self._stage == _CSVStage.lf:
+            self._stage = _CSVStage.done
+            return 10
+        if self._stage == _CSVStage.doubled:
+            self._stage = _CSVStage.body
+            return 34
+        if self._stage == _CSVStage.begin:
+            self._stage = _CSVStage.body
+            self._at = 0
+            self._quoted = False
+            for c in self._fields[self._field].data:
+                if c == 34 or c == 44 or c == 10 or c == 13:
+                    self._quoted = True
+                    return 34
+        if self._stage == _CSVStage.body:
+            ref data = self._fields[self._field].data
+            if self._at < len(data):
+                var c = data[self._at]
+                self._at += 1
+                if c == 34:
+                    self._stage = _CSVStage.doubled
+                return c
+            self._stage = _CSVStage.separator
+            if self._quoted:
+                return 34
+        self._field += 1
+        if self._field == len(self._fields):
+            self._stage = _CSVStage.lf
+            return 13
+        self._stage = _CSVStage.begin
+        return 44
+
+    def write(mut self, destination: MutSpan[UInt8, _]) -> Int:
+        """Fill a disjoint sink through the last LF. Return bytes written.
+
+        Empty sinks and completed rows do nothing. Preserve the unwritten
+        suffix. Retain no output reference. For b output bytes in c calls
+        take O(b+c) time over a complete pass. Starting a field can scan
+        its entire payload to decide quoting.
+        """
+        var k = 0
+        while k < len(destination) and not self.done():
+            destination[k] = self._next()
+            k += 1
+        return k

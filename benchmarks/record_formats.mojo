@@ -5,6 +5,8 @@ from std.benchmark import keep, black_box
 from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from datastructures import (
+    CSVWriter,
+    CSVField,
     CSVReader,
     CSVRow,
     LineEnding,
@@ -104,9 +106,74 @@ def _csv_inputs(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _emit_csv[
+    chunk: Int
+](fields: ImmSpan[CSVField, _], mut bytes: List[UInt8]) raises -> Int:
+    var writer = CSVWriter(fields)
+    var k = 0
+    while not writer.done():
+        var stop = len(bytes) if chunk == 0 else min(k + chunk, len(bytes))
+        var size = writer.write(bytes[k:stop])
+        if not size:
+            raise "CSV destination too short"
+        k += size
+    keep(bytes)
+    return k
+
+
+def _csv_output(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[List[CSVField]]()
+    var bytes = List[UInt8](length=2 * n + 6, fill=0)
+    for v in range(2):
+        var fields = List[CSVField]()
+        fields.append(CSVField(0, []))
+        var body = List[UInt8]()
+        var expected = List[UInt8]()
+        expected.append(44)
+        if mode:
+            expected.append(34)
+        for i in range(n):
+            var c = UInt8(65 + v)
+            if mode == 1 and i == n - 1:
+                c = UInt8(44 if v == 0 else 13)
+            if mode == 2 and i % 2 == 0:
+                c = 34
+            body.append(c)
+            expected.append(c)
+            if c == 34:
+                expected.append(34)
+        if mode:
+            expected.append(34)
+        expected.extend([44, 13, 10])
+        fields.append(CSVField(1, body^))
+        fields.append(CSVField(2, []))
+        comptime for chunk in [0, 5]:
+            assert_equal(_emit_csv[chunk](fields, bytes), len(expected))
+            for j in range(len(expected)):
+                assert_equal(bytes[j], expected[j])
+        inputs.append(fields^)
+    var turns = max(2, min(4096, 65536 // n))
+    comptime for chunk in [0, 5]:
+        comptime name = "scalar" if chunk == 0 else "chunk"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for j in range(turns):
+                var size = _emit_csv[chunk](black_box(inputs[j % 2][:]), bytes)
+                check += size + Int(bytes[size // 2])
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097]:
         _csv_inputs(n, 0, "csv-simple")
         _csv_inputs(n, 1, "csv-quoted")
         _csv_inputs(n, 2, "csv-empty")
+
+    for n in [1, 17, 257, 4097, 65539]:
+        _csv_output(n, 0, "output-simple")
+        _csv_output(n, 1, "output-last")
+        _csv_output(n, 2, "output-quotes")

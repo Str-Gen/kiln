@@ -55,6 +55,7 @@ from .search_replace import (
     SearchError,
 )
 from .record_formats import (
+    CSVWriter,
     CSVReader,
     CSVField,
     CSVRow,

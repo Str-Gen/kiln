@@ -5032,3 +5032,13 @@ and record start before timing. Use max(2,min(4096,⌊8192/n⌋))
 calls per batch. Consume starts, field counts, lengths and
 first bytes. Compare whole and seven-byte chunks with reader
 setup and teardown.
+
+### C86 · Bounded CSV writer
+
+External comparison deferred. [Native driver](record-formats.md#c86--bounded-csv-output)
+uses C77 sizes and batch counts. Surround an n-byte field of
+A or B with two empty fields. Leave intact, replace the last
+byte with comma or CR, or replace even positions with quotes.
+Check every output byte before timing. Include writer creation
+and reuse a 2n+6 byte destination. Compare one span against
+five-byte pieces and consume size plus middle byte.

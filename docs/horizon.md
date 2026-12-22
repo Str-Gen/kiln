@@ -272,7 +272,7 @@ Boost comparisons remain relevant to the next solver work.
 | 19 | C73–C76 | [Sequence partitions and paths](partitions.md) |
 | 20 | C77–C80 | [Streaming text](stream-text.md) |
 | 21 | C81–C84 | [Search and replace](search-replace.md) |
-| 22 | C85 | [Record formats](record-formats.md) |
+| 22 | C85–C86 | [Record formats](record-formats.md) |
 
 ### Full native checks
 

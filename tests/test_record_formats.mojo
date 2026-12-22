@@ -3,6 +3,7 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    CSVWriter,
     CSVError,
     CSVReader,
     CSVRow,
@@ -159,6 +160,88 @@ def test_csv_reader_reuse() raises:
         assert_equal(
             String(from_utf8=saved[1].fields[j].data[:]), String(expected[j])
         )
+
+
+def _csv_golden(
+    fields: ImmSpan[CSVField, _], expected: ImmSpan[UInt8, _]
+) raises:
+    for size in range(1, len(expected) + 2):
+        var writer = CSVWriter(fields)
+        var parser = CSVReader()
+        var bytes = List[UInt8]()
+        var rows = List[CSVRow]()
+
+        def collect(row: CSVRow) {mut rows}:
+            rows.append(row.copy())
+
+        var buf = List[UInt8](length=size + 2, fill=37)
+        while not writer.done():
+            assert_equal(writer.write(buf[:0]), 0)
+            var k = writer.write(buf[1 : size + 1])
+            assert_equal(k, min(size, len(expected) - len(bytes)))
+            assert_equal(buf[0], UInt8(37))
+            assert_equal(buf[size + 1], UInt8(37))
+            for j in range(1 + k, size + 1):
+                assert_equal(buf[j], UInt8(37))
+            bytes.extend(buf[1 : k + 1])
+            parser.feed(buf[1 : k + 1], collect)
+            for j in range(size + 2):
+                buf[j] = 37
+        parser.finish(collect)
+        assert_equal(writer.write(Span(buf)), 0)
+        assert_equal(len(rows), 1)
+        assert_equal(rows[0].ending, LineEnding.crlf)
+        assert_equal(len(rows[0].fields), len(fields))
+        for j in range(len(fields)):
+            assert_equal(rows[0].fields[j].data, fields[j].data)
+        assert_equal(len(bytes), len(expected))
+        for j in range(len(expected)):
+            assert_equal(bytes[j], expected[j])
+        writer.reset()
+        assert_equal(writer.write(Span(bytes)), len(expected))
+        for j in range(len(expected)):
+            assert_equal(bytes[j], expected[j])
+
+
+def _encode_row(values: List[String], expected: String) raises:
+    var fields = List[CSVField]()
+    for text in values:
+        var bytes = List[UInt8]()
+        bytes.extend(text.as_bytes())
+        fields.append(CSVField(-1, bytes^))
+    _csv_golden(fields, expected.as_bytes())
+
+
+def test_csv_writer_boundaries() raises:
+    _encode_row([""], "\r\n")
+    _encode_row(["", "a", "", "b", ""], ",a,,b,\r\n")
+    _encode_row(
+        [" a ", "a,b", '"', "a\nb", "c\rd", "e\r\nf"],
+        ' a ,"a,b","""","a\nb","c\rd","e\r\nf"\r\n',
+    )
+    _encode_row(['""😀é', "0", ""], '"""""😀é",0,\r\n')
+    var fields = List[CSVField]()
+    with assert_raises(error=CSVError.empty_row()):
+        _ = CSVWriter(fields[:])
+    fields.append(CSVField(0, [0, 255, 34, 13]))
+    var raw: List[UInt8] = [34, 0, 255, 34, 34, 13, 34, 13, 10]
+    _csv_golden(fields, raw)
+
+
+def test_csv_writer_minimal() raises:
+    for c in range(256):
+        var fields: List[CSVField] = [CSVField(0, [UInt8(c)])]
+        var raw = List[UInt8]()
+        var quoted = c == 44 or c == 34 or c == 10 or c == 13
+        if quoted:
+            raw.append(34)
+        raw.append(UInt8(c))
+        if c == 34:
+            raw.append(34)
+        if quoted:
+            raw.append(34)
+        raw.extend([13, 10])
+        _csv_golden(fields, raw)
 
 
 def main() raises:

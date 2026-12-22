@@ -60,3 +60,41 @@ on one plain row and one row of empty fields. Intel is pending.
 | Plain | 1.6e+05 (5e+02) | 1.91e+05 (3.5e+02) |
 | Multiline | 6.08e+05 (3.9e+02) | 6.57e+05 (8.1e+02) |
 | Empty fields | 8.8e+04 (5.8e+02) | 1.04e+05 (1.8e+02) |
+
+## C86 · Bounded CSV output
+
+`CSVWriter(fields)` borrows a nonempty sequence for its lifetime.
+Offsets are ignored. Quote precisely the fields containing a
+comma, double quote, CR or LF. Double each embedded quote and
+end the record with CRLF. Empty fields use zero bytes. One
+empty field writes CRLF, so reject zero fields as ambiguous.
+
+Before emitting each field, look ahead for a special byte.
+Track the next source index and whether the next byte belongs
+to quoting, payload, a separator or the final LF. Advancing
+the input index on the first half of a doubled quote leaves
+the second half pending. Likewise CR leaves LF pending.
+Thus `write` can stop after any byte and resume with any
+disjoint mutable span. Return the length of the written prefix.
+An empty sink or completed row changes nothing. `done()` means
+LF was written. Reset restarts the same borrowed row.
+
+Use O(1) state and O(1) setup, reset, moves and status checks.
+Each byte is scanned at most once for quoting and once for
+output. A complete b-byte pass with c calls costs O(b+c),
+though one call can scan the entire next field. No allocation
+or destination borrow is retained. Test all 256 individual
+bytes plus golden rows with empty ends, CRLF, Unicode, binary
+data, consecutive quotes and spaces. Use all sink widths from
+one to one beyond the result, interleave zero-width attempts,
+check guard bytes and replay through C85. External comparison
+remains deferred.
+
+At 65,539 payload bytes, as at all four smaller sizes, whole
+destinations won each of the three workloads. Intel is pending.
+
+| Fixture | AMD whole | AMD five bytes |
+|---|---:|---:|
+| Ordinary | 1.24e+05 (8.2e+02) | 1.6e+05 (1.2e+02) |
+| Special last byte | 1.23e+05 (1.2e+02) | 1.6e+05 (75) |
+| Many quotes | 1.17e+05 (30) | 1.73e+05 (50) |

@@ -1,8 +1,10 @@
 """Read and write record streams with stable source positions."""
 
 from datastructures import (
+    CSVWriter,
     CSVReader,
     CSVRow,
+    CSVField,
 )
 
 
@@ -17,3 +19,10 @@ def main() raises:
     reader.feed(StringSpan('name,"two\r').as_bytes(), show)
     reader.feed(StringSpan('\nlines"\r\n').as_bytes(), show)
     reader.finish(show)
+
+    var fields: List[CSVField] = [CSVField(0, [97, 44, 98]), CSVField(0, [])]
+    var writer = CSVWriter(fields[:])
+    var bytes = List[UInt8](length=3, fill=0)
+    while not writer.done():
+        var k = writer.write(Span(bytes))
+        print(bytes[:k])
