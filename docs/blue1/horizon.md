@@ -467,3 +467,40 @@ allocation and pointer-linking costs.
 | 16385 / 0 | 206.713 (201.023–210.531) | 3.940 (3.865–4.320) | 199.631 (199.210–201.744) | 3.195 (3.145–3.244) |
 | 16385 / 1 | 586.102 (575.741–610.471) | 164.548 (163.362–198.607) | 559.124 (557.842–563.670) | 136.276 (135.815–137.808) |
 | 16385 / 2 | 474.521 (471.237–485.665) | 131.897 (128.993–145.742) | 482.859 (481.046–486.484) | 69.214 (68.934–69.505) |
+
+## D10
+
+[Flat-map batch upsert](flat_map_upsert.md) compares against sequential
+[Boost.Container flat_map](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/flat_map.hpp)
+insert_or_assign. Use n in 0, 16, 4099, 16385. Preload n entries with
+(rank, stamp, value) = (2i, −1, −1−x). Prebuild n changes (k,i,x),
+where k = 2i+1, floor(i/4) or 2i for cases 0, 1 or 2. Compare by rank.
+Time one native batch, including consuming the input, or n sequential
+Boost updates using a retained input vector. Emit the number added
+and all resulting triples in order after timing. Reserve 6n+1 integers.
+A native result requests exactly 24 bytes per entry here. Sequential
+insertion can shift a quadratic number of bytes, while updating all
+existing keys leaves Boost's storage intact. The bound on n limits
+this adverse case. Boost does not cover rejection of unsorted batches.
+
+Both hosts matched 2,790,810 trace lines and 108 timing keys on the
+revised capacity check. Large n=16385 medians favored the native
+batch in all three cases. Interleaved keys gave the largest gap.
+This reflects the chosen merge versus sequential update algorithms.
+Boost is making n independent searches and can shift the suffix at
+each insertion. No conclusion follows about alternative batch APIs.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.015 (0.014–0.015) | 0.011 (0.010–0.012) | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.015 (0.014–0.016) | 0.011 (0.010–0.011) | 0.020 (0.020–0.020) | 0.020 (0.010–0.021) |
+| 0 / 2 | 0.015 (0.014–0.016) | 0.011 (0.010–0.012) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.105 (0.102–0.117) | 0.121 (0.119–0.124) | 0.100 (0.090–0.101) | 0.100 (0.100–0.120) |
+| 16 / 1 | 0.061 (0.059–0.063) | 0.052 (0.051–0.056) | 0.060 (0.060–0.070) | 0.050 (0.040–0.050) |
+| 16 / 2 | 0.077 (0.074–0.109) | 0.059 (0.058–0.060) | 0.080 (0.070–0.080) | 0.050 (0.040–0.050) |
+| 4099 / 0 | 20.313 (19.542–52.299) | 1691.608 (1685.506–1700.356) | 15.544 (15.273–16.845) | 1124.758 (1055.864–1262.386) |
+| 4099 / 1 | 11.970 (11.634–12.686) | 503.863 (495.565–517.590) | 10.325 (8.954–11.518) | 292.381 (285.771–298.441) |
+| 4099 / 2 | 16.903 (16.727–18.413) | 120.478 (117.008–121.211) | 12.439 (12.409–12.679) | 92.350 (91.127–97.638) |
+| 16385 / 0 | 86.315 (84.559–87.176) | 71382.128 (70958.009–71664.039) | 61.924 (61.583–71.188) | 17720.667 (17670.401–17749.941) |
+| 16385 / 1 | 49.465 (48.816–51.178) | 18146.406 (18047.235–18189.913) | 40.942 (39.940–42.595) | 4299.941 (4291.177–4317.126) |
+| 16385 / 2 | 72.484 (71.560–73.241) | 1087.743 (1082.952–1095.805) | 50.035 (49.926–50.486) | 437.320 (430.580–440.565) |

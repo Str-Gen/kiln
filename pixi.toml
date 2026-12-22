@@ -16,6 +16,7 @@ test-horizon-blue1 = { depends-on = [
     "test-random-access-index",
     "test-bulk-replace",
     "test-sorted-multiset",
+    "test-flat-map-upsert",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -27,6 +28,7 @@ example-horizon-blue1 = { depends-on = [
     "example-random-access-index",
     "example-bulk-replace",
     "example-sorted-multiset",
+    "example-flat-map-upsert",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -46,6 +48,8 @@ test-bulk-replace = "mojo run -I src tests/test_bulk_replace.mojo"
 example-bulk-replace = "mojo run -I src examples/bulk_replace.mojo"
 test-sorted-multiset = "mojo run -I src tests/test_sorted_multiset.mojo"
 example-sorted-multiset = "mojo run -I src examples/sorted_multiset.mojo"
+test-flat-map-upsert = "mojo run -I src tests/test_flat_map_upsert.mojo"
+example-flat-map-upsert = "mojo run -I src examples/flat_map_upsert.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

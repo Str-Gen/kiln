@@ -2,8 +2,8 @@
 
 `FlatSet[T]` owns a sorted contiguous sequence of unique keys.
 `FlatMap[K,V]` owns a sorted contiguous sequence of `MapEntry[K,V]` records.
-These scalar containers serve workloads dominated by reads; no comparative
-speed or memory advantage has been measured. They complement the existing
+These scalar containers serve workloads dominated by reads. See
+[batch upsert](blue1/flat_map_upsert.md) for ordered changes. They complement the existing
 red-black ordered collections with linear mutation bounds.
 
 ## Ordering, ownership and API
