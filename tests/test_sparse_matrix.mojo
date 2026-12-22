@@ -157,5 +157,38 @@ def test_csr_reject_invalid() raises:
             _ = CSRMatrix(3, 5, bad)
 
 
+def test_csr_transpose_dense_and_round_trip() raises:
+    var state = UInt64(20261222)
+    for rows in range(13):
+        for cols in range(14):
+            for count in [0, 7, 37, 173]:
+                var (entries, dense) = _fixture(rows, cols, count, state)
+                var a = CSRMatrix(rows, cols, entries)
+                var b = a.transpose()
+                var model = List[Float64]()
+                for j in range(cols):
+                    for i in range(rows):
+                        model.append(dense[i * cols + j])
+                _check(b, cols, rows, model)
+                _check(b.transpose(), rows, cols, dense)
+                _check(a, rows, cols, dense)
+
+
+def test_csr_transpose_long_column() raises:
+    var entries = List[SparseEntry]()
+    for k in range(1025):
+        entries.append(SparseEntry(2 * k, 4, Float64(k + 1)))
+    var a = CSRMatrix(2050, 9, entries)
+    var b = a.transpose()
+    assert_equal(b.nnz(), 1025)
+    for j in range(10):
+        assert_equal(b.row_offsets()[j], 0 if j <= 4 else 1025)
+    for k in range(1025):
+        assert_equal(b.column_indices()[k], 2 * k)
+        assert_equal(b.values()[k], Float64(k + 1))
+    with assert_raises(error=MatrixError.storage_bounds()):
+        _ = CSRMatrix(1, Int.max).transpose()
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

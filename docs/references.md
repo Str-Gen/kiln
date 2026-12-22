@@ -4412,3 +4412,16 @@ or overflow. Use C41's four bit generators consecutively from
 20261222 with j=0…1023 per mode and 1+j%39 weights. Every third
 trial from zero also appends all opposite weights and one new draw.
 Replay all C41 results after factoring the exact-product helper out.
+
+### C50 · Materialized transpose
+
+Use the C49 uBLAS inputs and compile options with
+`matrix_expression.hpp` and `matrix_sparse.hpp`. See also `detail/matrix_assign.hpp`
+for the sparse row-major assignment loop. Construct a new
+row-major `compressed_matrix<double>` from `trans(a)` with initial
+capacity `a.nnz()`, then complete the row boundary array. Emit the
+entire result and its similarly materialized transpose using C49
+encoding. [Time](sparse-matrix.md#c50--linear-transpose) only
+the first materialization per iteration with prebuilt inputs and
+the C49 schedule and consumption. This excludes lazy view creation
+as a standalone substitute for producing sorted row storage.

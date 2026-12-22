@@ -19,3 +19,6 @@ def main() raises:
         var offsets = matrix.row_offsets()
         for k in range(offsets[i], offsets[i + 1]):
             print(i, matrix.column_indices()[k], matrix.values()[k])
+
+    var swapped = matrix.transpose()
+    print(swapped.rows(), swapped.cols(), swapped[3, 2])

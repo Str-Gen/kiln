@@ -99,3 +99,58 @@ respectively. Timings cover only exactly representable small sums.
 | Scattered, 32,767 | 2.11e+06 (3.5e+03) | 4.31e+06 (8.8e+03) | 1.9e+06 (2.6e+03) | 5.2e+06 (2e+03) |
 | Skew, 32,767 | 2.17e+06 (2.6e+04) | 3.31e+06 (1.2e+04) | 1.91e+06 (9.8e+02) | 4.06e+06 (1.8e+03) |
 | Cancellation, 32,767 | 6.68e+04 (1.6e+03) | 1.13e+06 (8.2e+03) | 6.89e+04 (1.2e+02) | 1.51e+06 (1.3e+03) |
+
+## C50 · Linear transpose
+
+`a.transpose()` returns an independent CSR value, preserving every
+stored weight exactly. It also preserves zero dimensions in the
+exchanged shape. Reject the operation without mutation when c+1
+output offsets cannot be represented in Int bytes.
+
+Use the counting-sort distribution idea of CLRS fourth edition
+§8.2. Count the occurrences of each column j at offset j+1. A
+prefix sum gives each destination row a disjoint interval of exactly
+that length. Use the start as a cursor. Visit input rows i in order
+and append each (i,value) to its destination. Before each write the
+cursor equals the interval start plus the number already sent there.
+A given column occurs at most once in each input row, hence destination
+columns strictly increase. When finished all cursors point at interval
+ends. Shift them right by one in reverse order and restore offset zero.
+Empty rows require no special adjustment. An all-zero matrix needs
+only a fresh correctly sized offset list.
+
+This takes O(r+c+z+1) worst-case work for r rows, c columns and z
+stored entries. Each entry is written once after output initialization.
+The output takes 8(c+1)+16z payload bytes. Scratch outside the output
+is constant. No sort or cursor array is allocated.
+
+Check 13×14 shapes with four counts each, using the C49 generator
+from seed 20261222. Verify every offset, column, value and lookup
+against a dense transpose and a second transpose against the original.
+Exercise 1,025 entries sharing one column, alternate empty rows and
+an unrepresentable result shape. Time [materialization](references.md#c50--materialized-transpose)
+on prepared inputs. Also compare with emitting swapped triples from
+the same CSR and rebuilding through C49, including the temporary list.
+The cancellation fixture retains just one entry, the skew fixture
+at most twenty. Sizes in the table are original triple counts.
+
+Both hosts matched all 386,179 lines. The direct transpose had
+lower medians in all 20 groups on each host against each baseline.
+The tested uBLAS sparse row-major assignment traverses a transposed
+expression by rows. In this layout `compressed_matrix::find1` can
+search one source row after another for a fixed column. Even with
+one retained item, the shape can dominate cost. These results apply
+only to the specified materialization and orientation. The native
+rebuild has a much smaller penalty on that same one-item case.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Ordered, 7 | 53.9 (0.12) | 392 (0.95) | 61.3 (0.91) | 210 (2.2) |
+| Scattered, 32,767 | 3.22e+05 (1.5e+04) | 6.2e+07 (5.8e+05) | 5.15e+04 (2.4e+02) | 3.47e+07 (2.6e+04) |
+| Cancellation, 32,767 | 6.94e+03 (26) | 1.91e+07 (1.4e+04) | 2.93e+03 (5) | 9.4e+06 (1.7e+03) |
+
+| Fixture | Intel native | Intel rebuild | AMD native | AMD rebuild |
+|---|---:|---:|---:|---:|
+| Ordered, 7 | 53.9 (0.12) | 101 (0.64) | 61.3 (0.91) | 107 (1.2) |
+| Scattered, 32,767 | 3.22e+05 (1.5e+04) | 4.07e+06 (4.7e+03) | 5.15e+04 (2.4e+02) | 1.7e+06 (4e+03) |
+| Cancellation, 32,767 | 6.94e+03 (26) | 8.56e+03 (72) | 2.93e+03 (5) | 3.72e+03 (9.5) |

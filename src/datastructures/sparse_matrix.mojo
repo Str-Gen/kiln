@@ -171,3 +171,34 @@ struct CSRMatrix(Copyable, Movable):
         if pos < stop and self._columns[pos] == col:
             return self._values[pos]
         return 0
+
+    def transpose(self) raises MatrixError -> Self:
+        """Return a new CSR matrix with rows and columns exchanged.
+
+        O(rows+cols+nnz+1) worst-case work and O(1) auxiliary space
+        besides the owned result. Preserve empty axes. Fail unchanged
+        if cols+1 Int offsets exceed the byte limit.
+        """
+        var result = Self(self._cols, self.rows())
+        if not self.nnz():
+            return result^
+        for col in self._columns:
+            result._offsets[col + 1] += 1
+        for j in range(self._cols):
+            result._offsets[j + 1] += result._offsets[j]
+        result._columns = List[Int](length=self.nnz(), fill=0)
+        result._values = List[Float64](length=self.nnz(), fill=0)
+        # Reuse row starts as write cursors. Each destination receives
+        # at most one entry per source row and sees rows in order.
+        for i in range(self.rows()):
+            for k in range(self._offsets[i], self._offsets[i + 1]):
+                var col = self._columns[k]
+                var next = result._offsets[col]
+                result._columns[next] = i
+                result._values[next] = self._values[k]
+                result._offsets[col] = next + 1
+        # The cursors now hold the end of each destination row.
+        for j in range(self._cols, 0, -1):
+            result._offsets[j] = result._offsets[j - 1]
+        result._offsets[0] = 0
+        return result^

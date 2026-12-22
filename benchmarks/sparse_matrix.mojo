@@ -107,6 +107,46 @@ def _build(n: Int, mode: Int, work: StringSpan) raises:
         report(work, n, "validation", sample, turns, elapsed, checksum)
 
 
+def _swapped(a: CSRMatrix) -> List[SparseEntry]:
+    var triples = List[SparseEntry](capacity=a.nnz())
+    for i in range(a.rows()):
+        for k in range(a.row_offsets()[i], a.row_offsets()[i + 1]):
+            triples.append(SparseEntry(a.column_indices()[k], i, a.values()[k]))
+    return triples^
+
+
+def _transpose(n: Int, mode: Int, work: StringSpan) raises:
+    var inputs = List[CSRMatrix]()
+    var rows = max(8, (n + 7) // 8)
+    for variant in range(2):
+        var entries = _triples(n, mode, variant)
+        var a = CSRMatrix(rows, rows + 3, entries)
+        var swapped = _swapped(a)
+        _check(a.transpose(), swapped)
+        _check(CSRMatrix(a.cols(), a.rows(), swapped), swapped)
+        _check(a.transpose().transpose(), entries)
+        inputs.append(a^)
+    var turns = max(2, min(4096, 65536 // n))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(turns):
+            ref a = inputs[i % 2]
+            keep(a)
+            checksum += _consume(a.transpose())
+        var elapsed = perf_counter_ns() - start
+        report(work, n, "scalar", sample, turns, elapsed, checksum)
+        checksum = 0
+        start = perf_counter_ns()
+        for i in range(turns):
+            ref a = inputs[i % 2]
+            keep(a)
+            var swapped = _swapped(a)
+            checksum += _consume(CSRMatrix(a.cols(), a.rows(), swapped))
+        elapsed = perf_counter_ns() - start
+        report(work, n, "rebuild", sample, turns, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [7, 63, 511, 4095, 32767]:
@@ -114,3 +154,8 @@ def main() raises:
         _build(n, 1, "csr-build-scattered")
         _build(n, 2, "csr-build-skew")
         _build(n, 3, "csr-build-cancel")
+    for n in [7, 63, 511, 4095, 32767]:
+        _transpose(n, 0, "csr-transpose-ordered")
+        _transpose(n, 1, "csr-transpose-scattered")
+        _transpose(n, 2, "csr-transpose-skew")
+        _transpose(n, 3, "csr-transpose-cancel")
