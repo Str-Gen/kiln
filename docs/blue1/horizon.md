@@ -318,3 +318,54 @@ on window width and the different storage layouts.
 | 4099 / 0 | 253.573 (245.262–259.613) | 410.180 (399.208–439.988) | 232.310 (229.907–233.823) | 365.262 (363.328–369.147) |
 | 4099 / 1 | 461.229 (451.778–477.074) | 504.768 (496.359–517.356) | 390.980 (387.455–396.999) | 433.054 (427.535–435.227) |
 | 4099 / 2 | 496.742 (482.489–501.341) | 438.532 (433.345–449.715) | 424.190 (420.565–426.754) | 366.763 (364.941–368.587) |
+
+## D07
+
+[Random access](random_access_index.md). Boost.MultiIndex
+[`random_access`](https://github.com/boostorg/multi_index/blob/ba30d1e16e3623c4f17c6b4f089cadb68901fa35/include/boost/multi_index/random_access_index.hpp)
+with the D01 hashed unique key uses project, iterator subtraction,
+relocate and rearrange with references to live rows.
+
+Use n in 0, 16, 257, 4099. Prefill (j,3j+1) for j in [0,257).
+For each step let k=x mod 257. Resolve k to its handle and position p.
+Emit p, the position after any relocation and the value at position k.
+The permutation in case 3 occurs before resolving k.
+
+* Case 0 reads only.
+* Case 1 moves to max(0,p−1).
+* Case 2 moves to t=(x >> 10) mod 257. Use Boost insertion position
+  t+1 when p<t, t otherwise, since removing p shifts later positions.
+* Case 3 at multiples of 32 builds a permutation assigning new position
+  j the old position (37j+k) mod 257. Apply it, emitting all keys by
+  position immediately. Other steps just read.
+
+Time n steps, including any permutation preparation and output writes.
+Preallocate the 257-element order buffer and 12n+771 Int output slots.
+Mojo uses one additional 257-Int inverse per permutation for validation.
+Boost receives a valid reference range. Append all final (key,value)
+pairs by position after timing. The external adapter excludes invalid
+references and repeated destinations.
+All 1,060,697 trace lines matched. At 4,099 steps on both hosts
+the native permutation mix had the lower median, while the other
+three cases cost more. A distant native relocation swaps adjacent
+owners, repairing two token positions per step. The result gives
+no evidence for an optimization based on a fixed distance cutoff.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.023 (0.017–0.030) | 0.011 (0.010–0.012) | 0.020 (0.020–0.030) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.023 (0.017–0.028) | 0.011 (0.010–0.012) | 0.020 (0.020–0.030) | 0.020 (0.020–0.020) |
+| 0 / 2 | 0.022 (0.018–0.030) | 0.011 (0.010–0.012) | 0.020 (0.020–0.030) | 0.020 (0.010–0.020) |
+| 0 / 3 | 0.025 (0.017–0.036) | 0.011 (0.010–0.011) | 0.020 (0.020–0.031) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.237 (0.233–0.372) | 0.070 (0.069–0.074) | 0.211 (0.210–0.221) | 0.070 (0.070–0.071) |
+| 16 / 1 | 0.289 (0.259–0.329) | 0.154 (0.100–0.212) | 0.260 (0.260–0.291) | 0.110 (0.110–0.130) |
+| 16 / 2 | 3.774 (1.850–4.919) | 0.652 (0.549–0.772) | 1.142 (0.921–1.272) | 0.581 (0.441–0.611) |
+| 16 / 3 | 1.532 (1.487–1.598) | 1.473 (1.323–1.550) | 1.332 (1.322–1.372) | 1.402 (1.242–1.753) |
+| 257 / 0 | 3.531 (3.443–3.660) | 0.818 (0.809–0.824) | 3.055 (2.995–3.145) | 0.871 (0.861–0.872) |
+| 257 / 1 | 4.136 (3.971–4.671) | 1.490 (1.390–1.572) | 3.536 (3.446–3.586) | 1.563 (1.502–1.642) |
+| 257 / 2 | 64.079 (60.052–68.667) | 10.409 (9.718–10.631) | 17.446 (16.455–18.438) | 8.983 (8.563–9.034) |
+| 257 / 3 | 14.968 (14.843–15.337) | 15.304 (13.843–16.083) | 13.250 (13.200–13.450) | 16.344 (15.393–16.625) |
+| 4099 / 0 | 58.280 (56.840–62.630) | 25.146 (23.375–25.597) | 50.225 (48.243–50.516) | 21.723 (21.622–24.527) |
+| 4099 / 1 | 68.198 (66.416–75.199) | 37.897 (36.279–38.588) | 53.981 (53.711–56.205) | 32.369 (32.129–33.331) |
+| 4099 / 2 | 1017.794 (1003.988–1062.891) | 184.623 (175.715–194.687) | 266.002 (264.039–270.578) | 145.279 (142.785–153.101) |
+| 4099 / 3 | 222.036 (220.842–232.551) | 250.647 (243.537–273.240) | 187.773 (187.413–189.155) | 251.169 (231.089–255.986) |

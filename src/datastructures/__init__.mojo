@@ -238,3 +238,4 @@ from .expiry_index import ExpiryIndex
 from .lfu_cache import LFUCache
 from .ranked_multimap import RankedMultiMap
 from .lexicographic_index import CompositeKey, prefix_window
+from .random_access_index import RandomAccessIndex
