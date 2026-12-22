@@ -329,3 +329,4 @@ from .wavelet_matrix import WaveletMatrix
 from .persistent_segment_tree import PersistentSegmentTree
 from .offline_distinct import DistinctCounts, offline_distinct
 from .fenwick_2d import Fenwick2D
+from .rectangle_weights import WeightedPoint, rectangle_weights

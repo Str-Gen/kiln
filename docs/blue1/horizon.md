@@ -3850,3 +3850,48 @@ answer can require four independent prefix traversals.
 | 66049 / 0 | 125.223 (113.295–195.090) |  106.892 (106.410–110.377) |
 | 66049 / 1 | 2.331 (2.143–2.593) |  1.893 (1.793–2.043) |
 | 66049 / 2 | 5.388 (4.836–6.105) |  4.697 (4.497–5.138) |
+
+## D74
+
+[Weighted rectangles](rectangle_weights.md) compare part of
+Boost.Geometry [rtree](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/index/rtree.hpp).
+Bulk construct a quadratic<8,4> tree of signed 64-bit point and
+weight pairs. Skip empty regions, iterate closed intersections
+and filter out both high boundaries before adding weights.
+The reference adapter supplies the half-open policy and reduction.
+Time building the index and computing all 128 results together
+on both sides. Exclude fixture preparation, final result copying
+and destruction of the returned values. The native sweep's own
+internal workspace ends during the call. The reference tree is
+still live at the clock read. The fixture totals fit signed
+64 bits. Checked overflow is outside this comparison.
+
+Use n = 0, 16, 1025, 16385. Let s = 8 for case 1 and 4096
+otherwise. Define a(x) = x mod s − s/2 and b(x) =
+(x >> 9) mod s − s/2. Point i at (a(xᵢ),b(xᵢ)) has weight
+(xᵢ >> 16) mod 101 − 50. For request j take x at j mod n
+or j when empty. Cases 0 and 1 start at (a(x),b(x)) with
+width and height given by shifting x by 21 and 15 bits
+respectively and taking residues modulo s/8+2. Case 2 starts
+at (−2048,−2048) and ends at (a(x),b(x)).
+
+AMD agreed on 17,028 lines and 108 timing keys. At n = 16,385
+native medians exceeded the reference for cases 0 and 1 and
+were lower for case 2. Wider regions can increase the number
+of candidates returned by the tree. Intel components passed.
+Its comparison awaits the shared lock.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.140 (0.130–0.140) | 0.070 (0.060–0.070) |
+| 0 / 1 | 0.130 (0.130–0.140) | 0.070 (0.060–0.070) |
+| 0 / 2 | 0.140 (0.130–0.141) | 0.080 (0.070–0.081) |
+| 16 / 0 | 5.369 (5.217–5.658) | 3.606 (3.545–3.786) |
+| 16 / 1 | 2.474 (1.392–3.815) | 2.003 (1.252–2.704) |
+| 16 / 2 | 5.148 (4.928–5.368) | 5.148 (4.677–5.679) |
+| 1025 / 0 | 100.401 (96.195–104.388) | 66.530 (64.237–70.046) |
+| 1025 / 1 | 46.370 (44.987–48.002) | 51.477 (46.950–57.537) |
+| 1025 / 2 | 93.691 (89.264–96.686) | 145.409 (136.376–155.014) |
+| 16385 / 0 | 1987.721 (1931.706–2018.567) | 1308.155 (1274.474–1331.430) |
+| 16385 / 1 | 1245.781 (1221.043–1273.944) | 828.360 (789.051–885.396) |
+| 16385 / 2 | 1970.205 (1939.428–2024.116) | 2407.465 (2223.356–2507.776) |
