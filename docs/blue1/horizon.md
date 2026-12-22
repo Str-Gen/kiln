@@ -2009,3 +2009,62 @@ four additions contributed 15 cases. All four examples
 matched their separate package consumers on both hosts.
 The two maintained drivers agreed over 5,600 and 108 data
 rows excluding timings. The D37 edge snapshot can retain unused List capacity at this revision. A length-bounded copy is under separate verification.
+
+## D41
+
+[FIFO discharge](push_relabel.md) compares Boost.Graph
+[push_relabel_max_flow](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/push_relabel_max_flow.hpp).
+For n = 2, 16, 129, 513 use terminals 0 and n−1. For i in
+1 through n−1 set x to input i.
+
+* Case 0 adds two arcs 0→i of capacities x mod 21 and 5,
+  then i→n−1 with capacity (x >> 8) mod 14 when i < n−1.
+* Case 1 joins i−1 to i with capacity 32+x mod 11 except
+  the final link has capacity one. Add a reverse original of
+  capacity x mod 7.
+* Case 2 joins i−1 to i with capacity 1+x mod 9. Also add
+  arcs from i−1 to (x >> (6j)) mod n with capacities
+  (x >> (4j)) mod 31 for j in 0 through 2, omitting loops.
+
+Use directed vecS adjacency with Int64 capacities and a distinct
+zero-capacity reverse for each original on the reference side.
+Time construction from capacity records, solution, residual
+reachability, edge flows and cut extraction. The adapter exposes
+residuals in the graph. The native result owns residual pairs.
+Check every flow for capacity, balance and equality to its cut.
+Emit value, all source flags and all crossing IDs in input order,
+reserving 5n+1 integers. Residual reachability is the intersection
+of source sides of minimum cuts. This allows different edge flows.
+Native tests handle extreme sums and loops.
+
+Each host matched all 30,610 trace lines and 108 timing
+keys. Both machines show a pronounced split in case 2 at
+n = 513. Samples 0, 1, 5 and 7 left 510–512 vertices on
+the source side and took 12.7–14.3 ms in the native solver.
+The other five left one or two and took under 30 µs.
+The median alone therefore hides a severe cost on some
+sink bottlenecks. The initial reverse BFS can become stale
+as discharge cuts off a large region. The scalar implementation
+retains a worst-case O(V²E) term. A separately validated
+gap heuristic is a potential improvement.
+
+AddressSanitizer also passed 58 cases in 13 runners per
+host on D41, including both flow solvers, indexed priority
+queue, weighted graph algorithms, A*, Johnson, minimum-cost
+flow, Prim, D37–40 and vertex betweenness. Use the
+[audit flags](audit.md#native-verification).
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 2 / 0 | 0.172 (0.162–0.203) | 0.178 (0.150–0.220) | 0.180 (0.170–0.181) | 0.171 (0.171–0.181) |
+| 2 / 1 | 0.160 (0.159–0.178) | 0.157 (0.139–0.172) | 0.170 (0.170–0.181) | 0.171 (0.160–0.191) |
+| 2 / 2 | 0.187 (0.170–0.236) | 0.180 (0.162–0.218) | 0.190 (0.180–0.221) | 0.220 (0.170–0.280) |
+| 16 / 0 | 0.820 (0.668–0.979) | 2.205 (2.018–2.545) | 0.751 (0.681–0.822) | 2.724 (2.654–7.531) |
+| 16 / 1 | 1.247 (0.989–1.347) | 1.866 (1.782–2.211) | 1.172 (0.951–1.292) | 1.733 (1.552–1.833) |
+| 16 / 2 | 5.583 (0.725–8.119) | 5.212 (3.618–6.190) | 3.966 (0.701–7.592) | 4.927 (4.197–5.929) |
+| 129 / 0 | 5.479 (5.011–206.592) | 16.980 (16.350–18.608) | 5.007 (4.788–5.138) | 18.508 (17.917–19.129) |
+| 129 / 1 | 12.107 (8.272–16.571) | 15.137 (14.905–27.367) | 11.608 (8.122–15.183) | 17.236 (16.735–17.977) |
+| 129 / 2 | 7.608 (4.731–954.239) | 46.041 (39.446–60.484) | 5.008 (3.626–841.971) | 41.402 (35.754–49.675) |
+| 513 / 0 | 28.177 (27.527–28.599) | 69.808 (66.211–70.335) | 19.860 (19.660–20.100) | 67.572 (66.600–68.413) |
+| 513 / 1 | 46.489 (31.198–61.997) | 61.281 (60.887–63.272) | 40.641 (25.508–55.174) | 62.344 (61.032–65.519) |
+| 513 / 2 | 29.326 (24.683–14248.092) | 167.023 (153.500–229.171) | 18.027 (15.984–13335.700) | 143.287 (140.802–219.071) |
