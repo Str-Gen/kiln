@@ -124,3 +124,114 @@ were small. Varying chunk size had a much larger effect.
 | Clean 4096, 4096 | 1.94e+05 (2.2e+02) | 8.06e+04 (1.2e+02) |
 | Mixed 4096, 31 | 2.53e+05 (2.2e+02) | 7.69e+04 (6.1e+02) |
 | Mixed 4096, 4096 | 1.66e+05 (1e+02) | 7.16e+04 (2.1e+02) |
+
+## C62 · Selecting JSON fields as chunks arrive
+
+Run `pixi run example-json-fields` or `pixi run test-json-fields`.
+See [source](../src/datastructures/json_fields.mojo),
+[example](../examples/json_fields.mojo), [tests](../tests/test_json_fields.mojo)
+and [driver](../benchmarks/json_fields.mojo).
+
+Give `JSONFieldStream(names, max_depth)` a span of decoded
+String keys. A record is the root object (record 0) or an object
+directly in a root array (its array index, counting every element).
+Other roots are valid and yield no matches. Validate all subtrees
+with [C17](json.md), even when no field is selected. Observe
+direct members only, emitting every occurrence in source order.
+Use exact UTF-8 bytes after decoding escapes, including surrogate
+pairs. Do not normalize. The first selector wins among repeated
+names. A missing key produces no events. An empty name is valid.
+An empty selector list still validates. The depth limit defaults
+to 128, rejects negative values and permits scalars at zero.
+
+For each chunk take base = `query.consumed()` before
+`query.feed(chunk, emit)`. Each non-raising callback receives
+an owned `JSONFieldPart` with integer record and selector
+(`field`) indices. Consume `chunk[part.start-base:part.end-base]`.
+Concatenate successive parts through `is_final` to obtain exactly
+one raw value. This preserves quotes, escapes, nested whitespace
+and number spellings. A split can lie inside a UTF-8 scalar or
+escape. A number ending at a cut can have an empty final piece
+at the beginning of the next chunk. The selector retains no chunk
+references. Empty feeds do nothing on an open stream.
+
+Use `finish()` to accept one complete document. A syntactically
+valid direct field always has a closing delimiter within the input,
+so finish requires no callback. An error closes the stream with
+C17's exact offset and can follow already delivered data, including
+an unfinished piece. Buffer or stage side effects externally when
+whole-document atomicity is required. `reset()` reopens at zero
+with the same selection and retained capacity in O(d+m+1) worst
+case. Move the state in O(1).
+
+### Invariant and bound
+
+For q names of B total bytes and maximum length m, stably sort
+owned name bytes alongside original positions. Use the first
+equal element by binary search. Setup costs O(B+1+q log(q+1)(m+1))
+worst case and O(1+B+q) space. A matching raw key cannot exceed
+6m+2 bytes. Each UTF-8 byte is literal or accounted for by at
+most six bytes of escape, including twelve bytes for an escaped
+four-byte supplementary scalar. Retain at most that prefix of a
+split key. Ignore longer keys after validation. Decode only complete
+validated keys within the bound, using C18's decoder.
+
+Track the validator's depth and increment the record index only at
+commas directly inside the root array. At record depth, a key
+determines the active selector and its colon permits the value to
+start. A primitive closes on its complete token. A container closes
+on the return to record depth. At a cut emit any still-active raw
+suffix from the current chunk, omitting only whitespace before the
+value has begun. These disjoint ranges cover the value without
+retaining it. This invariant also covers numbers, where the parser
+can emit a number and punctuation for the same incoming byte.
+
+For n bytes over c feeds this takes O(c+n log(q+2)) worst-case
+time plus callbacks, since each lookup comparison is bounded
+by the incoming key length plus one. Scratch beyond the selectors
+is O(d+1+m), where d is peak depth. Neither a skipped nor a selected
+array adds space proportional to its length. `consumed()` and
+`retained_bytes()` cost O(1). The latter counts the inline value
+and capacities of name records, name bytes, the pending key and
+the C17 parent stack. It excludes transient decoding and sort
+scratch, old allocation during growth, allocator overhead,
+input and callback storage. These are retained capacities,
+independent of process RSS.
+
+### Checks and measurement
+
+Exercise every split of mixed records, skipped objects and arrays,
+repeated names and duplicate keys, primitive and compound values,
+split UTF-8, surrogate and NUL escapes, nonmatching scalar roots
+and errors in skipped content. Compare 129 objects at eight chunk
+sizes with the C18 tree and C20 JSON Pointer. Compare invalid
+inputs at every split to C17 and check a 65,536-byte key, a
+65,537-element skipped array and a large selected string.
+
+[Measure](references.md#c62--streamed-object-members) the complete
+projection of two unsigned integer members. The native tree path
+receives the original contiguous input. The Boost stream parser
+accepts chunks and then materializes a tree. Neither tree baseline
+provides the fragment interface. Check all results before timing
+and compare reused selectors against reconstructing them.
+
+AMD matched all 18,704 emitted triples. Across the storage
+probes through 16,384 records, the selector started at 283 bytes
+and reached at most 299 retained bytes. On the largest wide
+document (2,133,506 input bytes), both chunk sizes reached 297
+bytes. The native tree's node array alone reserved 67,108,864
+bytes. These figures exclude temporary allocations and external
+input and output storage.
+
+Boost had the lower median in all 16 groups. The selector beat
+the contiguous native tree in 14. It lost on wide documents with
+7-byte chunks at 16 and 1,024 records. At 1,024 the tree took
+1,220,000 (1,100). Rebuilding the selector was faster in six
+groups, including this one at 1,240,000 (1,600).
+
+| Rows, chunk bytes | AMD native | AMD Boost |
+|---|---:|---:|
+| Small 16, 7 | 6.12e+03 (5.7) | 4.26e+03 (8.6) |
+| Small 1024, 4096 | 3.44e+05 (1.2e+03) | 2.02e+05 (2.7e+02) |
+| Wide 1024, 7 | 1.25e+06 (7.4e+02) | 8.44e+05 (3e+02) |
+| Wide 1024, 4096 | 1.12e+06 (1.1e+03) | 4.25e+05 (7.7e+02) |

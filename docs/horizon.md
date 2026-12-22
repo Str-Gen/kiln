@@ -266,7 +266,7 @@ Boost comparisons remain relevant to the next solver work.
 | 13 | C49–C52 | [Sparse and structured matrices](sparse-matrix.md) |
 | 14 | C53–C56 | [Time stepping](time-stepping.md) |
 | 15 | C57–C60 | [Streaming algorithms](streaming.md) |
-| 16 | C61 | [End-to-end workloads](workloads.md) |
+| 16 | C61–C62 | [End-to-end workloads](workloads.md) |
 
 ### Full native checks
 

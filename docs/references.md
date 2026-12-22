@@ -4693,3 +4693,27 @@ reset, all chunks and finalization, keeping both summaries and
 summing start+next+offset+4(x+y) per row plus both sample counts.
 The C++ reader buffers lines bytewise. Its moment policies have
 no matching transactional overflow checks.
+
+### C62 · Streamed object members
+
+Use JSON `stream_parser.hpp`, built with the C17 sources and
+depth limit 8. Reset, write every chunk, finish, release the
+document and read each object's `id` and `v` as signed integers.
+Emit (record, selector, value) in that order. Compare valid
+unique-key documents with small exact integers. Raw byte slices,
+streaming output, duplicate selection, invalid offsets and
+retained-capacity bounds are native-only checks.
+
+For [measurements](workloads.md#c62--selecting-json-fields-as-chunks-arrive)
+alternate variants v=0,1. Emit a compact array with 1,16,128 or
+1,024 records. For record i set k=i+v and use
+`{"id":K,"skip":[{"id":999}],"\u0076":V}` with K replaced by k
+and V by (13k)%97, using a single JSON backslash in the key.
+For the wide case append integers 0…31 to the skipped array.
+Use 7- and 4,096-byte chunks in each case. Run
+max(2,min(1024,⌊32768/N⌋)) documents per batch for N input bytes
+in variant 0. Sum i+(1+selector)×value for each match. Repeat
+variant 0 through 16,384 records outside timing to compare peak
+native selector capacity with just the owned tree's node array.
+Read the capacity after each feed, as both retained scratch lists
+grow without shrinking.

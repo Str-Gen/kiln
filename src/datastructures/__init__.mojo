@@ -287,6 +287,7 @@ from .json_tree import (
     JSONDuplicates,
     JSONNumbers,
 )
+from .json_fields import JSONFieldStream, JSONFieldPart
 from .json import (
     JSONError,
     JSONToken,
