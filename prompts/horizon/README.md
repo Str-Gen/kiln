@@ -1,9 +1,10 @@
 # Kiln Horizon · 256 pure Mojo assignments
 
-**Draft for review.** Each track has 128 assignments in 32 waves of four.
+Each track has 128 assignments in 32 waves of four.
 Waves 1–16 preserve the 128 assignments from `3ffc25b`. Waves 17–32 add
-128 more. The earlier A/B expansion at `580f080` is separate. Both persistent
-queues remain unchanged. No ID here implies implementation, external
+128 more. The earlier A/B expansion at `580f080` is separate. The
+[blue1 queue](../blue1.md) activates D01–D128 on its branch.
+No ID here implies implementation, external
 equivalence or a delivery estimate.
 
 Start with a short audit of the previous expansion, then pilot eight assignments

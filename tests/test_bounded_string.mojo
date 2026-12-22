@@ -57,5 +57,31 @@ def test_list_model() raises:
             assert_equal(s[j], model[j])
 
 
+def test_all_overlap_edits() raises:
+    for size in range(9):
+        var source = List[UInt8]()
+        for i in range(size):
+            source.append(UInt8(i * 35))
+        var s = BoundedString[8]()
+        s.append(Span(source))
+        for a in range(size + 1):
+            for b in range(a, size + 1):
+                for i in range(size + 1):
+                    for j in range(i, size + 1):
+                        var actual = s.copy()
+                        var expected = source.copy()
+                        if size - (b - a) + j - i > 8:
+                            with assert_raises():
+                                actual.replace_slice(a, b, i, j)
+                        else:
+                            actual.replace_slice(a, b, i, j)
+                            expected = List(source[:a])
+                            expected.extend(source[i:j])
+                            expected.extend(source[b:])
+                        assert_equal(len(actual), len(expected))
+                        for k in range(len(expected)):
+                            assert_equal(actual[k], expected[k])
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

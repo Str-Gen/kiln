@@ -3063,4 +3063,8 @@ the same sorted distance multiset. This includes every record strictly
 inside the cutoff. All 9,000 queries passed on both hosts, with 1,085
 different eligible tie sets. See [measurements](r-tree.md#nearest-closed-boxes).
 
-See the [blue1 expansion appendix](blue1/references.md) for the additional Boost comparisons.
+## Kiln blue1 expansion and Horizon
+
+The [expansion appendix](blue1/references.md) records the original Boost
+comparisons. The [entry audit](blue1/audit.md) and
+[full-output replay](blue1/references.md#horizon-audit-replay) revisit B01–B32.

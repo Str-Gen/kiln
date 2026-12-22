@@ -838,3 +838,80 @@ Use geometry.hpp with double Cartesian boxes and index/rtree.hpp range construct
 | 65537 1 | 4428.473 (4406.152–4516.778) | 4736.390 (4690.981–4762.959) | 3678.802 (3671.672–3709.619) | 4452.259 (4443.977–4460.161) |
 | 65537 2 | 5584.972 (5570.617–5665.659) | 10845.094 (10735.976–10857.574) | 4327.130 (4323.826–4338.808) | 4459.120 (4452.570–4477.768) |
 | 65537 3 | 4469.066 (4452.691–4530.430) | 10533.788 (10427.443–10701.700) | 3631.962 (3627.565–3637.810) | 4455.854 (4434.002–4461.864) |
+
+## Horizon audit replay
+
+The [entry review](audit.md) uses the same module gitlinks, headers,
+license and compiler flags as B01–B32 above. On 2026-12-22 Boost HEAD
+still resolved to `0a88d6c4156283adb7e9333321bae8c9824a443c`.
+The headers in `libs/*/include` and `libs/numeric/*/include` had the
+same path and content manifest on both machines. Build separate ignored
+Mojo and Boost executables under `experiments/auditNN` and
+`sources/auditNN`. Use the flags in the [Mojo 1.3 protocol](../references.md#kiln-comparison-protocol-on-mojo-13).
+Each untimed panel uses the B generators and types above, restarting
+empty for each size and case. Run both with `--trace`. Compare ordered
+records field for field with `cmp` before using any timing. Keep all raw
+outputs in `profiling/auditNN/{intel,amd}`.
+
+* **01** runs B01–12 for n = 1, 17, 67, 130, cases 0–2. At every insertion
+  compare the entire byte prefix, deque removals, lower and upper ranks,
+  multiset erasures and counts, full ordered bindings, relation edit
+  results and resolved string identity. At the end compare membership
+  and strict successors for every bit, all stable positions and values,
+  frequencies, inserted Bloom positives, heap erasures and ordered drains,
+  deque, post-erase duplicate rows, sorted reverse groups, both ring
+  chunks and the linearized sequence. Boost uses 257 bytes for B02.
+* **13** runs B13–16 at n = 1, 4, 9, 17 in all four cases. Emit every
+  component label in first-seen order and DAG distance (99999 for absent),
+  the bipartite decision and each Prim component cost in root order.
+  Run B17–20 for 257 changes in cases 0–2. After each change compare every
+  set and map segment with both bounds and all mapped values. Emit all
+  final bins including flow and unknown slots.
+* **21** runs B21–24 and B29–31 at n = 2, 3, 7, 10, 17 in all four
+  cases. Emit the first edge ID of each block for every edge, bridge
+  and articulation flags, then closure, reduction and Johnson distance
+  for every ordered pair. For these loopless simple graphs, singleton
+  blocks are bridges. Require two nonempty cut sides and recompute the
+  crossing sum in both programs. Check every mate, its reverse and edge
+  existence. Compare optimum cut weight and matching cardinality. Compare
+  each centrality separately, rounded to the nearest millionth as above.
+  The native path oracle independently uses the tighter B31 tolerance.
+* **25** runs B25–26, B28 and B32 with n = 0, 1, 2, 17, 67, 257.
+  Emit each location, all canonical hull vertices and the exact area
+  in cases 0–2. For all four packing cases compare the count and sorted
+  ID list for every B32 query plus the full window [0,5000]².
+* **27** uses [the native driver](../../benchmarks/segment_intersection.mojo)
+  and B27's Boost segment and point types. Compile with the same optimized
+  flags. The trace emits hit count, first x and y, last x (last y equals
+  first y), using zero for absent fields. Sort Boost overlaps by x. Use
+  a single wrapping UInt64 stream seeded at 2701. Advance once per pair
+  by the recurrence in the Mojo 1.3 protocol, looping over n = 0, 16,
+  4099, 65537, then cases 0–2 and samples −2 through 8. At state s let
+  left = s%101−50, y = (s>>17)%101−50, x = left+(s>>32)%127. The first
+  segment spans [left,left+100] at y. Cross vertically from y−1 to y+1
+  at x in case 0. Overlap horizontally from x to x+20 in case 1. In case
+  2 cross as in case 0 at multiples of 17 and otherwise go from y+1 to
+  y+2 at x. This produces a mostly disjoint workload with varying hits.
+
+For panel 27 only, omit `--trace` to time one replay of each prebuilt input
+after a complete untimed verification against the axis-aligned formula.
+Pin to CPU 3, one worker. Reserve n output slots before measurement.
+Time intersection and output writes, retain the result and recheck all
+endpoints after stopping the clock. Input and output use O(n) space.
+Boost can allocate a vector of points per pair, while Mojo writes one
+fixed SegmentHit. Two warmups and nine timed batches for each of 12
+workloads produce 108 rows. Use the same stream on both machines. This
+replaces the old constant disjoint measurement. No speedup is inferred
+from the different result representations.
+
+For 65,537 pairs the 2026-12-22 replay produced the following nanoseconds
+per batch. Each entry gives the median and the observed minimum–maximum.
+All five complete trace panels matched on both machines, totaling
+2,478,946 lines per implementation per machine.
+
+| CPU and engine | Cross | Collinear | Mostly disjoint |
+|---|---:|---:|---:|
+| Intel Mojo | 991448 (981733–995711) | 1488515 (1470742–1585460) | 964883 (940131–1048156) |
+| Intel Boost | 2633699 (2565301–2896150) | 3295684 (3067331–3440892) | 858830 (819620–896565) |
+| AMD Mojo | 416329 (413935–420244) | 625424 (621568–632415) | 387455 (385312–389007) |
+| AMD Boost | 1219941 (1218148–1225419) | 1580305 (1574065–1590450) | 311209 (310198–313873) |

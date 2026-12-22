@@ -1,12 +1,14 @@
 """DAG cover edges. See docs/blue1/transitive_reduction.md."""
 from .graph import DirectedGraph, AdjacencyListGraph
 from .graph_algorithms import topological_order
+from .transitive_closure import _check_reachability_size
 from .dynamic_bitset import DynamicBitSet
 
 
 def transitive_reduction[
     G: DirectedGraph
 ](graph: G) raises -> AdjacencyListGraph:
+    _check_reachability_size(graph.vertex_count())
     var order = topological_order(graph)
     var n = len(order)
     var result = AdjacencyListGraph(n)

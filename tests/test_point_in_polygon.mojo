@@ -50,5 +50,35 @@ def test_grid() raises:
         _ = point_in_polygon(IntPoint(0, 0), [[]])
 
 
+def test_extreme_rings_and_late_error() raises:
+    var m = 1000000000
+    var shell: List[IntPoint] = [
+        IntPoint(-m, -m),
+        IntPoint(-m, m),
+        IntPoint(m, m),
+        IntPoint(m, -m),
+        IntPoint(-m, -m),
+    ]
+    var hole: List[IntPoint] = [
+        IntPoint(-m + 2, 0),
+        IntPoint(0, -m + 2),
+        IntPoint(m - 2, 0),
+        IntPoint(0, m - 2),
+    ]
+    var rings: List[List[IntPoint]] = [shell^, hole^]
+    for x in [-m, -m + 1, -m + 2, -1, 0, m - 3, m - 2, m - 1, m]:
+        for y in [-m, -m + 1, -1, 0, 1, m - 1, m]:
+            var d = abs(x) + abs(y)
+            var on = abs(x) == m or abs(y) == m or d == m - 2
+            var expected = (
+                PointLocation.boundary if on else PointLocation.outside if d
+                < m - 2 else PointLocation.inside
+            )
+            assert_equal(point_in_polygon(IntPoint(x, y), rings), expected)
+    rings[1][3].y = Int.max
+    with assert_raises():
+        _ = point_in_polygon(IntPoint(m, m), rings)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -59,5 +59,28 @@ def test_blossoms() raises:
     _check(11, e)
 
 
+def test_relabel_and_shuffle() raises:
+    var state = UInt64(3001)
+    for case_id in range(1024):
+        var n = 7 + case_id % 5
+        var p = List[Int]()
+        for i in range(n):
+            p.append(i)
+            state = state * 6364136223846793005 + 1442695040888963407
+            p.swap_elements(i, Int((state >> 32) % UInt64(i + 1)))
+        var e = List[UndirectedEdge]()
+        for v in range(n):
+            for u in range(v + 1):
+                state = state * 6364136223846793005 + 1442695040888963407
+                if (state >> 32) % 7 < UInt64(1 + case_id % 4):
+                    e.append(UndirectedEdge(p[u], p[v]))
+                    if state % 7 == 0:
+                        e.append(UndirectedEdge(p[v], p[u]))
+        for i in range(len(e) - 1, 0, -1):
+            state = state * 6364136223846793005 + 1442695040888963407
+            e.swap_elements(i, Int((state >> 32) % UInt64(i + 1)))
+        _check(n, e)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

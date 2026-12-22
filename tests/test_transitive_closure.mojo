@@ -37,5 +37,16 @@ def test_walks() raises:
                 assert_equal(b[i].test(j), dist[j] >= 0)
 
 
+def test_workspace_limit() raises:
+    # Validate the quadratic layout without allocating an enormous graph.
+    from datastructures.transitive_closure import _check_reachability_size
+
+    for n in [0, 1, 63, 64, 65, 1 << 32]:
+        _check_reachability_size(n)
+    for n in [-1, 1 << 33, Int.max]:
+        with assert_raises():
+            _check_reachability_size(n)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

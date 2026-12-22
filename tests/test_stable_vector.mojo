@@ -64,5 +64,25 @@ def test_identity() raises:
     assert_false(moved.contains(h))
 
 
+def test_owner_destroyed_and_rejected_insert() raises:
+    var d = ArcPointer(List[Int](length=65, fill=0))
+    var m = ArcPointer(0)
+    var v = StableVector[LifetimeProbe]()
+    var handles = List[StableHandle]()
+    for i in range(64):
+        handles.append(v.insert(i // 2, LifetimeProbe(i, d, m)))
+    with assert_raises():
+        _ = v.insert(65, LifetimeProbe(64, d, m))
+    assert_equal(len(v), 64)
+    _ = v^
+    var new_owner = StableVector[Int]()
+    for i in range(64):
+        _ = new_owner.insert(i, i)
+    for h in handles:
+        assert_false(new_owner.contains(h))
+    for count in d[]:
+        assert_equal(count, 1)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -38,5 +38,20 @@ def test_area() raises:
     assert_equal(rectangle_union_area([]), 0)
 
 
+def test_coincident_events() raises:
+    var m = 1000000000
+    var rectangles = List[IntRect]()
+    for i in range(101):
+        var x = i * 2 * m // 101 - m
+        var y = (i + 1) * 2 * m // 101 - m
+        rectangles.append(IntRect(x, -m, y, 0))
+        rectangles.append(IntRect(x, -m, y, 0))
+        rectangles.append(IntRect(x, 0, y, m))
+        rectangles.append(IntRect(x, -m, x, m))
+    assert_equal(rectangle_union_area(rectangles), 4 * m * m)
+    rectangles.append(IntRect(-m, -m, m, m))
+    assert_equal(rectangle_union_area(rectangles), 4 * m * m)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -54,5 +54,24 @@ def test_order() raises:
     assert_equal(m.keys(), order)
 
 
+def test_reused_slot_and_owner_move() raises:
+    var m = OrderedIndex[String, List[Int]]()
+    assert_true(m.insert("a", [1, 2]))
+    var stale = m.handle("a")
+    assert_true(m.remove("a"))
+    assert_true(m.insert("a", [3, 4]))
+    var live = m.handle("a")
+    assert_true(m.insert("b", [5]))
+    var moved = m^
+    with assert_raises():
+        moved.to_back(stale)
+    assert_equal(moved.keys(), [String("a"), String("b")])
+    moved.to_back(live)
+    assert_equal(moved.keys(), [String("b"), String("a")])
+    var saved = moved.get("a")
+    saved.value()[0] = 77
+    assert_equal(moved.get("a").value()[0], 3)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

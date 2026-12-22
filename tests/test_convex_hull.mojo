@@ -52,5 +52,36 @@ def test_support() raises:
         _ = convex_hull([IntPoint(1000000001, 0)])
 
 
+def test_extreme_duplicates_and_collinearity() raises:
+    var m = 1000000000
+    var a: List[IntPoint] = [
+        IntPoint(-m, -m),
+        IntPoint(m, -m),
+        IntPoint(m, m),
+        IntPoint(-m, m),
+    ]
+    var input = List[IntPoint]()
+    for i in range(129):
+        input.append(a[(3 * i + 2) % 4].copy())
+        input.append(IntPoint(m - i, m))
+        input.append(IntPoint(-m, m - i))
+        input.append(IntPoint(i - 64, 64 - i))
+    var h = convex_hull(input)
+    assert_equal(len(h), 4)
+    for i in range(4):
+        assert_equal(h[i].x, a[i].x)
+        assert_equal(h[i].y, a[i].y)
+    var straight: List[IntPoint] = [
+        IntPoint(m, -m),
+        IntPoint(0, 0),
+        IntPoint(-m, m),
+        IntPoint(-m, m),
+    ]
+    var ends = convex_hull(straight)
+    assert_equal(len(ends), 2)
+    assert_equal(ends[0].x, -m)
+    assert_equal(ends[1].y, -m)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

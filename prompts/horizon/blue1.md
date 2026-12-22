@@ -1,6 +1,6 @@
 # blue1 · D01–D128
 
-Draft only. Read the [scope, review rules and comparison limits](README.md) first.
+Active on `astra/blue1`. Read the [scope, review rules and comparison limits](README.md) first.
 The reuse column names starting points. A dash means no special dependency.
 **Pure Mojo throughout.** Implement the algorithms, storage, examples, tests and
 maintained benchmarks in Mojo. No Boost wrappers, foreign calls or linked C++
