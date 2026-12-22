@@ -321,3 +321,4 @@ from .directed_cycles import (
 )
 from .cuthill_mckee import CuthillMcKeeOrder, cuthill_mckee
 from .page_rank import PageRankResult, page_rank
+from .frequency_fenwick import FrequencyFenwick

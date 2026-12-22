@@ -1,7 +1,7 @@
 # Fenwick tree
 
 `FenwickTree` implements CPU scalar prefix sums and dense frequency tables in
-pure Mojo **1.1.0 (8189361e)**.
+pure Mojo **1.3.0 (421b1046)**.
 Import it with `from datastructures import FenwickTree`.
 Its native tests are included in `pixi run test`; the frequency example runs with `pixi run example-fenwick-tree`. The compiler pin and lockfile
 are unchanged. There is no SIMD optimization or measured speedup claim.
@@ -148,3 +148,5 @@ Promotion validation passed on 2026-09-30 with Mojo 1.1.0 (8189361e):
 consumers. All four Fenwick test groups also passed at `-O3 --sanitize address`.
 Validation ran in an isolated worktree without the ignored experiment or
 reference sources. The compiler pin and Pixi lockfile remained unchanged.
+
+See [frequency selection](blue1/frequency_fenwick.md) for checked nonnegative counts and inverse lookup.

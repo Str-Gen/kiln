@@ -3494,3 +3494,35 @@ The Intel components passed. Its retained-input replay is pending.
 | 65537 / 0 | 74.062 (73.812–77.297) |
 | 65537 / 1 | 6.580 (6.380–7.060) |
 | 65537 / 2 | 0.971 (0.872–1.022) |
+
+## D66
+
+[Frequency selection](frequency_fenwick.md) uses [D65's
+native protocol](#native-panels). Seed 6601, default sizes.
+Cases 0 and 1 use xᵢ mod 9. Case 2 zeros all bins except
+where xᵢ mod 13 = 0. Case 0 times construction, checks all
+bin values and emits the total T. The other cases time 128
+selections on prebuilt trees. At query j use rank T for j
+divisible by 16, otherwise (x >> 5) mod (T+1) for x at j
+mod n or zero on empty input. Emit all selected indices and
+check by scanning counts. External comparison deferred.
+
+AMD reproduced the 132 original outputs and 108 keys. At
+65,537 bins both 128-query batches took under 5 µs at their
+medians despite different numbers of empty bins. Intel
+component checks passed and its retained-input replay is pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.020–0.020) |
+| 0 / 1 | 0.091 (0.090–0.101) |
+| 0 / 2 | 0.090 (0.090–0.100) |
+| 16 / 0 | 0.050 (0.050–0.061) |
+| 16 / 1 | 0.821 (0.741–0.831) |
+| 16 / 2 | 0.651 (0.100–0.842) |
+| 4099 / 0 | 3.505 (3.385–3.585) |
+| 4099 / 1 | 2.314 (2.313–2.354) |
+| 4099 / 2 | 2.313 (2.293–2.323) |
+| 65537 / 0 | 66.310 (56.875–68.243) |
+| 65537 / 1 | 4.808 (4.747–4.838) |
+| 65537 / 2 | 4.767 (4.747–4.817) |
