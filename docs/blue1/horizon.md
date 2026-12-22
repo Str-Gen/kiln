@@ -4071,3 +4071,42 @@ and small leaf copies contribute to the edit time. Intel pending.
 | 65537 / 0 | 19.910 (19.740–21.352) |
 | 65537 / 1 | 1.392 (1.332–2.243) |
 | 65537 / 2 | 112.039 (109.595–122.655) |
+
+## D79
+
+[Piece table](piece_table.md) uses the D65 native protocol with
+seed 7901. No Boost equivalent identified. Defer comparison.
+Start from low bytes. For i in 0 through 255 take x from
+input i modulo n, or i for n = 0. Prepare a single byte
+from bits 8–15, a local position floor(n/2)+i, a scattered
+position x modulo (n+i+1) and a lookup x modulo (n+256).
+Measure construction, 256 local insertions, 256 scattered
+insertions or 256 indexed reads after scattered insertion.
+Record piece counts after each edit and each lookup result.
+Reserve 514 output integers. Verify every read, source sizes
+and the entire flattened document against stdlib List outside
+timing, then emit the final piece and byte counts.
+
+At n = 65,537 the local stream retained three pieces after 256
+edits. The scattered stream retained 509–513. The timing includes
+rebuilding descriptors at each edit. The original source stays
+fixed while inserted bytes accumulate. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.010–0.021) |
+| 0 / 1 | 4.397 (4.376–4.417) |
+| 0 / 2 | 4.387 (4.377–4.397) |
+| 0 / 3 | 0.491 (0.490–0.501) |
+| 16 / 0 | 0.030 (0.030–0.040) |
+| 16 / 1 | 6.240 (6.219–6.289) |
+| 16 / 2 | 42.965 (39.279–44.568) |
+| 16 / 3 | 3.906 (3.895–5.569) |
+| 4099 / 0 | 0.060 (0.050–0.061) |
+| 4099 / 1 | 6.319 (6.300–6.359) |
+| 4099 / 2 | 63.516 (61.843–65.739) |
+| 4099 / 3 | 5.128 (4.927–5.298) |
+| 65537 / 0 | 0.541 (0.501–0.621) |
+| 65537 / 1 | 6.260 (6.230–6.920) |
+| 65537 / 2 | 63.115 (60.882–66.581) |
+| 65537 / 3 | 5.268 (4.907–5.538) |

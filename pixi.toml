@@ -85,6 +85,7 @@ test-horizon-blue1 = { depends-on = [
     "test-interval-coverage",
     "test-gap-buffer",
     "test-byte-rope",
+    "test-piece-table",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -165,6 +166,7 @@ example-horizon-blue1 = { depends-on = [
     "example-interval-coverage",
     "example-gap-buffer",
     "example-byte-rope",
+    "example-piece-table",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -322,6 +324,8 @@ test-gap-buffer = "mojo run -I src tests/test_gap_buffer.mojo"
 example-gap-buffer = "mojo run -I src examples/gap_buffer.mojo"
 test-byte-rope = "mojo run -I src tests/test_byte_rope.mojo"
 example-byte-rope = "mojo run -I src examples/byte_rope.mojo"
+test-piece-table = "mojo run -I src tests/test_piece_table.mojo"
+example-piece-table = "mojo run -I src examples/piece_table.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
