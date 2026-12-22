@@ -7,10 +7,11 @@ from ._integer_partition import _integer_partition
 
 
 enum SelectionError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid rank or prefix length. The input is unchanged."""
+    """Invalid rank, prefix length or interval. The input is unchanged."""
 
     case invalid_rank
     case invalid_count
+    case invalid_interval
 
 
 comptime _small_limit = 16

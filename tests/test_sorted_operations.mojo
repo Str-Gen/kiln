@@ -1,9 +1,11 @@
 """Models for interval repair and stable grouping."""
 
+from std.builtin.sort import partition
 from std.collections import ImmSpan
 from std.sys import simd_width_of
-from std.testing import TestSuite, assert_equal, assert_true
-from datastructures import unsorted_interval
+from std.memory import ArcPointer
+from std.testing import TestSuite, assert_equal, assert_raises, assert_true
+from datastructures import SelectionError, sort_subrange, unsorted_interval
 
 
 def _repair_model(data: List[Int], descending: Bool) raises:
@@ -153,6 +155,156 @@ def test_repair_offsets_tails_and_cross_block_inversions() raises:
         _compare_widths(data)
         data[n // 2] = Int.min
         _compare_widths(data)
+
+
+def _rank_window(
+    source: List[Int], start: Int, end: Int, descending: Bool
+) raises:
+    def before(x: Int, y: Int) {descending} -> Bool:
+        return x > y if descending else x < y
+
+    def by_key(a: Job, b: Job) {descending} -> Bool:
+        return (
+            a.priority > b.priority if descending else a.priority < b.priority
+        )
+
+    var expected = source.copy()
+    sort[stable=True](expected, before)
+    var rows = _jobs(source)
+    sort_subrange(rows, start, end, by_key)
+    if start + 1 == end:
+        var probe = source.copy()
+        partition(probe, start, before)
+        assert_equal(rows[start].priority, probe[start])
+    var used = List[Bool](length=len(rows), fill=False)
+    for i in range(len(rows)):
+        var j = rows[i].index
+        assert_true(0 <= j and j < len(rows))
+        assert_equal(used[j], False)
+        used[j] = True
+        assert_equal(rows[i].priority, source[j])
+        if start == end:
+            assert_equal(j, i)
+        elif i < start:
+            assert_equal(before(expected[start], rows[i].priority), False)
+        elif i >= end:
+            assert_equal(before(rows[i].priority, expected[end - 1]), False)
+        else:
+            assert_equal(rows[i].priority, expected[i])
+
+    if not descending:
+        var data: List[Int] = [Int.max]
+        data.extend(Span(source))
+        data.append(Int.min)
+        sort_subrange(Span(data)[1 : len(data) - 1], start, end)
+        assert_equal(data[0], Int.max)
+        assert_equal(data[len(data) - 1], Int.min)
+        for i in range(start, end):
+            assert_equal(data[1 + i], expected[i])
+
+
+def test_sort_subrange_all_ranks_and_ties() raises:
+    var count = 1
+    for n in range(7):
+        for code in range(count):
+            var data = List[Int]()
+            var v = code
+            for _ in range(n):
+                data.append(v % 3)
+                v //= 3
+            for i in range(n + 1):
+                for j in range(i, n + 1):
+                    _rank_window(data, i, j, False)
+                    _rank_window(data, i, j, True)
+        count *= 3
+    var state = UInt64(20261222)
+    for n in [17, 127, 128, 4099]:
+        var data = List[Int]()
+        for _ in range(n):
+            state = state * 6364136223846793005 + 1442695040888963407
+            data.append(Int(state >> 56))
+        for i in [0, 1, n // 2, n - 2, n - 1]:
+            for j in [i, i + 1, min(n, i + 17), n]:
+                _rank_window(data, i, j, False)
+                _rank_window(data, i, j, True)
+
+
+def test_sort_subrange_atomic_rejection_and_empty() raises:
+    var source: List[Int] = [Int.min, 9, 3, 5, Int.max]
+    var data = source.copy()
+    var calls = 0
+
+    def before(a: Int, b: Int) {mut calls} -> Bool:
+        calls += 1
+        return a < b
+
+    for interval in [
+        (Int.min, 0),
+        (-1, 4),
+        (0, 6),
+        (5, 3),
+        (0, Int.max),
+        (6, 6),
+    ]:
+        with assert_raises(error=SelectionError.invalid_interval):
+            sort_subrange(data, interval[0], interval[1], before)
+        assert_equal(data, source)
+        assert_equal(calls, 0)
+    for i in range(len(data) + 1):
+        sort_subrange(data, i, i, before)
+        assert_equal(data, source)
+        assert_equal(calls, 0)
+
+
+@fieldwise_init
+struct Parcel(Movable):
+    var index: Int
+    var payload: String
+    var drops: ArcPointer[List[Int]]
+
+    def __deinit__(deinit self):
+        self.drops[][self.index] += 1
+
+
+def _group(a: Parcel, b: Parcel) -> Bool:
+    return a.index % 7 < b.index % 7
+
+
+def _parcels(n: Int, drops: ArcPointer[List[Int]]) -> List[Parcel]:
+    var data = List[Parcel]()
+    for i in range(n):
+        data.append(Parcel(i, String(i), drops.copy()))
+    return data^
+
+
+def test_sort_subrange_move_only_and_edge_work() raises:
+    var drops = ArcPointer[List[Int]](List[Int](length=140, fill=0))
+    var items = _parcels(140, drops)
+    sort_subrange(items, 13, 114, _group)
+    for i in range(len(items)):
+        assert_equal(items[i].payload, String(items[i].index))
+        if 13 <= i and i < 114:
+            assert_equal(items[i].index % 7, i // 20)
+        assert_equal(drops[][i], 0)
+    items.clear()
+    assert_equal(drops[], List[Int](length=140, fill=1))
+
+    var data = List[Int]()
+    for i in range(4099):
+        data.append(4099 - i)
+    var calls = 0
+
+    def before(a: Int, b: Int) {mut calls} -> Bool:
+        calls += 1
+        return a < b
+
+    sort_subrange(data, 0, 1, before)
+    assert_equal(data[0], 1)
+    assert_equal(calls, len(data) - 1)
+    calls = 0
+    sort_subrange(data, len(data) - 1, len(data), before)
+    assert_equal(data[len(data) - 1], 4099)
+    assert_equal(calls, len(data) - 1)
 
 
 def main() raises:

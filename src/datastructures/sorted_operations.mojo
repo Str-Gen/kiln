@@ -1,8 +1,9 @@
 """Algorithms for ordered spans. See docs/sorted-operations.md."""
 
-from std.collections import ImmSpan
+from std.collections import ImmSpan, MutSpan
 from .bounds import _ascending, lower_bound, upper_bound
 from .range_operations import minmax_indices
+from .selection import SelectionError, nth_element, smallest_k
 
 
 def _expand_repair[
@@ -77,3 +78,37 @@ def _repair[
     while last > first + 1 and not less(values[last], values[last - 1]):
         last -= 1
     return _expand_repair(values, first, last, less)
+
+
+def sort_subrange[
+    T: Movable & Comparable
+](values: MutSpan[T, _], start: Int, end: Int) raises SelectionError:
+    """Place global ranks [start, end) in ascending order under <.
+
+    Require a strict weak ordering. An invalid interval outside
+    0 <= start <= end <= n raises invalid_interval before mutation.
+    Empty intervals do nothing. Otherwise the entire span may move,
+    with no stability guarantee, no copies or allocation, and no
+    escaping borrows. For k requested ranks, worst-case O(n + k log(k+1))
+    comparisons and moves, O(log(n+1)) stack. Storage stays fixed.
+    """
+    sort_subrange(values, start, end, _ascending[T])
+
+
+def sort_subrange[
+    T: Movable
+](
+    values: MutSpan[T, _], start: Int, end: Int, less: Some[def(T, T) -> Bool]
+) raises SelectionError:
+    """As sort_subrange, using a supplied strict weak order."""
+    if start < 0 or start > end or end > len(values):
+        raise SelectionError.invalid_interval
+    if start == end:
+        return
+    if start == 0:
+        _ = smallest_k[sorted=True](values, end, less)
+        return
+    # Rank start now separates the excluded prefix from all later ranks.
+    nth_element(values, start, less)
+    if start + 1 < end:
+        _ = smallest_k[sorted=True](values[start + 1 :], end - start - 1, less)

@@ -82,3 +82,71 @@ requires repair, extrema dominate and the scans can stop at the very
 first comparison. Small sorted inputs also paid for the extra checks.
 Keep scalar as the default. Boost provides only a correctness check for
 the resulting order.
+
+## C06 · Sort a rank interval
+
+`sort_subrange(values, start, end)` places the keys that would occupy
+[start, end) in a complete ascending sort into those positions in order.
+Supply a strict weak ordering as a fourth argument for other orders.
+Require 0 ≤ start ≤ end ≤ n. A violation raises
+`SelectionError.invalid_interval` before any comparison or move.
+Empty intervals cost O(1) and leave every position unchanged, including
+the only valid interval on empty input. A nonempty interval can permute
+the entire span. Positions outside the interval on each side have keys
+bounded by the adjacent selected extreme. Within each side their order
+is unspecified. Equivalent payloads can trade places. The allocation
+and length remain fixed. Movable elements need no copying.
+
+For a prefix, use the [ordered smallest-k operation](selection.md).
+Otherwise establish the first requested rank using `nth_element`,
+leaving exactly start elements on the low side. In the remaining suffix,
+the first k−1 ranks, for k = end−start, now fill out the interval.
+An ordered prefix there suffices. For k = 1 there is no second selection.
+The two disjoint rank boundaries and the ordered selected keys imply
+the full contract even with equivalent keys crossing a boundary.
+This uses the selection argument of CLRS fourth edition chapter 9 and
+Kiln's bounded fast selection with a deterministic fallback.
+
+At most two linear selections plus a depth-limited sort of at most k
+elements cost O(n + k log(k+1)) worst-case comparisons and moves,
+O(log(n+1)) stack and no auxiliary heap space. For nonempty requests,
+comparison selection requires Ω(n) work and distinguishing all selected
+orders requires Ω(k log k). The sum matches their maximum within a
+constant factor. The comparator and element moves remain scalar.
+
+The initial baseline sorts the entire span with
+`smallest_k[sorted=True](values, n)` for any nonempty interval. Tests
+compare against the pinned stable sort and, for single ranks, stdlib
+`partition`. Enumerate 27,064 (ternary word, interval) pairs through
+length six per ordering. Validate each projected key, unique original
+ID, partition inequality, empty no-op and guard. Also check six bad
+intervals without a predicate call, seed 20261222 through length 4,099,
+140 move-only payloads and the one-pass comparison budget on the edge
+ranks. See [the comparison rule](references.md#c06--rank-intervals).
+
+### Rank interval measurements
+
+Use [the CPU and build protocol](horizon.md#verification-method)
+and [rank fixtures](references.md#c06--rank-intervals) at n = 17,
+257, 4,099 and 65,539. Request 16 items at the head, middle or tail
+or all n items on mixed keys. Also use a central window on decreasing
+keys and four-valued keys. The middle begins at ⌊(n−16)/2⌋. Batch
+⌊32768/n⌋ rows clamped to [2, 2048], using n integers per row in
+each of two reusable lists. Restore outside timing. All 24 workload
+checksums agreed on each host. Median ns per query (MAD) over seven
+samples after two warmups.
+
+| CPU | n | Window, keys | Full sort | Rank interval | Boost |
+|---|---:|---|---:|---:|---:|
+| Intel | 17 | Middle, mixed | 138 (0.14) | 122 (0.19) | 412 (1.4) |
+| Intel | 65,539 | Middle, mixed | 6,009,240 (10,843) | 1,030,000 (500) | 799,000 (13,000) |
+| Intel | 65,539 | Middle, four keys | 829,530 (3,741) | 834,000 (850) | 716,000 (6,100) |
+| AMD | 17 | Middle, mixed | 135 (0.28) | 117 (0.16) | 220 (0.4) |
+| AMD | 65,539 | Middle, mixed | 2,656,881 (6,545) | 450,000 (1,500) | 298,000 (1,300) |
+| AMD | 65,539 | Middle, four keys | 369,097 (1,257) | 372,000 (880) | 259,000 (780) |
+
+Selection saved work for a small requested fraction of many distinct
+keys. Four distinct values let three-way full sorting finish in very
+few partitions. A full sort was competitive there and was faster on
+the 17-value decreasing input. Boost was faster on both large central
+windows above. The full-window request uses the baseline sorter itself.

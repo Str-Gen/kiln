@@ -1,6 +1,6 @@
 """Repair, select and regroup parts of an ordered work list."""
 
-from datastructures import unsorted_interval
+from datastructures import sort_subrange, unsorted_interval
 
 
 def main() raises:
@@ -9,3 +9,7 @@ def main() raises:
     print(first, end)  # 2 5
     sort[stable=True](Span(deadlines)[first:end])
     print(deadlines)  # [1, 2, 4, 5, 6, 6, 7]
+
+    var scores: List[Int] = [8, 3, 5, 1, 9, 2, 7]
+    sort_subrange(scores, 2, 5)
+    print(scores[2], scores[3], scores[4])  # 3 5 7

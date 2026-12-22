@@ -3254,3 +3254,25 @@ both bounds. In Mojo, use the library result and the pinned stable
 sort. Cross-check native width against scalar for ascending integers.
 The exhaustive adapter serves only to check correctness. Its work
 does not match the [timed search](sorted-operations.md#repair-measurements).
+
+### C06 · Rank intervals
+
+Inspect `algorithm/sort_subrange.hpp`. The external algorithm delegates
+to C++ selection and partial sorting. For C04's ternary encodings of
+lengths 0…7, loop over ascending then descending order, start 0…n then
+end start…n. Pass iterators to `boost::algorithm::sort_subrange` on a
+fresh copy. Require unchanged input for an empty request. For nonempty
+requests, compare each requested key with its fully sorted rank. Bound
+the prefix and suffix by the two selected extrema and validate the
+whole multiset with a full sort. Use Boost.Range stable sort on the
+external side and pinned stable sort in Mojo. Emit n, code, order,
+start, end and the requested list of keys. Compare 211,592 lines.
+Unselected positions and identity among tied keys are unspecified.
+Native tagged tests additionally validate identity preservation.
+
+Match [the driver](../benchmarks/sorted_operations.mojo) for timing,
+using the C04 unsigned generator's high 16 bits for random integers
+or high two bits for ties. For each shape, restore fresh rows outside
+the timed batch. Check each whole row as above before sampling.
+Consume the first selected key plus three times the last.
+The default comparison is ascending in these runs.
