@@ -119,3 +119,40 @@ native took 128,000 (70) ns versus 830,000 (410) for hypot.
 | Large 1 | 3.27 (0.0051) | 4.41 (0.0049) |
 | Base 65,539 | 1.28e+05 (65) | 4.27e+04 (25) |
 | Large 65,539 | 1.28e+05 (50) | 8.93e+04 (5.6e+02) |
+
+## C104 · Central differences
+
+`central_difference(f,x)` uses h=ε^(1/3) max(1,|x|) when the
+step is zero. This balances an O(h²) truncation term with
+O(ε/h) cancellation at unit scale. Supply a finite positive
+step for other scales. Require finite x, budget at least four
+and distinct finite nodes spanning a representable interval.
+Before any callback validate that geometry. Evaluate x+h, x−h,
+x+2h, x−2h in order, stopping on nonfinite samples. Callback
+effects persist. Reject arithmetic overflow. Four calls at most,
+O(1) extra work and storage.
+
+Divide each difference by its actual represented span. For a
+smooth function the leading error quadruples on doubling the
+step. Return the fine slope and estimate absolute error with
+one third the absolute slope difference plus ε times the sum
+of the inner sample magnitudes divided by their separation.
+This heuristic can miss aliasing, noise or a nonsmooth point.
+The result includes nominal h and successful evaluation count.
+
+Check analytic cubic and exponential slopes, the factor of 16
+error reduction on quartering a dyadic step, cancellation
+against 10¹², the square-root boundary and callback counts.
+[Boost.Math](references.md#c104--central-differences) agreed
+within 2×10⁻⁸ scaled error on 16,386 derivatives. The maximum
+was 9.75×10⁻¹¹ rounded up. The threshold allows cancellation
+and different automatic steps on this bounded smooth corpus.
+
+The two step policies had similar medians. Keep automatic
+selection for convenience, with explicit steps near boundaries.
+
+| Points | AMD automatic | AMD fixed |
+|---|---:|---:|
+| 1 | 7.99 (0.027) | 7.97 (0.024) |
+| 257 | 1.91e+03 (1.1) | 1.93e+03 (2.4) |
+| 65,539 | 4.88e+05 (9.4e+02) | 4.9e+05 (7.8e+02) |

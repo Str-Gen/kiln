@@ -4,6 +4,7 @@ from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.memory import bitcast
 from std.math import sqrt, hypot, log, exp, nan, inf, isfinite
 from datastructures import (
+    central_difference,
     scaled_norm,
     softmax,
     log_sum_exp,
@@ -170,6 +171,70 @@ def test_scaled_norm_reductions() raises:
         bad[1] = x
         with assert_raises(error=NumericError.nonfinite):
             _ = scaled_norm(bad)
+
+
+def _cubic(x: Float64) -> Float64:
+    return x * x * x - 2 * x + 1
+
+
+def test_central_analytic_and_steps() raises:
+    for i in range(-128, 129):
+        var x = Float64(i) / 16
+        var d = central_difference(_cubic, x)
+        assert_equal(d.evaluations, 4)
+        assert_true(d.step > 0 and d.error >= 0)
+        var exact = 3 * x * x - 2
+        assert_true(abs(d.value - exact) < 2e-8)
+        var e = central_difference(lambda t: exp(t), x)
+        assert_true(abs(e.value / exp(x) - 1) < 2e-9)
+    var errors = List[Float64]()
+    for h in [Float64(0.125), Float64(0.03125), Float64(0.0078125)]:
+        var d = central_difference(_cubic, 1, step=h)
+        errors.append(abs(d.value - 1))
+        assert_true(abs(d.error - h * h) < 1e-13)
+    assert_equal(errors[0], 16 * errors[1])
+    assert_equal(errors[1], 16 * errors[2])
+    var near = central_difference(lambda t: Float64(1e12) + t, 1, step=1e-6)
+    assert_equal(near.value, Float64(0))
+    assert_true(near.error > 1)
+    var wide = central_difference(lambda t: Float64(1e12) + t, 1, step=0.25)
+    assert_equal(wide.value, Float64(1))
+    var boundary = central_difference(lambda t: sqrt(t), 1e-8, step=1e-12)
+    assert_true(abs(boundary.value / 5000 - 1) < 1e-8)
+
+
+def test_central_limits_and_cap() raises:
+    var calls = 0
+
+    def counted(t: Float64) {mut calls} -> Float64:
+        calls += 1
+        return sqrt(t)
+
+    for cap in range(-1, 4):
+        with assert_raises(error=NumericError.evaluation_limit):
+            _ = central_difference(counted, 1, max_evaluations=cap)
+    for h in [
+        Float64(-1),
+        inf[.float64](),
+        nan[.float64](),
+        Float64(1e-30),
+        Float64(1e308),
+    ]:
+        with assert_raises(error=NumericError.invalid_step):
+            _ = central_difference(counted, 1, step=h)
+    with assert_raises(error=NumericError.nonfinite):
+        _ = central_difference(counted, inf[.float64]())
+    assert_equal(calls, 0)
+    with assert_raises(error=NumericError.nonfinite_sample):
+        _ = central_difference(counted, 1e-8)
+    assert_equal(calls, 2)
+    var d = central_difference(counted, 1, max_evaluations=4)
+    assert_equal(calls, 6)
+    assert_true(abs(d.value - 0.5) < 1e-10)
+    with assert_raises(error=NumericError.overflow):
+        _ = central_difference(
+            lambda t: Float64(1.7e308) if t > 0 else Float64(-1.7e308), 0
+        )
 
 
 def main() raises:

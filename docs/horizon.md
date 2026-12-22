@@ -276,7 +276,7 @@ Boost comparisons remain relevant to the next solver work.
 | 23 | C89–C92 | [Ordering and selection](ordering.md) |
 | 24 | C93–C96 | [Rolling analytics](rolling.md) |
 | 25 | C97–C100 | [Statistical resampling](resampling.md) |
-| 26 | C101–C103 | [Numerical stability](numerical-stability.md) |
+| 26 | C101–C104 | [Numerical stability](numerical-stability.md) |
 
 ### Full native checks
 
@@ -314,3 +314,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 23 | Pending | CPU lock | 88 | 85 / 684 |
 | 24 | Pending | CPU lock | 89 | 86 / 692 |
 | 25 | Pending | CPU lock | 90 | 87 / 700 |
+| 26 | Pending | CPU lock | 91 | 88 / 708 |

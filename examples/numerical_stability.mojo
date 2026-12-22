@@ -1,6 +1,7 @@
 """Checked scalar arithmetic using the public package."""
 
 from datastructures import (
+    central_difference,
     scaled_norm,
     softmax,
     log_sum_exp,
@@ -22,3 +23,6 @@ def main() raises:
 
     var sides: List[Float64] = [3e200, 4e200]
     print(scaled_norm(sides), scaled_norm[1](sides))
+
+    var d = central_difference(lambda t: t * t, 3)
+    print(d.value, d.error, d.evaluations)

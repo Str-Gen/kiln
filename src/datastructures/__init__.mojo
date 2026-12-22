@@ -94,6 +94,8 @@ from .resampling import (
     ResampleError,
 )
 from .numerical_stability import (
+    central_difference,
+    DifferenceEstimate,
     scaled_norm,
     softmax,
     log_sum_exp,

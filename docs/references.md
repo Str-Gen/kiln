@@ -5313,3 +5313,16 @@ on C101 sizes and batches at v=0 with finite input and output
 checks. Omit the mismatching scale from paired measurements.
 Also time native repeated hypot for all three scales. Consume
 the rounded norm divided by s times 100.
+
+### C104 · Central differences
+
+Compare Math's `math/differentiation/finite_difference.hpp`
+finite_difference_derivative of order two, requesting an error
+estimate, on t³−2t+1 and exp(t) for t=i/1024, i=−4096…4096.
+Scale differences by max(1,|reference|). Automatic steps differ.
+Check estimates for finiteness and sign only.
+
+[Time native cubics](numerical-stability.md#c104--central-differences)
+with C101 sizes and batches at t=((i mod 65)−32)/8. Compare
+automatic and fixed 2⁻¹⁶ steps. Keep estimates and consume
+rounded 100 times the slope plus 300, and the evaluation count.

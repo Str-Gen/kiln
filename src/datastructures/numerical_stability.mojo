@@ -11,6 +11,9 @@ enum NumericError(Equatable, ImplicitlyCopyable, Writable):
     case nonfinite
     case overflow
     case zero_mass
+    case evaluation_limit
+    case nonfinite_sample
+    case invalid_step
 
 
 struct CompensatedSum(Copyable, Movable):
@@ -136,3 +139,67 @@ def scaled_norm[
     if not isfinite(result):
         raise NumericError.overflow
     return result
+
+
+@fieldwise_init
+struct DifferenceEstimate(ImplicitlyCopyable):
+    """Second-order slope, estimated absolute error, nominal step and call count.
+    """
+
+    var value: Float64
+    var error: Float64
+    var step: Float64
+    var evaluations: Int
+
+
+def _sample(
+    f: Some[def(Float64) -> Float64], t: Float64
+) raises NumericError -> Float64:
+    var v = f(t)
+    if not isfinite(v):
+        raise NumericError.nonfinite_sample
+    return v
+
+
+def central_difference(
+    f: Some[def(Float64) -> Float64],
+    x: Float64,
+    *,
+    step: Float64 = 0,
+    max_evaluations: Int = 4,
+) raises NumericError -> DifferenceEstimate:
+    """Estimate a smooth real derivative with four calls and O(1) storage.
+
+    Zero step chooses cbrt(epsilon)*max(1,abs(x)). Otherwise require a
+    positive finite step. Validate center, budget and four distinct finite
+    nodes before calling f at x+h, x-h, x+2h, x-2h. Stop on nonfinite
+    samples. No rollback of callback effects. Reject arithmetic overflow.
+    Error is a local estimate, not a bound.
+    """
+    if not isfinite(x):
+        raise NumericError.nonfinite
+    if max_evaluations < 4:
+        raise NumericError.evaluation_limit
+    var h = step
+    if h == 0:
+        h = 6.055454452393343e-6 * max(Float64(1), abs(x))
+    if not isfinite(h) or h <= 0:
+        raise NumericError.invalid_step
+    var a = x - h
+    var b = x + h
+    var c = x - 2 * h
+    var d = x + 2 * h
+    if not (c < a and a < x and x < b and b < d and isfinite(d - c)):
+        raise NumericError.invalid_step
+    var fb = _sample(f, b)
+    var fa = _sample(f, a)
+    var fd = _sample(f, d)
+    var fc = _sample(f, c)
+    var fine = (fb - fa) / (b - a)
+    var coarse = (fd - fc) / (d - c)
+    comptime eps = Float64(2.220446049250313e-16)
+    var noise = (eps * abs(fa) + eps * abs(fb)) / (b - a)
+    var error = abs(coarse - fine) / 3 + noise
+    if not isfinite(fine) or not isfinite(error):
+        raise NumericError.overflow
+    return DifferenceEstimate(fine, error, h, 4)

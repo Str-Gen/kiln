@@ -5,6 +5,7 @@ from std.testing import assert_equal, assert_true
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from datastructures import (
+    central_difference,
     scaled_norm,
     softmax,
     log_sum_exp,
@@ -135,6 +136,39 @@ def _norms(n: Int, s: Float64, label: StringSpan) raises:
     _measure(n, label, scaled, pairs, "hypot")
 
 
+def _cubic(x: Float64) -> Float64:
+    return x * x * x - 2 * x + 1
+
+
+def _slopes(x: List[Float64], h: Float64) raises -> Int:
+    keep(x)
+    var s = 0
+    for t in x:
+        var estimate = central_difference(_cubic, t, step=h)
+        keep(estimate)
+        s += Int(100 * (estimate.value + 3) + 0.5) + estimate.evaluations
+    return s
+
+
+def _derivatives(n: Int, label: StringSpan) raises:
+    var x = List[Float64]()
+    for i in range(n):
+        var t = Float64(i % 65 - 32) / 8
+        x.append(t)
+        for h in [Float64(0), Float64(1.0 / 65536)]:
+            var r = central_difference(_cubic, t, step=h)
+            assert_true(abs(r.value - (3 * t * t - 2)) < 1e-8)
+            assert_true(r.error >= 0)
+
+    def automatic() raises {x} -> Int:
+        return _slopes(x, 0)
+
+    def fixed() raises {x} -> Int:
+        return _slopes(x, 1.0 / 65536)
+
+    _measure(n, label, automatic, fixed, "fixed")
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -145,3 +179,4 @@ def main() raises:
         _norms(n, 1, "norm-base")
         _norms(n, 1e200, "norm-large")
         _norms(n, 1e-200, "norm-tiny")
+        _derivatives(n, "difference-cubic")
