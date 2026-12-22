@@ -147,5 +147,68 @@ def test_qr_breakdown_and_scale() raises:
         _ = QRFactorization(MatrixView(Span(a), 2, 1))
 
 
+def test_qr_projection_and_reuse() raises:
+    for n in [2, 3, 7, 17, 64]:
+        var a = List[Float64]()
+        var y = List[Float64]()
+        var sx = 0
+        var sy = 0
+        var xx = 0
+        var xy = 0
+        for i in range(n):
+            var x = i - 5
+            var b = 3 * x - 7 + (i * 11) % 5
+            a.append(1)
+            a.append(Float64(x))
+            y.append(Float64(b))
+            sx += x
+            sy += b
+            xx += x * x
+            xy += x * b
+        var q = QRFactorization(MatrixView(Span(a), n, 2))
+        var d = Float64(n * xx - sx * sx)
+        var slope = Float64(n * xy - sx * sy) / d
+        var intercept = Float64(sy * xx - sx * xy) / d
+        var saved = y.copy()
+        var fit = q.least_squares(y)
+        assert_equal(y, saved)
+        assert_true(abs(fit[0] - intercept) < 1e-12)
+        assert_true(abs(fit[1] - slope) < 1e-12)
+        var s = Float64(0)
+        var t = Float64(0)
+        for i in range(n):
+            var x = a[2 * i + 1]
+            var r = y[i] - fit[0] - x * fit[1]
+            s += r
+            t += x * r
+            y[i] = 3 - 0.25 * x
+        assert_true(abs(s) < 1e-10 and abs(t) < 1e-8)
+        var exact = q.least_squares(y)
+        assert_true(abs(exact[0] - 3) < 1e-12)
+        assert_true(abs(exact[1] + 0.25) < 1e-12)
+        assert_equal(q.least_squares(saved), fit)
+
+
+def test_qr_solve_failures() raises:
+    var a: List[Float64] = [1, 2, 2, 4, 3, 6]
+    var rhs: List[Float64] = [1, 2, 3]
+    var rank = QRFactorization(MatrixView(Span(a), 3, 2))
+    with assert_raises(error=MatrixError.unstable_pivot(1)):
+        _ = rank.least_squares(rhs)
+    var zero = QRFactorization(MatrixView(Span(a), 3, 0))
+    assert_equal(len(zero.least_squares(rhs)), 0)
+    with assert_raises(error=MatrixError.incompatible_shapes()):
+        _ = zero.least_squares(a)
+    rhs[0] = nan[.float64]()
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = zero.least_squares(rhs)
+    var tall: List[Float64] = [1, 0, 0, 1, 1, 1]
+    var y: List[Float64] = [1, 2, 6]
+    var q = QRFactorization(MatrixView(Span(tall), 3, 2))
+    var fit = q.least_squares(y)
+    assert_true(abs(fit[0] - 2) < 1e-14)
+    assert_true(abs(fit[1] - 3) < 1e-14)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

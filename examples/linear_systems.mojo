@@ -16,3 +16,6 @@ def main() raises:
     var tall: List[Float64] = [1, 0, 1, 1, 1, 2]
     var qr = QRFactorization(MatrixView(Span(tall), 3, 2))
     print(qr.upper(), qr.first_small_diagonal())
+
+    var y: List[Float64] = [1, 3, 5]
+    print(qr.least_squares(y))

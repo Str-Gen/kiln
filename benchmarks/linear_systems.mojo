@@ -108,9 +108,33 @@ def _qr(n: Int) raises:
     _measure(n, "qr-apply", reuse, rebuild)
 
 
+def _least_squares(n: Int) raises:
+    var a = _tall(n)
+    var rhs = List[Float64](length=2 * n, fill=0)
+    for i in range(2 * n):
+        for j in range(n):
+            rhs[i] += a[i * n + j]
+    var qr = QRFactorization(MatrixView(Span(a), 2 * n, n))
+    for value in qr.least_squares(rhs):
+        assert_true(abs(value - 1) < 1e-12)
+
+    def reuse() raises {qr, rhs} -> Int:
+        keep(rhs)
+        return _score(qr.least_squares(rhs))
+
+    def rebuild() raises {a, rhs, n} -> Int:
+        keep(a)
+        keep(rhs)
+        var f = QRFactorization(MatrixView(Span(a), 2 * n, n))
+        return _score(f.least_squares(rhs))
+
+    _measure(n, "least-squares", reuse, rebuild)
+
+
 def main() raises:
     header()
     for n in [1, 4, 16, 64, 128]:
         _cholesky(n)
         if n <= 64:
             _qr(n)
+            _least_squares(n)

@@ -88,3 +88,32 @@ Applying previously stored reflectors won all four groups.
 | 1 | 20.9 (0.16) | 75.3 (0.13) |
 | 16 | 454 (0.16) | 5.86e+03 (5.7) |
 | 64 | 7.47e+03 (89) | 3.53e+05 (2.5e+03) |
+
+## C107 · Least squares with reusable QR
+
+`QRFactorization.least_squares(rhs)` accepts m finite values
+and requires full column rank. Reject an incorrect length or
+a flagged diagonal before applying Qᵀ. Use the leading n
+transformed values as the right-hand side for C47 upper
+substitution. The lower reflector tails are never read as R.
+The remaining m−n values determine the irreducible residual
+because Q preserves Euclidean lengths. This avoids forming AᵀA.
+A small diagonal can amplify rounding even when unflagged.
+
+O(m(n+1)+1) work, m temporary and n owned output values. For
+n=0 validate the right-hand side and return no coefficients.
+Check exact projections, rejection of dependent columns and reuse.
+For integer predictors compute the independent intercept and slope
+from exact integer sums, allowing 10⁻¹² absolute error. Check
+residual sum and predictor dot product below 10⁻¹⁰ and 10⁻⁸
+respectively to account for the longer weighted reduction.
+A25 is absent from this branch. [External comparison](references.md#c107--least-squares)
+remains open.
+
+Factor reuse had lower medians in all four groups.
+
+| n | AMD reuse | AMD rebuild |
+|---|---:|---:|
+| 1 | 43.3 (0.078) | 106 (0.31) |
+| 16 | 614 (0.62) | 5.87e+03 (8.1) |
+| 64 | 9.35e+03 (35) | 3.5e+05 (4.5e+02) |

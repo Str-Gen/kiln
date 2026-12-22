@@ -277,7 +277,7 @@ Boost comparisons remain relevant to the next solver work.
 | 24 | C93–C96 | [Rolling analytics](rolling.md) |
 | 25 | C97–C100 | [Statistical resampling](resampling.md) |
 | 26 | C101–C104 | [Numerical stability](numerical-stability.md) |
-| 27 | C105–C106 | [Direct linear systems](linear-systems.md) |
+| 27 | C105–C107 | [Direct linear systems](linear-systems.md) |
 
 ### Full native checks
 

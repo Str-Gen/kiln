@@ -244,3 +244,22 @@ struct QRFactorization(Copyable, Movable):
         """Copy m finite entries and apply Qᵀ. Reject overflow. O(m(n+1)+1) work.
         """
         return self._apply(x, True)
+
+    def least_squares(
+        self, rhs: ImmSpan[Float64, _]
+    ) raises MatrixError -> List[Float64]:
+        """Minimize ||Ax-rhs||₂ using the stored full-column-rank factors.
+
+        Require m finite entries. Reject the first flagged diagonal as
+        unstable_pivot before transformations. Propagate arithmetic failure.
+        Return n owned coefficients, empty for n=0. Preserve all inputs.
+        O(m(n+1)+1) work and O(m) transient space.
+        """
+        if len(rhs) != self._rows:
+            raise MatrixError.incompatible_shapes()
+        if self._small >= 0:
+            raise MatrixError.unstable_pivot(self._small)
+        var y = self.apply_qt(rhs)
+        var n = self.cols()
+        var r = MatrixView(Span(self._qr), n, n)
+        return triangular_solve(r, y[:n], upper=True)

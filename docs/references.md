@@ -5348,3 +5348,11 @@ No matching compact unpivoted Boost interface identified.
 to ones, with or without rebuilding. Use C105 batches through
 n=64. For m=2n set Aᵢⱼ=((17i+31j+ij) mod 23−11)/128 plus two
 on the diagonal. Consume length and 1,000 times the endpoint sum.
+
+### C107 · Least squares
+
+No matching Boost QR solve identified. A25 is also unavailable
+for a direct one-predictor check. [Time native least squares](linear-systems.md#c107--least-squares-with-reusable-qr)
+using the C106 matrices and batches with right-hand side A times
+ones. Check each coefficient within 10⁻¹² and consume results
+as in C106. Compare reuse against constructing fresh factors.
