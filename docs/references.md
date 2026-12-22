@@ -4789,3 +4789,20 @@ include a full shortest-path model and narrow bands.
 External comparison deferred. No matching Boost edit-script
 interface was identified. [Native replay](sequences.md#c68--minimum-edit-script)
 checks every coordinate and optimal cost.
+
+### C69 · Predecessor search
+
+Use Range's `range/algorithm/upper_bound.hpp`. Order job indices
+by (finish,start,index). Before appending each finish to a vector
+of previous finishes, emit the job index and the first offset above
+its start. Compare with Kiln's order and compatible prefix length.
+Require exact agreement on 139,848 rows. No external optimum or
+solver timing is claimed.
+
+Use n=7,64,1025,16385 and variants v=0,1. Step the C29 recurrence
+once per job from 20261222+17v. Number bits from zero at the low
+end. Random starts take bits 56…63 and durations 40…42. Touching
+uses start n−1−i and duration one. Conflicting uses [0,1] for
+all jobs. Instantaneous uses random starts with zero duration.
+Rewards take bits 32…37 minus 16. [Time](planning.md#c69--weighted-interval-scheduling)
+max(2,min(4096,⌊32768/n⌋)) native calls per batch.

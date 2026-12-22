@@ -10,6 +10,12 @@ from .fenwick_tree import FenwickTree
 from .dynamic_bitset import DynamicBitSet
 from .segment_tree import SegmentTree
 from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
+from .planning import (
+    WeightedJob,
+    JobSchedule,
+    PlanningError,
+    weighted_schedule,
+)
 from .scan import inclusive_scan, exclusive_scan
 from .sequences import (
     edit_script,
