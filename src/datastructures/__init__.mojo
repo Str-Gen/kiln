@@ -319,3 +319,4 @@ from .directed_cycles import (
     CycleSearchResult,
     directed_cycles,
 )
+from .cuthill_mckee import CuthillMcKeeOrder, cuthill_mckee

@@ -3324,3 +3324,49 @@ cannot bound the cost of exploring long simple paths.
 | 8 / 0 | 1.584 (1.479–1.707) | 1.502 (1.181–1.966) | 1.703 (1.642–1.813) | 2.083 (1.492–2.894) |
 | 8 / 1 | 9.721 (4.005–27.476) | 18.447 (4.123–56.093) | 7.421 (3.305–22.444) | 12.960 (3.465–49.916) |
 | 8 / 2 | 488.133 (483.481–519.025) | 1217.330 (1211.879–1228.793) | 441.767 (436.199–464.091) | 1108.303 (1103.526–1112.139) |
+
+## D63
+
+[Ordering](cuthill_mckee.md) compares Boost.Graph
+[`cuthill_mckee_ordering`](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/cuthill_mckee_ordering.hpp)
+with the explicit start deque and
+[`bandwidth`](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/bandwidth.hpp)
+on undirected vecS adjacency at D61's gitlink. Supply a
+degree map keyed by n·degree(v)+v to make ties deterministic.
+Time the whole order, inversion and both spans including
+the reference key and color buffers, excluding graph and
+start construction. Emit order[i] then inverse[i] for each
+i followed by the two bandwidths, original first.
+
+Seed 6301, n = 0, 16, 1024, 16385. Cases 0–2 are a path in
+ID order, a row-major rectangular grid with a possibly short
+final row (width 4 for n < 1024, otherwise 32), and a star
+centered at zero. Case 3 uses consecutive paths of up to
+13 vertices and the reverse output iterator. For a component
+of length m beginning at i take start i + xᵢ mod m. Process
+components in increasing i. No pseudo-peripheral search.
+
+Both engines matched 1,533,928 lines and 144 timing keys on
+each CPU. At 16,385 vertices the native medians were lower on
+the path, grid and separate components but higher on the star.
+The center can expose almost the entire graph in a single
+sorting batch. These timings assume starts are already supplied.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.034 (0.033–0.036) | 0.026 (0.025–0.037) | 0.020 (0.020–0.020) | 0.040 (0.040–0.051) |
+| 0 / 1 | 0.034 (0.033–0.035) | 0.025 (0.024–0.026) | 0.020 (0.020–0.020) | 0.040 (0.040–0.050) |
+| 0 / 2 | 0.035 (0.033–0.037) | 0.026 (0.024–0.036) | 0.020 (0.020–0.020) | 0.050 (0.040–0.050) |
+| 0 / 3 | 0.035 (0.033–0.035) | 0.027 (0.025–0.028) | 0.020 (0.020–0.020) | 0.050 (0.040–0.050) |
+| 16 / 0 | 0.321 (0.239–0.365) | 0.287 (0.279–0.302) | 0.140 (0.120–0.141) | 0.291 (0.270–4.768) |
+| 16 / 1 | 0.312 (0.277–0.344) | 0.278 (0.273–0.296) | 0.141 (0.130–0.180) | 0.290 (0.270–0.310) |
+| 16 / 2 | 0.256 (0.235–0.353) | 0.177 (0.153–0.210) | 0.120 (0.110–0.131) | 0.151 (0.150–0.180) |
+| 16 / 3 | 0.321 (0.258–0.393) | 0.399 (0.389–0.410) | 0.130 (0.120–0.150) | 0.271 (0.260–0.281) |
+| 1024 / 0 | 4.812 (4.211–5.512) | 23.287 (19.720–32.508) | 4.426 (4.216–4.476) | 18.868 (18.788–18.958) |
+| 1024 / 1 | 6.817 (6.579–7.867) | 24.937 (24.701–25.064) | 7.251 (6.980–8.102) | 21.562 (20.611–23.054) |
+| 1024 / 2 | 12.138 (12.056–12.755) | 11.593 (11.435–11.776) | 15.433 (15.263–16.174) | 10.676 (10.596–11.067) |
+| 1024 / 3 | 6.210 (6.168–7.156) | 26.843 (26.667–26.939) | 6.189 (5.929–6.560) | 16.615 (16.525–17.216) |
+| 16385 / 0 | 84.196 (77.568–94.644) | 471.842 (469.936–484.906) | 70.777 (67.572–75.654) | 303.348 (300.794–305.321) |
+| 16385 / 1 | 109.223 (105.079–110.759) | 481.600 (473.810–548.080) | 157.368 (142.775–172.120) | 353.103 (340.775–357.280) |
+| 16385 / 2 | 313.666 (312.232–319.780) | 230.722 (228.090–249.874) | 327.144 (324.280–339.873) | 202.756 (202.336–208.235) |
+| 16385 / 3 | 116.439 (107.555–118.383) | 1024.361 (462.080–1045.525) | 92.610 (91.989–94.192) | 263.648 (263.328–265.020) |
