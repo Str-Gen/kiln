@@ -4326,3 +4326,45 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending.
+
+## D85
+
+[Byte suffix array](suffix_array.md) has a partial comparison
+with Boost.Range
+[sort](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/sort.hpp)
+using
+[lexicographical_compare](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/lexicographical_compare.hpp)
+on [iterator ranges](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/iterator_range.hpp)
+of unsigned bytes. Rechecked HEAD and the Range gitlink for
+wave 22. There is no direct suffix rank builder in this
+comparison. Use n = 0, 16, 513, 4097, seed 8501. Input i is
+x mod 256, i mod 7 or zero respectively. Include copying the
+text, ordering all nonempty suffixes, constructing the inverse
+and retaining all three arrays. After timing emit alternating
+position and rank entries with 2n integers reserved. During
+the trace run also repeat the external sort with a counter on
+the suffix comparator and check its entire order, recording
+calls separately. Equal and periodic strings can require long
+common-prefix scans in this adapter.
+
+At n = 4097 the external sort made 57,373–60,973 comparator
+calls on the random fixtures, 57,916 on period seven and
+41,511 on identical bytes. The counter excludes per-call byte
+work. Native AMD medians were lower on all three at that size.
+The reference compares complete suffixes, so the gap cannot be
+attributed to language or compiler in isolation. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.020–0.021) | 0.020 (0.010–0.021) |
+| 0 / 1 | 0.020 (0.010–0.020) | 0.020 (0.010–0.021) |
+| 0 / 2 | 0.020 (0.010–0.021) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.401 (0.400–0.441) | 0.221 (0.170–0.250) |
+| 16 / 1 | 0.701 (0.631–0.782) | 0.120 (0.120–0.121) |
+| 16 / 2 | 0.922 (0.831–0.981) | 0.110 (0.110–0.120) |
+| 513 / 0 | 3.635 (1.913–3.906) | 16.885 (15.163–22.364) |
+| 513 / 1 | 19.610 (19.470–19.880) | 13.551 (13.500–14.082) |
+| 513 / 2 | 15.893 (15.864–15.914) | 11.087 (11.056–11.107) |
+| 4097 / 0 | 30.626 (30.045–30.786) | 258.740 (256.697–261.345) |
+| 4097 / 1 | 149.987 (149.195–154.053) | 942.112 (941.111–949.493) |
+| 4097 / 2 | 144.337 (143.266–146.331) | 630.031 (628.719–631.333) |

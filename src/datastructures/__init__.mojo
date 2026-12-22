@@ -344,3 +344,4 @@ from .approximate_keys import (
     approximate_keys,
 )
 from .prefix_page import prefix_page
+from .suffix_array import SuffixArray
