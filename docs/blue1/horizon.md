@@ -5461,3 +5461,50 @@ how they clear their work arrays. Intel pending.
 | 127 / 0 | 59.059 (58.869–59.160) | 70.707 (70.456–71.077) |
 | 127 / 1 | 35.854 (35.634–35.994) | 56.205 (56.075–56.335) |
 | 127 / 2 | 275.256 (268.295–391.681) | 510.490 (503.490–514.456) |
+
+## D116
+
+[Geodesic mean](mean_distance.md) use Boost.Graph
+[geodesic_distance](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/geodesic_distance.hpp).
+Seed 11601, n = 1, 8, 47, 127. Use a path, star at 0, or
+path plus distinct pairs with (x[u]+x[v]) mod 5 below two.
+Prepare the graph outside timing. Time the solve and output
+into n+4 reserved slots. All fixtures are connected.
+Use the D115 BFS maps. Recover row sums by rounding
+mean_geodesic times n−1 for n>1. Each row sum is bounded by
+126², so Float64 division and multiplication cannot change
+the nearest integer. Halve the total and compare unordered
+count, sum and Float64 mean bits (−1 for absent). Missing
+pairs and asymmetric graphs have independent native tests.
+
+At 127 vertices all three AMD medians were lower for
+Kiln on these connected inputs. A disconnected graph
+uses a different reachable-pair policy in the reference.
+Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 1 / 0 | 0.090 (0.080–0.091) | 0.050 (0.050–0.060) |
+| 1 / 1 | 0.090 (0.080–0.090) | 0.050 (0.050–0.051) |
+| 1 / 2 | 0.090 (0.080–0.090) | 0.050 (0.050–0.051) |
+| 8 / 0 | 0.220 (0.210–0.470) | 0.461 (0.460–0.471) |
+| 8 / 1 | 0.180 (0.170–0.181) | 0.451 (0.441–0.471) |
+| 8 / 2 | 0.281 (0.230–0.361) | 0.631 (0.571–0.651) |
+| 47 / 0 | 7.962 (7.942–7.982) | 10.756 (10.726–10.797) |
+| 47 / 1 | 5.578 (5.418–5.889) | 9.083 (9.033–9.274) |
+| 47 / 2 | 15.944 (15.673–20.010) | 32.920 (31.908–33.941) |
+| 127 / 0 | 61.032 (60.922–62.885) | 71.047 (70.526–107.112) |
+| 127 / 1 | 37.757 (37.747–38.348) | 56.305 (56.144–57.897) |
+| 127 / 2 | 300.073 (274.514–408.306) | 520.566 (503.440–622.369) |
+
+### Wave 29 verification
+
+The D113–D116 build input digest was
+`70c6110642b265fe2550ad814f13138fdd29a440138b9847b207f34189d81146`.
+AMD passed 211 clean offline tasks with 896 passes, zero
+failures and zero skips in 208 TestSuite runners. The four
+additions contributed 12 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. AMD AddressSanitizer passed all 12 cases in the four new runners.

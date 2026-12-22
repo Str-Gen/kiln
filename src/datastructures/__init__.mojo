@@ -378,3 +378,4 @@ from .clustering_coefficients import (
     clustering_coefficients,
 )
 from .eccentricities import ComponentExtremes, Eccentricities, eccentricities
+from .mean_distance import MeanDistance, mean_distance
