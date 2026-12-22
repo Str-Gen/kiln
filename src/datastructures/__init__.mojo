@@ -307,3 +307,4 @@ from .segment_projection import SegmentProjection, project_to_segment
 from .polyline_index import PolylineIndex
 from .ring_simplicity import RingSimplicity, ring_simplicity
 from .ring_convexity import RingConvexity, ring_convexity
+from .clip_segment import ClippedSegment, clip_segment

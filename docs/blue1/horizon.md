@@ -2809,3 +2809,49 @@ not validate the simple-ring precondition.
 | 8193 / 0 | 58.621 (56.928–64.323) | 20.490 (18.495–21.572) | 31.598 (31.548–31.608) | 21.393 (21.392–21.432) |
 | 8193 / 1 | 51.929 (47.565–61.741) | 17.367 (16.795–19.870) | 31.488 (31.447–255.255) | 14.242 (14.222–14.261) |
 | 8193 / 2 | 45.869 (39.311–54.731) | 8.993 (8.885–9.146) | 31.618 (31.567–35.033) | 10.726 (10.706–10.756) |
+
+## D55
+
+[Closed segment clipping](clip_segment.md) compares Boost.Geometry
+[`intersection`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/intersection.hpp)
+on a two-vertex linestring and box using the
+[Liang–Barsky implementation](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/detail/overlay/clip_linestring.hpp)
+and [D51](#d51) exact rational backend. Time the batch, including
+reference allocation of output linestrings. Prepare inputs and
+reserve the n outer slots first. An empty output denotes a miss.
+Require a single one- or two-point linestring for a hit and take
+its first and last points. Emit a hit flag and, on each hit, each
+axis of each endpoint reduced separately as numerator followed
+by positive denominator. The D55 bounds limit these integers to
+2·10¹⁸ in magnitude. Reserve 9n+1 words.
+
+Use seed 5501. Let x be the stream word. The regular box has
+corners (−53,−31) and (41,29). Cases 0 and 1 map (x >> k)
+mod 255 minus 127 for k = 0, 8, 16, 24 to the four segment
+coordinates in order. Case 1 sets both box x bounds to zero.
+Case 2 clips near the maximum scale on the regular box, from
+(−10⁹,10⁹−x mod 128) to (10⁹−1,−10⁹+(x >> 13) mod 128).
+The reference uses arbitrary-precision fractions and the native
+implementation uses bounded intermediates throughout.
+
+The retained-lifetime replay matched on 206,630 lines and
+108 timing keys on each host. At 1,025 segments, native
+medians were lower in every case on both CPUs. The most
+expensive native case at that size was clipping very long
+segments against the small regular box. Exact arithmetic and
+output representation differ between implementations.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.015 (0.014–0.015) | 0.011 (0.010–0.012) | 0.020 (0.020–0.020) | 0.020 (0.020–0.020) |
+| 0 / 1 | 0.015 (0.014–0.016) | 0.011 (0.010–0.012) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.015 (0.014–0.016) | 0.011 (0.010–0.012) | 0.020 (0.010–0.020) | 0.020 (0.010–0.021) |
+| 8 / 0 | 0.368 (0.116–0.544) | 7.425 (4.708–8.951) | 0.310 (0.100–0.441) | 7.812 (4.727–11.176) |
+| 8 / 1 | 0.127 (0.052–0.200) | 4.677 (3.726–6.070) | 0.110 (0.050–0.161) | 4.808 (3.686–6.099) |
+| 8 / 2 | 1.190 (1.143–1.366) | 11.106 (10.997–11.382) | 0.821 (0.781–0.901) | 10.456 (10.346–10.636) |
+| 129 / 0 | 5.414 (4.589–6.780) | 115.092 (106.063–123.840) | 3.605 (3.135–4.326) | 112.400 (106.972–119.431) |
+| 129 / 1 | 2.461 (1.825–3.199) | 82.801 (76.346–89.587) | 1.883 (1.482–2.424) | 81.393 (75.564–88.134) |
+| 129 / 2 | 18.752 (18.279–18.974) | 184.424 (182.882–184.608) | 13.470 (13.140–13.621) | 168.415 (166.852–171.128) |
+| 1025 / 0 | 54.766 (51.625–283.002) | 923.062 (906.357–956.515) | 37.727 (35.614–39.930) | 886.118 (860.850–906.488) |
+| 1025 / 1 | 26.019 (23.256–27.497) | 657.106 (638.849–681.707) | 16.134 (14.762–16.625) | 641.058 (622.510–652.605) |
+| 1025 / 2 | 149.941 (148.454–151.862) | 1516.860 (1511.705–1533.167) | 108.974 (107.913–110.587) | 1387.946 (1386.203–1391.341) |
