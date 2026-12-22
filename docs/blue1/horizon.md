@@ -3725,3 +3725,54 @@ figures exclude destroying the shared versions.
 | 65537 / 0 | 1520.654 (1480.050–1614.804) |  1519.804 (1513.985–1530.931) |
 | 65537 / 1 | 95.599 (45.115–101.247) |  34.952 (34.792–35.253) |
 | 65537 / 2 | 45.900 (41.581–57.314) |  12.709 (12.469–13.039) |
+
+## D72
+
+[Offline distinct counts](offline_distinct.md) uses the D65 native
+protocol with seed 7201 and default sizes. Defer Boost comparison
+because no matching batch operation was identified. Time the entire
+call including classification, request ordering and window movement.
+Emit 128 counts checked against fresh pinned Sets followed by the
+numbers of insertions and removals. For request j use x at j mod n
+or zero for n = 0.
+
+* Case 0 uses values xᵢ mod 4096 and endpoints x mod (n+1)
+  and (x >> 10) mod (n+1) in sorted order.
+* Case 1 uses values xᵢ mod 7 and alternates the whole array
+  with its first position, or empty when n = 0.
+* Case 2 uses value i at position i. Start at x mod (n+1).
+  Take 1+((x >> 16) mod 64) positions, truncating at n.
+
+The native replays on the two CPUs agreed on
+132 outputs and 108 keys. At n = 65,537 each alternating batch
+used 65,537 insertions and no removals. The wide random
+intervals averaged about 920,000 insertions and 916,000
+removals. The short intervals averaged about 67,000 of each.
+Both medians were highest for the wide random workload.
+
+| n / case | Intel Mojo | AMD Mojo |
+|---|---:|---:|
+| 0 / 0 | 0.229 (0.224–0.295) |  0.120 (0.110–0.121) |
+| 0 / 1 | 0.230 (0.225–0.275) |  0.120 (0.111–0.121) |
+| 0 / 2 | 0.230 (0.225–0.259) |  0.120 (0.110–0.121) |
+| 16 / 0 | 16.245 (13.514–20.231) |  4.507 (3.325–5.088) |
+| 16 / 1 | 9.264 (9.203–9.788) |  3.335 (3.315–3.345) |
+| 16 / 2 | 15.676 (12.343–17.549) |  3.816 (3.495–4.567) |
+| 4099 / 0 | 222.151 (218.822–225.276) |  169.366 (166.211–176.035) |
+| 4099 / 1 | 134.810 (131.795–146.171) |  109.365 (107.352–110.376) |
+| 4099 / 2 | 64.295 (63.050–65.308) |  65.809 (65.278–66.340) |
+| 65537 / 0 | 12138.997 (5419.179–12278.919) |  3995.611 (3826.446–4078.356) |
+| 65537 / 1 | 7513.472 (7341.978–7712.304) |  2536.660 (2494.536–2594.506) |
+| 65537 / 2 | 3556.109 (3519.265–3585.669) |  1253.633 (1251.308–1255.505) |
+
+### Wave 18 verification
+
+The D69–D72 build input digest was
+`77f55f9a6882fdfced9254388e19252a2220852eb99e91ed7e6e859aa3b05111`.
+AMD passed 167 clean offline tasks with 715 passes, zero
+failures and zero skips in 164 TestSuite runners. The four
+additions contributed 17 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. All four Intel component checks passed.

@@ -327,3 +327,4 @@ from .disjoint_sparse_table import DisjointSparseTable
 from .merge_sort_tree import MergeSortTree
 from .wavelet_matrix import WaveletMatrix
 from .persistent_segment_tree import PersistentSegmentTree
+from .offline_distinct import DistinctCounts, offline_distinct
