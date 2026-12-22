@@ -3219,13 +3219,12 @@ precludes isolating each layout's peak from the other.
 
 The D57–D60 build input digest was
 `5de77e4773a086da981e96944966bda02fb52b4600325a4d0e5fad17d73b1f7b`.
-AMD passed 155 clean offline tasks with 658 passes, zero
+Both hosts passed 155 clean offline tasks with 658 passes, zero
 failures and zero skips in 152 TestSuite runners. The four
 additions contributed 13 cases. All four examples matched
-separate package consumers on AMD. The maintained drivers
-completed with 5,600 and 108 data rows. The shared Intel lock
-was busy at this checkpoint. The full Intel suite and driver
-comparison remain pending. All four Intel component builds, consumers and retained comparisons passed.
+separate package consumers. The maintained drivers agreed
+on 5,600 and 108 data rows excluding timings. All four Intel
+component builds, consumers and retained comparisons passed.
 
 ### Snapshot capacity review after D60
 
