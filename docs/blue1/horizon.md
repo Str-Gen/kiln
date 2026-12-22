@@ -236,3 +236,43 @@ source and package example outputs matched on both machines. The two
 maintained drivers agreed outside timing columns on 5,600 and 108 data
 rows. All four policies remain scalar. The older B07 and B10 contracts
 remain in the suite.
+
+## D05
+
+[Ranked multimap](ranked_multimap.md). Boost.MultiIndex
+[`ranked_non_unique`](https://github.com/boostorg/multi_index/blob/ba30d1e16e3623c4f17c6b4f089cadb68901fa35/include/boost/multi_index/ranked_index.hpp)
+indexes signed 64-bit rows on the key. Use unhinted insertion and
+rank of the resulting iterator, lower_bound_rank, upper_bound_rank,
+nth and erase by iterator. Use n in 0, 16, 4099, 16385.
+
+* Case 0 inserts (floor(i/4),i) into an empty map. Emit each new rank.
+* Case 1 prefills (x mod 257,i) for the batch. At k=(x >> 8) mod 259,
+  emit both ranks, count in [k,k+10) by lower-rank subtraction, then
+  the pair at x mod n. There are no probes at zero length.
+* Case 2 prefills (0,j) for j in [0,257). Emit and erase the pair at
+  x mod 257. Insert (i mod 7,i+257) and emit its rank.
+
+Time the n actions and in-loop writes. Reserve 7n+514 Int slots per
+result, covering at most 5n scalar writes plus final pairs. Append
+the complete ordered sequence after timing. Boost traverses iterators
+to validate output. Mojo validates by selection. The latter costs
+O(n log(n+2)) outside timing.
+All 2,954,248 trace lines matched. At n=16,385 the native median was
+lower for ordered construction and higher for the read and edit mixes
+on both machines. Traversal, rank-of-result and compiler choices differ.
+The ordered build result does not predict general insertion cost.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.031 (0.030–0.032) | 0.024 (0.023–0.025) | 0.020 (0.020–0.021) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.031 (0.030–0.034) | 0.024 (0.024–0.026) | 0.020 (0.020–0.020) | 0.010 (0.010–0.020) |
+| 0 / 2 | 0.032 (0.031–0.033) | 0.024 (0.023–0.026) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.621 (0.605–0.676) | 0.408 (0.386–0.722) | 0.281 (0.271–0.290) | 0.401 (0.320–0.461) |
+| 16 / 1 | 0.838 (0.675–1.134) | 1.039 (0.791–1.336) | 0.271 (0.240–0.450) | 0.281 (0.240–0.441) |
+| 16 / 2 | 3.836 (3.588–4.060) | 2.246 (2.022–2.586) | 1.342 (1.212–1.743) | 1.142 (1.011–1.242) |
+| 4099 / 0 | 214.015 (212.463–232.620) | 544.248 (526.840–594.707) | 206.872 (203.547–208.916) | 245.381 (244.669–257.208) |
+| 4099 / 1 | 783.940 (767.591–794.067) | 1541.759 (1531.385–1581.380) | 607.377 (601.678–626.456) | 569.770 (561.267–589.750) |
+| 4099 / 2 | 564.864 (555.373–610.172) | 1001.232 (923.960–1066.315) | 467.827 (462.958–483.100) | 387.645 (376.658–394.656) |
+| 16385 / 0 | 1063.060 (1052.158–2329.157) | 3695.130 (3465.830–3925.857) | 1217.758 (1156.265–1275.134) | 1470.309 (1468.066–1478.231) |
+| 16385 / 1 | 8378.126 (8302.169–8506.323) | 7690.993 (7540.782–7938.640) | 3540.553 (3480.083–3570.489) | 2960.849 (2876.181–3036.122) |
+| 16385 / 2 | 5017.856 (4929.012–5130.025) | 3784.337 (3621.833–3854.129) | 1910.975 (1870.032–1938.516) | 1498.843 (1493.905–1514.426) |

@@ -236,3 +236,4 @@ from .lru_cache import CacheEntry, LRUCache
 from .weighted_lru_cache import WeightedEntry, WeightedLRUCache
 from .expiry_index import ExpiryIndex
 from .lfu_cache import LFUCache
+from .ranked_multimap import RankedMultiMap

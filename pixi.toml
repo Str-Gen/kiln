@@ -11,12 +11,14 @@ test-horizon-blue1 = { depends-on = [
     "test-weighted-lru-cache",
     "test-expiry-index",
     "test-lfu-cache",
+    "test-ranked-multimap",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
     "example-weighted-lru-cache",
     "example-expiry-index",
     "example-lfu-cache",
+    "example-ranked-multimap",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -26,6 +28,8 @@ test-expiry-index = "mojo run -I src tests/test_expiry_index.mojo"
 example-expiry-index = "mojo run -I src examples/expiry_index.mojo"
 test-lfu-cache = "mojo run -I src tests/test_lfu_cache.mojo"
 example-lfu-cache = "mojo run -I src examples/lfu_cache.mojo"
+test-ranked-multimap = "mojo run -I src tests/test_ranked_multimap.mojo"
+example-ranked-multimap = "mojo run -I src examples/ranked_multimap.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
