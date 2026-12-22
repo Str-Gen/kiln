@@ -21,6 +21,7 @@ test-horizon-blue1 = { depends-on = [
     "test-hash-retain",
     "test-bit-rank",
     "test-bit-select",
+    "test-bit-ranges",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -37,6 +38,7 @@ example-horizon-blue1 = { depends-on = [
     "example-hash-retain",
     "example-bit-rank",
     "example-bit-select",
+    "example-bit-ranges",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -66,6 +68,8 @@ test-bit-rank = "mojo run -I src tests/test_bit_rank.mojo"
 example-bit-rank = "mojo run -I src examples/bit_rank.mojo"
 test-bit-select = "mojo run -I src tests/test_bit_select.mojo"
 example-bit-select = "mojo run -I src examples/bit_select.mojo"
+test-bit-ranges = "mojo run -I src tests/test_bit_ranges.mojo"
+example-bit-ranges = "mojo run -I src examples/bit_ranges.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

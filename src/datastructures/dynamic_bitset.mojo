@@ -150,6 +150,67 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         self._check_index(index)
         self._words[index // 64] ^= UInt64(1) << UInt64((index % 64))
 
+    def set_range[
+        width: Int = 1
+    ](mut self, lo: Int, hi: Int, value: Bool = True) raises:
+        """Assign [lo,hi) in O(1+touched words) time and O(1) space.
+
+        Require 0 <= lo <= hi <= len(self). Invalid bounds raise unchanged.
+        Empty is a no-op. Choose a positive power-of-two word width,
+        default 1 (scalar). See docs/blue1/bit_ranges.md.
+        """
+        if value:
+            self._edit_range[_WordOperation.OR, width](lo, hi)
+        else:
+            self.reset_range[width](lo, hi)
+
+    def reset_range[width: Int = 1](mut self, lo: Int, hi: Int) raises:
+        """Clear [lo,hi) in place. Same bounds and costs as set_range."""
+        self._edit_range[_WordOperation.AND, width](lo, hi)
+
+    def flip_range[width: Int = 1](mut self, lo: Int, hi: Int) raises:
+        """Toggle [lo,hi) in place. Same bounds and costs as set_range."""
+        self._edit_range[_WordOperation.XOR, width](lo, hi)
+
+    def _masked[op: _WordOperation](mut self, i: Int, var mask: UInt64):
+        comptime if op._kind == _WordOperation.AND._kind:
+            mask = ~mask
+        self._words[i] = _WordOperation.apply[op, 1](self._words[i], mask)
+
+    def _edit_range[
+        op: _WordOperation, width: Int
+    ](mut self, lo: Int, hi: Int) raises:
+        if lo < 0 or hi < lo or hi > self._size:
+            raise Error("invalid bit range")
+        if lo == hi:
+            return
+        var first = lo // 64
+        var last = (hi - 1) // 64
+        var left = ~UInt64(0) << UInt64(lo % 64)
+        var right = ~UInt64(0) >> UInt64(63 - (hi - 1) % 64)
+        if first == last:
+            self._masked[op](first, left & right)
+            return
+        self._masked[op](first, left)
+        comptime assert width > 0 and (width & (width - 1)) == 0
+        var start = first + 1
+        comptime if width > 1:
+            var end = last - (last - start) % width
+            # Only complete vectors strictly between the two edge words.
+            # The List owns aligned UInt64 storage and cannot resize here.
+            var ptr = self._words.unsafe_ptr()
+            for i in range(start, end, width):
+                var out_word = SIMD[DType.uint64, width](0)
+                comptime if op._kind == _WordOperation.OR._kind:
+                    out_word = ~out_word
+                elif op._kind == _WordOperation.XOR._kind:
+                    out_word = ~ptr.unsafe_load[width=width, alignment=8](i)
+                ptr.unsafe_store[width=width, alignment=8](i, out_word)
+            start = end
+        for i in range(start, last):
+            self._masked[op](i, ~UInt64(0))
+        self._masked[op](last, right)
+
     def set_all(mut self):
         """Set all logical bits, O(k), preserving size; empty is a no-op."""
         for i in range(len(self._words)):

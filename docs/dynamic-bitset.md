@@ -31,6 +31,7 @@ costs. Empty operations take constant time: formally use `O(1+k)` when `k=0`.
 | `intersection_count[width](b)` | O(k) | Count common bits without allocating a result; equal sizes required, inputs may alias |
 | `~bits` | O(k) | Independent complement over `[0,n)` |
 | `count[width]()`, `any()`, `all()` | O(k) | Cardinality, existence, universal membership |
+| [`set_range(lo,hi,value=True)`, `reset_range(lo,hi)`, `flip_range(lo,hi)`](blue1/bit_ranges.md) | O(1+touched words) | In-place half-open edits, optional SIMD width |
 | `set_all()`, `reset_all()`, `flip_all()` | O(k) | Mutate all logical bits, preserving n |
 | `shift_left(s)`, `shift_right(s)` | O(k) | Mutate, preserving n; vacated bits are zero |
 | `bits << s`, `bits >> s` | O(k) | Independent shifted copy |

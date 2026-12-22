@@ -706,3 +706,105 @@ position list than in a full dense bitset and its rank directory.
 | 65537 / 3 | 7260.006 (7215.368–7940.373) | 301.031 (300.184–302.372) | 2995.662 (2988.561–3007.148) | 85.930 (85.740–87.622) |
 | 65537 / 4 | 5778.515 (5683.346–5846.679) | 428.213 (426.103–437.119) | 2319.731 (2303.798–2331.078) | 128.854 (128.605–130.857) |
 | 65537 / 5 | 6784.603 (6718.621–6934.053) | 300.101 (298.809–321.515) | 2770.882 (2763.210–2781.979) | 85.569 (85.269–92.499) |
+
+## D15
+
+[Bit range edits](bit_ranges.md) compare set(pos,len,true), reset(pos,len)
+and flip(pos,len) on the D13 Boost.DynamicBitset revision with default
+scalar native edits. The adapter skips empty edits. Use n in 0, 16,
+4099, 16385. Begin with m=4n+1 clear bits. Set a=x mod (m+1),
+z=(x >> 8) mod (m+1). For case 0 use [a,min(m,a+7)), for cases 1
+and 2 use [min(a,z),max(a,z)). Apply set, reset or flip according to
+(x >> 24) mod 3, except case 2 always flips. Time n edits and emit the
+bit at min(lo,m−1) after each. At n≤16 include every bit after each
+edit. Emit all bits after timing as well. Reserve 5n+1041 integers.
+
+Both representations store ceil(m/64) words without growth. The native
+bounds checks are timed. Only valid inputs are compared externally.
+
+Both hosts matched 3,417,084 trace lines and 108 timing keys.
+At n=16385 the scalar seven-bit workload had a lower median on AMD
+and a higher median on Intel than the adapter. Both larger-window
+cases cost more in scalar Mojo on both hosts. The comparison below
+isolates the effect of explicit widths in Mojo.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.031 (0.030–0.032) | 0.024 (0.023–0.025) | 0.020 (0.010–0.020) | 0.011 (0.010–0.020) |
+| 0 / 1 | 0.032 (0.031–0.033) | 0.023 (0.023–0.024) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.031 (0.030–0.033) | 0.024 (0.023–0.025) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 2.109 (2.014–2.750) | 1.501 (1.430–1.549) | 0.861 (0.831–0.962) | 0.771 (0.721–0.792) |
+| 16 / 1 | 2.075 (2.038–2.698) | 1.485 (1.434–1.567) | 0.871 (0.851–0.902) | 0.751 (0.721–0.791) |
+| 16 / 2 | 1.999 (1.956–2.027) | 1.432 (1.416–1.519) | 0.921 (0.921–0.931) | 0.751 (0.741–0.772) |
+| 4099 / 0 | 87.162 (83.685–89.517) | 75.742 (66.040–80.386) | 32.750 (32.480–33.100) | 31.677 (31.337–34.352) |
+| 4099 / 1 | 286.983 (285.561–303.902) | 195.206 (191.733–196.212) | 142.905 (142.124–146.280) | 77.407 (76.266–79.219) |
+| 4099 / 2 | 278.650 (276.091–283.857) | 223.255 (208.318–237.335) | 140.451 (139.450–143.767) | 92.179 (90.516–100.021) |
+| 16385 / 0 | 395.953 (374.195–425.720) | 323.069 (319.208–337.030) | 161.033 (159.942–162.215) | 195.044 (194.424–199.030) |
+| 16385 / 1 | 4471.210 (4419.442–4548.367) | 1185.103 (1171.349–1196.616) | 1437.119 (1428.126–1442.567) | 639.064 (628.478–644.583) |
+| 16385 / 2 | 4250.799 (4230.946–4266.377) | 1568.755 (1560.957–1588.206) | 1403.479 (1398.481–1412.272) | 764.023 (762.121–769.591) |
+
+### D15 scalar and SIMD measurements
+
+Reproduce the native-only experiment with the flags, processors and
+affinity above. The scratch copy in `experiments/D15/tooling/ranges.mojo`
+has the same edit kernels as the formatted library. Use
+`widths.mojo --verify` to check all words against single-bit operations
+for the 3,264 reset, set and flip fixtures described in the contract.
+Both hosts passed widths 1, 2, 4 and 8. The measured target widths
+for UInt64 were 4 (Intel) and 8 (AMD).
+
+For timing, loop over n = 0, 1, 7, 9, 16, 63, 512, 4099, 65537,
+then word offsets 0, 1, 3, operations 0 reset, 1 set, 2 flip, and
+samples −2 through 8. Allocate n+offset+3 words. Advance the recurrence
+from seed 1501 once per word, using all 64 bits. Start at offset×64+13
+and edit 64n bits. Vary width order by cycling 1, 2, 4, 8 with
+the first lane advanced by sample+2 positions. Before timing, copy
+the same initial bitset and compute a scalar result. Repeat the
+non-inlined edit max(9, floor(32768/max(1,n))) rounded up to odd
+times, then consume the bitset through a compiler barrier. This makes
+the expected result one scalar edit even for toggles. Compare all
+words after timing. This measures repeated edits to a warm window,
+including idempotent stores. Allocation and validation are excluded.
+There is no scratch buffer in the edit itself.
+
+Keep 2,916 rows per host after two warmups per combination. For
+n in 63, 512, 4099, 65537, all three wider choices lowered medians
+by more than 5% relative to scalar at each operation and offset on
+each host. This is a descriptive threshold. Short edits can cost
+more at every wider choice. Retain the scalar default and offer
+explicit widths for longer ranges. The following tables use offset
+zero and show median nanoseconds per edit with minimum–maximum.
+
+#### intel
+
+| n / operation | scalar | 2 lanes | 4 lanes | 8 lanes |
+|---|---:|---:|---:|---:|
+| 1 / 0 | 2.56 (2.55–2.70) | 2.95 (2.95–3.31) | 3.34 (3.24–3.34) | 3.17 (3.14–3.34) |
+| 1 / 1 | 2.56 (2.55–2.79) | 2.95 (2.95–3.66) | 3.15 (3.14–3.21) | 3.15 (3.14–3.75) |
+| 1 / 2 | 2.56 (2.55–2.63) | 2.95 (2.76–3.04) | 3.15 (3.14–3.16) | 3.14 (3.14–4.24) |
+| 16 / 0 | 4.41 (4.35–6.08) | 4.34 (4.29–4.43) | 4.74 (4.70–4.93) | 5.05 (5.01–5.45) |
+| 16 / 1 | 4.02 (3.94–5.40) | 4.17 (4.15–4.44) | 4.55 (4.50–4.75) | 5.09 (4.84–7.45) |
+| 16 / 2 | 4.93 (4.73–5.15) | 4.12 (3.95–4.88) | 4.03 (3.96–4.12) | 4.74 (4.59–5.69) |
+| 512 / 0 | 77.42 (77.26–77.63) | 23.22 (23.06–23.51) | 24.34 (23.31–25.08) | 24.89 (23.97–27.69) |
+| 512 / 1 | 77.54 (76.91–77.72) | 23.23 (23.05–24.57) | 24.23 (23.45–24.37) | 24.66 (23.95–27.71) |
+| 512 / 2 | 86.22 (86.00–86.42) | 57.52 (57.40–58.29) | 45.05 (44.88–45.18) | 45.35 (45.23–45.46) |
+| 65537 / 0 | 9246.89 (9226.33–9606.11) | 6301.67 (5922.78–6558.00) | 6106.44 (5983.11–6338.44) | 6177.89 (6031.67–7676.67) |
+| 65537 / 1 | 9261.89 (9231.44–9600.78) | 6024.89 (5955.78–6493.00) | 6088.33 (5979.00–6266.44) | 6037.00 (5762.11–6423.78) |
+| 65537 / 2 | 12685.40 (12578.60–13141.80) | 9293.11 (9148.44–9673.89) | 7557.11 (7496.67–7715.11) | 7542.78 (7476.56–8481.89) |
+
+#### amd
+
+| n / operation | scalar | 2 lanes | 4 lanes | 8 lanes |
+|---|---:|---:|---:|---:|
+| 1 / 0 | 2.41 (2.41–2.42) | 3.33 (3.33–3.36) | 3.52 (3.52–3.55) | 2.97 (2.97–2.97) |
+| 1 / 1 | 2.41 (2.41–2.44) | 2.97 (2.97–2.97) | 2.97 (2.96–3.15) | 2.97 (2.96–2.97) |
+| 1 / 2 | 2.41 (2.41–2.47) | 3.55 (3.52–3.89) | 3.71 (3.70–4.08) | 2.97 (2.97–2.97) |
+| 16 / 0 | 4.72 (4.71–4.72) | 4.27 (4.26–4.27) | 4.70 (4.70–5.01) | 5.53 (5.53–5.55) |
+| 16 / 1 | 4.42 (4.40–4.93) | 4.19 (4.19–4.19) | 4.60 (4.60–4.61) | 5.51 (5.50–5.52) |
+| 16 / 2 | 5.01 (5.01–5.03) | 4.27 (4.26–4.64) | 4.27 (4.26–4.64) | 10.39 (4.80–10.76) |
+| 512 / 0 | 106.17 (105.69–106.17) | 23.42 (23.26–23.42) | 23.88 (23.72–24.03) | 24.05 (24.03–24.18) |
+| 512 / 1 | 103.08 (102.92–103.23) | 23.42 (23.26–23.43) | 23.88 (23.72–23.89) | 24.20 (24.18–24.20) |
+| 512 / 2 | 106.15 (106.02–106.46) | 66.09 (65.94–66.42) | 30.66 (30.35–30.82) | 21.58 (20.95–21.88) |
+| 65537 / 0 | 12195.00 (12137.20–12286.30) | 2373.67 (2371.33–2377.00) | 2372.44 (2369.11–2379.11) | 2371.33 (2370.22–2517.11) |
+| 65537 / 1 | 12141.70 (12138.30–12201.70) | 2372.56 (2371.44–2385.78) | 2372.56 (2370.33–2385.78) | 2371.44 (2370.22–2373.56) |
+| 65537 / 2 | 12411.00 (12270.70–12449.90) | 6285.00 (6271.67–6440.89) | 4080.67 (4017.22–4214.11) | 2783.11 (2725.22–2819.89) |
