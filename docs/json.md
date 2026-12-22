@@ -99,3 +99,92 @@ reverses the ordering on Intel only. For 1,024 objects, 31-byte feeds
 take 105,000 (1,000) ns on Intel and 85,500 (420) ns on AMD. Short
 Intel runs vary sharply with workload order. These data do not establish
 a general chunk-size choice.
+
+## C18 · Owned value trees
+
+[`JSONDocument`](../src/datastructures/json_tree.mojo) accepts one byte
+span and a depth limit. The result owns every decoded string and numeric
+spelling. It borrows nothing after construction. A stable zero-based node
+index denotes a value in this document or an identical deep copy. The
+root is 0. Keys themselves have no node. Accessors return indices, scalar
+metadata or independent string copies. Moving the document is constant
+time. Copying and releasing it visit flat lists, with no recursion through
+children.
+
+* `JSONDuplicates.reject` reports the opening quote of the second equal
+  decoded key in the same object. `preserve` keeps every pair in order.
+  Lookup by name then reports ambiguity for repeated names. Equality is
+  on decoded UTF-8 bytes. No case folding or normalization.
+* `JSONNumbers.lexeme` accepts arbitrary grammatical numbers. `finite`
+  additionally requires successful [binary64 conversion](decimal.md)
+  at build time. This allows rounding to a finite nonzero value and
+  signed zero from exact zero. A nonzero value rounding to zero or a
+  result rounding to infinity is a range error. Always retain the original
+  spelling, including exponent and sign. `number` converts on demand
+  using the same nearest-even rule.
+
+### Representation and costs
+
+Validate the whole byte span first. Syntax errors therefore take
+precedence over policy failures. The construction stack holds open
+container indices. Each new value appends exactly one node and, except
+for the root, one reference from the current parent. Push its child
+list only after linking to the parent. Closing tokens pop one frame.
+Consequently nodes are in preorder and every subtree is contiguous.
+A key before the colon always names the next new node. A per-object
+Dict maps decoded keys to those indices or −1 for ambiguity. The
+absent sentinel −2 cannot collide with either. UTF-8 runs end at ASCII
+boundaries. Four-hex-digit escapes have already been validated and
+paired surrogates reconstruct scalars by combining their ten-bit
+offsets and adding 65,536. On any failure all scratch lists remain
+local and no partially built result escapes.
+
+For b input bytes and v values, retain v node descriptors, v−1 child
+indices, a list per container, a Dict per object and at most one extra
+copy of each distinct name per object. Text occupies O(b) bytes.
+Construction also holds O(b) tokens and O(depth) stack state. Expected
+O(b+1) total work with well-distributed hashes, O((b+1)²) worst case
+under collisions (CLRS fourth edition chapter 11). No compiled depth
+limit beyond available address space and the caller's guard. Allocation
+failure follows the pinned List and Dict runtime.
+
+`len`, `kind`, `child_count` and positional `child` take O(1). Leaves
+have zero children. A positional lookup on a leaf reports a type error.
+`key` and `text` copy O(k+1) bytes in O(k+1) time for k-byte strings.
+`member` takes O(k+1) expected time, O((k+1)(m+1)) worst case in an
+m-member object. `number` takes linear time and fixed scratch. Check
+the node before type and bounds. Empty containers are valid.
+
+### Tree verification
+
+The independent event generator fixes parent, name, kind and payload
+before appending child text. Compare 2,048 documents node by node with
+the tree and compare exactly representable quarter fractions with
+pinned `atof`. Additional tests cover escaped-equivalent names, repeated
+names at different scopes, NUL, non-BMP scalars, signed zero, range
+errors, an integer beyond exact binary64 precision, input destruction
+and copying. Exercise 4,096 nested arrays, then reject a late duplicate
+after that subtree and a large string 32 times. The
+[Boost check](references.md#c18--json-trees) compares common decoded
+values. Duplicate preservation, lexical spelling, range policy and
+internal cleanup are native checks.
+
+### Construction measurements
+
+Validate every field and the complete shape outside timing. Time the
+finite mode through release, consuming the root shape. All 16 paired
+workloads matched checksums under the [JSON protocol](#json-measurement-protocol).
+Times include the token list and name index construction in Mojo.
+
+| Input | n | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|---:|
+| Objects | 1 | 586 (3.1) | 102 (0.36) | 550 (4.8) | 103 (0.6) |
+| Objects | 1,024 | 392,000 (1,300) | 109,000 (720) | 312,000 (1,400) | 121,000 (420) |
+| Escapes | 1,024 | 148,000 (3,500) | 21,600 (41) | 118,000 (120) | 24,100 (40) |
+| Depth | 1,024 | 33,600 (350) | 23,000 (40) | 29,600 (200) | 24,700 (19) |
+| Malformed | 1,024 | 122,000 (1,100) | 108,000 (420) | 102,000 (110) | 121,000 (300) |
+
+Boost builds these valid trees faster. Late syntax failure skips the
+second pass in Mojo and the ordering changes on AMD at n = 1,024.
+The extra pass gives deterministic syntax precedence. For callers
+needing only syntax or selected events, C17 avoids the tree storage.

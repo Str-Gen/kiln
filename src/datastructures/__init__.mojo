@@ -202,6 +202,13 @@ from .decimal import DecimalError, parse_decimal, format_decimal
 from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant
+from .json_tree import (
+    JSONDocument,
+    JSONKind,
+    JSONAccessError,
+    JSONDuplicates,
+    JSONNumbers,
+)
 from .json import (
     JSONError,
     JSONToken,

@@ -1,8 +1,14 @@
 """JSON grammar, chunk boundaries and exact byte offsets."""
 
 from std.collections import ImmSpan
+from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises
 from datastructures import (
+    JSONDocument,
+    JSONKind,
+    JSONAccessError,
+    JSONDuplicates,
+    JSONNumbers,
     JSONError,
     JSONToken,
     JSONTokenKind,
@@ -272,6 +278,184 @@ def test_json_depth_reset_and_terminal_errors() raises:
     with assert_raises(error=JSONError.offset_overflow()):
         parser.feed(input.as_bytes())
     assert_equal(parser.consumed(), Int.max)
+
+
+def test_json_tree_escapes_and_ownership() raises:
+    var raw = String(
+        '{"a\\u0062":["é\\uD83D\\uDE00\\u0000","\\b\\f\\n\\r\\t\\/\\\\\\""],"n":-0.00e+2,"":false}'
+    )
+    var doc = JSONDocument(raw.as_bytes())
+    raw = String("discarded")
+    var copy = doc.copy()
+    var moved = doc^
+    assert_equal(len(moved), 6)
+    assert_equal(moved.kind(0), JSONKind.object)
+    var array = moved.member(0, "ab")
+    assert_equal(moved.kind(array), JSONKind.array)
+    assert_equal(moved.key(0, 0), "ab")
+    assert_equal(moved.key(0, 2), "")
+    assert_equal(moved.child_count(0), 3)
+    assert_equal(moved.child_count(array), 2)
+    assert_equal(moved.text(moved.child(array, 0)), "é😀\0")
+    assert_equal(moved.text(moved.child(array, 1)), '\b\f\n\r\t/\\"')
+    var number = copy.member(0, "n")
+    assert_equal(copy.text(number), "-0.00e+2")
+    assert_equal(bitcast[.uint64](copy.number(number)), UInt64(1) << 63)
+    assert_equal(copy.kind(copy.member(0, "")), JSONKind.false_value)
+    assert_equal(copy.child_count(number), 0)
+    var changed = copy.text(number)
+    changed.write("!")
+    assert_equal(copy.text(number), "-0.00e+2")
+
+
+def test_json_tree_decoded_duplicates_and_numeric_policies() raises:
+    var text = String('{"x":0,"\\u0078":1,"x":2}')
+    with assert_raises(error=JSONError.duplicate_key(7)):
+        _ = JSONDocument(text.as_bytes())
+    var doc = JSONDocument(text.as_bytes(), duplicates=JSONDuplicates.preserve)
+    assert_equal(doc.child_count(0), 3)
+    for i in range(3):
+        assert_equal(doc.key(0, i), "x")
+        assert_equal(doc.number(doc.child(0, i)), Float64(i))
+    with assert_raises(error=JSONAccessError.ambiguous_key):
+        _ = doc.member(0, "x")
+    var scoped = JSONDocument(
+        StringSpan('{"a":{"a":1},"b":{"a":2}}').as_bytes()
+    )
+    assert_equal(scoped.number(scoped.member(scoped.member(0, "b"), "a")), 2)
+    for raw in ["1e309", "-1e-500", "4e9999999999999999999999999"]:
+        var bytes = String("[0,") + String(raw) + "]"
+        var exact = JSONDocument(bytes.as_bytes())
+        assert_equal(exact.text(exact.child(0, 1)), String(raw))
+        with assert_raises(error=JSONAccessError.out_of_range):
+            _ = exact.number(exact.child(0, 1))
+        with assert_raises(error=JSONError.number_range(3)):
+            _ = JSONDocument(bytes.as_bytes(), numbers=JSONNumbers.finite)
+    var number = JSONDocument(
+        StringSpan("9007199254740993").as_bytes(), numbers=JSONNumbers.finite
+    )
+    assert_equal(number.text(0), "9007199254740993")
+    assert_equal(number.number(0), Float64(9007199254740992))
+
+
+def test_json_tree_access_and_failed_construction() raises:
+    var input = String('{"key":[0,true,null]}')
+    var doc = JSONDocument(input.as_bytes())
+    for i in [-1, len(doc), Int.max]:
+        with assert_raises(error=JSONAccessError.invalid_node):
+            _ = doc.kind(i)
+        with assert_raises(error=JSONAccessError.invalid_node):
+            _ = doc.child_count(i)
+        with assert_raises(error=JSONAccessError.invalid_node):
+            _ = doc.member(i, "")
+    with assert_raises(error=JSONAccessError.missing_key):
+        _ = doc.member(0, "no")
+    with assert_raises(error=JSONAccessError.not_object):
+        _ = doc.key(1, 0)
+    with assert_raises(error=JSONAccessError.not_object):
+        _ = doc.member(2, "key")
+    with assert_raises(error=JSONAccessError.not_container):
+        _ = doc.child(2, 0)
+    with assert_raises(error=JSONAccessError.invalid_index):
+        _ = doc.key(0, 1)
+    with assert_raises(error=JSONAccessError.invalid_index):
+        _ = doc.child(1, -1)
+    with assert_raises(error=JSONAccessError.not_text):
+        _ = doc.text(0)
+    with assert_raises(error=JSONAccessError.not_number):
+        _ = doc.number(3)
+    var deep = String("[") * 4096 + "null" + String("]") * 4096
+    var tree = JSONDocument(deep.as_bytes(), max_depth=4096)
+    assert_equal(len(tree), 4097)
+    assert_equal(tree.kind(4096), JSONKind.null_value)
+    var long = String("a") * 512
+    var bad = String('{"x":"') + long + '","y":' + deep + ',"x":null}'
+    for _ in range(32):
+        with assert_raises(
+            error=JSONError.duplicate_key(bad.byte_length() - 9)
+        ):
+            _ = JSONDocument(bad.as_bytes(), max_depth=4097)
+    assert_equal(doc.child_count(0), 1)
+
+
+@fieldwise_init
+struct _Entry(Copyable, Movable):
+    var parent: Int
+    var key: String
+    var kind: JSONKind
+    var value: String
+
+
+def _generate(
+    mut state: UInt64,
+    mut events: List[_Entry],
+    depth: Int,
+    parent: Int,
+    key: String,
+) -> String:
+    state = state * 6364136223846793005 + 1442695040888963407
+    var select = Int(state >> 56) % (5 if depth == 0 else 8)
+    var kind = JSONKind.null_value
+    var bytes = String("null")
+    var value = String()
+    if select == 1 or select == 2:
+        kind = JSONKind.true_value if select == 1 else JSONKind.false_value
+        bytes = String("true") if select == 1 else String("false")
+    elif select == 3:
+        kind = JSONKind.number
+        value = String(Int(state >> 16) % 1000000 - 500000) + ".25"
+        bytes = value.copy()
+    elif select == 4:
+        kind = JSONKind.string
+        value = String("xé") + String(Int(state >> 32))
+        bytes = String('"') + value + '"'
+    elif select >= 5:
+        kind = JSONKind.array if select == 5 else JSONKind.object
+        bytes = String("[") if select == 5 else String("{")
+    var index = len(events)
+    events.append(_Entry(parent, key.copy(), kind, value^))
+    if select >= 5:
+        var count = Int(state >> 40) % 5
+        for i in range(count):
+            if i:
+                bytes.write(",")
+            var name = String()
+            if select != 5:
+                name = String("k") + String(i)
+                bytes.write('"', name, '":')
+            bytes.write(_generate(state, events, depth - 1, index, name))
+        if select == 5:
+            bytes.write("]")
+        else:
+            bytes.write("}")
+    return bytes^
+
+
+def test_json_tree_generated_event_model() raises:
+    var state = UInt64(20261222)
+    for _ in range(2048):
+        var events = List[_Entry]()
+        var text = _generate(state, events, 6, -1, "")
+        var doc = JSONDocument(text.as_bytes())
+        assert_equal(len(doc), len(events))
+        var counts = List[Int](length=len(events), fill=0)
+        for i in range(len(events)):
+            ref event = events[i]
+            assert_equal(doc.kind(i), event.kind)
+            if event.kind == JSONKind.string or event.kind == JSONKind.number:
+                assert_equal(doc.text(i), event.value)
+            if event.kind == JSONKind.number:
+                assert_equal(doc.number(i), atof(event.value))
+            var p = event.parent
+            if p >= 0:
+                var pos = counts[p]
+                assert_equal(doc.child(p, pos), i)
+                if event.key:
+                    assert_equal(doc.key(p, pos), event.key)
+                    assert_equal(doc.member(p, event.key), i)
+                counts[p] += 1
+        for i in range(len(events)):
+            assert_equal(doc.child_count(i), counts[i])
 
 
 def main() raises:

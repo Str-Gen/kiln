@@ -151,7 +151,7 @@ strict error-bound and resource checks before any numerical speedup.
 | 2 | C05–C08 | [Sorted and grouped data](sorted-operations.md) |
 | 3 | C09–C12 | [Text transformations](text-operations.md) |
 | 4 | C13–C16 | [Number codecs](decimal.md) and [binary records and UUIDs](records.md) |
-| 5 | C17 | [Structured data](json.md) |
+| 5 | C17–C18 | [Structured data](json.md) |
 
 ### Full native checks
 

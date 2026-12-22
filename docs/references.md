@@ -3526,3 +3526,33 @@ limit n then n−1. Finally split all 16 [measurement fixtures](json.md#json-mea
 at byte n. Compare 22,375 lines per host. For timing, use a null
 event sink, `number_precision::none` and one final write on a reset
 parser. Sum accepted lengths or −1 on error.
+
+### C18 · JSON trees
+
+Use `json/parse.hpp` with `number_precision::precise` and native
+`JSONNumbers.finite`. Generate 2,048 trees starting with depth 6,
+using the [C04 generator](#c04--extrema) seeded at 20261222. Step once
+per node in preorder. Reduce the high byte modulo 8, or modulo 5 at
+depth zero. Map 0…4 to null, true, false, a number, a string. For the
+number write (word shifted right 16) mod 1,000,000 minus 500,000 and
+append `.25`. For the string use `xé` followed by the high 32 bits in
+decimal. Code 5 is an array and 6 or 7 an object. Give each container
+(word shifted right 40) mod 5 children at depth one less. Object names
+are k followed by the zero-based local child ordinal. Use compact text.
+
+Append these inputs, then all 12 valid C17 measurement fixtures.
+
+```text
+{"":["hi","\uD83D\uDE00","\u0000\u0080"],"\u0000":"\b\f\n\r\t\/\\\""}
+["\uD7FF\uE000\ud800\udc00\uDBFF\uDFFF","é😀",-12.5]
+{"\u002f\u007e":"~1","a/b":{"x~y":[]}}
+```
+
+Walk each tree in preorder. Emit object or array and its child count.
+Before each object child emit the decoded key byte list. Emit string
+then a separate line of decoded bytes, number and unsigned binary64 bits
+on one line, or the literal itself. Object lookup uses the decoded key
+on the Mojo side. The quarter fractions and all other numbers in
+this domain convert exactly. Compare 25,032 lines. For timing include
+construction, validation and destruction on the 16 C17 workloads and
+sum root child counts or −1 on failure.

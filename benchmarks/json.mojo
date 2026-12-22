@@ -4,7 +4,14 @@ from std.benchmark import black_box, keep
 from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from std.testing import assert_equal, assert_raises
-from datastructures import JSONValidator, JSONError, json_tokens
+from datastructures import (
+    JSONDocument,
+    JSONNumbers,
+    JSONKind,
+    JSONValidator,
+    JSONError,
+    json_tokens,
+)
 from timing import header, report
 
 
@@ -75,6 +82,60 @@ def _validate[chunked: Bool](n: Int, mode: Int, label: StringSpan) raises:
         )
 
 
+def _check_tree(doc: JSONDocument, n: Int, mode: Int) raises:
+    if mode == 2:
+        assert_equal(len(doc), n + 1)
+        for i in range(n):
+            assert_equal(doc.kind(i), JSONKind.array)
+            assert_equal(doc.child_count(i), 1)
+            assert_equal(doc.child(i, 0), i + 1)
+        assert_equal(doc.kind(n), JSONKind.true_value)
+        return
+    assert_equal(len(doc), 1 + n * (4 if mode == 0 else 1))
+    assert_equal(doc.kind(0), JSONKind.array)
+    assert_equal(doc.child_count(0), n)
+    for i in range(n):
+        var node = doc.child(0, i)
+        if mode == 1:
+            assert_equal(doc.kind(node), JSONKind.string)
+            assert_equal(doc.text(node), 'x\n"😀é')
+        else:
+            assert_equal(doc.child_count(node), 3)
+            assert_equal(doc.number(doc.member(node, "id")), Float64(12345))
+            assert_equal(doc.kind(doc.member(node, "ok")), JSONKind.true_value)
+            assert_equal(doc.text(doc.member(node, "a")), "abc☃")
+
+
+def _tree(n: Int, mode: Int, label: StringSpan) raises:
+    var text = _document(n, mode)
+    var data = text.as_bytes()
+    if mode == 3:
+        with assert_raises(error=JSONError.syntax(len(data) - 1)):
+            _ = JSONDocument(data, 4096, numbers=JSONNumbers.finite)
+    else:
+        var doc = JSONDocument(data, 4096, numbers=JSONNumbers.finite)
+        _check_tree(doc, n, mode)
+    var iterations = max(4, min(4096, 65536 // len(data)))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for _ in range(iterations):
+            try:
+                var tree = JSONDocument(
+                    black_box(data), 4096, numbers=JSONNumbers.finite
+                )
+                keep(tree)
+                checksum += tree.child_count(0)
+            except:
+                checksum -= 1
+        var elapsed = perf_counter_ns() - start
+        assert_equal(
+            checksum,
+            iterations * (-1 if mode == 3 else (1 if mode == 2 else n)),
+        )
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 16, 128, 1024]:
@@ -83,3 +144,7 @@ def main() raises:
             _validate[chunked](n, 1, "escapes")
             _validate[chunked](n, 2, "depth")
             _validate[chunked](n, 3, "malformed")
+        _tree(n, 0, "tree-objects")
+        _tree(n, 1, "tree-escapes")
+        _tree(n, 2, "tree-depth")
+        _tree(n, 3, "tree-malformed")

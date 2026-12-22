@@ -16,6 +16,8 @@ union JSONError(Equatable, ImplicitlyCopyable, Writable):
     case unexpected_end(Int)
     case offset_overflow()
     case closed()
+    case duplicate_key(Int)
+    case number_range(Int)
 
 
 enum JSONTokenKind(Equatable, ImplicitlyCopyable, Writable):

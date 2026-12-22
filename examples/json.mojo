@@ -1,6 +1,6 @@
 """Inspect byte offsets while a JSON record arrives in pieces."""
 
-from datastructures import JSONToken, JSONValidator
+from datastructures import JSONDocument, JSONToken, JSONValidator
 
 
 def main() raises:
@@ -13,3 +13,6 @@ def main() raises:
     parser.feed(StringSpan('5,"ok":true}').as_bytes(), visit)
     parser.finish(visit)
     print(parser.consumed())
+    var source = String('{"reading":-12.5,"ok":true}')
+    var doc = JSONDocument(source.as_bytes())
+    print(doc.number(doc.member(0, "reading")))  # -12.5
