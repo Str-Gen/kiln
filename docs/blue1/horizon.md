@@ -3526,3 +3526,36 @@ component checks passed and its retained-input replay is pending.
 | 65537 / 0 | 66.310 (56.875–68.243) |
 | 65537 / 1 | 4.808 (4.747–4.838) |
 | 65537 / 2 | 4.767 (4.747–4.817) |
+
+## D67
+
+[Range additions](range_fenwick.md) use the [native protocol](#native-panels)
+with seed 6701 and default sizes. Set aᵢ = (xᵢ mod 97)−48.
+Generate 128 intervals, taking x from position j mod n or
+zero for empty input. Order x mod (n+1) and (x >> 10) mod
+(n+1) as the two boundaries. The signed change is
+(x mod 71)−35. Case 0 times construction, case 1 the
+128 changes on a prebuilt tree. In both cases check every
+point against a flat model and emit the total. Case 2 times
+the 128 range sums on the initial tree and emits all of
+them, checked by direct folds. External comparison deferred.
+
+AMD reproduced all 132 original outputs and 108 timing keys.
+The update batch includes preflight of affected coefficients
+before committing. Queries leave both trees unchanged. Intel
+component checks passed and its retained-input replay is pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.020–0.021) |
+| 0 / 1 | 0.210 (0.210–0.220) |
+| 0 / 2 | 0.811 (0.801–0.812) |
+| 16 / 0 | 0.100 (0.090–0.110) |
+| 16 / 1 | 2.093 (1.852–2.263) |
+| 16 / 2 | 1.072 (1.041–1.122) |
+| 4099 / 0 | 10.586 (10.566–11.227) |
+| 4099 / 1 | 6.169 (5.969–6.270) |
+| 4099 / 2 | 1.843 (1.802–1.863) |
+| 65537 / 0 | 168.114 (167.613–169.786) |
+| 65537 / 1 | 9.094 (8.733–9.314) |
+| 65537 / 2 | 3.585 (3.495–3.626) |

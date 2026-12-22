@@ -1,6 +1,6 @@
 # Lazy segment tree and static sparse table
 
-These pure scalar Mojo 1.1.0 structures fill range-query gaps. The stdlib
+These pure scalar Mojo 1.3.0 structures fill range-query gaps. The stdlib
 collection inventory has an interval overlap tree, but no lazy range-aggregate
 segment tree or idempotent sparse table. Reuse `SegmentTree` for point updates;
 choose `LazySegmentTree` for range updates, or `SparseTable` for immutable data
@@ -103,3 +103,5 @@ independent copies and source snapshots. Additional policies exercise owned
 String aggregates/tags with noncommutative concatenation, and an idempotent but
 noncommutative first-nonempty operation. Scalar policies have no SIMD variant.
 Examples: `pixi run example-range-updates`, `pixi run example-static-ranges`.
+
+See [two Fenwick trees](blue1/range_fenwick.md) for checked range additions and sums.
