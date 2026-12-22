@@ -4368,3 +4368,34 @@ attributed to language or compiler in isolation. Intel pending.
 | 4097 / 0 | 30.626 (30.045–30.786) | 258.740 (256.697–261.345) |
 | 4097 / 1 | 149.987 (149.195–154.053) | 942.112 (941.111–949.493) |
 | 4097 / 2 | 144.337 (143.266–146.331) | 630.031 (628.719–631.333) |
+
+## D86
+
+[Adjacent prefix lengths](adjacent_lcp.md) have no identified
+Boost equivalent. Use the D65 native protocol with n = 0, 16,
+4099, 65537 and seed 8601. Take x mod 256, i mod 7 or zero by
+case. Measure construction from an existing D85 index including
+output allocation. Verify all lengths after timing by direct
+comparison for random bytes and by the remaining length of the
+shorter suffix when first bytes agree for periodic and constant
+inputs. Emit the sum, maximum and output capacity in bytes.
+
+On the all-zero 65,537-byte case, the lengths sum to
+2,147,516,416 with maximum 65,536. The output capacity was
+524,296 bytes. The reused match length avoids revisiting all
+these matching pairs. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.020–0.020) |
+| 0 / 1 | 0.020 (0.020–0.020) |
+| 0 / 2 | 0.020 (0.020–0.020) |
+| 16 / 0 | 0.050 (0.040–0.070) |
+| 16 / 1 | 0.040 (0.040–0.050) |
+| 16 / 2 | 0.040 (0.040–0.040) |
+| 4099 / 0 | 8.773 (8.653–8.903) |
+| 4099 / 1 | 4.637 (4.617–4.727) |
+| 4099 / 2 | 4.677 (4.577–4.718) |
+| 65537 / 0 | 356.398 (352.613–360.735) |
+| 65537 / 1 | 76.025 (75.123–76.615) |
+| 65537 / 2 | 72.950 (72.780–73.842) |
