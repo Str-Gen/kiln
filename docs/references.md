@@ -3134,3 +3134,49 @@ big-endian flag (0/1), p, loaded value in its signedness, packed input,
 packed output and destination guards at p and p+N+1. Use decimal fields
 separated by single spaces and LF. The four files matched on 65536 lines,
 SHA-256 `b1400d11ed94b2695fa17b00dadb4cf7f8b885b7bfe6a71a0395ff41be5e63ff`.
+
+## Horizon comparisons on blue0
+
+On 2026-12-22, `git ls-remote https://github.com/boostorg/boost.git HEAD`
+resolved to [0a88d6c4156283adb7e9333321bae8c9824a443c](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c).
+Use its gitlinks as in [shared sources](#shared-sources-for-the-cpu-algorithms).
+Keep the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/0a88d6c4156283adb7e9333321bae8c9824a443c/LICENSE_1_0.txt)
+and all notices with the checkouts. Verify `git submodule status` and
+the dependency manifests. No headers from a system Boost installation
+participate. The following entries refer to those exact module revisions
+and the Mojo 1.3.0 stdlib source pin above. Header names are relative to
+the module's `include/boost/` directory.
+
+| Module | Gitlink |
+|---|---|
+| [Range](https://github.com/boostorg/range) | `7481e429b023655a6e77799d5f2cf4788145d494` |
+| [Algorithm](https://github.com/boostorg/algorithm) | `b2ce2859f938e076e39bd35b22cab10c24d9a235` |
+
+For each ID use a separate executable in ignored comparison space. Rebuild
+the native trace against a [clean package](horizon.md#verification-method)
+with `mojo build -O3 --fp-mode contract=off -I build`. Build the external
+runner with g++ 16.2.1 on Intel and 13.3.0 on AMD, `-std=c++17 -O3
+-ffp-contract=off -fno-strict-aliasing -MD`, the gitlink include paths and
+`-march=x86-64-v3` on Intel or `-march=x86-64-v4` on AMD. Keep adapters in
+`sources/horizon/ID.cpp`, native fixtures in `experiments/horizon/tests/ID.mojo`
+and complete streams under `profiling/ID/{intel,amd}`. Compare full outputs
+with `cmp` on each machine and across machines unless a numerical rule is
+specified. Decimal integer fields use single spaces and LF line endings.
+A displayed list uses square brackets and comma-space separators. Run
+timings separately using the [CPU protocol](algorithm-benchmarks.md#protocol).
+
+### C01 · Rotation
+
+Inspect `range/algorithm/rotate.hpp` and `range/iterator_range.hpp`. The
+Range operation delegates to the C++ standard algorithm, so the C++
+toolchain matters. For n = 0…257, then p = 0…n, start fresh with −1,
+the n signed 64-bit values (19i + 7n) mod 31 for i = 0…n−1, and −2.
+Use `boost::make_iterator_range` over the interior and pass begin+p to
+`boost::range::rotate`. Emit n, p and the entire list including both guards.
+Compare 33,411 lines. Check invalid pivots and noncopyable values only in
+the native tests. See [the bound and test model](range-operations.md).
+
+For timing, reproduce [the native driver](../benchmarks/range_operations.mojo)
+with the same inputs, preflight, batches, checksums and two warmups.
+Use seven `steady_clock` samples, with an optimizer barrier on the pivot
+and mutated storage. Restore each batch before timing.

@@ -99,3 +99,9 @@ thread runs and CPUs 0–3 for the explicit worker experiment. Keep timings
 under the [benchmark protocol](algorithm-benchmarks.md#protocol). Timing
 checksums only show that results were consumed. Inspect full output or
 validate the whole certificate separately before measuring.
+
+## Components
+
+| Wave | IDs | Invariants, costs and verification |
+|---|---|---|
+| 1 | C01 | [Range operations](range-operations.md) |

@@ -74,6 +74,7 @@ from .r_tree import RTree, Box, SpatialRecord
 from .avl_tree import AVLTree
 
 from .bounds import lower_bound, upper_bound, equal_range
+from .range_operations import RangeError, rotate
 from .selection import SelectionError, nth_element, smallest_k
 from .sorted_sets import (
     set_union,
