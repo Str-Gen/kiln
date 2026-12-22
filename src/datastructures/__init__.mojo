@@ -266,3 +266,5 @@ from .offline_connectivity import (
     offline_connectivity,
 )
 from .block_cut_forest import BlockCutForest
+from .simple_undirected_graph import SimpleUndirectedGraph
+from .core_numbers import core_numbers

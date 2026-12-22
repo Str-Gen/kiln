@@ -1635,3 +1635,42 @@ four additions contributed 14 cases. All four examples
 matched their separate package consumers on both hosts.
 The two maintained drivers agreed over 5,600 and 108 data
 rows excluding timings.
+
+## D33
+
+[Core numbers](core_numbers.md) compare Boost.Graph
+[core_numbers](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/core_numbers.hpp)
+with a 64-bit iterator property map. For D33–35 prepare native
+simple adjacency and undirected vecS adjacency outside timing on
+n = 0, 16, 513, 8193 vertices. For i in 1 through n−1 use x
+from input i. Insert each edge with i as second endpoint.
+
+* Case 0 joins i−1 and also i−2 if i≥2 and x mod 4 is zero.
+* Case 1 joins 0, giving a star.
+* Case 2 skips i if x mod 7 is zero. Otherwise join
+  (x mod i + j) mod i for j = 0 through min(i,6)−1.
+
+Time output allocation and peeling. Emit all n core numbers
+in vertex order. The reference uses its own degree and order
+arrays. Native scratch uses four Int arrays. The panel omits
+duplicate removal and invalid input handling.
+
+All 287,958 trace lines and 108 timing keys agreed for both engines
+on each machine. At n = 8193 the native median was higher for
+all three graph families on both hosts. Reusing the exact-degree
+buckets for D34 avoids maintaining two pruning implementations.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.016 (0.015–0.016) | 0.015 (0.013–0.023) | 0.020 (0.020–0.031) | 0.030 (0.020–0.030) |
+| 0 / 1 | 0.016 (0.015–0.017) | 0.014 (0.013–0.014) | 0.020 (0.020–0.020) | 0.030 (0.020–0.040) |
+| 0 / 2 | 0.016 (0.015–0.017) | 0.014 (0.013–0.015) | 0.020 (0.020–0.020) | 0.030 (0.020–0.030) |
+| 16 / 0 | 0.531 (0.476–0.582) | 0.171 (0.141–0.216) | 0.491 (0.471–0.551) | 0.150 (0.111–0.260) |
+| 16 / 1 | 0.474 (0.458–0.511) | 0.211 (0.192–0.244) | 0.450 (0.430–0.491) | 0.191 (0.160–0.210) |
+| 16 / 2 | 1.004 (0.847–1.073) | 0.291 (0.218–0.311) | 0.911 (0.802–1.021) | 0.301 (0.210–0.351) |
+| 513 / 0 | 14.145 (13.781–15.098) | 4.385 (4.166–4.658) | 13.310 (13.180–15.673) | 3.185 (3.004–3.706) |
+| 513 / 1 | 12.807 (12.754–13.829) | 3.386 (3.365–3.487) | 11.748 (11.707–11.758) | 2.223 (2.193–2.243) |
+| 513 / 2 | 43.546 (41.112–44.475) | 14.588 (13.695–19.378) | 34.752 (33.320–36.415) | 10.195 (9.985–10.987) |
+| 8193 / 0 | 249.334 (243.648–258.793) | 147.560 (92.797–155.134) | 223.477 (219.021–227.604) | 85.900 (76.445–87.732) |
+| 8193 / 1 | 266.711 (263.343–276.660) | 134.969 (134.123–137.277) | 234.224 (233.042–235.055) | 61.733 (61.442–63.005) |
+| 8193 / 2 | 749.165 (738.946–796.321) | 305.165 (299.804–313.218) | 719.086 (701.238–725.845) | 316.938 (314.635–319.152) |
