@@ -267,7 +267,7 @@ Boost comparisons remain relevant to the next solver work.
 | 14 | C53–C56 | [Time stepping](time-stepping.md) |
 | 15 | C57–C60 | [Streaming algorithms](streaming.md) |
 | 16 | C61–C64 | [End-to-end workloads](workloads.md) |
-| 17 | C65 | [Sequence dynamic programming](sequences.md) |
+| 17 | C65–C66 | [Sequence dynamic programming](sequences.md) |
 
 ### Full native checks
 

@@ -12,6 +12,8 @@ from .segment_tree import SegmentTree
 from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
 from .scan import inclusive_scan, exclusive_scan
 from .sequences import (
+    longest_common_subsequence,
+    common_subsequence_length,
     longest_increasing_subsequence,
     increasing_subsequence_length,
 )

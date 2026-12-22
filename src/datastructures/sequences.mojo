@@ -74,3 +74,108 @@ def increasing_subsequence_length[
 ](data: ImmSpan[T, _],) -> Int:
     """As the comparator overload using <, including its order requirements."""
     return increasing_subsequence_length[nondecreasing](data, _ascending[T])
+
+
+def _lcs_row[
+    T: Equatable, //, reverse: Bool
+](a: ImmSpan[T, _], b: ImmSpan[T, _]) -> List[Int]:
+    # Cell j represents the first j+1 columns in traversal order.
+    var row = List[Int](length=len(b), fill=0)
+    for i in range(len(a)):
+        var ai = len(a) - 1 - i if reverse else i
+        var diagonal = 0
+        var left = 0
+        for j in range(len(b)):
+            var bj = len(b) - 1 - j if reverse else j
+            var above = row[j]
+            left = diagonal + 1 if a[ai] == b[bj] else max(left, above)
+            row[j] = left
+            diagonal = above
+    return row^
+
+
+def common_subsequence_length[
+    T: Equatable
+](a: ImmSpan[T, _], b: ImmSpan[T, _]) -> Int:
+    """Maximum length of a subsequence common to a and b, zero if either is empty.
+
+    Require stable equality. For lengths m,n take O(1+mn) time with unit
+    equality cost and O(min(m,n)) scratch. No mutation, copies or escaping
+    borrows of elements.
+    """
+    if not len(a) or not len(b):
+        return 0
+    if len(a) < len(b):
+        return _lcs_row[False](b, a)[len(a) - 1]
+    return _lcs_row[False](a, b)[len(b) - 1]
+
+
+def _crossing[T: Equatable](a: ImmSpan[T, _], b: ImmSpan[T, _]) -> Int:
+    # Release both rows before descending to either child.
+    var mid = len(a) // 2
+    var prefix = _lcs_row[False](a[:mid], b)
+    var suffix = _lcs_row[True](a[mid:], b)
+    var at = 0
+    var best = suffix[len(b) - 1]
+    for j in range(1, len(b) + 1):
+        var value = prefix[j - 1]
+        if j < len(b):
+            value += suffix[len(b) - 1 - j]
+        if value > best:
+            at = j
+            best = value
+    return at
+
+
+def _recover_common[
+    T: Equatable, //, swap: Bool
+](
+    a: ImmSpan[T, _],
+    b: ImmSpan[T, _],
+    var lo: Int,
+    var hi: Int,
+    start: Int,
+    stop: Int,
+    mut result: List[Tuple[Int, Int]],
+):
+    # Only split the stack on a proper cut of the shorter axis.
+    while hi - lo > 1 and stop - start > 1:
+        var middle = lo + (hi - lo) // 2
+        var cut = start + _crossing(a[lo:hi], b[start:stop])
+        if cut == start:
+            lo = middle
+        elif cut == stop:
+            hi = middle
+        else:
+            _recover_common[swap](a, b, lo, middle, start, cut, result)
+            _recover_common[swap](a, b, middle, hi, cut, stop, result)
+            return
+    for i in range(lo, hi):
+        for j in range(start, stop):
+            if a[i] == b[j]:
+                comptime if swap:
+                    result.append((j, i))
+                else:
+                    result.append((i, j))
+                return
+
+
+def longest_common_subsequence[
+    T: Equatable
+](a: ImmSpan[T, _], b: ImmSpan[T, _]) -> List[Tuple[Int, Int]]:
+    """Own strictly increasing pairs (index into a, index into b) of equal items.
+
+    Return [] for either empty operand. Split the longer input (a on ties)
+    at its midpoint, taking the earliest optimal cut of the other sequence.
+    Recurse on those same axes. Singletons take the earliest match.
+    Require stable equality. For sizes m,n take O(1+mn) time at unit
+    equality cost, O(min(m,n)) scratch including recursion, O(L) output
+    for L pairs. No input copies, mutation or retained borrows.
+    """
+    var result = List[Tuple[Int, Int]]()
+    if len(a) and len(b):
+        if len(a) < len(b):
+            _recover_common[True](b, a, 0, len(b), 0, len(a), result)
+        else:
+            _recover_common[False](a, b, 0, len(a), 0, len(b), result)
+    return result^

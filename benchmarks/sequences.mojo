@@ -4,6 +4,8 @@ from std.testing import assert_equal, assert_true
 from std.benchmark import keep, black_box
 from std.time import perf_counter_ns
 from datastructures import (
+    longest_common_subsequence,
+    common_subsequence_length,
     longest_increasing_subsequence,
     increasing_subsequence_length,
 )
@@ -85,6 +87,75 @@ def _lis(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _strings(n: Int, mode: Int, v: Int) -> Tuple[List[Int], List[Int]]:
+    var a = _input(n, 3, v)
+    var b = _input(7 if mode == 2 else n, 3, 2 + v)
+    if mode == 1:
+        for i in range(len(b)):
+            b[i] = a[i]
+        b[n // 2] = (b[n // 2] + 1 + v) % 4
+    elif mode == 3:
+        for i in range(n):
+            b[i] += 4
+    return (a^, b^)
+
+
+def _common_check(a: List[Int], b: List[Int]) raises:
+    var pairs = longest_common_subsequence(a, b)
+    assert_equal(len(pairs), common_subsequence_length(a, b))
+    var x = -1
+    var y = -1
+    for i in range(len(pairs)):
+        var u = pairs[i][0]
+        var v = pairs[i][1]
+        assert_true(x < u and u < len(a) and y < v and v < len(b))
+        assert_equal(a[u], b[v])
+        x = u
+        y = v
+    # Suffix length check on the full table.
+    var stride = len(b) + 1
+    var cells = List[Int](length=(len(a) + 1) * stride, fill=0)
+    for i in range(len(a) - 1, -1, -1):
+        for j in range(len(b) - 1, -1, -1):
+            var p = i * stride + j
+            cells[p] = max(cells[p + 1], cells[p + stride])
+            if a[i] == b[j]:
+                cells[p] = max(cells[p], cells[p + stride + 1] + 1)
+    assert_equal(cells[0], len(pairs))
+
+
+def _common(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[Tuple[List[Int], List[Int]]]()
+    for v in range(2):
+        var pair = _strings(n, mode, v)
+        _common_check(pair[0], pair[1])
+        inputs.append(pair^)
+    var turns = max(2, min(4096, 262144 // n // len(inputs[0][1])))
+    comptime for witness in [False, True]:
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for i in range(turns):
+                ref data = inputs[i % 2]
+                var a = black_box(data[0][:])
+                var b = black_box(data[1][:])
+                comptime if witness:
+                    var result = longest_common_subsequence(a, b)
+                    keep(result)
+                    check += len(result)
+                else:
+                    check += common_subsequence_length(a, b)
+            report(
+                label,
+                n,
+                "witness" if witness else "length",
+                sample,
+                turns,
+                perf_counter_ns() - start,
+                check,
+            )
+
+
 def main() raises:
     header()
     for n in [7, 64, 1025, 65539]:
@@ -92,3 +163,8 @@ def main() raises:
         _lis(n, 1, "lis-sorted")
         _lis(n, 2, "lis-reverse")
         _lis(n, 3, "lis-ties")
+    for n in [7, 32, 129, 1025]:
+        _common(n, 0, "lcs-random")
+        _common(n, 1, "lcs-near")
+        _common(n, 2, "lcs-skew")
+        _common(n, 3, "lcs-disjoint")

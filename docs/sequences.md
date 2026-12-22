@@ -74,3 +74,53 @@ construction still stores one parent per input.
 | Sorted, 65,539 | 2.84e+06 (1.6e+03) | 3e+06 (1.1e+04) |
 | Reverse, 65,539 | 5.75e+04 (4.4e+03) | 1.1e+05 (2e+02) |
 | Ties, 65,539 | 5.03e+05 (1.6e+03) | 5.59e+05 (1.4e+03) |
+
+## C66 · Longest common subsequence
+
+`common_subsequence_length` returns L. `longest_common_subsequence`
+returns L pairs of matching positions, strictly increasing in
+each coordinate. Either empty gives zero or an empty list. Use
+the longer operand as the first axis (first argument on ties),
+keeping these axes throughout and transposing pairs back on output.
+
+Use the prefix recurrence from CLRS, fourth edition, §14.4. Equal
+last elements can end an optimum by exchanging the last match
+or extending a shorter optimum. Otherwise omit at least one last
+element and take the better prefix. Store one row on the shorter
+axis, retaining just the overwritten diagonal for the next update.
+For reconstruction use Hirschberg's split. Halve the first range
+and compute forward and reverse rows. An increasing witness
+separates at some cut on the second axis. Any two witnesses on
+opposite sides of that cut concatenate, so maximize the sum of
+their lengths. Choose the smallest maximizing cut. A singleton
+takes its first available match.
+
+For sizes m≥n, work is O(1+mn). At each depth the first ranges
+have length at most ⌈m/2ᵈ⌉ and the second ranges are disjoint.
+The sum of their areas over the recursion is O(mn). Release both
+rows before descent. Handle empty-side cuts in a loop, so each
+stack frame strictly shrinks the second range. Peak scratch is
+O(n), including at most two rows of n indices and O(min(n,1+log m))
+frames. The output adds L pairs. A length call uses just one row.
+The tests exhaust all 16,129 ordered binary word pairs through
+length six against full tables, check both projections, and cover
+tie choice, aliased slices and a 65,539 by 2 rectangle.
+
+For n=7,32,129,1025 use the C65 four-symbol generator with variants
+v and 2+v. Random uses two words of length n. Near copies the first
+with the middle symbol changed by 1+v modulo four. Skew uses seven
+symbols for the second operand. Disjoint adds four to each symbol
+of the second. For second length b time max(2,min(4096,⌊262144/(nb)⌋))
+calls. Independently validate lengths with a full suffix table.
+
+On AMD the length call had the lower median across all 16
+groups. At 1,025 by 1,025 the two live split rows use 16,400
+bytes. At 1,025 by 7 they need 112 bytes. [External comparison](references.md#c66--longest-common-subsequence)
+is deferred.
+
+| Fixture | AMD length | AMD witness |
+|---|---:|---:|
+| Random, 7 | 41.8 (0.0049) | 253 (0.25) |
+| Random, 1025 | 7.74e+05 (2.6e+02) | 1.56e+06 (2.7e+02) |
+| Skew, 1025 | 3.53e+03 (0.56) | 7.57e+03 (10) |
+| Disjoint, 1025 | 7.75e+05 (4.1e+02) | 1.56e+06 (4.8e+02) |

@@ -4771,3 +4771,9 @@ increasing, n−i+v for decreasing and the high two bits for ties.
 Test both policies on n=1,7,64,257,1025. [Timed runs](sequences.md#c65--increasing-subsequences)
 compare native length and witness calls. No complete Boost solver
 comparison is claimed.
+
+### C66 · Longest common subsequence
+
+External comparison deferred. No matching Boost reconstruction
+was identified in the roadmap or Range and Algorithm headers.
+Use the [native full tables and projection checks](sequences.md#c66--longest-common-subsequence).

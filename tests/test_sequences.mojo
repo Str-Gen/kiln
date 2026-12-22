@@ -3,6 +3,8 @@
 from std.testing import TestSuite, assert_equal, assert_true
 from std.collections import ImmSpan
 from datastructures import (
+    longest_common_subsequence,
+    common_subsequence_length,
     longest_increasing_subsequence,
     increasing_subsequence_length,
 )
@@ -97,6 +99,67 @@ def test_increasing_order_and_complexity() raises:
     assert_equal(increasing_subsequence_length[True](flat), 4096)
     var words: List[String] = ["c", "a", "ant", "b"]
     assert_equal(increasing_subsequence_length(words), 3)
+
+
+def _table_length(a: ImmSpan[Int, _], b: ImmSpan[Int, _]) -> Int:
+    var stride = len(b) + 1
+    var cells = List[Int](length=(len(a) + 1) * stride, fill=0)
+    for i in range(len(a)):
+        for j in range(len(b)):
+            var at = (i + 1) * stride + j + 1
+            var best = max(cells[at - 1], cells[at - stride])
+            if a[i] == b[j]:
+                best = max(best, 1 + cells[at - stride - 1])
+            cells[at] = best
+    return cells[len(cells) - 1]
+
+
+def _verify_common(
+    a: ImmSpan[Int, _], b: ImmSpan[Int, _], expected: Int
+) raises:
+    var pairs = longest_common_subsequence(a, b)
+    assert_equal(len(pairs), expected)
+    assert_equal(common_subsequence_length(a, b), expected)
+    var left = -1
+    var right = -1
+    for i in range(len(pairs)):
+        var u = pairs[i][0]
+        var v = pairs[i][1]
+        assert_true(left < u and u < len(a))
+        assert_true(right < v and v < len(b))
+        assert_equal(a[u], b[v])
+        left = u
+        right = v
+
+
+def test_common_exhaustive() raises:
+    for m in range(7):
+        for x in range(1 << m):
+            var a = _digits(m, x, 2)
+            for n in range(7):
+                for y in range(1 << n):
+                    var b = _digits(n, y, 2)
+                    _verify_common(a, b, _table_length(a, b))
+
+
+def test_common_skew_and_ties() raises:
+    var a = List[Int](length=65539, fill=9)
+    var b: List[Int] = [2, 3]
+    _verify_common(a, b, 0)
+    a[0] = 2
+    a[len(a) - 1] = 3
+    _verify_common(a, b, 2)
+    _verify_common(b, a, 2)
+    _verify_common(a, a[:3], 3)
+    var left: List[String] = ["a", "b"]
+    var right: List[String] = ["b", "a"]
+    var pairs = longest_common_subsequence(left, right)
+    assert_equal(len(pairs), 1)
+    assert_equal(pairs[0][0], 1)
+    assert_equal(pairs[0][1], 0)
+    var word: List[String] = ["a", "a", "a", "b"]
+    var singleton = longest_common_subsequence(left[:1], word)
+    assert_equal(singleton[0][1], 0)
 
 
 def main() raises:
