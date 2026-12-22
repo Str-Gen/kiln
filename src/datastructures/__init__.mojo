@@ -304,3 +304,4 @@ from .signed_area import doubled_signed_area
 from .rational_point import RationalPoint
 from .polygon_centroid import polygon_centroid
 from .segment_projection import SegmentProjection, project_to_segment
+from .polyline_index import PolylineIndex

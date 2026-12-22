@@ -2619,3 +2619,86 @@ representation, number of calls and arithmetic differences.
 | 1025 / 0 | 36.986 (35.050–42.002) | 2382.589 (2350.565–2418.647) | 19.419 (18.088–20.401) | 2288.714 (2270.447–2297.849) |
 | 1025 / 1 | 3.943 (3.861–4.079) | 1960.815 (1951.867–1986.264) | 2.974 (2.954–2.984) | 1917.945 (1915.862–1920.408) |
 | 1025 / 2 | 337.047 (335.346–351.451) | 9567.874 (9501.131–9637.204) | 199.381 (198.680–200.072) | 3688.458 (3682.959–3690.551) |
+
+## D52
+
+[Arc-length index](polyline_index.md) compared with Boost.Geometry
+[`line_interpolate`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/line_interpolate.hpp)
+and [`length`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/length.hpp)
+on a Cartesian binary64 linestring. Use n = 4, 64, 1025, 8193
+vertices. Start at the origin. At i≥1 step by 2 raised to
+((xᵢ >> 5) mod 4), negated if bit 0 is set, along the horizontal
+axis if bit 1 is set or vertical otherwise. Case 4 replaces
+steps at i not divisible by four with zero.
+
+* Case 0 times building the native index or computing only
+  the reference length. Emit total length.
+* Cases 1 and 3 time a fresh index per query for one and 64
+  requests respectively, including disposal. Cases 2 and 4
+  prebuild the index outside timing and issue 64 requests.
+  Boost traverses the supplied line directly for each query.
+  Replay case 2's identical stream for case 3, then continue
+  after that segment of the stream.
+
+Query j at (x indexed by j mod n, reduced modulo 2·length+1)
+divided by two. Steps are powers of two, so each fraction and
+coordinate is exactly binary representable. Store results in
+preallocated buffers during timing. Afterwards require exact
+half-integer coordinates and emit each pair doubled. Reserve
+128 integers. Invalid inputs and distances are native tests.
+One retained index has 24n logical payload bytes on these
+machines, in addition to the supplied path. Rebuilding repeats
+the allocation, copy and prefix passes for every query.
+
+Both hosts agreed on all 17,248 lines and 180 keys after
+retaining the inputs. At 8,193 vertices the 64-query native
+medians with reuse were 4.983 µs on Intel and 1.412 µs on AMD,
+versus 3860.642 and 1717.562 µs with a fresh index each time.
+One fresh query lost to direct Boost traversal on both hosts at
+that size. Computing just the length was also cheaper than
+building an index there.
+
+An independent memory run built paths (i,i mod 3) with exactly
+n slots for the four sizes then 1,048,577 in one process. With
+16n bytes of input, the last index kept 25,165,848 buffer bytes
+plus a 48-byte handle on either CPU. Linux process VmHWM rose
+from 15,012 to 66,312 KiB on Intel and from 10,496 to 51,968
+KiB on AMD. These single high-water marks include the runtime,
+allocator, input and previous runs. They do not predict overhead
+for callers with unused input capacity.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 4 / 0 | 0.044 (0.041–0.051) | 0.042 (0.040–0.047) | 0.100 (0.090–0.110) | 0.020 (0.020–0.030) |
+| 4 / 1 | 0.066 (0.056–0.088) | 0.045 (0.025–0.072) | 0.130 (0.110–0.140) | 0.030 (0.020–0.040) |
+| 4 / 2 | 0.317 (0.290–0.383) | 0.445 (0.334–0.615) | 0.681 (0.631–1.252) | 0.280 (0.210–0.340) |
+| 4 / 3 | 2.703 (2.566–2.878) | 0.448 (0.321–0.600) | 2.845 (2.714–6.280) | 0.291 (0.181–0.330) |
+| 4 / 4 | 0.247 (0.243–0.250) | 0.081 (0.078–0.084) | 0.270 (0.261–0.280) | 0.060 (0.050–0.060) |
+| 64 / 0 | 0.245 (0.230–0.261) | 0.238 (0.218–0.251) | 0.240 (0.230–0.241) | 0.110 (0.100–0.111) |
+| 64 / 1 | 0.277 (0.260–0.292) | 0.158 (0.038–0.217) | 0.260 (0.250–0.291) | 0.070 (0.020–0.120) |
+| 64 / 2 | 0.831 (0.668–0.847) | 7.807 (6.620–8.797) | 0.621 (0.571–0.711) | 3.836 (2.954–4.547) |
+| 64 / 3 | 17.249 (16.974–18.313) | 7.697 (6.435–8.542) | 16.625 (16.475–79.590) | 3.545 (2.694–4.076) |
+| 64 / 4 | 0.668 (0.618–0.738) | 7.746 (5.885–8.994) | 0.561 (0.551–0.601) | 3.845 (2.654–4.677) |
+| 1025 / 0 | 3.318 (3.304–3.327) | 2.821 (2.756–2.950) | 3.365 (3.365–3.375) | 1.442 (1.432–1.443) |
+| 1025 / 1 | 3.358 (3.347–3.387) | 1.169 (0.205–2.584) | 3.405 (3.395–3.435) | 0.611 (0.110–1.372) |
+| 1025 / 2 | 1.446 (1.355–1.560) | 91.362 (83.154–118.029) | 1.051 (1.002–1.102) | 50.446 (46.781–56.084) |
+| 1025 / 3 | 227.906 (212.172–255.802) | 90.998 (82.826–117.839) | 218.580 (218.219–222.005) | 50.456 (46.019–55.944) |
+| 1025 / 4 | 1.326 (1.184–1.363) | 88.853 (84.784–109.592) | 0.982 (0.901–1.062) | 49.024 (47.231–57.466) |
+| 8193 / 0 | 29.145 (28.883–61.077) | 22.116 (21.958–22.287) | 26.641 (26.620–27.041) | 11.387 (11.367–11.388) |
+| 8193 / 1 | 60.898 (60.557–135.048) | 13.258 (1.748–26.775) | 26.690 (26.640–29.515) | 6.730 (0.751–13.541) |
+| 8193 / 2 | 4.983 (4.159–5.548) | 708.694 (626.741–803.667) | 1.412 (1.292–1.543) | 388.217 (343.088–451.461) |
+| 8193 / 3 | 3860.642 (3847.461–3908.267) | 702.944 (627.111–796.277) | 1717.562 (1714.428–1720.477) | 391.702 (341.155–445.373) |
+| 8193 / 4 | 4.119 (4.057–11.394) | 711.350 (674.361–760.085) | 1.442 (1.292–1.552) | 397.770 (360.824–408.256) |
+
+### Wave 13 verification
+
+The D49–D52 build input digest was
+`3fe070eccec2518fa224818e750ff4807aa340e85fac4e3c12f9d5db57a72c72`.
+Each clean offline build passed 147 tasks with 631 passes,
+zero failures and zero skips in 144 TestSuite runners. The
+four additions contributed 17 cases. All four examples
+matched their separate package consumers on both hosts.
+The two maintained drivers agreed over 5,600 and 108 data
+rows excluding timings. Both AddressSanitizer runs also passed
+48 cases covering D42–D52. The storage review following D60
+tracks input capacity separately.
