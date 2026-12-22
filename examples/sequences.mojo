@@ -1,6 +1,8 @@
 """Read witnesses in original sequence coordinates."""
 
 from datastructures import (
+    levenshtein_distance,
+    levenshtein_within,
     longest_common_subsequence,
     common_subsequence_length,
     longest_increasing_subsequence,
@@ -15,3 +17,5 @@ def main() raises:
     var next: List[Int] = [2, 2, 3, 7]
     print(common_subsequence_length(readings, next))
     print(longest_common_subsequence(readings, next))  # Matched index pairs.
+    print(levenshtein_distance(readings, next))
+    print(levenshtein_within(readings, next, 2).or_else(-1))  # Over budget.

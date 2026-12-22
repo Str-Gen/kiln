@@ -4777,3 +4777,9 @@ comparison is claimed.
 External comparison deferred. No matching Boost reconstruction
 was identified in the roadmap or Range and Algorithm headers.
 Use the [native full tables and projection checks](sequences.md#c66--longest-common-subsequence).
+
+### C67 · Levenshtein cutoff
+
+External comparison deferred. No matching Boost cutoff operation
+was identified. [Native checks](sequences.md#c67--banded-levenshtein-distance)
+include a full shortest-path model and narrow bands.

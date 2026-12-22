@@ -179,3 +179,117 @@ def longest_common_subsequence[
         else:
             _recover_common[False](a, b, 0, len(a), 0, len(b), result)
     return result^
+
+
+enum SequenceError(Equatable, ImplicitlyCopyable, Writable):
+    """Invalid sequence alignment arguments."""
+
+    case negative_cutoff
+
+
+def _edit_row[
+    T: Equatable, //, reverse: Bool
+](a: ImmSpan[T, _], b: ImmSpan[T, _]) -> List[Int]:
+    # The zero column is implicit. This also avoids len(b)+1.
+    var row = List[Int](capacity=len(b))
+    for j in range(len(b)):
+        row.append(j + 1)
+    for i in range(len(a)):
+        var ai = len(a) - 1 - i if reverse else i
+        var left = i + 1
+        var diagonal = i
+        for j in range(len(b)):
+            var bj = len(b) - 1 - j if reverse else j
+            var above = row[j]
+            left = diagonal if a[ai] == b[bj] else 1 + min(
+                diagonal, min(left, above)
+            )
+            row[j] = left
+            diagonal = above
+    return row^
+
+
+def levenshtein_distance[
+    T: Equatable
+](a: ImmSpan[T, _], b: ImmSpan[T, _]) -> Int:
+    """Minimum unit-cost insertions, deletions and substitutions from a to b.
+
+    For lengths m,n return at most max(m,n), the other length if either
+    is empty. Require stable equivalence. O(1+mn) time with constant-time
+    equality and O(min(m,n)) scratch. No input copies, mutation or retained
+    references. Elements are the units (bytes for byte spans).
+    """
+    if not len(b) or not len(a):
+        return max(len(a), len(b))
+    if len(b) > len(a):
+        return _edit_row[False](b, a)[len(a) - 1]
+    return _edit_row[False](a, b)[len(b) - 1]
+
+
+def _band_distance[
+    T: Equatable
+](a: ImmSpan[T, _], b: ImmSpan[T, _], k: Int) -> Optional[Int]:
+    # 0 <= k < len(a), 0 < len(b) <= len(a) <= len(b)+k.
+    var n = len(b)
+    var width = 2 * k + 1 if k < n // 2 else n
+    var prev = List[Int](length=width, fill=0)
+    var row = List[Int](length=width, fill=0)
+    var start = 1
+    var end = min(n, k)
+    for j in range(end):
+        prev[j] = j + 1
+    var outside = k + 1
+    for ix in range(len(a)):
+        var i = ix + 1
+        var lo = max(1, i - k)
+        var hi = min(n, i)
+        hi += min(k, n - hi)
+        var left = min(i, outside) if lo == 1 else outside
+        var diagonal = i - 1 if lo == 1 else prev[lo - 1 - start]
+        var best = left
+        for slot in range(hi - lo + 1):
+            var j = lo + slot
+            var above = prev[j - start] if j <= end else outside
+            if a[ix] == b[j - 1]:
+                left = diagonal
+            else:
+                left = 1 + min(k, min(diagonal, min(left, above)))
+            row[slot] = left
+            best = min(best, left)
+            diagonal = above
+        if best > k:
+            return None
+        swap(row, prev)
+        start = lo
+        end = hi
+    var distance = prev[n - start]
+    if distance > k:
+        return None
+    return Optional[Int](distance)
+
+
+def levenshtein_within[
+    T: Equatable
+](
+    a: ImmSpan[T, _], b: ImmSpan[T, _], cutoff: Int
+) raises SequenceError -> Optional[Int]:
+    """Return exact Levenshtein distance if <= cutoff, otherwise None.
+
+    Reject negative cutoffs even for empty operands. As for
+    levenshtein_distance, assume stable equivalence and use the length
+    of the other input against an empty span. With m the larger length,
+    n the smaller and k=cutoff, take O(1+m*min(n,1+k)) worst-case time
+    and O(min(n,1+k)) scratch. A length gap above k costs O(1). No input
+    mutation, element copies or escaping borrows.
+    """
+    if cutoff < 0:
+        raise SequenceError.negative_cutoff
+    var m = max(len(a), len(b))
+    var n = min(len(a), len(b))
+    if m - n > cutoff:
+        return None
+    if cutoff >= m:
+        return Optional[Int](levenshtein_distance(a, b))
+    if len(a) < len(b):
+        return _band_distance(b, a, cutoff)
+    return _band_distance(a, b, cutoff)

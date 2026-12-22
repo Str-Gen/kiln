@@ -1,8 +1,11 @@
 """Exhaustive sequence witnesses and independent dynamic programs."""
 
-from std.testing import TestSuite, assert_equal, assert_true
+from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    levenshtein_distance,
+    levenshtein_within,
+    SequenceError,
     longest_common_subsequence,
     common_subsequence_length,
     longest_increasing_subsequence,
@@ -160,6 +163,64 @@ def test_common_skew_and_ties() raises:
     var word: List[String] = ["a", "a", "a", "b"]
     var singleton = longest_common_subsequence(left[:1], word)
     assert_equal(singleton[0][1], 0)
+
+
+def _edit_table(a: ImmSpan[Int, _], b: ImmSpan[Int, _]) -> Int:
+    # Shortest paths from the upper left in the full edit graph.
+    var stride = len(b) + 1
+    var cells = List[Int](
+        length=(len(a) + 1) * stride, fill=len(a) + len(b) + 1
+    )
+    cells[0] = 0
+    for i in range(len(a) + 1):
+        for j in range(len(b) + 1):
+            var p = i * stride + j
+            if i < len(a):
+                cells[p + stride] = min(cells[p + stride], cells[p] + 1)
+            if j < len(b):
+                cells[p + 1] = min(cells[p + 1], cells[p] + 1)
+            if i < len(a) and j < len(b):
+                var cost = 0 if a[i] == b[j] else 1
+                cells[p + stride + 1] = min(
+                    cells[p + stride + 1], cells[p] + cost
+                )
+    return cells[len(cells) - 1]
+
+
+def test_distance_exhaustive() raises:
+    for m in range(7):
+        for x in range(1 << m):
+            var a = _digits(m, x, 2)
+            for n in range(7):
+                for y in range(1 << n):
+                    var b = _digits(n, y, 2)
+                    var d = _edit_table(a, b)
+                    assert_equal(levenshtein_distance(a, b), d)
+                    for k in range(8):
+                        var result = levenshtein_within(a, b, k)
+                        assert_equal(result.or_else(-1), d if d <= k else -1)
+
+
+def test_distance_boundaries() raises:
+    var a = List[Int](length=65539, fill=7)
+    var b = a.copy()
+    assert_equal(levenshtein_within(a, b, 0).or_else(-1), 0)
+    b[0] = 9
+    b[len(b) - 1] = 9
+    assert_true(not levenshtein_within(a, b, 1))
+    assert_equal(levenshtein_within(a, b, 2).or_else(-1), 2)
+    assert_true(not levenshtein_within(a, b[:12], 33))
+    assert_equal(levenshtein_within(a, b[:1], Int.max).or_else(-1), len(a))
+    assert_equal(levenshtein_within(a[:0], b, Int.max - 1).or_else(-1), len(b))
+    with assert_raises(error=SequenceError.negative_cutoff):
+        _ = levenshtein_within(a[:0], b[:0], Int.min)
+    var kitten = String("kitten")
+    var sitting = String("sitting")
+    var first = StringSpan(kitten).as_bytes()
+    var second = StringSpan(sitting).as_bytes()
+    assert_equal(levenshtein_distance(first, second), 3)
+    assert_true(not levenshtein_within(first, second, 2))
+    assert_equal(levenshtein_within(first, second, 3).or_else(-1), 3)
 
 
 def main() raises:

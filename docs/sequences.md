@@ -124,3 +124,57 @@ is deferred.
 | Random, 1025 | 7.74e+05 (2.6e+02) | 1.56e+06 (2.7e+02) |
 | Skew, 1025 | 3.53e+03 (0.56) | 7.57e+03 (10) |
 | Disjoint, 1025 | 7.75e+05 (4.1e+02) | 1.56e+06 (4.8e+02) |
+
+## C67 · Banded Levenshtein distance
+
+`levenshtein_distance` gives the minimum number of unit insertions,
+deletions and replacements. `levenshtein_within(a,b,k)` returns
+that exact number through k inclusive or None if the optimum is
+larger. A negative k raises `SequenceError.negative_cutoff` even
+for empty inputs. Against an empty input the answer is the other
+length. Work on elements, including individual bytes in UTF-8 data.
+
+Let m≥n be the lengths. Each prefix distance D(i,j) is at least
+|i−j| and at most max(i,j) by replacing and then padding. As in
+the edit-distance problem in CLRS, fourth edition, chapter 14,
+condition on the last edit. An equal pair takes its diagonal
+distance by the common-suffix property. Otherwise add one to
+the minimum of diagonal, above and left. Keep the overwritten
+diagonal in a register. The smaller prefix dimensions bound it
+by max(i,j)−1, so that addition fits. The full computation takes
+O(1+mn) time and n integers, leaving column zero implicit.
+
+A path costing at most k stays in |i−j|≤k everywhere. Reject
+m−n>k immediately and use the exact row for k≥m. Otherwise
+store only that band in two buffers, each of min(n,2k+1)
+integers. Compute 2k+1 only when k<⌊n/2⌋ and clip the right edge
+before adding. Outside cells and larger distances become k+1,
+which fits here. Each row moves the left edge by at most one,
+so its first diagonal is in the previous row or column zero.
+All edit costs are nonnegative. Every successful path must visit
+every row, so a row entirely above k proves failure. Worst-case
+time is O(1+m min(n,1+k)). No result is approximate.
+
+Relax every edge of the full edit graph in topological order for
+the 16,129 C66 pairs. Compare the exact answer and all eight
+thresholds 0…7, including every just-insufficient cutoff. Also
+check Int limits, 65,539-element narrow bands with mismatches at
+both ends and the byte distance from kitten to sitting.
+Use C66's fixtures and max(2,min(4096,⌊1048576/(nb)⌋)) calls
+for k=3 versus computing the whole row and applying the same
+cutoff. Check the answer and both sides of the cutoff against
+an independent suffix table. Very short early exits have few
+iterations at large n and are particularly sensitive to noise.
+
+On AMD the band lost on all four n=7 groups and won on the other
+twelve. A random or disjoint pair can stop after a few rows. The
+near pair requires traversal of the whole length and uses two
+seven-integer buffers once n≥7. [External comparison](references.md#c67--levenshtein-cutoff)
+is deferred.
+
+| Fixture | AMD exact then filter | AMD band |
+|---|---:|---:|
+| Near, 7 | 60.7 (0.4) | 90.6 (0.076) |
+| Random, 129 | 2.37e+04 (36) | 115 (0.16) |
+| Near, 1025 | 1.55e+06 (6.5e+02) | 1.1e+04 (5) |
+| Disjoint, 1025 | 1.55e+06 (2.5e+02) | 75 (0.5) |
