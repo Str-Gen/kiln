@@ -5020,3 +5020,15 @@ v. At multiples of eight replace up to three bytes with é,
 insert a then β at the same offset, or delete up to six bytes.
 Copy the initial String in both paths and consume length plus
 first byte if present.
+
+### C85 · Incremental CSV
+
+External comparison deferred. [Native driver](record-formats.md#c85--quoted-csv-input)
+repeats a CRLF row n=1,17,257,4097 times. Plain fields are a
+(or b), empty, c. Quoted fields are a,b (or a,c), x followed
+by quote then y, and u followed by CRLF then v. Empty rows
+contain seven or eight empty fields. Verify every decoded byte
+and record start before timing. Use max(2,min(4096,⌊8192/n⌋))
+calls per batch. Consume starts, field counts, lengths and
+first bytes. Compare whole and seven-byte chunks with reader
+setup and teardown.

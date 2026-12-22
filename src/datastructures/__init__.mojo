@@ -54,6 +54,12 @@ from .search_replace import (
     z_array,
     SearchError,
 )
+from .record_formats import (
+    CSVReader,
+    CSVField,
+    CSVRow,
+    CSVError,
+)
 from .scan import inclusive_scan, exclusive_scan
 from .sequences import (
     edit_script,
