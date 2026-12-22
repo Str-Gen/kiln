@@ -1040,3 +1040,51 @@ empty depending on the distribution. No general speedup follows.
 | 65537 / 0 | 4364.756 (4330.930–4413.573) | 5037.299 (5014.795–5093.066) | 4126.529 (4123.644–4131.086) | 2084.887 (2063.615–2092.518) |
 | 65537 / 1 | 3.499 (3.466–7.767) | 0.832 (0.813–0.844) | 3.675 (3.655–3.696) | 0.391 (0.390–0.420) |
 | 65537 / 2 | 4.826 (4.812–4.867) | 0.466 (0.450–0.492) | 1.883 (1.873–1.883) | 0.220 (0.190–0.260) |
+
+## D20
+
+[Regular rebinning](rebinned_histogram.md) compares Boost.Histogram
+[reduce with rebin](https://github.com/boostorg/histogram/blob/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram/algorithm/reduce.hpp)
+and [regular axis](https://github.com/boostorg/histogram/blob/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram/axis/regular.hpp).
+Use n+4 unit bins starting at 0, with underflow 7 and overflow 11.
+Bin i receives x mod 256 from input i for i below n or 1+(i mod 19)
+for the last four. Set counts directly in Boost's UInt64 vector,
+use midpoint fills in Mojo. Time only the new histogram construction,
+factor 2, 3 or 4 in cases 0, 1 or 2. Both retain flows and move an
+incomplete group to overflow. Emit counts in increasing order with
+flows after timing. Reserve n+6 integers. The result requires one
+counter per output bin and two flow counts. Native tests cover other
+policies, checked additions and classification of real coordinates.
+
+All 830,566 trace lines and 108 timing keys matched per host.
+At n=65,537 each native median is lower on both CPUs. The fixed
+integer grouping and the general reduce operation differ in setup.
+The comparison covers one regular axis, full groups, retained flows
+and routing leftovers to overflow.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.029 (0.028–0.047) | 0.029 (0.028–0.037) | 0.031 (0.030–0.050) | 0.040 (0.040–0.080) |
+| 0 / 1 | 0.029 (0.028–0.030) | 0.026 (0.024–0.028) | 0.040 (0.030–0.041) | 0.040 (0.040–0.050) |
+| 0 / 2 | 0.029 (0.026–0.050) | 0.026 (0.025–0.029) | 0.040 (0.030–0.040) | 0.040 (0.040–0.050) |
+| 16 / 0 | 0.049 (0.047–0.051) | 0.049 (0.047–0.050) | 0.050 (0.040–0.080) | 0.060 (0.060–0.100) |
+| 16 / 1 | 0.048 (0.046–0.050) | 0.050 (0.044–0.056) | 0.050 (0.050–0.060) | 0.060 (0.060–0.091) |
+| 16 / 2 | 0.048 (0.047–0.050) | 0.046 (0.044–0.048) | 0.050 (0.050–0.051) | 0.060 (0.060–0.070) |
+| 4099 / 0 | 5.118 (5.096–5.144) | 10.751 (10.223–14.459) | 5.328 (5.198–5.438) | 6.439 (6.409–6.510) |
+| 4099 / 1 | 5.040 (5.026–8.934) | 8.727 (8.523–11.788) | 5.168 (4.998–5.328) | 6.149 (6.129–6.180) |
+| 4099 / 2 | 5.010 (4.993–5.056) | 7.599 (7.151–9.622) | 4.847 (4.797–4.897) | 5.839 (5.818–5.879) |
+| 65537 / 0 | 83.615 (81.797–84.563) | 160.132 (159.661–166.564) | 84.678 (84.388–86.571) | 101.303 (96.967–109.015) |
+| 65537 / 1 | 82.713 (82.558–84.341) | 135.335 (133.575–141.896) | 82.174 (81.633–84.037) | 89.595 (89.365–93.371) |
+| 65537 / 2 | 81.615 (81.110–88.560) | 121.358 (121.131–128.276) | 77.647 (77.587–91.909) | 85.389 (85.199–87.292) |
+
+### Wave 5 verification
+
+The D17–D20 build input digest was
+`ff4b8ce89c444c9a7021e396672c89152dce0a3996bb072cbe9a775e0c0e9a78`.
+Both clean offline builds passed 115 tasks with 511 passes, zero
+failures and zero skips in 112 TestSuite runners per host. The
+four additions contributed 13 cases. All four examples matched
+separate package consumers. Both maintained drivers agreed across
+5,600 and 108 rows excluding timing fields. The original regular
+and variable histogram tests passed with the shared classifier
+changes. All new operations are scalar.

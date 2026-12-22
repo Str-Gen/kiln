@@ -103,3 +103,12 @@ especially for flows where scalar branches skip division entirely, favors
 keeping SIMD opt-in. Seven samples fit entirely in the scalar tail at
 width 8. Frequency variability and differing batch overhead limit
 short-input comparisons.
+
+## Related operations
+
+Group existing regular counts with [RebinnedHistogram](blue1/rebinned_histogram.md).
+For integer measurements use [direct-address bins](blue1/integer_histogram.md).
+For unequal widths, the [count](blue1/variable_histogram.md),
+[weighted](blue1/weighted_histogram.md) and [profile](blue1/profile_histogram.md)
+histograms share edge validation and boundary rules. Weighted and
+profile observations must be finite.

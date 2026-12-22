@@ -26,6 +26,7 @@ test-horizon-blue1 = { depends-on = [
     "test-integer-histogram",
     "test-weighted-histogram",
     "test-profile-histogram",
+    "test-rebinned-histogram",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -47,6 +48,7 @@ example-horizon-blue1 = { depends-on = [
     "example-integer-histogram",
     "example-weighted-histogram",
     "example-profile-histogram",
+    "example-rebinned-histogram",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -86,6 +88,8 @@ test-weighted-histogram = "mojo run -I src tests/test_weighted_histogram.mojo"
 example-weighted-histogram = "mojo run -I src examples/weighted_histogram.mojo"
 test-profile-histogram = "mojo run -I src tests/test_profile_histogram.mojo"
 example-profile-histogram = "mojo run -I src examples/profile_histogram.mojo"
+test-rebinned-histogram = "mojo run -I src tests/test_rebinned_histogram.mojo"
+example-rebinned-histogram = "mojo run -I src examples/rebinned_histogram.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

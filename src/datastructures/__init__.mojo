@@ -245,3 +245,4 @@ from .dynamic_bitset import BitOrder
 from .integer_histogram import IntegerAxis, IntegerHistogram
 from .weighted_histogram import WeightedHistogram, WeightTotals
 from .profile_histogram import ProfileBin, ProfileHistogram
+from .rebinned_histogram import RebinFlow, RebinRemainder, RebinnedHistogram
