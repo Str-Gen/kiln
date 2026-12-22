@@ -18,6 +18,21 @@ def _bench[
     var iters = clamp(262144 // n, 1, 8192)
     var batch = List[Int](capacity=n * iters + 1)
     var rank = n // 2
+    batch.append(77)
+    batch.extend(Span(data))
+    nth_element[width=width](Span(batch)[1:], rank)
+    assert_equal(batch[0], 77)
+    assert_equal(batch[rank + 1], expected[rank])
+    var output = Span(batch)[1 : n + 1]
+    var pivot = output[rank]
+    for i in range(rank):
+        assert_true(output[i] <= pivot)
+    for i in range(rank + 1, n):
+        assert_true(output[i] >= pivot)
+    sort[stable=True](output)
+    for i in range(n):
+        assert_equal(output[i], expected[i])
+
     for sample in range(-2, 7):
         batch.clear()
         batch.append(77)
@@ -33,15 +48,6 @@ def _bench[
         var elapsed = perf_counter_ns() - start
         assert_equal(checksum, expected[rank] * iters)
         report(label, n, name, sample, iters, elapsed, checksum)
-    var output = Span(batch)[1 : n + 1]
-    var pivot = output[rank]
-    for i in range(rank):
-        assert_true(output[i] <= pivot)
-    for i in range(rank + 1, n):
-        assert_true(output[i] >= pivot)
-    sort[stable=True](output)
-    for i in range(n):
-        assert_equal(output[i], expected[i])
 
 
 def main() raises:

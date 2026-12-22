@@ -1,0 +1,101 @@
+# Kiln Horizon on blue0
+
+The [active list](../prompts/blue0.md) covers C01 through C128. Implementations
+stay in `datastructures`. Tests, examples and maintained measurement drivers
+are native Mojo. The [reference appendix](references.md) describes separate
+Boost comparisons. Input equivalence, correctness and timing are separate
+checks.
+
+## Preliminary audit
+
+The baseline is `580f080`. Its expansion commit added plans only. All eight
+earlier CPU algorithms remain present, including checked integer fields,
+Horspool search, streaming statistics, rank selection and integer sorting.
+The older KMP implementation is also available. No A-series codec, sparse
+matrix or ODE solver was found in the source inventory. In particular `SparseTable` is a range-query
+structure and `CSRGraph` stores graph adjacency. Neither canonicalizes
+numeric triples for C49. B-series graph and spatial assignments and their
+drivers are absent from this branch.
+
+The baseline has 63 test tasks. Sixty use TestSuite with 392 reported
+cases, alongside B-tree validation, the owned B-tree trace (24,000
+operations) and 2,448 BallTree query bundles. The additional audit uses
+the following deterministic native probes.
+
+* **Wire fields.** For signed and unsigned 2, 3, 4 and 8 byte fields in
+  each byte order, start at 1, 3 or 11 after a nonempty prefix. Cut the
+  span at every length from the start to one byte before the complete
+  field. All 204 cuts rejected both reads and writes with
+  `EndianError.out_of_bounds`. The entire buffer including prefix and
+  suffix survived. At exact fit, a store preserved both guards. This is
+  field-level atomicity. A multi-field transaction needs its own contract.
+* **Moments.** For each of 1.5, 1.5 × 2³⁰, 1.5 × 2⁻³⁰, −1.5 and ±10¹²
+  use the adjacent representable numbers low and high, equidistant by
+  one local gap g. Repeat [low, high, center] 1 through 65 times and
+  compare with center and population variance 2g²/3. Widths 1, 2, 4
+  and 8 cover 1,560 results. Maximum absolute mean error was zero and
+  maximum relative variance error was 3.34 × 10⁻¹⁶ rounded up. Starting
+  with [3, 5], replace each of 67 twos in turn with NaN, either infinity
+  or 10²⁰⁰. All 1,072 rejected batches preserved the count, mean and
+  both variances. See [the error model](statistics.md#checks-and-numerical-limits).
+* **Timing boundaries.** Review all eleven executable drivers and their
+  shared timer. Generate sizes, distributions, offsets and queries before
+  starting each timer. Restore mutated inputs outside timed batches except
+  for deliberate pairs of byte reversals. Keep construction in the
+  one-shot Horspool and bitset construction cases. Check both equal-range
+  endpoints, all bitset words and counts, guarded stores and loads,
+  complete sorted outputs, record permutations, partition inequalities
+  and the mean and variance before timing. The scan, set and Horspool
+  drivers already check results before sampling. The statistics driver
+  can use translated sums and squared sums here because these bounded
+  dyadic fixtures have exactly representable sums. The same calculation
+  can lose accuracy on other data.
+
+Both clean baseline suites passed, including the three custom runners,
+endian and statistics examples and their packaged consumers. With the
+preflight changes, the eleven drivers ran 1,495 workload and variant
+combinations on each CPU. The 10,465 recorded rows per host after two
+warmups per combination agreed in dimensions, iteration counts and
+checksums. These runs verified the drivers. Their elapsed times include
+uncontrolled load and tracing on AMD and support no comparison of CPUs.
+
+## Verification method
+
+Use Pixi 0.85.0 with the unchanged lockfile
+`0ae459070d51a45477a99c4139bfee34b8b9108f7417c0814664321f84b04aa0`
+(SHA-256) and Mojo 1.3.0 (421b1046). Build independent clean archives of
+the staged Git tree with installed dependencies on Intel Core Ultra 7 255H
+and AMD Ryzen Threadripper PRO 9955WX, Linux x86-64. Compare sorted SHA-256
+manifests of all build inputs under the C locale. Omit ignored directories
+and prior binaries. Inspect imports, helper paths, build options and
+`readelf -d` dependencies. Use the shared Intel lock throughout each build,
+test run or timing comparison. Only these two platforms are covered.
+
+For a component named `range_operations` run the following commands
+from the clean project root. Repeat with the corresponding file stem and
+hyphenated task names. Run the full test task at the end of each wave.
+Disable toolchain telemetry. On Intel run inside a disconnected network
+namespace. On the AMD test machine enforce offline operation by denying
+socket creation to the command and its descendants with
+`strace -f -e inject=socket:error=ENETUNREACH`. Use a separate untraced
+execution when collecting comparative timings.
+
+```sh
+export PIXI_OFFLINE=true MODULAR_TELEMETRY_ENABLED=false
+pixi run --offline --locked build
+pixi run --offline --locked test-range-operations
+pixi run --offline --locked example-range-operations >build/example.out
+pixi run --offline --locked mojo build -O3 --fp-mode contract=off \
+  -I build examples/range_operations.mojo -o build/client
+build/client >build/consumer.out
+cmp build/example.out build/consumer.out
+readelf -d build/client
+pixi run --offline --locked test
+```
+
+Compile each maintained driver with the same `mojo build` flags as the
+consumer, replacing the source path and destination. Use CPU 3 for single
+thread runs and CPUs 0–3 for the explicit worker experiment. Keep timings
+under the [benchmark protocol](algorithm-benchmarks.md#protocol). Timing
+checksums only show that results were consumed. Inspect full output or
+validate the whole certificate separately before measuring.

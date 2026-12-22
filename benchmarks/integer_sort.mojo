@@ -35,7 +35,20 @@ def _records[
 ](data: List[Row], distribution: StringSpan, name: StringSpan) raises:
     var n = len(data)
     var iters = clamp(262144 // n, 1, 8192)
-    var batch = List[Row](capacity=n * iters)
+    var expected = data.copy()
+    sort[stable=True](expected, less)
+    var batch = data.copy()
+    _run[mode](batch)
+    var seen = List[Bool](length=n, fill=False)
+    for i in range(n):
+        assert_equal(batch[i].key, expected[i].key)
+        assert_equal(seen[Int(batch[i].index)], False)
+        seen[Int(batch[i].index)] = True
+        assert_equal(data[Int(batch[i].index)].key, batch[i].key)
+        comptime if mode != 2:
+            assert_equal(batch[i].index, expected[i].index)
+
+    batch.reserve(n * iters)
     for sample in range(-2, 7):
         batch.clear()
         for _ in range(iters):
@@ -49,16 +62,6 @@ def _records[
             checksum += Int(rows[i % n].key)
         var elapsed = perf_counter_ns() - start
         report(distribution, n, name, sample, iters, elapsed, checksum)
-    var expected = data.copy()
-    sort[stable=True](expected, less)
-    var seen = List[Bool](length=n, fill=False)
-    for i in range(n):
-        assert_equal(batch[i].key, expected[i].key)
-        assert_equal(seen[Int(batch[i].index)], False)
-        seen[Int(batch[i].index)] = True
-        assert_equal(data[Int(batch[i].index)].key, batch[i].key)
-        comptime if mode != 2:
-            assert_equal(batch[i].index, expected[i].index)
 
 
 def main() raises:

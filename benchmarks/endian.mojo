@@ -20,6 +20,24 @@ def _data(n: Int) -> List[UInt8]:
 def _field[bits: Int, write: Bool, standard: Bool](label: StringSpan) raises:
     comptime it = 262144
     var a = _data(68)
+    comptime size = bits // 8
+    for pos in range(64):
+        comptime if write:
+            var probe = a.copy()
+            var expected = a.copy()
+            var x = UInt32(0x8123 + pos * 7919)
+            store_integer[.uint32, .big, bits=bits](probe, x, pos)
+            var bytes = x.as_bytes[endian=.big]()
+            for j in range(size):
+                expected[pos + j] = bytes[4 - size + j]
+            assert_equal(probe, expected)
+        else:
+            var expected = UInt32(0)
+            for j in range(size):
+                expected = (expected << 8) | UInt32(a[pos + j])
+            assert_equal(
+                load_integer[.uint32, .big, bits=bits](a, pos), expected
+            )
     for sample in range(-2, 7):
         var checksum = 0
         var start = perf_counter_ns()

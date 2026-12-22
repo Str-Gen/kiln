@@ -55,6 +55,10 @@ def _bench[
             expected = lo + hi
         else:
             expected = Int(hi > lo)
+        comptime if mode == 2:
+            var (first, last) = equal_range(data, q)
+            assert_equal(first, lo)
+            assert_equal(last, hi)
         assert_equal(_run[mode](data, q), expected)
 
     def run(i: Int) {data, queries} -> Int:

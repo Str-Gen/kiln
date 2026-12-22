@@ -4,8 +4,10 @@ The CPU-first library uses the exact Mojo release pinned in [pixi.toml](../pixi.
 See the [Kiln project map](kiln.md) for current coverage, proposed module
 boundaries and priorities against Boost HEAD.
 
-See the [Boost expansion plan](../prompts/expansion/README.md) for the next
-64 proposed assignments and separate worktree launch prompts.
+The [Horizon queue](../prompts/blue0.md) covers C01 through C128 on blue0.
+See the [audit and verification procedure](horizon.md). The earlier
+[Boost expansion plan](../prompts/expansion/README.md) remains available
+as a design reference.
 
 ## CPU algorithms on Mojo 1.3.0
 

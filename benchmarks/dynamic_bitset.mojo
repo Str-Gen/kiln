@@ -1,5 +1,7 @@
 """Native scalar/SIMD benchmark; protocol: docs/dynamic-bitset-simd.md."""
 from std.benchmark import black_box, keep
+from std.bit import pop_count
+from std.testing import assert_equal
 from std.time import perf_counter_ns
 from datastructures import DynamicBitSet
 
@@ -29,6 +31,26 @@ def operation[
         if len(result._words) == 0:
             return 0
         return UInt64(black_box(result).test(iteration % len(result)))
+
+
+def _check[width: Int](lhs: DynamicBitSet, rhs: DynamicBitSet) raises:
+    """Check all words and counts before sampling any bits for timing."""
+    var both = lhs.bit_and[width](rhs)
+    var either = lhs.bit_or[width](rhs)
+    var different = lhs.bit_xor[width](rhs)
+    var count = 0
+    var overlap = 0
+    for i in range(len(lhs._words)):
+        var a = lhs._words[i]
+        var b = rhs._words[i]
+        assert_equal(both._words[i], a & b)
+        assert_equal(either._words[i], a | b)
+        assert_equal(different._words[i], a ^ b)
+        count += Int(pop_count(a))
+        overlap += Int(pop_count(a & b))
+    assert_equal(lhs.count[width](), count)
+    assert_equal(lhs.intersection_count[width](rhs), overlap)
+    assert_equal(both.count[width](), overlap)
 
 
 def measure[
@@ -89,8 +111,10 @@ def main() raises:
             rhs._mask_tail()
             comptime for exponent in range(4):
                 comptime width = 1 << exponent
+                _check[width](lhs, rhs)
                 comptime for op in range(5):
                     measure[width, op](lhs, rhs, distribution)
                 measure[width, 6](lhs, rhs, distribution)
             # Construction is independent of kernel width, measured separately.
+            assert_equal(DynamicBitSet(n, True).count(), n)
             measure[1, 5](lhs, rhs, distribution)

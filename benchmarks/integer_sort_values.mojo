@@ -19,7 +19,10 @@ def _bench[
 ) raises:
     var n = len(data)
     var iters = clamp(262144 // n, 1, 8192)
-    var batch = List[UInt32](capacity=n * iters)
+    var batch = data.copy()
+    integer_sort[width=width, workers=workers](batch)
+    assert_equal(batch, expected)
+    batch.reserve(n * iters)
     for sample in range(-2, 7):
         batch.clear()
         for _ in range(iters):

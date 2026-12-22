@@ -47,7 +47,25 @@ def _bench[
 ) raises:
     var n = len(data)
     var iters = clamp(131072 // n, 1, 4096)
-    var batch = List[Row](capacity=n * iters)
+    var batch = data.copy()
+    _run[mode](batch, k)
+    assert_equal(batch[k - 1].value, expected[k - 1].value)
+    var seen = List[Bool](length=n, fill=False)
+    for i in range(n):
+        var index = batch[i].index
+        assert_false(seen[index])
+        seen[index] = True
+        assert_equal(batch[i].value, data[index].value)
+        comptime if mode == 3:
+            assert_equal(batch[i].value, expected[i].value)
+        if i < k:
+            assert_false(batch[k - 1].value < batch[i].value)
+            comptime if mode == 2:
+                assert_equal(batch[i].value, expected[i].value)
+        else:
+            assert_false(batch[i].value < batch[k - 1].value)
+
+    batch.reserve(n * iters)
     for sample in range(-2, 7):
         batch.clear()
         for _ in range(iters):
@@ -62,18 +80,6 @@ def _bench[
         var elapsed = perf_counter_ns() - start
         assert_equal(checksum, expected[k - 1].value * iters)
         report(label, n, name, sample, iters, elapsed, checksum)
-    var seen = List[Bool](length=n, fill=False)
-    for i in range(n):
-        var index = batch[i].index
-        assert_false(seen[index])
-        seen[index] = True
-        assert_equal(batch[i].value, data[index].value)
-        if i < k:
-            assert_false(batch[k - 1].value < batch[i].value)
-            comptime if mode == 2 or mode == 3:
-                assert_equal(batch[i].value, expected[i].value)
-        else:
-            assert_false(batch[i].value < batch[k - 1].value)
 
 
 def main() raises:
