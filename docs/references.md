@@ -3156,6 +3156,7 @@ the module's `include/boost/` directory.
 | [UUID](https://github.com/boostorg/uuid) | `c540c88833d72ef2e2ae4448471e5e5e9e7774a9` |
 | [JSON](https://github.com/boostorg/json) | `053d6ae58d5d593fa4fb9ab3194bb08b88d6a09a` |
 | [Compat](https://github.com/boostorg/compat) | `8af5736633c325fc48720859ce4791c8304fae71` |
+| [URL](https://github.com/boostorg/url) | `3940acdb76ac3ad525aab7bb530477fa916e0ff7` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -3601,3 +3602,28 @@ lines. Native Int and Boost size_t have different maxima. The overflow
 fixture exceeds both. Offset diagnostics and ambiguous names are
 checked independently. The [timing domain](json.md#pointer-measurements)
 reuses parsed trees and path strings.
+
+### C21 · Percent escapes
+
+For C21–C24 build the 19 translation units under `libs/url/src`
+recursively into an isolated archive using the Horizon flags above.
+Define `BOOST_URL_NO_LIB=1` and `BOOST_URL_STATIC_LINK=1` throughout
+and `BOOST_URL_SOURCE` for the library objects. Link the archive only
+into the external runner. Use `url/encode.hpp`, `url/decode.hpp` and
+`url/grammar/lut_chars.hpp`. Disable form semantics (the defaults).
+
+For each of the unreserved alphabet, empty, `+/:@aAa` and digits
+0 through 9, encode bytes 0…255 together, then individually. For each
+row assert `encoded_size` agrees, emit encoded bytes then decoded
+bytes. Decode `a+%`, then append each byte i in turn and try that
+prefix followed by each byte j. Emit decoded bytes or `invalid`.
+Finish with `+%20%2b+%2520`, then encode and decode the following
+workloads with the default alphabet. Compare all 67,892 lines per
+host. Native errors carry offsets and check custom alphabet validity.
+
+For each n = 0, 1, 15, 32, 257, 4099, 65537 reset a uint64 state to
+20261222 for each workload. Update by 6364136223846793005 times
+the state plus 1442695040888963407 modulo 2⁶⁴ before taking each high
+byte. Use it modulo length to index `AZby.._-90~` or
+`a+b/c:~?name=2 &x=%25`, or take the raw byte. See the [timing
+method and limitations](url.md#measurement-method).

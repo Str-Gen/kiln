@@ -152,6 +152,7 @@ strict error-bound and resource checks before any numerical speedup.
 | 3 | C09–C12 | [Text transformations](text-operations.md) |
 | 4 | C13–C16 | [Number codecs](decimal.md) and [binary records and UUIDs](records.md) |
 | 5 | C17–C20 | [Structured data](json.md) |
+| 6 | C21 | [URI components](url.md) |
 
 ### Full native checks
 
