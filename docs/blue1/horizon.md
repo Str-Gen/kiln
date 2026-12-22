@@ -4848,3 +4848,32 @@ edges. Intel pending.
 | 4099 / 0 | 2.093 (1.983–2.153) |
 | 4099 / 1 | 1.793 (1.672–1.813) |
 | 4099 / 2 | 1.782 (1.722–1.923) |
+
+## D99
+
+[Lazy path sums](lazy_path_sums.md) use D97's native cases with seed
+9901. For pair j add j−64 to the path, query its sum and
+emit it. After timing, move the larger endpoint up one edge
+at a time in a flat model and update the meeting vertex
+once. Verify every sum and every final value. Emit the
+vertex count last.
+
+The 4099-vertex AMD batch had its highest median on the binary
+tree. Paths crossing more heavy chains trigger more separate
+segment operations. These data combine edits and queries and
+do not isolate the cost of lazy propagation. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.010–0.021) |
+| 0 / 2 | 0.020 (0.010–0.020) |
+| 16 / 0 | 27.031 (25.889–29.515) |
+| 16 / 1 | 54.773 (48.082–61.914) |
+| 16 / 2 | 54.052 (48.313–60.711) |
+| 257 / 0 | 66.801 (65.458–74.683) |
+| 257 / 1 | 122.855 (121.333–123.447) |
+| 257 / 2 | 242.296 (233.623–252.962) |
+| 4099 / 0 | 108.264 (106.941–109.606) |
+| 4099 / 1 | 172.220 (171.659–173.862) |
+| 4099 / 2 | 564.311 (528.838–588.728) |
