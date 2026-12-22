@@ -3157,6 +3157,7 @@ the module's `include/boost/` directory.
 | [JSON](https://github.com/boostorg/json) | `053d6ae58d5d593fa4fb9ab3194bb08b88d6a09a` |
 | [Compat](https://github.com/boostorg/compat) | `8af5736633c325fc48720859ce4791c8304fae71` |
 | [URL](https://github.com/boostorg/url) | `3940acdb76ac3ad525aab7bb530477fa916e0ff7` |
+| [Date_Time](https://github.com/boostorg/date_time) | `6248d64ed94916e446c83a038e8c8208ebb262ee` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -3744,3 +3745,21 @@ presence flags with delimiters restored. Use −1 for both offsets
 when absent and assert pointer equality for nonempty spans.
 Compare 4,672 lines. For [timing](url.md#c24--scheme-qualified-uri-views)
 consume host, path and query length sum or −1 on failure.
+
+### C25 · Serial days
+
+For C25–C28 use Date_Time with the header `date_time/gregorian/gregorian.hpp`.
+Inspect `greg_date.hpp` and `greg_calendar.hpp` in the same directory.
+Enumerate each day in increasing order for years 1400, 1401,
+1600…2000 inclusive, 2100, 2400, 9998 and 9999. Boost's ordinary year
+range begins at 1400. Exclude special dates. Subtract 1,721,426 from
+`date::day_number()` for the native epoch. Add it back for the
+`date_int_type` constructor, then call `year_month_day()`. Emit serial
+and recovered year, month and day. Compare 148,654 lines per host.
+
+For each [measurement](calendar.md#calendar-measurements) reset the
+C21 generator to 20261222. After each step choose year 1600 plus
+bits 32…63 modulo 400 and month 1 plus bits 16…63 modulo 12. Use day
+1 plus the full unsigned state modulo month length for mixed data.
+Use the final day for the month-end case. Run both directions on
+each distribution.

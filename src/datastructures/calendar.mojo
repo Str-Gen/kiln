@@ -1,0 +1,121 @@
+"""Bounded proleptic Gregorian arithmetic. See docs/calendar.md."""
+
+
+union CalendarError(Equatable, ImplicitlyCopyable, Writable):
+    """Invalid calendar fields or serial day outside the supported range."""
+
+    case invalid_year()
+    case invalid_month()
+    case invalid_day()
+    case invalid_serial()
+
+
+def _leap(year: Int) -> Bool:
+    return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+
+
+def _month_length(year: Int, month: Int) -> Int:
+    if month == 2:
+        return 28 + Int(_leap(year))
+    # Odd months are long through July. The parity flips in August.
+    return 30 + ((month + Int(month > 7)) % 2)
+
+
+def _before_year(year: Int) -> Int:
+    var y = year - 1
+    return 365 * y + y // 4 - y // 100 + y // 400
+
+
+def _before_month(year: Int, month: Int) -> Int:
+    if month <= 2:
+        return 31 * (month - 1)
+    # From March the pattern of five months totals 153 days.
+    return 59 + Int(_leap(year)) + (153 * (month - 3) + 2) // 5
+
+
+struct GregorianDate(Equatable, ImplicitlyCopyable):
+    """A date from 0001-01-01 through 9999-12-31, without time or zone.
+
+    Use Gregorian leap rules throughout with no historical cutover.
+    All operations and copies take O(1) time and space. Construction
+    either validates every field or raises without publishing a value.
+    """
+
+    comptime MAX_SERIAL = 3652058
+    """Last supported serial, inclusive."""
+
+    var _year: UInt16
+    var _month: UInt8
+    var _day: UInt8
+
+    @staticmethod
+    def days_in_month(year: Int, month: Int) raises CalendarError -> Int:
+        """Check year 1…9999 then month 1…12 and return 28…31."""
+        if year < 1 or year > 9999:
+            raise CalendarError.invalid_year()
+        if month < 1 or month > 12:
+            raise CalendarError.invalid_month()
+        return _month_length(year, month)
+
+    def __init__(
+        out self, year: Int, month: Int, day: Int
+    ) raises CalendarError:
+        """Validate year, month and one-based day in that order."""
+        var limit = Self.days_in_month(year, month)
+        if day < 1 or day > limit:
+            raise CalendarError.invalid_day()
+        self._year = UInt16(year)
+        self._month = UInt8(month)
+        self._day = UInt8(day)
+
+    def __init__(out self, *, serial: Int) raises CalendarError:
+        """Invert serial() for a zero-based day in [0, MAX_SERIAL]."""
+        if serial < 0 or serial > Self.MAX_SERIAL:
+            raise CalendarError.invalid_serial()
+        # The last day of a leap block still belongs to that block. Clamp
+        # the count of whole centuries and years to the last legal index.
+        var cycles = serial // 146097
+        var offset = serial % 146097
+        var hundreds = min(3, offset // 36524)
+        offset -= hundreds * 36524
+        var fours = offset // 1461
+        offset %= 1461
+        var singles = min(3, offset // 365)
+        offset -= singles * 365
+        var y = 1 + 400 * cycles + 100 * hundreds + 4 * fours + singles
+        var march = 59 + Int(_leap(y))
+        var m = 1 if offset < 31 else 2
+        if offset >= march:
+            m = 3 + (5 * (offset - march) + 2) // 153
+        self._year = UInt16(y)
+        self._month = UInt8(m)
+        self._day = UInt8(1 + offset - _before_month(y, m))
+
+    def year(self) -> Int:
+        """Gregorian year, 1…9999."""
+        return Int(self._year)
+
+    def month(self) -> Int:
+        """Calendar month, 1…12."""
+        return Int(self._month)
+
+    def day(self) -> Int:
+        """Day of the month, 1…31."""
+        return Int(self._day)
+
+    def serial(self) -> Int:
+        """Days since 0001-01-01. The first date has serial zero."""
+        return (
+            _before_year(self.year())
+            + _before_month(self.year(), self.month())
+            + self.day()
+            - 1
+        )
+
+    def __eq__(self, other: Self) -> Bool:
+        """Compare all three fields."""
+        return (
+            self._year == other._year
+            and self._month == other._month
+            and self._day == other._day
+        )

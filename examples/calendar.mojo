@@ -1,0 +1,9 @@
+"""Use proleptic Gregorian dates without a time zone."""
+
+from datastructures import GregorianDate
+
+
+def main() raises:
+    var leap = GregorianDate(2024, 2, 29)
+    var tomorrow = GregorianDate(serial=leap.serial() + 1)
+    print(tomorrow.year(), tomorrow.month(), tomorrow.day())  # 2024 3 1
