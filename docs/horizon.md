@@ -211,6 +211,9 @@ The network replay pilot remains on the independent D track.
 
 ### Full native checks
 
+Wave 9 passed 509 cases initially and 510 after adding the
+[subnormal tail regression](distributions.md#final-rounding-of-distant-poisson-tails).
+
 Each count below comes from the full command, excluding separate
 component invocations. Every run also includes the three custom
 runners from the audit. No TestSuite cases failed or were skipped.
@@ -225,4 +228,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 6 | 70 | 67 / 468 | 70 | 67 / 468 |
 | 7 | 71 | 68 / 478 | 71 | 68 / 478 |
 | 8 | 72 | 69 / 491 | 72 | 69 / 491 |
-| 9 | 73 | 70 / 509 | 73 | 70 / 509 |
+| 9 | 73 | 70 / 510 | 73 | 70 / 510 |

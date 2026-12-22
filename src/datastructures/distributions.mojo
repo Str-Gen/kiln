@@ -21,14 +21,14 @@ enum DistributionError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_rank
 
 
-def _normal_extreme(z: Float64) -> Float64:
+def _normal_extreme(z: Float64, gain: Float64 = 1) -> Float64:
     # Called only for 37.5 <= z < 39. Integration by parts gives
     # a remainder bounded by the next term, 135135 / z**14.
     var r = 1 / (z * z)
     var scale = Float64(10395)
     comptime for coefficient in [-945, 105, -15, 3, -1, 1]:
         scale = scale.fma(r, Float64(coefficient))
-    scale *= Float64(0.39894228040143267793994606) / z
+    scale *= (Float64(0.39894228040143267793994606) / z) * gain
 
     # Keep both factors normal until the final product so the result
     # only rounds into the subnormal range once.
@@ -315,11 +315,20 @@ def _large_poisson(rate: Float64, k: Int) -> Tuple[Float64, Float64, Float64]:
     ref c = global_constant[coefficients]()
     var scale = Float64(0.39894228040143267793994606) / root
     var decay = exp(-0.25 * z * z)
-    var density = (scale * decay) * decay
+    # The correction terms can matter even if a single term is below
+    # one subnormal step. Scale the entire integral and denominator
+    # together, leaving a single final division into that range.
+    var gain = Float64(1)
+    var even: Float64
+    if z >= 37.5:
+        gain = bitcast[.float64](UInt64(1535) << 52)
+        even = _normal_extreme(z, gain)
+    else:
+        even = _normal_small(z)
+    var density = (scale * gain * decay) * decay
     var t = z / root
     var power = t
     var sign = Float64(-1 if diff < 0 else 1)
-    var even = _normal_small(z)
     var odd = density
     var area = _Compensated()
     area.add(even)
@@ -341,7 +350,7 @@ def _large_poisson(rate: Float64, k: Int) -> Tuple[Float64, Float64, Float64]:
             odd = power * density + ratio * odd
             area.add(sign * c[j] * odd)
         power *= t
-    var norm = normalization.value()
+    var norm = normalization.value() * gain
     var tail = area.value() / norm
     var mass = density / norm
     if diff < 0:

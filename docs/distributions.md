@@ -319,12 +319,35 @@ recurrence was expensive at smaller counts. Individual mass queries
 also pay for both tails here. Direct Boost mass evaluation won at
 all matched sizes. Native timings at λ=2³² are unpaired.
 
-The two-unit absolute allowance exposes a remaining risk. At rate
-191400.01008127938 and count 208448 the original upper tail was
-eight minimum subnormal units versus nine by independent summation.
-The component tolerance allows this difference. Track it separately
-from the problems with the large-count external comparison.
+### Final rounding of distant Poisson tails
 
+A stricter check isolated one survival value at λ=191400.01008127938,
+k=208448. The original implementation rounded to eight minimum
+subnormal units. A separate sum from the mode and the external
+distribution gave nine. The old value lay within the two-step
+allowance, but rounding terms before adding the corrections lost
+a representable unit. For z≥37.5 use a common factor of 2⁵¹²
+for Q, the moment terms, density and final denominator. Divide once
+at the end. At this input the test walks 24,000 counts below the
+mode and 2,000 beyond k. The upward ratio beyond k is less than
+0.92, making the uncomputed upper remainder less than 10⁻⁷⁰ of
+the mass at k. The lower omission is bounded by the Poisson
+lower-tail Chernoff bound exp(−24000²/(2λ)) < 10⁻⁶⁵⁰. The revised trace
+requires exact matches through 20 subnormal steps.
+
+The stricter replay passed on both hosts, including the complete
+native wave after adding this regression. The earlier problems
+with the direct large-count comparison remain. Repeating all 15
+matched groups gave the following sample. Intel CDF and mass at
+one million took longer in this run. The two runs cannot isolate
+the cause of that change.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| CDF 65,536 | 1.66e+04 (11) | 1.6e+03 (4.7) | 8.84e+03 (2.3) | 987 (0.23) |
+| CDF 1,000,000 | 511 (0.12) | 5.78e+03 (4.9) | 215 (0.04) | 3.59e+03 (1.2) |
+| Mass 1,000,000 | 511 (0.24) | 43.4 (0.19) | 214 (0.64) | 18.8 (0.011) |
+| Survival 1,000,000 | 653 (0.46) | 3.74e+03 (2.4) | 271 (0.65) | 2.3e+03 (1.6) |
 
 ## C36 · Empirical CDF and inverse ranks
 
@@ -371,7 +394,6 @@ representable probability on each step. Test index arithmetic
 alone with sizes around 2⁵², 2⁵³ and Int.max without allocating
 such arrays. Check source release, subspan guards, nonfinite
 values and invalid ranks.
-
 
 The [comparison](references.md#c36--empirical-distribution)
 covered 707,784 bitwise matches per host, including an inverse

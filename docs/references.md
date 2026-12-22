@@ -3978,7 +3978,8 @@ take λ=k+z√k for z=−40…40 in quarter steps with binary64
 arithmetic. Then use 4,096 C29 steps from 20261222. Take
 k=2000+(state>>43), z=(((state>>16) mod 8001)−4000)/100.
 Append the two sets of timing keys below, once each. Test zero rate
-and negative thresholds in Mojo.
+and negative thresholds in Mojo. In the revised run require exact
+agreement whenever the reference is at most 20δ.
 
 The first direct run exhausted one million lower-gamma series
 iterations in the 2⁴⁰ region. For the 1,637 rows with k≥10⁹

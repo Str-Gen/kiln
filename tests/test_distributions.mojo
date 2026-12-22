@@ -347,6 +347,34 @@ def test_poisson_large_threshold_and_recurrence() raises:
             _near(dist.pmf(k), Float64(0.39894228040143267794) / sqrt(rate))
 
 
+def test_poisson_subnormal_after_moment_sum() raises:
+    # Normalize a scaled series at its mode independently of the large-k
+    # Gaussian integral. Each omitted end is far smaller than one unit.
+    var rate = Float64(191400.01008127938)
+    var k = 208448
+    var m = Int(rate)
+    var scale = bitcast[.float64](UInt64(1535) << 52)
+    var lower = scale
+    var w = scale
+    for j in reversed(range(m - 24000 + 1, m + 1)):
+        w *= Float64(j) / rate
+        lower += w
+    w = scale
+    for j in range(m + 1, k + 1):
+        w *= rate / Float64(j)
+        lower += w
+    var mass = w
+    var upper = Float64(0)
+    for j in range(k + 1, k + 2001):
+        w *= rate / Float64(j)
+        upper += w
+    var total = lower + upper
+    assert_equal(bitcast[.uint64](upper / total), UInt64(9))
+    var d = PoissonDistribution(rate)
+    assert_equal(d.pmf(k), mass / total)
+    assert_equal(d.survival(k), upper / total)
+
+
 def test_poisson_tiny_rate_and_underflow() raises:
     var tiny = bitcast[DType.float64](UInt64(1))
     var largest = bitcast[DType.float64](UInt64(0x7FEFFFFFFFFFFFFF))
