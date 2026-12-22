@@ -67,6 +67,7 @@ test-horizon-blue1 = { depends-on = [
     "test-filtered-nearest",
     "test-box-relocation",
     "test-tiled-r-tree",
+    "test-weighted-matching",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -129,6 +130,7 @@ example-horizon-blue1 = { depends-on = [
     "example-filtered-nearest",
     "example-box-relocation",
     "example-tiled-r-tree",
+    "example-weighted-matching",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -250,6 +252,8 @@ test-box-relocation = "mojo run -I src tests/test_box_relocation.mojo"
 example-box-relocation = "mojo run -I src examples/box_relocation.mojo"
 test-tiled-r-tree = "mojo run -I src tests/test_tiled_r_tree.mojo"
 example-tiled-r-tree = "mojo run -I src examples/tiled_r_tree.mojo"
+test-weighted-matching = "mojo run -I src tests/test_weighted_matching.mojo"
+example-weighted-matching = "mojo run -I src examples/weighted_matching.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

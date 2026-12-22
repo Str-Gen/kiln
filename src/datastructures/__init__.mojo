@@ -313,3 +313,4 @@ from .spatial_join import intersection_join, self_intersection_join
 from .r_tree import SpatialNeighbors
 from .r_tree import BoxMove
 from .packed_r_tree import tiled_r_tree
+from .weighted_matching import WeightedMatching, weighted_matching

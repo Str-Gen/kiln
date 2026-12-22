@@ -3241,3 +3241,48 @@ clear the source, verify the result and inspect capacity. The
 same 13 affected runners passed 52 cases on both hosts, including
 the three new tests. The D20, D37 and D52 timings above describe
 the earlier implementation. They do not measure this change.
+
+## D61
+
+[Weighted matching](weighted_matching.md) compares Boost.Graph
+[`maximum_weighted_matching`](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/maximum_weighted_matching.hpp)
+at gitlink `fca983ec9ddb07bfc89c8da391757e09ca95bdfd` (BSL 1.0).
+Use undirected vecS adjacency with signed 64-bit edge weights,
+no loops or parallel edges and optional exposure. Boost limits
+positive weights to one quarter of the type maximum. Leave
+extreme weights, perfect matching and tie choice to native tests.
+
+Seed 6101. For n = 0, 6, 13, 18 visit pairs u < v in increasing
+(v,u) order. Put z = xᵤ + 131xᵥ + 73u + v.
+
+* Case 0 keeps z mod 5 = 1 with weight 1 + z mod 251.
+* Case 1 keeps z mod 4 ≠ 0 with weight (z mod 33) − 16.
+* Case 2 keeps v−u ≤ 4 with weight z mod 3.
+
+Time a complete solve on a prepared edge List or Boost graph,
+including output allocation and native edge reduction. Check
+the full mate relation, each selected edge and the exact sum
+outside timing. Compare only the optimum since witnesses can
+differ. The exponential table is intended as a bounded oracle.
+
+At 18 vertices all three medians were much higher than Boost
+on both machines. The native method deliberately bounds the
+vertex count and spends exponential time and storage. Treat
+it as a small-instance oracle. Both hosts agreed on the
+264-line objective trace and 108 timing keys after validating
+witnesses independently.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.027 (0.026–0.038) | 0.027 (0.026–0.062) | 0.030 (0.030–0.030) | 0.040 (0.040–0.070) |
+| 0 / 1 | 0.026 (0.025–0.027) | 0.027 (0.027–0.040) | 0.030 (0.030–0.040) | 0.040 (0.030–0.041) |
+| 0 / 2 | 0.026 (0.025–0.027) | 0.027 (0.026–0.028) | 0.030 (0.030–0.031) | 0.040 (0.030–0.041) |
+| 6 / 0 | 0.346 (0.285–0.370) | 0.445 (0.210–0.802) | 0.310 (0.280–0.340) | 0.551 (0.201–0.861) |
+| 6 / 1 | 0.319 (0.252–0.383) | 0.557 (0.224–0.924) | 0.361 (0.301–0.430) | 0.561 (0.251–0.852) |
+| 6 / 2 | 0.321 (0.309–0.339) | 0.812 (0.460–1.289) | 0.371 (0.370–0.390) | 0.801 (0.491–1.242) |
+| 13 / 0 | 24.848 (21.309–30.046) | 1.574 (1.377–2.395) | 29.024 (24.246–34.693) | 1.462 (1.302–1.883) |
+| 13 / 1 | 51.996 (46.766–56.646) | 3.489 (2.993–6.410) | 61.072 (56.014–66.010) | 2.734 (2.123–5.718) |
+| 13 / 2 | 32.149 (31.738–33.248) | 2.713 (2.175–4.777) | 38.268 (38.168–38.708) | 2.674 (2.074–3.956) |
+| 18 / 0 | 898.604 (795.035–1013.586) | 2.898 (2.066–9.748) | 1025.508 (909.953–1176.686) | 2.524 (1.883–3.125) |
+| 18 / 1 | 2269.240 (1993.712–2448.953) | 8.834 (5.903–14.711) | 2549.419 (2271.449–2744.944) | 4.697 (3.275–8.483) |
+| 18 / 2 | 1021.419 (1015.309–1025.757) | 4.732 (3.146–7.268) | 1225.831 (1223.076–1233.722) | 3.685 (2.554–6.029) |
