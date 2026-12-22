@@ -3292,3 +3292,24 @@ index across rows, or the high bit of the C04 generator seeded once
 per workload. Check three filtered lists before timing. Match the
 [driver's](../benchmarks/sorted_operations.mojo) batches and sum
 3lo + hi + value at index ⌊n/2⌋ for consumption.
+
+### C08 · Stable merge
+
+Use `boost::range::stable_sort` and `boost::range::inplace_merge` in
+`range/algorithm/{stable_sort,inplace_merge}.hpp` with
+`range/iterator_range.hpp`. These wrap the corresponding standard
+algorithms. For each n = 0…8 and each ternary word (low trit first),
+visit pivots 0…n, then ascending and descending order. Attach the
+original index to each key. Stably sort each run separately, merge
+by key, and emit n, code, pivot, reversed flag and all indices.
+All 167,306 lines agreed on each host. Pivot validation, payload
+destruction and the exact scratch bound are native checks only.
+
+For [timing](sorted-operations.md#merge-measurements), add 7 times the
+row number modulo 17 (modulo before multiplication) to every key. Use
+global indices for joined keys. With local run index j, use 2j+1 on
+the left and 2j on the right for interleaving, ⌊j/4⌋ for ties, or j
+plus the right length on the left and j on the right for blocks.
+Split at ⌊n/2⌋ except at 1 and n−1 for the skewed cases. Sum first,
+middle and last values. C++ scratch allocation is implementation
+dependent.

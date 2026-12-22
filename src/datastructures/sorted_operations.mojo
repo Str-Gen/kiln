@@ -170,3 +170,87 @@ def gather[
     var lo = _group_side(values[:pivot], selected, False, scratch)
     var count = _group_side(values[pivot:], selected, True, scratch)
     return (lo, pivot + count)
+
+
+def _merge_runs[
+    T: Movable & Deinitable, //, backwards: Bool
+](values: MutSpan[T, _], pivot: Int, less: Some[def(T, T) -> Bool]) -> Int:
+    """Buffer the shorter run, then fill its slots from the outside in."""
+    var n = len(values)
+    var count = n - pivot if backwards else pivot
+    var buffer = List[T](capacity=count)
+    var ptr = values.unsafe_ptr()
+    # SAFETY: take distinct live elements of the smaller run. The next
+    # element needed from this run will be at the back of the buffer.
+    # No operation can raise after the first move.
+    for i in range(count):
+        var source = pivot + i if backwards else pivot - 1 - i
+        buffer.append(ptr.unsafe_offset(source).unsafe_take_pointee())
+
+    comptime step = -1 if backwards else 1
+    var other = pivot - 1 if backwards else pivot
+    var dest = n - 1 if backwards else 0
+    while buffer:
+        # SAFETY: there are len(buffer) uninitialized slots from dest
+        # up to but excluding other. The unbuffered run beyond is live.
+        # Take from the left on ties going forward, right going backward.
+        var use_other: Bool
+        comptime if backwards:
+            use_other = other >= 0 and less(
+                buffer[len(buffer) - 1], ptr[unsafe_offset=other]
+            )
+        else:
+            use_other = other < n and less(
+                ptr[unsafe_offset=other], buffer[len(buffer) - 1]
+            )
+        if use_other:
+            var moving = ptr.unsafe_offset(other).unsafe_take_pointee()
+            ptr.unsafe_offset(dest).unsafe_write(moving^)
+            other += step
+        else:
+            ptr.unsafe_offset(dest).unsafe_write(buffer.pop())
+        dest += step
+    # All slots are live again and any remaining run is already in place.
+    return buffer.capacity()
+
+
+def _merge_capacity[
+    T: Movable & Deinitable
+](
+    values: MutSpan[T, _], pivot: Int, less: Some[def(T, T) -> Bool]
+) raises RangeError -> Int:
+    """Return actual temporary element capacity for the space bound tests."""
+    if pivot < 0 or pivot > len(values):
+        raise RangeError.invalid_pivot
+    if (
+        pivot == 0
+        or pivot == len(values)
+        or not less(values[pivot], values[pivot - 1])
+    ):
+        return 0
+    if pivot <= len(values) - pivot:
+        return _merge_runs[False](values, pivot, less)
+    return _merge_runs[True](values, pivot, less)
+
+
+def inplace_merge[
+    T: Movable & Deinitable & Comparable
+](values: MutSpan[T, _], pivot: Int) raises RangeError:
+    """Stably merge sorted runs [0, pivot) and [pivot, n) in place.
+
+    Require each run ordered by <. Reject invalid pivots before inspection
+    or mutation. An empty run or ordered join is an O(1) no-op. Positions
+    can change within the same storage. No copies or escaping borrows.
+    Worst-case O(n) comparisons and moves, min(pivot, n-pivot) buffered
+    elements plus O(1) scratch. The left run wins equivalent keys.
+    """
+    inplace_merge(values, pivot, _ascending[T])
+
+
+def inplace_merge[
+    T: Movable & Deinitable
+](
+    values: MutSpan[T, _], pivot: Int, less: Some[def(T, T) -> Bool]
+) raises RangeError:
+    """As inplace_merge, with both runs sorted by strict weak order less."""
+    _ = _merge_capacity(values, pivot, less)

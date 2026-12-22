@@ -5,10 +5,12 @@ from std.collections import ImmSpan
 from std.sys import simd_width_of
 from std.memory import ArcPointer
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
+from datastructures.sorted_operations import _merge_capacity
 from datastructures import (
     RangeError,
     SelectionError,
     gather,
+    inplace_merge,
     sort_subrange,
     unsorted_interval,
 )
@@ -381,6 +383,96 @@ def test_gather_rollback_and_move_only() raises:
         assert_equal(drops[][i], 0)
     items.clear()
     assert_equal(drops[], List[Int](length=10, fill=1))
+
+
+def _merge_model(keys: List[Int], pivot: Int, reverse: Bool) raises:
+    def before(a: Job, b: Job) {reverse} -> Bool:
+        return a.priority > b.priority if reverse else a.priority < b.priority
+
+    var expected = _jobs(keys)
+    sort[stable=True](expected, before)
+    var model = List[Job]()
+    for group in range(3):
+        var key = 2 - group if reverse else group
+        for i in range(len(keys)):
+            if keys[i] == key:
+                model.append(Job(key, i))
+    _same_jobs(expected, model)
+    var data = _jobs(keys)
+    sort[stable=True](Span(data)[:pivot], before)
+    sort[stable=True](Span(data)[pivot:], before)
+    inplace_merge(data, pivot, before)
+    _same_jobs(data, model)
+
+
+def test_inplace_merge_all_ternary_run_splits() raises:
+    var count = 1
+    var cases = 0
+    for n in range(9):
+        for code in range(count):
+            var keys = List[Int]()
+            var v = code
+            for _ in range(n):
+                keys.append(v % 3)
+                v //= 3
+            for pivot in range(n + 1):
+                _merge_model(keys, pivot, False)
+                _merge_model(keys, pivot, True)
+                cases += 1
+        count *= 3
+    assert_equal(cases, 83653)
+
+
+def test_inplace_merge_skew_and_capacity() raises:
+    for n in [2, 3, 32, 257, 65539]:
+        for pivot in [0, 1, n // 2, n - 1, n]:
+            var data = List[Int]()
+            for i in range(pivot):
+                data.append(n - pivot + i)
+            for i in range(n - pivot):
+                data.append(i)
+            var calls = 0
+
+            def before(a: Int, b: Int) {mut calls} -> Bool:
+                calls += 1
+                return a < b
+
+            var allocated = _merge_capacity(data, pivot, before)
+            assert_equal(allocated, min(pivot, n - pivot))
+            assert_true(calls <= n)
+            for i in range(n):
+                assert_equal(data[i], i)
+            calls = 0
+            assert_equal(_merge_capacity(data, pivot, before), 0)
+            assert_equal(calls, Int(pivot != 0 and pivot != n))
+    var guarded: List[Int] = [Int.max, 1, 4, 2, 3, 5, Int.min]
+    inplace_merge(Span(guarded)[1:6], 2)
+    assert_equal(guarded, [Int.max, 1, 2, 3, 4, 5, Int.min])
+
+
+def _merge_parcels(order: List[Int], cut: Int) raises:
+    var drops = ArcPointer[List[Int]](List[Int](length=9, fill=0))
+    var data = List[Parcel]()
+    for i in order:
+        data.append(Parcel(i, String(i), drops.copy()))
+    for bad in [Int.min, -1, 10, Int.max]:
+        with assert_raises(error=RangeError.invalid_pivot):
+            inplace_merge(data, bad, _group)
+        for i in range(9):
+            assert_equal(data[i].index, order[i])
+    inplace_merge(data, cut, _group)
+    var expected: List[Int] = [0, 7, 1, 8, 2, 3, 4, 5, 6]
+    for i in range(9):
+        assert_equal(data[i].index, expected[i])
+        assert_equal(data[i].payload, String(expected[i]))
+        assert_equal(drops[][i], 0)
+    data.clear()
+    assert_equal(drops[], List[Int](length=9, fill=1))
+
+
+def test_inplace_merge_movable_both_directions() raises:
+    _merge_parcels([0, 1, 2, 7, 8, 3, 4, 5, 6], 3)
+    _merge_parcels([0, 1, 2, 3, 4, 5, 6, 7, 8], 7)
 
 
 def main() raises:

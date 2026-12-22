@@ -1,6 +1,11 @@
 """Repair, select and regroup parts of an ordered work list."""
 
-from datastructures import gather, sort_subrange, unsorted_interval
+from datastructures import (
+    gather,
+    inplace_merge,
+    sort_subrange,
+    unsorted_interval,
+)
 
 
 def main() raises:
@@ -17,3 +22,7 @@ def main() raises:
     var jobs: List[Int] = [1, 2, 3, 4, 5, 6]
     var (left, right) = gather(jobs, 3, lambda job: job % 2 == 0)
     print(left, right, jobs)  # 2 5 [1, 3, 2, 4, 6, 5]
+
+    var arrivals: List[Int] = [1, 4, 6, 2, 3, 6, 9]
+    inplace_merge(arrivals, 3)
+    print(arrivals)  # [1, 2, 3, 4, 6, 6, 9]

@@ -8,6 +8,7 @@ from std.time import perf_counter_ns
 from datastructures import (
     first_mismatch,
     gather,
+    inplace_merge,
     last_mismatch,
     smallest_k,
     sort_subrange,
@@ -170,6 +171,43 @@ def _gather(n: Int, pivot: Int, pattern: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _merge(n: Int, pivot: Int, pattern: Int, label: StringSpan) raises:
+    var iterations = max(2, min(4096, 65536 // n))
+    var source = List[Int](capacity=n * iterations)
+    for r in range(iterations):
+        for i in range(n):
+            var local = i if i < pivot else i - pivot
+            var value = i
+            if pattern == 1:
+                value = 2 * local + Int(i < pivot)
+            elif pattern == 2:
+                value = local // 4
+            elif pattern == 3:
+                value = n - pivot + i if i < pivot else local
+            source.append(value + 7 * (r % 17))
+    var data = source.copy()
+    for i in range(0, len(source), n):
+        var expected = List[Int]()
+        expected.extend(Span(source)[i : i + n])
+        sort[stable=True](expected)
+        var window = Span(data)[i : i + n]
+        inplace_merge(window, pivot)
+        assert_true(window == Span(expected))
+
+    for sample in range(-2, 7):
+        data.clear()
+        data.extend(Span(source))
+        var checksum = 0
+        var begin = perf_counter_ns()
+        for i in range(0, len(data), n):
+            var window = Span(data)[i : i + n]
+            inplace_merge(black_box(window), pivot)
+            keep(window)
+            checksum += window[0] + window[n // 2] + window[n - 1]
+        var elapsed = perf_counter_ns() - begin
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [3, 17, 64, 257, 4099, 65539, 1048579]:
@@ -194,3 +232,9 @@ def main() raises:
         _gather(n, n // 2, 3, "mixed")
         _gather(n, 0, 3, "front")
         _gather(n, n, 3, "back")
+        _merge(n, n // 2, 0, "joined")
+        _merge(n, n // 2, 1, "interleaved")
+        _merge(n, n // 2, 2, "equal-runs")
+        _merge(n, n // 2, 3, "blocks")
+        _merge(n, 1, 3, "short-left")
+        _merge(n, n - 1, 3, "short-right")

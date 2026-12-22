@@ -216,3 +216,70 @@ The index approach avoids the permutation pass when nothing matches.
 Boost's stable partitions were considerably faster on the large
 alternating and mixed integer workloads. This result leaves the
 performance of large move-only payloads open.
+
+## C08 · Stable merge into the original span
+
+`inplace_merge(values, pivot[, less])` requires two sorted runs meeting
+at the pivot. Reverse sorting and projected keys work when both runs use
+the same ordering. Validate the pivot in [0, n] before reading either run.
+An invalid pivot raises `RangeError.invalid_pivot` without changes.
+An empty run or an ordered join costs O(1) with zero allocation. The
+backing allocation stays fixed. A position may acquire a different
+element. No live element needs copying.
+
+Adapt the merge invariant of CLRS fourth edition §2.3.1 to a single
+buffer. Take the smaller run of s = min(pivot, n − pivot) elements
+into a List with exactly s slots. Reverse the left run when buffering it
+so its first item is on top. Merge from the front in this case. When
+buffering the right run keep its last item on top and fill from the
+back. At each step select the next item in stable order. Equivalent
+elements must come from the left going forward and the right going
+backward. Hence the filled prefix or suffix always agrees with the
+final stable merge.
+
+At every step, exactly as many contiguous destination slots are
+uninitialized as there are live buffer entries. Taking from the other
+run transfers the gap by one. Popping the buffer shrinks the gap by
+one. Thus the destination is always free, the unbuffered source is
+distinct and live when read and no comparison sees a moved element.
+All operations after buffering starts are nonraising. When the buffer
+empties, all slots are live and any residual run is in place. The
+comparison bound is n including the ordered-join check. At most s
+elements enter scratch and at most n destination slots are filled.
+Total work is O(n) with O(1) auxiliary words beyond the s slots.
+
+The pinned stdlib supplies stable sort for a full reference. A second
+model scans original tags in key groups. Cover all ternary inputs of
+length 0…8 at every cut (83,653 cases in each direction), both
+directions of move-only payload transfer with release counters, guards,
+invalid cuts and skew through length 65,539. Check scratch capacity and
+comparison counts directly. The [external run](references.md#c08--stable-merge)
+checks the order of every tag.
+
+### Merge measurements
+
+Use the [same hosts and builds](horizon.md#verification-method) and
+the gather batch sizes, restoring entire rows before timing. Each
+[driver](../benchmarks/sorted_operations.mojo) case validates full
+rows against stable sort first. The timer includes allocation, merge
+and release. The six cases cover joined keys, interleaved odds and
+evens, repeated keys, reversed blocks and reversed blocks with a
+singleton on either side. The two batch arrays cost 16n bytes per
+row on these hosts. At n = 65,539, balanced scratch is 262,152 bytes,
+skewed scratch 8 bytes and ordered-join scratch zero in Mojo.
+
+All 30 paired checksums matched per host. Median ns (MAD), seven
+samples after two warmups.
+
+| Case | n | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|---:|
+| Interleaved | 3 | 15.3 (0.013) | 13.7 (0.016) | 15.3 (0.032) | 8.14 (0) |
+| Joined | 65,539 | 42.5 (7.5) | 26,500 (9) | 15 (0) | 11,800 (150) |
+| Interleaved | 65,539 | 217,000 (1,100) | 42,500 (99) | 104,000 (100) | 21,100 (10) |
+| Short left | 65,539 | 224,000 (34) | 34,500 (41) | 96,900 (14) | 24,300 (9.5) |
+
+The shortcut skips an entire merge on already joined data. Boost
+was faster on the large interleaved, duplicate, block and skewed
+integer runs. The move-only API and buffer bound remain useful when
+copying elements would be expensive or unavailable. The measurements
+cover integers only.

@@ -83,7 +83,12 @@ from .range_operations import (
     prev_permutation,
     rotate,
 )
-from .sorted_operations import gather, sort_subrange, unsorted_interval
+from .sorted_operations import (
+    gather,
+    inplace_merge,
+    sort_subrange,
+    unsorted_interval,
+)
 from .selection import SelectionError, nth_element, smallest_k
 from .sorted_sets import (
     set_union,

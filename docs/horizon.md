@@ -105,7 +105,7 @@ validate the whole certificate separately before measuring.
 | Wave | IDs | Invariants, costs and verification |
 |---|---|---|
 | 1 | C01–C04 | [Range operations](range-operations.md) |
-| 2 | C05–C07 | [Sorted and grouped data](sorted-operations.md) |
+| 2 | C05–C08 | [Sorted and grouped data](sorted-operations.md) |
 
 ### Full native checks
 
@@ -116,3 +116,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | Wave | Intel tasks | Intel suites / cases | AMD tasks | AMD suites / cases |
 |---|---:|---:|---:|---:|
 | 1 | 64 | 61 / 403 | 64 | 61 / 403 |
+| 2 | 65 | 62 / 414 | 65 | 62 / 414 |
