@@ -4916,3 +4916,22 @@ U+20AC, U+10348 according to j mod 4. For malformed append
 ED A0 80 or F0 90 respectively to mixed. Include complete
 validation and scoring. Pinned checks count codepoints after
 validation on success.
+
+### C78 · UTF transcoding
+
+Use Locale's `locale/encoding_utf.hpp` and
+`boost::locale::conv::utf_to_utf` with `stop` and explicit
+lengths. Enumerate U+0000 through U+10FFFF excluding surrogates.
+Convert from char32_t to char16_t to char, then back to char16_t.
+Compare complete units packed in base 65536 and bytes in base
+256 per scalar. Separately require `conversion_error` for each
+isolated surrogate.
+
+[Time](stream-text.md#c78--bounded-utf-transcoding) the valid
+C77 inputs. Compare fresh outputs per call with a score of
+unit count plus first, middle (⌊count/2⌋) and last unsigned
+unit. Boost returns a basic_string with its own reservation
+and growth rules. Native fresh storage zeroes one UInt16 per
+input byte or three UInt8 per input UInt16. Reuse an existing
+2n-unit or 4n-byte sink for native whole and five-unit paged
+calls. Check all resulting units outside the timer.

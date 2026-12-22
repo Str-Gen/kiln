@@ -1,6 +1,8 @@
 """Stream split UTF data and preserve original positions."""
 
 from datastructures import (
+    utf8_to_utf16,
+    utf16_to_utf8,
     UTF8Validator,
 )
 
@@ -14,3 +16,10 @@ def main() raises:
     check.feed(data[2:])
     check.finish()
     print(check.scalar_count())
+    var units = List[UInt16](length=3, fill=0)
+    var part = utf8_to_utf16(data, Span(units))
+    print(part.status, part.next, part.written)
+    var rest = utf8_to_utf16(data, Span(units), part.next)
+    var bytes = List[UInt8](length=4, fill=0)
+    var result = utf16_to_utf8(units[: rest.written], Span(bytes))
+    print(String(from_utf8=bytes[: result.written]))

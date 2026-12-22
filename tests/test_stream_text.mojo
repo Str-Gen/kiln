@@ -3,6 +3,11 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    utf8_to_utf16,
+    utf16_to_utf8,
+    TranscodeStatus,
+    TranscodeResult,
+    UnicodePolicy,
     UTF8Validator,
     TextStreamError,
 )
@@ -97,6 +102,122 @@ def test_utf8_failure_offsets_and_reset() raises:
     assert_equal(near.valid_up_to(), Int.max)
     with assert_raises(error=TextStreamError.negative_offset()):
         _ = UTF8Validator(start=-1)
+
+
+def _progress(
+    actual: TranscodeResult, next: Int, written: Int, status: TranscodeStatus
+) raises:
+    assert_equal(actual.next, next)
+    assert_equal(actual.written, written)
+    assert_equal(actual.status, status)
+
+
+def test_transcode_every_scalar() raises:
+    var units = List[UInt16](length=2, fill=0)
+    var bytes = List[UInt8](length=4, fill=0)
+    for cp in range(0x110000):
+        if 0xD800 <= cp and cp <= 0xDFFF:
+            continue
+        var text = chr(cp)
+        var source = StringSpan(text).as_bytes()
+        var width = 1 if cp < 0x10000 else 2
+        _progress(
+            utf8_to_utf16(source, Span(units)),
+            len(source),
+            width,
+            TranscodeStatus.complete,
+        )
+        if width == 1:
+            assert_equal(Int(units[0]), cp)
+        else:
+            assert_equal(Int(units[0]), 0xD800 + (cp - 0x10000) // 1024)
+            assert_equal(Int(units[1]), 0xDC00 + cp % 1024)
+        _progress(
+            utf16_to_utf8(units[:width], Span(bytes)),
+            width,
+            len(source),
+            TranscodeStatus.complete,
+        )
+        for i in range(len(source)):
+            assert_equal(bytes[i], source[i])
+
+
+def test_transcode_bounded_output() raises:
+    var text = String("a😀\0é世")
+    var data = StringSpan(text).as_bytes()
+    var units: List[UInt16] = [97, 0xD83D, 0xDE00, 0, 233, 0x4E16]
+    var utf8_ends: List[Int] = [0, 1, 5, 6, 8, 11]
+    var utf16_ends: List[Int] = [0, 1, 3, 4, 5, 6]
+    for cap in range(7):
+        var dst = List[UInt16](length=8, fill=65535)
+        var plan = utf8_to_utf16(data, dst[1 : 1 + cap])
+        var k = 0
+        while k < 5 and utf16_ends[k + 1] <= cap:
+            k += 1
+        _progress(
+            plan,
+            utf8_ends[k],
+            utf16_ends[k],
+            TranscodeStatus.complete if k == 5 else TranscodeStatus.output_full,
+        )
+        assert_equal(dst[0], UInt16(65535))
+        for i in range(1 + plan.written, len(dst)):
+            assert_equal(dst[i], UInt16(65535))
+        var rest = utf8_to_utf16(data, dst[1 + plan.written : 7], plan.next)
+        _progress(rest, len(data), 6 - plan.written, TranscodeStatus.complete)
+        for i in range(6):
+            assert_equal(dst[1 + i], units[i])
+    for cap in range(12):
+        var dst = List[UInt8](length=13, fill=255)
+        var plan = utf16_to_utf8(units, dst[1 : 1 + cap])
+        var k = 0
+        while k < 5 and utf8_ends[k + 1] <= cap:
+            k += 1
+        _progress(
+            plan,
+            utf16_ends[k],
+            utf8_ends[k],
+            TranscodeStatus.complete if k == 5 else TranscodeStatus.output_full,
+        )
+        assert_equal(dst[0], UInt8(255))
+        for i in range(1 + plan.written, len(dst)):
+            assert_equal(dst[i], UInt8(255))
+        var rest = utf16_to_utf8(units, dst[1 + plan.written : 12], plan.next)
+        _progress(rest, 6, 11 - plan.written, TranscodeStatus.complete)
+        for i in range(11):
+            assert_equal(dst[1 + i], data[i])
+
+
+def test_transcode_surrogates_and_replacement() raises:
+    var units: List[UInt16] = [97, 0xD800, 98, 0xDC00, 0xDFFF, 0xD800]
+    var bytes = List[UInt8](length=18, fill=255)
+    _progress(
+        utf16_to_utf8(units, Span(bytes)), 1, 1, TranscodeStatus.invalid_input
+    )
+    assert_equal(bytes[1], UInt8(255))
+    _progress(
+        utf16_to_utf8(units, bytes[:3], 0, UnicodePolicy.replace),
+        1,
+        1,
+        TranscodeStatus.output_full,
+    )
+    var result = utf16_to_utf8(units, Span(bytes), 0, UnicodePolicy.replace)
+    assert_equal(String(from_utf8=bytes[: result.written]), "a�b���")
+    var raw: List[UInt8] = [97, 237, 160, 128, 226, 130, 98, 240, 144]
+    var output = List[UInt16](length=12, fill=999)
+    _progress(
+        utf8_to_utf16(raw, Span(output)), 1, 1, TranscodeStatus.invalid_input
+    )
+    assert_equal(output[1], UInt16(999))
+    var expected: List[UInt16] = [97, 65533, 65533, 65533, 65533, 98, 65533]
+    var repaired = utf8_to_utf16(raw, Span(output), 0, UnicodePolicy.replace)
+    _progress(repaired, len(raw), len(expected), TranscodeStatus.complete)
+    for i in range(len(expected)):
+        assert_equal(output[i], expected[i])
+    with assert_raises(error=TextStreamError.invalid_start()):
+        _ = utf8_to_utf16(raw, Span(output), -1)
+    with assert_raises(error=TextStreamError.invalid_start()):
+        _ = utf16_to_utf8(units, Span(bytes), 7)
 
 
 def main() raises:

@@ -1,6 +1,6 @@
 """Streaming text at byte and Unicode scalar boundaries. See docs/stream-text.md."""
 
-from std.collections import ImmSpan
+from std.collections import ImmSpan, MutSpan
 
 
 union TextStreamError(Equatable, ImplicitlyCopyable, Writable):
@@ -11,6 +11,7 @@ union TextStreamError(Equatable, ImplicitlyCopyable, Writable):
     case negative_offset()
     case offset_overflow()
     case closed()
+    case invalid_start()
 
 
 struct _UTF8State(ImplicitlyCopyable):
@@ -131,3 +132,140 @@ struct UTF8Validator(Copyable, Movable):
         self._closed = True
         if self._state.needed:
             raise TextStreamError.truncated_utf8(self._at)
+
+
+enum UnicodePolicy(Equatable, ImplicitlyCopyable, Writable):
+    """Stop before a malformed subpart or emit one U+FFFD for it."""
+
+    case strict
+    case replace
+
+
+enum TranscodeStatus(Equatable, ImplicitlyCopyable, Writable):
+    """Only output_full needs additional destination capacity."""
+
+    case complete
+    case output_full
+    case invalid_input
+
+
+@fieldwise_init
+struct TranscodeResult(ImplicitlyCopyable):
+    """Absolute next source index and initialized output prefix in code units.
+
+    On invalid input or a full output buffer the next scalar or malformed
+    subpart remains unconsumed. Retry with this next index and a fresh sink.
+    """
+
+    var next: Int
+    var written: Int
+    var status: TranscodeStatus
+
+
+def _read_utf8(data: ImmSpan[UInt8, _], start: Int) -> Tuple[Int, Int]:
+    # Invalid returns -1 and the end of one maximal subpart.
+    var state = _UTF8State()
+    var i = start
+    while i < len(data):
+        if not state.push(data[i]):
+            return (-1, max(i, start + 1))
+        i += 1
+        if not state.needed:
+            return (state.scalar, i)
+    return (-1, i)
+
+
+def _read_utf16(data: ImmSpan[UInt16, _], start: Int) -> Tuple[Int, Int]:
+    var a = Int(data[start])
+    if a < 0xD800 or a > 0xDFFF:
+        return (a, start + 1)
+    if a <= 0xDBFF and start + 1 < len(data):
+        var b = Int(data[start + 1])
+        if 0xDC00 <= b and b <= 0xDFFF:
+            return (0x10000 + ((a - 0xD800) << 10) + (b - 0xDC00), start + 2)
+    return (-1, start + 1)
+
+
+def utf8_to_utf16(
+    data: ImmSpan[UInt8, _],
+    output: MutSpan[UInt16, _],
+    start: Int = 0,
+    policy: UnicodePolicy = UnicodePolicy.strict,
+) raises TextStreamError -> TranscodeResult:
+    """Transcode a complete UTF-8 suffix into disjoint initialized UTF-16 storage.
+
+    Reject start outside [0,len(data)] before mutation. Empty input completes.
+    Decode before checking capacity. Stop before an invalid scalar (strict)
+    or replace each maximal ill-formed subpart with U+FFFD. Never split a
+    surrogate pair. Preserve the unwritten suffix. No resizing or retained
+    references. O(1+consumed bytes) time and constant scratch.
+    """
+    if start < 0 or start > len(data):
+        raise TextStreamError.invalid_start()
+    var at = start
+    var out_pos = 0
+    while at < len(data):
+        var (cp, stop) = _read_utf8(data, at)
+        if cp < 0:
+            if policy == UnicodePolicy.strict:
+                return TranscodeResult(
+                    at, out_pos, TranscodeStatus.invalid_input
+                )
+            cp = 0xFFFD
+        var width = 1 if cp <= 0xFFFF else 2
+        if len(output) - out_pos < width:
+            return TranscodeResult(at, out_pos, TranscodeStatus.output_full)
+        if width == 1:
+            output[out_pos] = UInt16(cp)
+        else:
+            cp -= 0x10000
+            output[out_pos] = UInt16(0xD800 + (cp >> 10))
+            output[out_pos + 1] = UInt16(0xDC00 + (cp & 1023))
+        at = stop
+        out_pos += width
+    return TranscodeResult(at, out_pos, TranscodeStatus.complete)
+
+
+def utf16_to_utf8(
+    data: ImmSpan[UInt16, _],
+    output: MutSpan[UInt8, _],
+    start: Int = 0,
+    policy: UnicodePolicy = UnicodePolicy.strict,
+) raises TextStreamError -> TranscodeResult:
+    """Transcode a complete UTF-16 suffix into disjoint initialized UTF-8 storage.
+
+    As for utf8_to_utf16. An isolated surrogate is invalid or becomes a
+    single U+FFFD. Never split a scalar or overwrite the unused suffix.
+    Empty completes. Check start first, then validity before capacity.
+    O(1+consumed units) time and O(1) scratch. No retained references.
+    """
+    if start < 0 or start > len(data):
+        raise TextStreamError.invalid_start()
+    var at = start
+    var out_pos = 0
+    while at < len(data):
+        var (cp, stop) = _read_utf16(data, at)
+        if cp < 0:
+            if policy == UnicodePolicy.strict:
+                return TranscodeResult(
+                    at, out_pos, TranscodeStatus.invalid_input
+                )
+            cp = 0xFFFD
+        var width = (
+            1 if cp <= 127 else 2 if cp <= 2047 else 3 if cp <= 65535 else 4
+        )
+        if len(output) - out_pos < width:
+            return TranscodeResult(at, out_pos, TranscodeStatus.output_full)
+        for i in range(width - 1, 0, -1):
+            output[out_pos + i] = UInt8(128 | (cp & 63))
+            cp >>= 6
+        var lead = (
+            0 if width
+            == 1 else 192 if width
+            == 2 else 224 if width
+            == 3 else 240
+        )
+        output[out_pos] = UInt8(lead | cp)
+        at = stop
+        out_pos += width
+    return TranscodeResult(at, out_pos, TranscodeStatus.complete)

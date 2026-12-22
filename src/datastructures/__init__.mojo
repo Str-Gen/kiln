@@ -34,6 +34,11 @@ from .partitions import (
     PartitionError,
 )
 from .stream_text import (
+    utf8_to_utf16,
+    utf16_to_utf8,
+    TranscodeStatus,
+    TranscodeResult,
+    UnicodePolicy,
     UTF8Validator,
     TextStreamError,
 )
