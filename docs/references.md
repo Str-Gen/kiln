@@ -3165,6 +3165,7 @@ the module's `include/boost/` directory.
 | [Heap](https://github.com/boostorg/heap) | `a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1` |
 | [Graph](https://github.com/boostorg/graph) | `fca983ec9ddb07bfc89c8da391757e09ca95bdfd` |
 | [PropertyMap](https://github.com/boostorg/property_map) | `e50f16089854fe0a987f8b10d65c19e69021ff78` |
+| [Locale](https://github.com/boostorg/locale) | `699822701b1ddadb020f153a3effca2cfc3b49d3` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -4895,3 +4896,23 @@ single Int.max entry. Graph construction is in the adapter.
 for C75 and consume edge count or −1. With the C74 generator take
 one plus the top four bits for random, one throughout for unit,
 ⌊n/3⌋+v for wide and ones with a zero at ⌊n/2⌋+v for blocked.
+
+### C77 · UTF-8 validation
+
+Use Locale's `locale/utf.hpp` and
+`boost::locale::utf::utf_traits<unsigned char>::decode` on
+whole buffers. Remember the iterator before each decode for
+either illegal or incomplete input. Score a successful call by
+scalar count and a failed call by −1 minus the valid prefix byte
+length. Compare every single byte and every pair followed by
+zero, one or two 80 hex bytes, plus both variants of each timed
+fixture. Native checks use whole, single-byte and seven-byte
+chunks. Boost receives a contiguous buffer.
+
+For [timing](stream-text.md#c77--strict-incremental-utf-8)
+produce n scalars. At i=0…n−1 put j=i+v with variant v=0,1.
+ASCII uses j mod 128. Mixed uses that ASCII value, U+00A2,
+U+20AC, U+10348 according to j mod 4. For malformed append
+ED A0 80 or F0 90 respectively to mixed. Include complete
+validation and scoring. Pinned checks count codepoints after
+validation on success.

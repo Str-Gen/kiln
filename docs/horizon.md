@@ -270,6 +270,7 @@ Boost comparisons remain relevant to the next solver work.
 | 17 | C65–C68 | [Sequence dynamic programming](sequences.md) |
 | 18 | C69–C72 | [Scheduling and planning](planning.md) |
 | 19 | C73–C76 | [Sequence partitions and paths](partitions.md) |
+| 20 | C77 | [Streaming text](stream-text.md) |
 
 ### Full native checks
 

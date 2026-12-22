@@ -33,6 +33,10 @@ from .partitions import (
     ErrorPartition,
     PartitionError,
 )
+from .stream_text import (
+    UTF8Validator,
+    TextStreamError,
+)
 from .scan import inclusive_scan, exclusive_scan
 from .sequences import (
     edit_script,
