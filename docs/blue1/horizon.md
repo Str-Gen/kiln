@@ -5396,3 +5396,36 @@ native timing range. Intel pending.
 | 127 / 0 | 2.053 (2.043–2.054) | 15.052 (15.002–17.346) |
 | 127 / 1 | 1.983 (1.973–2.003) | 22.975 (22.965–23.095) |
 | 127 / 2 | 59.379 (43.696–253.663) | 362.156 (353.303–372.292) |
+
+## D114
+
+[Clustering ratios](clustering_coefficients.md) use Boost.Graph
+[clustering_coefficient](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/clustering_coefficient.hpp).
+Seed 11401, n = 1, 8, 47, 127. Use a path, star at 0, or
+path plus distinct pairs with (x[u]+x[v]) mod 5 below two.
+Prepare the graph outside timing. Time the solve and output
+into n+4 reserved slots. All fixtures are connected.
+Use clustering_coefficient on a matrix. Recover closed pairs
+by multiplying by num_paths_through_vertex and rounding to
+nearest. At most 7875 pairs per vertex keeps roundoff below
+half a unit. Compare the bits of every local ratio and of
+transitivity. The compensated mean has direct native checks.
+
+At 127 vertices all three AMD medians were lower for
+Kiln. These workloads include the differing representations
+described for D113. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 1 / 0 | 0.060 (0.060–0.060) | 0.060 (0.050–0.061) |
+| 1 / 1 | 0.060 (0.060–0.070) | 0.060 (0.050–0.060) |
+| 1 / 2 | 0.060 (0.060–0.070) | 0.060 (0.050–0.060) |
+| 8 / 0 | 0.210 (0.200–0.220) | 0.431 (0.430–0.441) |
+| 8 / 1 | 0.210 (0.200–0.221) | 0.360 (0.350–0.361) |
+| 8 / 2 | 0.380 (0.260–0.501) | 0.571 (0.531–0.681) |
+| 47 / 0 | 0.971 (0.961–0.982) | 4.848 (4.718–9.604) |
+| 47 / 1 | 0.941 (0.931–0.942) | 4.146 (4.136–4.166) |
+| 47 / 2 | 6.320 (4.707–8.403) | 29.074 (26.910–30.276) |
+| 127 / 0 | 2.514 (2.493–2.524) | 29.975 (29.805–30.086) |
+| 127 / 1 | 2.473 (2.463–2.944) | 22.324 (22.294–22.344) |
+| 127 / 2 | 57.877 (37.637–72.320) | 357.871 (352.923–374.365) |

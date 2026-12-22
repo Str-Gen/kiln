@@ -373,3 +373,7 @@ from .dial_paths import dial_paths
 from .bidirectional_dijkstra import WeightedPath, bidirectional_dijkstra
 from .loopless_paths import loopless_paths
 from .triangle_counts import TriangleCounts, triangle_counts
+from .clustering_coefficients import (
+    ClusteringCoefficients,
+    clustering_coefficients,
+)
