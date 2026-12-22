@@ -1916,3 +1916,48 @@ make a budgeted solve much larger than an unconstrained one.
 | 513 / 0 | 302.971 (287.826–552.740) | 1984.052 (1959.617–2009.332) | 275.767 (264.059–311.490) | 1816.012 (1786.337–1828.320) |
 | 513 / 1 | 4.316 (3.726–6.528) | 26.137 (23.050–37.314) | 4.116 (3.465–5.909) | 27.391 (25.098–33.521) |
 | 513 / 2 | 46.913 (44.047–47.653) | 124.961 (122.406–129.862) | 39.780 (39.299–40.140) | 114.333 (112.220–117.578) |
+
+## D39
+
+[Edge betweenness](edge_betweenness.md) compares Boost.Graph
+[brandes_betweenness_centrality](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/betweenness_centrality.hpp)
+on n = 0, 16, 65, 161. Use undirected vecS adjacency with an
+input-order edge index and a double edge centrality map. Time
+graph preparation and scoring together. Emit the raw binary64
+bits per original edge into a buffer of 2n integers. Use these
+inputs also for D40 with its own seed.
+
+* Cases 0 and 1 visit i in 1 through n−1, x = input i. In case
+  0 join i−1 to i. In case 1 join 0 to i unless x mod 7 is zero,
+  in which case add only a loop at i. For a nonloop duplicate
+  in reverse orientation whenever i mod 3 is zero and x is odd.
+* Case 2 visits i = 0, 3, 6, … with i+3 < n. Join i to both
+  i+1 and i+2, then i+1 to i+3. Join i+2 to i+3 exactly when
+  x[i] mod 4 is nonzero.
+
+These graphs give dyadic splits with at most 53 binary choices
+along a shortest path. Check unscaled values, leaving general
+fractions, normalization, count rejection and the exact boundary
+to native tests. Boost materializes predecessor edges. The native
+implementation rescans adjacency in reverse dependency order.
+
+Both engines matched all 9,463 trace lines and 108 timing keys
+per host. At n = 161 the native median was higher for the path
+on both hosts. For the other two families it was lower on AMD
+and higher on Intel. The distributions overlap in several cases.
+No general speed advantage follows.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.048 (0.046–0.050) | 0.045 (0.043–0.090) | 0.050 (0.040–0.051) | 0.030 (0.030–0.031) |
+| 0 / 1 | 0.047 (0.045–0.049) | 0.045 (0.043–0.080) | 0.050 (0.040–0.051) | 0.030 (0.030–0.031) |
+| 0 / 2 | 0.047 (0.045–0.048) | 0.045 (0.043–0.047) | 0.050 (0.040–0.051) | 0.030 (0.020–0.030) |
+| 16 / 0 | 8.613 (8.050–8.836) | 5.775 (5.525–6.774) | 6.379 (5.939–6.860) | 3.054 (2.935–3.486) |
+| 16 / 1 | 5.419 (4.772–6.867) | 4.470 (4.112–5.044) | 4.106 (3.455–5.047) | 2.254 (2.003–2.734) |
+| 16 / 2 | 7.323 (6.924–8.661) | 5.362 (4.797–6.242) | 6.049 (5.669–6.380) | 2.994 (2.844–3.095) |
+| 65 / 0 | 117.321 (114.427–119.126) | 84.429 (83.551–90.410) | 42.804 (42.544–43.025) | 43.576 (42.845–44.477) |
+| 65 / 1 | 65.092 (60.031–74.888) | 57.149 (53.303–63.449) | 25.879 (23.766–241.083) | 29.124 (27.832–32.309) |
+| 65 / 2 | 89.466 (86.290–93.217) | 74.960 (70.581–80.708) | 36.595 (35.784–36.846) | 39.480 (38.328–40.120) |
+| 161 / 0 | 566.338 (543.620–570.037) | 486.483 (453.712–501.502) | 252.891 (246.653–257.108) | 248.005 (241.795–254.834) |
+| 161 / 1 | 299.880 (273.412–311.347) | 290.347 (278.700–311.480) | 138.629 (126.731–146.761) | 157.648 (144.528–165.429) |
+| 161 / 2 | 467.505 (463.036–473.613) | 406.421 (402.865–449.556) | 222.896 (221.504–225.711) | 228.405 (224.980–236.517) |

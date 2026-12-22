@@ -45,6 +45,7 @@ test-horizon-blue1 = { depends-on = [
     "test-maximal-cliques",
     "test-multi-source-dijkstra",
     "test-budgeted-shortest-path",
+    "test-edge-betweenness",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -85,6 +86,7 @@ example-horizon-blue1 = { depends-on = [
     "example-maximal-cliques",
     "example-multi-source-dijkstra",
     "example-budgeted-shortest-path",
+    "example-edge-betweenness",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -162,6 +164,8 @@ test-multi-source-dijkstra = "mojo run -I src tests/test_multi_source_dijkstra.m
 example-multi-source-dijkstra = "mojo run -I src examples/multi_source_dijkstra.mojo"
 test-budgeted-shortest-path = "mojo run -I src tests/test_budgeted_shortest_path.mojo"
 example-budgeted-shortest-path = "mojo run -I src examples/budgeted_shortest_path.mojo"
+test-edge-betweenness = "mojo run -I src tests/test_edge_betweenness.mojo"
+example-edge-betweenness = "mojo run -I src examples/edge_betweenness.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
