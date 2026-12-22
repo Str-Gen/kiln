@@ -276,3 +276,45 @@ The ordered build result does not predict general insertion cost.
 | 16385 / 0 | 1063.060 (1052.158–2329.157) | 3695.130 (3465.830–3925.857) | 1217.758 (1156.265–1275.134) | 1470.309 (1468.066–1478.231) |
 | 16385 / 1 | 8378.126 (8302.169–8506.323) | 7690.993 (7540.782–7938.640) | 3540.553 (3480.083–3570.489) | 2960.849 (2876.181–3036.122) |
 | 16385 / 2 | 5017.856 (4929.012–5130.025) | 3784.337 (3621.833–3854.129) | 1910.975 (1870.032–1938.516) | 1498.843 (1493.905–1514.426) |
+
+## D06
+
+[Lexicographic windows](lexicographic_index.md). Use the D04
+Boost.MultiIndex ordered unique composite key on the two signed fields.
+For a missing lower or upper endpoint call lower_bound or upper_bound
+with just the first field using [Boost.Tuple](https://github.com/boostorg/tuple/blob/704830d883825357a83e49a2aed2a07e734a74bb/include/boost/tuple/tuple.hpp)
+make_tuple. Use lower_bound on both fields for a supplied endpoint.
+
+For n in 0, 16, 257, 4099 prefill 4,112 rows (a,2z,16a+z)
+for a in [0,257) then z in [0,16). Time n windows using first field
+x mod 263 and b=(x >> 8) mod 33.
+
+* Case 0 reads the entire prefix.
+* Case 1 reads from b inclusive for odd x or up to b exclusive otherwise.
+* Case 2 reads [b,b+3).
+
+For each query emit the match count and every (second,value) in order.
+Reserve 33n+1 Int slots for a maximum of 16 matches per query. There
+is no temporary output per query. The flat map lends a span, while
+the tree walks iterators and records the count as it visits rows. Both
+timings include the same logical output writes. Index construction and
+update costs fall outside the timed queries.
+All 2,533,512 trace lines matched. At 4,099 probes the native median
+was lower for whole prefixes and one-sided queries on both hosts.
+The narrow two-sided query was more costly on both. The result depends
+on window width and the different storage layouts.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.017 (0.016–0.025) | 0.014 (0.014–0.015) | 0.020 (0.020–0.210) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.017 (0.016–0.272) | 0.013 (0.010–0.015) | 0.020 (0.020–0.021) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.017 (0.016–0.019) | 0.014 (0.012–0.015) | 0.020 (0.020–0.200) | 0.020 (0.010–0.020) |
+| 16 / 0 | 1.559 (1.346–1.775) | 1.142 (1.022–1.328) | 1.382 (1.312–1.533) | 0.992 (0.921–1.132) |
+| 16 / 1 | 1.735 (1.561–1.907) | 1.135 (0.961–1.466) | 1.292 (1.172–1.522) | 0.771 (0.681–1.001) |
+| 16 / 2 | 1.966 (1.875–2.167) | 1.194 (0.903–1.381) | 1.242 (1.132–1.452) | 0.581 (0.511–0.651) |
+| 257 / 0 | 19.258 (18.290–25.607) | 18.698 (17.176–24.142) | 18.928 (17.196–20.551) | 14.892 (13.801–15.724) |
+| 257 / 1 | 29.143 (29.062–30.258) | 25.854 (25.011–27.006) | 25.398 (24.597–25.949) | 13.491 (13.160–14.262) |
+| 257 / 2 | 30.795 (29.882–31.399) | 25.162 (23.428–26.442) | 25.889 (24.928–26.681) | 10.936 (10.355–11.457) |
+| 4099 / 0 | 253.573 (245.262–259.613) | 410.180 (399.208–439.988) | 232.310 (229.907–233.823) | 365.262 (363.328–369.147) |
+| 4099 / 1 | 461.229 (451.778–477.074) | 504.768 (496.359–517.356) | 390.980 (387.455–396.999) | 433.054 (427.535–435.227) |
+| 4099 / 2 | 496.742 (482.489–501.341) | 438.532 (433.345–449.715) | 424.190 (420.565–426.754) | 366.763 (364.941–368.587) |

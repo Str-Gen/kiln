@@ -237,3 +237,4 @@ from .weighted_lru_cache import WeightedEntry, WeightedLRUCache
 from .expiry_index import ExpiryIndex
 from .lfu_cache import LFUCache
 from .ranked_multimap import RankedMultiMap
+from .lexicographic_index import CompositeKey, prefix_window
