@@ -175,3 +175,64 @@ include directory maintenance and the native handle identity checks.
 | 16385 / 0 | 4074.722 (4048.088–4102.104) | 2993.926 (2922.799–3449.595) | 2094.801 (2087.361–2109.434) | 1055.854 (1051.186–1057.396) |
 | 16385 / 1 | 1938.491 (1915.770–1969.544) | 1650.185 (1564.593–1743.624) | 729.752 (720.848–815.411) | 638.774 (636.200–643.401) |
 | 16385 / 2 | 3327.284 (3307.347–3388.009) | 2943.375 (2902.774–2979.349) | 1327.043 (1320.563–1335.666) | 1188.964 (1169.385–1227.833) |
+
+## D04
+
+[LFU contract](lfu_cache.md). Boost.MultiIndex
+[`ordered_unique`](https://github.com/boostorg/multi_index/blob/ba30d1e16e3623c4f17c6b4f089cadb68901fa35/include/boost/multi_index/ordered_index.hpp)
+indexes on key and [`composite_key`](https://github.com/boostorg/multi_index/blob/ba30d1e16e3623c4f17c6b4f089cadb68901fa35/include/boost/multi_index/composite_key.hpp)
+of frequency and last successful access. Update by replace. At capacity
+remove the first row in composite order before a new insertion. Assign
+frequency one on insertion, increment on read hit or replacement. Use
+an increasing signed 64-bit ticket starting at zero. No counter reaches
+its limit in this replay. Native error tests cover exhaustion.
+
+Use n in 0, 16, 4099, 16385 and limit 257. Reserve the native slots
+and the 3n+771 Int output buffer before timing. Cases 1 and 2 prefill
+(j,j) for j in [0,257).
+
+* Case 0 starts empty and writes (i,i).
+* Case 1 reads x mod 17.
+* Case 2 uses key x mod 1021 when i is divisible by three and x mod 17
+  otherwise. Read if (x >> 8) is even and otherwise write value i.
+
+Time the n actions and a victim query after each one. Emit read key and
+value (−1 on miss), or the evicted key and value (−1,−1 if none), then
+the next victim key. Append all live (key,value,frequency) triples by
+ascending key after timing. This writes 24n logical bytes in the measured
+region without output growth. The Boost adapter reads its leftmost
+iterator. The native victim query descends a tree. Both maintain the
+eviction order, with the policy external to Boost.
+All 2,114,970 trace lines matched. The native medians are higher at
+n=16,385 in all three cases on both CPUs. A hit changes priority by
+deleting and reinserting a map entry. This is a node allocation cost
+even for the 17-key hot working set. No improvement is claimed.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.032 (0.031–0.034) | 0.024 (0.023–0.026) | 0.020 (0.020–0.021) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.032 (0.032–0.033) | 0.025 (0.023–0.028) | 0.020 (0.020–0.020) | 0.020 (0.010–0.021) |
+| 0 / 2 | 0.032 (0.032–0.034) | 0.023 (0.023–0.025) | 0.020 (0.010–0.020) | 0.020 (0.020–0.020) |
+| 16 / 0 | 1.124 (1.112–1.193) | 0.500 (0.474–0.563) | 0.541 (0.531–0.541) | 0.340 (0.311–0.381) |
+| 16 / 1 | 2.809 (2.374–3.187) | 1.557 (1.332–1.778) | 1.122 (1.041–1.442) | 0.591 (0.441–0.821) |
+| 16 / 2 | 3.062 (2.663–4.335) | 1.595 (1.339–1.958) | 1.122 (1.002–1.443) | 0.671 (0.551–0.842) |
+| 4099 / 0 | 1009.957 (1004.799–1020.043) | 427.668 (383.434–445.965) | 444.341 (442.408–461.176) | 165.840 (164.157–169.506) |
+| 4099 / 1 | 811.738 (796.130–849.726) | 454.283 (411.004–521.247) | 322.337 (309.256–339.592) | 182.225 (166.041–204.278) |
+| 4099 / 2 | 1099.469 (1068.224–1182.332) | 741.674 (681.720–755.600) | 431.301 (419.463–440.155) | 294.895 (285.901–314.515) |
+| 16385 / 0 | 4141.370 (4098.656–4164.782) | 1921.916 (1856.522–2057.867) | 1817.483 (1807.168–1826.737) | 723.642 (719.987–729.691) |
+| 16385 / 1 | 3054.607 (3033.794–3131.793) | 1609.899 (1551.501–1730.335) | 1224.038 (1212.300–1237.678) | 659.706 (640.557–696.131) |
+| 16385 / 2 | 4069.828 (3994.701–4196.901) | 2487.660 (2359.605–2634.389) | 1622.038 (1587.135–1639.114) | 1019.358 (965.588–1081.983) |
+
+### Wave 1 verification
+
+The D01–D04 input digest was
+`948bcf9cd454c3a86d085e02962198c04da8acdc1c263787577fb5be2d875d7c`.
+Compute SHA-256 over the LF-separated output of `sha256sum` on all
+regular files under src, tests, examples and benchmarks plus pixi.toml
+and pixi.lock, sorted by path in the C locale. Each clean offline
+export passed 99 tasks, with 460 passes and zero failures or skips in
+96 TestSuite runners. Four cache runners contributed 16 cases. The
+source and package example outputs matched on both machines. The two
+maintained drivers agreed outside timing columns on 5,600 and 108 data
+rows. All four policies remain scalar. The older B07 and B10 contracts
+remain in the suite.
