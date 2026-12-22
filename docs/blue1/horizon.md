@@ -4994,3 +4994,36 @@ Intel pending.
 | 257 / 0 | 5.919 (5.889–5.949) | 3310.777 (3303.626–3322.425) |
 | 257 / 1 | 3.015 (2.994–3.054) | 2938.104 (2900.758–3015.893) |
 | 257 / 2 | 5.749 (5.698–5.809) | 3589.548 (3566.583–3597.520) |
+
+## D103
+
+[Nearest marked vertices](centroid_marks.md) compare with
+Boost.Graph [breadth-first search](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/breadth_first_search.hpp)
+using D97 topologies, sizes and pairs with seed 10301. Start
+unmarked. Time 128 operations after preprocessing, zero on
+empty. Toggle the first endpoint then query from the second.
+Emit the new mark bit, nearest ID and distance or two −1
+sentinels. Reserve 384 outputs. The adapter runs BFS from
+each query then scans marked IDs in order. Exclude graph
+construction, centroid decomposition and fixture generation.
+The reference has no persistent distance index.
+
+At 4099 vertices the cached index had lower AMD medians in
+all three toggle and query streams. Construction and retained
+storage matter for short workloads and are excluded here.
+Intel results remain pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.020–0.020) | 0.010 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.010–0.021) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.020–0.020) | 0.020 (0.010–0.021) |
+| 16 / 0 | 5.428 (4.988–6.981) | 12.119 (11.878–12.409) |
+| 16 / 1 | 3.405 (3.305–3.555) | 10.817 (10.536–11.197) |
+| 16 / 2 | 5.278 (4.447–6.069) | 11.237 (10.997–11.417) |
+| 257 / 0 | 24.086 (23.095–25.819) | 141.824 (140.462–144.819) |
+| 257 / 1 | 5.969 (5.819–6.330) | 123.486 (121.703–301.374) |
+| 257 / 2 | 23.185 (22.304–24.377) | 125.139 (124.257–127.433) |
+| 4099 / 0 | 41.863 (38.719–44.818) | 1959.147 (1942.622–1974.290) |
+| 4099 / 1 | 7.081 (6.740–7.341) | 1857.153 (1849.221–1865.456) |
+| 4099 / 2 | 40.431 (39.480–41.352) | 1993.629 (1990.775–1998.025) |

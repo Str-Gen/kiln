@@ -109,6 +109,7 @@ test-horizon-blue1 = { depends-on = [
     "test-virtual-tree",
     "test-weighted-diameter",
     "test-forest-centroids",
+    "test-centroid-marks",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -213,6 +214,7 @@ example-horizon-blue1 = { depends-on = [
     "example-virtual-tree",
     "example-weighted-diameter",
     "example-forest-centroids",
+    "example-centroid-marks",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -418,6 +420,8 @@ test-weighted-diameter = "mojo run -I src tests/test_weighted_diameter.mojo"
 example-weighted-diameter = "mojo run -I src examples/weighted_diameter.mojo"
 test-forest-centroids = "mojo run -I src tests/test_forest_centroids.mojo"
 example-forest-centroids = "mojo run -I src examples/forest_centroids.mojo"
+test-centroid-marks = "mojo run -I src tests/test_centroid_marks.mojo"
+example-centroid-marks = "mojo run -I src examples/centroid_marks.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
