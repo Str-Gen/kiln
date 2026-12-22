@@ -90,6 +90,7 @@ test-horizon-blue1 = { depends-on = [
     "test-radix-map",
     "test-aho-corasick",
     "test-approximate-keys",
+    "test-prefix-page",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -175,6 +176,7 @@ example-horizon-blue1 = { depends-on = [
     "example-radix-map",
     "example-aho-corasick",
     "example-approximate-keys",
+    "example-prefix-page",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -342,6 +344,8 @@ test-aho-corasick = "mojo run -I src tests/test_aho_corasick.mojo"
 example-aho-corasick = "mojo run -I src examples/aho_corasick.mojo"
 test-approximate-keys = "mojo run -I src tests/test_approximate_keys.mojo"
 example-approximate-keys = "mojo run -I src examples/approximate_keys.mojo"
+test-prefix-page = "mojo run -I src tests/test_prefix_page.mojo"
+example-prefix-page = "mojo run -I src examples/prefix_page.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

@@ -4283,3 +4283,48 @@ Intel pending.
 | 8193 / 0 | 1.081 (1.011–1.142) |
 | 8193 / 1 | 85.359 (70.216–92.089) |
 | 8193 / 2 | 1225.851 (1224.449–1228.965) |
+
+## D84
+
+[Prefix pages](prefix_page.md) use D65's native protocol with
+seed 8401 and n = 0, 16, 1025, 8193. Before timing prepare 96
+bytes of value 42 as prefix and extend with the big-endian
+two-byte key index and low byte of x. For 64 requests use no
+cursor every eighth time starting at zero, otherwise use key x
+at request index modulo n reduced modulo n. Empty dictionaries
+use no cursor. Time 64 calls at limits 1, 16 and 128, retaining
+all pages. Verify every byte against slices of the input, already
+in increasing numeric order. Emit each page length. External
+comparison deferred.
+
+Larger limits allow more owned key copies and longer output
+lifetimes. The measured batch retains even the repeated first
+pages. At n = 8193 even the largest limit leaves most of the
+dictionary outside each returned page. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.180 (0.170–0.181) |
+| 0 / 1 | 0.180 (0.170–0.181) |
+| 0 / 2 | 0.171 (0.170–0.180) |
+| 16 / 0 | 6.370 (6.079–6.580) |
+| 16 / 1 | 29.615 (24.998–32.709) |
+| 16 / 2 | 29.825 (25.389–33.701) |
+| 1025 / 0 | 16.275 (15.504–17.246) |
+| 1025 / 1 | 58.128 (56.876–59.460) |
+| 1025 / 2 | 302.597 (289.317–320.323) |
+| 8193 / 0 | 19.550 (17.797–20.181) |
+| 8193 / 1 | 61.433 (59.530–62.454) |
+| 8193 / 2 | 322.637 (317.119–341.425) |
+
+### Wave 21 verification
+
+The D81–D84 build input digest was
+`fbf98962edac0d1dee7142b621f1c64607eaee0397837472120c6bc9823fc5aa`.
+AMD passed 179 clean offline tasks with 780 passes, zero
+failures and zero skips in 176 TestSuite runners. The four
+additions contributed 22 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending.

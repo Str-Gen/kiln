@@ -343,3 +343,4 @@ from .approximate_keys import (
     ApproximateLookup,
     approximate_keys,
 )
+from .prefix_page import prefix_page
