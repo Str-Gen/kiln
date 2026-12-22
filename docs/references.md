@@ -5002,3 +5002,21 @@ copies of a followed by Z or z. Finally match 129+v stars against
 n copies of a or b. Check results by construction and consume
 the Boolean. Time compiling and matching together against reuse
 with a fresh row per match.
+
+### C84 · Range replacements
+
+Use Algorithm's `algorithm/string/replace.hpp` and
+`boost::algorithm::replace_range` with Range's
+`range/iterator_range.hpp`. Recompute iterators before each
+reverse-order replacement. On the first n ASCII lowercase letters,
+n=2…12, enumerate all 0≤a<b≤c<d≤n. Replace [a,b) by empty
+or é and [c,d) by empty or U+1F600 followed by NUL. Emit length
+and every unsigned byte.
+
+[Time native edits](search-replace.md#c84--original-offset-edits)
+against rebuilding a String for every reverse splice. Use C81
+periodic batch sizes and n. Cycle ASCII lowercase from variant
+v. At multiples of eight replace up to three bytes with é,
+insert a then β at the same offset, or delete up to six bytes.
+Copy the initial String in both paths and consume length plus
+first byte if present.

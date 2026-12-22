@@ -5,10 +5,12 @@ from std.sys import size_of
 
 
 union SearchError(Equatable, ImplicitlyCopyable, Writable):
-    """Unrepresentable table or invalid pattern at the given byte offset."""
+    """Size failure, bad pattern byte offset or invalid edit index."""
 
     case table_too_large()
     case dangling_escape(Int)
+    case invalid_edit(Int)
+    case output_limit()
 
 
 def _z_prefixes(
@@ -192,3 +194,71 @@ struct WildcardPattern(Copyable, Movable):
                     )
                 diagonal = above
         return row[len(self._tokens)]
+
+
+@fieldwise_init
+struct TextEdit(Copyable, Movable):
+    """Replace original UTF-8 bytes [start,stop) with an owned String.
+
+    Both endpoints must be scalar boundaries. Equal endpoints insert.
+    A copy uses String value semantics. Moves are constant-time.
+    """
+
+    var start: Int
+    var stop: Int
+    var replacement: String
+
+
+def _edited_size(
+    source: StringSpan, edits: ImmSpan[TextEdit, _], limit: Int
+) raises SearchError -> Int:
+    var data = source.as_bytes()
+    var cursor = 0
+    var total = 0
+    for i in range(len(edits)):
+        ref edit = edits[i]
+        var start = edit.start
+        var stop = edit.stop
+        if start < cursor or stop < start or stop > len(data):
+            raise SearchError.invalid_edit(i)
+        if (start < len(data) and (data[start] & 192) == 128) or (
+            stop < len(data) and (data[stop] & 192) == 128
+        ):
+            raise SearchError.invalid_edit(i)
+        var gap = start - cursor
+        var size = edit.replacement.byte_length()
+        if gap > limit - total or size > limit - total - gap:
+            raise SearchError.output_limit()
+        total += gap + size
+        cursor = stop
+    if len(data) - cursor > limit - total:
+        raise SearchError.output_limit()
+    return total + (len(data) - cursor)
+
+
+def apply_text_edits(
+    mut text: String, edits: ImmSpan[TextEdit, _], max_bytes: Int = Int.max
+) raises SearchError:
+    """Apply ordered nonoverlapping edits against the original UTF-8 bytes.
+
+    Multiple insertions at the next start retain input order. Empty edits
+    keep the input subject to the same output byte limit. Reject negative
+    limits, bad ranges and excessive sizes before mutation, including on
+    empty input. Reserve 15 bytes of Int headroom for pinned String storage.
+    Success with edits replaces storage and invalidates prior text views.
+    Retain no references. O(1+edit count+result bytes) time and O(1)
+    scratch apart from the new String. The original lives until commit.
+    """
+    if max_bytes < 0:
+        raise SearchError.output_limit()
+    var size = _edited_size(text, edits, min(max_bytes, Int.max - 15))
+    if not edits:
+        return
+    var built = String(capacity_bytes=size)
+    var cursor = 0
+    for edit in edits:
+        built.write(StringSpan(text)[byte = cursor : edit.start])
+        built.write(edit.replacement)
+        cursor = edit.stop
+    built.write(StringSpan(text)[byte=cursor:])
+    text = built^

@@ -1,6 +1,8 @@
 """Search and replace while keeping source coordinates."""
 
 from datastructures import (
+    TextEdit,
+    apply_text_edits,
     WildcardPattern,
     rotation_offsets,
     z_array,
@@ -16,3 +18,8 @@ def main() raises:
 
     var mask = WildcardPattern("data-?*\\.csv")
     print(mask.matches("data-β.csv"))
+
+    var source = String("first + last")
+    var edits: List[TextEdit] = [TextEdit(0, 5, "a"), TextEdit(8, 12, "b")]
+    apply_text_edits(source, edits)
+    print(source)

@@ -47,6 +47,8 @@ from .stream_text import (
     TextStreamError,
 )
 from .search_replace import (
+    TextEdit,
+    apply_text_edits,
     WildcardPattern,
     rotation_offsets,
     z_array,

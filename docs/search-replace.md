@@ -130,3 +130,50 @@ within the MAD of either measurement. Intel is pending.
 | Escaped | 129 (0.16) | 110 (0.065) |
 | Repeated star and a | 1.25e+03 (0.25) | 590 (0.17) |
 | Star run | 1.37e+03 (0.13) | 85.4 (0.036) |
+
+## C84 · Original-offset edits
+
+Pass a mutable String and a borrowed sequence of
+`TextEdit(start,stop,replacement)` to `apply_text_edits`.
+Ranges are half-open in original UTF-8 bytes. The first
+start must be nonnegative and each start must be at least
+the preceding stop. Thus insertions at a common position keep
+their order and may precede a replacement beginning there.
+Reject out-of-order, reversed or out-of-range edits and endpoints
+inside scalars with `invalid_edit(i)`. In valid strings only
+continuation bytes are interior. Empty edits preserve the source,
+including on empty input, subject to the same size check.
+
+First reject a negative `max_bytes`, then check each edit before
+sizing its gap and replacement. Guard the final tail too. Test
+against remaining room before each sum. Count only retained bytes,
+so deleting a large input into a small budget works. The effective
+limit is at most Int.max−15 to allow the pinned String's eight-byte
+capacity rounding and reference-count header. Report `output_limit`
+on excessive size. Only after all checks reserve the resulting
+length and append gaps and replacements once in order. Each prefix
+is the edited original through the latest exclusive stop. Replace
+the input after adding the remaining suffix. On failure it is
+unchanged. Successful edits invalidate prior text views. Edits
+own their replacement strings and retain no input references.
+For e edits and b output bytes use O(1+e+b) work, constant
+scratch plus the result alongside the input.
+
+Check pairs of ranges through length eight against reverse-order
+splicing with exact and one-byte-short budgets. Check Unicode,
+NUL, repeated insertion, invalid ordering and pinned `replace`
+for equal literal replacements. [Boost.Algorithm](references.md#c84--range-replacements)
+matched all 114,114 AMD length and byte rows over nonempty
+replacement ranges. Zero-length ranges and validation rely
+on native tests.
+
+For 4,097 input bytes the table includes building the output.
+One forward build won 13/15 groups. Reverse splices were faster
+on one-byte replacement and deletion. The full AMD suite passed
+667 cases and the three extra runners. Intel is pending.
+
+| Fixture | AMD native | AMD reverse splices |
+|---|---:|---:|
+| Replace | 4.05e+03 (9.5) | 6.18e+04 (2.2e+02) |
+| Insert twice | 7.03e+03 (20) | 1.34e+05 (2.9e+02) |
+| Delete | 4.57e+03 (1.4e+02) | 4.52e+04 (2.2e+02) |

@@ -5,6 +5,8 @@ from std.benchmark import keep, black_box
 from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from datastructures import (
+    TextEdit,
+    apply_text_edits,
     WildcardPattern,
     rotation_offsets,
     z_array,
@@ -181,6 +183,66 @@ def _wild_time(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _backwards(source: String, edits: ImmSpan[TextEdit, _]) -> String:
+    var current = source.copy()
+    for i in range(len(edits) - 1, -1, -1):
+        ref edit = edits[i]
+        var changed = String()
+        changed.write(StringSpan(current)[byte = : edit.start])
+        changed.write(edit.replacement)
+        changed.write(StringSpan(current)[byte = edit.stop :])
+        current = changed^
+    return current^
+
+
+def _editing(n: Int, mode: Int, label: StringSpan) raises:
+    var sources = List[String]()
+    var operations = List[List[TextEdit]]()
+    for v in range(2):
+        var source = String()
+        for i in range(n):
+            source.write(chr(97 + (i + v) % 26))
+        var edits = List[TextEdit]()
+        for i in range(0, n, 8):
+            if mode == 0:
+                edits.append(TextEdit(i, min(n, i + 3), "é"))
+            elif mode == 1:
+                edits.append(TextEdit(i, i, "a"))
+                edits.append(TextEdit(i, i, "β"))
+            else:
+                edits.append(TextEdit(i, min(n, i + 6), ""))
+        var expected = _backwards(source, edits)
+        var got = source.copy()
+        apply_text_edits(got, edits)
+        assert_equal(got, expected)
+        sources.append(source^)
+        operations.append(edits^)
+    var turns = max(2, min(4096, 65536 // n, 1048576 // (n * n)))
+    comptime for slow in [False, True]:
+        comptime name = "reverse" if slow else "scalar"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for j in range(turns):
+                ref source = sources[j % 2]
+                ref edits = operations[j % 2]
+                keep(source)
+                keep(edits)
+                var result: String
+                comptime if slow:
+                    result = _backwards(source, edits)
+                else:
+                    result = source.copy()
+                    apply_text_edits(result, edits)
+                keep(result)
+                check += result.byte_length()
+                if result.byte_length():
+                    check += Int(StringSpan(result).as_bytes()[0])
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 1025, 4097]:
@@ -197,3 +259,8 @@ def main() raises:
         _wild_time(n, 0, "wild-escape")
         _wild_time(n, 1, "wild-nested")
         _wild_time(n, 2, "wild-stars")
+
+    for n in [1, 17, 257, 1025, 4097]:
+        _editing(n, 0, "edits-replace")
+        _editing(n, 1, "edits-insert")
+        _editing(n, 2, "edits-delete")

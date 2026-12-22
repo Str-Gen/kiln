@@ -3,6 +3,8 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan, Deque
 from datastructures import (
+    TextEdit,
+    apply_text_edits,
     WildcardPattern,
     rotation_offsets,
     z_array,
@@ -216,6 +218,101 @@ def test_wildcards_scalars_and_reuse() raises:
     var all_text = WildcardPattern(stars)
     assert_equal(all_text.token_count(), 1)
     assert_true(all_text.matches(stars))
+
+
+def _spliced(source: String, edits: ImmSpan[TextEdit, _]) -> String:
+    var current = source.copy()
+    for i in range(len(edits) - 1, -1, -1):
+        ref edit = edits[i]
+        var changed = String()
+        changed.write(StringSpan(current)[byte = : edit.start])
+        changed.write(edit.replacement)
+        changed.write(StringSpan(current)[byte = edit.stop :])
+        current = changed^
+    return current^
+
+
+def test_edits_exhaustive() raises:
+    for n in range(9):
+        var source = String()
+        for i in range(n):
+            source.write(chr(97 + i))
+        for a in range(n + 1):
+            for b in range(a, n + 1):
+                for c in range(b, n + 1):
+                    for d in range(c, n + 1):
+                        for op in range(3):
+                            var edits = List[TextEdit]()
+                            edits.append(
+                                TextEdit(a, b, String("é" if op else ""))
+                            )
+                            edits.append(
+                                TextEdit(c, d, String("😀\0" if op != 1 else ""))
+                            )
+                            var expected = _spliced(source, edits)
+                            var text = source.copy()
+                            apply_text_edits(
+                                text, edits, expected.byte_length()
+                            )
+                            assert_equal(text, expected)
+                            if expected.byte_length():
+                                var guarded = source.copy()
+                                with assert_raises(
+                                    error=SearchError.output_limit()
+                                ):
+                                    apply_text_edits(
+                                        guarded,
+                                        edits,
+                                        expected.byte_length() - 1,
+                                    )
+                                assert_equal(guarded, source)
+    var text = String("hé😀")
+    var edits: List[TextEdit] = [
+        TextEdit(1, 1, "A"),
+        TextEdit(1, 1, "B"),
+        TextEdit(1, 3, "C"),
+        TextEdit(3, 7, ""),
+        TextEdit(7, 7, "!"),
+    ]
+    apply_text_edits(text, edits)
+    assert_equal(text, "hABC!")
+    text = String("cat cat cat")
+    var expected = text.replace("cat", "dog")
+    edits.clear()
+    for pos in [0, 4, 8]:
+        edits.append(TextEdit(pos, pos + 3, "dog"))
+    apply_text_edits(text, edits)
+    assert_equal(text, expected)
+
+
+def test_edits_rejection() raises:
+    var text = String("aé😀b")
+    var edits = List[TextEdit]()
+    apply_text_edits(text, edits)
+    assert_equal(text, "aé😀b")
+    with assert_raises(error=SearchError.output_limit()):
+        apply_text_edits(text, edits, -1)
+    edits.append(TextEdit(0, 1, "gone"))
+    for bad in [
+        TextEdit(-1, 0, ""),
+        TextEdit(0, 0, ""),
+        TextEdit(2, 3, ""),
+        TextEdit(1, 2, ""),
+        TextEdit(3, 4, ""),
+        TextEdit(5, 5, ""),
+        TextEdit(7, 3, ""),
+        TextEdit(8, 9, ""),
+        TextEdit(Int.max, Int.max, ""),
+    ]:
+        edits.append(bad.copy())
+        with assert_raises(error=SearchError.invalid_edit(1)):
+            apply_text_edits(text, edits)
+        assert_equal(text, "aé😀b")
+        _ = edits.pop()
+    edits.clear()
+    edits.append(TextEdit(0, 8, ""))
+    apply_text_edits(text, edits, 0)
+    assert_equal(text, "")
 
 
 def main() raises:
