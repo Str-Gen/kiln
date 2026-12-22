@@ -100,3 +100,45 @@ the [same method](#measurement-method) gives these results.
 
 Boost validated faster. A prevalidated native view walked the plain
 fields faster on both hosts. The escaped walk changed order on AMD.
+
+## C23 · Encoded path segments
+
+`PathSegments(bytes)` validates a relative or absolute path using
+C21 escapes and the query alphabet without a literal question mark.
+An empty path and `/` both have zero segments. `is_absolute()`
+distinguishes them. Skip exactly one leading slash and split the
+nonempty remainder on literal slashes. Preserve empty segments
+(including the last), dot segments and encoded slashes. Thus `//`
+gives two empty segments and `a%2fb` gives one segment. Neither
+decoding nor dot resolution occurs here.
+
+A nonempty remainder after a leading slash has at most n−1 bytes.
+Otherwise its first byte must be a non-slash. In both cases the
+number of separators plus one fits n, so the count cannot overflow.
+Consume one field and at most one following delimiter per step,
+with the same final-empty invariant as C22. Construction and a full
+traversal each take O(n+1) time with constant space. Length, absolute
+flag and iterator copy cost O(1), advance O(segment bytes + 1).
+Each `PathSegment` contains an immutable span and half-open byte
+offsets relative to the original path, including any leading slash.
+No byte is copied. A segment survives cursor advance and drop, but
+cannot outlive its source or survive a conflicting mutation.
+
+Check stdlib splitting and span addresses over 21,845 short inputs,
+invalid characters and escapes, 65,536 slashes and retained segments
+from a subslice. Two negative consumer builds on AMD confirmed that
+borrowing from a local value into a longer origin and mutating a
+source before using the view both fail at compile time.
+
+For the [repeated paths](references.md#c23--path-segments), consume
+the segment count at validation and total encoded length during
+a separate walk. The [same timing protocol](#measurement-method)
+at 4,096 repeats favored native scans on these inputs. The leading
+dot rule is outside these timing fixtures.
+
+| Operation | Intel | AMD |
+|---|---:|---:|
+| Check plain | 37300 (9) / 92900 (260) | 31300 (85) / 95200 (70) |
+| Walk plain | 15900 (86) / 49200 (43) | 16700 (5) / 45400 (0) |
+| Check escaped | 40900 (37) / 274000 (840) | 29600 (25) / 279000 (910) |
+| Walk escaped | 17000 (8) / 37400 (210) | 15900 (0) / 34100 (10) |

@@ -4,7 +4,12 @@ from std.benchmark import black_box, keep
 from std.collections import ImmSpan
 from std.testing import assert_equal
 from std.time import perf_counter_ns
-from datastructures import QueryPairs, percent_encode, percent_decode
+from datastructures import (
+    PathSegments,
+    QueryPairs,
+    percent_encode,
+    percent_decode,
+)
 from timing import header, report
 
 
@@ -118,6 +123,43 @@ def _query_work[walk: Bool](n: Int, escaped: Bool, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _path(n: Int, escaped: Bool) -> String:
+    if escaped:
+        return String("/%2F/%ff/ab%3Fx") * n
+    return String("/alpha//b+c/") * n
+
+
+def _path_work[walk: Bool](n: Int, escaped: Bool, label: StringSpan) raises:
+    var raw = _path(n, escaped)
+    var data = raw.as_bytes()
+    var path = PathSegments(data)
+    var model = raw.split("/")
+    assert_equal(len(path), len(model) - 1)
+    var index = 0
+    var expected = 0
+    for part in path:
+        index += 1
+        assert_equal(part.encoded == model[index].as_bytes(), True)
+        expected += model[index].byte_length()
+    assert_equal(index, len(path))
+    var iterations = max(2, min(4096, 65536 // max(1, len(data))))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for _ in range(iterations):
+            comptime if walk:
+                var cursor = black_box(path)
+                for part in cursor:
+                    checksum += len(part.encoded)
+            else:
+                var checked = PathSegments(black_box(data))
+                keep(checked)
+                checksum += len(checked)
+        var elapsed = perf_counter_ns() - start
+        assert_equal(checksum, iterations * (expected if walk else index))
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [0, 1, 15, 32, 257, 4099, 65537]:
@@ -132,3 +174,7 @@ def main() raises:
         _query_work[True](n, False, "query-walk")
         _query_work[False](n, True, "query-escaped-check")
         _query_work[True](n, True, "query-escaped-walk")
+        _path_work[False](n, False, "path-check")
+        _path_work[True](n, False, "path-walk")
+        _path_work[False](n, True, "path-escaped-check")
+        _path_work[True](n, True, "path-escaped-walk")

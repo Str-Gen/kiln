@@ -1,6 +1,11 @@
 """Percent-encode arbitrary bytes and distinguish literal plus from space."""
 
-from datastructures import QueryPairs, percent_encode, percent_decode
+from datastructures import (
+    PathSegments,
+    QueryPairs,
+    percent_encode,
+    percent_decode,
+)
 
 
 def main() raises:
@@ -18,3 +23,6 @@ def main() raises:
             pair.has_value,
             String(from_utf8=Span(value)),
         )
+    var path = String("/v1/a%2Fb//")
+    for segment in PathSegments(path.as_bytes()):
+        print(segment.start, segment.end, String(from_utf8=segment.encoded))

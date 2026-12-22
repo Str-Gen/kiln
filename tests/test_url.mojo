@@ -2,7 +2,14 @@
 
 from std.collections import Array, ImmSpan
 from std.testing import TestSuite, assert_equal, assert_raises
-from datastructures import QueryPairs, URLError, percent_decode, percent_encode
+from datastructures import (
+    PathSegment,
+    PathSegments,
+    QueryPairs,
+    URLError,
+    percent_decode,
+    percent_encode,
+)
 
 
 def _reference_encode(input: ImmSpan[UInt8, _], alphabet: StringSpan) -> String:
@@ -252,6 +259,130 @@ def test_query_validation_before_iteration() raises:
         assert_equal(pair.start, count * 2)
         count += 1
     assert_equal(count, 65536)
+
+
+def _check_path(text: StringSpan) raises:
+    var fields = text.split("/")
+    var data = text.as_bytes()
+    var path = PathSegments(data)
+    var absolute = len(data) > 0 and data[0] == 47
+    assert_equal(path.is_absolute(), absolute)
+    var size = len(fields) - Int(absolute) if len(data) > Int(absolute) else 0
+    assert_equal(len(path), size)
+    var i = 0
+    var offset = Int(absolute)
+    for segment in path:
+        var bytes = fields[i + Int(absolute)].as_bytes()
+        assert_equal(segment.start, offset)
+        assert_equal(segment.end, offset + len(bytes))
+        assert_equal(segment.encoded == bytes, True)
+        if len(bytes):
+            assert_equal(
+                segment.encoded.unsafe_ptr() == data[offset:].unsafe_ptr(), True
+            )
+        offset = segment.end + 1
+        i += 1
+    assert_equal(i, size)
+    assert_equal(len(path), size)
+    for j in range(size):
+        var part = path.__next__()
+        assert_equal(part.encoded == fields[j + Int(absolute)].as_bytes(), True)
+        assert_equal(len(path), size - 1 - j)
+        assert_equal(path.is_absolute(), absolute)
+    with assert_raises():
+        _ = path.__next__()
+
+
+def _first[
+    origin: ImmOrigin
+](input: ImmSpan[UInt8, origin]) raises -> PathSegment[origin]:
+    var parts = PathSegments(input)
+    return parts.__next__()
+
+
+def test_path_segments_raw_slices_and_lifetime() raises:
+    for s in [
+        "",
+        "/",
+        "//",
+        "///",
+        "a",
+        "a/b/",
+        "/x///y",
+        "/.",
+        "./",
+        "/./",
+        "./abc/../d",
+        "/:@!$&'()*+,;=",
+        "a:b/%2F%2f/+/%00/%ff",
+    ]:
+        _check_path(s)
+    var source = String("XY/%2f//last!ZZ")
+    var data = source.as_bytes()[2 : source.byte_length() - 2]
+    var part = _first(data)
+    assert_equal(part.start, 1)
+    assert_equal(part.end, 4)
+    assert_equal(part.encoded == StringSpan("%2f").as_bytes(), True)
+    var decoded = percent_decode(part.encoded)
+    assert_equal(Span(decoded) == StringSpan("/").as_bytes(), True)
+    var path = PathSegments(data)
+    var retained = path.__next__()
+    var copy = path.copy()
+    assert_equal(len(copy), 2)
+    assert_equal(len(path.__next__().encoded), 0)
+    assert_equal(
+        path.__next__().encoded == StringSpan("last!").as_bytes(), True
+    )
+    assert_equal(len(path), 0)
+    assert_equal(len(copy), 2)
+    assert_equal(retained.encoded == part.encoded, True)
+
+
+def test_path_segments_exhaustive_and_invalid_bytes() raises:
+    var alphabet = StringSpan("a/.+").as_bytes()
+    for n in range(8):
+        for code in range(1 << (2 * n)):
+            var raw = List[UInt8]()
+            for i in range(n):
+                raw.append(alphabet[(code >> (2 * i)) & 3])
+            var s = String(from_utf8=Span(raw))
+            _check_path(s)
+    for c in [
+        0,
+        32,
+        34,
+        35,
+        60,
+        62,
+        63,
+        91,
+        92,
+        93,
+        94,
+        96,
+        123,
+        124,
+        125,
+        127,
+        128,
+        255,
+    ]:
+        var bytes: List[UInt8] = [47, 97, 47, UInt8(c)]
+        with assert_raises(error=URLError.invalid_character(3)):
+            _ = PathSegments(Span(bytes))
+    with assert_raises(error=URLError.incomplete_escape(3)):
+        _ = PathSegments(StringSpan("ab/%f").as_bytes())
+    with assert_raises(error=URLError.invalid_escape(4)):
+        _ = PathSegments(StringSpan("ab/%/a").as_bytes())
+    var many = String("/") * 65536
+    var path = PathSegments(many.as_bytes())
+    assert_equal(len(path), 65536)
+    var seen = 0
+    for part in path:
+        seen += 1
+        assert_equal(part.start, seen)
+        assert_equal(part.end, seen)
+    assert_equal(seen, 65536)
 
 
 def main() raises:

@@ -3653,3 +3653,26 @@ and bytes, a 0/1 presence flag, then value length and bytes. Use
 `invalid` on parse failure. Compare all 22,119 common lines.
 Measure [validation and iteration](url.md#c22--ordered-query-pairs)
 separately on the repeated patterns.
+
+### C23 · Path segments
+
+Use `url/parse_path.hpp` and `url/segments_encoded_view.hpp` with C21
+build settings. Use C22's word order with alphabet `a/.+`, all 256
+one-byte inputs and the following fixtures.
+
+```json
+[
+  ".", "/", "/./", "./",
+  "./a/../", "/.//.//", "a:b/%2F%2f/+/%00/%ff", "/:@!$&'()*+,;=",
+  "/a/%2X", "/%2", "a/b?c", "a/b#c",
+  "a//b/", "////", "/%/"
+]
+```
+
+Repeat `/alpha//b+c/`, then `/%2F/%ff/ab%3Fx` at each C22 size.
+Emit `invalid` or a list of the absolute flag, count and each segment's
+length and bytes. Boost hides a leading dot before a slash for `./`
+and `/./` prefixes (see `url/detail/path.hpp`). In these cases restore
+one initial dot segment and increment the count before comparison.
+All 22,126 lines then match per host. [Timing](url.md#c23--encoded-path-segments)
+uses only the repeated workloads, which need no prefix adapter.

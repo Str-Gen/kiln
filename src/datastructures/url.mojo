@@ -205,3 +205,87 @@ struct QueryPairs[origin: ImmOrigin](
             start,
             end,
         )
+
+
+@fieldwise_init
+struct PathSegment[origin: ImmOrigin](ImplicitlyCopyable):
+    """Borrowed encoded bytes and their half-open range within the path.
+
+    Copying this descriptor takes O(1). The input must outlive the segment.
+    """
+
+    var encoded: ImmSpan[UInt8, Self.origin]
+    var start: Int
+    var end: Int
+
+
+struct PathSegments[origin: ImmOrigin](
+    ImplicitlyCopyable, Iterable, Iterator, Sized
+):
+    """Validate a URI path and borrow its segments without decoding.
+
+    Empty and root-only paths have no segments. Otherwise, skip one leading
+    slash, then split on literal slashes preserving empty and dot segments.
+    The input must outlive the iterator and every segment. O(1) scratch,
+    no heap allocation or byte copies. The original path is never mutated.
+    """
+
+    comptime IteratorType[
+        iterable_mut: Bool, //, iterable_origin: Origin[mut=iterable_mut]
+    ]: Iterator = Self
+    comptime Element = PathSegment[Self.origin]
+
+    var _data: ImmSpan[UInt8, Self.origin]
+    var _at: Int
+    var _remaining: Int
+
+    def __init__(out self, data: ImmSpan[UInt8, Self.origin]) raises URLError:
+        """Check all pchars, slashes and escapes in O(n+1) before yielding.
+
+        Require query and fragment delimiters to be escaped within paths.
+        Report offsets relative to the original path including a leading slash.
+        """
+        var start = 1 if len(data) and data[0] == 47 else 0
+        var count = 1 if len(data) > start else 0
+        var i = start
+        while i < len(data):
+            var c = data[i]
+            if c == 37:
+                _ = _escape(data, i)
+                i += 3
+                continue
+            if c == 47:
+                count += 1
+            elif not _pchar(c):
+                raise URLError.invalid_character(i)
+            i += 1
+        self._data = data
+        self._at = start
+        self._remaining = count
+
+    def is_absolute(self) -> Bool:
+        """Whether the original path starts with a literal slash, in O(1)."""
+        return len(self._data) > 0 and self._data[0] == 47
+
+    def __len__(self) -> Int:
+        """Remaining segment count in O(1)."""
+        return self._remaining
+
+    def __iter__(ref self) -> Self.IteratorType[origin_of(self)]:
+        """Copy the current position in O(1) for independent iteration."""
+        return self.copy()
+
+    def __next__(mut self) raises StopIteration -> Self.Element:
+        """Advance in O(segment bytes + 1), or raise at exhaustion.
+
+        Earlier segments keep their original lifetime independently of this cursor.
+        """
+        if not self._remaining:
+            raise StopIteration()
+        var start = self._at
+        var end = start
+        while end < len(self._data) and self._data[end] != 47:
+            end += 1
+        self._at = end + 1 if end < len(self._data) else end
+        self._remaining -= 1
+        return Self.Element(self._data[start:end], start, end)
