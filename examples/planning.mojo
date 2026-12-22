@@ -1,6 +1,7 @@
 """Read each plan in original input coordinates."""
 
 from datastructures import (
+    minimum_grid_path,
     MatrixShape,
     matrix_chain,
     Booking,
@@ -35,3 +36,8 @@ def main() raises:
     print(chain.cost)
     for product in chain.products:
         print(product.first, product.split, product.stop)
+    var costs: List[Int] = [3, 1, 4, 0, -1, 2]
+    var blocked: List[Bool] = [False, False, True, False, False, False]
+    var route = minimum_grid_path(costs, blocked, 2, 3)
+    if route:
+        print(route.value().cost, route.value().cells)

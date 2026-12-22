@@ -14,6 +14,7 @@ union PlanningError(Equatable, ImplicitlyCopyable, Writable):
     case negative_dimension(Int)
     case incompatible_chain(Int)
     case table_too_large()
+    case invalid_grid()
 
 
 @fieldwise_init
@@ -262,3 +263,68 @@ def matrix_chain(
             stack.append((k, j))
     products.reverse()
     return MatrixChainPlan(best[n - 1], products^)
+
+
+@fieldwise_init
+struct GridPath(Copyable, Movable):
+    """Minimum signed cost and owned row-major cell indices from start to end.
+
+    Copying takes linear time and space in path length. Moves are constant.
+    """
+
+    var cost: Int
+    var cells: List[Int]
+
+
+comptime _GridCost = SIMD[DType.int128, 1]
+
+
+def minimum_grid_path(
+    costs: ImmSpan[Int, _], blocked: ImmSpan[Bool, _], rows: Int, cols: Int
+) raises PlanningError -> Optional[GridPath]:
+    """Go right or down between opposite corners, paying for both endpoints.
+
+    Require nonnegative dimensions and exactly rows*cols entries in
+    each row-major input. Blocked cells cannot be visited. Prefer an
+    arrival from above on ties. Return None for either empty axis or
+    no route. Reject an optimum outside Int. No mutation, partial
+    result or escaping borrow. O(1+rows*cols) time and scratch, and
+    O(rows+cols) output for a successful path.
+    """
+    if rows < 0 or cols < 0 or (rows and cols > Int.max // rows):
+        raise PlanningError.invalid_grid()
+    if rows * cols != len(costs) or len(blocked) != len(costs):
+        raise PlanningError.invalid_grid()
+    if not len(costs) or blocked[0] or blocked[len(costs) - 1]:
+        return None
+    # Zero means unreachable. One and two mean up and left. Three
+    # marks the origin. A reachable path visits at most Int.max cells.
+    var parent = List[UInt8](length=len(costs), fill=0)
+    var best = List[_GridCost](length=cols, fill=0)
+    parent[0] = 3
+    best[0] = _GridCost(costs[0])
+    for i in range(1, len(costs)):
+        if blocked[i]:
+            continue
+        var col = i % cols
+        var above = i >= cols and parent[i - cols] != 0
+        var left = col > 0 and parent[i - 1] != 0
+        if above and (not left or best[col] <= best[col - 1]):
+            parent[i] = 1
+            best[col] += _GridCost(costs[i])
+        elif left:
+            parent[i] = 2
+            best[col] = best[col - 1] + _GridCost(costs[i])
+    var idx = len(costs) - 1
+    if not parent[idx]:
+        return None
+    var total = best[cols - 1]
+    if total < _GridCost(Int.min) or total > _GridCost(Int.max):
+        raise PlanningError.cost_overflow()
+    var cells = List[Int](capacity=rows - 1 + cols)
+    while idx:
+        cells.append(idx)
+        idx -= cols if parent[idx] == 1 else 1
+    cells.append(0)
+    cells.reverse()
+    return Optional[GridPath](GridPath(Int(total), cells^))

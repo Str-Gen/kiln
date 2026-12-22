@@ -3,6 +3,8 @@
 from std.testing import TestSuite, assert_true, assert_equal, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    minimum_grid_path,
+    GridPath,
     MatrixShape,
     MatrixChainPlan,
     matrix_chain,
@@ -273,6 +275,109 @@ def test_matrix_chain_cost_limits() raises:
     var tied = matrix_chain(equal)
     for i in range(64):
         assert_equal(tied.products[i].split, 64 - i)
+
+
+def _walk(costs: List[Int], blocked: List[Bool], rows: Int, cols: Int) -> Int:
+    var best = Int.max
+    for moves in range(1 << (rows + cols - 2)):
+        var i = 0
+        var j = 0
+        var total = costs[0]
+        var valid = not blocked[0]
+        for k in range(rows + cols - 2):
+            if (moves >> k) & 1:
+                i += 1
+            else:
+                j += 1
+            if i >= rows or j >= cols or blocked[i * cols + j]:
+                valid = False
+                break
+            total += costs[i * cols + j]
+        if valid:
+            best = min(best, total)
+    return best
+
+
+def _forward(costs: List[Int], blocked: List[Bool], cols: Int) -> Int:
+    var d = List[Int](length=len(costs), fill=Int.max)
+    if not blocked[0]:
+        d[0] = costs[0]
+    for i in range(len(costs)):
+        if d[i] != Int.max:
+            if i % cols + 1 < cols and not blocked[i + 1]:
+                d[i + 1] = min(d[i + 1], d[i] + costs[i + 1])
+            if i + cols < len(costs) and not blocked[i + cols]:
+                d[i + cols] = min(d[i + cols], d[i] + costs[i + cols])
+    return d[len(costs) - 1]
+
+
+def _path_certificate(
+    costs: List[Int], blocked: List[Bool], rows: Int, cols: Int, path: GridPath
+) raises:
+    assert_equal(len(path.cells), rows + cols - 1)
+    var prev = 0
+    var total = 0
+    for k in range(len(path.cells)):
+        var i = path.cells[k]
+        assert_true(0 <= i and i < len(costs) and not blocked[i])
+        if k:
+            assert_true(i == prev + cols or (i == prev + 1 and i % cols != 0))
+        else:
+            assert_equal(i, 0)
+        total += costs[i]
+        prev = i
+    assert_equal(prev, len(costs) - 1)
+    assert_equal(total, path.cost)
+
+
+def test_grid_exhaustive() raises:
+    var state = UInt64(20261222)
+    for rows in range(1, 5):
+        for cols in range(1, 5):
+            if rows * cols > 12:
+                continue
+            for mask in range(1 << (rows * cols)):
+                var costs = List[Int]()
+                var blocked = List[Bool]()
+                for i in range(rows * cols):
+                    state = state * 6364136223846793005 + 1442695040888963407
+                    costs.append(Int(state >> 60) - 8)
+                    blocked.append(((mask >> i) & 1) != 0)
+                var expected = _walk(costs, blocked, rows, cols)
+                assert_equal(_forward(costs, blocked, cols), expected)
+                var got = minimum_grid_path(costs, blocked, rows, cols)
+                assert_equal(Bool(got), expected != Int.max)
+                if got:
+                    assert_equal(got.value().cost, expected)
+                    _path_certificate(costs, blocked, rows, cols, got.value())
+
+
+def test_grid_overflow_and_empty() raises:
+    var costs: List[Int] = [Int.max, Int.max, Int.min]
+    var blocked = List[Bool](length=3, fill=False)
+    assert_equal(
+        minimum_grid_path(costs, blocked, 1, 3).value().cost, Int.max - 1
+    )
+    with assert_raises(error=PlanningError.cost_overflow()):
+        _ = minimum_grid_path(costs[:2], blocked[:2], 2, 1)
+    costs[0] = Int.min
+    costs[1] = -1
+    with assert_raises(error=PlanningError.cost_overflow()):
+        _ = minimum_grid_path(costs, blocked, 1, 3)
+    blocked[2] = True
+    assert_true(not minimum_grid_path(costs, blocked, 1, 3))
+    assert_true(not minimum_grid_path(costs[:0], blocked[:0], 0, Int.max))
+    with assert_raises(error=PlanningError.invalid_grid()):
+        _ = minimum_grid_path(costs, blocked, 2, Int.max)
+    with assert_raises(error=PlanningError.invalid_grid()):
+        _ = minimum_grid_path(costs, blocked[:2], 1, 3)
+    with assert_raises(error=PlanningError.invalid_grid()):
+        _ = minimum_grid_path(costs, blocked, -1, -3)
+    var ties = List[Int](length=9, fill=0)
+    var clear = List[Bool](length=9, fill=False)
+    var path = minimum_grid_path(ties, clear, 3, 3)
+    var expected: List[Int] = [0, 1, 2, 5, 8]
+    assert_equal(path.value().cells, expected)
 
 
 def main() raises:

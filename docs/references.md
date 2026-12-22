@@ -3163,6 +3163,8 @@ the module's `include/boost/` directory.
 | [uBLAS](https://github.com/boostorg/ublas) | `212d9b43ad02080bb5a5d8729fcbc2e281516708` |
 | [Odeint](https://github.com/boostorg/odeint) | `485a46baa908df8569756ae80d72b0861427788c` |
 | [Heap](https://github.com/boostorg/heap) | `a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1` |
+| [Graph](https://github.com/boostorg/graph) | `fca983ec9ddb07bfc89c8da391757e09ca95bdfd` |
+| [PropertyMap](https://github.com/boostorg/property_map) | `e50f16089854fe0a987f8b10d65c19e69021ff78` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -4826,3 +4828,24 @@ schedule as C69.
 External comparison deferred. No matching Boost parenthesization
 solver was identified. Check [native costs and product order](planning.md#c71--matrix-chain-parenthesization)
 by exhaustive enumeration and replay.
+
+### C72 · Grid distances
+
+Use Graph's `graph/adjacency_list.hpp` and
+`graph/dag_shortest_paths.hpp` with directed edges, vector vertex
+storage, signed 64-bit weights and PropertyMap's
+`property_map/property_map.hpp`. Number vertices in row-major
+order. Connect each open cell to each open right and bottom
+neighbor with the destination weight. An extra source pays for
+cell zero when open. Compare distance to the final cell, emitting
+99887766 for no route (outside this fixture range). Exclude
+overflow and exact witness choice from external comparison.
+
+For each of the 9,418 C72 masks use (37i+7mask) mod 29−14 at
+index i. Add n×(n+3) grids for n=1,3,7,16,65,257 with v=0,1
+and the C69 generator stepping once per cell. Use high six bits
+minus 32 as cost. Test open, mixed and completely blocked middle
+row. Mixed blocks low-three-bit zeros except on the top row
+and rightmost column. A fourth case sets all weights to v and
+opens all cells. Compare 9,466 distances. [Time](planning.md#c72--signed-monotone-grid-paths)
+n=3,16,65,257 with max(2,min(4096,⌊131072/(n(n+3))⌋)) native calls.

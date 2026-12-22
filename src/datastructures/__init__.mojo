@@ -11,6 +11,8 @@ from .dynamic_bitset import DynamicBitSet
 from .segment_tree import SegmentTree
 from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
 from .planning import (
+    minimum_grid_path,
+    GridPath,
     MatrixShape,
     MatrixChainPlan,
     matrix_chain,

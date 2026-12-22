@@ -176,3 +176,55 @@ tables use 266,256 bytes in total.
 | Random, 129 | 1.87e+06 (5.3e+02) | 396 (0) |
 | Square, 129 | 1.37e+06 (3.9e+02) | 366 (0) |
 | Alternating, 129 | 1.37e+06 (2.2e+02) | 390 (0) |
+
+## C72 · Signed monotone grid paths
+
+`minimum_grid_path(costs,blocked,rows,cols)` accepts matching
+row-major arrays. Reject negative dimensions, a size product that
+does not fit or different lengths with `invalid_grid()`. Empty
+axes and unreachable targets return None. Start in the top left,
+move right or down, and pay each visited cell's cost exactly once,
+including both endpoints. Blocked cells cannot be used. The result
+owns the minimum cost and row-major indices along one path.
+
+Apply shortest paths in a DAG (CLRS, fourth edition, §22.2) with
+row-major topological order. Immediately before a cell, its column
+slot holds the cost from above when reachable and the preceding
+slot holds the cost from the left when reachable. Store one byte
+per cell for absence, arrival direction or origin. Read a cost
+only for a reachable predecessor. Select the lower cost, preferring
+above on equality. Adding a common destination weight preserves
+this order even with negative costs. Each parent step reduces a
+coordinate, so reversing the recovered list yields a valid path.
+
+With N=rows×cols a simple path uses at most N≤Int.max cells.
+On these 64-bit hosts each weight has magnitude ≤2⁶³, so every
+partial sum fits signed 128-bit arithmetic. Only narrow the final
+optimum. Report `cost_overflow()` for an unrepresentable answer.
+A large intermediate value can therefore be cancelled later.
+Time is O(1+N), scratch N+16cols payload bytes on a nonempty
+search, output rows+cols−1 indices on success.
+
+For every shape through 4×4 with at most twelve cells enumerate
+every blockage mask (9,418 layouts). Use signed weights from
+seed 20261222. Enumerate move strings and relax a separate
+full forward table. Check every successful path and recompute
+its score. Additional cases include overflow, cancellation, a
+blocked exit, zero axes and ties. [Boost.Graph](references.md#c72--grid-distances)
+compares distances. Verify timed paths and optimality before
+timing. The timed check traverses a supplied witness, using just
+the empty-result branch for an unreachable target.
+
+AMD agreed with all 9,466 Boost.Graph distances and
+reachability indicators. The 16 native groups include the
+fully blocking wall, where no path needs reconstruction.
+At 257×260 the parent and cost arrays require 70,980 bytes.
+A successful path has 516 entries, another 4,128 bytes.
+
+| Fixture | AMD plan | AMD check |
+|---|---:|---:|
+| Open, 3×6 | 81.1 (0.23) | 15.7 (0.024) |
+| Open, 257×260 | 3e+05 (4.5e+02) | 766 (4.5) |
+| Mixed, 257×260 | 2.39e+05 (9.3e+02) | 726 (0.5) |
+| Wall, 257×260 | 1.72e+05 (6.1e+02) | 10 (0) |
+| Ties, 257×260 | 1.18e+05 (2.7e+02) | 866 (5) |
