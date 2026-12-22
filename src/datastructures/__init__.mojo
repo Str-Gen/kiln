@@ -207,7 +207,7 @@ from .text_operations import (
     ascii_upper,
     ascii_upper_inplace,
 )
-from .kmp import KMPPattern, KMPStringPattern
+from .kmp import KMPError, KMPMatcher, KMPPattern, KMPStringPattern
 
 from .tree_queries import (
     RootedForest,

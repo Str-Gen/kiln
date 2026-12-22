@@ -3345,3 +3345,16 @@ position j with (17i+31j) mod 256 and separator position j with
 7j mod 256. Use the same lengths, iteration counts and consumption
 as the native driver. Compare the entire output with direct
 concatenation before timing.
+
+### C11 · Chunk matching
+
+Use `boost::algorithm::find_iterator` and `first_finder` in
+`algorithm/string/{find_iterator,finder}.hpp`. For pattern length m
+= 1…4, code p = 0…2ᵐ−1, text length n = 0…9, and code c = 0…2ⁿ−1,
+expand low bits first to unsigned bytes. Match on the concatenated
+text and restart the iterator one byte past each **start**, since
+ordinary increments skip overlaps. Feed Mojo chunks of width
+1+((p+c) mod 4). Emit m, p, n, c and all positions. The 30,690
+rows agree on both hosts. This comparison checks final offsets.
+Empty patterns, storage reuse and incremental state are native checks.
+There is no matched Boost streaming timing here.

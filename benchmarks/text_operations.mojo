@@ -6,6 +6,8 @@ from std.collections import ImmSpan
 from std.testing import assert_equal
 from std.time import perf_counter_ns
 from datastructures import (
+    KMPMatcher,
+    KMPPattern,
     ascii_lower,
     ascii_lower_inplace,
     ascii_upper,
@@ -149,6 +151,82 @@ def _join[reserve: Bool](n: Int, size: Int, gap: Int, label: StringSpan) raises:
         )
 
 
+def _stream(
+    mut matcher: KMPMatcher[UInt8], data: ImmSpan[UInt8, _], chunk: Int
+) raises -> List[Int]:
+    matcher.reset()
+    var hits = List[Int]()
+    for i in range(0, len(data), chunk):
+        hits.extend(matcher.feed(data[i : min(i + chunk, len(data))]))
+    return hits^
+
+
+def _match[
+    chunked: Bool
+](n: Int, chunk: Int, mode: Int, label: StringSpan) raises:
+    var data = List[UInt8]()
+    var pattern = List[UInt8]()
+    for i in range(n):
+        data.append(UInt8(i % 2))
+    if mode != 2:
+        for i in range(15 if mode == 0 else 255):
+            pattern.append(UInt8(i % 2))
+        if mode == 1:
+            pattern.append(2)
+    var compiled = KMPPattern[UInt8](pattern)
+    var matcher = KMPMatcher[UInt8](compiled.copy())
+    var expected = List[Int]()
+    if mode == 0:
+        for i in range(0, n - 14, 2):
+            expected.append(i)
+    elif mode == 2:
+        for i in range(n + 1):
+            expected.append(i)
+    assert_equal(compiled.find_all(data), expected)
+    assert_equal(_stream(matcher, data, chunk), expected)
+    var iterations = max(2, min(4096, 65536 // n))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for _ in range(iterations):
+            var bytes = black_box(Span(data))
+            var hits: List[Int]
+            comptime if chunked:
+                hits = _stream(matcher, bytes, chunk)
+            else:
+                hits = compiled.find_all(bytes)
+            keep(Span(hits))
+            checksum += len(hits)
+            if hits:
+                checksum += hits[len(hits) // 2]
+        var elapsed = perf_counter_ns() - start
+        report(
+            label,
+            n,
+            "stream" if chunked else "whole",
+            sample,
+            iterations,
+            elapsed,
+            checksum,
+        )
+
+
+def _compile(m: Int):
+    var pattern = List[UInt8]()
+    for i in range(m):
+        pattern.append(UInt8(i % 2))
+    var iterations = max(4, min(4096, 65536 // max(1, m)))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for _ in range(iterations):
+            var compiled = KMPPattern[UInt8](black_box(Span(pattern)))
+            keep(Span(compiled._prefix))
+            checksum += len(compiled)
+        var elapsed = perf_counter_ns() - start
+        report("compile", m, "setup", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [3, 17, 31, 32, 33, 63, 64, 65, 257, 4099, 65539, 1048579]:
@@ -164,3 +242,12 @@ def main() raises:
             _join[reserve](n, 128, 0, "chunks")
             _join[reserve](n, 11, 7, "binary")
             _join[reserve](n, 1, 130, "long-gap")
+    for m in [0, 15, 256, 4099]:
+        _compile(m)
+    for n in [17, 257, 4099, 65539]:
+        comptime for chunked in [False, True]:
+            _match[chunked](n, 1, 0, "cut-every")
+            _match[chunked](n, 31, 0, "overlap")
+            _match[chunked](n, 31, 1, "near-miss")
+            _match[chunked](n, 4096, 1, "pages")
+            _match[chunked](n, 31, 2, "boundaries")

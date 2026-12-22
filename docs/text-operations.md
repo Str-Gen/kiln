@@ -114,3 +114,43 @@ of seven samples after two warmups.
 Preflight pays off for the larger fields and long gaps. A growing
 List with fewer length checks is faster on the tiny fields. Boost
 wins on single short strings, where it can often avoid allocating.
+
+## C11 · Chunk matching
+
+See the [resumable KMP contract](kmp.md#c11--incremental-matching)
+and the [public example](../examples/text_operations.mojo). The
+default text tests split every binary input of length 0…7 in every
+possible way for all binary patterns of length 0…4. Check 338,613
+partitions including empty feeds against naive enumeration and the
+original compiled pattern. Compare selected byte streams against
+repeated pinned `String.find` with a start one byte after each hit.
+Test split UTF-8, NUL, periodic and long near-matches, copied partial
+state, transfer, reset and overflow rollback near Int.max. The
+[Boost adapter](references.md#c11--chunk-matching) covers the nonempty
+overlap semantics on a concatenated corpus.
+
+### Stream measurements
+
+Use [the CPU and build protocol](horizon.md#verification-method).
+The driver builds alternating patterns separately. Setup plus release
+of 4,099 bytes and their Int prefix table took 1,838 (2) ns on Intel
+and 2,115 (25) on AMD. Also measure lengths 0, 15 and 256. In steady
+state, search alternating 0,1 corpora of n = 17, 257, 4,099 and 65,539.
+Compare `find_all` with reset, feeds and accumulation of all offsets.
+Check both outputs against known positions, then consume hit count and
+middle offset. Use ⌊65536/max(1,n)⌋ iterations clamped to [2,4096]
+(minimum 4 for setup). The streaming driver retains the concatenated
+hits plus one call's result. The matcher itself needs no input buffer.
+All 20 paired checksums agreed. Median ns (MAD) for n = 65,539 from
+seven samples after two warmups.
+
+| Pattern | Chunk | Intel whole | Intel stream | AMD whole | AMD stream |
+|---|---:|---:|---:|---:|---:|
+| Alternating 15 | 1 | 36,500 (120) | 553,000 (1,100) | 45,200 (220) | 567,000 (1,700) |
+| Alternating 15 | 31 | 36,500 (35) | 212,000 (290) | 44,900 (5) | 189,000 (810) |
+| Alternating 255 then 2 | 4,096 | 32,600 (8) | 32,500 (12) | 42,500 (4.5) | 43,100 (5) |
+| Empty | 31 | 25,300 (600) | 74,700 (320) | 23,200 (70) | 63,400 (230) |
+
+Tiny chunks on dense hits pay for many short result lists. A page at
+a time on the absent pattern approaches whole-buffer throughput.
+The driver also tests the absent pattern at chunk size 31.

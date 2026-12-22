@@ -5,6 +5,9 @@ from std.sys import simd_width_of
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from datastructures.text_operations import _join_length
 from datastructures import (
+    KMPMatcher,
+    KMPPattern,
+    KMPError,
     TextError,
     join_bytes,
     ascii_lower,
@@ -176,6 +179,113 @@ def test_join_size_overflow_before_allocation() raises:
         _ = _join_length(2, Int.max, lambda i: 1)
     with assert_raises(error=TextError.size_overflow):
         _ = _join_length(2, 0, lambda i: Int.max if i == 0 else 1)
+
+
+def _bits(n: Int, code: Int) -> List[UInt8]:
+    var bits = List[UInt8]()
+    for i in range(n):
+        bits.append(UInt8((code >> i) & 1))
+    return bits^
+
+
+def _naive(text: List[UInt8], pattern: List[UInt8]) -> List[Int]:
+    var hits = List[Int]()
+    for i in range(len(text) - len(pattern) + 1):
+        var same = True
+        for j in range(len(pattern)):
+            if text[i + j] != pattern[j]:
+                same = False
+                break
+        if same:
+            hits.append(i)
+    return hits^
+
+
+def test_kmp_every_binary_chunk_partition() raises:
+    var count = 0
+    for m in range(5):
+        for p in range(1 << m):
+            var pattern = _bits(m, p)
+            var compiled = KMPPattern[UInt8](pattern)
+            var matcher = KMPMatcher[UInt8](compiled.copy())
+            for n in range(8):
+                for code in range(1 << n):
+                    var text = _bits(n, code)
+                    var expected = _naive(text, pattern)
+                    assert_equal(compiled.find_all(text), expected)
+                    for mask in range(1 << max(0, n - 1)):
+                        count += 1
+                        matcher.reset()
+                        var hits = List[Int]()
+                        var begin = 0
+                        for i in range(1, n):
+                            if mask & (1 << (i - 1)):
+                                hits.extend(matcher.feed(Span(text)[begin:i]))
+                                assert_equal(matcher.consumed(), i)
+                                assert_equal(
+                                    len(matcher.feed(Span(text)[:0])), 0
+                                )
+                                begin = i
+                        hits.extend(matcher.feed(Span(text)[begin:]))
+                        assert_equal(len(matcher.feed(Span(text)[n:])), 0)
+                        assert_equal(hits, expected)
+                        assert_equal(matcher.consumed(), n)
+    assert_equal(count, 338613)
+
+
+def test_kmp_periodic_and_stdlib_bytes() raises:
+    var corpus = String("ééé\0éé") + String("a") * 8193 + "b"
+    var needles: List[String] = [
+        "éé",
+        "é\0é",
+        "aaaa",
+        String("a") * 4096 + "b",
+        "c",
+    ]
+    for pattern in needles:
+        var expected = List[Int]()
+        var start = 0
+        while True:
+            var found = corpus.find(pattern, start)
+            if not found:
+                break
+            expected.append(found.value())
+            start = found.value() + 1
+        var matcher = KMPMatcher[UInt8](pattern.as_bytes())
+        var offsets = List[Int]()
+        for i in range(corpus.byte_length()):
+            offsets.extend(matcher.feed(corpus.as_bytes()[i : i + 1]))
+        assert_equal(offsets, expected)
+
+
+def test_kmp_copy_reset_empty_and_overflow() raises:
+    var pattern = [2, 1, 2]
+    var matcher = KMPMatcher[Int](pattern)
+    _ = matcher.feed(Span(pattern)[:2])
+    var left = matcher.copy()
+    pattern[0] = 9
+    assert_equal(left.feed(Span(pattern)[1:]), List[Int]())
+    assert_equal(matcher.feed(Span(pattern)[2:]), [0])
+    var right = matcher^
+    assert_equal(right.feed(Span(pattern)[1:]), [2])
+    right._consumed = Int.max - 1
+    with assert_raises(error=KMPError.offset_overflow):
+        _ = right.feed(pattern)
+    assert_equal(right.consumed(), Int.max - 1)
+    assert_equal(len(right.feed(Span(pattern)[1:2])), 0)
+    assert_equal(right.consumed(), Int.max)
+    with assert_raises(error=KMPError.offset_overflow):
+        _ = right.feed(Span(pattern)[2:])
+    assert_equal(len(right.feed(Span(pattern)[:0])), 0)
+    right.reset()
+    assert_equal(right.consumed(), 0)
+    assert_equal(len(right.feed(Span(pattern)[1:])), 0)
+
+    var empty = KMPMatcher[Int](Span(pattern)[:0])
+    assert_equal(empty.feed(Span(pattern)[:0]), [0])
+    assert_equal(empty.feed(pattern), [1, 2, 3])
+    empty.reset()
+    assert_equal(empty.feed(pattern), [0, 1, 2, 3])
 
 
 def main() raises:

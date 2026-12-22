@@ -1,6 +1,11 @@
 """Byte transformations for ASCII protocol fields."""
 
-from datastructures import ascii_lower, ascii_upper_inplace, join_bytes
+from datastructures import (
+    KMPMatcher,
+    ascii_lower,
+    ascii_upper_inplace,
+    join_bytes,
+)
 
 
 def main() raises:
@@ -16,3 +21,6 @@ def main() raises:
     fields.append([52, 50])
     var record = join_bytes(fields, StringSpan("=").as_bytes())
     print(String(from_utf8=Span(record)))  # CONTENT-TYPE=42
+    var matcher = KMPMatcher[UInt8](StringSpan("aba").as_bytes())
+    print(matcher.feed(StringSpan("ab").as_bytes()))  # []
+    print(matcher.feed(StringSpan("aba").as_bytes()))  # [0, 2]
