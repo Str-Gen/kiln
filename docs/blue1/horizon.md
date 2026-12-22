@@ -2472,3 +2472,50 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. All four Intel component and package checks passed.
+
+## D49
+
+[Signed area](signed_area.md) against Boost.Geometry
+[`area`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/area.hpp)
+with the [Cartesian strategy](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/strategy/cartesian/area.hpp).
+Verified HEAD and the geometry gitlink again for wave 13.
+Use n = 3, 16, 4099, 65537 to prepare monotone simple rings.
+
+* Cases 0 and 1 start at (0,0), then (n−1,0), then
+  (i,1+(xᵢ mod 1024)) in decreasing i from n−1 to zero. Case 1
+  translates by (+999000000,−999000000) and reverses the order.
+* Case 2 starts along the bottom of the full B25 box from left
+  to right. Walk the top in decreasing i with horizontal position
+  −10⁹+floor(2·10⁹i/(n−1)) and height 10⁹−(xᵢ mod 1024).
+  Append the first vertex to close explicitly.
+
+For Boost use a counterclockwise ring type with the corresponding
+closure flag, point_xy of long long, and signed __int128 strategy
+arithmetic. Double the horizontal coordinate before timing so
+halving the result inside the strategy loses no half units.
+Time a single area call over a prepared ring with O(1) scratch,
+including native domain checks. Emit the full signed doubled area
+as one checked Int. For these simple rings it fits. Native tests
+cover larger winding sums and invalid inputs.
+
+Both hosts matched all 264 trace lines and 108 timing keys on
+the retained-lifetime replay. At n = 65,537 the native medians
+were lower for cases 0 and 1 and higher for case 2 on both
+CPUs. The explicit-closure fixture also changes coordinates.
+These comparisons cannot isolate the cost of the closure
+policy.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 3 / 0 | 0.039 (0.039–0.042) | 0.030 (0.027–0.032) | 0.020 (0.020–0.030) | 0.030 (0.020–0.030) |
+| 3 / 1 | 0.040 (0.039–0.049) | 0.029 (0.028–0.030) | 0.020 (0.020–0.030) | 0.020 (0.020–0.030) |
+| 3 / 2 | 0.041 (0.041–0.043) | 0.016 (0.015–0.018) | 0.030 (0.020–0.030) | 0.020 (0.020–0.030) |
+| 16 / 0 | 0.071 (0.070–0.073) | 0.048 (0.047–0.050) | 0.031 (0.030–0.040) | 0.040 (0.040–0.041) |
+| 16 / 1 | 0.072 (0.070–0.111) | 0.048 (0.044–0.050) | 0.040 (0.030–0.040) | 0.040 (0.040–0.041) |
+| 16 / 2 | 0.089 (0.087–0.094) | 0.028 (0.027–0.029) | 0.040 (0.030–0.040) | 0.030 (0.020–0.030) |
+| 4099 / 0 | 10.652 (10.429–10.686) | 5.886 (5.834–6.187) | 5.338 (5.318–5.348) | 5.488 (5.478–5.508) |
+| 4099 / 1 | 4.780 (4.760–10.582) | 5.872 (5.769–6.119) | 5.368 (5.358–5.388) | 5.478 (5.468–5.498) |
+| 4099 / 2 | 4.816 (4.662–4.901) | 4.069 (3.782–5.164) | 5.358 (5.328–5.368) | 3.495 (3.485–3.515) |
+| 65537 / 0 | 77.259 (76.381–81.473) | 93.708 (92.042–102.419) | 85.068 (84.968–87.191) | 87.682 (87.622–89.295) |
+| 65537 / 1 | 77.206 (75.880–77.335) | 92.195 (91.582–97.892) | 85.038 (84.938–85.138) | 87.712 (87.642–89.986) |
+| 65537 / 2 | 75.947 (73.968–77.382) | 66.890 (66.648–75.625) | 85.079 (85.049–89.245) | 55.954 (55.824–57.346) |

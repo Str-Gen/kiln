@@ -55,6 +55,7 @@ test-horizon-blue1 = { depends-on = [
     "test-graph-isomorphism",
     "test-planarity",
     "test-planar-faces",
+    "test-signed-area",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -105,6 +106,7 @@ example-horizon-blue1 = { depends-on = [
     "example-graph-isomorphism",
     "example-planarity",
     "example-planar-faces",
+    "example-signed-area",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -202,6 +204,8 @@ test-planarity = "mojo run -I src tests/test_planarity.mojo"
 example-planarity = "mojo run -I src examples/planarity.mojo"
 test-planar-faces = "mojo run -I src tests/test_planar_faces.mojo"
 example-planar-faces = "mojo run -I src examples/planar_faces.mojo"
+test-signed-area = "mojo run -I src tests/test_signed_area.mojo"
+example-signed-area = "mojo run -I src examples/signed_area.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

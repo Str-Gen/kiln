@@ -300,3 +300,4 @@ from .planarity import (
     is_kuratowski_subdivision,
 )
 from .planar_faces import planar_faces
+from .signed_area import doubled_signed_area
