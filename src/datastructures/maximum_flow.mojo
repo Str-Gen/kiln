@@ -125,13 +125,17 @@ def max_flow(
     return _flow_result(edges, value, arcs^, source_side^)
 
 
+comptime _MAX_FLOW_VERTICES = Int.max // (2 * size_of[Int]())
+comptime _MAX_FLOW_EDGES = Int.max // (4 * size_of[ResidualArc]())
+
+
 def _build_residual(
     vertex_count: Int, edges: ImmSpan[CapacityEdge, _], source: Int, sink: Int
 ) raises -> Tuple[List[ResidualArc], List[Int], List[Int]]:
     """Validate first, then build paired capacities and CSR of arc IDs."""
-    if vertex_count < 0 or vertex_count > Int.max // (2 * size_of[Int]()):
+    if vertex_count < 0 or vertex_count > _MAX_FLOW_VERTICES:
         raise Error("invalid flow vertex count")
-    if len(edges) > Int.max // (4 * size_of[ResidualArc]()):
+    if len(edges) > _MAX_FLOW_EDGES:
         raise Error("flow edge storage is too large")
     if source < 0 or source >= vertex_count:
         raise Error("flow source out of range")

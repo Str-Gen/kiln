@@ -2068,3 +2068,47 @@ flow, Prim, D37–40 and vertex betweenness. Use the
 | 513 / 0 | 28.177 (27.527–28.599) | 69.808 (66.211–70.335) | 19.860 (19.660–20.100) | 67.572 (66.600–68.413) |
 | 513 / 1 | 46.489 (31.198–61.997) | 61.281 (60.887–63.272) | 40.641 (25.508–55.174) | 62.344 (61.032–65.519) |
 | 513 / 2 | 29.326 (24.683–14248.092) | 167.023 (153.500–229.171) | 18.027 (15.984–13335.700) | 143.287 (140.802–219.071) |
+
+## D42
+
+[Bounded circulation](feasible_circulation.md) compares the
+transformed network with Boost.Graph
+[edmonds_karp_max_flow](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/edmonds_karp_max_flow.hpp).
+Use D41 reference storage. For n = 0, 16, 65, 161 take x from
+each vertex i and generate arcs for j=0 and 1. Join i to
+(i+1) mod n for j=0 or case 2, otherwise to x mod n. Set
+lower a = (x >> (4j)) mod 4 and slack b = (x >> (12+j)) mod 7.
+Derive demands from a feasible shipment of a+floor(b/2) for
+j=0 and a+b for j=1. In case 1 with n positive subtract 32 at
+vertex 0 and add 32 at the last vertex, exceeding available
+outgoing capacity.
+
+Time reduction, max flow and certificate recovery. The adapter
+uses the same balance equations with one auxiliary arc per
+nonzero imbalance on these small inputs. Check every recovered
+flow against original bounds and demands or verify the subset
+violates its original crossing bounds. Emit feasibility and,
+on failure, all flags of the projected minimum source side.
+No external claim for unbalanced totals or wide auxiliary arcs.
+
+Both hosts matched 2,926 trace lines and 108 timing keys.
+The native medians at n = 161 were lower in all three
+panels. At the same size, case 1 produced runs of 678 µs
+on AMD and 851 µs on Intel, above every corresponding
+reference time. Different maximum-flow algorithms and
+nonunique shipment choices limit interpretation.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.152 (0.147–0.192) | 0.032 (0.031–0.033) | 0.150 (0.140–0.160) | 0.040 (0.040–0.050) |
+| 0 / 1 | 0.160 (0.147–0.188) | 0.031 (0.030–0.061) | 0.150 (0.150–0.160) | 0.040 (0.040–0.050) |
+| 0 / 2 | 0.153 (0.151–0.173) | 0.032 (0.031–0.050) | 0.150 (0.140–0.151) | 0.040 (0.040–0.051) |
+| 16 / 0 | 1.228 (0.972–1.441) | 4.280 (3.596–6.100) | 1.032 (0.892–1.232) | 4.337 (3.335–7.441) |
+| 16 / 1 | 2.212 (1.157–4.471) | 3.869 (3.501–4.824) | 1.863 (0.861–3.164) | 4.046 (3.416–5.448) |
+| 16 / 2 | 1.788 (1.057–2.136) | 3.262 (2.492–3.772) | 1.403 (0.941–1.702) | 3.205 (2.554–4.657) |
+| 65 / 0 | 6.065 (4.332–8.340) | 54.293 (45.158–58.267) | 3.946 (3.055–4.516) | 42.884 (37.246–46.350) |
+| 65 / 1 | 120.590 (5.246–157.693) | 52.944 (50.031–57.572) | 4.217 (3.716–96.195) | 41.533 (40.271–47.972) |
+| 65 / 2 | 7.897 (4.922–12.396) | 36.709 (30.905–38.078) | 6.289 (4.167–9.484) | 27.672 (23.505–29.404) |
+| 161 / 0 | 25.223 (19.541–36.902) | 295.476 (282.113–343.105) | 11.728 (10.967–14.632) | 248.335 (232.561–258.300) |
+| 161 / 1 | 22.656 (17.843–850.651) | 303.696 (293.112–366.585) | 11.437 (9.284–678.334) | 258.160 (236.387–264.689) |
+| 161 / 2 | 20.200 (14.829–30.444) | 172.002 (162.453–183.052) | 12.389 (9.534–16.655) | 150.617 (143.407–156.236) |
