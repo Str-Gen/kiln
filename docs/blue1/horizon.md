@@ -5137,3 +5137,43 @@ implementations. Intel pending.
 | 129 / 0 | 134.013 (133.171–357.380) | 588.057 (585.534–607.977) |
 | 129 / 1 | 133.862 (133.000–158.088) | 578.894 (577.292–581.318) |
 | 129 / 2 | 132.930 (132.760–133.392) | 579.494 (578.163–581.097) |
+
+## D107
+
+[DIMACS reader](read_dimacs.md) compares Boost.Graph
+[read_dimacs_max_flow](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/read_dimacs.hpp).
+Use seed 10701 and n = 1, 16, 257, 4097 arcs. Use 67 vertices,
+zero-based terminals 0 and 66. First arc goes from 0 to 66.
+For the remaining arcs use source floor(67i/n) and destination
+xᵢ mod 67 or the source itself. The last case repeats the first
+endpoint pair throughout. Capacities are 1+(xᵢ mod 1000000).
+Prepare canonical text and the input stream before timing.
+Time reading, including populating a new graph in the reference.
+Emit vertex count, terminal IDs and every original arc triple
+after timing, reserving 3n+3 integers. Positive capacities
+distinguish originals from added zero-capacity reverse edges.
+Source-major generation preserves the original order under
+reference traversal. Only common well-formed instances enter
+the comparison. The reference requires positive arc counts and
+incident terminal arcs. Kiln's bounds and line errors have
+separate native tests.
+
+The three 4097-arc AMD medians were lower for the record
+reader. The reference additionally constructs residual
+graph storage. These timings cannot isolate token parsing.
+Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 1 / 0 | 0.080 (0.080–0.090) | 0.491 (0.481–0.511) |
+| 1 / 1 | 0.080 (0.080–0.100) | 0.491 (0.481–0.501) |
+| 1 / 2 | 0.080 (0.070–0.090) | 0.501 (0.480–0.501) |
+| 16 / 0 | 0.510 (0.491–0.541) | 2.854 (2.593–6.119) |
+| 16 / 1 | 0.511 (0.491–0.521) | 2.374 (2.333–2.483) |
+| 16 / 2 | 0.501 (0.470–0.902) | 2.023 (1.943–2.184) |
+| 257 / 0 | 6.260 (6.109–59.440) | 30.616 (30.205–31.387) |
+| 257 / 1 | 5.879 (5.809–8.112) | 26.370 (26.170–27.131) |
+| 257 / 2 | 5.719 (5.619–5.899) | 23.235 (23.125–23.275) |
+| 4097 / 0 | 98.639 (94.893–100.432) | 397.310 (384.551–405.943) |
+| 4097 / 1 | 91.378 (89.405–95.704) | 375.847 (371.791–377.069) |
+| 4097 / 2 | 86.961 (86.530–87.402) | 371.170 (369.328–372.903) |
