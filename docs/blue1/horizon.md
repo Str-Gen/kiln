@@ -4516,3 +4516,37 @@ times its median. Intel pending.
 | 4097 / 0 | 25.318 (25.067–245.841) | 10.957 (10.797–11.267) |
 | 4097 / 1 | 11.087 (11.047–11.337) | 5.428 (5.418–5.439) |
 | 4097 / 2 | 53.401 (53.290–53.511) | 5.898 (5.859–6.169) |
+
+## D90
+
+[Dense slot map](dense_slot_map.md) uses the D65 native
+protocol with seed 9001 and default sizes. External comparison
+is deferred. Time appending the stream words while retaining
+keys, a full dense sum, or removing even-numbered handles in
+insertion order and summing the removed values. Cases 1 and
+2 start from prebuilt maps. Check all handles, both directions
+of the inverse and the sum outside timing. Emit the sum, live
+count, arena buffer bytes, combined value and reverse buffer
+bytes and caller key buffer bytes by capacity and type size.
+Exclude fixed handles, the shared identity and allocator metadata.
+
+After removing even handles from n = 65,537, 32,768 values
+remained. The slot buffer retained 4,194,304 bytes, the dense
+and reverse buffers 2,097,152, and caller keys 1,572,888.
+Removal compacts the live prefix while retaining capacity.
+Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.391 (0.380–0.401) |
+| 16 / 1 | 0.020 (0.020–0.020) |
+| 16 / 2 | 0.050 (0.040–0.051) |
+| 4099 / 0 | 63.275 (62.594–70.016) |
+| 4099 / 1 | 0.902 (0.801–0.982) |
+| 4099 / 2 | 7.691 (7.641–7.932) |
+| 65537 / 0 | 1006.930 (1001.552–1009.543) |
+| 65537 / 1 | 12.469 (12.429–12.479) |
+| 65537 / 2 | 125.640 (125.449–125.980) |

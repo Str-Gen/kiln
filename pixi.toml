@@ -96,6 +96,7 @@ test-horizon-blue1 = { depends-on = [
     "test-suffix-range",
     "test-longest-repeated",
     "test-slot-arena",
+    "test-dense-slot-map",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -187,6 +188,7 @@ example-horizon-blue1 = { depends-on = [
     "example-suffix-range",
     "example-longest-repeated",
     "example-slot-arena",
+    "example-dense-slot-map",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -366,6 +368,8 @@ test-longest-repeated = "mojo run -I src tests/test_longest_repeated.mojo"
 example-longest-repeated = "mojo run -I src examples/longest_repeated.mojo"
 test-slot-arena = "mojo run -I src tests/test_slot_arena.mojo"
 example-slot-arena = "mojo run -I src examples/slot_arena.mojo"
+test-dense-slot-map = "mojo run -I src tests/test_dense_slot_map.mojo"
+example-dense-slot-map = "mojo run -I src examples/dense_slot_map.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
