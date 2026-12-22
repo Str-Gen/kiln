@@ -112,9 +112,7 @@ struct RegularHistogram(Copyable, Movable, Sized):
         self._increment(self._axis._slot(x), count)
 
     def _increment(mut self, slot: Int, count: UInt64) raises:
-        if count > UInt64.max - self._counts[slot]:
-            raise Error("histogram count overflow")
-        self._counts[slot] += count
+        _add_count(self._counts, slot, count)
 
     def fill_many[width: Int = 1](mut self, values: ImmSpan[Float64, _]) raises:
         """Count a borrowed batch in order in O(n+1). Empty input does nothing.
@@ -174,3 +172,9 @@ struct RegularHistogram(Copyable, Movable, Sized):
             remaining -= count
             result.append(Int(count))
         return result^
+
+
+def _add_count(mut counts: List[UInt64], slot: Int, count: UInt64) raises:
+    if count > UInt64.max - counts[slot]:
+        raise Error("histogram count overflow")
+    counts[slot] += count
