@@ -5105,3 +5105,35 @@ candidate and output sizes matters here. Intel pending.
 | 16385 / 0 | 7.621 (7.611–7.622) | 7.271 (7.151–7.411) |
 | 16385 / 1 | 36.676 (36.295–38.838) | 35.724 (34.252–36.355) |
 | 16385 / 2 | 19.089 (19.049–19.129) | 24.277 (23.996–25.268) |
+
+## D106
+
+[Grid BFS](grid_graph.md) uses Boost.Graph
+[grid_graph](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/grid_graph.hpp)
+and [breadth-first search](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/breadth_first_search.hpp)
+with a tree-edge distance recorder. Use n = 3, 7, 33, 129 rows,
+n+2 columns, seed 10601. Wrap neither axis, rows only, then both.
+Before timing, construct both implicit grids and choose source
+x₀ mod (n·(n+2)) in row-major order. Include traversal and
+distance allocation. Emit every distance in row-major order
+after timing. Mojo also produces order and parent arrays.
+Degenerate dimensions are checked separately in native tests.
+
+The three 129-row AMD BFS medians were lower in Kiln.
+Neighbor indexing and result storage differ between the
+implementations. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 3 / 0 | 0.311 (0.291–0.331) | 0.460 (0.431–0.481) |
+| 3 / 1 | 0.331 (0.320–0.371) | 0.531 (0.500–0.560) |
+| 3 / 2 | 0.341 (0.330–0.351) | 0.571 (0.561–0.611) |
+| 7 / 0 | 1.092 (1.062–1.132) | 1.983 (1.943–2.013) |
+| 7 / 1 | 1.112 (1.091–1.192) | 2.123 (2.093–2.213) |
+| 7 / 2 | 1.131 (1.102–1.141) | 2.284 (2.213–2.464) |
+| 33 / 0 | 9.434 (9.173–9.745) | 38.909 (38.438–39.179) |
+| 33 / 1 | 9.394 (9.294–9.644) | 38.919 (38.598–41.222) |
+| 33 / 2 | 9.344 (9.324–21.552) | 39.209 (39.159–39.270) |
+| 129 / 0 | 134.013 (133.171–357.380) | 588.057 (585.534–607.977) |
+| 129 / 1 | 133.862 (133.000–158.088) | 578.894 (577.292–581.318) |
+| 129 / 2 | 132.930 (132.760–133.392) | 579.494 (578.163–581.097) |

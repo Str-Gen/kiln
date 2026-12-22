@@ -112,6 +112,7 @@ test-horizon-blue1 = { depends-on = [
     "test-centroid-marks",
     "test-forest-independent-set",
     "test-filtered-graph",
+    "test-grid-graph",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -219,6 +220,7 @@ example-horizon-blue1 = { depends-on = [
     "example-centroid-marks",
     "example-forest-independent-set",
     "example-filtered-graph",
+    "example-grid-graph",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -430,6 +432,8 @@ test-forest-independent-set = "mojo run -I src tests/test_forest_independent_set
 example-forest-independent-set = "mojo run -I src examples/forest_independent_set.mojo"
 test-filtered-graph = "mojo run -I src tests/test_filtered_graph.mojo"
 example-filtered-graph = "mojo run -I src examples/filtered_graph.mojo"
+test-grid-graph = "mojo run -I src tests/test_grid_graph.mojo"
+example-grid-graph = "mojo run -I src examples/grid_graph.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

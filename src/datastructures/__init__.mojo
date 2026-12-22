@@ -365,3 +365,4 @@ from .forest_centroids import forest_centroids
 from .centroid_marks import CentroidMarks, NearestMark
 from .forest_independent_set import ForestIndependentSet, forest_independent_set
 from .filtered_graph import FilteredGraph, FilteredArc, filtered_graph
+from .grid_graph import GridGraph
