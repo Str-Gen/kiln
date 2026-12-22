@@ -5220,3 +5220,35 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending.
+
+## D109
+
+[Zero-one breadth-first search](zero_one_bfs.md) use the distance overlap with
+Boost.Graph [Dijkstra](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dijkstra_shortest_paths.hpp).
+With seed 10901 and n = 1, 16, 257, 4097 generate a chain
+from zero with weight x[i] mod 2. Case one also adds
+i → x[i] mod n with weight (x[i] >> 10) mod 2 and
+a zero arc to the cyclic predecessor. Case two omits the
+chain edge from floor(n/2). Time adjacency construction from
+triples, solve and emission of all distances
+(−1 when unreachable). Boost computes all distances.
+Witness selection and parent chains are checked separately in Mojo.
+
+The three AMD medians at 4097 vertices were lower for
+the binary-weight deque solve. Timings include graph
+conversion on each side. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 1 / 0 | 0.100 (0.090–0.110) | 0.060 (0.050–0.080) |
+| 1 / 1 | 0.110 (0.100–0.130) | 0.091 (0.080–0.120) |
+| 1 / 2 | 0.090 (0.090–0.110) | 0.060 (0.060–0.071) |
+| 16 / 0 | 0.201 (0.200–0.230) | 0.281 (0.270–0.290) |
+| 16 / 1 | 0.300 (0.270–0.401) | 1.322 (1.262–1.573) |
+| 16 / 2 | 0.180 (0.170–0.190) | 0.251 (0.250–0.291) |
+| 257 / 0 | 2.013 (1.742–2.043) | 5.368 (5.198–5.528) |
+| 257 / 1 | 3.225 (3.035–3.455) | 15.053 (14.632–17.547) |
+| 257 / 2 | 1.322 (1.272–1.433) | 5.067 (4.857–5.428) |
+| 4097 / 0 | 38.308 (37.757–97.237) | 83.546 (82.014–85.840) |
+| 4097 / 1 | 72.399 (70.546–73.261) | 277.138 (273.292–290.469) |
+| 4097 / 2 | 23.455 (23.164–23.716) | 72.379 (71.618–74.673) |
