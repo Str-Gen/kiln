@@ -1,0 +1,90 @@
+# Blue1 Horizon evidence
+
+Follow the [Mojo 1.3 protocol](../references.md#kiln-comparison-protocol-on-mojo-13).
+The native sources, tests, examples and any maintained drivers build
+from a clean export with the unchanged compiler and lockfile, independently
+of every reference below. Use the [audit commands](audit.md#native-verification)
+on both hosts. Each contract links the corresponding example and tests.
+Use the example's basename with underscores replaced by hyphens for the
+`test-*` and `example-*` tasks. The package check uses the example as a
+separate consumer. Run the entire offline suite and maintained drivers
+after each group of four changes.
+
+## External replay
+
+On 2026-12-22 Boost [HEAD](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c)
+resolved to `0a88d6c4156283adb7e9333321bae8c9824a443c`.
+The module links identify the gitlinks at that revision.
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/0a88d6c4156283adb7e9333321bae8c9824a443c/LICENSE_1_0.txt)
+applies throughout. Inspect local headers, verify the revision of each
+checkout and check the C++ dependency file for stray system headers.
+Keep independent scratch adapters in `experiments/Dnn/compare.mojo` and
+`sources/Dnn/compare.cpp`. Use Mojo 1.3.0 (421b1046) with
+`-O3 --fp-mode contract=off -I src` and GCC 16.2.1 (Intel) or 13.3.0
+(AMD) with `-std=c++17 -O3 -ffp-contract=off -DNDEBUG` and the module
+include paths. Run single-threaded on logical CPU 3, Intel Core Ultra 7
+255H P-core (AVX2) under the shared lock and AMD Ryzen Threadripper PRO
+9955WX (AVX-512). ISA defaults differ. Frequency, load and siblings can
+affect measurements. ARM64 Linux and Apple Silicon remain unverified.
+
+Unless a section specifies otherwise, start one wrapping UInt64 stream
+per assignment with seed 100 times the numeric ID plus one. For each
+n in 0, 16, 4099, 65537, then each case in order, then each sample
+−2 through 8, generate n inputs x by advancing the protocol recurrence
+once per input and taking the high 32 bits. All indices start at zero.
+Emit decimal fields with LF. With `--trace`, print n, case, sample and
+output length separated by spaces, then each output integer on its own
+line. Compare every byte across engines and machines before timing.
+
+With no argument, replay each sample twice from fresh state, retaining
+the full untimed result and checking the second result after timing.
+Exclude input generation, output reservation, final validation and
+teardown. Use monotonic nanoseconds, consume outputs across a compiler
+barrier, then fold the retained integers by h ← 65537h + value modulo
+2⁶⁴ from zero. Skip the first two samples when reporting CSV n, case,
+sample, h, ns. Require the first four fields to match as well. Store
+raw traces, manifests, build logs and CSV under `profiling/Dnn/{intel,amd}`.
+Tables show median µs per batch and observed minimum–maximum over nine
+samples. Very short batches include clock overhead. Treat differences
+as workload observations with the stated adapters and compiler defaults.
+A comparison of primitives covers only the named operations.
+
+## D01
+
+[LRU contract](lru_cache.md). Boost.MultiIndex
+[`sequenced`](https://github.com/boostorg/multi_index/blob/ba30d1e16e3623c4f17c6b4f089cadb68901fa35/include/boost/multi_index/sequenced_index.hpp)
+with [`hashed_unique`](https://github.com/boostorg/multi_index/blob/ba30d1e16e3623c4f17c6b4f089cadb68901fa35/include/boost/multi_index/hashed_index.hpp)
+on the key uses find, replace, project, relocate to end and pop_front.
+The adapter supplies LRU policy. The native List model independently
+checks that policy. Use signed 64-bit keys and values, limit 257.
+
+* Case 0 starts empty and writes (i,i) on every step, including first
+  allocation and eviction under a scan.
+* Cases 1 and 2 prefill (j,j) for j in [0,257) outside timing. Case 1
+  reads x mod 257. Case 2 uses key x mod 1021, reads if x mod 4 is zero
+  and otherwise writes value i.
+
+Reserve 2n+514 Int slots per result. Time the n operations including
+two writes per step, 16n logical output bytes with zero caller buffer
+growth. Emit the evicted pair or (−1,−1) on write, key and value or
+key and −1 on read. After timing append all live key/value pairs in
+recency order. The traces match over 4,654,056 lines per engine and
+host. Mojo's B07 representation allocates a token per new entry and
+makes a second probe on new inserts. Both the scan and the steady
+read workload cost more than the Boost adapter at the largest size
+on both machines. No SIMD or dispatch threshold is selected.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.032 (0.030–0.034) | 0.024 (0.023–0.025) | 0.020 (0.020–0.021) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.040 (0.032–0.115) | 0.025 (0.023–0.032) | 0.020 (0.010–0.030) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.034 (0.021–0.045) | 0.024 (0.024–0.030) | 0.020 (0.010–0.030) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.652 (0.613–0.690) | 0.347 (0.331–0.361) | 0.521 (0.520–0.531) | 0.180 (0.170–0.190) |
+| 16 / 1 | 0.420 (0.387–0.498) | 0.154 (0.146–0.159) | 0.341 (0.320–0.371) | 0.060 (0.060–0.110) |
+| 16 / 2 | 0.735 (0.641–0.867) | 0.367 (0.297–0.474) | 0.651 (0.531–0.751) | 0.170 (0.130–0.230) |
+| 4099 / 0 | 264.847 (260.514–271.380) | 88.806 (86.997–89.288) | 225.050 (222.446–229.236) | 44.287 (44.246–44.377) |
+| 4099 / 1 | 93.522 (92.221–100.326) | 30.843 (29.023–38.566) | 79.470 (78.208–79.920) | 14.813 (14.642–15.504) |
+| 4099 / 2 | 254.638 (248.935–270.033) | 168.195 (163.573–182.928) | 224.048 (216.758–228.045) | 65.199 (63.365–75.074) |
+| 65537 / 0 | 4603.972 (4586.298–5847.548) | 1686.828 (1665.140–1710.803) | 4198.547 (4186.779–4207.651) | 803.923 (779.797–813.498) |
+| 65537 / 1 | 3380.025 (3326.994–4716.082) | 807.547 (510.825–823.938) | 1263.987 (1259.971–1266.271) | 285.992 (278.140–291.941) |
+| 65537 / 2 | 9220.559 (9142.391–9317.203) | 2958.507 (2757.949–3093.571) | 3823.531 (3792.814–3838.825) | 1285.059 (1280.062–1302.766) |

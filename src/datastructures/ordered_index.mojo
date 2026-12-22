@@ -5,16 +5,20 @@ from .hash_map import HashMap
 
 
 @fieldwise_init
-struct _Item[K: Copyable & Deinitable, V: Copyable & Deinitable](Movable):
+struct _Item[K: Copyable & Deinitable, V: Movable & Deinitable](Movable):
     var key: Self.K
     var value: Self.V
     var position: ArcPointer[Int]
     var prev: Int
     var next: Int
 
+    def into_pair(deinit self) -> Tuple[Self.K, Self.V]:
+        _ = self.position^
+        return self.key^, self.value^
+
 
 struct OrderedIndex[
-    K: Copyable & Deinitable & Hashable & Equatable, V: Copyable & Deinitable
+    K: Copyable & Deinitable & Hashable & Equatable, V: Movable & Deinitable
 ](Movable, Sized):
     """Stable tokens name live slots in an explicitly linked order."""
 
@@ -35,7 +39,9 @@ struct OrderedIndex[
     def __len__(self) -> Int:
         return len(self._map)
 
-    def get(self, key: Self.K) -> Optional[Self.V]:
+    def get(
+        self, key: Self.K
+    ) -> Optional[Self.V] where conforms_to(Self.V, Copyable):
         if case .some(i) = self._map.get(key):
             return self._slots[i].value().value.copy()
         return None
@@ -76,12 +82,31 @@ struct OrderedIndex[
         var next = self._slots[i].value().next
         self._link(prev, next)
 
+    def _promote(mut self, i: Int):
+        # A live slot moves without moving the key or value.
+        if i != self._tail:
+            self._unlink(i)
+            var last = self._tail
+            self._link(last, i)
+            self._link(i, -1)
+
+    def _assign_recent(mut self, var key: Self.K, var value: Self.V) raises:
+        if case .some(i) = self._map.get(key):
+            self._slots[i].value().value = value^
+            self._promote(i)
+        else:
+            _ = self.insert(key^, value^)
+
+    def _take_at(mut self, i: Int) -> Self.Item:
+        self._unlink(i)
+        var item = self._slots[i].take()
+        _ = self._map.remove(item.key)
+        self._free.append(i)
+        return item^
+
     def remove(mut self, key: Self.K) -> Bool:
         if case .some(i) = self._map.get(key):
-            _ = self._map.remove(key)
-            self._unlink(i)
-            self._slots[i] = None
-            self._free.append(i)
+            _ = self._take_at(i)
             return True
         return False
 

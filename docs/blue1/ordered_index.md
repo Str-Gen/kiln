@@ -2,7 +2,7 @@
 
 OrderedIndex[K,V] owns unique key/value bindings in insertion order.
 insert consumes both inputs and returns false on duplicates without
-changing value or order. get returns an Optional copy. handle returns a
+changing value or order. get returns an Optional copy for copyable values. Other methods also accept move-only values. handle returns a
 StableHandle, raising on absence. to_front and to_back take live handles
 from this index and raise unchanged on stale or foreign tokens.
 remove(key) invalidates that token and returns false on absence.
