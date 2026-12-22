@@ -132,6 +132,56 @@ def _week(n: Int, mode: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _shift_reference(
+    year: Int, month: Int, day: Int, delta: Int, preserve_end: Bool
+) -> Tuple[Int, Int, Int]:
+    var y = year
+    var m = month
+    for _ in range(abs(delta)):
+        if delta > 0:
+            m += 1
+            if m == 13:
+                m = 1
+                y += 1
+        else:
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+    var last = _month_days(y, m)
+    var sticky = preserve_end and day == _month_days(year, month)
+    return y, m, last if sticky else min(last, day)
+
+
+def _shift[sticky: Bool](n: Int, mode: Int, label: StringSpan) raises:
+    var rows = _rows(n, mode)
+    var dates = List[GregorianDate](capacity=n)
+    var deltas = List[Int](capacity=n)
+    for row in rows:
+        var date = GregorianDate(row.year, row.month, row.day)
+        var delta = row.serial % 49 - 24
+        var check = _shift_reference(
+            row.year, row.month, row.day, delta, sticky
+        )
+        var result = date.shift_months(delta, preserve_end=sticky)
+        assert_equal((result.year(), result.month(), result.day()), check)
+        dates.append(date)
+        deltas.append(delta)
+    var iterations = n * max(1, 16384 // n)
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(iterations):
+            var date = black_box(dates[i % n])
+            var delta = black_box(deltas[i % n])
+            var shifted = date.shift_months(delta, preserve_end=sticky)
+            checksum += (
+                shifted.year() * 512 + shifted.month() * 32 + shifted.day()
+            )
+        var elapsed = perf_counter_ns() - start
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 257, 16384]:
@@ -141,3 +191,7 @@ def main() raises:
         _serial[False](n, 1, "date-ends")
         _week(n, 0, "week-mixed")
         _week(n, 2, "week-new-year")
+        _shift[True](n, 0, "month-mixed")
+        _shift[True](n, 1, "month-ends")
+        _shift[False](n, 0, "clip-mixed")
+        _shift[False](n, 1, "clip-ends")

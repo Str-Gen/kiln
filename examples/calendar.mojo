@@ -9,3 +9,5 @@ def main() raises:
     print(tomorrow.year(), tomorrow.month(), tomorrow.day())  # 2024 3 1
     var iso = GregorianDate(2021, 1, 3).iso_week()
     print(iso.year, iso.week, iso.weekday)  # 2020 53 7
+    var end = leap.shift_months(1, preserve_end=True)
+    print(end.month(), end.day())  # 3 31

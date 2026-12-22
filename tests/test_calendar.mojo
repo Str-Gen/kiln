@@ -177,5 +177,97 @@ def test_iso_week_new_year_fixtures() raises:
     )
 
 
+def _shift_reference(
+    year: Int, month: Int, day: Int, delta: Int, preserve_end: Bool
+) -> Tuple[Int, Int, Int]:
+    var y = year
+    var m = month
+    for _ in range(abs(delta)):
+        if delta > 0:
+            m += 1
+            if m == 13:
+                m = 1
+                y += 1
+        else:
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+    var last = _month_days(y, m)
+    var sticky = preserve_end and day == _month_days(year, month)
+    return y, m, last if sticky else min(last, day)
+
+
+def _fields(date: GregorianDate) -> Tuple[Int, Int, Int]:
+    return date.year(), date.month(), date.day()
+
+
+def test_month_shift_destination_and_step_models() raises:
+    for y in range(1600, 2000):
+        for m in range(1, 13):
+            for d in range(1, _month_days(y, m) + 1):
+                var source = GregorianDate(y, m, d)
+                for delta in [-25, -13, -12, -2, -1, 0, 1, 2, 12, 13, 25]:
+                    for sticky in [False, True]:
+                        var expected = _shift_reference(y, m, d, delta, sticky)
+                        var actual = source.shift_months(
+                            delta, preserve_end=sticky
+                        )
+                        if _fields(actual) != expected:
+                            raise Error(
+                                String("month shift mismatch at ")
+                                + String(source.serial())
+                            )
+    for delta in [-1, 1]:
+        for sticky in [False, True]:
+            for day in [28, 29, 30, 31]:
+                var date = GregorianDate(1800, 1, day)
+                var expected = (1800, 1, day)
+                for _ in range(4800):
+                    expected = _shift_reference(
+                        expected[0], expected[1], expected[2], delta, sticky
+                    )
+                    date = date.shift_months(delta, preserve_end=sticky)
+                    assert_equal(_fields(date), expected)
+
+
+def test_month_shift_clipping_and_preserved_ends() raises:
+    var jan = GregorianDate(2023, 1, 31)
+    var feb = jan.shift_months(1)
+    assert_equal(_fields(feb), (2023, 2, 28))
+    assert_equal(_fields(feb.shift_months(1)), (2023, 3, 28))
+    assert_equal(_fields(jan.shift_months(2)), (2023, 3, 31))
+    assert_equal(_fields(feb.shift_months(1, preserve_end=True)), (2023, 3, 31))
+    assert_equal(
+        _fields(feb.shift_months(-1, preserve_end=True)), (2023, 1, 31)
+    )
+    assert_equal(
+        _fields(feb.shift_months(12, preserve_end=True)), (2024, 2, 29)
+    )
+    assert_equal(_fields(feb.shift_months(12)), (2024, 2, 28))
+    assert_equal(
+        _fields(GregorianDate(2024, 2, 29).shift_months(-12)), (2023, 2, 28)
+    )
+    assert_equal(_fields(jan), (2023, 1, 31))
+
+
+def test_month_shift_extreme_deltas() raises:
+    var first = GregorianDate(1, 1, 1)
+    var last = GregorianDate(9999, 12, 31)
+    assert_equal(_fields(first.shift_months(119987)), (9999, 12, 1))
+    assert_equal(_fields(last.shift_months(-119987)), (1, 1, 31))
+    for delta in [Int.min, -119988, -1]:
+        with assert_raises(error=CalendarError.month_overflow()):
+            _ = first.shift_months(delta)
+    for delta in [1, 119988, Int.max]:
+        with assert_raises(error=CalendarError.month_overflow()):
+            _ = last.shift_months(delta)
+    var mid = GregorianDate(5000, 3, 31)
+    for delta in [Int.min, Int.max]:
+        with assert_raises(error=CalendarError.month_overflow()):
+            _ = mid.shift_months(delta, preserve_end=True)
+    assert_equal(_fields(mid), (5000, 3, 31))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

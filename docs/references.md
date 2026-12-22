@@ -3774,3 +3774,14 @@ in week one. Compare 148,654 lines per host. [Time](calendar.md#c26--iso-weeks)
 the C25 mixed dates and a New Year distribution. For the latter use
 the same year, then choose from December 28…31 followed by January
 1…4 using bits 8…10 of the updated state, zero-based.
+
+### C27 · Month shifts
+
+Use `greg_duration_types.hpp` in the C25 directory. For years
+1600…1999, months 1…12 and valid days 1, 28, 29, 30 and 31, add
+`gregorian::months(delta)` for −25, −13, −12, −2, −1, 0, 1, 2, 12,
+13 and 25. Emit the resulting year, month and day. Compare 234,267
+lines against the preserved-end policy. Boost preserves last days by
+default. Defer comparison for clipping alone. For [measurements](calendar.md#c27--signed-month-shifts)
+use C25 mixed dates and month ends with delta equal to the C25 serial
+modulo 49 minus 24.

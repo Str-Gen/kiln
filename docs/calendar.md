@@ -92,3 +92,41 @@ Boost adapter includes year and weekday conversion.
 |---|---:|---:|
 | Mixed | 12 (0.11) / 16.4 (0.010) | 9.66 (0.11) / 13.7 (0.024) |
 | New Year | 13.3 (0.074) / 21.3 (0.021) | 10.8 (0.23) / 17.8 (0.29) |
+
+## C27 · Signed month shifts
+
+`date.shift_months(delta)` returns a new date. Keep the day if possible,
+otherwise clip to the last day of the destination month. With
+`preserve_end=True`, every last day maps to the destination's last
+day, even if the month grows. Zero returns the same date under either
+policy. A direct shift applies the policy only once. January 31, 2023
+plus two months gives March 31. Two successive one-month clips give
+February 28 followed by March 28. Thus shifts need not compose or be
+invertible, and a clipped date stores no history.
+
+Number the months from 0 to 119,987. At position i check delta against
+−i and 119987−i before addition. This avoids overflow at both Int
+limits, including negation of the minimum. The quotient and remainder
+on division by 12 uniquely recover the destination year and month.
+The day rule then yields a valid day, and failure leaves the source
+unchanged.
+
+Advance a reference year and month one step at a time, retaining the
+original day until arrival. Compare every date in 1600…1999 with 11
+deltas and both policies. Separately repeat 4,800 one-month steps for
+each direction, policy and January 1800 starting day 28…31. Test exact
+bounds, leap centuries and extreme deltas.
+
+The [C27 comparison](references.md#c27--month-shifts) uses prebuilt
+dates and deltas. Consume the same date key as for C25. Only preserved
+ends have matching Boost semantics.
+
+| Distribution | Intel | AMD |
+|---|---:|---:|
+| Preserve mixed | 9.56 (0.14) / 22.3 (0.10) | 8.55 (0.019) / 21.2 (0.16) |
+| Preserve ends | 8.88 (0.035) / 22.4 (0.14) | 8.50 (0.007) / 21.1 (0.16) |
+| Clip mixed, native only | 8.27 (0.009) | 8.11 (0.007) |
+| Clip ends, native only | 9.14 (0.011) | 8.04 (0.005) |
+
+The native date stores fields directly, which favors this workload.
+No performance comparison is made across different policies.

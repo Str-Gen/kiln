@@ -8,6 +8,7 @@ union CalendarError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_month()
     case invalid_day()
     case invalid_serial()
+    case month_overflow()
 
 
 def _leap(year: Int) -> Bool:
@@ -148,6 +149,30 @@ struct GregorianDate(Equatable, ImplicitlyCopyable):
             y += 1
             first = _week_one(y)
         return ISOWeekDate(y, 1 + (day - first) // 7, 1 + day % 7)
+
+    def shift_months(
+        self, delta: Int, *, preserve_end: Bool = False
+    ) raises CalendarError -> Self:
+        """Return a direct signed calendar-month shift in O(1).
+
+        Clip the original day to the destination month's length. With
+        preserve_end=True a last day always maps to a last day. Each
+        call starts from its receiver, so consecutive shifts can differ
+        from a single combined shift. A zero delta returns the same
+        date. Reject destinations outside years 1…9999 before addition,
+        even at either Int extreme. Never mutate the source.
+        """
+        var index = 12 * (self.year() - 1) + self.month() - 1
+        if delta < -index or delta > 9999 * 12 - 1 - index:
+            raise CalendarError.month_overflow()
+        var dest = index + delta
+        var y = 1 + dest // 12
+        var m = 1 + dest % 12
+        var limit = _month_length(y, m)
+        var carry = preserve_end and self.day() == _month_length(
+            self.year(), self.month()
+        )
+        return Self(y, m, limit if carry else min(self.day(), limit))
 
     def __eq__(self, other: Self) -> Bool:
         """Compare all three fields."""
