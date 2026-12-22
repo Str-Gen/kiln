@@ -58,3 +58,49 @@ def z_array[
 def z_array[T: Equatable](data: ImmSpan[T, _]) raises SearchError -> List[Int]:
     """As z_array(data,equal), using == as the equivalence relation."""
     return z_array(data, lambda a, b: a == b)
+
+
+def rotation_offsets[
+    T: AnyType
+](
+    source: ImmSpan[T, _], target: ImmSpan[T, _], equal: Some[def(T, T) -> Bool]
+) raises SearchError -> List[Int]:
+    """Own all distinct left offsets that transform source to target.
+
+    Require stable equivalence. Return increasing offsets in [0,n) for
+    equal nonzero lengths, [0] for two empty inputs, none on mismatch.
+    Check table size before comparisons. O(1+n) time and space, at most
+    6n comparisons and no symbol copies or mutation. Retain no borrows.
+    """
+    var n = len(source)
+    if n != len(target):
+        return List[Int]()
+    if n == 0:
+        return [0]
+    if n > (Int.max // size_of[Int]() + 1) // 3:
+        raise SearchError.table_too_large()
+
+    # Read target + source + source[:-1] without a separator. Matches
+    # may extend past the target. Only their first n symbols matter.
+    def same(i: Int, j: Int) {target, source, n, equal} -> Bool:
+        if j < n:
+            return equal(target[i], target[j])
+        var right = j - n if j < 2 * n else j - 2 * n
+        if i < n:
+            return equal(target[i], source[right])
+        var left = i - n if i < 2 * n else i - 2 * n
+        return equal(source[left], source[right])
+
+    var lengths = _z_prefixes(3 * n - 1, same)
+    var offsets = List[Int]()
+    for k in range(n):
+        if lengths[n + k] >= n:
+            offsets.append(k)
+    return offsets^
+
+
+def rotation_offsets[
+    T: Equatable
+](source: ImmSpan[T, _], target: ImmSpan[T, _]) raises SearchError -> List[Int]:
+    """As rotation_offsets(source,target,equal), using == as equivalence."""
+    return rotation_offsets(source, target, lambda a, b: a == b)

@@ -47,6 +47,7 @@ from .stream_text import (
     TextStreamError,
 )
 from .search_replace import (
+    rotation_offsets,
     z_array,
     SearchError,
 )

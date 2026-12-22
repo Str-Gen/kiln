@@ -1,8 +1,9 @@
 """Direct prefix scans and independent search models."""
 
 from std.testing import TestSuite, assert_equal, assert_true
-from std.collections import ImmSpan
+from std.collections import ImmSpan, Deque
 from datastructures import (
+    rotation_offsets,
     z_array,
 )
 
@@ -65,6 +66,68 @@ def test_z_comparison_budget() raises:
         assert_true(calls <= 2 * (n - 1))
         for i in range(n):
             assert_equal(got[i], n - i if i % period == 0 else 0)
+
+
+def _rotate_model(a: ImmSpan[Int, _], b: ImmSpan[Int, _]) -> List[Int]:
+    var out_data = List[Int]()
+    if len(a) != len(b):
+        return out_data^
+    if not a:
+        out_data.append(0)
+        return out_data^
+    var items = Deque[Int]()
+    for x in a:
+        items.append(x)
+    for k in range(len(a)):
+        var equal = True
+        for j in range(len(a)):
+            if items[j] != b[j]:
+                equal = False
+                break
+        if equal:
+            out_data.append(k)
+        items.rotate(-1)
+    return out_data^
+
+
+def test_rotation_positions() raises:
+    for n in range(8):
+        for i in range(1 << n):
+            var a = _word(n, i)
+            for j in range(1 << n):
+                var b = _word(n, j)
+                assert_equal(rotation_offsets(a, b), _rotate_model(a, b))
+            if n:
+                assert_equal(len(rotation_offsets(a, a[: n - 1])), 0)
+                assert_equal(len(rotation_offsets(a[: n - 1], a)), 0)
+    var names: List[String] = ["a", "b", "a", "b"]
+    var target: List[String] = ["b", "a", "b", "a"]
+    var expected: List[Int] = [1, 3]
+    assert_equal(rotation_offsets(names, target), expected)
+    assert_equal(names[0], "a")
+
+
+def test_rotations_periodic_budget() raises:
+    var n = 65536
+    var a = List[Int](capacity=n)
+    var b = List[Int](capacity=n)
+    for i in range(n):
+        a.append(i % 4)
+        b.append(4 + (i + 3) % 4)
+    var calls = 0
+
+    def equal(x: Int, y: Int) {mut calls} -> Bool:
+        calls += 1
+        return x % 4 == y % 4
+
+    var offsets = rotation_offsets(a, b, equal)
+    assert_true(calls <= 6 * n - 2)
+    assert_equal(len(offsets), n // 4)
+    for i in range(len(offsets)):
+        assert_equal(offsets[i], 4 * i + 3)
+    calls = 0
+    assert_equal(len(rotation_offsets(a[:0], b, equal)), 0)
+    assert_equal(calls, 0)
 
 
 def main() raises:

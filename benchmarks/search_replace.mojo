@@ -5,6 +5,7 @@ from std.benchmark import keep, black_box
 from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from datastructures import (
+    rotation_offsets,
     z_array,
 )
 from timing import header, report
@@ -65,9 +66,75 @@ def _prefixes(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _rotations(a: ImmSpan[Int, _], b: ImmSpan[Int, _]) -> List[Int]:
+    var out_data = List[Int]()
+    for k in range(len(a)):
+        var equal = True
+        for i in range(len(a)):
+            var j = i + k
+            if j >= len(a):
+                j -= len(a)
+            if a[j] != b[i]:
+                equal = False
+                break
+        if equal:
+            out_data.append(k)
+    return out_data^
+
+
+def _rotation_time(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[List[Int]]()
+    var targets = List[List[Int]]()
+    for v in range(2):
+        var a = _symbols(n, mode, v)
+        var b = List[Int]()
+        for j in range(n):
+            b.append(a[(j + n // 3 + v) % n])
+        if mode == 0 and v:
+            b[n - 1] = -1
+        var calls = 0
+
+        def compare(x: Int, y: Int) {mut calls} -> Bool:
+            calls += 1
+            return x == y
+
+        var expected = _rotations(a, b)
+        assert_equal(rotation_offsets(a, b, compare), expected)
+        assert_true(calls <= 6 * n - 2)
+        assert_equal(rotation_offsets(a, b), expected)
+        inputs.append(a^)
+        targets.append(b^)
+    var turns = max(2, min(4096, 65536 // n))
+    if mode:
+        turns = max(2, min(turns, 1048576 // (n * n)))
+    comptime for slow in [False, True]:
+        comptime name = "literal" if slow else "scalar"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for j in range(turns):
+                var a = black_box(inputs[j % 2][:])
+                var b = black_box(targets[j % 2][:])
+                var offsets = _rotations(a, b) if slow else rotation_offsets(
+                    a, b
+                )
+                keep(offsets)
+                check += len(offsets)
+                if offsets:
+                    check += offsets[0] + offsets[len(offsets) - 1]
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 1025, 4097]:
         _prefixes(n, 0, "z-four")
         _prefixes(n, 1, "z-equal")
         _prefixes(n, 5, "z-period")
+
+    for n in [5, 65, 255, 1025, 4095]:
+        _rotation_time(n, 0, "rotation-four")
+        _rotation_time(n, 1, "rotation-equal")
+        _rotation_time(n, 5, "rotation-period")

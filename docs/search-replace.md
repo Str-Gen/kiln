@@ -49,3 +49,38 @@ literal scans end quickly. Intel verification is pending.
 | Four symbols | 4.26e+03 (2.1) | 2.85e+03 (9.4) |
 | Equal | 7.32e+03 (5) | 1.69e+06 (4.4e+02) |
 | Period five | 4.42e+03 (5) | 3.44e+05 (3.8e+02) |
+
+## C82 · All matching rotations
+
+`rotation_offsets(source,target[,equal])` returns increasing left
+offsets. Different lengths give no offsets and two empty sequences
+give the single identity [0]. Otherwise consider offsets 0…n−1.
+Use C81's stable equivalence and ownership rules.
+
+Index the virtual concatenation of target, source and the first
+n−1 source symbols. At n+k the next n symbols are precisely the
+rotation by k. Thus a Z value **at least** n is necessary and
+sufficient, even when it extends through the target boundary.
+No sentinel, symbol copies or allocations for concatenation.
+The Z loop passes indices in increasing order, so its second
+index being in the target implies both are. Guard n before
+forming 3n−1. At most 6n−4 comparisons, O(1+n) time, 8(3n−1)
+temporary bytes for equal positive lengths plus an owned list
+of at most n offsets. Length mismatch costs O(1).
+
+Test all 21,845 equal-length binary pairs through seven with
+pinned `Deque.rotate(-1)`, unequal lengths, strings and a
+65,536-symbol case under modular equivalence. Compare all
+87,381 pairs through eight by [physical Boost.Range rotations](references.md#c82--rotation-offsets).
+All 90,968 AMD count and offset rows matched.
+
+At n=4095 direct scans win for four symbols where mismatches
+are frequent. This held at all five sizes. The linear algorithm
+won 8/15 groups overall, all on the two repetitive inputs.
+Intel verification is pending.
+
+| Fixture | AMD native | AMD literal |
+|---|---:|---:|
+| Four symbols | 1.94e+04 (26) | 6.08e+03 (1.3) |
+| Equal | 3.04e+04 (96) | 1.24e+07 (2.5e+03) |
+| Period five | 1.99e+04 (15) | 2.49e+06 (1.2e+03) |

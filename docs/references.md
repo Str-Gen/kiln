@@ -4976,3 +4976,18 @@ with the modulo applied before adding v. Use max(2,min(4096,
 for p=1,5. Compare complete vectors with independent literal
 scans and check the equality budget. Sum first, middle and
 last lengths.
+
+### C82 · Rotation offsets
+
+Use Range's `range/algorithm/rotate.hpp` and
+`boost::range::rotate` on a fresh copy at each pivot. Enumerate
+all pairs of length n=0…8 over {0,1} in low-bit-first order.
+Include pivot zero on empty input. Emit count and every matching
+offset. This checks the contract via exhaustive rotations.
+
+[Time native searches](search-replace.md#c82--all-matching-rotations)
+using C81's generators and batch sizes at n=5,65,255,1025,4095.
+Rotate the target left by ⌊n/3⌋+v. For the four-symbol case
+with v=1 set its last symbol to −1. Compare all offsets and
+equality budget against direct modular scanning. Consume count
+plus first and last offsets if present.
