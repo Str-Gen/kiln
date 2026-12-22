@@ -3,7 +3,13 @@
 from std.benchmark import black_box, keep
 from std.testing import assert_equal
 from std.time import perf_counter_ns
-from datastructures import next_permutation, prev_permutation
+from std.sys import simd_width_of
+from datastructures import (
+    first_mismatch,
+    last_mismatch,
+    next_permutation,
+    prev_permutation,
+)
 from datastructures.range_operations import _rotate
 from timing import header, report
 
@@ -83,6 +89,50 @@ def _permutation(n: Int, pattern: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _mismatch[width: Int](n: Int, pattern: Int, label: StringSpan) raises:
+    var left = List[UInt8](length=n + 1, fill=0)
+    var right = List[UInt8](length=n + 3, fill=0)
+    for i in range(n):
+        var value = UInt8((i * 17 + 97) % 256)
+        left[i + 1] = value
+        right[i + 3] = value
+    var x = Span(left)[1:]
+    var y = Span(right)[3:]
+    var first = -1
+    var last = -1
+    if pattern == 1:
+        y[0] ^= 1
+        y[n - 1] ^= 1
+        first = 0
+        last = n - 1
+    elif pattern == 2:
+        y[n // 2] ^= 1
+        first = n // 2
+        last = first
+
+    assert_equal(first_mismatch[width](x, y).or_else(-1), first)
+    assert_equal(last_mismatch[width](x, y).or_else(-1), last)
+    var iterations = 65536 if pattern == 1 else max(4, min(65536, 1048576 // n))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for _ in range(iterations):
+            var a = black_box(x)
+            var b = black_box(y)
+            checksum += first_mismatch[width](a, b).or_else(-1)
+            checksum += last_mismatch[width](a, b).or_else(-1)
+        var elapsed = perf_counter_ns() - start
+        report(
+            label,
+            n,
+            "scalar" if width == 1 else "native",
+            sample,
+            iterations,
+            elapsed,
+            checksum,
+        )
+
+
 def main() raises:
     header()
     for n in [3, 17, 63, 64, 65, 127, 128, 129, 257, 4099, 65539, 1048579]:
@@ -96,3 +146,8 @@ def main() raises:
         _permutation(n, 0, "step")
         _permutation(n, 1, "wrap")
         _permutation(n, 2, "suffix")
+    for n in [3, 17, 33, 65, 257, 4099, 65539, 1048579]:
+        comptime for width in [1, simd_width_of[UInt8]()]:
+            _mismatch[width](n, 0, "equal")
+            _mismatch[width](n, 1, "ends")
+            _mismatch[width](n, 2, "middle")

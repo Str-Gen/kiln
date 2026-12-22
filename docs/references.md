@@ -3198,3 +3198,24 @@ Use fresh compiler barriers before each step and keep the result live
 before undoing. Check both flags, the intermediate arrangement and
 restoration outside timing. The checksum adds the two flags, last
 intermediate key and first restored key.
+
+### C03 · Mismatch
+
+Use `boost::algorithm::mismatch` from `algorithm/cxx14/mismatch.hpp`
+with both end iterators. Emit the first offset or −1 on simultaneous
+exhaustion. For equal lengths repeat in reverse and convert distance
+d to n−1−d. For unequal lengths supply max(m,n)−1 as the second field
+in the adapter. Boost has no corresponding last-mismatch rule for that
+case. The native zipped index model covers it separately.
+
+Compare 49,540 pairs, one per line. Loop over m = 0…6, m-bit words in
+increasing order, n = 0…6 and n-bit words likewise. Expand to UInt8
+digits least significant first. Then for n = 0…257 compare windows of n
+copies of 127 at offsets 1 and 3. Change the second window to 128 at
+each index in turn, restoring it before the next case. Finish each
+length with an equal pair. Verify both scalar and native vector widths.
+
+For timing, fill both windows at the same offsets with (17i+97) mod 256.
+Use equal bytes, flip the low bit at both ends or flip only at ⌊n/2⌋.
+Apply barriers to both inputs before each forward and reverse pair.
+Use [the same batching and checks](range-operations.md#mismatch-measurements).

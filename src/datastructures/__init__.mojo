@@ -76,6 +76,8 @@ from .avl_tree import AVLTree
 from .bounds import lower_bound, upper_bound, equal_range
 from .range_operations import (
     RangeError,
+    first_mismatch,
+    last_mismatch,
     next_permutation,
     prev_permutation,
     rotate,

@@ -1,6 +1,12 @@
 """Reorder the pending part of a queue, leaving the sentinels in place."""
 
-from datastructures import next_permutation, prev_permutation, rotate
+from datastructures import (
+    first_mismatch,
+    last_mismatch,
+    next_permutation,
+    prev_permutation,
+    rotate,
+)
 
 
 def main() raises:
@@ -15,3 +21,7 @@ def main() raises:
     # The loop wrapped to the first arrangement.
     var advanced = prev_permutation(jobs)
     print(advanced, jobs)  # False, [2, 1, 1]
+
+    var revised: List[Int] = [2, 3, 1, 4]
+    print(first_mismatch(jobs, revised).value())  # 1
+    print(last_mismatch(jobs, revised).value())  # 3, missing in jobs

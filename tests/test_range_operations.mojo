@@ -1,11 +1,14 @@
 """Independent models for borrowed range operations."""
 
+from std.collections import ImmSpan
 from std.memory import ArcPointer
 from std.sys import simd_width_of
 from datastructures.range_operations import _rotate
 from std.testing import TestSuite, assert_equal, assert_raises
 from datastructures import (
     RangeError,
+    first_mismatch,
+    last_mismatch,
     next_permutation,
     prev_permutation,
     rotate,
@@ -201,6 +204,103 @@ def test_permutations_comparison_bound() raises:
         numbers = List[Int](length=n, fill=7)
         assert_equal(next_permutation(numbers, before), False)
         assert_equal(calls, n - 1)
+
+
+def _mismatch_model(a: ImmSpan[Int, _], b: ImmSpan[Int, _]) raises:
+    var indices = List[Int]()
+    var i = 0
+    for x, y in zip(a, b):
+        if x != y:
+            indices.append(i)
+        i += 1
+    for j in range(i, max(len(a), len(b))):
+        indices.append(j)
+    var first = first_mismatch(a, b)
+    var last = last_mismatch(a, b)
+    assert_equal(not first, a == b)
+    assert_equal(not last, a == b)
+    assert_equal(first.or_else(-1), indices[0] if indices else -1)
+    assert_equal(last.or_else(-1), indices[len(indices) - 1] if indices else -1)
+
+
+def _guarded_bits(n: Int, code: Int, start: Int) -> List[Int]:
+    var row = List[Int](length=start, fill=-1)
+    for i in range(n):
+        row.append((code >> i) & 1)
+    row.append(-2)
+    return row^
+
+
+def test_mismatch_all_binary_windows() raises:
+    for m in range(7):
+        for x in range(1 << m):
+            var a = _guarded_bits(m, x, 1)
+            for n in range(7):
+                for y in range(1 << n):
+                    var b = _guarded_bits(n, y, 2)
+                    _mismatch_model(Span(a)[1 : 1 + m], Span(b)[2 : 2 + n])
+    var shared: List[Int] = [0, 0, 0, 1, 1, 0, 1, 1, 0, 0]
+    for i in range(len(shared) + 1):
+        for j in range(len(shared) + 1):
+            _mismatch_model(Span(shared)[i:], Span(shared)[j:])
+
+
+def test_mismatch_heterogeneous_short_circuit() raises:
+    var sizes: List[Int] = [1, 2, 3, 4, 5]
+    var labels: List[String] = ["a", "bb", "c", "dddd", "eeeee"]
+    var calls = 0
+
+    def matches(size: Int, name: String) {mut calls} -> Bool:
+        calls += 1
+        return name.byte_length() == size
+
+    assert_equal(first_mismatch(sizes, labels, matches).value(), 2)
+    assert_equal(calls, 3)
+    calls = 0
+    assert_equal(last_mismatch(sizes, labels, matches).value(), 2)
+    assert_equal(calls, 3)
+    calls = 0
+    assert_equal(last_mismatch(Span(sizes)[:1], labels, matches).value(), 4)
+    assert_equal(calls, 0)
+    assert_equal(first_mismatch(Span(sizes)[:1], labels, matches).value(), 1)
+    assert_equal(calls, 1)
+
+
+def _check_bytes[
+    width: Int
+](
+    left: ImmSpan[UInt8, _], right: ImmSpan[UInt8, _], first: Int, last: Int
+) raises:
+    assert_equal(first_mismatch[width](left, right).or_else(-1), first)
+    assert_equal(last_mismatch[width](left, right).or_else(-1), last)
+
+
+def test_mismatch_unaligned_bytes_and_tails() raises:
+    comptime width = simd_width_of[UInt8]()
+    var a = List[UInt8](length=3 * width + 1, fill=127)
+    var b = a.copy()
+    for pad in range(width):
+        var offset = width - 1 - pad
+        for n in range(2 * width + 2):
+            var x = Span(a)[pad : pad + n]
+            var y = Span(b)[offset : offset + n]
+            _check_bytes[width](x, y, -1, -1)
+            for i in range(n):
+                y[i] = 255
+                assert_equal(first_mismatch(x, y).value(), i)
+                assert_equal(last_mismatch(x, y).value(), i)
+                _check_bytes[1](x, y, i, i)
+                _check_bytes[4](x, y, i, i)
+                _check_bytes[width](x, y, i, i)
+                y[i] = 127
+            if n:
+                _check_bytes[width](x, y[: n - 1], n - 1, n - 1)
+                _check_bytes[width](x[: n - 1], y, n - 1, n - 1)
+                y[0] = 0
+                y[n - 1] = 128
+                _check_bytes[width](x, y, 0, n - 1)
+                y[0] = 127
+                y[n - 1] = 127
 
 
 def main() raises:

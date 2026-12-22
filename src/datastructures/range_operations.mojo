@@ -1,6 +1,6 @@
 """Algorithms over borrowed spans. See docs/range-operations.md."""
 
-from std.collections import MutSpan
+from std.collections import ImmSpan, MutSpan
 from std.sys import simd_width_of
 from .bounds import _ascending
 
@@ -103,3 +103,105 @@ def prev_permutation[
 ](values: MutSpan[T, _], less: Some[def(T, T) -> Bool]) -> Bool:
     """As prev_permutation, using the supplied strict weak order."""
     return next_permutation(values, lambda a, b {less}: less(b, a))
+
+
+def _byte_mismatch[
+    width: Int, backwards: Bool
+](left: ImmSpan[UInt8, _], right: ImmSpan[UInt8, _]) -> Optional[Int]:
+    """Skip equal byte blocks before locating the first differing lane."""
+    comptime assert width > 0 and (width & (width - 1)) == 0
+    comptime if backwards:
+        if len(left) != len(right):
+            return max(len(left), len(right)) - 1
+
+    var limit = min(len(left), len(right))
+    var seen = 0
+    comptime if width > 1:
+        while limit - seen >= width:
+            var i = limit - seen - width if backwards else seen
+            # SAFETY: [i, i+width) is inside both spans. Unaligned
+            # byte loads require only the element alignment.
+            var a = left.unsafe_ptr().unsafe_load[width=width](i)
+            var b = right.unsafe_ptr().unsafe_load[width=width](i)
+            if a != b:
+                break
+            seen += width
+    while seen < limit:
+        var i = limit - 1 - seen if backwards else seen
+        if left[i] != right[i]:
+            return i
+        seen += 1
+    if len(left) != len(right):
+        return limit
+    return None
+
+
+def first_mismatch[
+    T: Equatable, //, width: Int = 1
+](left: ImmSpan[T, _], right: ImmSpan[T, _]) -> Optional[Int]:
+    """First unequal or missing position, or None for equal spans.
+
+    Compare positions from zero. A proper prefix differs at its length.
+    Both empty gives None. Borrow both inputs without mutation or escaping
+    references. O(min(m, n) + 1) time, O(1) space and no element copies.
+    For UInt8 only, a power-of-two width > 1 skips equal byte blocks.
+    Costs assume fixed width. The default compares scalar elements.
+    """
+    comptime assert width == 1 or T == UInt8
+    comptime if T == UInt8:
+        return _byte_mismatch[width, False](
+            rebind[ImmSpan[UInt8, left.origin]](left),
+            rebind[ImmSpan[UInt8, right.origin]](right),
+        )
+    else:
+        return first_mismatch(left, right, lambda a, b: a == b)
+
+
+def first_mismatch[
+    L: AnyType, R: AnyType
+](
+    left: ImmSpan[L, _], right: ImmSpan[R, _], equal: Some[def(L, R) -> Bool]
+) -> Optional[Int]:
+    """As first_mismatch. Stop at the first false equal(left[i], right[i])."""
+    var limit = min(len(left), len(right))
+    for i in range(limit):
+        if not equal(left[i], right[i]):
+            return i
+    if len(left) != len(right):
+        return limit
+    return None
+
+
+def last_mismatch[
+    T: Equatable, //, width: Int = 1
+](left: ImmSpan[T, _], right: ImmSpan[T, _]) -> Optional[Int]:
+    """Last unequal or missing position, or None for equal spans.
+
+    Unequal lengths give the last index of the longer span in O(1).
+    Both empty gives None. Borrow both inputs without mutation or escaping
+    references. O(min(m, n) + 1) time, O(1) space and no element copies.
+    For UInt8 only, a power-of-two width > 1 skips equal byte blocks.
+    Costs assume fixed width. The default compares scalar elements.
+    """
+    comptime assert width == 1 or T == UInt8
+    comptime if T == UInt8:
+        return _byte_mismatch[width, True](
+            rebind[ImmSpan[UInt8, left.origin]](left),
+            rebind[ImmSpan[UInt8, right.origin]](right),
+        )
+    else:
+        return last_mismatch(left, right, lambda a, b: a == b)
+
+
+def last_mismatch[
+    L: AnyType, R: AnyType
+](
+    left: ImmSpan[L, _], right: ImmSpan[R, _], equal: Some[def(L, R) -> Bool]
+) -> Optional[Int]:
+    """As last_mismatch. Test from the right only if lengths agree."""
+    if len(left) != len(right):
+        return max(len(left), len(right)) - 1
+    for i in range(len(left) - 1, -1, -1):
+        if not equal(left[i], right[i]):
+            return i
+    return None

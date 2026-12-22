@@ -137,3 +137,63 @@ the branch versus 6.15 (0.018) ns without it on Intel in that repeat.
 Absolute Intel times varied across sessions by over a factor of two.
 Treat within-session comparisons as observations for this workload.
 Keep the scalar reversal for the common short step.
+
+## C03 · Mismatch indices
+
+`first_mismatch(left, right)` and `last_mismatch(left, right)` borrow
+possibly overlapping spans. A position i differs if exactly one side has
+an element or if the two elements there compare unequal. Return its
+lowest or highest index respectively, or `None` if no positions differ,
+including two empty inputs. A missing position may lie beyond one input.
+An optional binary predicate receives the left and right elements, which
+can have different types. There is no mutation, copying or allocation.
+
+The scan maintains equality over all positions already passed in its
+direction. A custom predicate visits each such pair once and stops at
+the first false result. For lengths m ≠ n the last difference is always
+max(m,n)−1 and needs zero calls. A common prefix that exhausts just one
+side implies a first difference at min(m,n). Worst-case work is
+Θ(min(m,n)+1) with constant-cost comparisons, optimal for equal inputs
+because any unseen position could differ. Scratch is O(1).
+
+The default is scalar. For bytes only, a positive power-of-two width
+such as `first_mismatch[simd_width_of[UInt8]()](a, b)` can skip equal
+blocks. Each load lies within the remaining overlap and needs only
+byte alignment. A failed block or partial tail is scanned in order.
+At width w the cost is O(⌊min(m,n)/w⌋ + w) operations with O(w)
+temporary bytes, constant for a fixed target.
+
+Check the equality decision against pinned `Span.__eq__` on integers.
+Check indices by enumerating unequal zipped positions and appending
+every missing position, over 16,129 pairs of binary words through length
+six and 121 pairs of overlapping suffixes. A heterogeneous predicate
+counts early exits. Sweep all byte starting offsets, lengths 0…2w+1
+and single differences at every position at widths one, four and native.
+Check empty inputs, proper prefixes and simultaneous end differences.
+The [Boost comparison](references.md#c03--mismatch) is partial for
+unequal lengths.
+
+### Mismatch measurements
+
+Use [the CPU and build protocol](horizon.md#verification-method).
+The [driver](../benchmarks/range_operations.mojo) stores 2n+4 bytes
+outside timing, checks both expected indices and times one pair of
+queries, consuming their sum with −1 for absent. It uses eight lengths
+from 3 through 1,048,579. Run 65,536 pairs for two differing ends,
+otherwise clamp ⌊1048576/n⌋ to [4, 65536]. Median ns per pair (MAD)
+over seven samples after two warmups. All 24 checksums agreed per host.
+
+| CPU | Bytes | Differences | Scalar | Native width | Boost |
+|---|---:|---|---:|---:|---:|
+| Intel | 3 | None | 1.50 (0.003) | 1.98 (0.003) | 2.95 (0.001) |
+| Intel | 65,539 | None | 26,595 (388) | 2,030 (1.1) | 25,900 (4.7) |
+| Intel | 65,539 | Middle | 13,771 (326) | 1,220 (29) | 12,900 (2.9) |
+| Intel | 65,539 | Both ends | 0.90 (0.006) | 1.83 (0.001) | 2.16 (0.0002) |
+| AMD | 3 | None | 1.26 (0.0005) | 1.83 (0.001) | 2.96 (0.001) |
+| AMD | 65,539 | None | 24,250 (18) | 940 (15) | 37,000 (21) |
+| AMD | 65,539 | Middle | 12,143 (1.3) | 556 (11) | 18,500 (24) |
+| AMD | 65,539 | Both ends | 0.92 (0.00002) | 1.92 (0.001) | 1.29 (0.0005) |
+
+Long matching runs benefited from native width on both CPUs. A first-byte
+check before vector scanning still left a cost on short inputs in an AMD
+trial. Use the explicit width only when substantial agreement is likely.
