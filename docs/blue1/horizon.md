@@ -3436,3 +3436,61 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. Intel component checks and all comparisons passed. The full AMD run includes the three additional snapshot cases.
+
+## D65
+
+[Segment boundary search](segment_max_right.md) uses the existing
+tree. No suitable Boost counterpart was identified for D65–D68.
+External comparisons are deferred for those four IDs.
+
+### Native panels
+
+For D65 and later tables with only Mojo columns, apply the
+common seed, machine, loop and statistics protocol above
+unless specified. Run the independent Mojo study against
+the clean package with `-O3 --fp-mode contract=off -I build`
+on logical CPU 3. Restart the stream at the beginning of each
+size for each case, advancing it once per size overall. For
+each fixture run the workload twice with fresh state, checking
+the model outside the measured interval. Consume the measured
+result and match all emitted values to the first replay. Save
+the first outputs and nine retained timings per cell in
+`profiling/Dnn/{intel,amd}/native_panel/results`. Compare
+the full emitted outputs and timing keys across hosts.
+For D65–D68, D70 and D71 use the superseding
+`native_retained/results` replay, keeping input structures and
+outputs alive past the stop clock. Initial timings can include
+early destruction and are excluded. Single-host tables denote
+pending Intel verification under the shared lock. Original
+outputs are kept for replay checks.
+Tables report µs per batch, median (minimum–maximum).
+These scalar observations make no relative speed claim.
+
+### Segment boundary workload
+
+Seed 6501, default sizes and values xᵢ mod 8. Case 0 times
+construction. Check every leaf and emit the sum. Cases 1
+and 2 time 128 searches each with a prebuilt tree. For
+query j put x = x at j mod n, or zero if empty. Start at
+x mod (n+1), accept a sum up to 2((x >> 12) mod (n+1))
+or zero, respectively. Emit all endpoints after verifying
+against independent linear folds.
+
+AMD reproduced the 132 original outputs and 108 timing keys.
+The two batches differ in how quickly their predicates fail.
+The Intel components passed. Its retained-input replay is pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.030 (0.020–0.030) |
+| 0 / 1 | 0.121 (0.120–0.131) |
+| 0 / 2 | 0.120 (0.120–0.130) |
+| 16 / 0 | 0.030 (0.030–0.040) |
+| 16 / 1 | 0.611 (0.460–0.881) |
+| 16 / 2 | 0.411 (0.330–0.541) |
+| 4099 / 0 | 4.487 (4.476–4.497) |
+| 4099 / 1 | 3.194 (3.065–3.455) |
+| 4099 / 2 | 0.501 (0.441–0.561) |
+| 65537 / 0 | 74.062 (73.812–77.297) |
+| 65537 / 1 | 6.580 (6.380–7.060) |
+| 65537 / 2 | 0.971 (0.872–1.022) |
