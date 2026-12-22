@@ -1,6 +1,6 @@
 """Iterative Kosaraju SCC decomposition; CLRS fourth edition §20.5."""
 
-from .graph import AdjacencyListGraph, DirectedGraph
+from .graph import AdjacencyListGraph, DirectedGraph, _MAX_VERTICES, _MAX_EDGES
 from .graph_algorithms import depth_first_search
 
 
@@ -34,6 +34,16 @@ def strongly_connected_components[
     Unrepresentable graph buffers raise; allocation follows stdlib behavior.
     """
     var n = graph.vertex_count()
+    # A DirectedGraph need not own explicit rows. Reject an unrepresentable
+    # transpose before allocating it or enumerating any implicit neighbors.
+    if n < 0 or n > _MAX_VERTICES:
+        raise Error("invalid SCC vertex count")
+    var edges = 0
+    for v in range(n):
+        var degree = graph.out_degree(v)
+        if degree < 0 or degree > _MAX_EDGES - edges:
+            raise Error("invalid SCC edge count")
+        edges += degree
     var transpose = AdjacencyListGraph(n)
     for vertex in range(n):
         for edge in range(graph.out_degree(vertex)):

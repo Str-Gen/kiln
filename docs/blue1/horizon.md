@@ -1491,3 +1491,42 @@ requires the complete log and stores interval references.
 | 4099 / 0 | 119.209 (117.920–139.201) | 858.721 (841.446–874.119) | 120.962 (119.610–123.376) | 1127.081 (1118.087–1159.110) |
 | 4099 / 1 | 412.303 (404.911–437.266) | 1006.667 (995.769–1032.740) | 360.554 (356.298–367.975) | 1300.843 (1288.965–1317.008) |
 | 4099 / 2 | 152.154 (146.981–165.842) | 1265.214 (1242.293–1329.904) | 123.066 (121.423–125.279) | 1573.085 (1568.718–1581.507) |
+
+## D31
+
+[Condensation DAG](condensation.md) compares Boost.Graph
+[strong_components](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/strong_components.hpp)
+followed by [create_condensation_graph](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/create_condensation_graph.hpp).
+Use prebuilt D25 CSR at D26 sizes. Time formation of the full
+partition with member lists and the deduplicated directed DAG.
+Use a directed vecS adjacency_list for the Boost output. Native
+construction uses an explicit transpose and destination stamps.
+Boost sorts component targets. These have different scratch costs.
+
+Outside timing rename each component to its least vertex. Emit
+the component count, the renamed component of every vertex, then
+the complete sorted list of DAG arcs encoded as renamed source
+times V plus renamed target. Retain every duplicate if present,
+so a failure to deduplicate is visible. Reserve 2n+2 integers.
+The order of the assigned IDs is verified in native tests.
+
+All 580,749 trace lines and 108 timing keys matched across engines
+per host. At 16,385 arcs native medians were higher on both
+machines on all three graph families. The existing linear bound
+does not determine the cost of the different traversal and
+allocation strategies.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.028 (0.026–0.051) | 0.062 (0.061–0.087) | 0.040 (0.030–0.050) | 0.050 (0.050–0.060) |
+| 0 / 1 | 0.027 (0.027–0.051) | 0.062 (0.061–0.064) | 0.040 (0.030–0.040) | 0.050 (0.050–0.060) |
+| 0 / 2 | 0.027 (0.026–0.029) | 0.062 (0.061–0.084) | 0.030 (0.030–0.040) | 0.060 (0.050–0.061) |
+| 16 / 0 | 0.789 (0.726–1.202) | 0.242 (0.185–0.911) | 0.821 (0.761–1.042) | 0.311 (0.220–0.912) |
+| 16 / 1 | 1.538 (1.152–1.582) | 0.728 (0.685–0.818) | 1.201 (1.182–1.212) | 0.781 (0.771–0.801) |
+| 16 / 2 | 0.827 (0.753–0.873) | 0.273 (0.239–0.334) | 0.822 (0.802–0.861) | 0.381 (0.361–0.431) |
+| 4099 / 0 | 148.362 (146.622–166.561) | 50.756 (48.439–52.803) | 148.214 (146.391–151.318) | 34.822 (31.007–36.475) |
+| 4099 / 1 | 244.310 (237.614–253.326) | 155.890 (154.987–160.847) | 252.411 (250.267–253.773) | 218.229 (201.244–245.801) |
+| 4099 / 2 | 100.374 (99.296–101.584) | 97.758 (96.148–99.666) | 98.879 (95.544–103.145) | 83.767 (81.463–88.394) |
+| 16385 / 0 | 632.102 (616.029–666.324) | 236.498 (224.809–282.610) | 633.446 (630.863–639.776) | 198.630 (191.940–202.626) |
+| 16385 / 1 | 1083.299 (1075.751–1121.616) | 648.789 (642.120–659.458) | 1121.713 (1110.386–1129.254) | 816.502 (813.618–823.243) |
+| 16385 / 2 | 402.321 (396.902–410.932) | 387.285 (378.215–391.890) | 389.258 (386.613–391.311) | 367.384 (360.033–373.274) |

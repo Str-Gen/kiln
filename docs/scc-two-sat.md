@@ -3,7 +3,9 @@
 The scalar foundation is CLRS, *Introduction to Algorithms*, **fourth edition
 §§20.3–20.5**: DFS finishing order, topological ordering and SCC decomposition.
 The implication-graph reduction below extends that foundation to 2-CNF formulas.
-Both implementations are iterative, pure Mojo 1.1.0, and own their results.
+Both implementations are iterative, use pure Mojo and own their results.
+See [D31](blue1/condensation.md) for the Mojo 1.3 condensation checks,
+including the early rejection of unrepresentable degrees.
 
 ## SCC API and invariants
 
