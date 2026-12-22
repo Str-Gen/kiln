@@ -293,3 +293,9 @@ from .graph_isomorphism import (
     IsomorphismResult,
     graph_isomorphism,
 )
+from .planarity import (
+    PlanarityResult,
+    planarity,
+    is_planar_rotation,
+    is_kuratowski_subdivision,
+)

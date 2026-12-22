@@ -2305,3 +2305,80 @@ even for small graphs with repeated degree signatures.
 | 96 / 0 | 31.646 (31.274–263.701) | 21.053 (20.252–22.715) | 24.247 (23.505–40.882) | 15.834 (15.684–17.296) |
 | 96 / 1 | 17.070 (16.993–17.404) | 11.029 (10.812–11.170) | 13.861 (13.821–15.644) | 11.057 (10.786–12.179) |
 | 96 / 2 | 180.433 (165.290–212.944) | 187.583 (185.474–213.195) | 180.393 (179.741–184.919) | 151.118 (144.739–151.989) |
+
+## D47
+
+[Certified planarity](planarity.md) against Boost.Graph
+[`boyer_myrvold_planarity_test`](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/boyer_myrvold_planar_test.hpp)
+with embedding and Kuratowski outputs on an undirected vecS graph
+with consecutive edge indices. Use n = 6, 16, 65, 257. Construct
+the edge records and Boost adjacency outside timing. Shuffle by
+swapping i with x at index i mod n reduced modulo i+1, counting
+down from the last edge to one.
+
+* Case 0 starts with edge 0–1. Link i ≥ 2 to 0 and 1 and
+  i ≥ 3 also to i−1. Case 1 joins each vertex to its predecessor
+  unless i mod 4 is zero, and to i−4 where present.
+* Case 2 subdivides K₃,₃. Visit edges (j div 3, 3+j mod 3) in
+  order j=0…8. Distribute vertices 6 through n−1 consecutively
+  across those paths in equal groups with remainder assigned
+  to earlier paths first.
+* Case 3 joins i to every earlier vertex within four positions.
+  Case 4 adds the path edges plus i to xᵢ mod (i−1) for i≥2.
+
+Time one fresh decision with certificate allocation. Native time
+includes internal checking and any repeated minimization probes.
+After timing check both results, independently count reference
+darts and face cycles, and verify any Boost obstruction by
+[`is_kuratowski_subgraph`](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/is_kuratowski_subgraph.hpp).
+The latter permits contractions beyond degree-two suppression.
+Emit the verdict and on success total darts and sphere face count,
+reserving three integers. Embeddings and selected edge sets need
+not coincide. These five families are connected simple graphs.
+
+An additional untimed decision replay (`D47all`) uses the same
+build settings and the Boolean Boost overload. For each mask
+0 through 2²¹−1 on seven vertices, enumerate pairs (u,v) in
+ascending v then u with u<v, assigning bits from least significant.
+Then use seed 4703 for k=0…4095. Use n=8+(k mod 248) and
+n+(k mod (n+1)) edges per graph. After each stream step use the
+64-bit state shifted right by 32 and 12 respectively, each reduced
+modulo n, for the two endpoints. Emit one decision per line.
+Kiln constructs and validates the certificate on every call.
+
+All 638 normalized trace lines and 180 timing keys matched
+on both hosts. The additional 2,101,248 decisions also agreed.
+Among the 2,097,152 simple graphs, 1,823,707 were planar.
+Among the 4,096 multigraphs, 273 were planar. Check witnesses
+against their own graph, including both endpoints of every dart
+or every selected original edge.
+
+At n = 257 native medians were lower in cases 0–2 on both
+machines. Cases 3 and 4 had substantially higher native medians.
+Repeated obstruction minimization can dominate a negative
+decision when many vertices remain after path suppression.
+The native witness requirement is stricter than the reference
+checker on contractions.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 6 / 0 | 4.948 (4.776–5.103) | 6.058 (5.776–6.348) | 7.762 (7.551–7.892) | 3.936 (3.766–8.593) |
+| 6 / 1 | 2.939 (2.882–3.368) | 3.191 (3.018–3.489) | 4.868 (4.767–5.127) | 2.324 (2.283–2.414) |
+| 6 / 2 | 13.983 (13.764–16.864) | 3.992 (3.688–4.090) | 11.167 (11.076–11.297) | 3.956 (3.746–4.266) |
+| 6 / 3 | 24.054 (23.129–26.506) | 4.429 (4.180–4.667) | 18.288 (18.088–18.779) | 4.416 (4.306–4.607) |
+| 6 / 4 | 3.774 (3.274–4.224) | 4.664 (4.474–4.767) | 3.075 (3.015–3.165) | 3.305 (3.095–3.406) |
+| 16 / 0 | 10.618 (10.279–10.954) | 17.241 (16.470–18.400) | 9.374 (9.254–9.454) | 18.117 (17.146–19.579) |
+| 16 / 1 | 7.716 (7.419–7.950) | 12.855 (12.582–13.005) | 6.961 (6.820–7.080) | 13.000 (12.950–13.470) |
+| 16 / 2 | 13.337 (13.073–14.942) | 9.807 (9.645–10.188) | 13.400 (13.290–13.460) | 9.033 (8.833–9.294) |
+| 16 / 3 | 47.142 (46.467–283.384) | 10.398 (9.395–11.531) | 46.951 (46.350–49.925) | 9.555 (8.793–10.476) |
+| 16 / 4 | 59.266 (45.181–80.711) | 11.594 (9.970–14.185) | 61.363 (47.782–85.209) | 10.416 (9.023–12.680) |
+| 65 / 0 | 33.639 (33.430–36.075) | 67.871 (66.884–71.177) | 37.657 (37.086–42.214) | 59.720 (58.879–65.128) |
+| 65 / 1 | 27.538 (26.846–29.120) | 57.873 (55.032–58.529) | 29.495 (29.094–29.795) | 47.251 (45.890–48.413) |
+| 65 / 2 | 22.509 (22.356–23.233) | 34.281 (33.630–35.280) | 24.437 (24.276–24.657) | 28.943 (28.443–33.961) |
+| 65 / 3 | 111.195 (109.716–114.438) | 30.135 (28.291–32.714) | 116.636 (115.104–119.941) | 26.851 (24.868–31.006) |
+| 65 / 4 | 221.814 (205.589–292.119) | 34.941 (29.220–37.594) | 212.872 (199.982–293.112) | 27.732 (24.587–29.524) |
+| 257 / 0 | 136.968 (135.553–146.451) | 276.996 (265.609–318.217) | 141.744 (140.663–142.094) | 230.408 (224.629–241.354) |
+| 257 / 1 | 113.273 (111.438–114.593) | 220.239 (218.840–231.439) | 114.633 (114.423–117.428) | 185.039 (183.647–189.186) |
+| 257 / 2 | 59.157 (58.711–60.236) | 119.556 (118.419–121.007) | 62.664 (62.143–63.506) | 100.912 (100.432–104.899) |
+| 257 / 3 | 447.273 (442.196–452.855) | 101.838 (97.366–107.120) | 474.407 (470.209–475.688) | 107.783 (92.891–110.787) |
+| 257 / 4 | 606.411 (504.777–793.744) | 99.989 (96.221–104.039) | 602.559 (512.855–750.032) | 85.579 (81.152–89.044) |

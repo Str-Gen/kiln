@@ -53,6 +53,7 @@ test-horizon-blue1 = { depends-on = [
     "test-min-cost-circulation",
     "test-immediate-dominators",
     "test-graph-isomorphism",
+    "test-planarity",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -101,6 +102,7 @@ example-horizon-blue1 = { depends-on = [
     "example-min-cost-circulation",
     "example-immediate-dominators",
     "example-graph-isomorphism",
+    "example-planarity",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -194,6 +196,8 @@ test-immediate-dominators = "mojo run -I src tests/test_immediate_dominators.moj
 example-immediate-dominators = "mojo run -I src examples/immediate_dominators.mojo"
 test-graph-isomorphism = "mojo run -I src tests/test_graph_isomorphism.mojo"
 example-graph-isomorphism = "mojo run -I src examples/graph_isomorphism.mojo"
+test-planarity = "mojo run -I src tests/test_planarity.mojo"
+example-planarity = "mojo run -I src examples/planarity.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
