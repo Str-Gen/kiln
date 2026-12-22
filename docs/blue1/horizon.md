@@ -3651,3 +3651,38 @@ full-range case both CPUs favored the single sorted vector.
 | 8193 / 0 | 400.889 (396.562–418.822) | 2043.003 (1795.931–2357.250) | 386.464 (384.460–410.490) | 1828.780 (1585.083–2074.651) |
 | 8193 / 1 | 477.163 (471.788–495.554) | 3763.555 (3279.524–4155.660) | 468.087 (465.232–471.992) | 3166.940 (2698.633–3438.780) |
 | 8193 / 2 | 40.019 (36.719–45.368) | 6.874 (5.571–7.418) | 36.775 (33.520–38.448) | 7.301 (6.810–7.562) |
+
+## D70
+
+[Wavelet matrix](wavelet_matrix.md) uses the D65 native protocol
+with seed 7001, default sizes and identical fixture streams across
+cases. No matching Boost operation identified. Defer comparison.
+Index xᵢ mod 65536 at width 16. Case 0 times construction. Check
+every singleton selection against the original and emit the sum.
+For each of 128 requests j, use x at j mod n, or zero when empty.
+Sort the endpoints x mod (n+1) and (x >> 10) mod (n+1). Case 1
+counts values in [x >> 16, (x >> 16)+256). Case 2 selects the
+upper median or emits −1 when empty. These batches use a prebuilt
+index. Verify every count by direct filtering and every median
+by linear counts of strictly smaller and equal values.
+
+AMD reproduced the 132 original outputs and 108 keys. At
+65,537 elements the median for the 128 count queries exceeded
+that for median selection. The count workload can traverse
+the levels twice. Intel components passed and the retained
+timing replay is pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.200 (0.190–0.240) |
+| 0 / 1 | 1.072 (1.071–1.082) |
+| 0 / 2 | 0.100 (0.091–0.101) |
+| 16 / 0 | 0.972 (0.941–1.262) |
+| 16 / 1 | 5.338 (3.966–6.249) |
+| 16 / 2 | 10.245 (8.683–10.556) |
+| 4099 / 0 | 406.614 (403.870–411.101) |
+| 4099 / 1 | 38.117 (37.096–39.320) |
+| 4099 / 2 | 24.687 (23.896–25.358) |
+| 65537 / 0 | 6498.529 (6485.710–6516.506) |
+| 65537 / 1 | 62.054 (61.092–64.887) |
+| 65537 / 2 | 33.241 (32.018–34.302) |
