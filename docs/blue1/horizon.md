@@ -3024,7 +3024,7 @@ of 27.31, 21.30, 585 and 1 nodes per query respectively.
 Mean entries examined were 218.50, 170.42, 4,680 and 8.
 The maxima were 376, 232, 4,680 and 8. Tied overlapping boxes
 forced a full traversal including branches. The Intel counter
-replay was pending at this checkpoint.
+replay matched all 176 AMD records and both input digests.
 
 | n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
 |---|---:|---:|---:|---:|
