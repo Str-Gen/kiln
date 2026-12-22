@@ -14,6 +14,7 @@ union PartitionError(Equatable, ImplicitlyCopyable, Writable):
     case nonfinite_value(Int)
     case cost_overflow()
     case table_too_large()
+    case negative_jump(Int)
 
 
 @fieldwise_init
@@ -184,3 +185,41 @@ def longest_palindromic_substring[
                 size = count
                 first = i - radii[i]
     return (first, first + size)
+
+
+def minimum_jump_path(
+    limits: ImmSpan[Int, _]
+) raises PartitionError -> Optional[List[Int]]:
+    """Own a shortest path from zero to the last position, endpoints included.
+
+    At i allow any forward jump of 1 through limits[i]. Reject the first
+    negative entry even if unreachable. Empty input and no route give
+    None. A singleton gives [0]. Prefer the first predecessor in ascending
+    breadth-first order. O(1+n) time and O(n) scratch and output.
+    No mutation, partial result or retained borrow.
+    """
+    for i in range(len(limits)):
+        if limits[i] < 0:
+            raise PartitionError.negative_jump(i)
+    if not len(limits):
+        return None
+    var last = len(limits) - 1
+    var parents = List[Int]()
+    parents.append(-1)
+    var i = 0
+    while i < len(parents):
+        # Check before adding. This also handles a direct jump of Int.max.
+        if limits[i] >= last - i:
+            var path = List[Int]()
+            if i != last:
+                path.append(last)
+            while i >= 0:
+                path.append(i)
+                i = parents[i]
+            path.reverse()
+            return Optional[List[Int]](path^)
+        var reach = i + limits[i]
+        while len(parents) <= reach:
+            parents.append(i)
+        i += 1
+    return None

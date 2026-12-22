@@ -5,6 +5,9 @@ from std.collections import ImmSpan
 from std.memory import ArcPointer
 from std.math import inf, nan
 from datastructures import (
+    AdjacencyListGraph,
+    breadth_first_search,
+    minimum_jump_path,
     longest_palindromic_substring,
     palindrome_partition,
     squared_error_partition,
@@ -217,6 +220,71 @@ def test_longest_linear_and_sentinels() raises:
         assert_equal(lo, 0)
         assert_equal(hi, 16384 if period == 1 else 16383 if period == 2 else 1)
         assert_true(calls[] <= 4 * len(values))
+
+
+def _jump_graph(data: List[Int]) raises:
+    var actual = minimum_jump_path(data)
+    if not len(data):
+        assert_true(not actual)
+        return
+    var graph = AdjacencyListGraph(len(data))
+    for i in range(len(data)):
+        for j in range(i + 1, len(data)):
+            if j - i <= data[i]:
+                graph.add_edge(i, j)
+    var bfs = breadth_first_search(graph, 0)
+    var finish = len(data) - 1
+    assert_equal(Bool(actual), bfs.distances[finish] >= 0)
+    if actual:
+        ref path = actual.value()
+        assert_equal(len(path), bfs.distances[finish] + 1)
+        assert_equal(path[0], 0)
+        assert_equal(path[len(path) - 1], finish)
+        for i in range(1, len(path)):
+            var from_index = path[i - 1]
+            assert_true(
+                from_index < path[i]
+                and path[i] - from_index <= data[from_index]
+            )
+            assert_equal(bfs.parents[path[i]], from_index)
+
+
+def test_minimum_jumps_graph() raises:
+    var count = 1
+    for n in range(9):
+        for code in range(count):
+            var data = _digits(n, code, 4)
+            for i in range(n):
+                data[i] += 1
+            _jump_graph(data)
+        count *= 4
+
+
+def test_minimum_jumps_extremes() raises:
+    var data: List[Int] = [2, Int.max, Int.max, 0, 0, 0]
+    _jump_graph(data)
+    data[0] = 0
+    _jump_graph(data)
+    data[0] = Int.max
+    _jump_graph(data)
+    data[5] = -1
+    with assert_raises(error=PartitionError.negative_jump(5)):
+        _ = minimum_jump_path(data)
+    data[0] = 0
+    with assert_raises(error=PartitionError.negative_jump(5)):
+        _ = minimum_jump_path(data)
+    var ones = List[Int](length=65539, fill=1)
+    var all = minimum_jump_path(ones)
+    ones.clear()
+    assert_equal(len(all.value()), 65539)
+    for i in range(len(all.value())):
+        assert_equal(all.value()[i], i)
+    var wide = List[Int](length=65539, fill=32768)
+    var before = wide.copy()
+    var path = minimum_jump_path(wide)
+    var expected: List[Int] = [0, 2, 32770, 65538]
+    assert_equal(path.value(), expected)
+    assert_equal(before, wide)
 
 
 def main() raises:

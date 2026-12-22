@@ -5,6 +5,7 @@ from std.benchmark import keep, black_box
 from std.math import inf
 from std.time import perf_counter_ns
 from datastructures import (
+    minimum_jump_path,
     longest_palindromic_substring,
     palindrome_partition,
     squared_error_partition,
@@ -246,6 +247,80 @@ def _longest(n: Int, mode: Int, label: StringSpan) raises:
             )
 
 
+def _limits(n: Int, mode: Int, v: Int) -> List[Int]:
+    var a = List[Int]()
+    var state = UInt64(20261222 + 17 * v)
+    for i in range(n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var item = 1 + Int(state >> 60)
+        if mode == 1:
+            item = 1
+        elif mode == 2:
+            item = n // 3 + v
+        elif mode == 3:
+            item = 0 if i == n // 2 + v else 1
+        a.append(item)
+    return a^
+
+
+def _jump_distance(a: List[Int], mode: Int) -> Int:
+    if mode == 2:
+        return (len(a) - 2) // a[0] + 1
+    # Backward dynamic program on the bounded-degree fixtures.
+    var cost = List[Int](length=len(a), fill=len(a))
+    cost[len(a) - 1] = 0
+    for i in range(len(a) - 2, -1, -1):
+        for j in range(i + 1, min(len(a), i + 1 + a[i])):
+            cost[i] = min(cost[i], 1 + cost[j])
+    return cost[0] if cost[0] < len(a) else -1
+
+
+def _jump_check(data: List[Int], route: Optional[List[Int]]) raises -> Int:
+    if not route:
+        return -1
+    ref path = route.value()
+    assert_equal(path[0], 0)
+    assert_equal(path[len(path) - 1], len(data) - 1)
+    for i in range(1, len(path)):
+        var prev = path[i - 1]
+        assert_true(prev < path[i] and path[i] - prev <= data[prev])
+    return len(path) - 1
+
+
+def _jumps(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[List[Int]]()
+    var plans = List[Optional[List[Int]]]()
+    for v in range(2):
+        var data = _limits(n, mode, v)
+        var route = minimum_jump_path(data)
+        assert_equal(_jump_check(data, route), _jump_distance(data, mode))
+        inputs.append(data^)
+        plans.append(route^)
+    var turns = max(2, min(4096, 65536 // n))
+    comptime for validate in [False, True]:
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for i in range(turns):
+                ref data = inputs[i % 2]
+                keep(data)
+                comptime if validate:
+                    check += _jump_check(data, plans[i % 2])
+                else:
+                    var answer = minimum_jump_path(black_box(data[:]))
+                    keep(answer)
+                    check += len(answer.value()) - 1 if answer else -1
+            report(
+                label,
+                n,
+                "check" if validate else "plan",
+                sample,
+                turns,
+                perf_counter_ns() - start,
+                check,
+            )
+
+
 def main() raises:
     header()
     for n in [7, 32, 129, 513]:
@@ -262,3 +337,8 @@ def main() raises:
         _longest(n, 1, "longest-flat")
         _longest(n, 2, "longest-alternating")
         _longest(n, 3, "longest-distinct")
+    for n in [7, 32, 129, 1025, 65539]:
+        _jumps(n, 0, "jump-random")
+        _jumps(n, 1, "jump-ones")
+        _jumps(n, 2, "jump-wide")
+        _jumps(n, 3, "jump-blocked")

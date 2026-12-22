@@ -177,3 +177,51 @@ short random result takes only a few comparisons.
 | Random, 65,539 | 5.06e+05 (2.5e+02) | 15 (0) |
 | Constant, 65,539 | 4.13e+05 (60) | 1e+04 (5.5) |
 | Alternating, 65,539 | 3.39e+05 (2.4e+02) | 1e+04 (15) |
+
+## C76 · Shortest forward jumps
+
+`minimum_jump_path(limits)` considers jumps from i to any j
+with 1≤j−i≤limits[i]. Validate all entries first, rejecting the
+first negative one with `negative_jump(i)`, even beyond a dead
+end. Return None if the last index cannot be reached or there
+is no start. Otherwise return an owned list from 0 to n−1.
+A singleton gives [0]. The jump count is the path length minus
+one. Input storage stays unchanged.
+
+Apply breadth-first search (CLRS, fourth edition, §20.2) to
+the implicit graph. The discovered indices form a prefix. When
+processing i in FIFO order, all destinations already in that
+prefix have a shortest predecessor. Any new destinations form
+a single consecutive extension of the prefix. Append i as
+parent for each newly reached position, which also enqueues
+them in increasing order. The first possible final jump gives
+a shortest path by following parents back and reversing. Test
+limits[i] against n−1−i before adding to avoid overflow. An
+exhausted queue proves unreachability. Each vertex is appended
+and processed at most once. Despite up to n(n−1)/2 edges the
+total time is O(1+n) including List growth. Scratch and output
+are O(n).
+
+Exhaust all 87,381 words over {0,1,2,3} through length eight.
+For nonempty words explicitly construct Kiln adjacency lists
+and check distances and parents against [native BFS](graph-algorithms.md).
+Also check Int.max, invalid suffixes, 65,539 entries with unit or
+wide limits and independent ownership. [External BFS](references.md#c76--forward-jump-graph)
+checks the same discovery order. In the driver use backward DP
+for small jumps and ceiling division for uniform wide jumps.
+Timed checks cover all witness edges. For a blocked path they
+inspect only the empty result.
+
+AMD agreed with all 276,131 output lines across 87,444
+explicit graphs. In the 20 native groups the unit case
+requires one path index per input. The wide case visits
+a dense implicit graph with a path of at most five vertices
+for the tested lengths.
+
+| Fixture | AMD plan | AMD check |
+|---|---:|---:|
+| Random, 7 | 71.7 (0.9) | 3.75 (0.0049) |
+| Random, 65,539 | 3.1e+05 (2e+04) | 3.15e+03 (34) |
+| Unit, 65,539 | 1.6e+05 (5.8e+03) | 2.51e+04 (1.6e+02) |
+| Wide, 65,539 | 5.27e+04 (2.6e+02) | 15 (0.5) |
+| Blocked, 65,539 | 4.19e+04 (1.7e+02) | 15 (0) |

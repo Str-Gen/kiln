@@ -4879,3 +4879,19 @@ predicate without requiring a matching longest-substring API.
 [Time](partitions.md#c75--longest-palindromic-substring) C74's four
 families at n=7,32,129,1025,65539. Use max(2,min(4096,⌊65536/n⌋))
 calls. Consume start plus three times stop.
+
+### C76 · Forward jump graph
+
+Use Graph's `graph/adjacency_list.hpp` and
+`graph/breadth_first_search.hpp`, with vector storage and directed
+edges in increasing destination order. Add each edge by comparing
+the positive difference to the limit. Use a tree-edge predecessor
+visitor. Emit −1 for unreachable, otherwise edge count and every
+path vertex. Use all 87,380 nonempty four-symbol words through
+length eight and 64 length-64 arrays of ones, each with a different
+single Int.max entry. Graph construction is in the adapter.
+
+[Time](partitions.md#c76--shortest-forward-jumps) native calls as
+for C75 and consume edge count or −1. With the C74 generator take
+one plus the top four bits for random, one throughout for unit,
+⌊n/3⌋+v for wide and ones with a zero at ⌊n/2⌋+v for blocked.
