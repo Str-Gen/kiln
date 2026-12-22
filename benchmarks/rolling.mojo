@@ -3,7 +3,9 @@
 from std.testing import assert_equal
 from std.benchmark import keep
 from std.time import perf_counter_ns
+from std.collections import Set
 from datastructures import (
+    SlidingDistinct,
     SlidingMedian,
     SlidingExtrema,
 )
@@ -100,6 +102,24 @@ def _sorted_median(data: List[Int], width: Int) raises -> Int:
     return result
 
 
+def _distinct(data: List[Int], width: Int) raises -> Int:
+    var w = SlidingDistinct[Int](width)
+    var result = 0
+    for x in data:
+        result += w.push(x)
+    return result
+
+
+def _sets(data: List[Int], width: Int) raises -> Int:
+    var result = 0
+    for i in range(len(data)):
+        var keys = Set[Int]()
+        for j in range(max(0, i + 1 - width), i + 1):
+            keys.add(data[j])
+        result += len(keys)
+    return result
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -113,3 +133,9 @@ def main() raises:
         _measure(n, 31, 1, "median-ties", _median, _sorted_median)
         _measure(n, 256, 0, "median-random", _median, _sorted_median)
         _measure(n, 256, 2, "median-sorted", _median, _sorted_median)
+
+    for n in [1, 17, 257, 4097]:
+        _measure(n, 1, 0, "distinct-single", _distinct, _sets)
+        _measure(n, 31, 1, "distinct-ties", _distinct, _sets)
+        _measure(n, 256, 0, "distinct-random", _distinct, _sets)
+        _measure(n, 256, 2, "distinct-sorted", _distinct, _sets)

@@ -3,6 +3,7 @@
 from std.collections import Deque
 from std.sys import size_of
 from .order_statistic_tree import OrderStatisticTree
+from .hash_map import HashMap
 
 
 union WindowError(Equatable, ImplicitlyCopyable, Writable):
@@ -161,3 +162,81 @@ struct SlidingMedian[T: Copyable & Deinitable & Comparable](Movable, Sized):
         var a = self._tree.select((n - 1) // 2)
         var b = self._tree.select(n // 2)
         return WindowMedian[Self.T](a.value.copy(), b.value.copy())
+
+
+struct SlidingDistinct[T: Copyable & Deinitable & Hashable & Equatable](
+    Movable, Sized
+):
+    """Count distinct keys in the last width samples including short prefixes.
+
+    Equality implies identical stable hash. Own ring and key copies with
+    no escaping borrows. O(width) storage. O(1) moves.
+    """
+
+    var _values: List[Self.T]
+    var _counts: HashMap[Self.T, Int]
+    var _width: Int
+    var _slot: Int
+
+    def __init__(out self, width: Int) raises WindowError:
+        """Reserve room for width live keys in O(width). Start empty.
+
+        Require a positive width with representable table and ring.
+        """
+        if width <= 0:
+            raise WindowError.invalid_width()
+        var counts = HashMap[Self.T, Int]()
+        try:
+            counts.reserve(width)
+        except:
+            raise WindowError.invalid_width()
+        self._width = width
+        self._slot = 0
+        self._counts = counts^
+        self._values = List[Self.T](capacity=width)
+
+    def capacity(self) -> Int:
+        """Reserved hash slots, constant through reuse. O(1)."""
+        return self._counts.capacity()
+
+    def __len__(self) -> Int:
+        """Number of current observations including repeats, O(1)."""
+        return len(self._values)
+
+    def distinct(self) -> Int:
+        """Number of positive frequencies, zero if empty. O(1)."""
+        return len(self._counts)
+
+    def frequency(self, key: Self.T) -> Int:
+        """Return multiplicity or zero. Expected O(1), worst O(width)."""
+        return self._counts.get(key).or_else(0)
+
+    def reset(mut self):
+        """Clear all observations and retain capacity. O(width)."""
+        self._counts.clear()
+        self._values.clear()
+        self._slot = 0
+
+    def push(mut self, value: Self.T) raises -> Int:
+        """Append and return distinct count, one on the first observation.
+
+        Expire before inserting to stay within reserved capacity. Expected
+        amortized O(1) under well-distributed hashing, worst O(width²)
+        on adversarial tombstone cleanup, excluding variable key costs.
+        """
+        if len(self._values) == self._width:
+            ref old = self._values[self._slot]
+            var n = self.frequency(old)
+            if n == 1:
+                _ = self._counts.remove(old)
+            else:
+                _ = self._counts.insert(old.copy(), n - 1)
+            self._values[self._slot] = value.copy()
+        else:
+            self._values.append(value.copy())
+        var next_count = self.frequency(value) + 1
+        _ = self._counts.insert(value.copy(), next_count)
+        self._slot += 1
+        if self._slot == self._width:
+            self._slot = 0
+        return self.distinct()

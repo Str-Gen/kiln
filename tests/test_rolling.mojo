@@ -1,7 +1,9 @@
 """Direct reconstruction of every rolling window."""
 
+from std.collections import Set
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
+    SlidingDistinct,
     SlidingMedian,
     SlidingExtrema,
     WindowError,
@@ -112,6 +114,54 @@ def test_sliding_median_expiration() raises:
     words.reset()
     assert_equal(held.lower, "c")
     assert_equal(held.upper, "c")
+
+
+def test_sliding_distinct_rebuild() raises:
+    for mode in range(4):
+        var data = _series(1025, mode, 1)
+        for width in [1, 2, 3, 7, 32, 63, 256, 1026]:
+            var window = SlidingDistinct[Int](width)
+            var slots = window.capacity()
+            assert_true(slots <= max(8, 4 * width))
+            for i in range(len(data)):
+                var all_keys = Set[Int]()
+                var counts = Dict[Int, Int]()
+                var first = max(0, i + 1 - width)
+                for j in range(first, i + 1):
+                    var key = data[j]
+                    all_keys.add(key)
+                    counts[key] = counts.get(key, 0) + 1
+                assert_equal(window.push(data[i]), len(all_keys))
+                assert_equal(len(window), i + 1 - first)
+                assert_equal(window.capacity(), slots)
+                assert_equal(window.frequency(data[i]), counts[data[i]])
+                if first:
+                    var evicted = data[first - 1]
+                    assert_equal(
+                        window.frequency(evicted), counts.get(evicted, 0)
+                    )
+            window.reset()
+            assert_equal(len(window), 0)
+            assert_equal(window.distinct(), 0)
+
+
+def test_sliding_distinct_churn() raises:
+    with assert_raises(error=WindowError.invalid_width()):
+        _ = SlidingDistinct[Int](0)
+    with assert_raises(error=WindowError.invalid_width()):
+        _ = SlidingDistinct[Int](Int.max)
+    var words = SlidingDistinct[String](2)
+    assert_equal(words.push("é"), 1)
+    assert_equal(words.push("é"), 1)
+    assert_equal(words.push(""), 2)
+    assert_equal(words.push(""), 1)
+    assert_equal(words.frequency("é"), 0)
+    var churn = SlidingDistinct[Int](17)
+    var cap = churn.capacity()
+    for i in range(65539):
+        assert_equal(churn.push(i), min(i + 1, 17))
+        assert_equal(churn.capacity(), cap)
+        assert_equal(churn.frequency(i - 17), 0)
 
 
 def main() raises:

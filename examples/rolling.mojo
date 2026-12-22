@@ -1,6 +1,7 @@
 """Observe each trailing window, including its initial short prefixes."""
 
 from datastructures import (
+    SlidingDistinct,
     SlidingMedian,
     SlidingExtrema,
 )
@@ -16,3 +17,6 @@ def main() raises:
     for x in [9, 1, 1, 3, 7]:
         var pair = median.push(x)
         print(pair.lower, pair.upper)
+
+    var unique = SlidingDistinct[String](2)
+    print(unique.push("tea"), unique.push("coffee"), unique.push("coffee"))

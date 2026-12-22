@@ -3167,6 +3167,7 @@ the module's `include/boost/` directory.
 | [PropertyMap](https://github.com/boostorg/property_map) | `e50f16089854fe0a987f8b10d65c19e69021ff78` |
 | [Locale](https://github.com/boostorg/locale) | `699822701b1ddadb020f153a3effca2cfc3b49d3` |
 | [PropertyTree](https://github.com/boostorg/property_tree) | `7a7b02b09d38c542ff84d10c14eafdabc21105f1` |
+| [Unordered](https://github.com/boostorg/unordered) | `636164f1357cf217374313820a457c31b50fcfc7` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -5183,3 +5184,13 @@ representable. This checks only the average of the pair.
 with C93's recipe through n=4097 and replace width 255 by
 256. Compare with sorting a fresh window in a reused buffer.
 Consume both members of every pair.
+
+### C95 · Frequencies
+
+Count each C93 comparison window from scratch in Unordered's
+`unordered/unordered_flat_map.hpp` using signed 64-bit keys
+and counts. Compare size and count of the newest key.
+
+[Time native distinct counts](rolling.md#c95--distinct-counts)
+at C94 sizes, widths and distributions. Rebuild a fresh stdlib
+Set per window in the comparison. Sum all distinct counts.

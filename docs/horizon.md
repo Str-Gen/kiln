@@ -274,7 +274,7 @@ Boost comparisons remain relevant to the next solver work.
 | 21 | C81–C84 | [Search and replace](search-replace.md) |
 | 22 | C85–C88 | [Record formats](record-formats.md) |
 | 23 | C89–C92 | [Ordering and selection](ordering.md) |
-| 24 | C93–C94 | [Rolling analytics](rolling.md) |
+| 24 | C93–C95 | [Rolling analytics](rolling.md) |
 
 ### Full native checks
 

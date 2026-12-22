@@ -82,3 +82,36 @@ At n=4,097 the three wider windows benefited from incremental updates.
 | Ties, w=31 | 3.44e+05 (1.2e+03) | 9.99e+05 (1e+03) |
 | Random, w=256 | 4.97e+05 (1.3e+03) | 1.58e+07 (2e+04) |
 | Sorted, w=256 | 2.07e+05 (1.1e+03) | 1.33e+06 (1.4e+03) |
+
+## C95 · Distinct counts
+
+`SlidingDistinct[T]` reserves a ring of w items and a Kiln HashMap.
+Keys must have stable equality and equal keys must have equal
+hashes. Decrement the departing key, removing it at zero, before
+incrementing the incoming key. This preserves exactly the positive
+frequencies, including when both keys are equal. Map length gives
+the distinct count in O(1). Absent keys have frequency zero.
+
+The slot count C is the smallest power of two at least max(8,2w).
+Live load stays at or below half. A same-size rebuild when occupied
+slots would exceed three quarters needs Ω(C) new occupied slots
+since the last rebuild. Thus expected amortized constant work with
+well-distributed hashes, worst O(w) for lookup and O(w²) per
+update with a pathological collision cluster during cleanup.
+Space includes the w ring elements and at most two C-slot arrays
+during replacement. Reset keeps capacity.
+
+Check against fresh pinned Sets and direct counts, including
+65,539 distinct insertions with bounded capacity and vanished keys.
+[Boost.Unordered](references.md#c95--frequencies) agreed on 65,600
+AMD pairs of distinct count and latest key frequency.
+
+The bounded table won 13 of 16 groups. All three losses were
+one-item streams with wider reservations. Selected n=4,097 results follow.
+
+| Fixture | AMD online | AMD rebuild |
+|---|---:|---:|
+| Random, w=1 | 7.54e+04 (1.4e+02) | 1.76e+05 (1.7e+03) |
+| Ties, w=31 | 4.82e+04 (15) | 8.85e+05 (1.2e+03) |
+| Random, w=256 | 1.79e+05 (2.5e+03) | 1.6e+07 (8.5e+03) |
+| Sorted, w=256 | 1.26e+05 (1.8e+04) | 1.59e+07 (1.3e+04) |
