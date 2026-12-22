@@ -5285,3 +5285,36 @@ Intel pending.
 | 4097 / 0 | 166.231 (164.589–171.969) | 79.440 (78.318–80.001) |
 | 4097 / 1 | 146.551 (142.345–149.586) | 346.713 (335.386–364.099) |
 | 4097 / 2 | 90.596 (90.287–92.500) | 73.721 (71.568–75.254) |
+
+## D111
+
+[Bidirectional shortest paths](bidirectional_dijkstra.md) use the distance overlap with
+Boost.Graph [Dijkstra](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dijkstra_shortest_paths.hpp).
+With seed 11101 and n = 1, 16, 257, 4097 generate a chain
+from zero with weight x[i] mod 101. Case one also adds
+i → x[i] mod n with weight (x[i] >> 10) mod 101 and
+a zero arc to the cyclic predecessor. Case two omits the
+chain edge from floor(n/2). Time adjacency construction from
+triples, solve and emission of the distance to n−1
+(−1 when unreachable). Boost computes all distances. Native search includes stitching.
+Witness selection and parent chains are checked separately in Mojo.
+
+At 4097 vertices the AMD medians favored Boost for the
+chains and Kiln for the case with a zero return directly
+to the target. Building a transpose and producing one path
+differ from filling the entire distance map. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 1 / 0 | 0.020 (0.020–0.031) | 0.060 (0.050–0.070) |
+| 1 / 1 | 0.030 (0.020–0.030) | 0.091 (0.090–0.120) |
+| 1 / 2 | 0.030 (0.020–0.030) | 0.060 (0.060–0.061) |
+| 16 / 0 | 1.052 (1.051–1.101) | 0.260 (0.251–0.300) |
+| 16 / 1 | 0.972 (0.891–1.001) | 1.342 (1.252–1.492) |
+| 16 / 2 | 0.811 (0.771–0.861) | 0.230 (0.230–0.241) |
+| 257 / 0 | 11.727 (11.648–11.848) | 5.057 (4.888–5.328) |
+| 257 / 1 | 8.012 (7.932–9.023) | 16.225 (15.674–16.935) |
+| 257 / 2 | 10.796 (10.626–11.037) | 4.848 (4.717–5.047) |
+| 4097 / 0 | 184.188 (182.375–193.642) | 78.368 (77.658–82.154) |
+| 4097 / 1 | 122.696 (120.141–127.192) | 346.754 (341.986–352.282) |
+| 4097 / 2 | 172.490 (168.665–174.283) | 70.306 (69.485–72.490) |
