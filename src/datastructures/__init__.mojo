@@ -385,3 +385,4 @@ from .strong_orientation import StrongOrientation, strong_orientation
 from .second_spanning_tree import SecondSpanningTree, second_spanning_tree
 from .closest_pair import PointPair, closest_pair
 from .farthest_pair import farthest_pair
+from .rectangle_perimeter import rectangle_perimeter

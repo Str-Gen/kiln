@@ -129,6 +129,7 @@ test-horizon-blue1 = { depends-on = [
     "test-second-spanning-tree",
     "test-closest-pair",
     "test-farthest-pair",
+    "test-rectangle-perimeter",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -253,6 +254,7 @@ example-horizon-blue1 = { depends-on = [
     "example-second-spanning-tree",
     "example-closest-pair",
     "example-farthest-pair",
+    "example-rectangle-perimeter",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -498,6 +500,8 @@ test-closest-pair = "mojo run -I src tests/test_closest_pair.mojo"
 example-closest-pair = "mojo run -I src examples/closest_pair.mojo"
 test-farthest-pair = "mojo run -I src tests/test_farthest_pair.mojo"
 example-farthest-pair = "mojo run -I src examples/farthest_pair.mojo"
+test-rectangle-perimeter = "mojo run -I src tests/test_rectangle_perimeter.mojo"
+example-rectangle-perimeter = "mojo run -I src examples/rectangle_perimeter.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

@@ -5727,3 +5727,36 @@ and give no isolated caliper cost. Intel is pending.
 | 1025 / 0 | 59.560 (59.069–63.335) | 29.725 (27.331–31.417) |
 | 1025 / 1 | 20.401 (20.310–21.362) | 10.776 (10.696–10.786) |
 | 1025 / 2 | 51.508 (50.026–56.906) | 26.389 (25.789–44.908) |
+
+## D123
+
+[Rectangle perimeter](rectangle_perimeter.md) compares Boost.Polygon
+[polygon_90_set_data](https://github.com/boostorg/polygon/blob/ddb9c8adadbbb539fe52cb7f8ee0a446ba5ead04/include/boost/polygon/polygon_90_set_data.hpp)
+and [perimeter](https://github.com/boostorg/polygon/blob/ddb9c8adadbbb539fe52cb7f8ee0a446ba5ead04/include/boost/polygon/polygon_traits.hpp), BSL 1.0.
+Seed 12301, n = 0, 16, 257, 4097. Put a = x mod 512
+and b = (x >> 10) mod 512. Generate unit squares at (2i,a),
+1 by 64 strips at (i,a), and 32 by 32 squares at (a,b).
+Build input lists outside timing. Time the two grouped sweeps
+versus insertion, extraction of polygons with holes and
+summing their boundary lengths. Compare the exact total.
+
+For 4,097 rectangles the two sweeps took 3.62–5.21 ms
+by case median on AMD. The Boost polygon adapter took
+1.89–3.15 ms and had a lower median on each such case.
+Only the resulting boundary length was compared.
+Intel is pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.040 (0.030–0.040) | 0.020 (0.020–0.030) |
+| 0 / 1 | 0.030 (0.030–0.040) | 0.020 (0.020–0.030) |
+| 0 / 2 | 0.030 (0.030–0.040) | 0.020 (0.020–0.020) |
+| 16 / 0 | 3.976 (3.886–5.007) | 3.415 (3.114–4.657) |
+| 16 / 1 | 4.297 (4.126–56.696) | 4.147 (3.766–4.687) |
+| 16 / 2 | 4.737 (4.587–4.847) | 3.996 (3.846–4.617) |
+| 257 / 0 | 165.710 (160.853–170.718) | 71.388 (69.175–74.713) |
+| 257 / 1 | 212.010 (209.466–218.489) | 148.884 (146.481–153.512) |
+| 257 / 2 | 260.514 (257.959–263.558) | 135.785 (133.792–144.979) |
+| 4097 / 0 | 3619.574 (3602.038–3630.461) | 1892.317 (1878.926–1956.944) |
+| 4097 / 1 | 4712.954 (4695.809–4731.562) | 3154.883 (3131.467–3182.584) |
+| 4097 / 2 | 5209.695 (5197.566–5249.143) | 2068.412 (2048.943–2075.573) |
