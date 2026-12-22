@@ -3154,6 +3154,8 @@ the module's `include/boost/` directory.
 | [Charconv](https://github.com/boostorg/charconv) | `cca644c37d2b1d39e347fbea0766d0e328d4a6f5` |
 | [Endian](https://github.com/boostorg/endian) | `4bffdf3defc2836409e72622066a40d8396088ae` |
 | [UUID](https://github.com/boostorg/uuid) | `c540c88833d72ef2e2ae4448471e5e5e9e7774a9` |
+| [JSON](https://github.com/boostorg/json) | `053d6ae58d5d593fa4fb9ab3194bb08b88d6a09a` |
+| [Compat](https://github.com/boostorg/compat) | `8af5736633c325fc48720859ce4791c8304fae71` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -3482,3 +3484,45 @@ For [timing](records.md#uuid-measurements), generate n = 1, 17, 257,
 4,099 UUIDs from the same reset stream and capitalize a…f in odd
 zero-based text rows. Cycle the batch max(1, ⌊4096/n⌋) times. Consume
 both endpoint bytes of the parsed UUID or the formatted string.
+
+### C17 · JSON events
+
+For C17–C20 use `json/src.hpp` in one external translation unit with
+Charconv's `src/to_chars.cpp` and the Compat headers at the gitlink
+above. Use strict defaults and maximum depth 4,096 unless specified.
+C17 instantiates `json/basic_parser.hpp` with `json/basic_parser_impl.hpp`.
+Feed the first slice via `write_some(true,...)` and the remainder with
+`false`. Require full consumption, no error and done. Compare `invalid`
+or an event list. Code array begin/end as 1/2, object begin/end as 3/4,
+key/string as 5/6, any numeric event as 7, true/false/null as 8/9/10.
+Ignore fragments and punctuation. This tests syntax and event order.
+Exact offsets and the error taxonomy are native contracts.
+
+Enumerate lengths 0…7, each word over `0[],` in increasing base-four
+order with first digit least significant. Split at half rounded down.
+Then split each following fixture at every byte boundary including
+both ends. Entries are JSON string literals encoding the input bytes.
+
+```json
+[
+  "", " ", "0", "-0",
+  "true", "null", "false", "\"aé☃😀z\"",
+  "-12.0e+3", "[true,2,3.14,null,\"x\"]", "{\"a\":1,\"a\":2}", "{\"\":{}}",
+  "{\"x\":[[],{},2.0,\"\\u0041\\n\"]}", "\"\\u0000\\uD7FF\\uE000\\ud800\\udc00\\uDBFF\\uDFFF\"", "\"\\\"\\\\\\/\\b\\f\\n\\r\\t\"", "tru",
+  "trUe", "nil", "null true", "[]{}",
+  "[", "[,1]", "[1,]", "[1 2]",
+  "{]", "{a:0}", "{\"a\" 1}", "{\"a\":}",
+  "{\"a\":1,}", "/*x*/0", "+1", "01",
+  "-00", "-]", "1.]", "1e-]",
+  "1e", "1.", "-.1", "\"a",
+  "\"\\", "\"a\t\"", "\"a\\v\"", "\"\\u0g00\"",
+  "\"\\uDC00\"", "\"\\uD800x\"", "\"\\uD800\\n\"", "\"\\uD800\\u0000\"",
+  "\"\\uD800\\uDE"
+]
+```
+
+For n = 1…64 split n arrays around true at byte n, first with depth
+limit n then n−1. Finally split all 16 [measurement fixtures](json.md#json-measurement-protocol)
+at byte n. Compare 22,375 lines per host. For timing, use a null
+event sink, `number_precision::none` and one final write on a reset
+parser. Sum accepted lengths or −1 on error.

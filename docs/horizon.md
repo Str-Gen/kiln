@@ -100,6 +100,49 @@ under the [benchmark protocol](algorithm-benchmarks.md#protocol). Timing
 checksums only show that results were consumed. Inspect full output or
 validate the whole certificate separately before measuring.
 
+## Wave 4 integration and reassessment
+
+The bounded reader pilot uses the C16 package, `-O3 --fp-mode contract=off`
+and CPU 3 on each host. Each record contains a little-endian UInt32
+index and three big-endian UInt16-length-prefixed fields. Use the 16
+bytes of UUID `00112233-4455-6677-8899-aabbccddeeff`, ASCII `TeMp` and
+`-12.50e+1`. Check the tag case-insensitively and require full decimal
+consumption. Commit only after decoding all three fields. Validate each
+result against (index, version 6, bits of −125). Reject all 39 partial
+lengths at the second record and corruptions at offsets 5, 24, 30 and
+38, then retry from the unchanged cursor. Repeat the one-byte-short
+failure and successful retry at every record.
+
+The caller supplies 39n bytes plus a separate corruption fixture of
+the same size. Setup stages each 39-byte record and copies it into
+the destination. On the read path the spans borrow the payload, the
+UUID copies 16 bytes inline and the three scalar results require no
+caller heap storage. There is no per-read heap allocation in these
+source paths. These are byte and ownership counts from the code,
+excluding allocator overhead, cache traffic and compiler temporaries.
+The failed final field check also reads the first two fields. Time a
+whole batch, folding all three results into a checked sum. Two warmups
+and seven observations give median ns per accepted row (MAD).
+
+| Records | Intel clean | Intel retry | AMD clean | AMD retry |
+|---:|---:|---:|---:|---:|
+| 64 | 52 (1.1) | 75.6 (1.5) | 20.7 (0.31) | 30.7 (0.16) |
+| 4,096 | 51.4 (0.14) | 73.4 (0.26) | 18.9 (0.007) | 29 (0.015) |
+| 65,536 | 18.4 (0.31) | 26.4 (0.23) | 18.9 (0.011) | 29 (0.056) |
+
+Retry cost 1.43–1.53 times the clean run within the same batch. The
+sharp Intel change at the largest size needs a frequency-controlled
+rerun before interpreting size effects. These fixtures demonstrate
+composition and recovery. No field usage telemetry is available.
+The cache and network pilots belong to the separate D track.
+
+Continue with structured data under the approved full queue. Reuse
+the tested decimal and record boundaries. Keep scalar defaults where
+hardware or size reverses the ranking. The main risks carried forward
+are cost on extreme decimal inputs, UUID output cost, nesting and
+allocation limits, and conditioning in the numerical waves. Include
+strict error-bound and resource checks before any numerical speedup.
+
 ## Components
 
 | Wave | IDs | Invariants, costs and verification |
@@ -108,6 +151,7 @@ validate the whole certificate separately before measuring.
 | 2 | C05–C08 | [Sorted and grouped data](sorted-operations.md) |
 | 3 | C09–C12 | [Text transformations](text-operations.md) |
 | 4 | C13–C16 | [Number codecs](decimal.md) and [binary records and UUIDs](records.md) |
+| 5 | C17 | [Structured data](json.md) |
 
 ### Full native checks
 
