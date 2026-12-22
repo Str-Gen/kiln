@@ -4110,3 +4110,54 @@ fixed while inserted bytes accumulate. Intel pending.
 | 65537 / 1 | 6.260 (6.230–6.920) |
 | 65537 / 2 | 63.115 (60.882–66.581) |
 | 65537 / 3 | 5.268 (4.907–5.538) |
+
+## D80
+
+[Byte history](byte_history.md) uses the D65 native protocol
+with seed 8001. No Boost equivalent identified. Defer comparison.
+Start from low bytes. Prepare 256 one-byte ropes and positions
+as in the D79 scattered stream. With controls and initial rope
+built, time all insertions using `replace` with limits 0, 8
+and 256 respectively. Include release of evicted versions.
+Case 3 starts after the same limit-256 edits and times 256 undos
+then 256 redos including the resulting length at each step.
+Reserve 514 output integers. Check all observed lengths, both
+history counts and the flattened bytes of every retained version
+against a List replay after timing. Emit final length and undo
+count in all cases.
+
+Each limit permits a different number of retained versions,
+so these AMD medians describe different memory lifetimes.
+The last case measures navigation through already built roots.
+Replaying all retained bytes is excluded. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 21.993 (21.953–22.033) |
+| 0 / 1 | 23.786 (23.716–23.816) |
+| 0 / 2 | 16.926 (16.895–18.508) |
+| 0 / 3 | 8.112 (8.102–8.132) |
+| 16 / 0 | 69.595 (64.087–79.309) |
+| 16 / 1 | 70.346 (66.080–80.832) |
+| 16 / 2 | 59.269 (55.774–66.991) |
+| 16 / 3 | 8.133 (8.112–8.142) |
+| 4099 / 0 | 238.951 (236.026–241.565) |
+| 4099 / 1 | 237.809 (236.317–241.024) |
+| 4099 / 2 | 184.038 (180.873–185.029) |
+| 4099 / 3 | 8.232 (8.203–8.302) |
+| 65537 / 0 | 334.896 (329.037–337.410) |
+| 65537 / 1 | 329.628 (326.583–335.196) |
+| 65537 / 2 | 260.503 (254.644–262.005) |
+| 65537 / 3 | 8.593 (8.333–8.864) |
+
+### Wave 20 verification
+
+The D77–D80 build input digest was
+`ee59b098a91fcdb334947ff5b8b677b2d72e4f2e88ac82d74120f276120b4807`.
+AMD passed 175 clean offline tasks with 758 passes, zero
+failures and zero skips in 172 TestSuite runners. The four
+additions contributed 22 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. AddressSanitizer passed 77 cases across 16 runners on AMD.
