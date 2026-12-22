@@ -153,7 +153,7 @@ strict error-bound and resource checks before any numerical speedup.
 | 4 | C13–C16 | [Number codecs](decimal.md) and [binary records and UUIDs](records.md) |
 | 5 | C17–C20 | [Structured data](json.md) |
 | 6 | C21–C24 | [URI components](url.md) |
-| 7 | C25 | [Calendar arithmetic](calendar.md) |
+| 7 | C25–C26 | [Calendar arithmetic](calendar.md) |
 
 ### Full native checks
 

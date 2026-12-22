@@ -3763,3 +3763,14 @@ bits 32…63 modulo 400 and month 1 plus bits 16…63 modulo 12. Use day
 1 plus the full unsigned state modulo month length for mixed data.
 Use the final day for the month-end case. Run both directions on
 each distribution.
+
+### C26 · ISO weeks
+
+Use the C25 dates and `greg_date.hpp`. Emit ISO week year, week from
+`week_number()`, then weekday as 1 plus the remainder of
+`day_of_week().as_number()` plus 6 modulo 7. Start at the Gregorian
+year, subtract one for January in week 52 or 53 and add one for December
+in week one. Compare 148,654 lines per host. [Time](calendar.md#c26--iso-weeks)
+the C25 mixed dates and a New Year distribution. For the latter use
+the same year, then choose from December 28…31 followed by January
+1…4 using bits 8…10 of the updated state, zero-based.

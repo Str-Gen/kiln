@@ -92,6 +92,46 @@ def _serial[forward: Bool](n: Int, mode: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _week_reference(
+    year: Int, ordinal: Int, weekday: Int
+) -> Tuple[Int, Int, Int]:
+    # The Thursday of the same week determines both year and week number.
+    var thursday = ordinal + 4 - weekday
+    var y = year
+    var length = 366 if _leap_table(y) else 365
+    if thursday < 1:
+        y -= 1
+        thursday += 366 if _leap_table(y) else 365
+    elif thursday > length:
+        y += 1
+        thursday -= length
+    return y, (thursday - 1) // 7 + 1, weekday
+
+
+def _week(n: Int, mode: Int, label: StringSpan) raises:
+    var rows = _rows(n, mode)
+    var dates = List[GregorianDate](capacity=n)
+    for row in rows:
+        var date = GregorianDate(row.year, row.month, row.day)
+        var ordinal = row.day
+        for m in range(1, row.month):
+            ordinal += _month_days(row.year, m)
+        var expected = _week_reference(row.year, ordinal, row.serial % 7 + 1)
+        var iso = date.iso_week()
+        assert_equal((iso.year, iso.week, iso.weekday), expected)
+        dates.append(date)
+    var iterations = n * max(1, 16384 // n)
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(iterations):
+            var date = black_box(dates[i % n])
+            var iso = date.iso_week()
+            checksum += iso.year * 512 + iso.week * 8 + iso.weekday
+        var elapsed = perf_counter_ns() - start
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 257, 16384]:
@@ -99,3 +139,5 @@ def main() raises:
         _serial[False](n, 0, "date-mixed")
         _serial[True](n, 1, "serial-ends")
         _serial[False](n, 1, "date-ends")
+        _week(n, 0, "week-mixed")
+        _week(n, 2, "week-new-year")

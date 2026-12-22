@@ -33,6 +33,25 @@ def _before_month(year: Int, month: Int) -> Int:
     return 59 + Int(_leap(year)) + (153 * (month - 3) + 2) // 5
 
 
+def _week_one(year: Int) -> Int:
+    # January 4 belongs to ISO week one. Serial zero is a Monday.
+    var fourth = _before_year(year) + 3
+    return fourth - fourth % 7
+
+
+@fieldwise_init
+struct ISOWeekDate(ImplicitlyCopyable):
+    """Week coordinates returned by GregorianDate.iso_week().
+
+    Fields are ISO week year, week 1…53 and weekday 1 (Monday) to 7
+    (Sunday). Plain result record with unchecked O(1) construction and copy.
+    """
+
+    var year: Int
+    var week: Int
+    var weekday: Int
+
+
 struct GregorianDate(Equatable, ImplicitlyCopyable):
     """A date from 0001-01-01 through 9999-12-31, without time or zone.
 
@@ -111,6 +130,24 @@ struct GregorianDate(Equatable, ImplicitlyCopyable):
             + self.day()
             - 1
         )
+
+    def iso_week(self) -> ISOWeekDate:
+        """Return ISO year, week and weekday in O(1) without mutation.
+
+        Week one contains January 4. The ISO year may differ from the
+        calendar year near New Year. Both supported endpoints stay within
+        years 1…9999.
+        """
+        var day = self.serial()
+        var y = self.year()
+        var first = _week_one(y)
+        if day < first:
+            y -= 1
+            first = _week_one(y)
+        elif day >= _week_one(y + 1):
+            y += 1
+            first = _week_one(y)
+        return ISOWeekDate(y, 1 + (day - first) // 7, 1 + day % 7)
 
     def __eq__(self, other: Self) -> Bool:
         """Compare all three fields."""

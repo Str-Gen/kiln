@@ -60,3 +60,35 @@ Inverse includes field extraction and consumes 512y + 32m + d.
 Boost was faster in each large case. Its raw day-number constructor
 has different checking and representation costs. These timings apply
 only to the specified round of field construction or extraction.
+
+## C26 · ISO weeks
+
+`date.iso_week()` returns an `ISOWeekDate` record with week year,
+week 1…53 and weekday 1 (Monday) through 7 (Sunday). Constructing a
+record directly stores the supplied coordinates without validation.
+The operation neither changes the date nor retains any references.
+
+Serial zero is a Monday. The Monday at or before January 4 starts
+week one. These starts are strictly increasing and at most three
+days from January 1. Compare the day to the starts for this Gregorian
+year and the next. At most one adjustment backward or forward is
+needed. The number of complete weeks since the selected Monday plus
+one is the ISO week. The two endpoints map to 0001-W01-1 and
+9999-W52-5. The internal calculation may inspect January 4 of year
+10000 without constructing an unsupported date.
+
+An independent enumerator advances weekdays cyclically. The Thursday
+of each week determines its ISO year, and the Thursday's ordinal gives
+the week number. Compare all 3,652,059 dates and count 71 years of
+53 weeks in each full cycle (146097/7 − 400×52). Test fixed transitions
+in both directions.
+
+The [week comparison](references.md#c26--iso-weeks) times prebuilt
+dates. Consume 512 times the week year plus 8 times the week and the
+weekday. Native extraction was faster on the large rows below. The
+Boost adapter includes year and weekday conversion.
+
+| Distribution | Intel | AMD |
+|---|---:|---:|
+| Mixed | 12 (0.11) / 16.4 (0.010) | 9.66 (0.11) / 13.7 (0.024) |
+| New Year | 13.3 (0.074) / 21.3 (0.021) | 10.8 (0.23) / 17.8 (0.29) |

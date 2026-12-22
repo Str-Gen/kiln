@@ -2,7 +2,7 @@
 
 from std.collections import Array
 from std.testing import TestSuite, assert_equal, assert_raises
-from datastructures import GregorianDate, CalendarError
+from datastructures import ISOWeekDate, GregorianDate, CalendarError
 
 
 def _leap_table(year: Int) -> Bool:
@@ -99,6 +99,82 @@ def test_gregorian_invalid_dates_and_extremes() raises:
         for m in range(1, 13):
             with assert_raises(error=CalendarError.invalid_day()):
                 _ = GregorianDate(y, m, _month_days(y, m) + 1)
+
+
+def _week_reference(
+    year: Int, ordinal: Int, weekday: Int
+) -> Tuple[Int, Int, Int]:
+    # The Thursday of the same week determines both year and week number.
+    var thursday = ordinal + 4 - weekday
+    var y = year
+    var length = 366 if _leap_table(y) else 365
+    if thursday < 1:
+        y -= 1
+        thursday += 366 if _leap_table(y) else 365
+    elif thursday > length:
+        y += 1
+        thursday -= length
+    return y, (thursday - 1) // 7 + 1, weekday
+
+
+def _week_fields(iso: ISOWeekDate) -> Tuple[Int, Int, Int]:
+    return iso.year, iso.week, iso.weekday
+
+
+def test_iso_week_all_days_and_long_years() raises:
+    var weekday = 1
+    var long_years = 0
+    for y in range(1, 10000):
+        var ordinal = 0
+        for m in range(1, 13):
+            for d in range(1, _month_days(y, m) + 1):
+                ordinal += 1
+                var expected = _week_reference(y, ordinal, weekday)
+                var actual = GregorianDate(y, m, d).iso_week()
+                if _week_fields(actual) != expected:
+                    raise Error(
+                        String("ISO week mismatch in year ")
+                        + String(y)
+                        + " day "
+                        + String(ordinal)
+                    )
+                if m == 12 and d == 28 and actual.week == 53:
+                    long_years += 1
+                weekday = weekday % 7 + 1
+        if y % 400 == 0:
+            assert_equal(long_years, 71)
+            long_years = 0
+
+
+def test_iso_week_new_year_fixtures() raises:
+    assert_equal(_week_fields(GregorianDate(1, 1, 1).iso_week()), (1, 1, 1))
+    assert_equal(
+        _week_fields(GregorianDate(1970, 1, 1).iso_week()), (1970, 1, 4)
+    )
+    assert_equal(
+        _week_fields(GregorianDate(1999, 1, 1).iso_week()), (1998, 53, 5)
+    )
+    assert_equal(
+        _week_fields(GregorianDate(2000, 1, 1).iso_week()), (1999, 52, 6)
+    )
+    assert_equal(
+        _week_fields(GregorianDate(2003, 12, 29).iso_week()), (2004, 1, 1)
+    )
+    assert_equal(
+        _week_fields(GregorianDate(2005, 1, 2).iso_week()), (2004, 53, 7)
+    )
+    assert_equal(
+        _week_fields(GregorianDate(2018, 12, 31).iso_week()), (2019, 1, 1)
+    )
+    assert_equal(
+        _week_fields(GregorianDate(2021, 1, 3).iso_week()), (2020, 53, 7)
+    )
+    assert_equal(
+        _week_fields(GregorianDate(2021, 1, 4).iso_week()), (2021, 1, 1)
+    )
+    assert_equal(
+        _week_fields(GregorianDate(9999, 12, 31).iso_week()), (9999, 52, 5)
+    )
 
 
 def main() raises:
