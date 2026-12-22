@@ -1,19 +1,20 @@
 """Finite decimal conversion with exact rounding. See docs/decimal.md."""
 
-from std.bit import count_leading_zeros
+from std.bit import count_leading_zeros, count_trailing_zeros
 from std.builtin.globals import global_constant
 from std.collections import Array, ImmSpan
 from std.memory import bitcast
 
 
 union DecimalError(Equatable, ImplicitlyCopyable, Writable):
-    """No decimal prefix, or a nonzero prefix rounding to zero or infinity.
+    """Decimal syntax, range or nonfinite formatting error.
 
     The payload of out_of_range is the length of the entire decimal prefix.
     """
 
     case invalid_syntax()
     case out_of_range(Int)
+    case nonfinite()
 
 
 comptime _SIGN = UInt64(1) << 63
@@ -22,7 +23,7 @@ comptime _DIGITS = 800
 comptime _Wide = SIMD[DType.int128, 1]
 
 
-struct _Natural(Movable):
+struct _Natural(Copyable, Movable):
     """Unsigned base 2^32, low word first, canonical zero has one word.
 
     Only for bounded decimal conversion. See docs/decimal.md for the
@@ -299,9 +300,193 @@ def parse_decimal(
     Optional minus, digits with at most one point, and optional E/e, sign
     and digits. At least one mantissa digit is required. No leading plus,
     whitespace, NaN or infinity. Incomplete exponents are left unconsumed.
-    Require the default round-to-nearest, ties-to-even FP mode. Preserve signed zero. Empty or malformed
-    input raises invalid_syntax. Nonzero rounding to zero or infinity
+    Require default nearest-even FP mode. Preserve signed zero. Empty
+    or malformed input raises invalid_syntax. Nonzero rounding to zero or infinity
     raises out_of_range(consumed). Borrow without mutation or retention.
     Worst-case O(n+1) time for n bytes, constant space, no heap allocation.
     """
     return _parse_decimal[True](data)
+
+
+def _scale_interval(mut r: _Natural, mut left: _Natural, mut right: _Natural):
+    r.scale(10)
+    left.scale(10)
+    right.scale(10)
+
+
+def _shortest(magnitude: UInt64) -> Tuple[Int, Int]:
+    """Positive finite bits to shortest integer coefficient and power of ten."""
+    var field = Int(magnitude >> 52)
+    var m = magnitude & 0xFFFFFFFFFFFFF
+    if field:
+        m |= UInt64(1) << 52
+    var e = max(field, 1) - 1075
+    var closed = (m & 1) == 0
+    var narrow = field > 1 and m == UInt64(1) << 52
+
+    # In units of 2^(e-2), half an ulp on the right is two. On the left
+    # it is one only at a normal binade change above the smallest normal.
+    var r = _Natural(m * 4)
+    var left = _Natural(UInt64(1 if narrow else 2))
+    var right = _Natural(2)
+    var den = _Natural(1)
+    var order = 63 - Int(count_leading_zeros(m)) + e
+    # A close integer estimate of log10(2) suffices. Check both directions.
+    var power = (order * 78913) // 262144
+    var shift = e - 2 - power
+    if shift >= 0:
+        r.shift(shift)
+        left.shift(shift)
+        right.shift(shift)
+    else:
+        den.shift(-shift)
+    if power >= 0:
+        den.times_five(power)
+    else:
+        r.times_five(-power)
+        left.times_five(-power)
+        right.times_five(-power)
+    while r.order(den) < 0:
+        _scale_interval(r, left, right)
+        power -= 1
+    var upper = den.copy()
+    upper.scale(10)
+    while r.order(upper) >= 0:
+        den.scale(10)
+        upper.scale(10)
+        power += 1
+
+    # Now 1 <= r/den < 10. Only the two neighbors of the exact value
+    # on the current decimal grid can be the closest valid candidate.
+    var coefficient = 0
+    while True:
+        coefficient *= 10
+        while r.order(den) >= 0:
+            r.subtract(den)
+            coefficient += 1
+        var distance = den.copy()
+        distance.subtract(r)
+        var lo = r.order(left)
+        var hi = distance.order(right)
+        var down = lo < 0 or (closed and lo == 0)
+        var up = hi < 0 or (closed and hi == 0)
+        if down or up:
+            var cmp = r.order(distance)
+            if up and (
+                not down or cmp > 0 or (cmp == 0 and coefficient % 2 == 1)
+            ):
+                coefficient += 1
+            while coefficient % 10 == 0:
+                coefficient //= 10
+                power += 1
+            return coefficient, power
+        _scale_interval(r, left, right)
+        power -= 1
+
+
+def _places(var value: Int) -> Int:
+    var n = 1
+    while value >= 10:
+        n += 1
+        value //= 10
+    return n
+
+
+def _put_digits(
+    mut dest: Array[UInt8, 24], start: Int, var value: Int, n: Int, point: Int
+) -> Int:
+    var end = start + n + Int(0 < point and point < n)
+    var at = end
+    for i in reversed(range(n)):
+        at -= 1
+        dest[at] = UInt8(48 + value % 10)
+        value //= 10
+        if i == point and point > 0:
+            at -= 1
+            dest[at] = 46
+    return end
+
+
+def _render(negative: Bool, coefficient: Int, power: Int) -> String:
+    # One sign, at most 17 digits and at most five exponent bytes.
+    var data = Array[UInt8, 24](fill=0)
+    var i = Int(negative)
+    if negative:
+        data[0] = 45
+    var n = _places(coefficient)
+    var point = n + power
+    var plain = point if power >= 0 else (n + 1 if point > 0 else 2 - power)
+    var exponent_size = _places(abs(power))
+    if n + 1 + Int(power < 0) + exponent_size < plain:
+        i = _put_digits(data, i, coefficient, n, n)
+        data[i] = 101
+        i += 1
+        if power < 0:
+            data[i] = 45
+            i += 1
+        i = _put_digits(data, i, abs(power), exponent_size, exponent_size)
+    else:
+        if point <= 0:
+            data[i] = 48
+            data[i + 1] = 46
+            i += 2
+            for _ in range(-point):
+                data[i] = 48
+                i += 1
+        i = _put_digits(data, i, coefficient, n, point)
+        for _ in range(power):
+            data[i] = 48
+            i += 1
+    # SAFETY: exactly data[:i] is filled with ASCII.
+    return String(unsafe_from_utf8=Span(data)[:i])
+
+
+def _short_dyadic(magnitude: UInt64) -> Tuple[Int, Int]:
+    """Recognize exact integers below 2^53 or fractions with <=15 digits.
+
+    Return zero as a sentinel for the general interval algorithm.
+    """
+    var field = Int(magnitude >> 52)
+    if field < 1002 or field > 1075:
+        return 0, 0
+    var m = (magnitude & 0xFFFFFFFFFFFFF) | (UInt64(1) << 52)
+    var shift = 1075 - field
+    var trim = min(shift, Int(count_trailing_zeros(m)))
+    var coefficient = Int(m >> UInt64(trim))
+    var power = trim - shift
+    for _ in range(-power):
+        if coefficient > 199999999999999:
+            return 0, 0
+        coefficient *= 5
+    while coefficient % 10 == 0:
+        coefficient //= 10
+        power += 1
+    return coefficient, power
+
+
+def _format_decimal[short: Bool](value: Float64) raises DecimalError -> String:
+    var bits = bitcast[.uint64](value)
+    var magnitude = bits & ~_SIGN
+    var negative = (bits & _SIGN) != 0
+    if magnitude >= _INFINITY:
+        raise DecimalError.nonfinite()
+    if magnitude == 0:
+        return String("-0") if negative else String("0")
+    comptime if short:
+        var (small, scale) = _short_dyadic(magnitude)
+        if small:
+            return _render(negative, small, scale)
+    var (coefficient, power) = _shortest(magnitude)
+    return _render(negative, coefficient, power)
+
+
+def format_decimal(value: Float64) raises DecimalError -> String:
+    """Return shortest round-tripping decimal digits for a finite binary64.
+
+    Preserve signed zero as 0 or -0. Reject infinities and NaNs with
+    nonfinite(). Pick the nearest shortest decimal, ties to even. Use the
+    shorter of plain notation with an integer part and integer coefficient
+    plus e and a decimal exponent. Prefer plain on ties. The owned ASCII
+    result takes at most 23 bytes. O(1) work and space for fixed binary64.
+    """
+    return _format_decimal[True](value)

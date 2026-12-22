@@ -114,3 +114,108 @@ Median ns per parse (MAD), seven samples after two warmups.
 Keep the short path. Exact division is relatively expensive on wide
 exponents and long coefficients. The current tradeoff gives a compact
 bounded proof and explicit prefix errors at that cost.
+
+## C14 · Shortest round trips
+
+`format_decimal(x)` returns owned ASCII. Zero produces `0` or `-0`,
+preserving its sign. Infinity and NaN raise `DecimalError.nonfinite()`.
+For other values minimize the number of significant decimal digits
+needed for nearest-even binary64 round trip. Choose the closest such
+decimal, breaking an exact tie with the even decimal coefficient.
+For coefficient c and power p (no trailing coefficient zeros),
+choose the shorter of plain notation with an integer part and
+`c` followed by `e` and p without redundant signs or zeros.
+Prefer plain on equal lengths. For example, 100 stays `100`,
+1,000 becomes `1e3`, and 1.23 × 10³⁰ becomes `123e28`.
+The spelling is independent of locale. Only the significant digits
+have a general minimality guarantee.
+
+### The interval and digit bound
+
+Decode the positive magnitude as m × 2^e. In units of 2^(e−2),
+the exact value is 4m. The upper rounding margin is 2. The lower
+margin is also 2 except at an exact power of two above the minimum
+normal, where the preceding spacing is half as large and the margin
+is 1. Endpoints are included precisely for even m. These rules also
+cover the smallest subnormal and largest finite magnitude.
+
+Choose a decimal grid using an integer estimate of the binary order
+times log₁₀2. Multiply numerator, denominator and both margins by
+the appropriate exact powers of two and five. Correct the estimate
+in either direction until 1 ≤ numerator/denominator < 10. Remove a
+digit by at most nine subtractions. The remainder and its complement
+are the exact distances to the two closest grid points in denominator
+units. A candidate is admissible exactly when that distance is inside
+the respective margin, observing endpoint parity. If neither candidate
+works, more distant points on this grid cannot work. Multiply the
+remainder and both margins by ten for the next digit. The first
+successful grid gives minimum precision. Either side may carry into
+a neighboring decade. Strip trailing zeros after the final choice.
+
+Seventeen digits suffice. The nearest point then has relative error
+at most 5 × 10⁻¹⁷, less than 2⁻⁵⁴, a lower bound on the smaller
+relative half spacing for any positive finite magnitude. The quotient
+and a possible carry fit a signed 64-bit integer. The integer estimate
+uses 78913/262144 and lies between −325 and 309 for all binary orders.
+Even independently bounding the shifts by 1,385 bits, the powers of
+five by 755 bits, the initial numerator by 55 bits and 18 decimal
+scalings by 60 bits leaves room in 3,072 bits. Each fixed word array
+uses 384 bytes. Numerator, denominator, margins, a normalization
+bound and a distance fit six such arrays, plus lengths and scalars.
+The 24-byte local output array covers one sign, 17 digits and an
+exponent of at most five bytes. Plain notation is selected only when
+it fits this bound. Work and scratch are O(1) for binary64.
+
+The short path removes common factors of two first. Exact integers
+below 2^53 have half spacing at most 1/2, so no other integer can
+give a shorter decimal within the interval. For nonintegral values,
+multiplying by five for each remaining denominator bit gives an
+exact decimal. Keep this shortcut only if the coefficient fits 15
+digits. A change of one last digit would incur relative error greater
+than 10⁻¹⁵, outside the interval for these normal inputs. The general
+algorithm handles the rest.
+
+### Formatting verification
+
+For each of 16,983 decimal grid values (c = 1…999, p = −8…8), use
+a table of text candidates at p = −10…10, keyed by pinned `atof`
+bits and visited in increasing coefficient length. This includes
+every shorter possibility for the tested orders. Compare minimum
+significant digit counts and reparse. Check 28,658 bit patterns from
+both signs of exponent boundaries and neighbors, finite extremes
+and seeded words, plus 650 signed exact dyadics. Compare against
+the full interval calculation, require exact bits via C13 and
+`atof`, and check the digits and round trip of pinned `String(x)`
+from `std/builtin/_format_float.mojo`. Test nonfinite rejection and
+both signed zeros. See the [external procedure](references.md#c14--shortest-decimals).
+
+### Formatting measurements
+
+Reuse 16 or 1,024 binary64 values per distribution. The
+[driver](../benchmarks/decimal.mojo) checks full output against
+the interval path and parses all results back to bits before timing.
+Time 1,024 conversions per sample, including creation and release of
+the output string. Keep its bytes observable and accumulate a count
+plus the number of minus signs at the start. This is a consumption
+check only. [Boost](references.md#c14--shortest-decimals) includes
+notation conversion. Pinned String uses different notation, so the
+comparison there is for round-trip formatting only.
+
+Use [the CPU and build protocol](horizon.md#verification-method).
+The ten workload checksums matched for all four paths. Median ns (MAD)
+on the 1,024-value batches over seven samples after two warmups.
+
+| Distribution | Host | Interval | Selected | Stdlib String | Boost with adapter |
+|---|---|---:|---:|---:|---:|
+| Integers | Intel | 491 (1.7) | 141 (0.18) | 221 (0.97) | 144 (0.13) |
+| Integers | AMD | 198 (0.67) | 38.5 (0.078) | 104 (0.03) | 64.9 (0.31) |
+| Sixteenths | Intel | 623 (3.4) | 186 (0.18) | 272 (1.1) | 166 (1.1) |
+| Sixteenths | AMD | 245 (0.51) | 45.6 (0.069) | 128 (0.069) | 80.2 (0.15) |
+| Subnormals | Intel | 4,684 (34) | 4,601 (7) | 513 (11) | 201 (2.9) |
+| Subnormals | AMD | 1,985 (2) | 2,000 (1.3) | 220 (0.39) | 106 (0.088) |
+| Mixed bits | Intel | 2,939 (81) | 2,853 (3.4) | 537 (11) | 210 (2.2) |
+| Mixed bits | AMD | 1,154 (2.3) | 1,152 (1.4) | 227 (0.47) | 116 (0.24) |
+
+The shortcut helps exact small quantities but can add a little work
+when falling back. Long division and repeated scaling make general
+formatting substantially slower than pinned String and Boost.

@@ -3404,3 +3404,35 @@ thereafter. Insert a point after the first digit if there are more.
 Append `e` and ((13r) mod 11) − 5 or ((179r) mod 541) − 270. All
 34,075 rows agreed per host. The benchmark consumes result bits and
 the input pointer difference, excluding string generation.
+
+### C14 · Shortest decimals
+
+Use `boost::charconv::to_chars` with scientific format and unspecified
+precision from `charconv/to_chars.hpp`. Compile the module's
+`src/to_chars.cpp` in the external translation unit. Inspect
+`src/to_chars_float_impl.hpp`. Remove the point, adjust the power for
+fraction places and trailing zeros, and choose the
+[shorter notation](decimal.md#c14--shortest-round-trips). Preserve the
+sign of zero. Compare unsigned binary64 bits and complete normalized
+text. Check native output by C13 and pinned `atof` as well. Boost
+general format has additional fixed-integer choices, hence the explicit
+scientific overload. Nonfinite rejections are native only.
+
+For biased exponent f = 0…2046 and each sign, start with the unsigned
+magnitude f × 2^52. Emit its predecessor if positive, itself and its
+successor. Add both signed maximum finite values and the finite words
+from 65,536 C04 generator steps seeded with 20261222. Then include
+all [timing fixtures](decimal.md#formatting-measurements). All 82,988
+rows matched on both machines.
+
+Reset the generator per workload. For batches of 16 then 1,024 words,
+use each of these distributions in order.
+
+* High 32 bits modulo 10,000,001 minus 5,000,000.
+* The same quantity divided by 16.
+* Original sign and fraction with biased exponent 1021.
+* Original sign and fraction with low bit set and exponent zero.
+* Whole word, flipping the low exponent bit if exponent is 2047.
+
+Include conversion of Boost's scientific spelling and ownership of the
+normalized string in the timings.

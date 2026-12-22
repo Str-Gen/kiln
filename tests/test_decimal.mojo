@@ -2,8 +2,8 @@
 
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises
-from datastructures.decimal import _parse_decimal
-from datastructures import DecimalError, parse_decimal
+from datastructures.decimal import _parse_decimal, _format_decimal
+from datastructures import DecimalError, parse_decimal, format_decimal
 
 
 def _parsed(text: StringSpan, bits: UInt64, consumed: Int = -1) raises:
@@ -206,6 +206,119 @@ def test_decimal_short_path_and_granularity() raises:
             assert_equal(n, text.byte_length())
             _parsed(text, bitcast[.uint64](exact))
             assert_equal(bitcast[.uint64](exact), bitcast[.uint64](atof(text)))
+
+
+def _digit_count(text: StringSpan) -> Int:
+    var count = 0
+    var trailing = 0
+    for byte in text.as_bytes():
+        if byte == 101 or byte == 69:
+            break
+        if byte >= 48 and byte <= 57:
+            if byte != 48:
+                trailing = 0
+            elif count == 0:
+                continue
+            else:
+                trailing += 1
+            count += 1
+    return max(1, count - trailing)
+
+
+def _round_trip(bits: UInt64) raises:
+    var x = bitcast[.float64](bits)
+    var text = format_decimal(x)
+    assert_equal(text, _format_decimal[False](x))
+    _parsed(text, bits)
+    assert_equal(bitcast[.uint64](atof(text)), bits)
+    var std_text = String(x)
+    _parsed(std_text, bits)
+    assert_equal(_digit_count(text), _digit_count(std_text))
+
+
+def test_decimal_format_examples_and_nonfinite() raises:
+    assert_equal(format_decimal(Float64(0)), "0")
+    assert_equal(format_decimal(bitcast[.float64](UInt64(1) << 63)), "-0")
+    assert_equal(format_decimal(Float64(100)), "100")
+    assert_equal(format_decimal(Float64(1000)), "1e3")
+    assert_equal(format_decimal(Float64(-0.01)), "-0.01")
+    assert_equal(format_decimal(Float64(-1.25)), "-1.25")
+    assert_equal(format_decimal(Float64(0.001)), "1e-3")
+    assert_equal(format_decimal(Float64(1.23e30)), "123e28")
+    assert_equal(format_decimal(bitcast[.float64](UInt64(1))), "5e-324")
+    assert_equal(
+        format_decimal(bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))),
+        "17976931348623157e292",
+    )
+    for mag in [
+        0x7FF0000000000000,
+        0x7FF0000000000001,
+        0x7FF8000000000000,
+        0x7FFFFFFFFFFFFFFF,
+    ]:
+        for sign in [0, 1]:
+            var bits = UInt64(mag) | (UInt64(sign) << 63)
+            with assert_raises(error=DecimalError.nonfinite()):
+                _ = format_decimal(bitcast[.float64](bits))
+
+
+def test_decimal_minimal_digits_grid() raises:
+    # Enumerate candidate texts with the pinned parser. Each shorter spelling
+    # of a grid value is represented after adjusting the exponent for zeros.
+    var minimum = Dict[UInt64, Int]()
+    for m in range(1, 1000):
+        var size = String(m).byte_length()
+        for e in range(-10, 11):
+            var key = bitcast[.uint64](atof(String(m) + "e" + String(e)))
+            if key not in minimum:
+                minimum[key] = size
+    for m in range(1, 1000):
+        for e in range(-8, 9):
+            var x = atof(String(m) + "e" + String(e))
+            var bits = bitcast[.uint64](x)
+            var text = format_decimal(x)
+            _parsed(text, bits)
+            assert_equal(_digit_count(text), minimum[bits])
+
+
+def test_decimal_round_trip_exponents_and_neighbors() raises:
+    for field in range(2047):
+        var power = UInt64(field) << 52
+        for sign in [0, 1]:
+            var sign_bit = UInt64(sign) << 63
+            if field:
+                _round_trip(sign_bit | (power - 1))
+            _round_trip(sign_bit | power)
+            _round_trip(sign_bit | (power + 1))
+    _round_trip(0x7FEFFFFFFFFFFFFF)
+    _round_trip(0xFFEFFFFFFFFFFFFF)
+    var state = UInt64(20261222)
+    for _ in range(16384):
+        state = state * 6364136223846793005 + 1442695040888963407
+        if (state >> 52) & 2047 != 2047:
+            _round_trip(state)
+
+
+def test_decimal_dyadic_fast_path() raises:
+    for m in [
+        1,
+        3,
+        7,
+        17,
+        125,
+        625,
+        1234567,
+        199999999999999,
+        200000000000001,
+        999999999999999,
+        1000000000000000,
+        9007199254740991,
+        9007199254740992,
+    ]:
+        for shift in range(25):
+            var x = Float64(m) / Float64(1 << shift)
+            _round_trip(bitcast[.uint64](x))
+            _round_trip(bitcast[.uint64](-x))
 
 
 def main() raises:
