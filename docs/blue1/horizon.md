@@ -606,3 +606,56 @@ and both maintained driver outputs (5,600 and 108 rows excluding
 timings) matched. The suite includes earlier red-black tree and scalar
 hash table clients after the shared changes. All four additions use
 scalar algorithms.
+
+## D13
+
+[BitRank](bit_rank.md) compares valid set-bit counts to an adapter
+that enumerates positions with find_first and find_next on a
+[Boost.DynamicBitset](https://github.com/boostorg/dynamic_bitset/blob/6e5931fef13f0da404c5066918ce89e4736b8842/include/boost/dynamic_bitset/dynamic_bitset.hpp)
+of uint64_t blocks. Use six cases. In each, prebuild n bits by setting
+i when x mod 64 is below 1, 63 or 32 according to case mod 3.
+
+For cases 0–2 time building the directory from transferred bits, or
+enumeration into an initially empty vector. Then emit all prefix
+counts for end 0 through n. For cases 3–5 build the same structures
+but time n queries at end = (x >> 6) mod (n+1), followed by end n.
+Include output writes into n+1 reserved integers in the query timer.
+Boost uses lower_bound on the positions. Each native sample occupies
+8 bytes per 512 bits plus one final Int. The adapter stores at least
+eight bytes per set bit in addition to the bits. This is a result
+model with a different preprocessing and memory tradeoff.
+
+Both hosts matched 4,597,560 trace lines and 216 timing keys.
+At n=65537 the native construction and query medians were lower on
+both hosts at all three densities. Intel query spreads include long
+outliers. The directory uses 130 samples here and moves the original
+words into the index. The position vector's construction cost depends
+strongly on set density. This comparison concerns the enumeration
+adapter, with no direct Boost rank directory in scope.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.042 (0.042–0.046) | 0.025 (0.024–0.026) | 0.020 (0.020–0.030) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.042 (0.041–0.043) | 0.024 (0.024–0.026) | 0.030 (0.020–0.030) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.042 (0.041–0.044) | 0.025 (0.022–0.025) | 0.030 (0.020–0.031) | 0.020 (0.010–0.020) |
+| 0 / 3 | 0.040 (0.039–0.042) | 0.024 (0.023–0.025) | 0.030 (0.020–0.030) | 0.020 (0.010–0.020) |
+| 0 / 4 | 0.039 (0.038–0.041) | 0.025 (0.024–0.025) | 0.020 (0.020–0.031) | 0.020 (0.010–0.021) |
+| 0 / 5 | 0.040 (0.038–0.041) | 0.025 (0.024–0.025) | 0.020 (0.020–0.030) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.042 (0.040–0.044) | 0.025 (0.023–0.166) | 0.030 (0.020–0.030) | 0.020 (0.010–0.080) |
+| 16 / 1 | 0.043 (0.042–0.044) | 0.134 (0.121–0.184) | 0.020 (0.020–0.030) | 0.080 (0.061–0.110) |
+| 16 / 2 | 0.042 (0.041–0.044) | 0.092 (0.078–0.132) | 0.020 (0.020–0.030) | 0.060 (0.050–0.080) |
+| 16 / 3 | 0.169 (0.133–0.204) | 0.098 (0.096–0.155) | 0.070 (0.060–0.090) | 0.030 (0.030–0.070) |
+| 16 / 4 | 0.152 (0.133–0.185) | 0.208 (0.162–0.372) | 0.070 (0.060–0.100) | 0.080 (0.060–0.100) |
+| 16 / 5 | 0.152 (0.139–0.178) | 0.197 (0.122–0.247) | 0.071 (0.061–0.081) | 0.060 (0.050–0.070) |
+| 4099 / 0 | 0.081 (0.079–0.094) | 0.539 (0.483–0.828) | 0.030 (0.030–0.040) | 0.210 (0.200–0.240) |
+| 4099 / 1 | 0.086 (0.077–0.100) | 23.645 (23.443–23.727) | 0.030 (0.030–0.040) | 8.753 (8.724–8.774) |
+| 4099 / 2 | 0.107 (0.085–0.122) | 12.629 (12.442–13.652) | 0.040 (0.030–0.040) | 4.747 (4.657–5.038) |
+| 4099 / 3 | 105.822 (99.052–108.670) | 191.951 (180.628–205.895) | 28.763 (28.613–30.656) | 62.495 (55.454–65.248) |
+| 4099 / 4 | 108.493 (104.090–109.844) | 417.979 (413.462–498.904) | 29.484 (28.814–29.885) | 163.016 (162.014–169.446) |
+| 4099 / 5 | 107.567 (92.462–110.269) | 385.364 (372.206–390.548) | 32.789 (32.329–33.360) | 146.972 (145.400–148.885) |
+| 65537 / 0 | 0.686 (0.668–0.723) | 16.498 (15.287–17.150) | 0.290 (0.280–0.301) | 5.559 (5.208–5.849) |
+| 65537 / 1 | 0.687 (0.677–0.703) | 817.414 (774.657–828.544) | 0.281 (0.280–0.291) | 232.280 (232.160–233.252) |
+| 65537 / 2 | 0.691 (0.675–1.125) | 463.193 (429.492–547.079) | 0.290 (0.280–0.290) | 119.551 (119.010–151.729) |
+| 65537 / 3 | 1820.911 (1792.790–5165.870) | 5571.986 (5503.730–5612.694) | 724.213 (712.185–726.416) | 2194.643 (2164.597–2334.364) |
+| 65537 / 4 | 1813.771 (1705.507–5130.340) | 9513.168 (9497.479–9539.460) | 722.490 (715.991–726.036) | 3895.329 (3885.805–3928.699) |
+| 65537 / 5 | 1815.818 (1727.842–1832.166) | 8710.928 (8609.358–9230.443) | 723.783 (717.573–724.854) | 3600.544 (3527.424–3936.692) |

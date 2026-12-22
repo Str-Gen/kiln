@@ -19,6 +19,7 @@ test-horizon-blue1 = { depends-on = [
     "test-flat-map-upsert",
     "test-node-transfer",
     "test-hash-retain",
+    "test-bit-rank",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -33,6 +34,7 @@ example-horizon-blue1 = { depends-on = [
     "example-flat-map-upsert",
     "example-node-transfer",
     "example-hash-retain",
+    "example-bit-rank",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -58,6 +60,8 @@ test-node-transfer = "mojo run -I src tests/test_node_transfer.mojo"
 example-node-transfer = "mojo run -I src examples/node_transfer.mojo"
 test-hash-retain = "mojo run -I src tests/test_hash_retain.mojo"
 example-hash-retain = "mojo run -I src examples/hash_retain.mojo"
+test-bit-rank = "mojo run -I src tests/test_bit_rank.mojo"
+example-bit-rank = "mojo run -I src examples/bit_rank.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
