@@ -5,6 +5,9 @@ from std.benchmark import keep, black_box
 from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from datastructures import (
+    JSONLine,
+    JSONLineWriter,
+    JSONLinesReader,
     parse_ini,
     CSVWriter,
     CSVField,
@@ -201,6 +204,66 @@ def _ini(n: Int, mode: Int, label: StringSpan) raises:
         )
 
 
+def _json_batch[chunk: Int](data: ImmSpan[UInt8, _]) raises -> Int:
+    var parser = JSONLinesReader()
+    var page = List[UInt8](length=32 if chunk == 0 else 3, fill=0)
+    var score = 0
+
+    def consume(row: JSONLine) {mut page, mut score}:
+        score += row.start + row.number
+        if row.document:
+            var writer = JSONLineWriter(row.document.value())
+            while not writer.done():
+                var n = writer.write(Span(page))
+                keep(page)
+                score += n
+                if writer.done():
+                    score += Int(page[n - 1])
+        else:
+            score -= 1
+
+    comptime if chunk == 0:
+        parser.feed(data, consume)
+    else:
+        for i in range(0, len(data), chunk):
+            parser.feed(data[i : min(i + chunk, len(data))], consume)
+    parser.finish(consume)
+    return score
+
+
+def _json_records(n: Int, mixed: Bool, label: StringSpan) raises:
+    var inputs = List[String]()
+    for v in range(2):
+        var text = String()
+        var expected = 0
+        for i in range(n):
+            var bad = mixed and i % 4 == v
+            expected += text.byte_length() + i + 1
+            if bad:
+                text.write("[,]")
+                expected -= 1
+            else:
+                var row = String('{"i":') + String(i + v) + String("}")
+                text.write(row)
+                expected += row.byte_length() + 1 + 10
+            if i + 1 < n:
+                text.write("\r\n" if v else "\n")
+        assert_equal(_json_batch[0](text.as_bytes()), expected)
+        assert_equal(_json_batch[11](text.as_bytes()), expected)
+        inputs.append(text^)
+    var turns = max(2, min(1024, 2048 // n))
+    comptime for chunk in [0, 11]:
+        comptime name = "scalar" if chunk == 0 else "chunk"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for j in range(turns):
+                check += _json_batch[chunk](black_box(inputs[j % 2].as_bytes()))
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097]:
@@ -216,3 +279,7 @@ def main() raises:
     for n in [1, 17, 257, 1025]:
         _ini(n, 0, "ini-flat")
         _ini(n, 1, "ini-sections")
+
+    for n in [1, 17, 257, 1025]:
+        _json_records(n, False, "jsonl-valid")
+        _json_records(n, True, "jsonl-mixed")

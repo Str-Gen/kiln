@@ -1,7 +1,10 @@
 """Streaming record formats. See docs/record-formats.md."""
 
 from std.collections import ImmSpan, MutSpan
-from .stream_text import LineEnding, LineReader, LineRecord
+from .stream_text import LineEnding, LineReader, LineRecord, TextStreamError
+from .json import JSONError
+from .json_tree import JSONDocument
+from .json_serializer import JSONSerializer
 
 
 union CSVError(Equatable, ImplicitlyCopyable, Writable):
@@ -418,3 +421,161 @@ def parse_ini(
     swap(result, builder.sections)
     result[""] = root^
     return result^
+
+
+@fieldwise_init
+struct JSONLine(Copyable, Movable):
+    """One-based number, absolute start, LF flag and one parse outcome.
+
+    Exactly one optional is populated by the reader. JSONError offsets
+    are relative to start. Deep copies own their documents, O(1+record
+    bytes) work and storage. Moves cost O(1).
+    """
+
+    var number: Int
+    var start: Int
+    var terminated: Bool
+    var document: Optional[JSONDocument]
+    var failure: Optional[JSONError]
+
+
+struct _JSONLineState(Movable):
+    var number: Int
+    var start: Int
+    var limit: Int
+    var pending: List[UInt8]
+
+    def __init__(out self, depth: Int):
+        self.number = 0
+        self.start = 0
+        self.limit = depth
+        self.pending = List[UInt8]()
+
+    def _line(mut self, line: LineRecord, emit: Some[def(JSONLine)]):
+        # A lone CR is still part of this JSON record. Only LF separates.
+        self.pending.extend(line.data[:])
+        if line.ending == LineEnding.cr:
+            self.pending.append(13)
+            return
+        var terminated = line.ending != LineEnding.eof
+        if not terminated and not self.pending:
+            return
+        self.number += 1
+        var doc = Optional[JSONDocument]()
+        var error = Optional[JSONError]()
+        try:
+            doc = JSONDocument(self.pending[:], max_depth=self.limit)
+        except err:
+            error = err
+        emit(JSONLine(self.number, self.start, terminated, doc^, error^))
+        self.start = line.start + len(line.data) + _break_size(line.ending)
+        self.pending.clear()
+
+
+def _json_lines[
+    finish: Bool
+](
+    mut lines: LineReader,
+    mut state: _JSONLineState,
+    chunk: ImmSpan[UInt8, _],
+    emit: Some[def(JSONLine)],
+) raises JSONError:
+    def visit(line: LineRecord) {mut state, emit}:
+        state._line(line, emit)
+
+    try:
+        comptime if finish:
+            lines.finish(visit)
+        else:
+            lines.feed(chunk, visit)
+    except err:
+        if err == TextStreamError.closed():
+            raise JSONError.closed()
+        raise JSONError.offset_overflow()
+
+
+struct JSONLinesReader(Movable):
+    """Strict LF or CRLF records with independent parsing and recovery.
+
+    Each callback borrows a result for the call only. No chunk retained.
+    O(1+largest record) storage. O(1+n+c) expected time on n bytes
+    and c calls, O(1+n²+c) with hash collisions, plus callbacks.
+    """
+
+    var _lines: LineReader
+    var _state: _JSONLineState
+
+    def __init__(out self, max_depth: Int = 128) raises JSONError:
+        """Open at zero. Reject negative depth, allow scalars at zero. O(1)."""
+        if max_depth < 0:
+            raise JSONError.invalid_depth()
+        self._lines = LineReader()
+        self._state = _JSONLineState(max_depth)
+
+    def reset(mut self):
+        """Discard incomplete input, retain depth limit and reopen in O(1)."""
+        var depth = self._state.limit
+        self._lines.reset()
+        self._state = _JSONLineState(depth)
+
+    def feed(
+        mut self, chunk: ImmSpan[UInt8, _], emit: Some[def(JSONLine)]
+    ) raises JSONError:
+        """Emit LF-terminated records, even blank ones, in source order.
+
+        An empty chunk does nothing. Closed and offset overflow errors
+        precede mutation. One chunk may complete a long pending record.
+        Invalid documents emit a failure and parsing resumes at the next
+        line. Reject duplicate keys. Preserve valid number spellings.
+        """
+        _json_lines[False](self._lines, self._state, chunk, emit)
+
+    def finish(mut self, emit: Some[def(JSONLine)]) raises JSONError:
+        """Emit a nonempty unterminated tail, then close until reset.
+
+        No phantom record on empty input or after LF. Reject repeated
+        finish. Expected O(1+pending bytes), plus consumer work.
+        """
+        _json_lines[True](
+            self._lines, self._state, StringSpan("").as_bytes(), emit
+        )
+
+
+struct JSONLineWriter[origin: ImmOrigin](Movable):
+    """Serialize a borrowed document as compact JSON followed by one LF.
+
+    The document must outlive the writer. No destination borrow escapes.
+    O(1+depth) scratch, O(1) moves.
+    """
+
+    var _body: JSONSerializer[Self.origin]
+    var _done: Bool
+
+    def __init__(out self, ref[Self.origin] doc: JSONDocument):
+        """Start a record at the root in O(1)."""
+        self._body = JSONSerializer(doc)
+        self._done = False
+
+    def done(self) -> Bool:
+        """True only after writing LF. O(1)."""
+        return self._done
+
+    def reset(mut self):
+        """Restart the borrowed document in O(1+depth)."""
+        self._body.reset()
+        self._done = False
+
+    def write(mut self, destination: MutSpan[UInt8, _]) -> Int:
+        """Write up to capacity. Return bytes written and preserve the suffix.
+
+        Empty sinks or completed records do nothing. O(1+written) amortized
+        for a complete pass, including the final LF.
+        """
+        if self._done:
+            return 0
+        var n = self._body.write(destination)
+        if n < len(destination):
+            destination[n] = 10
+            self._done = True
+            return n + 1
+        return n

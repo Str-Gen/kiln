@@ -55,6 +55,9 @@ from .search_replace import (
     SearchError,
 )
 from .record_formats import (
+    JSONLine,
+    JSONLineWriter,
+    JSONLinesReader,
     parse_ini,
     INIError,
     CSVWriter,

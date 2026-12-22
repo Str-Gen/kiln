@@ -3,7 +3,13 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    JSONLine,
+    JSONLineWriter,
+    JSONLinesReader,
     parse_ini,
+    JSONError,
+    JSONSerializer,
+    JSONDocument,
     INIError,
     CSVWriter,
     CSVError,
@@ -317,6 +323,114 @@ def test_ini_limits_and_diagnostics() raises:
     ]:
         with assert_raises(error=INIError.syntax(2)):
             _ = parse_ini(String("; ok\n") + bad)
+
+
+def _json_text(doc: JSONDocument) raises -> String:
+    var writer = JSONSerializer(doc)
+    var bytes = List[UInt8]()
+    var page = List[UInt8](length=13, fill=0)
+    while not writer.done():
+        var size = writer.write(Span(page))
+        bytes.extend(page[:size])
+    return String(from_utf8=bytes[:])
+
+
+def _check_json_lines(data: ImmSpan[UInt8, _]) raises:
+    for cut in range(len(data) + 1):
+        var got = List[JSONLine]()
+
+        def collect(row: JSONLine) {mut got}:
+            got.append(row.copy())
+
+        var reader = JSONLinesReader(max_depth=2)
+        reader.feed(data[:cut], collect)
+        reader.feed(data[:0], collect)
+        reader.feed(data[cut:], collect)
+        reader.finish(collect)
+        var at = 0
+        var number = 0
+        while at < len(data):
+            var j = at
+            while j < len(data) and data[j] != 10:
+                j += 1
+            var stop = j
+            if j < len(data) and j > at and data[j - 1] == 13:
+                stop -= 1
+            assert_true(number < len(got))
+            ref row = got[number]
+            assert_equal(row.start, at)
+            assert_equal(row.number, number + 1)
+            assert_equal(row.terminated, j < len(data))
+            var expected = Optional[JSONDocument]()
+            try:
+                expected = JSONDocument(data[at:stop], max_depth=2)
+            except err:
+                assert_true(Bool(row.failure))
+                assert_equal(row.failure.value(), err)
+            assert_equal(Bool(row.document), Bool(expected))
+            if expected:
+                assert_true(not row.failure)
+                assert_equal(
+                    _json_text(row.document.value()),
+                    _json_text(expected.value()),
+                )
+            at = j + 1
+            number += 1
+        assert_equal(len(got), number)
+
+
+def test_json_lines_recovery() raises:
+    _check_json_lines(StringSpan("").as_bytes())
+    _check_json_lines(
+        StringSpan("true\r\n{bad\n\n[1,\r2]\n{} {}\nnull").as_bytes()
+    )
+    _check_json_lines(
+        StringSpan('\n"😀\\n"\r\n[[[]]]\n{"a":0,"a":1}\nfalse\n').as_bytes()
+    )
+    _check_json_lines(StringSpan("1\r2\r\n \r \n[\n]\ntrue\r").as_bytes())
+    var bad: List[UInt8] = [239, 187, 191, 48, 10, 34, 255, 34, 10, 49, 10, 50]
+    _check_json_lines(bad)
+    with assert_raises(error=JSONError.invalid_depth()):
+        _ = JSONLinesReader(max_depth=-1)
+    var reader = JSONLinesReader()
+    var hits = 0
+
+    def count(row: JSONLine) {mut hits}:
+        hits += Int(Bool(row.document))
+
+    reader.finish(count)
+    with assert_raises(error=JSONError.closed()):
+        reader.finish(count)
+    reader.reset()
+    reader.feed(StringSpan("1\n2").as_bytes(), count)
+    reader.finish(count)
+    assert_equal(hits, 2)
+
+
+def test_json_line_sinks() raises:
+    var source = String(' { "x" : [true, "😀\\r\\n", -1.50e2] } ')
+    var doc = JSONDocument(source.as_bytes())
+    var expected = String('{"x":[true,"😀\\r\\n",-1.50e2]}\n')
+    for size in range(1, expected.byte_length() + 2):
+        var writer = JSONLineWriter(doc)
+        var buf = List[UInt8](length=size + 2, fill=255)
+        var bytes = List[UInt8]()
+        while not writer.done():
+            assert_equal(writer.write(buf[:0]), 0)
+            var k = writer.write(buf[1 : size + 1])
+            assert_equal(k, min(size, expected.byte_length() - len(bytes)))
+            assert_equal(buf[0], UInt8(255))
+            for i in range(k + 1, len(buf)):
+                assert_equal(buf[i], UInt8(255))
+            bytes.extend(buf[1 : k + 1])
+            for i in range(len(buf)):
+                buf[i] = 255
+        assert_equal(writer.write(Span(buf)), 0)
+        assert_equal(String(from_utf8=bytes[:]), expected)
+        writer.reset()
+        assert_equal(writer.write(Span(bytes)), len(bytes))
+        assert_equal(String(from_utf8=bytes[:]), expected)
+        _check_json_lines(bytes)
 
 
 def main() raises:

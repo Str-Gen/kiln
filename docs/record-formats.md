@@ -147,3 +147,52 @@ costs differ as described in the appendix. Intel is pending.
 | Grouped, one | 352 (1.6) | 307 (1.3) |
 | Flat, 1,025 | 8.7e+04 (2.4e+02) | 2.35e+05 (6e+02) |
 | Grouped, 1,025 | 9.27e+04 (1.2e+02) | 1.89e+05 (1.4e+03) |
+
+## C88 · JSON Lines
+
+`JSONLinesReader(max_depth=128)` accepts arbitrary byte chunks.
+Use [C80](stream-text.md#c80--lossless-line-reader) to find LF
+and CRLF. Reinsert lone CR into the pending payload, since it is
+JSON whitespace outside strings and never a line separator here.
+Finish parses a nonempty unterminated tail, then closes. Empty
+input and a final LF create no extra record. Empty physical
+records fail. Reset discards pending bytes, retains the maximum
+depth and restarts numbering.
+
+Each `JSONLine` carries a one-based number, absolute byte start,
+termination flag and exactly one of `document` or `failure`.
+Use a fresh [JSONDocument](json.md) per payload with duplicate
+rejection and lexeme preservation. Errors are record-relative.
+Add the start to recover stream byte positions. No syntax error
+can consume a subsequent record. Only negative depth, byte-offset
+overflow or use after closure fails the stream API. A copy of
+a delivered line owns the document. For n bytes in c feeds the
+expected time is O(1+n+c) plus callbacks. Pathological dictionary
+collisions can raise this to O(1+n²+c). Retain O(1+largest record)
+storage. A single record can be the entire stream.
+
+`JSONLineWriter(document)` borrows the document and delegates
+the compact body to C19. Control bytes inside strings are escaped.
+Write exactly one LF after the body, even if it filled the last
+sink exactly. `done()` requires this LF. Empty sinks or further
+writes leave storage unchanged. Preserve all bytes beyond the
+returned count. Reset rewinds. Use documents with unique keys
+to round-trip through the default reader. Writing b bytes over
+c calls takes O(b+c) time and O(1+depth) storage.
+
+Test every split against an independent LF scan and complete
+per-record parse. Include BOM, bad UTF-8, duplicate names, depth,
+consecutive failures, lone CR and a missing final LF. Check all
+sink widths and guards against a literal compact record. The
+[Boost.JSON adapter](references.md#c88--json-lines) agreed on
+57,310 AMD metadata and byte rows over the common dialect.
+
+For 1,025 records whole feeds plus the larger sink won both
+workloads. This held across all eight groups. The full AMD
+suite passed 675 tests plus three additional runners. Intel
+is pending.
+
+| Fixture | AMD whole | AMD chunked |
+|---|---:|---:|
+| Valid | 3.12e+05 (1.9e+03) | 3.3e+05 (6.3e+02) |
+| Mixed | 2.47e+05 (5.4e+02) | 2.64e+05 (5.7e+02) |

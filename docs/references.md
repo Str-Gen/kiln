@@ -5064,3 +5064,27 @@ by ⌊i/8⌋ every eight entries. Include stream or reader setup,
 dictionary or tree allocation and release. Keep the tree and
 count top-level keys and named sections. Only native enforces
 the configured limits.
+
+### C88 · JSON Lines
+
+Use JSON's `json/parse.hpp`, `json/serialize.hpp` and
+`json/src.hpp` with Charconv's `src/to_chars.cpp` as for C18.
+Split at LF, removing a CR immediately before LF. Apply
+`boost::json::parse` with error code per row and `serialize`
+plus LF on success. Compare starts, line numbers, LF flags,
+validity and all emitted bytes. For i=0…256 use an object with
+id i and s containing a, escaped LF and b. Follow with an array
+with trailing comma, blank, array of true and null separated by
+comma and CR, quoted β and two objects on one line. End with
+unterminated false. Native input widths 1,2,7,31,4096 with a
+three-byte output sink. Error categories, duplicate handling
+and arbitrary numeric spellings remain native checks.
+
+[Time native reading and emission](record-formats.md#c88--json-lines)
+for n=1,17,257,1025 records. Use a single member i with value
+index+variant. For mixed records substitute a comma alone in
+an array at index mod 4 equal to variant. Use LF or CRLF and
+leave the last line unterminated. Compare whole input and 32-byte
+sinks with 11-byte input and three-byte sinks. Sum starts, line
+numbers and emitted lengths plus LF value, or subtract one on
+error. Use max(2,min(1024,⌊2048/n⌋)) batches of work per sample.
