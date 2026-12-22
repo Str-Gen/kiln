@@ -17,6 +17,9 @@ from .sample_statistics import (
     sample_median,
     median_absolute_deviation,
     sample_median_mad,
+    population_shape,
+    population_skewness,
+    population_excess_kurtosis,
 )
 from .ordered_map import OrderedMap, MapEntry
 from .ordered_multiset import OrderedMultiSet

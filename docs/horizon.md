@@ -154,7 +154,7 @@ strict error-bound and resource checks before any numerical speedup.
 | 5 | C17–C20 | [Structured data](json.md) |
 | 6 | C21–C24 | [URI components](url.md) |
 | 7 | C25–C28 | [Calendar arithmetic](calendar.md) |
-| 8 | C29 | [Sample statistics](sample-statistics.md) |
+| 8 | C29–C30 | [Sample statistics](sample-statistics.md) |
 
 ### Full native checks
 

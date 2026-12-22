@@ -2,7 +2,7 @@
 
 from std.bit import count_leading_zeros
 from std.collections import Array, ImmSpan
-from std.math import isfinite
+from std.math import isfinite, sqrt
 from std.memory import bitcast
 from .selection import nth_element
 from .statistics import StatisticsError
@@ -200,3 +200,104 @@ def median_absolute_deviation(
     retain the input. A singleton or constant sample gives positive zero.
     """
     return sample_median_mad(data)[1]
+
+
+struct _Compensated:
+    var _sum: Float64
+    var _error: Float64
+
+    def __init__(out self):
+        self._sum = 0
+        self._error = 0
+
+    def add(mut self, x: Float64):
+        # Recover the rounding error using the larger term first.
+        var total = self._sum + x
+        if abs(self._sum) >= abs(x):
+            self._error += (self._sum - total) + x
+        else:
+            self._error += (x - total) + self._sum
+        self._sum = total
+
+    def value(self) -> Float64:
+        return self._sum + self._error
+
+
+@fieldwise_init
+struct _Center(ImplicitlyCopyable):
+    var anchor: Float64
+    var radius: Float64
+    var mean: Float64
+
+    def deviation(self, x: Float64) -> Float64:
+        return (x - self.anchor) / self.radius - self.mean
+
+
+def _center(data: ImmSpan[Float64, _]) raises StatisticsError -> _Center:
+    if not len(data):
+        raise StatisticsError.insufficient_samples
+    var low = data[0]
+    var high = data[0]
+    for x in data:
+        if not isfinite(x):
+            raise StatisticsError.nonfinite_input
+        low = min(low, x)
+        high = max(high, x)
+    if low == high:
+        raise StatisticsError.constant_sample
+    # Subtract before dividing so a large offset doesn't erase the
+    # variation. Do not form a potentially infinite inverse radius.
+    var anchor = _midpoint(low, high)
+    var radius = max(high - anchor, anchor - low)
+    var total = _Compensated()
+    for x in data:
+        total.add((x - anchor) / radius)
+    return _Center(anchor, radius, total.value() / Float64(len(data)))
+
+
+def population_shape(
+    data: ImmSpan[Float64, _]
+) raises StatisticsError -> Tuple[Float64, Float64]:
+    """Return population skewness and excess kurtosis, without bias correction.
+
+    For central moments m_j averaged over all n observations, return
+    m3 / m2**1.5 and m4 / m2**2 - 3. Reject empty, nonfinite and
+    constant samples, including singletons. Read without mutation or
+    retention. O(n+1) time and O(1) scratch. Use centered, scaled
+    Float64 arithmetic and compensated sums with gradual underflow.
+    """
+    var center = _center(data)
+    var second = _Compensated()
+    var third = _Compensated()
+    var fourth = _Compensated()
+    for x in data:
+        var d = center.deviation(x)
+        var q = d * d
+        second.add(q)
+        third.add(q * d)
+        fourth.add(q * q)
+    var s = second.value()
+    var variance = s / Float64(len(data))
+    return (third.value() / s) / sqrt(variance), (
+        fourth.value() / s
+    ) / variance - 3
+
+
+def population_skewness(
+    data: ImmSpan[Float64, _]
+) raises StatisticsError -> Float64:
+    """Return the skewness from population_shape in O(n+1) time, O(1) space.
+
+    Borrow without mutation. Reject empty, nonfinite and constant samples.
+    """
+    return population_shape(data)[0]
+
+
+def population_excess_kurtosis(
+    data: ImmSpan[Float64, _]
+) raises StatisticsError -> Float64:
+    """Return the excess from population_shape in O(n+1) time, O(1) space.
+
+    Borrow without mutation. Reject empty, nonfinite and constant samples.
+    """
+    return population_shape(data)[1]

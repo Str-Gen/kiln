@@ -13,6 +13,7 @@ enum StatisticsError(Equatable, ImplicitlyCopyable, Writable):
     case count_overflow
     case arithmetic_overflow
     case invalid_state
+    case constant_sample
 
 
 @inline(.always)

@@ -1,11 +1,14 @@
 """Sample statistics against sorted copies and independent arithmetic models."""
 
 from std.collections import ImmSpan
-from std.math import inf, nan
+from std.math import inf, nan, sqrt
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from datastructures import (
     StatisticsError,
+    population_shape,
+    population_skewness,
+    population_excess_kurtosis,
     sample_median,
     median_absolute_deviation,
     sample_median_mad,
@@ -124,6 +127,96 @@ def test_sample_medians_failures() raises:
             _ = sample_median_mad(data)
         assert_equal(data[0], 1)
         assert_equal(data[1], 2)
+
+
+def _close(got: Float64, want: Float64, tol: Float64 = 5e-14) raises:
+    assert_true(abs(got - want) <= tol * max(Float64(1), abs(want)))
+
+
+def _check_shape(values: List[Int]) raises:
+    var data = List[Float64]()
+    var shifted = List[Float64]()
+    var n = len(values)
+    var s = 0
+    var ss = 0
+    var cube = 0
+    var fourth = 0
+    for x in values:
+        data.append(Float64(x))
+        shifted.append(Float64((1 << 52) - x))
+        s += x
+        ss += x * x
+        cube += x * x * x
+        fourth += x * x * x * x
+    # n <= 8 and |x| <= 2. All raw moments and expansions fit Int.
+    var a = n * ss - s * s
+    if a == 0:
+        with assert_raises(error=StatisticsError.constant_sample):
+            _ = population_shape(data)
+        return
+    var b = n * n * cube - 3 * n * s * ss + 2 * s * s * s
+    var c = (
+        n * n * n * fourth
+        - 4 * n * n * s * cube
+        + 6 * n * s * s * ss
+        - 3 * s * s * s * s
+    )
+    var skew = Float64(b) / (Float64(a) * sqrt(Float64(a)))
+    var excess = Float64(c) / Float64(a * a) - 3
+    var (g, k) = population_shape(data)
+    _close(g, skew)
+    _close(k, excess)
+    var (r, t) = population_shape(shifted)
+    _close(r, -skew)
+    _close(t, excess)
+    for i in range(n):
+        assert_equal(data[i], Float64(values[i]))
+
+
+def test_population_shape_integer_power_sums() raises:
+    for n in range(1, 9):
+        for code in range(3**n):
+            var word = code
+            var values = List[Int]()
+            for _ in range(n):
+                values.append(2 if word % 3 == 2 else word % 3 - 1)
+                word //= 3
+            _check_shape(values)
+
+
+def test_population_shape_extremes_and_rare_values() raises:
+    var tiny = bitcast[DType.float64](UInt64(1))
+    var largest = bitcast[DType.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    for value in [largest, tiny, 1.0, 1e-250, 1e250]:
+        var v: List[Float64] = [-value, 0, value]
+        _close(population_skewness(v), 0)
+        _close(population_excess_kurtosis(v), -1.5)
+        var adjacent: List[Float64] = [0, value]
+        var (s, k) = population_shape(adjacent)
+        _close(s, 0)
+        _close(k, -2)
+    for n in [2, 3, 7, 128, 4096, 65537]:
+        var sparse = List[Float64](length=n, fill=largest)
+        sparse[n // 2] = -largest
+        var (s, k) = population_shape(sparse)
+        _close(s, Float64(2 - n) / sqrt(Float64(n - 1)))
+        _close(k, Float64(n * n) / Float64(n - 1) - 6)
+
+
+def test_population_shape_undefined() raises:
+    var v = List[Float64]()
+    with assert_raises(error=StatisticsError.insufficient_samples):
+        _ = population_shape(v)
+    for x in [-0.0, 0.0, 0.0]:
+        v.append(x)
+        with assert_raises(error=StatisticsError.constant_sample):
+            _ = population_skewness(v)
+        with assert_raises(error=StatisticsError.constant_sample):
+            _ = population_excess_kurtosis(v)
+    for bad in [nan[.float64](), inf[.float64](), -inf[.float64]()]:
+        var data: List[Float64] = [1, 1, bad]
+        with assert_raises(error=StatisticsError.nonfinite_input):
+            _ = population_shape(data)
 
 
 def main() raises:

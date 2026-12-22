@@ -96,3 +96,52 @@ The median ordering on the mountain reverses by CPU. The native MAD
 costs appreciably more on all four large workloads. Its second selection
 uses a branch-heavy exact comparator. A vector transform to rounded
 absolute differences could change the order near ties and is excluded.
+
+## C30 · Population shape
+
+`population_shape(x)` returns skewness and excess kurtosis. The
+`population_skewness` and `population_excess_kurtosis` accessors
+compute the corresponding component. Use the pair to avoid duplicate
+work. For central moments mⱼ averaged over all n observations the
+convention is m₃/m₂^(3/2) and m₄/m₂²−3. There is no sample-size or
+bias adjustment. Reject a constant sample (including a singleton)
+with `constant_sample` after checking every value for finiteness.
+
+Three scalar passes use O(n) time and O(1) scratch. First find the
+minimum and maximum. Subtract their safe midpoint and divide by the
+larger endpoint distance. That radius is positive, finite and no
+larger than the greatest observed magnitude. Perform the subtraction
+first to retain small variations against large offsets. Dividing by
+the radius directly also handles the least positive subnormal, whose
+reciprocal would overflow. The scaled values lie in [−1,1] and span
+at least one unit. Compute their mean, then sum the second, third
+and fourth powers of deviations, all bounded in magnitude by about
+16. At least one endpoint stays at least half a unit from the mean.
+The second moment therefore remains positive. Translation cancels
+and a positive scale cancels from each final ratio.
+
+Each sum maintains a high part plus an accumulated correction. Adding
+the smaller-magnitude term after the larger one allows recovery of
+the local rounding error by subtraction. Summing the corrections
+still rounds. The odd moment can cancel to nearly zero. Use absolute
+error there and avoid claims of correct rounding or order independence.
+Lane reassociation would change the residual sequence, so the scalar
+implementation is retained.
+
+For 9,840 words over −1, 0, 2 up to length eight expand the centered
+sums from integer raw powers through degree four. Check signs and
+invariance under x ↦ 2⁵²−x on nonconstant words. Include equal signed
+zeros, opposite extremes, subnormal pairs and one differing observation
+up to n = 65,537. Native tolerance is 5×10⁻¹⁴ times max(1, |expected|).
+
+The [comparison](references.md#c30--population-shape) calculates
+both results per call using C29's method. A pair of Boost calls
+runs separate moment recurrences. The paired native call was faster
+at n = 65,536. The smallest AMD case favors Boost.
+
+| Distribution | Intel | AMD |
+|---|---:|---:|
+| Uniform, 8 | 53.9 (0.043) / 66 (0.020) | 43.8 (0.015) / 34.3 (0.010) |
+| Uniform, 65,536 | 768000 (330) / 920000 (260) | 273000 (160) / 453000 (2000) |
+| Ties, 65,536 | 769000 (250) / 919000 (1300) | 273000 (250) / 451000 (1900) |
+| Mountain, 65,536 | 770000 (340) / 920000 (490) | 273000 (200) / 451000 (890) |

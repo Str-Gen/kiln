@@ -3838,3 +3838,29 @@ upper 32 bits of each updated word. The four series are h mod 200001
 minus 100000, h mod 7 minus 3, min(i,n−i)+r for zero-based position i,
 and 7+r. Cycle variants from zero. Copy the input inside both timed
 operations to preserve caller order. Consume four times the result.
+
+### C30 · Population shape
+
+Use sequential `skewness` and `excess_kurtosis` in
+`math/statistics/univariate_statistics.hpp` and inspect
+`math/statistics/detail/single_pass.hpp`. Emit the two binary64
+results as **signed** 64-bit bit patterns. For this and subsequent
+numerical traces compare dimensions, decode bits, require finiteness
+and check each value before timing. Require byte-identical native
+streams across CPUs and likewise for the external streams unless
+otherwise noted.
+
+Follow C29 word enumeration with digits mapped to −1, 0, 2, omitting
+constant samples. Boost returns zero skewness and −3 excess there.
+Native code reports undefined shape. Next generate C29 uniform inputs
+with variant r = 0…2047 and length 3 + r mod 511. Append all C29 timing
+inputs except length one and the constant distribution. Check 11,924
+rows (23,848 values) to 2×10⁻¹² times max(1, |reference|). Worst observed
+scaled difference was below 4×10⁻¹⁴ on each CPU. Large offsets and
+extreme scales use native checks because the reference recurrence
+can lose variation or overflow on those inputs.
+
+For [timing](sample-statistics.md#c30--population-shape) use the
+same sizes, variants and batches as C29 with those exclusions. Sum
+rounded 65536 times skewness plus 5 and rounded 65536 times excess
+plus 4, applying each offset before multiplying.
