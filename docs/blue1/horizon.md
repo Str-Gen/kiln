@@ -3595,13 +3595,12 @@ its retained-input replay is pending.
 
 The D65–D68 build input digest was
 `d99a61f5e1363de45f07db0a656f483a49b518204feafbadc83e9ea92bf92b58`.
-AMD passed 163 clean offline tasks with 698 passes, zero
+Both hosts passed 163 clean offline tasks with 698 passes, zero
 failures and zero skips in 160 TestSuite runners. The four
 additions contributed 19 cases. All four examples matched
-separate package consumers on AMD. The maintained drivers
-completed with 5,600 and 108 data rows. The shared Intel lock
-was busy at this checkpoint. The full Intel suite and driver
-comparison remain pending. Intel components passed. AddressSanitizer passed 102 cases across 23 runners on each host.
+separate package consumers. The maintained drivers agreed
+on 5,600 and 108 data rows excluding timings.
+AddressSanitizer passed 102 cases across 23 runners on each host.
 
 ## D69
 
