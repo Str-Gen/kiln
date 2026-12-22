@@ -5908,3 +5908,39 @@ for eight neighbors. Intel is pending.
 | 4097 / 0 | 15.684 (14.021–16.885) | 24.978 (22.954–33.952) |
 | 4097 / 1 | 20.391 (19.580–20.822) | 9.755 (9.584–10.196) |
 | 4097 / 2 | 549.980 (548.308–552.664) | 700.117 (696.081–702.330) |
+
+## D127
+
+[Moving points](spatial_hash.md) compare with the D125
+[R-tree](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/index/rtree.hpp)
+using seed 12701 and the same three shapes. Use hash width
+eight. After construction time 16 updates and queries. Move
+ID w mod n to the query center plus (3,−4) unless empty,
+using exact removal followed by insertion for Boost. Query
+closed radius 12 around that center. The reference filters
+the bounding square by
+[comparable distance](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/comparable_distance.hpp).
+Include sorting and emission of counts and all IDs into
+16(n+1) reserved words.
+
+With 4,097 scattered points on AMD the hash took 2.704 µs
+per batch by median, versus 27.311 µs for the adapter. The
+hash also had a lower median on the column. On coincident
+points the radius includes the entire input and the R-tree
+adapter had a lower median. Both timings include sorting
+the reported IDs. Intel is pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.150 (0.140–0.151) | 0.150 (0.150–0.180) |
+| 0 / 1 | 0.150 (0.140–0.151) | 0.150 (0.150–0.150) |
+| 0 / 2 | 0.140 (0.140–0.151) | 0.150 (0.140–0.161) |
+| 16 / 0 | 1.752 (1.682–1.843) | 2.303 (1.242–2.855) |
+| 16 / 1 | 1.743 (1.622–1.993) | 2.223 (1.773–2.524) |
+| 16 / 2 | 2.865 (2.834–2.964) | 3.395 (3.065–4.076) |
+| 257 / 0 | 1.573 (1.542–1.662) | 6.490 (5.519–7.762) |
+| 257 / 1 | 2.193 (2.003–2.905) | 4.487 (3.565–6.710) |
+| 257 / 2 | 22.954 (21.843–30.446) | 49.454 (42.404–52.980) |
+| 4097 / 0 | 2.704 (2.584–2.905) | 27.311 (23.315–27.712) |
+| 4097 / 1 | 3.946 (3.886–4.186) | 11.817 (10.916–12.699) |
+| 4097 / 2 | 1475.276 (916.012–2175.895) | 968.492 (924.816–1003.425) |
