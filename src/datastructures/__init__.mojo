@@ -11,6 +11,7 @@ from .dynamic_bitset import DynamicBitSet
 from .segment_tree import SegmentTree
 from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
 from .scan import inclusive_scan, exclusive_scan
+from .streaming import StreamError, segmented_inclusive_scan
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
 from .time_stepping import (

@@ -4581,3 +4581,23 @@ resetting the cached acceleration and restoring the state. Include
 the first acceleration evaluation in both timings. Consume position
 at zero and ⌊n/2⌋ plus the last velocity, scaled by 4096 and rounded
 as for C53. Native failure checks have no external equivalent.
+
+### C57 · Segmented prefixes
+
+Use Algorithm `cxx17/inclusive_scan.hpp` once per maximal segment,
+from its first element to just before the next nonzero flag. Apply
+`std::plus<int64_t>` from 9 into a reserved vector via a back
+inserter. The segmentation loop belongs to the adapter. Emit length
+and every prefix for all masks through length 12 (flag 255, value
+(7i+5)%13−6 at zero-based i) and both offsets of all driver inputs
+through 65,539. Compare scalar and all four SIMD widths.
+
+For [timing](streaming.md#c57--segmented-inclusive-scan), n is
+1, 7, 32, 257, 4,095, 65,539 or 1,048,579. Generate n+2 entries
+from seed 20261222, stepping C29's recurrence once per i from zero.
+Take (state>>48)−32768. In order, use flags 0, 2, 128 at i%31=30
+only, or the top byte for even states with the two high bits zero,
+zero elsewhere. Alternate starts 1 and 2 over
+max(2,min(4096,⌊524288/n⌋)) calls, retain the result and consume
+the last value plus index (97k)%n on call k from zero. Check all
+prefixes outside timing with a seeded left fold on each side.

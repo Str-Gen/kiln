@@ -71,6 +71,12 @@ and prior binaries. Inspect imports, helper paths, build options and
 `readelf -d` dependencies. Use the shared Intel lock throughout each build,
 test run or timing comparison. Only these two platforms are covered.
 
+If the shared CPU lock is busy, keep the exact candidate and
+record Intel verification as pending. An AMD-only measurement
+describes blue0 alone. Each full run below identifies its host.
+An Intel component check and a full wave check are recorded
+separately in the local ledger.
+
 For a component named `range_operations` run the following commands
 from the clean project root. Repeat with the corresponding file stem and
 hyphenated task names. Run the full test task at the end of each wave.
@@ -259,6 +265,7 @@ Boost comparisons remain relevant to the next solver work.
 | 12 | C45–C48 | [Dense matrix operations](dense-matrix.md) |
 | 13 | C49–C52 | [Sparse and structured matrices](sparse-matrix.md) |
 | 14 | C53–C56 | [Time stepping](time-stepping.md) |
+| 15 | C57 | [Streaming algorithms](streaming.md) |
 
 ### Full native checks
 
