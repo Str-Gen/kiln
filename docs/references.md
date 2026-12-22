@@ -3160,6 +3160,7 @@ the module's `include/boost/` directory.
 | [Date_Time](https://github.com/boostorg/date_time) | `6248d64ed94916e446c83a038e8c8208ebb262ee` |
 | [Math](https://github.com/boostorg/math) | `4786dccb6968cc60996879e6eefd19bcc8ad0f10` |
 | [Multiprecision](https://github.com/boostorg/multiprecision) | `a585504efa59a27ab9c1a2d4f1daca6b152f6588` |
+| [uBLAS](https://github.com/boostorg/ublas) | `212d9b43ad02080bb5a5d8729fcbc2e281516708` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -4251,3 +4252,32 @@ check every native output against the Boost 10⁻¹³ run using the
 original fixed threshold. No divergent fixtures are timed or passed
 to Boost. Hard callback limits, convergence status, scale choice
 and failure handling are native coverage.
+
+### C45 · Borrowed matrices
+
+C45–C48 use Boost.uBLAS headers under `numeric/ublas/` in Boost's
+include tree. Build with `BOOST_UBLAS_CHECK_ENABLE=1`. For C46–C48
+set `BOOST_UBLAS_TYPE_CHECK=0` to avoid redundant internal reference
+products. Check complete results independently. Use `matrix.hpp`
+and `matrix_proxy.hpp`, with `matrix_expression.hpp` for `trans`.
+Use row-major `matrix<int64_t>`, `matrix_slice` and `slice` for
+C45. Compare valid mapped access. Rejecting invalid layouts,
+arbitrary physical strides and lifetime rules are native checks.
+
+For rows n=0…18, columns m=0…15, padding p=0…3 take a physical
+n×(m+p) matrix with C37 generator variant p. Emit dimensions then
+all elements in logical row order, first for the unpadded slice
+and then its transpose. When nonempty, also emit the slice starting
+at the last row and column with steps −2 and −3 down through valid
+indices. Write 101i+j through each such logical cell and emit all
+physical values including padding. Then at each timed size below
+for variants 0 and 1 emit dimensions and values for the original
+logical view, transpose and decimated view. Compare 1,504,210 lines.
+
+For n=1,7,32,129,512 set m=n+3 and p=1+(n mod 8).
+[Time](dense-matrix.md#c45--borrowed-matrix-views) 16,384 view
+constructions alternating matrices and consuming first and last
+elements. Separately time full row-order sums on the first input
+using the original view, transpose, and a view starting at zero
+with steps 2,3. Repeat max(2,min(4096,⌊262144/cells⌋)) times for
+each logical shape.
