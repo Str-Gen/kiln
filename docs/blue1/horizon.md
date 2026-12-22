@@ -3933,3 +3933,61 @@ Intel verification is pending under the shared lock.
 | 16385 / 0 | 3332.741 (3306.542–3436.568) |
 | 16385 / 1 | 78.278 (75.885–80.762) |
 | 16385 / 2 | 64.968 (63.355–71.147) |
+
+## D76
+
+[Dynamic interval length](interval_coverage.md) compares Boost.ICL
+[interval_map](https://github.com/boostorg/icl/blob/7de3f55655984e22f843238f7bd795fea3a5e08d/include/boost/icl/interval_map.hpp)
+and [interval_set](https://github.com/boostorg/icl/blob/7de3f55655984e22f843238f7bd795fea3a5e08d/include/boost/icl/interval_set.hpp)
+with right-open intervals and signed 64-bit coordinates.
+Boost.Container [map](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/map.hpp)
+tracks the exact multiplicity of each endpoint pair. Increment
+or decrement a signed 64-bit overlap count in interval_map and
+measure the [length](https://github.com/boostorg/icl/blob/7de3f55655984e22f843238f7bd795fea3a5e08d/include/boost/icl/concept/interval_associator.hpp)
+of all retained segments after each edit. Outside timing rebuild
+an interval_set of the remaining intervals at the first, middle
+and last steps of each nonempty phase and verify those totals.
+
+Use n = 0, 16, 257, 4099. Declare endpoints 0 through 512 and
+prepare both empty containers before timing. Insert n intervals,
+then remove the same n in insertion order. After every edit
+emit length, count of distinct intervals and remaining copies
+of the just-edited pair. With a = x mod 512, b = (x >> 9) mod
+512 and c = x mod 64, use [a,a+1), [min(a,b),max(a,b)+1)
+and [c,512−c) respectively. No removals fail in this panel.
+The reference has no fixed endpoint grid, measures length by
+traversal and does not check the full UInt64 multiplicity or
+coordinate ranges.
+
+On AMD all three n = 4099 medians were lower for the
+fixed-grid implementation. The reference traverses retained
+segments for each length and maintains a second map for exact
+removal. Neither the cost of choosing the grid nor unbounded
+online endpoint insertion is represented. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 3.495 (3.355–4.066) | 1.822 (1.482–2.113) |
+| 16 / 1 | 4.968 (4.757–5.258) | 4.717 (4.497–4.908) |
+| 16 / 2 | 5.298 (5.077–5.468) | 4.497 (3.997–4.978) |
+| 257 / 0 | 133.221 (129.065–137.117) | 168.725 (164.849–181.484) |
+| 257 / 1 | 196.657 (193.432–198.239) | 522.689 (491.392–540.195) |
+| 257 / 2 | 98.959 (95.133–115.705) | 314.755 (301.515–321.065) |
+| 4099 / 0 | 2106.070 (2090.446–2121.673) | 8269.594 (8031.305–8340.341) |
+| 4099 / 1 | 3765.885 (3745.845–3778.915) | 19072.693 (18837.508–19471.415) |
+| 4099 / 2 | 1371.150 (1359.082–1374.745) | 5600.305 (5584.671–5655.067) |
+
+### Wave 19 verification
+
+The D73–D76 build input digest was
+`e5df80a7ed6da35e8c2d1f80d7cbf490b6c0ee51a186c5aad8b0b435e39b53f2`.
+AMD passed 171 clean offline tasks with 736 passes, zero
+failures and zero skips in 168 TestSuite runners. The four
+additions contributed 20 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending.
