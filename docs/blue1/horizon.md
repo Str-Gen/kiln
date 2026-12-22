@@ -3112,3 +3112,121 @@ can leave poorly grouped boxes even when covers are exact.
 | 4096 / 3 | 251.675 (250.312–269.425) | 339.034 (320.077–1430.920) | 189.285 (188.805–190.687) | 304.250 (295.956–309.236) |
 | 4096 / 4 | 606.010 (550.634–648.168) | 10.839 (10.082–11.546) | 482.448 (442.377–517.351) | 11.037 (10.215–11.517) |
 | 4096 / 5 | 45.931 (42.644–50.289) | 10.250 (9.463–11.588) | 25.268 (23.926–27.481) | 8.833 (8.633–9.445) |
+
+## D60
+
+[Two-axis packing](tiled_r_tree.md) compares D57's range
+constructor, implemented by Boost.Geometry
+[`pack_create`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/index/detail/rtree/pack_create.hpp)
+at the same gitlink. Boost partitions by the largest dimension.
+Compare stored records and intersection results. Occupancy,
+sorting and visit counts are native checks.
+
+Seed 6001, n = 0, 64, 1025, 8193. Reuse a single stream segment
+per four consecutive cases. In each group time B32 and D60
+construction then B32 and D60 queries on a prebuilt tree.
+Use the same Boost operation for either layout. Outside build
+timing inspect all boxes against input positions and emit sorted
+IDs. For queries time all 16 closed intersections including
+result collection, then sort encoded hits jn+ID. Query j uses
+v = x at j mod n, or j when empty.
+
+* Cases 0–3 use 12×0 stripes at (x mod 1024,16(i mod 64)).
+  Query 1040×0 at (0,16(v mod 64)).
+* Cases 4–7 use 4×4 boxes at (256(i mod 4)+x mod 64,
+  256(floor(i/4) mod 4)+(x >> 10) mod 64). Query 12×12
+  with j,v in place of i,x and a right shift of 12.
+* Cases 8–11 use identical [0,1024]² boxes and the same
+  query formula as cases 4–7.
+
+A separate native traversal in `tiling_study` replays the
+nine retained samples per distribution and size. Count a
+leaf candidate for every entry examined, including misses,
+and verify each hit count with the public query. Measure
+allocated arena, free-list and entry capacities using pinned
+type sizes. Then continue the stream with one 262145-record
+clustered sample. Read Linux VmHWM on startup, after the
+panel, after the large first-axis build and queries and after
+the large tiled run. This cumulative peak includes inputs,
+allocator retention and scratch.
+
+Both hosts matched all 3,943,832 lines and 432 timing keys.
+The native traversal counts also agreed. At n = 8,193, tiling
+increased median build time on each CPU for all distributions.
+It reduced the mean number of leaf candidates per query on
+stripes from 6711.94 to 354.44 and the maximum from 8153 to
+416. Clustered means changed from 428.21 to 62.42, maxima
+from 576 to 96. Both layouts examined every identical record.
+Queries in those identical trees showed little difference.
+Both layouts held 967,552 buffer bytes at this size.
+
+The 262,145-record probes returned 17,310 hits each across
+16 queries, with 30,862,400 bytes of retained buffers. The
+first-axis and tiled runs examined 227,048 and 19,632 leaf
+entries respectively. The four cumulative process peaks in
+KiB were 15,092, 23,748, 76,996 and 87,236 on Intel and
+10,496, 14,592, 65,792 and 77,036 on AMD. The fixed run order
+precludes isolating each layout's peak from the other.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.033 (0.032–0.034) | 0.025 (0.024–0.027) | 0.020 (0.010–0.021) | 0.020 (0.020–0.021) |
+| 0 / 1 | 0.033 (0.032–0.035) | 0.024 (0.023–0.027) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.260 (0.255–0.262) | 0.053 (0.050–0.055) | 0.040 (0.040–0.050) | 0.020 (0.020–0.030) |
+| 0 / 3 | 0.261 (0.259–0.262) | 0.053 (0.051–0.056) | 0.050 (0.040–0.050) | 0.020 (0.020–0.030) |
+| 0 / 4 | 0.033 (0.031–0.033) | 0.025 (0.023–0.043) | 0.020 (0.010–0.021) | 0.020 (0.010–0.020) |
+| 0 / 5 | 0.033 (0.032–0.034) | 0.025 (0.024–0.026) | 0.020 (0.010–0.020) | 0.020 (0.010–0.021) |
+| 0 / 6 | 0.258 (0.255–0.261) | 0.052 (0.051–0.056) | 0.040 (0.040–0.050) | 0.030 (0.020–0.031) |
+| 0 / 7 | 0.261 (0.257–0.262) | 0.054 (0.051–0.057) | 0.040 (0.040–0.050) | 0.020 (0.020–0.031) |
+| 0 / 8 | 0.033 (0.032–0.034) | 0.024 (0.023–0.025) | 0.020 (0.020–0.020) | 0.010 (0.010–0.020) |
+| 0 / 9 | 0.033 (0.032–0.034) | 0.024 (0.023–0.026) | 0.020 (0.010–0.020) | 0.020 (0.010–0.021) |
+| 0 / 10 | 0.260 (0.258–0.262) | 0.054 (0.052–0.055) | 0.050 (0.040–0.050) | 0.020 (0.020–0.030) |
+| 0 / 11 | 0.261 (0.258–0.262) | 0.054 (0.051–0.056) | 0.050 (0.040–0.050) | 0.020 (0.020–0.030) |
+| 64 / 0 | 6.229 (5.159–6.610) | 2.538 (2.056–3.154) | 1.632 (1.602–1.663) | 0.961 (0.711–1.282) |
+| 64 / 1 | 8.739 (8.547–9.063) | 2.068 (1.547–2.549) | 2.544 (2.494–3.526) | 0.651 (0.621–0.711) |
+| 64 / 2 | 15.406 (13.645–16.276) | 2.027 (1.317–2.281) | 2.714 (2.494–2.844) | 0.741 (0.541–0.841) |
+| 64 / 3 | 8.348 (7.689–8.770) | 1.542 (0.950–1.724) | 1.792 (1.712–1.873) | 0.621 (0.440–0.691) |
+| 64 / 4 | 5.111 (4.954–5.202) | 2.392 (2.167–2.631) | 1.602 (1.582–1.632) | 0.791 (0.741–1.012) |
+| 64 / 5 | 8.632 (8.422–9.749) | 2.001 (1.850–2.169) | 2.514 (2.484–2.564) | 0.641 (0.550–0.721) |
+| 64 / 6 | 2.543 (2.313–2.814) | 1.332 (1.263–1.593) | 0.791 (0.651–0.921) | 0.411 (0.320–0.541) |
+| 64 / 7 | 2.605 (2.296–3.018) | 0.933 (0.870–1.185) | 0.912 (0.781–1.062) | 0.261 (0.240–0.321) |
+| 64 / 8 | 4.300 (4.220–4.357) | 1.101 (1.077–1.108) | 1.302 (1.292–1.322) | 0.491 (0.470–0.511) |
+| 64 / 9 | 7.760 (7.565–7.841) | 1.097 (1.081–1.118) | 2.113 (2.103–2.134) | 0.491 (0.481–0.521) |
+| 64 / 10 | 22.141 (22.089–22.425) | 7.386 (6.881–8.761) | 5.037 (5.007–5.078) | 6.159 (6.069–6.259) |
+| 64 / 11 | 22.131 (22.060–22.768) | 6.993 (6.587–7.683) | 5.038 (5.037–5.589) | 6.190 (6.089–6.309) |
+| 1025 / 0 | 128.141 (124.068–156.172) | 145.566 (136.751–154.007) | 39.810 (38.598–42.244) | 52.429 (48.894–55.844) |
+| 1025 / 1 | 226.164 (222.688–277.460) | 144.102 (134.939–176.108) | 66.630 (65.559–68.223) | 52.089 (48.493–65.158) |
+| 1025 / 2 | 267.652 (245.043–292.937) | 26.377 (21.536–29.167) | 43.155 (37.898–51.858) | 10.296 (9.164–10.976) |
+| 1025 / 3 | 47.570 (43.591–56.439) | 25.623 (20.244–28.504) | 7.942 (6.980–8.313) | 9.925 (8.924–10.385) |
+| 1025 / 4 | 120.090 (118.622–121.009) | 142.227 (136.570–158.300) | 38.438 (37.767–39.270) | 51.969 (47.922–53.961) |
+| 1025 / 5 | 219.291 (217.868–222.291) | 143.108 (134.309–146.797) | 65.068 (64.367–65.819) | 50.666 (48.964–52.880) |
+| 1025 / 6 | 23.661 (22.229–26.315) | 7.612 (7.357–8.262) | 4.526 (4.036–5.048) | 2.493 (2.204–3.125) |
+| 1025 / 7 | 13.001 (11.105–17.197) | 7.315 (6.673–7.895) | 2.975 (2.694–3.294) | 2.403 (1.873–2.644) |
+| 1025 / 8 | 93.975 (93.524–97.970) | 24.120 (23.879–24.851) | 29.985 (29.915–31.298) | 11.126 (11.027–11.297) |
+| 1025 / 9 | 164.324 (163.706–198.900) | 24.094 (23.950–24.875) | 48.754 (48.693–50.656) | 11.147 (11.087–11.247) |
+| 1025 / 10 | 351.479 (350.345–402.663) | 288.098 (282.981–314.357) | 58.538 (57.847–66.420) | 128.344 (126.852–129.966) |
+| 1025 / 11 | 351.603 (349.329–361.292) | 281.127 (278.000–287.388) | 59.280 (58.278–60.271) | 127.392 (126.812–153.993) |
+| 8193 / 0 | 1244.874 (1236.900–1267.428) | 1457.506 (1407.692–1541.516) | 429.498 (419.513–436.570) | 618.614 (595.960–627.627) |
+| 8193 / 1 | 2133.997 (2091.699–2163.459) | 1457.475 (1406.661–1514.859) | 733.558 (722.311–737.062) | 617.182 (597.372–625.114) |
+| 8193 / 2 | 2471.937 (2089.983–2689.522) | 85.359 (76.189–97.706) | 623.711 (539.194–694.538) | 34.502 (33.040–37.396) |
+| 8193 / 3 | 165.229 (152.482–170.898) | 84.551 (75.132–87.261) | 39.620 (38.117–43.796) | 33.581 (32.319–36.786) |
+| 8193 / 4 | 1152.745 (1147.820–1211.453) | 1443.749 (692.555–1535.275) | 397.350 (393.665–406.804) | 624.573 (604.743–646.906) |
+| 8193 / 5 | 2128.983 (2055.068–4059.428) | 683.581 (646.320–724.316) | 710.332 (707.858–712.937) | 622.740 (604.713–647.808) |
+| 8193 / 6 | 177.908 (159.441–195.486) | 10.629 (9.554–12.018) | 45.589 (40.411–51.417) | 9.875 (8.693–10.766) |
+| 8193 / 7 | 40.257 (37.765–41.357) | 10.279 (9.376–10.965) | 14.642 (13.671–15.494) | 9.895 (8.422–10.926) |
+| 8193 / 8 | 869.576 (863.006–876.246) | 116.165 (115.237–117.434) | 282.627 (282.056–293.343) | 108.374 (108.143–109.606) |
+| 8193 / 9 | 1495.171 (1487.803–1529.027) | 115.212 (114.976–122.152) | 455.417 (454.326–469.359) | 108.434 (108.013–110.066) |
+| 8193 / 10 | 2888.711 (2874.703–3079.991) | 1005.233 (998.276–1052.567) | 550.481 (549.089–551.502) | 592.906 (590.992–596.261) |
+| 8193 / 11 | 2876.292 (2872.575–2988.156) | 1004.824 (992.963–1045.609) | 551.623 (550.070–552.804) | 592.274 (588.679–595.229) |
+
+### Wave 15 verification
+
+The D57–D60 build input digest was
+`5de77e4773a086da981e96944966bda02fb52b4600325a4d0e5fad17d73b1f7b`.
+AMD passed 155 clean offline tasks with 658 passes, zero
+failures and zero skips in 152 TestSuite runners. The four
+additions contributed 13 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. All four Intel component builds, consumers and retained comparisons passed.
