@@ -285,3 +285,4 @@ from .feasible_circulation import (
     CirculationResult,
     feasible_circulation,
 )
+from .edge_connectivity import EdgeCut, edge_connectivity

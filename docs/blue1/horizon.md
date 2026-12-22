@@ -2112,3 +2112,47 @@ nonunique shipment choices limit interpretation.
 | 161 / 0 | 25.223 (19.541–36.902) | 295.476 (282.113–343.105) | 11.728 (10.967–14.632) | 248.335 (232.561–258.300) |
 | 161 / 1 | 22.656 (17.843–850.651) | 303.696 (293.112–366.585) | 11.437 (9.284–678.334) | 258.160 (236.387–264.689) |
 | 161 / 2 | 20.200 (14.829–30.444) | 172.002 (162.453–183.052) | 12.389 (9.534–16.655) | 150.617 (143.407–156.236) |
+
+## D43
+
+[Global edge cuts](edge_connectivity.md) compare Boost.Graph
+[edge_connectivity](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/edge_connectivity.hpp)
+on connected simple undirected vecS graphs. For n = 2, 8, 33,
+65 and each j < i in increasing i then j order, put g = i−j,
+x = input i. Join the pair under these rules.
+
+* Case 0 takes g=1 or g=2 with x mod 3 nonzero.
+* Case 1 takes g=1 or both endpoints in the same half, split
+  at floor(n/2).
+* Case 2 takes min(g,n−g) ≤ 2 or g=5 with odd x.
+
+Time graph preparation and minimum cut from the prepared pairs.
+The reference returns edge descriptors. Independently delete
+them, scan reachability and check that all and only crossing
+edges were removed. Check the native partition against every
+original pair. Compare cardinality only, since cuts can differ.
+The native tests cover duplicates, loops, disconnection and
+graphs with fewer than two vertices.
+
+Both engines matched 264 trace lines and 108 timing keys per
+host. At 65 vertices the first two families had lower native
+medians on both CPUs. The third, with no bridges and a larger
+minimum degree, needed repeated flows and had much higher
+medians. Check the spread on AMD for the second family. The
+linear-space guarantee does not bound the number of flows by
+a constant.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 2 / 0 | 0.250 (0.223–0.285) | 0.106 (0.103–0.131) | 0.131 (0.130–0.160) | 0.140 (0.140–0.161) |
+| 2 / 1 | 0.241 (0.218–0.302) | 0.101 (0.100–0.128) | 0.130 (0.130–0.140) | 0.140 (0.130–0.160) |
+| 2 / 2 | 0.230 (0.218–0.293) | 0.103 (0.100–0.113) | 0.131 (0.130–0.140) | 0.140 (0.130–0.141) |
+| 8 / 0 | 0.990 (0.836–2.242) | 1.273 (1.083–1.660) | 0.621 (0.481–1.443) | 1.122 (1.041–1.472) |
+| 8 / 1 | 2.401 (2.323–2.576) | 1.335 (1.225–2.037) | 1.312 (1.302–1.442) | 0.991 (0.981–1.052) |
+| 8 / 2 | 1.239 (1.103–1.552) | 1.761 (1.435–2.160) | 0.701 (0.681–0.842) | 1.473 (1.302–2.173) |
+| 33 / 0 | 3.630 (3.437–9.032) | 9.990 (9.567–11.388) | 2.013 (1.953–5.368) | 10.756 (10.176–12.008) |
+| 33 / 1 | 17.269 (17.126–17.800) | 16.509 (15.728–16.797) | 9.645 (9.615–9.784) | 15.924 (15.033–18.568) |
+| 33 / 2 | 101.551 (86.529–115.231) | 22.860 (21.520–27.385) | 54.492 (51.808–56.715) | 16.325 (15.934–16.856) |
+| 65 / 0 | 10.920 (4.985–11.703) | 24.787 (23.618–26.407) | 7.931 (3.676–8.182) | 22.283 (21.132–24.327) |
+| 65 / 1 | 37.568 (37.121–42.966) | 49.449 (47.587–53.559) | 29.044 (28.974–251.309) | 52.680 (51.878–54.782) |
+| 65 / 2 | 242.979 (226.079–308.453) | 67.332 (63.950–75.073) | 214.634 (204.569–234.785) | 45.579 (43.996–48.293) |
