@@ -3152,6 +3152,7 @@ the module's `include/boost/` directory.
 | [Range](https://github.com/boostorg/range) | `7481e429b023655a6e77799d5f2cf4788145d494` |
 | [Algorithm](https://github.com/boostorg/algorithm) | `b2ce2859f938e076e39bd35b22cab10c24d9a235` |
 | [Charconv](https://github.com/boostorg/charconv) | `cca644c37d2b1d39e347fbea0766d0e328d4a6f5` |
+| [Endian](https://github.com/boostorg/endian) | `4bffdf3defc2836409e72622066a40d8396088ae` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -3436,3 +3437,28 @@ use each of these distributions in order.
 
 Include conversion of Boost's scientific spelling and ownership of the
 normalized string in the timings.
+
+### C15 · Record fields
+
+Use the signed and unsigned `load_` and `store_` functions from
+`endian/conversion.hpp`. The external adapter uses a growing byte
+vector for staged publication, validates bounds and models a read
+with no public update before success. Boost covers individual integer
+operations only. For n = 0…257 and r = 0, 1, 1999, 2000, 2047, write
+
+* big-endian UInt16 17r+42,
+* little-endian signed 24-bit r−2000,
+* big-endian UInt64 5,000,000,000r+34,
+* little-endian UInt32 n, bytes (7i+3) mod 256 for i = 0…n−1,
+* big-endian UInt16 0x55cc.
+
+Use guard 239 at both ends. Emit n, r, the sum of tag, signed field,
+low 24 key bits, n, middle payload byte if present and trailer, then
+the entire guarded row. At each cut 0…n+18 verify rejection and
+unchanged destination before emitting n, r, cut and `rollback`. Mojo
+also checks the offset. All 191,565 lines agreed on each host.
+
+For [timing](records.md#record-measurements), start r at zero in each
+batch. Consume the same read sum, or on publication the width plus
+the second and last bytes. Count rejected writes for buffers short
+by one byte.

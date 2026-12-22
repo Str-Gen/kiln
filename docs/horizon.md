@@ -107,7 +107,7 @@ validate the whole certificate separately before measuring.
 | 1 | C01–C04 | [Range operations](range-operations.md) |
 | 2 | C05–C08 | [Sorted and grouped data](sorted-operations.md) |
 | 3 | C09–C12 | [Text transformations](text-operations.md) |
-| 4 | C13–C14 | [Number codecs](decimal.md) |
+| 4 | C13–C15 | [Number codecs](decimal.md) and [binary records](records.md) |
 
 ### Full native checks
 
