@@ -8,6 +8,9 @@ union URLError(Equatable, ImplicitlyCopyable, Writable):
 
     case invalid_alphabet(Int)
     case invalid_character(Int)
+    case invalid_scheme(Int)
+    case invalid_literal(Int)
+    case invalid_port(Int)
     case invalid_escape(Int)
     case incomplete_escape(Int)
     case length_overflow()

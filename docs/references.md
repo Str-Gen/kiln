@@ -3676,3 +3676,71 @@ and `/./` prefixes (see `url/detail/path.hpp`). In these cases restore
 one initial dot segment and increment the count before comparison.
 All 22,126 lines then match per host. [Timing](url.md#c23--encoded-path-segments)
 uses only the repeated workloads, which need no prefix adapter.
+
+### C24 · URI components
+
+With the C21 build use `url/parse.hpp` and `url/url_view_base.hpp`.
+Call `parse_uri` for scheme-qualified inputs with optional fragment.
+Generate `X+v.1://` plus one member from each row below, last row
+varying fastest.
+
+```json
+[
+  ["","@","u:p@","%00%40@"],
+  ["","Host.example","h%2fst","127.0.0.1","[::]","[fe80::1]","[::ffff:192.0.2.128]","[v1.a:b]"],
+  ["",":",":0",":1234567890123456789012345"],
+  ["","/","//","/a/b%2Fc//"],
+  ["","?","?a&b=&c=%26+?"],
+  ["","#","#a/b?%23"]
+]
+```
+
+Append these cases.
+
+```json
+[
+  "x:", "x:/",
+  "x://", "x:////",
+  "x:///dir/?#", "SCHEME://user:pw@host:/p/q?a=b&c#part",
+  "x:+opaque", "urn:isbn:123",
+  "file:///tmp/hello%20world", "z://:0?",
+  "z://@", "z://:p@%23?%00#",
+  "z://[::1]:65536/?%23#?", "z://[1::]/",
+  "z://[::ffff:192.0.2.128]/", "z://[1:2:3:4:5:6:192.0.2.1]/",
+  "z://[v1.a:b]/", "z://192.000.300.2",
+  "z://a.b.c.:1234567890123456789012345", "z://%ff/%00?%ff=%ff",
+  "z:a?who?here#fr/ag?", "x://::",
+  "x://a@b@c", "x://host:non-digit",
+  "x://[xyz]", "x://[:::1]",
+  "x://[::]z", "x://[4:5:6:7]",
+  "x://[]", "x://[1:2:3:4:5:6:7:8:]",
+  "x://[1:2:3:4:5:6:7:8:9]", "x://[::ffff:192.0.002.1]",
+  "x://[v1.]", "x://[v.1]",
+  "x://[::/", "x://[::/x",
+  "x://host name/", "x: a",
+  "x:a%2x", "x:a/%2",
+  "x://%2", "x:?b=%",
+  "x:#bad%23frag", "%",
+  "1x:", "x_:",
+  "://", "/relative",
+  ""
+]
+```
+
+The original run with `x:#bad#frag` exposed one additional Boost
+extension in `url/rfc/detail/charsets.hpp`. The native contract rejects
+a second literal hash. Use the escaped spelling in the common trace.
+Finally for each C22 n append the three timed URIs.
+
+1. `https://host.example`, C23 plain path and `#`.
+2. `X+v.1://u:p@[::ffff:192.0.2.128]:8080`, C23 escaped path, `?`,
+   C22 escaped query and `#part`.
+3. The second input with `%2` appended.
+
+Emit `invalid` or one list for scheme, authority, userinfo, host,
+port, path, query and fragment. For each append start, end, size
+and encoded bytes. Compute positions from component lengths and
+presence flags with delimiters restored. Use −1 for both offsets
+when absent and assert pointer equality for nonempty spans.
+Compare 4,672 lines. For [timing](url.md#c24--scheme-qualified-uri-views)
+consume host, path and query length sum or −1 on failure.

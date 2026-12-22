@@ -152,7 +152,7 @@ strict error-bound and resource checks before any numerical speedup.
 | 3 | C09–C12 | [Text transformations](text-operations.md) |
 | 4 | C13–C16 | [Number codecs](decimal.md) and [binary records and UUIDs](records.md) |
 | 5 | C17–C20 | [Structured data](json.md) |
-| 6 | C21–C23 | [URI components](url.md) |
+| 6 | C21–C24 | [URI components](url.md) |
 
 ### Full native checks
 
@@ -167,3 +167,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 3 | 66 | 63 / 426 | 66 | 63 / 426 |
 | 4 | 68 | 65 / 443 | 68 | 65 / 443 |
 | 5 | 69 | 66 / 457 | 69 | 66 / 457 |
+| 6 | 70 | 67 / 468 | 70 | 67 / 468 |

@@ -142,3 +142,73 @@ dot rule is outside these timing fixtures.
 | Walk plain | 15900 (86) / 49200 (43) | 16700 (5) / 45400 (0) |
 | Check escaped | 40900 (37) / 274000 (840) | 29600 (25) / 279000 (910) |
 | Walk escaped | 17000 (8) / 37400 (210) | 15900 (0) / 34100 (10) |
+
+## C24 · Scheme-qualified URI views
+
+[URIView](../src/datastructures/uri.mojo) accepts one ASCII URI with
+a mandatory scheme and optional fragment. Empty input fails. The
+scheme starts with a letter, continues with letters, digits or `+.-`,
+and ends at the required colon. A following `//` introduces authority
+up to a slash, question mark, hash or end. The first question mark
+before a hash introduces query and the first hash introduces fragment.
+The path may be empty or rootless. Query and fragment share the C22
+character rules. A second raw hash fails. Escapes are validated inside
+their component, so an incomplete escape cannot consume a delimiter.
+
+Authority permits optional user information ending at the first
+`@`, a host (possibly empty) and optional colon plus zero or more
+port digits. An empty port is distinct from an absent port. The
+port is never converted to an integer. Registered names admit
+unreserved characters, sub-delimiters and escapes. User information
+also admits colon. Unbracketed dotted strings can be registered names.
+For a bracketed literal, seek the matching bracket before looking for
+a port. Accept one of two forms.
+
+* IPv6 has exactly eight 16-bit words. Each group contributes one
+  word of one to four hex digits, except a final dotted quad contributes
+  two. Its four decimal octets have no redundant leading zeros and
+  lie in 0…255. At most one `::` can occur and it must replace at least
+  one word. Checking the explicit count and rejecting every other empty
+  group enforces this without expanding the address.
+* IPvFuture starts with v or V, one or more hex digits and a dot, then
+  at least one unreserved byte, sub-delimiter or colon.
+
+Zone identifiers, Unicode host processing, relative references, path
+normalization, scheme-specific validity, address resolution and network
+requests are outside this parser. Escaped bytes need not decode as text.
+Literal errors identify the opening bracket. Other errors use original
+byte offsets, including end of input for a missing scheme colon.
+
+A successful parse returns eight borrowed components. Scheme and path
+are always present. Authority includes internal delimiters and implies a
+present host, with brackets retained. The other fields exclude their
+delimiters. Absent fields have offsets (−1, −1) and empty spans. Present
+empty fields have equal nonnegative offsets. Each span uses the same
+source origin as its parent. All copies and field access take O(1).
+The fields are bounded by disjoint delimiter scans except for a constant
+number of rescans inside authority. Each validation pass advances by
+at least one byte, giving O(n+1) time and O(1) space. No view is
+published until all checks pass.
+
+Independent construction and reassembly cover 4,608 combinations,
+including empty fields, then bare paths, all positions and widths of
+IPv6 compression, truncated literals, malformed escapes and a
+65,536-digit port. Pass the encoded query and path to C22 and C23
+without copying. Their returned offsets are local to those components.
+
+The [external procedure](references.md#c24--uri-components) excludes
+the extra raw hash Boost permits. Time complete validation and view
+construction using the [same protocol](#measurement-method). Consume
+the three encoded lengths or −1 on failure. The following medians use
+4,096 pattern repeats per input.
+
+| Input | Intel | AMD |
+|---|---:|---:|
+| Plain path | 77800 (90) / 92000 (69) | 85500 (210) / 96400 (45) |
+| IPv6, escaped path and query | 163000 (960) / 328000 (1000) | 186000 (210) / 329000 (230) |
+| Truncated final escape | 162000 (500) / 324000 (200) | 185000 (320) / 314000 (600) |
+
+These cases favor the restricted native view. Boost also classifies
+fields and tracks additional metadata. No conclusion follows about
+unmeasured normalization, address or scheme-specific processing.
+The scalar scans keep error positions and delimiter state in one place.

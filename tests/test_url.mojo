@@ -3,6 +3,8 @@
 from std.collections import Array, ImmSpan
 from std.testing import TestSuite, assert_equal, assert_raises
 from datastructures import (
+    URIView,
+    URIComponent,
     PathSegment,
     PathSegments,
     QueryPairs,
@@ -383,6 +385,196 @@ def test_path_segments_exhaustive_and_invalid_bytes() raises:
         assert_equal(part.start, seen)
         assert_equal(part.end, seen)
     assert_equal(seen, 65536)
+
+
+def _part(component: URIComponent[_], expected: StringSpan, offset: Int) raises:
+    assert_equal(component.present(), offset >= 0)
+    assert_equal(component.start, offset)
+    assert_equal(component.end, offset + expected.byte_length())
+    assert_equal(component.encoded == expected.as_bytes(), True)
+
+
+def _check_uri(
+    user: StringSpan,
+    host: StringSpan,
+    port: StringSpan,
+    path: StringSpan,
+    query: StringSpan,
+    fragment: StringSpan,
+) raises:
+    var authority = String(user) + String(host) + String(port)
+    var source = (
+        String("X+v.1://")
+        + authority
+        + String(path)
+        + String(query)
+        + String(fragment)
+    )
+    var view = URIView(source.as_bytes())
+    _part(view.scheme, "X+v.1", 0)
+    _part(view.authority, authority, 8)
+    if user.byte_length():
+        _part(view.userinfo, user[byte = : user.byte_length() - 1], 8)
+    else:
+        _part(view.userinfo, "", -1)
+    var host_start = 8 + user.byte_length()
+    _part(view.host, host, host_start)
+    if port.byte_length():
+        _part(view.port, port[byte=1:], host_start + host.byte_length() + 1)
+    else:
+        _part(view.port, "", -1)
+    var offset = 8 + authority.byte_length()
+    _part(view.path, path, offset)
+    offset += path.byte_length()
+    if query.byte_length():
+        _part(view.query, query[byte=1:], offset + 1)
+    else:
+        _part(view.query, "", -1)
+    offset += query.byte_length()
+    if fragment.byte_length():
+        _part(view.fragment, fragment[byte=1:], offset + 1)
+    else:
+        _part(view.fragment, "", -1)
+    var rebuilt = String(from_utf8=view.scheme.encoded) + "://"
+    if view.userinfo.present():
+        rebuilt.write(String(from_utf8=view.userinfo.encoded), "@")
+    rebuilt.write(String(from_utf8=view.host.encoded))
+    if view.port.present():
+        rebuilt.write(":", String(from_utf8=view.port.encoded))
+    rebuilt.write(String(from_utf8=view.path.encoded))
+    if view.query.present():
+        rebuilt.write("?", String(from_utf8=view.query.encoded))
+    if view.fragment.present():
+        rebuilt.write("#", String(from_utf8=view.fragment.encoded))
+    assert_equal(rebuilt, source)
+    var segments = PathSegments(view.path.encoded)
+    var pairs = QueryPairs(view.query.encoded)
+    assert_equal(len(pairs), 3 if query.byte_length() > 1 else 0)
+    assert_equal(
+        len(segments),
+        4 if path.byte_length() > 2 else (2 if path.byte_length() == 2 else 0),
+    )
+
+
+def test_uri_generated_components_and_reassembly() raises:
+    for user in ["", "@", "u:p@", "%00%40@"]:
+        for host in [
+            "",
+            "Host.example",
+            "h%2fst",
+            "127.0.0.1",
+            "[::]",
+            "[fe80::1]",
+            "[::ffff:192.0.2.128]",
+            "[v1.a:b]",
+        ]:
+            for port in ["", ":", ":0", ":1234567890123456789012345"]:
+                for path in ["", "/", "//", "/a/b%2Fc//"]:
+                    for query in ["", "?", "?a&b=&c=%26+?"]:
+                        for fragment in ["", "#", "#a/b?%23"]:
+                            _check_uri(user, host, port, path, query, fragment)
+
+
+def test_uri_empty_components_no_authority_and_literals() raises:
+    var s = String("prefix:dir/x:y?x=3?#/q?")
+    var u = URIView(s.as_bytes())
+    _part(u.scheme, "prefix", 0)
+    _part(u.authority, "", -1)
+    _part(u.userinfo, "", -1)
+    _part(u.host, "", -1)
+    _part(u.port, "", -1)
+    _part(u.path, "dir/x:y", 7)
+    _part(u.query, "x=3?", 15)
+    _part(u.fragment, "/q?", 20)
+    var empty = URIView(StringSpan("q:?#").as_bytes())
+    _part(empty.path, "", 2)
+    _part(empty.query, "", 3)
+    _part(empty.fragment, "", 4)
+    for count in range(1, 9):
+        for before in range(9 - count):
+            var left = String("abcd:") * before
+            var right = String(":FE01") * (8 - count - before)
+            var text = String("x://[")
+            if left:
+                text.write(left[byte = : left.byte_length() - 1])
+            text.write("::")
+            if right:
+                text.write(right[byte=1:])
+            text.write("]")
+            var parsed = URIView(text.as_bytes())
+            assert_equal(parsed.host.encoded == text.as_bytes()[4:], True)
+    for host in [
+        "1:2:3:4:5:6:7:8",
+        "1:2:3:4:5:6:192.0.2.1",
+        "::0.0.0.0",
+        "::ffff:255.255.255.255",
+        "Vf.abc:123",
+    ]:
+        var text = String("x://[") + String(host) + "]"
+        var literal = URIView(text.as_bytes())
+        assert_equal(literal.host.end, text.byte_length())
+        for end in range(5, text.byte_length()):
+            with assert_raises(error=URLError.invalid_literal(4)):
+                _ = URIView(text.as_bytes()[:end])
+    var giant = String("z://h:") + String("9") * 65536
+    var full = URIView(giant.as_bytes())
+    assert_equal(len(full.port.encoded), 65536)
+
+
+def test_uri_malformed_and_component_offsets() raises:
+    for host in [
+        "",
+        ":",
+        ":::",
+        "1:",
+        "1::2::3",
+        "1:2:3",
+        "1:2:3:4:5:6:7",
+        "1:2:3:4:5:6:7:8:9",
+        "1:2:3:4:5:6:7:8::",
+        "10000::",
+        "::0g",
+        "::ffff:1.2.3",
+        "::ffff:1.2.3.4.5",
+        "::ffff:1.2.3.004",
+        "::ffff:256.2.3.4",
+        "::1.2.3.4:5",
+        "::ffff:1..3.4",
+        "v.abc",
+        "v1.",
+        "v0.a%41",
+        "fe80::a%25en0",
+    ]:
+        var text = String("x://[") + String(host) + "]"
+        with assert_raises(error=URLError.invalid_literal(4)):
+            _ = URIView(text.as_bytes())
+    for bad in ["", "9:/", "/", "?a"]:
+        with assert_raises(error=URLError.invalid_scheme(0)):
+            _ = URIView(StringSpan(bad).as_bytes())
+    with assert_raises(error=URLError.invalid_scheme(2)):
+        _ = URIView(StringSpan("ab").as_bytes())
+    with assert_raises(error=URLError.invalid_scheme(1)):
+        _ = URIView(StringSpan("a_:x").as_bytes())
+    with assert_raises(error=URLError.invalid_port(8)):
+        _ = URIView(StringSpan("x://h:12x").as_bytes())
+    with assert_raises(error=URLError.invalid_character(7)):
+        _ = URIView(StringSpan("x://a@b@c").as_bytes())
+    with assert_raises(error=URLError.invalid_character(8)):
+        _ = URIView(StringSpan("x://[::]z").as_bytes())
+    with assert_raises(error=URLError.invalid_character(6)):
+        _ = URIView(StringSpan("x:#a/b#").as_bytes())
+    with assert_raises(error=URLError.invalid_character(3)):
+        _ = URIView(StringSpan("x:/é").as_bytes())
+    with assert_raises(error=URLError.incomplete_escape(5)):
+        _ = URIView(StringSpan("x://h%2/path").as_bytes())
+    with assert_raises(error=URLError.invalid_escape(6)):
+        _ = URIView(StringSpan("x://u%x@h").as_bytes())
+    with assert_raises(error=URLError.invalid_escape(8)):
+        _ = URIView(StringSpan("x:/p?a=%x").as_bytes())
+    with assert_raises(error=URLError.incomplete_escape(4)):
+        _ = URIView(StringSpan("x:/a%?n").as_bytes())
+    with assert_raises(error=URLError.incomplete_escape(4)):
+        _ = URIView(StringSpan("x:/#%").as_bytes())
 
 
 def main() raises:

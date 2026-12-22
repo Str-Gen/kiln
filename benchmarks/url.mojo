@@ -2,9 +2,11 @@
 
 from std.benchmark import black_box, keep
 from std.collections import ImmSpan
-from std.testing import assert_equal
+from std.testing import assert_equal, assert_raises
 from std.time import perf_counter_ns
 from datastructures import (
+    URIView,
+    URLError,
     PathSegments,
     QueryPairs,
     percent_encode,
@@ -160,6 +162,95 @@ def _path_work[walk: Bool](n: Int, escaped: Bool, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _uri(n: Int, mode: Int) -> String:
+    if mode == 0:
+        return String("https://host.example") + _path(n, False) + "#"
+    var source = (
+        String("X+v.1://u:p@[::ffff:192.0.2.128]:8080")
+        + _path(n, True)
+        + "?"
+        + _query(n, True)
+        + "#part"
+    )
+    if mode == 2:
+        source.write("%2")
+    return source^
+
+
+def _uri_work(n: Int, mode: Int, label: StringSpan) raises:
+    var input = _uri(n, mode)
+    var data = input.as_bytes()
+    var expected = -1
+    if mode == 2:
+        with assert_raises(error=URLError.incomplete_escape(len(data) - 2)):
+            _ = URIView(data)
+    else:
+        var view = URIView(data)
+        assert_equal(view.fragment.present(), True)
+        assert_equal(view.query.present(), mode == 1)
+        assert_equal(view.port.present(), mode == 1)
+        assert_equal(view.userinfo.present(), mode == 1)
+        var path = _path(n, mode == 1)
+        assert_equal(view.path.encoded == path.as_bytes(), True)
+        if mode == 0:
+            assert_equal(
+                view.scheme.encoded == StringSpan("https").as_bytes(), True
+            )
+            assert_equal(
+                view.host.encoded == StringSpan("host.example").as_bytes(), True
+            )
+            assert_equal(len(view.fragment.encoded), 0)
+            assert_equal(view.authority.encoded == view.host.encoded, True)
+        else:
+            assert_equal(
+                view.scheme.encoded == StringSpan("X+v.1").as_bytes(), True
+            )
+            assert_equal(
+                view.host.encoded
+                == StringSpan("[::ffff:192.0.2.128]").as_bytes(),
+                True,
+            )
+            assert_equal(
+                view.authority.encoded
+                == StringSpan("u:p@[::ffff:192.0.2.128]:8080").as_bytes(),
+                True,
+            )
+            assert_equal(
+                view.userinfo.encoded == StringSpan("u:p").as_bytes(), True
+            )
+            assert_equal(
+                view.port.encoded == StringSpan("8080").as_bytes(), True
+            )
+            assert_equal(
+                view.fragment.encoded == StringSpan("part").as_bytes(), True
+            )
+            var query = _query(n, True)
+            assert_equal(view.query.encoded == query.as_bytes(), True)
+        expected = (
+            len(view.path.encoded)
+            + len(view.host.encoded)
+            + len(view.query.encoded)
+        )
+    var iterations = max(2, min(4096, 65536 // len(data)))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for _ in range(iterations):
+            try:
+                var uri = URIView(black_box(data))
+                keep(uri)
+                checksum += (
+                    len(uri.path.encoded)
+                    + len(uri.host.encoded)
+                    + len(uri.query.encoded)
+                )
+            except:
+                checksum -= 1
+        var elapsed = perf_counter_ns() - start
+        assert_equal(checksum, iterations * expected)
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [0, 1, 15, 32, 257, 4099, 65537]:
@@ -178,3 +269,6 @@ def main() raises:
         _path_work[True](n, False, "path-walk")
         _path_work[False](n, True, "path-escaped-check")
         _path_work[True](n, True, "path-escaped-walk")
+        _uri_work(n, 0, "uri-path")
+        _uri_work(n, 1, "uri-ipv6")
+        _uri_work(n, 2, "uri-reject")

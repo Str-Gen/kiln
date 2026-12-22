@@ -1,6 +1,7 @@
 """Percent-encode arbitrary bytes and distinguish literal plus from space."""
 
 from datastructures import (
+    URIView,
     PathSegments,
     QueryPairs,
     percent_encode,
@@ -26,3 +27,13 @@ def main() raises:
     var path = String("/v1/a%2Fb//")
     for segment in PathSegments(path.as_bytes()):
         print(segment.start, segment.end, String(from_utf8=segment.encoded))
+    var source = String("https://[::1]:8443/doc?flag&mode=read#")
+    var uri = URIView(source.as_bytes())
+    print(
+        String(from_utf8=uri.host.encoded),
+        uri.port.start,
+        uri.fragment.present(),
+    )
+    print(
+        len(PathSegments(uri.path.encoded)), len(QueryPairs(uri.query.encoded))
+    )
