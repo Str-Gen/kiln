@@ -4740,3 +4740,45 @@ these samples and sensitive to clock overhead. Intel pending.
 | 16385 / 0 | 0.060 (0.060–0.071) | 0.020 (0.020–0.030) |
 | 16385 / 1 | 2068.922 (2063.714–2083.585) | 2225.009 (2161.673–2283.767) |
 | 16385 / 2 | 904.375 (896.753–908.771) | 250.028 (247.724–254.594) |
+
+## D96
+
+[Bucket queue](bucket_queue.md) compares D94's four-way
+Boost heap with signed (priority, insertion ID) pairs to
+resolve ties. The reference does not constrain the priority
+universe. Seed 9601, n = 0, 16, 1025, 16385. Use limit 4097
+and keys x mod 4097, 4096(x mod 2), or constant 4096. Prepare
+all entries first. Time one drain including writing all pairs
+to 2n reserved words. The native operation releases empty rows.
+
+At n = 16,385 the native drain had lower AMD medians on all
+three fixtures. Fewer occupied rows meant fewer transitions
+to empty and fewer row releases. Initializing a universe of
+4,097 rows is outside this timing. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.882 (0.871–0.892) | 0.010 (0.010–0.020) |
+| 0 / 1 | 0.881 (0.871–0.931) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.882 (0.871–0.931) | 0.020 (0.010–0.020) |
+| 16 / 0 | 1.192 (1.161–1.231) | 0.091 (0.070–0.140) |
+| 16 / 1 | 1.051 (1.041–1.072) | 0.171 (0.140–0.231) |
+| 16 / 2 | 1.042 (1.031–1.101) | 0.180 (0.160–0.200) |
+| 1025 / 0 | 19.108 (18.768–21.402) | 25.609 (23.095–27.101) |
+| 1025 / 1 | 10.406 (10.366–11.177) | 18.898 (18.477–20.161) |
+| 1025 / 2 | 10.235 (10.185–229.286) | 17.316 (17.206–17.396) |
+| 16385 / 0 | 222.495 (209.646–233.623) | 932.978 (931.256–935.762) |
+| 16385 / 1 | 137.027 (136.867–138.439) | 543.250 (541.828–546.275) |
+| 16385 / 2 | 136.766 (136.646–138.780) | 458.973 (458.572–460.555) |
+
+### Wave 24 verification
+
+The D93–D96 build input digest was
+`6d0eb186efff78a4d687d5795faa45f8b10d346a5412c7d37674a7776b01485d`.
+AMD passed 191 clean offline tasks with 830 passes, zero
+failures and zero skips in 188 TestSuite runners. The four
+additions contributed 17 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending.
