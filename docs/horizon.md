@@ -273,7 +273,7 @@ Boost comparisons remain relevant to the next solver work.
 | 20 | C77–C80 | [Streaming text](stream-text.md) |
 | 21 | C81–C84 | [Search and replace](search-replace.md) |
 | 22 | C85–C88 | [Record formats](record-formats.md) |
-| 23 | C89–C91 | [Ordering and selection](ordering.md) |
+| 23 | C89–C92 | [Ordering and selection](ordering.md) |
 
 ### Full native checks
 
@@ -308,3 +308,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 20 | Pending | CPU lock | 85 | 82 / 659 |
 | 21 | Pending | CPU lock | 86 | 83 / 667 |
 | 22 | Pending | CPU lock | 87 | 84 / 675 |
+| 23 | Pending | CPU lock | 88 | 85 / 684 |

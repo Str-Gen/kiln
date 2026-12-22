@@ -2,8 +2,9 @@
 
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.memory import bitcast
-from std.collections import ImmSpan
+from std.collections import BinaryHeap
 from datastructures import (
+    merge_sorted_streams,
     select_rank_indices,
     count_inversions,
     SignedRadixScratch,
@@ -231,6 +232,92 @@ def test_rank_indices_rejection_and_budget() raises:
     assert_equal(calls, once)
     for i in range(3, len(repeated)):
         assert_equal(repeated[i], got[1])
+
+
+def test_merge_every_cancellation() raises:
+    for k in [0, 1, 2, 7, 17, 64]:
+        var streams = List[List[Int]]()
+        var expected = List[Int]()
+        for s in range(k):
+            var row = List[Int]()
+            for i in range((7 * s + 3) % 11):
+                row.append((i + s) % 5)
+            sort(row)
+            for i in range(len(row)):
+                expected.append(100 * s + i)
+            streams.append(row^)
+
+        def less(a: Int, b: Int) {streams} -> Bool:
+            return streams[a // 100][a % 100] < streams[b // 100][b % 100]
+
+        sort[stable=True](expected, less)
+        var heap = BinaryHeap[Int]()
+        for s in range(k):
+            for i in range(len(streams[s])):
+                heap.push(-(streams[s][i] * 10000 + 100 * s + i))
+        for index in expected:
+            assert_equal((-heap.pop()) % 10000, index)
+        for limit in range(len(expected) + 1):
+            var at = List[Int](length=k, fill=0)
+            var seen = List[Int]()
+            var rejected = -1
+
+            def until(
+                x: Int, s: Int, i: Int
+            ) {limit, mut seen, mut rejected} -> Bool:
+                if len(seen) == limit:
+                    rejected = s * 100 + i
+                    return False
+                seen.append(s * 100 + i)
+                return True
+
+            var complete = merge_sorted_streams(streams, Span(at), until)
+            assert_equal(complete, limit == len(expected))
+            if not complete:
+                assert_equal(rejected, expected[limit])
+            var counts = List[Int](length=k, fill=0)
+            for j in range(limit):
+                counts[expected[j] // 100] += 1
+            assert_equal(at, counts)
+
+            def rest(x: Int, s: Int, i: Int) {mut seen} -> Bool:
+                seen.append(s * 100 + i)
+                return True
+
+            assert_true(merge_sorted_streams(streams, Span(at), rest))
+            assert_equal(seen, expected)
+            for s in range(k):
+                assert_equal(at[s], len(streams[s]))
+
+
+def test_merge_invalid_and_custom() raises:
+    var streams: List[List[String]] = [["z", "b"], [], ["z", "y", "b"]]
+    var at: List[Int] = [0, 0, 0]
+    var trace = List[String]()
+
+    def collect(x: String, s: Int, i: Int) {mut trace} -> Bool:
+        trace.append(x + String(s))
+        return True
+
+    with assert_raises(error=OrderingError.position_count()):
+        _ = merge_sorted_streams(streams, at[:2], collect)
+    for pos in [-1, 1, Int.max]:
+        at[1] = pos
+        with assert_raises(error=OrderingError.invalid_position(1)):
+            _ = merge_sorted_streams(streams, Span(at), collect)
+        assert_equal(at[1], pos)
+        assert_equal(len(trace), 0)
+    at[1] = 0
+    var calls = 0
+
+    def descending(x: String, y: String) {mut calls} -> Bool:
+        calls += 1
+        return x > y
+
+    assert_true(merge_sorted_streams(streams, Span(at), collect, descending))
+    var expected: List[String] = ["z0", "z2", "y2", "b0", "b2"]
+    assert_equal(trace, expected)
+    assert_true(calls > 0 and calls <= 20)
 
 
 def main() raises:

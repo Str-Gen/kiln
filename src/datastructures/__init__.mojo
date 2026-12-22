@@ -67,6 +67,7 @@ from .record_formats import (
     CSVError,
 )
 from .ordering import (
+    merge_sorted_streams,
     select_rank_indices,
     count_inversions,
     InversionResult,

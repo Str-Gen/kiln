@@ -129,3 +129,41 @@ than sorting a short input. Intel verification is pending.
 | Five requests | 1.02e+06 (5.7e+03) | 3.34e+06 (1.7e+03) |
 | 65 requests | 2.36e+06 (1.4e+04) | 3.34e+06 (2.5e+03) |
 | 65 requests with ties | 2.48e+06 (1.7e+03) | 2.52e+06 (8.9e+02) |
+
+## C92 · Stable cancellable merge
+
+`merge_sorted_streams(streams,positions,emit[,less])` takes k
+lists sorted in strict weak order and a mutable cursor per list.
+Check cursor count and all positions in [0,length] before any
+updates or callbacks. Empty streams are allowed. Offer each
+borrowed value with its source and original index. True consumes
+it. False stops immediately with that item still available.
+Resume using the same cursors. Return True only on exhaustion,
+including all-empty input. Keep no borrows and copy no elements.
+
+Heapify one source index per nonempty suffix bottom up as in
+CLRS fourth edition, chapter 6. Compare heads by value, breaking
+ties by smaller source index. Within-source order follows the
+single advancing cursor. Thus the root is the next stable item.
+Advance its source or replace the exhausted root by the last
+source. Only the root can violate heap order. Sift down through
+valid child indices. O(k) initial work, at most O(log(k+1))
+per offer plus callback work. The heap reserves 8k bytes.
+
+Compare every cancellation point and resumed suffix with stable
+sorting by value of source-ordered tags and pinned BinaryHeap.
+Include empty lists, invalid cursors, descending Strings and
+comparison counts. [Boost.Heap](references.md#c92--stream-heads)
+matched all 199,562 AMD emitted triples, statuses and positions.
+
+At 65,539 elements the heap won with 64 streams. It won
+8/20 groups overall and lost every one- and eight-stream
+case. The full AMD command passed 684 cases plus three
+additional runners. Intel is pending.
+
+| Fixture | AMD native | AMD head scan |
+|---|---:|---:|
+| One stream | 1.24e+05 (5.2e+02) | 5.35e+04 (25) |
+| Eight | 6.45e+05 (8.3e+02) | 3.63e+05 (4.7e+02) |
+| 64 | 2.16e+06 (1.9e+03) | 6.16e+06 (2.8e+03) |
+| 64 with early stop | 5.3e+05 (1.6e+03) | 1.66e+06 (3.9e+03) |

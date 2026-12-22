@@ -5136,3 +5136,18 @@ against pinned stable sorting at C89 timing sizes and batch
 counts. For k=3 or 63 on random and k=63 on ties request
 ⌊((17i mod k)n)/k⌋ for 0≤i<k and add ⌊n/2⌋ twice. Check all
 indices and count comparisons. Consume first and last indices.
+
+### C92 · Stream heads
+
+Use Heap's `heap/d_ary_heap.hpp` with arity two and a minimum
+tuple of value, source and position. For k=0,1,2,7,31 and
+v=0…10, source s has (7s+3+v) mod 11 values ⌊i/2⌋+(s mod 5).
+For every output limit compare accepted triples, completion and
+all final cursors. Cancellation is implemented in the adapter.
+
+[Time native merging](ordering.md#c92--stable-cancellable-merge)
+against scanning all heads. Use C89 timing sizes and batches.
+Assign i to source i mod k with value ⌊(i+v)/8⌋. Use k=1,8,64
+to exhaustion and k=64 stopping at ⌊n/4⌋ accepted elements.
+Include cursor initialization. Keep final positions and consume
+the accepted count plus sum of accepted triples.

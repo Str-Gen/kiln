@@ -5,6 +5,7 @@ from std.benchmark import keep, black_box
 from std.memory import bitcast
 from std.time import perf_counter_ns
 from datastructures import (
+    merge_sorted_streams,
     select_rank_indices,
     count_inversions,
     InversionResult,
@@ -176,6 +177,74 @@ def _rank_batch(n: Int, mode: Int, count: Int, label: StringSpan) raises:
             )
 
 
+def _merge_score[
+    linear: Bool
+](streams: List[List[Int]], limit: Int) raises -> Int:
+    var positions = List[Int](length=len(streams), fill=0)
+    var accepted = 0
+    var score = 0
+    comptime if linear:
+        while accepted < limit:
+            var best = -1
+            for s in range(len(streams)):
+                if positions[s] < len(streams[s]):
+                    if (
+                        best < 0
+                        or streams[s][positions[s]]
+                        < streams[best][positions[best]]
+                    ):
+                        best = s
+            if best < 0:
+                break
+            score += streams[best][positions[best]] + best + positions[best]
+            positions[best] += 1
+            accepted += 1
+    else:
+
+        def emit(
+            x: Int, s: Int, i: Int
+        ) {limit, mut accepted, mut score} -> Bool:
+            if accepted == limit:
+                return False
+            score += x + s + i
+            accepted += 1
+            return True
+
+        _ = merge_sorted_streams(streams, Span(positions), emit)
+    keep(positions)
+    return score + accepted
+
+
+def _streams(n: Int, k: Int, partial: Bool, label: StringSpan) raises:
+    var inputs = List[List[List[Int]]]()
+    var limit = n // 4 if partial else n
+    for v in range(2):
+        var streams = List[List[Int]]()
+        for s in range(k):
+            var row = List[Int]()
+            for i in range(s, n, k):
+                row.append((i + v) // 8)
+            streams.append(row^)
+        assert_equal(
+            _merge_score[False](streams, limit),
+            _merge_score[True](streams, limit),
+        )
+        inputs.append(streams^)
+    var turns = max(2, min(4096, 32768 // n))
+    comptime for slow in [False, True]:
+        comptime name = "linear" if slow else "scalar"
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for j in range(turns):
+                ref data = inputs[j % 2]
+                keep(data)
+                check += _merge_score[slow](data, limit)
+            report(
+                label, n, name, sample, turns, perf_counter_ns() - start, check
+            )
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -194,3 +263,9 @@ def main() raises:
         _rank_batch(n, 0, 3, "ranks-few")
         _rank_batch(n, 0, 63, "ranks-many")
         _rank_batch(n, 1, 63, "ranks-ties")
+
+    for n in [1, 17, 257, 4097, 65539]:
+        _streams(n, 1, False, "merge-one")
+        _streams(n, 8, False, "merge-eight")
+        _streams(n, 64, False, "merge-wide")
+        _streams(n, 64, True, "merge-stop")

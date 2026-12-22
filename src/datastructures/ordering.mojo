@@ -6,11 +6,13 @@ from .selection import _select
 
 
 union OrderingError(Equatable, ImplicitlyCopyable, Writable):
-    """Size failure, excessive inversion count or invalid request index."""
+    """Storage, count, rank request or per-stream position error."""
 
     case invalid_capacity()
     case count_overflow()
     case invalid_rank(Int)
+    case position_count()
+    case invalid_position(Int)
 
 
 def _radix_pass(
@@ -260,3 +262,81 @@ def select_rank_indices[
 ]:
     """As select_rank_indices(data,ranks,less), using ascending <."""
     return select_rank_indices(data, ranks, lambda a, b: a < b)
+
+
+def _sift_stream(
+    mut heap: List[Int], var parent: Int, before: Some[def(Int, Int) -> Bool]
+):
+    while parent < len(heap) // 2:
+        var child = parent * 2 + 1
+        if child + 1 < len(heap) and before(heap[child + 1], heap[child]):
+            child += 1
+        if not before(heap[child], heap[parent]):
+            return
+        # Both positions are different and below len(heap).
+        Span(heap).unsafe_swap_elements(parent, child)
+        parent = child
+
+
+def merge_sorted_streams[
+    T: Movable & Deinitable
+](
+    streams: ImmSpan[List[T], _],
+    positions: MutSpan[Int, _],
+    emit: Some[def(T, Int, Int) -> Bool],
+    less: Some[def(T, T) -> Bool],
+) raises OrderingError -> Bool:
+    """Merge sorted suffixes stably by value, source index and local index.
+
+    Supply a strict weak ordering and one next position per sorted stream
+    in [0,length]. Validate all cursors before callbacks or updates. Offer
+    (borrowed value, source, index). True accepts and advances that cursor.
+    False stops with this item unconsumed and returns False. Reuse the
+    positions to resume. Complete and empty merges return True.
+    No element copies, mutation or retained borrows. For k inputs and
+    m offers take O(1+k+m log(k+1)) work plus callback time and O(k)
+    temporary storage. Stop without scanning the remaining suffixes.
+    """
+    var k = len(streams)
+    if len(positions) != k:
+        raise OrderingError.position_count()
+    var heap = List[Int](capacity=k)
+    for i in range(k):
+        if positions[i] < 0 or positions[i] > len(streams[i]):
+            raise OrderingError.invalid_position(i)
+        if positions[i] < len(streams[i]):
+            heap.append(i)
+
+    def before(a: Int, b: Int) {streams, positions, less} -> Bool:
+        ref x = streams[a][positions[a]]
+        ref y = streams[b][positions[b]]
+        if less(x, y):
+            return True
+        return not less(y, x) and a < b
+
+    for i in range(len(heap) // 2 - 1, -1, -1):
+        _sift_stream(heap, i, before)
+    while heap:
+        var source = heap[0]
+        var at = positions[source]
+        if not emit(streams[source][at], source, at):
+            return False
+        positions[source] = at + 1
+        if at + 1 == len(streams[source]):
+            var last = heap.pop()
+            if not heap:
+                break
+            heap[0] = last
+        _sift_stream(heap, 0, before)
+    return True
+
+
+def merge_sorted_streams[
+    T: Movable & Deinitable & Comparable
+](
+    streams: ImmSpan[List[T], _],
+    positions: MutSpan[Int, _],
+    emit: Some[def(T, Int, Int) -> Bool],
+) raises OrderingError -> Bool:
+    """As merge_sorted_streams(streams,positions,emit,less), using <."""
+    return merge_sorted_streams(streams, positions, emit, lambda a, b: a < b)
