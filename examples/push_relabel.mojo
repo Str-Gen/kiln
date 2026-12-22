@@ -13,6 +13,8 @@ def main() raises:
         E(2, 3, 4),
     ]
     var flow = push_relabel_max_flow(4, e, 0, 3)
+    var gap = push_relabel_max_flow[use_gap=True](4, e, 0, 3)
     print("shipment", flow.value)
+    print("shipment with gap relabeling", gap.value)
     print("road flows", flow.edge_flows)
     print("cut", flow.cut_edge_indices)

@@ -1,5 +1,10 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
-from datastructures import CapacityEdge, max_flow, push_relabel_max_flow
+from datastructures import (
+    CapacityEdge,
+    MaxFlowResult,
+    max_flow,
+    push_relabel_max_flow,
+)
 
 comptime E = CapacityEdge
 comptime Wide = SIMD[DType.int128, 1]
@@ -23,11 +28,35 @@ def _check(n: Int, edges: List[E], s: Int, t: Int) raises:
     if optimum > Wide(Int64.max):
         with assert_raises():
             _ = push_relabel_max_flow(n, edges, s, t)
+        with assert_raises():
+            _ = push_relabel_max_flow[use_gap=True](n, edges, s, t)
         return
-    var r = push_relabel_max_flow(n, edges, s, t)
     var ek = max_flow(n, edges, s, t)
+    assert_equal(ek.value, Int64(optimum))
+    _certificate(
+        n, edges, s, t, push_relabel_max_flow(n, edges, s, t), optimum, common
+    )
+    _certificate(
+        n,
+        edges,
+        s,
+        t,
+        push_relabel_max_flow[use_gap=True](n, edges, s, t),
+        optimum,
+        common,
+    )
+
+
+def _certificate(
+    n: Int,
+    edges: List[E],
+    s: Int,
+    t: Int,
+    r: MaxFlowResult,
+    optimum: Wide,
+    common: Int = -1,
+) raises:
     assert_equal(r.value, Int64(optimum))
-    assert_equal(r.value, ek.value)
     assert_equal(len(r.edge_flows), len(edges))
     assert_equal(len(r.source_side), n)
     assert_equal(len(r.residual_arcs), 2 * len(edges))
@@ -55,12 +84,18 @@ def _check(n: Int, edges: List[E], s: Int, t: Int) raises:
     var reached = List[Bool](length=n, fill=False)
     reached[s] = True
     for _ in range(n):
+        var changed = False
         for a in r.residual_arcs:
-            if reached[a.source] and a.remaining:
+            if reached[a.source] and a.remaining and not reached[a.destination]:
                 reached[a.destination] = True
+                changed = True
+        if not changed:
+            break
+    assert_true(reached[s] and not reached[t])
     assert_equal(reached, r.source_side)
     for v in range(n):
-        assert_equal(reached[v], (common & (1 << v)) != 0)
+        if common >= 0:
+            assert_equal(reached[v], (common & (1 << v)) != 0)
         assert_true(
             net[v] == (-optimum if v == s else (optimum if v == t else Wide(0)))
         )
@@ -166,6 +201,59 @@ def test_invalid_and_long_paths() raises:
     var back = push_relabel_max_flow(65537, edges, 0, 65536)
     assert_equal(back.value, 0)
     assert_true(back.source_side[32768])
+
+
+def test_gap_relabeling_bottlenecks_and_dead_regions() raises:
+    # A thin exit after many active vertices and a collision-rich graph
+    # whose residual source side may include almost every vertex.
+    var seed = UInt64(4101)
+    for n in [2, 16, 129, 513]:
+        for mode in range(3):
+            for _ in range(11):
+                var edges = List[E]()
+                for i in range(n):
+                    seed = seed * 6364136223846793005 + 1442695040888963407
+                    if i == 0:
+                        continue
+                    var x = Int(seed >> 32)
+                    if mode == 0:
+                        edges.append(E(0, i, Int64(x % 21)))
+                        edges.append(E(0, i, 5))
+                        if i < n - 1:
+                            edges.append(E(i, n - 1, Int64((x >> 8) % 14)))
+                    elif mode == 1:
+                        edges.append(
+                            E(
+                                i - 1,
+                                i,
+                                Int64(1 if i == n - 1 else 32 + (x % 11)),
+                            )
+                        )
+                        edges.append(E(i, i - 1, Int64(x % 7)))
+                    else:
+                        edges.append(E(i - 1, i, Int64(1 + x % 9)))
+                        for j in range(3):
+                            var v = (x >> (6 * j)) % n
+                            if v != i - 1:
+                                edges.append(
+                                    E(i - 1, v, Int64((x >> (4 * j)) % 31))
+                                )
+                var ek = max_flow(n, edges, 0, n - 1)
+                var gap = push_relabel_max_flow[use_gap=True](
+                    n, Span(edges), 0, n - 1
+                )
+                _certificate(n, edges, 0, n - 1, gap, Wide(ek.value))
+                assert_equal(gap.source_side, ek.source_side)
+                assert_equal(gap.cut_edge_indices, ek.cut_edge_indices)
+
+    var many = List[E]()
+    for v in range(1, 1024):
+        many.append(E(0, v, 7))
+        many.append(E(v, 1024, 5))
+    many.append(E(1024, 1025, 1))
+    var result = push_relabel_max_flow[use_gap=True](1026, many, 0, 1025)
+    _certificate(1026, many, 0, 1025, result, Wide(1))
+    assert_equal(result.cut_edge_indices, [len(many) - 1])
 
 
 def main() raises:

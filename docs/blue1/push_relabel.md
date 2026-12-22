@@ -85,3 +85,40 @@ in a chain with loops, a disconnected sink, partial spans,
 snapshots, a preflow of twice Int64.max and true overflow. The
 pinned stdlib has no matching flow solver. See
 [measurements](horizon.md#d41).
+
+## Optional gap relabeling
+
+`push_relabel_max_flow[use_gap=True](n,edges,source,sink)`
+retains the input, overflow, flow and cut contracts above. The
+default remains ordinary FIFO. The two modes may distribute flow
+differently. Reachability from s in a maximum-flow residual
+network equals the intersection of all minimum source sides,
+so the cut agrees even for nonunique optimal flows. The D42
+reduction continues to use the original discharge order.
+
+In the optional mode, count vertices at each height strictly
+below V. Suppose u exhausts its cursor at height h < V and is
+the only vertex of that height. A positive residual arc leaving
+the band h through V−1 for a lower label could only leave u
+for h−1 by the height inequality. The exhausted cursor excludes
+such an arc. Every residual exit from the band therefore has
+height at least V. Raise the entire band to V+1, removing its
+population entries and resetting its cursors. This preserves
+the inequality on exits and internal arcs and relaxes it on
+incoming arcs. Source and sink stay fixed. All labels rise
+monotonically. No vertex can enter a second such band once
+raised above V.
+
+An ordinary relabel updates the counts at its old and new
+heights when in range. The gap scan costs O(V) each time but
+moves at least one active nonterminal permanently above V.
+There are at most V distinct such vertices and at most 2E by
+incidence. Thus all scans cost O(VE), the previous row traversal
+bound still applies, and the extra space is O(V). On instances
+without useful gaps these counters and scans can add work.
+
+Run both modes through the exhaustive tiny-cut checks and the
+flow and residual validation above. Also validate the gap
+variant against Edmonds–Karp on all 132 D41 benchmark fixtures
+and a graph with 1,023 incoming branches and one unit of exit
+capacity. See the [paired timings](horizon.md#d41-gap-relabeling).

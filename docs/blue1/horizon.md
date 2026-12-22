@@ -3776,3 +3776,39 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. All four Intel component checks passed.
+
+## D41 gap relabeling
+
+Compare both native FIFO configurations with the original D41
+inputs at the D72 follow-up. Build the gap trial against the
+offline package on CPU 3 with `-O3 --fp-mode contract=off`.
+Check capacities, paired residual amounts, conservation, cut
+membership, edge IDs and total cut capacity outside timing.
+Regenerate the original trace for both modes. Keep both output
+lists, data and graph inputs alive past the end timestamps.
+Repeat the validated pair with the gap mode first when
+(case + sample) is odd. Time each solver call including its
+result construction. Store all emitted values and both times
+in `profiling/D72gap/{intel,amd}/gap_trial/results`. Report µs
+per call as median (minimum–maximum).
+
+Both configurations reproduced the 30,610-line D41 trace on
+both hosts, with 108 timing keys. At n = 513 in case 2 the
+maximum fell from 15.74 ms to 111.69 µs on Intel and from
+14.19 ms to 90.84 µs on AMD. The medians for case 0 at this
+size increased on both CPUs. Retain the original default.
+
+| n / case | Intel FIFO | Intel with gap | AMD FIFO | AMD with gap |
+|---|---:|---:|---:|---:|
+| 2 / 0 | 0.539 (0.510–0.575) | 0.597 (0.547–0.647) | 0.180 (0.180–0.190) | 0.201 (0.190–0.211) |
+| 2 / 1 | 0.548 (0.510–0.616) | 0.549 (0.542–0.620) | 0.190 (0.180–0.231) | 0.200 (0.190–0.220) |
+| 2 / 2 | 0.541 (0.518–0.700) | 0.575 (0.531–0.641) | 0.191 (0.190–0.231) | 0.210 (0.190–0.211) |
+| 16 / 0 | 2.432 (2.279–2.601) | 2.545 (2.384–2.740) | 0.761 (0.731–0.782) | 0.841 (0.751–0.872) |
+| 16 / 1 | 4.397 (3.391–5.109) | 3.075 (2.869–3.786) | 1.352 (1.092–1.533) | 0.981 (0.841–1.152) |
+| 16 / 2 | 20.237 (2.706–31.251) | 3.864 (2.620–8.525) | 3.886 (0.811–5.609) | 0.952 (0.881–1.492) |
+| 129 / 0 | 16.877 (16.227–18.392) | 18.265 (17.779–18.828) | 5.258 (5.088–5.388) | 5.448 (5.268–5.619) |
+| 129 / 1 | 43.800 (29.178–60.268) | 19.255 (18.138–32.422) | 15.994 (10.736–21.392) | 6.259 (5.909–12.299) |
+| 129 / 2 | 17.488 (5.504–1423.794) | 19.415 (5.161–33.764) | 5.729 (3.786–892.237) | 6.139 (4.116–23.666) |
+| 513 / 0 | 30.362 (29.485–36.939) | 31.821 (31.119–33.605) | 21.983 (21.262–23.665) | 23.456 (22.203–24.297) |
+| 513 / 1 | 58.443 (37.879–79.157) | 28.660 (28.086–44.653) | 54.713 (34.462–77.107) | 24.307 (23.987–39.499) |
+| 513 / 2 | 36.446 (27.832–15737.719) | 32.282 (29.275–111.692) | 23.415 (17.767–14186.795) | 20.681 (17.526–90.838) |
