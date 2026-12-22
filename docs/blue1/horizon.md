@@ -131,3 +131,47 @@ the cost of ownership transfer and checking the weight policy.
 | 16385 / 0 | 2313.940 (2252.917–2369.413) | 761.545 (756.521–765.872) | 959.478 (951.416–963.474) | 364.791 (362.507–365.902) |
 | 16385 / 1 | 2719.593 (2711.458–2738.465) | 788.022 (779.242–800.475) | 994.040 (982.813–1014.021) | 272.431 (271.880–274.545) |
 | 16385 / 2 | 2236.318 (2197.051–2248.973) | 579.690 (568.489–603.584) | 910.124 (904.605–916.733) | 263.738 (262.666–265.641) |
+
+## D03
+
+[Expiry index](expiry_index.md). Use mutable Boost.Heap
+[`d_ary_heap`](https://github.com/boostorg/heap/blob/a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1/include/boost/heap/d_ary_heap.hpp)
+of arity four and reverse lexicographic comparator for a min-heap
+of (deadline,ticket,key). Keep handles in Boost.Container
+[`map`](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/map.hpp).
+Use push or update, erase for cancellation and pop through the supplied
+time, with the adapter assigning increasing tickets. The key field never
+decides a tie. The clock stays monotone and below signed 64-bit limits.
+
+Use n in 0, 16, 4099, 16385. Start at time zero. Cases 1 and 2 prefill
+keys j in [0,257) at j mod 17 before timing. The scheduled deadline
+is the current time plus (x >> 8) mod 17.
+
+* Case 0 schedules a new key i each step, starting empty.
+* Case 1 reschedules x mod 257 each step.
+* Case 2 uses the same keys, scheduling on x mod 7 in [0,3], cancelling
+  on 4 or 5, otherwise advancing time by one and expiring through it.
+
+Time the n actions and result writes. Emit the new-binding or successful
+cancellation bit, or the count and all expired keys in order. Append live
+count and next deadline (−1 if empty) after each step. After timing drain
+the remaining (deadline,key) pairs in order. Reserve 5n+1024 Int slots
+per result. At most n+257 schedules can be returned. Boost emits keys
+directly, Mojo returns owned batches. All 2,626,894 lines matched.
+The native medians are higher at n=16,385 on both hosts. The timings
+include directory maintenance and the native handle identity checks.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.031 (0.030–0.032) | 0.025 (0.023–0.026) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.031 (0.030–0.032) | 0.025 (0.023–0.042) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.031 (0.030–0.033) | 0.023 (0.023–0.025) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 1.307 (1.232–1.448) | 0.613 (0.548–0.664) | 0.571 (0.551–0.620) | 0.541 (0.481–0.661) |
+| 16 / 1 | 2.175 (1.690–2.519) | 0.948 (0.766–1.186) | 0.731 (0.631–0.801) | 0.240 (0.170–0.250) |
+| 16 / 2 | 14.003 (2.438–22.262) | 12.211 (2.563–19.004) | 4.547 (1.012–6.981) | 2.484 (0.781–4.177) |
+| 4099 / 0 | 856.613 (844.520–870.252) | 692.452 (662.780–745.420) | 419.974 (416.879–435.538) | 242.316 (227.263–245.190) |
+| 4099 / 1 | 476.433 (473.455–490.475) | 384.311 (377.337–461.471) | 171.539 (170.427–176.807) | 157.959 (148.845–162.315) |
+| 4099 / 2 | 886.205 (859.470–914.472) | 786.483 (749.956–817.521) | 343.378 (337.410–353.754) | 311.891 (302.006–318.110) |
+| 16385 / 0 | 4074.722 (4048.088–4102.104) | 2993.926 (2922.799–3449.595) | 2094.801 (2087.361–2109.434) | 1055.854 (1051.186–1057.396) |
+| 16385 / 1 | 1938.491 (1915.770–1969.544) | 1650.185 (1564.593–1743.624) | 729.752 (720.848–815.411) | 638.774 (636.200–643.401) |
+| 16385 / 2 | 3327.284 (3307.347–3388.009) | 2943.375 (2902.774–2979.349) | 1327.043 (1320.563–1335.666) | 1188.964 (1169.385–1227.833) |

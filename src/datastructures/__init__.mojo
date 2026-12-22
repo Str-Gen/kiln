@@ -234,3 +234,4 @@ from .betweenness import betweenness
 from .packed_r_tree import packed_r_tree
 from .lru_cache import CacheEntry, LRUCache
 from .weighted_lru_cache import WeightedEntry, WeightedLRUCache
+from .expiry_index import ExpiryIndex
