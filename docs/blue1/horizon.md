@@ -2215,3 +2215,48 @@ four additions contributed 17 cases. All four examples
 matched their separate package consumers on both hosts.
 The two maintained drivers agreed over 5,600 and 108 data
 rows excluding timings. Five test-only unused-variable warnings remain for a follow-up review.
+
+## D45
+
+[Immediate dominators](immediate_dominators.md) against Boost.Graph
+[`lengauer_tarjan_dominator_tree`](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dominator_tree.hpp).
+Rechecked HEAD and the graph gitlink for D45–D48. Use the D25
+arc generator with n = 1, 16, 4099, 16385 and entry zero. Construct
+Kiln CSR or Boost bidirectional vecS adjacency outside timing. Time a
+fresh solve, including the D26 transpose on the native side. Boost
+already has incoming rows. Include allocation of explicit time,
+parent, DFS order and result maps, marking undiscovered times with
+the maximum unsigned size to exclude unreachable predecessors. Use
+the seven-argument overload. Set the entry to itself. After timing
+emit the V parents, translating null vertices to −1, with n+1
+reserved integers. Auxiliary storage is linear on both sides.
+
+Both engines and hosts matched all 338,503 trace lines and
+108 timing keys per engine and host. At 16,385 arcs both
+native medians were higher in every family. The third family
+is particularly sensitive to building a full transpose before
+visiting a small reachable region. These measurements include
+different initial graph representations.
+
+For this table use the retained-lifetime replay in
+`experiments/D45held`, `sources/D45held` and
+`profiling/D45held`. Keep the CSR graph alive through the end
+timestamp. The first run allowed early destruction. Both
+replays matched the original complete traces. The same
+`Dnnheld` convention applies to later tables identified as
+retained-lifetime replays.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 1 / 0 | 0.216 (0.197–0.247) | 0.052 (0.050–0.082) | 0.210 (0.200–0.250) | 0.070 (0.070–0.080) |
+| 1 / 1 | 0.241 (0.226–0.294) | 0.069 (0.066–0.122) | 0.240 (0.230–0.251) | 0.100 (0.090–0.121) |
+| 1 / 2 | 0.198 (0.196–0.203) | 0.050 (0.049–0.057) | 0.210 (0.210–0.211) | 0.070 (0.070–0.090) |
+| 16 / 0 | 0.612 (0.452–0.843) | 0.237 (0.189–0.326) | 0.611 (0.461–0.771) | 0.220 (0.150–0.300) |
+| 16 / 1 | 0.851 (0.812–0.877) | 0.470 (0.465–0.606) | 0.861 (0.841–0.881) | 0.671 (0.571–0.711) |
+| 16 / 2 | 0.618 (0.589–0.690) | 0.210 (0.141–0.245) | 0.591 (0.561–0.610) | 0.170 (0.160–0.191) |
+| 4099 / 0 | 165.791 (37.407–173.377) | 103.359 (2.694–118.479) | 140.492 (32.659–359.042) | 88.023 (5.638–94.523) |
+| 4099 / 1 | 166.457 (163.958–190.554) | 137.235 (129.608–153.520) | 151.008 (146.622–152.130) | 135.865 (135.555–226.382) |
+| 4099 / 2 | 76.656 (75.058–79.494) | 8.321 (7.976–8.673) | 70.476 (69.815–72.539) | 8.162 (7.922–8.303) |
+| 16385 / 0 | 768.372 (741.672–808.238) | 448.987 (428.039–540.091) | 655.730 (649.250–673.697) | 476.629 (471.682–513.935) |
+| 16385 / 1 | 645.768 (633.592–684.575) | 523.424 (504.168–564.830) | 589.750 (588.338–592.234) | 546.545 (544.442–547.387) |
+| 16385 / 2 | 309.506 (298.864–324.893) | 30.761 (29.419–31.285) | 279.973 (279.402–281.515) | 30.646 (28.843–32.188) |

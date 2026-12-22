@@ -51,6 +51,7 @@ test-horizon-blue1 = { depends-on = [
     "test-feasible-circulation",
     "test-edge-connectivity",
     "test-min-cost-circulation",
+    "test-immediate-dominators",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -97,6 +98,7 @@ example-horizon-blue1 = { depends-on = [
     "example-feasible-circulation",
     "example-edge-connectivity",
     "example-min-cost-circulation",
+    "example-immediate-dominators",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -186,6 +188,8 @@ test-edge-connectivity = "mojo run -I src tests/test_edge_connectivity.mojo"
 example-edge-connectivity = "mojo run -I src examples/edge_connectivity.mojo"
 test-min-cost-circulation = "mojo run -I src tests/test_min_cost_circulation.mojo"
 example-min-cost-circulation = "mojo run -I src examples/min_cost_circulation.mojo"
+test-immediate-dominators = "mojo run -I src tests/test_immediate_dominators.mojo"
+example-immediate-dominators = "mojo run -I src examples/immediate_dominators.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
