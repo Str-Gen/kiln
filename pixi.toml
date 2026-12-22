@@ -94,6 +94,7 @@ test-horizon-blue1 = { depends-on = [
     "test-suffix-array",
     "test-adjacent-lcp",
     "test-suffix-range",
+    "test-longest-repeated",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -183,6 +184,7 @@ example-horizon-blue1 = { depends-on = [
     "example-suffix-array",
     "example-adjacent-lcp",
     "example-suffix-range",
+    "example-longest-repeated",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -358,6 +360,8 @@ test-adjacent-lcp = "mojo run -I src tests/test_adjacent_lcp.mojo"
 example-adjacent-lcp = "mojo run -I src examples/adjacent_lcp.mojo"
 test-suffix-range = "mojo run -I src tests/test_suffix_range.mojo"
 example-suffix-range = "mojo run -I src examples/suffix_range.mojo"
+test-longest-repeated = "mojo run -I src tests/test_longest_repeated.mojo"
+example-longest-repeated = "mojo run -I src examples/longest_repeated.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

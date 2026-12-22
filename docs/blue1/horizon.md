@@ -4434,3 +4434,45 @@ exclude copying actual occurrences. Intel pending.
 | 4097 / 0 | 13.680 (13.481–15.693) | 10.406 (10.316–13.250) |
 | 4097 / 1 | 23.275 (23.005–23.596) | 27.432 (27.271–28.793) |
 | 4097 / 2 | 29.094 (28.563–29.164) | 28.964 (28.353–29.104) |
+
+## D88
+
+[Longest repeats](longest_repeated.md) use the D86 cases
+and native-only measurement protocol, seed 8801. Time one
+solve from a prebuilt suffix order including scratch and
+construction of the optional witness. Check against direct
+adjacent byte walks on random data, the known longest repeat
+on periodic and constant inputs and KMP for the two earliest
+offsets. Emit length, then both offsets when present. No
+direct Boost comparison was identified.
+
+At n = 65,537 the equal-byte input yielded a repeat of length
+65,536 at offsets zero and one. Overlap is essential for this
+result. The measured solve excludes suffix sorting. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.010–0.021) |
+| 16 / 0 | 0.061 (0.060–0.090) |
+| 16 / 1 | 0.070 (0.070–0.081) |
+| 16 / 2 | 0.060 (0.060–0.071) |
+| 4099 / 0 | 11.027 (10.846–11.166) |
+| 4099 / 1 | 6.930 (6.911–7.431) |
+| 4099 / 2 | 6.871 (6.851–10.005) |
+| 65537 / 0 | 393.464 (391.631–397.290) |
+| 65537 / 1 | 122.275 (120.111–123.497) |
+| 65537 / 2 | 117.307 (116.827–118.529) |
+
+### Wave 22 verification
+
+The D85–D88 build input digest was
+`ac9fd7453a627877386e1775b48b526daf4d20f5edc9ff4105a62a7b0a8481df`.
+AMD passed 183 clean offline tasks with 796 passes, zero
+failures and zero skips in 180 TestSuite runners. The four
+additions contributed 16 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending.
