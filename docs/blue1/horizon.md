@@ -2937,3 +2937,54 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. All four Intel component builds, consumers and retained comparisons passed.
+
+## D57
+
+[Spatial join](spatial_join.md) compares Boost.Geometry
+[`rtree`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/index/rtree.hpp)
+at gitlink `f39de8c30322067d0ed2c99b52ab9a140ea53c66` (BSL 1.0).
+For this wave use 2D Cartesian double boxes paired with integer
+IDs, quadratic<8,4> range construction on the reference side
+and [first-axis packing](packed_r_tree.md) at capacity 8 unless
+specified. Prepare trees outside query timings. Boost supplies
+closed intersection queries. Its adapter runs one query per left
+record with `qbegin(intersects(box))`. The two traversal strategies
+can visit different numbers of nodes.
+
+Seed 5701. Use 2×2 closed boxes. For x = xᵢ start at
+(x mod m, (x >> 10) mod m) on the left. Shift the right boxes
+by two along the first axis. Cases 0 and 3 use m = 512, with
+case 3 increasing the shift to 1024. Case 1 self-joins the
+left side at m = 16, filtering reference hits by i < j.
+Case 2 places every left box at (x₀ mod 512, x₀ >> 24)
+and applies the same two-unit shift to all right boxes.
+The full product then touches at the boundary. Both adapters
+collect i·n+j in a buffer of n²+1 words inside timing. Sort
+afterwards and compare every pair. Zero-sized trees emit nothing.
+The panel omits cancellation.
+
+Both engines matched 809,844 lines and 144 timing keys on
+both hosts. At 257 records the native median was lower in
+the sparse and disjoint cases on both CPUs. For the self join
+and boundary product it was higher on Intel and lower on AMD.
+The fully touching case emits all 66,049 ordered pairs. The
+quadratic collection buffer belongs to this comparison only.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.014 (0.014–0.015) | 0.011 (0.010–0.012) | 0.020 (0.010–0.020) | 0.020 (0.010–0.021) |
+| 0 / 1 | 0.014 (0.014–0.015) | 0.011 (0.010–0.011) | 0.020 (0.010–0.020) | 0.010 (0.010–0.020) |
+| 0 / 2 | 0.014 (0.014–0.015) | 0.011 (0.010–0.012) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 3 | 0.014 (0.014–0.015) | 0.011 (0.011–0.012) | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 8 / 0 | 0.109 (0.107–0.168) | 0.157 (0.130–0.185) | 0.110 (0.090–0.180) | 0.140 (0.140–0.201) |
+| 8 / 1 | 0.118 (0.078–0.161) | 0.190 (0.151–0.240) | 0.090 (0.080–0.110) | 0.160 (0.140–0.351) |
+| 8 / 2 | 0.429 (0.422–0.451) | 0.217 (0.215–0.231) | 0.180 (0.180–0.190) | 0.210 (0.210–0.211) |
+| 8 / 3 | 0.075 (0.074–0.076) | 0.090 (0.089–0.135) | 0.070 (0.070–0.071) | 0.110 (0.110–0.121) |
+| 65 / 0 | 1.429 (1.147–1.662) | 4.483 (3.985–4.948) | 1.012 (0.751–1.262) | 3.616 (3.305–3.806) |
+| 65 / 1 | 5.693 (4.921–6.113) | 7.737 (6.827–8.921) | 2.023 (1.773–2.243) | 5.799 (5.448–6.720) |
+| 65 / 2 | 28.066 (26.933–32.490) | 11.722 (11.593–12.025) | 11.057 (10.967–11.187) | 11.498 (11.407–13.240) |
+| 65 / 3 | 0.029 (0.028–0.053) | 1.200 (1.183–1.218) | 0.030 (0.030–0.041) | 1.122 (1.051–1.142) |
+| 257 / 0 | 13.064 (11.837–16.155) | 27.238 (25.890–30.155) | 6.530 (6.030–6.931) | 19.269 (18.157–20.721) |
+| 257 / 1 | 93.844 (90.036–96.245) | 78.247 (73.926–84.255) | 47.301 (44.838–54.422) | 70.346 (65.989–73.531) |
+| 257 / 2 | 445.387 (435.051–467.920) | 210.854 (207.418–220.308) | 167.363 (167.193–168.414) | 205.670 (203.187–208.095) |
+| 257 / 3 | 0.051 (0.046–0.057) | 5.621 (5.457–5.670) | 0.050 (0.040–0.070) | 4.747 (4.717–4.777) |

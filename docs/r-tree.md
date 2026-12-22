@@ -144,7 +144,9 @@ occupancy and closed Cartesian semantics. It is correctness evidence, not a
 performance measurement. Native tests/builds/examples need none of the ignored
 reference sources or trace runners.
 
-Remaining Boost features include bulk packing,
+See [axis packing](blue1/packed_r_tree.md) for bulk construction
+and [streaming joins](blue1/spatial_join.md) for pair traversal.
+Remaining Boost features include
 linear/R*-tree policies, arbitrary indexable translators, predicate composition,
 and query iterators.
 
