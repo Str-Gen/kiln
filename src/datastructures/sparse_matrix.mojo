@@ -1,0 +1,173 @@
+"""Canonical sparse and structured matrices. See docs/sparse-matrix.md."""
+
+from std.collections import ImmSpan
+from std.math import isfinite
+from .bounds import lower_bound
+from .dense_matrix import MatrixError
+from ._exact_products import _Bins, _Factor, _add_product, _round_products
+
+
+@fieldwise_init
+struct SparseEntry(ImplicitlyCopyable):
+    """One zero-based coordinate and weight. CSR construction validates it."""
+
+    var row: Int
+    var col: Int
+    var value: Float64
+
+
+def _before(a: SparseEntry, b: SparseEntry) -> Bool:
+    return a.row < b.row or (a.row == b.row and a.col < b.col)
+
+
+def _csr_shape(rows: Int, cols: Int) raises MatrixError:
+    if rows < 0 or cols < 0:
+        raise MatrixError.invalid_shape()
+    if rows >= Int.max // 8:
+        raise MatrixError.storage_bounds()
+
+
+def _check_entries(
+    rows: Int, cols: Int, entries: ImmSpan[SparseEntry, _]
+) raises MatrixError -> Bool:
+    var ordered = True
+    for i in range(len(entries)):
+        var item = entries[i]
+        if item.row < 0 or item.row >= rows or item.col < 0 or item.col >= cols:
+            raise MatrixError.index_out_of_bounds()
+        if not isfinite(item.value):
+            raise MatrixError.nonfinite_input()
+        if ordered and i and _before(item, entries[i - 1]):
+            ordered = False
+    return ordered
+
+
+def _sum_entries(group: ImmSpan[SparseEntry, _]) -> Float64:
+    # Each entry was validated and this group is nonempty.
+    if len(group) == 1:
+        return group[0].value
+    if len(group) == 2:
+        return group[0].value + group[1].value
+    var bins = _Bins(fill=0)
+    var unit = _Factor(1)
+    for item in group:
+        _add_product(bins, unit, _Factor(item.value), 1)
+    return _round_products(bins)
+
+
+def _compact(mut data: List[SparseEntry]) raises MatrixError -> Int:
+    # Write at most one element for each complete run. The next run
+    # begins strictly beyond the last write, even on singleton runs.
+    var start = 0
+    var count = 0
+    while start < len(data):
+        var first = data[start]
+        var stop = start + 1
+        while (
+            stop < len(data)
+            and data[stop].row == first.row
+            and data[stop].col == first.col
+        ):
+            stop += 1
+        var value = _sum_entries(data[start:stop])
+        if not isfinite(value):
+            raise MatrixError.arithmetic_failure()
+        if value != 0:
+            data[count] = SparseEntry(first.row, first.col, value)
+            count += 1
+        start = stop
+    return count
+
+
+struct CSRMatrix(Copyable, Movable):
+    """Owned immutable compressed sparse rows with Float64 weights.
+
+    Each row stores finite nonzeros once in increasing column order.
+    Copy O(rows+nnz+1) time and storage, move O(1). Read-only spans
+    borrow this matrix and must expire before it moves or is destroyed.
+    """
+
+    var _cols: Int
+    var _offsets: List[Int]
+    var _columns: List[Int]
+    var _values: List[Float64]
+
+    def __init__(out self, rows: Int, cols: Int) raises MatrixError:
+        """Construct an all-zero matrix in O(rows+1) time and space.
+
+        Dimensions must be nonnegative and rows+1 Int offsets must fit
+        in Int bytes. Either dimension may be zero.
+        """
+        _csr_shape(rows, cols)
+        self._cols = cols
+        self._offsets = List[Int](length=rows + 1, fill=0)
+        self._columns = List[Int]()
+        self._values = List[Float64]()
+
+    def __init__(
+        out self, rows: Int, cols: Int, entries: ImmSpan[SparseEntry, _]
+    ) raises MatrixError:
+        """Copy n finite in-range entries of a valid shape, leaving inputs intact.
+
+        Sum each coordinate exactly, round once to nearest even, reject
+        overflow and omit either signed zero. Empty input gives all zeros.
+        O(rows+1+n log(n+1)) worst case, linear for row-major order.
+        O(n) scratch and O(rows+1+nnz) retained storage.
+        """
+        _csr_shape(rows, cols)
+        var ordered = _check_entries(rows, cols, entries)
+        var data = List[SparseEntry](capacity=len(entries))
+        for item in entries:
+            data.append(item)
+        if not ordered:
+            sort[stable=True](data, _before)
+        var count = _compact(data)
+        self._cols = cols
+        self._offsets = List[Int](length=rows + 1, fill=0)
+        self._columns = List[Int](capacity=count)
+        self._values = List[Float64](capacity=count)
+        for k in range(count):
+            var item = data[k]
+            self._offsets[item.row + 1] += 1
+            self._columns.append(item.col)
+            self._values.append(item.value)
+        for i in range(rows):
+            self._offsets[i + 1] += self._offsets[i]
+
+    def rows(self) -> Int:
+        """Return the number of rows, including empty ones, in O(1)."""
+        return len(self._offsets) - 1
+
+    def cols(self) -> Int:
+        """Return the number of columns in O(1)."""
+        return self._cols
+
+    def nnz(self) -> Int:
+        """Return the stored nonzero count in O(1)."""
+        return len(self._values)
+
+    def row_offsets(self) -> ImmSpan[Int, origin_of(self._offsets[0])]:
+        """Borrow rows+1 exclusive boundaries from 0 to nnz in O(1)."""
+        return self._offsets[:]
+
+    def column_indices(self) -> ImmSpan[Int, origin_of(self._columns[0])]:
+        """Borrow nnz zero-based columns in row order in O(1)."""
+        return self._columns[:]
+
+    def values(self) -> ImmSpan[Float64, origin_of(self._values[0])]:
+        """Borrow nnz values aligned with column_indices in O(1)."""
+        return self._values[:]
+
+    def __getitem__(self, row: Int, col: Int) raises MatrixError -> Float64:
+        """Read a cell or +0 in O(log(2+row nnz)) time and O(1) space.
+
+        Reject out-of-range indices, including all indices on empty axes.
+        """
+        if row < 0 or row >= self.rows() or col < 0 or col >= self._cols:
+            raise MatrixError.index_out_of_bounds()
+        var start = self._offsets[row]
+        var stop = self._offsets[row + 1]
+        var pos = start + lower_bound(self._columns[start:stop], col)
+        if pos < stop and self._columns[pos] == col:
+            return self._values[pos]
+        return 0

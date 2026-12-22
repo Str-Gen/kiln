@@ -257,6 +257,7 @@ Boost comparisons remain relevant to the next solver work.
 | 10 | C37–C40 | [Checked interpolation](interpolation.md) |
 | 11 | C41–C44 | [Numerical integration](quadrature.md) |
 | 12 | C45–C48 | [Dense matrix operations](dense-matrix.md) |
+| 13 | C49 | [Sparse and structured matrices](sparse-matrix.md) |
 
 ### Full native checks
 

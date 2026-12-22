@@ -4382,3 +4382,33 @@ reference and native streams separately to their previous versions.
 No previously matched numeric output changed. The status distinction
 and recovery examples in the [wave 12 review](horizon.md#wave-12-numerical-review)
 are native checks. No external status equivalence is claimed.
+
+### C49 · Compressed rows
+
+In uBLAS `matrix_sparse.hpp`, use row-major `coordinate_matrix<double>`,
+`append_element`, `sort()` (sums duplicates), then transfer nonzeros
+via `compressed_matrix<double>::push_back` and `complete_index1_data()`.
+Check bounds and finite inputs, use zero-based indexing and enable
+uBLAS checks. Disable expression type checks as in C46. Emit shape
+and nnz, every row boundary and every (column, signed value bits)
+pair. Use all 13×14 shapes beginning at zero, empty and, on positive
+axes, k=0…3rc+10 triples ((7k+1)%r,(13k+2)%c,(k%9−4)/8).
+Only compare uBLAS sums on exact small dyadics.
+
+Also emit all [timing fixtures](sparse-matrix.md#c49--from-triples-to-compressed-rows).
+For n=7,63,511,4095,32767, take r=max(8,⌈n/8⌉), c=r+3.
+Use C29's recurrence, initially 20261222 or 20261239, one step
+per k from 0 to n−1. Ordered uses i=⌊k/8⌋, j=i%(c−7)+k%8 and
+v=(1+(state>>56))/8. Scattered uses (state>>32)%r, (state>>16)%c,
+((state>>56)−128)/8. Skew uses the latter with moduli 4 and 5.
+For cancellation replace k%8 in ordered by ⌊(k%8)/2⌋ and use the
+opposite of the preceding weight on odd k. Alternate seeds over
+max(2,min(4096,⌊65536/n⌋)) operations, consuming nnz plus the
+middle column and eight times the last value, zero when empty.
+
+For 4,096 single-cell trials use Boost.Multiprecision `cpp_int`
+as in C41. Sum integer counts of 2⁻¹⁰⁷⁴, round once and emit bits
+or overflow. Use C41's four bit generators consecutively from
+20261222 with j=0…1023 per mode and 1+j%39 weights. Every third
+trial from zero also appends all opposite weights and one new draw.
+Replay all C41 results after factoring the exact-product helper out.
