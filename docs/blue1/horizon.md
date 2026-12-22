@@ -88,3 +88,46 @@ on both machines. No SIMD or dispatch threshold is selected.
 | 65537 / 0 | 4603.972 (4586.298–5847.548) | 1686.828 (1665.140–1710.803) | 4198.547 (4186.779–4207.651) | 803.923 (779.797–813.498) |
 | 65537 / 1 | 3380.025 (3326.994–4716.082) | 807.547 (510.825–823.938) | 1263.987 (1259.971–1266.271) | 285.992 (278.140–291.941) |
 | 65537 / 2 | 9220.559 (9142.391–9317.203) | 2958.507 (2757.949–3093.571) | 3823.531 (3792.814–3838.825) | 1285.059 (1280.062–1302.766) |
+
+## D02
+
+[Weighted LRU](weighted_lru_cache.md) uses the D01 Boost indexes.
+Erase an existing key and append the new row, using an independent
+signed sum of charges. Pop from the front while the sum exceeds 257.
+The adapter supplies the policy. Its small charges fit a signed 64-bit
+sum. Rejection uses a branch in Boost and a caught error in Mojo.
+
+For n in 0, 16, 4099, 16385 prefill (j,j,1) for j in [0,257).
+Time n actions and result writes with budget 257. Write value i.
+
+* Case 0 replaces key x mod 127 at weight (x >> 8) mod 9.
+* Case 1 writes key i+257 at weight 257 when i is divisible by 257
+  and one otherwise, inducing bursts of evictions.
+* Case 2 reads key x mod 127 when x is divisible by four. Otherwise
+  write that key at weight (x >> 8) mod 269, rejecting weights above 257.
+
+Emit victim count followed by each (key,value,weight) triple, or −2
+for rejection, or −1 and the read value (−1 on miss). Append the total
+charge after every step. After timing append all live triples in recency
+order. Reserve 6n+2048 Int slots per result. Each accepted write adds
+at most one possible victim. Even allowing all 257 initial records this
+leaves room for outputs without caller growth. The native API allocates
+an owned result List for victims, while the adapter emits directly into
+the buffer. All 3,004,152 trace lines matched. The native runs at 16,385
+operations cost more on both hosts for every workload. The timing includes
+the cost of ownership transfer and checking the weight policy.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.035 (0.031–0.043) | 0.025 (0.023–0.026) | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.037 (0.031–0.043) | 0.024 (0.023–0.026) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.038 (0.035–0.181) | 0.024 (0.023–0.026) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 5.414 (4.490–7.261) | 1.260 (1.076–1.565) | 2.183 (1.773–2.884) | 0.551 (0.490–0.691) |
+| 16 / 1 | 15.194 (15.106–17.505) | 4.413 (4.301–4.825) | 5.518 (5.448–5.639) | 1.542 (1.492–1.562) |
+| 16 / 2 | 15.928 (15.331–17.914) | 5.093 (4.825–5.204) | 5.929 (5.718–6.110) | 1.582 (1.542–1.622) |
+| 4099 / 0 | 588.262 (575.129–602.516) | 193.652 (190.045–195.113) | 242.927 (240.243–256.988) | 89.976 (89.204–92.490) |
+| 4099 / 1 | 661.030 (655.342–674.290) | 201.116 (198.109–205.435) | 239.091 (238.089–252.171) | 67.923 (67.703–68.103) |
+| 4099 / 2 | 569.150 (555.852–607.385) | 148.210 (147.110–151.622) | 235.195 (231.359–238.350) | 67.192 (66.341–69.214) |
+| 16385 / 0 | 2313.940 (2252.917–2369.413) | 761.545 (756.521–765.872) | 959.478 (951.416–963.474) | 364.791 (362.507–365.902) |
+| 16385 / 1 | 2719.593 (2711.458–2738.465) | 788.022 (779.242–800.475) | 994.040 (982.813–1014.021) | 272.431 (271.880–274.545) |
+| 16385 / 2 | 2236.318 (2197.051–2248.973) | 579.690 (568.489–603.584) | 910.124 (904.605–916.733) | 263.738 (262.666–265.641) |

@@ -233,3 +233,4 @@ from .general_matching import general_matching
 from .betweenness import betweenness
 from .packed_r_tree import packed_r_tree
 from .lru_cache import CacheEntry, LRUCache
+from .weighted_lru_cache import WeightedEntry, WeightedLRUCache

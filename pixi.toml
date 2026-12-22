@@ -8,12 +8,16 @@ version = "0.1.0"
 [tasks]
 test-horizon-blue1 = { depends-on = [
     "test-lru-cache",
+    "test-weighted-lru-cache",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
+    "example-weighted-lru-cache",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
+test-weighted-lru-cache = "mojo run -I src tests/test_weighted_lru_cache.mojo"
+example-weighted-lru-cache = "mojo run -I src examples/weighted_lru_cache.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
