@@ -3286,3 +3286,41 @@ witnesses independently.
 | 18 / 0 | 898.604 (795.035–1013.586) | 2.898 (2.066–9.748) | 1025.508 (909.953–1176.686) | 2.524 (1.883–3.125) |
 | 18 / 1 | 2269.240 (1993.712–2448.953) | 8.834 (5.903–14.711) | 2549.419 (2271.449–2744.944) | 4.697 (3.275–8.483) |
 | 18 / 2 | 1021.419 (1015.309–1025.757) | 4.732 (3.146–7.268) | 1225.831 (1223.076–1233.722) | 3.685 (2.554–6.029) |
+
+## D62
+
+[Directed cycles](directed_cycles.md) compares Boost.Graph
+[`tiernan_all_cycles`](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/tiernan_all_cycles.hpp)
+at D61's gitlink. Specify minimum length 1 explicitly for
+loops and maximum n. Use simple directed vecS adjacency and
+request complete enumeration. Parallel arcs, cancellation
+and inspection limits are native checks.
+
+Seed 6201. For n = 0, 4, 7, 8 visit all ordered pairs u,v
+in row order. Use z = xᵤ >> v. Case 0 keeps u < v and
+z mod 4 ≠ 0, case 1 keeps odd z, case 2 keeps every pair.
+Time each enumeration on a prepared graph, including native
+preprocessing and both visitors. Encode the minimum-first
+path in decimal with digits u+1, reserving 17,000 outputs
+in advance. Sort and compare every label outside timing.
+
+Both engines matched 206,540 lines and 108 timing keys on
+each host. At eight vertices the native medians were lower
+on the complete and sampled cyclic graphs on both CPUs.
+The acyclic ordering differed by host. These small fixtures
+cannot bound the cost of exploring long simple paths.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.046 (0.038–0.073) | 0.011 (0.011–0.012) | 0.040 (0.040–0.060) | 0.020 (0.010–0.021) |
+| 0 / 1 | 0.059 (0.038–0.084) | 0.011 (0.010–0.012) | 0.040 (0.040–0.050) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.041 (0.035–0.061) | 0.011 (0.011–0.013) | 0.040 (0.040–0.041) | 0.020 (0.010–0.021) |
+| 4 / 0 | 0.765 (0.663–1.051) | 0.156 (0.116–0.338) | 0.722 (0.631–0.841) | 0.251 (0.170–0.531) |
+| 4 / 1 | 1.044 (0.604–1.714) | 0.239 (0.088–0.924) | 1.002 (0.641–1.653) | 0.371 (0.120–0.841) |
+| 4 / 2 | 1.640 (1.573–1.719) | 0.586 (0.571–0.623) | 1.552 (1.512–1.563) | 0.701 (0.691–0.761) |
+| 7 / 0 | 1.482 (1.262–1.786) | 0.801 (0.523–1.582) | 1.342 (1.232–1.612) | 1.092 (0.751–2.063) |
+| 7 / 1 | 4.832 (2.769–13.413) | 4.948 (1.919–23.882) | 3.795 (2.464–8.974) | 4.437 (1.903–16.696) |
+| 7 / 2 | 66.274 (65.376–66.975) | 144.975 (138.401–154.936) | 58.879 (58.719–62.304) | 127.783 (123.487–135.905) |
+| 8 / 0 | 1.584 (1.479–1.707) | 1.502 (1.181–1.966) | 1.703 (1.642–1.813) | 2.083 (1.492–2.894) |
+| 8 / 1 | 9.721 (4.005–27.476) | 18.447 (4.123–56.093) | 7.421 (3.305–22.444) | 12.960 (3.465–49.916) |
+| 8 / 2 | 488.133 (483.481–519.025) | 1217.330 (1211.879–1228.793) | 441.767 (436.199–464.091) | 1108.303 (1103.526–1112.139) |
