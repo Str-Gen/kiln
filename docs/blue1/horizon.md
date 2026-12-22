@@ -2408,3 +2408,67 @@ checker on contractions.
 | 257 / 2 | 59.157 (58.711–60.236) | 119.556 (118.419–121.007) | 62.664 (62.143–63.506) | 100.912 (100.432–104.899) |
 | 257 / 3 | 447.273 (442.196–452.855) | 101.838 (97.366–107.120) | 474.407 (470.209–475.688) | 107.783 (92.891–110.787) |
 | 257 / 4 | 606.411 (504.777–793.744) | 99.989 (96.221–104.039) | 602.559 (512.855–750.032) | 85.579 (81.152–89.044) |
+
+## D48
+
+[Face walks](planar_faces.md) against Boost.Graph
+[`graph::planar_face_traversal`](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/planar_face_traversal.hpp)
+on undirected vecS adjacency with edge indices. Use n = 4, 16,
+513, 4099 vertices. Supply identical rotations directly. Cases
+0 and 1 attach each i ≥ 1 to 0 or xᵢ mod i respectively, with
+the parent endpoint first and rows in input order. Case 2 starts
+with spokes from 0 to vertices 1 through n−1 in order. Connect
+successive rim vertices into a cycle, ending at 1. Put each rim
+vertex's spoke first, then its edge from the preceding vertex,
+then the one to the next vertex. Case 3 joins i−1 to i with
+1+(xᵢ mod 4) edges for each i≥1. Reverse the order of each
+bundle at i, keeping the previous bundle before the next.
+
+Prepare the graph and rotation before timing. Include traversal
+and face list allocation. Native timing includes validation.
+The reference visitor appends a row per face, reconstructing
+each dart from the current vertex and edge index. Boost uses
+per-edge sets and maps and caches the edges. Validate each
+reference step against the supplied rotation, verify Euler
+and complete coverage, rotate walks to their least dart and
+sort them by first dart outside timing. Emit each length and
+all darts, reserving 12n integers. These graphs exclude loops
+and the isolated singleton, which have explicit native tests.
+
+The retained-lifetime replay matched 788,637 trace lines and
+144 timing keys on each host. At 4,099 vertices the native
+median was lower on each CPU in every family. The reference
+maintains sets and maps and reconstructs darts in a visitor.
+The native code starts from explicit dart identifiers. These
+are end-to-end costs with the supplied representations.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 4 / 0 | 0.300 (0.291–0.343) | 0.419 (0.372–0.451) | 0.271 (0.260–0.300) | 0.490 (0.481–0.510) |
+| 4 / 1 | 0.285 (0.279–0.327) | 0.390 (0.364–0.479) | 0.280 (0.261–0.300) | 0.511 (0.481–0.561) |
+| 4 / 2 | 0.496 (0.486–0.524) | 0.930 (0.868–2.366) | 0.491 (0.480–0.501) | 0.941 (0.931–0.971) |
+| 4 / 3 | 0.588 (0.464–0.690) | 1.632 (0.830–2.183) | 0.581 (0.430–0.661) | 1.503 (0.972–1.943) |
+| 16 / 0 | 0.776 (0.760–0.810) | 2.621 (2.500–3.193) | 0.671 (0.671–0.691) | 2.624 (2.524–2.874) |
+| 16 / 1 | 0.882 (0.860–0.946) | 2.956 (2.721–3.101) | 0.842 (0.821–0.892) | 3.045 (2.945–3.465) |
+| 16 / 2 | 1.934 (1.907–2.016) | 5.887 (5.589–6.423) | 1.682 (1.672–1.722) | 5.639 (5.518–5.838) |
+| 16 / 3 | 2.314 (2.126–2.744) | 7.562 (6.625–8.749) | 1.993 (1.813–2.274) | 7.291 (6.570–8.162) |
+| 513 / 0 | 15.354 (14.732–15.433) | 66.816 (65.985–74.500) | 14.602 (14.492–14.792) | 71.988 (71.878–73.170) |
+| 513 / 1 | 23.637 (22.918–25.108) | 87.529 (86.461–94.313) | 21.322 (21.162–23.195) | 82.715 (81.764–84.087) |
+| 513 / 2 | 51.840 (49.807–54.560) | 150.549 (145.178–160.769) | 48.193 (47.823–48.834) | 156.436 (155.455–158.840) |
+| 513 / 3 | 72.232 (68.458–74.044) | 214.514 (204.094–236.339) | 65.399 (63.145–68.233) | 209.386 (201.885–219.571) |
+| 4099 / 0 | 120.601 (112.709–133.128) | 550.320 (528.497–707.812) | 118.138 (113.231–123.797) | 705.755 (699.977–744.844) |
+| 4099 / 1 | 221.738 (210.630–231.570) | 766.464 (751.276–790.433) | 193.392 (192.411–194.874) | 907.871 (900.059–938.987) |
+| 4099 / 2 | 379.606 (370.285–419.668) | 1332.555 (1274.666–1436.292) | 404.291 (394.546–411.542) | 1486.393 (1483.069–1495.668) |
+| 4099 / 3 | 534.082 (530.028–560.988) | 1742.843 (1706.399–1822.613) | 524.872 (519.575–530.120) | 1976.884 (1958.746–2078.267) |
+
+### Wave 12 verification
+
+The D45–D48 build input digest was
+`94f3deb8e3532f22f5538e6380211b8e695e0cd73143b85baef565242d0dcc3c`.
+AMD passed 143 clean offline tasks with 614 passes, zero
+failures and zero skips in 140 TestSuite runners. The four
+additions contributed 18 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. All four Intel component and package checks passed.

@@ -299,3 +299,4 @@ from .planarity import (
     is_planar_rotation,
     is_kuratowski_subdivision,
 )
+from .planar_faces import planar_faces
