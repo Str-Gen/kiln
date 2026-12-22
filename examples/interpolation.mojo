@@ -1,6 +1,6 @@
 """Interpolate on a checked row-major temperature grid."""
 
-from datastructures import CubicHermite, BilinearGrid
+from datastructures import UniformCubicSpline, CubicHermite, BilinearGrid
 
 
 def main() raises:
@@ -13,3 +13,9 @@ def main() raises:
     var slopes: List[Float64] = [0, 2, 6]
     var curve = CubicHermite(x, y, slopes)
     print(curve.value(2), curve.derivative(2))  # 4 and 4 for x squared.
+    var samples: List[Float64] = [0, 1, 4, 9]
+    var smooth = UniformCubicSpline(samples)  # Natural at both ends.
+    var clamped = UniformCubicSpline(
+        samples, left_slope=Float64(0), right_slope=Float64(6)
+    )
+    print(smooth.value(0.5), clamped.value(0.5))

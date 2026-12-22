@@ -3,7 +3,12 @@
 from std.math import inf, nan
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
-from datastructures import CubicHermite, BilinearGrid, InterpolationError
+from datastructures import (
+    UniformCubicSpline,
+    CubicHermite,
+    BilinearGrid,
+    InterpolationError,
+)
 
 
 def _surface(x: Float64, y: Float64) -> Float64:
@@ -254,6 +259,115 @@ def test_hermite_errors_and_aliasing() raises:
             _ = d.value(q)
         with assert_raises(error=InterpolationError.out_of_domain):
             _ = d.derivative(q)
+
+
+def test_spline_integrated_curvatures() raises:
+    # Prescribe a continuous piecewise linear second derivative. Two
+    # integrations give an independent spline without solving a system.
+    var state = UInt64(20261222)
+    for n in range(2, 51):
+        for style in range(4):
+            var c = List[Float64]()
+            var v: List[Float64] = [-3]
+            var s: List[Float64] = [2]
+            for i in range(n):
+                state = state * 6364136223846793005 + 1442695040888963407
+                var b = Float64(6 * (Int(state >> 60) - 8))
+                if (i == 0 and style % 2 == 0) or (i == n - 1 and style < 2):
+                    b = 0
+                c.append(b)
+                if i:
+                    v.append(
+                        v[i - 1] + s[i - 1] * 0.5 + (2 * c[i - 1] + b) / 24
+                    )
+                    s.append(s[i - 1] + (c[i - 1] + b) / 4)
+            var left: Optional[Float64] = None
+            var right: Optional[Float64] = None
+            if style % 2:
+                left = s[0]
+            if style >= 2:
+                right = s[n - 1]
+            var f = UniformCubicSpline(v, 0.5, -1, left, right)
+            for i in range(n):
+                var x = Float64(i) / 2 - 1
+                assert_equal(f.value(x), v[i])
+                _close(f.derivative(x), s[i])
+                if i == n - 1:
+                    break
+                for j in range(1, 8):
+                    var t = Float64(j) / 16
+                    var dc = c[i + 1] - c[i]
+                    _close(
+                        f.value(x + t),
+                        v[i] + t * (s[i] + t * (c[i] / 2 + dc * t / 3)),
+                    )
+                    _close(f.derivative(x + t), s[i] + t * (c[i] + dc * t))
+
+
+def test_spline_endpoint_sensitivity_and_affine() raises:
+    var values = List[Float64](length=65, fill=7)
+    var flat = UniformCubicSpline(values)
+    var slope = UniformCubicSpline(values, left_slope=Float64(1))
+    var previous = Float64(2)
+    for i in range(65):
+        var x = Float64(i)
+        assert_equal(flat.derivative(x), 0)
+        assert_equal(slope.value(x), 7)
+        var magnitude = abs(slope.derivative(x))
+        assert_true(magnitude < previous)
+        previous = magnitude
+        if i < 64:
+            assert_equal(flat.value(x + 0.125), 7)
+    assert_true(slope.value(0.5) > 7.1)
+    assert_true(abs(slope.value(60.5) - 7) < 1e-14)
+    var y: List[Float64] = [1, 5]
+    var g = UniformCubicSpline(y, step=0.25, origin=-5)
+    y.clear()
+    var other = g.copy()
+    for i in range(17):
+        var x = Float64(i) / 64 - 5
+        _close(g.value(x), 1 + Float64(i) / 4)
+        _close(other.derivative(x), 16)
+    var irregular: List[Float64] = [0, 4, 6, 8, 12]
+    var shifted = UniformCubicSpline(irregular, 3, 1e16)
+    for i in range(0, 13, 2):
+        _close(shifted.value(1e16 + Float64(i)), Float64(i))
+        _close(shifted.derivative(1e16 + Float64(i)), 1)
+
+
+def test_spline_limits_and_errors() raises:
+    var high = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    var tiny = bitcast[.float64](UInt64(1))
+    var ys: List[Float64] = [-high, high]
+    var scaled = UniformCubicSpline(ys, 4)
+    _close(scaled.derivative(0) / high, 0.5)
+    assert_true(abs(scaled.value(2) / high) < 1e-14)
+    var sub: List[Float64] = [0, tiny, 2 * tiny]
+    var small = UniformCubicSpline(sub)
+    assert_equal(small.derivative(1), tiny)
+    with assert_raises(error=InterpolationError.arithmetic_failure):
+        _ = UniformCubicSpline(ys, tiny)
+    with assert_raises(error=InterpolationError.arithmetic_failure):
+        _ = UniformCubicSpline(Span(sub)[:2], 4)
+    for n in [0, 1]:
+        with assert_raises(error=InterpolationError.invalid_shape):
+            _ = UniformCubicSpline(Span(ys)[:n])
+    for step in [0.0, -1.0, inf[.float64](), nan[.float64]()]:
+        with assert_raises(error=InterpolationError.invalid_axis):
+            _ = UniformCubicSpline(ys, step)
+    var bad: List[Float64] = [1, 2, nan[.float64]()]
+    with assert_raises(error=InterpolationError.nonfinite_data):
+        _ = UniformCubicSpline(bad)
+    with assert_raises(error=InterpolationError.nonfinite_data):
+        _ = UniformCubicSpline(ys, left_slope=inf[.float64]())
+    with assert_raises(error=InterpolationError.nonfinite_data):
+        _ = UniformCubicSpline(ys, right_slope=nan[.float64]())
+    with assert_raises(error=InterpolationError.out_of_domain):
+        _ = scaled.value(-tiny)
+    with assert_raises(error=InterpolationError.out_of_domain):
+        _ = scaled.derivative(5)
+    with assert_raises(error=InterpolationError.nonfinite_argument):
+        _ = scaled.value(nan[.float64]())
 
 
 def main() raises:

@@ -13,7 +13,12 @@ from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
 from .scan import inclusive_scan, exclusive_scan
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
-from .interpolation import CubicHermite, BilinearGrid, InterpolationError
+from .interpolation import (
+    UniformCubicSpline,
+    CubicHermite,
+    BilinearGrid,
+    InterpolationError,
+)
 from .distributions import (
     DistributionError,
     NormalDistribution,

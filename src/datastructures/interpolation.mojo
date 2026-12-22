@@ -2,6 +2,7 @@
 
 from std.collections import ImmSpan
 from std.math import isfinite
+from std.memory import bitcast
 from .bounds import upper_bound
 
 
@@ -301,3 +302,146 @@ struct CubicHermite(Copyable, Movable):
         slopes at knots. Raise arithmetic_failure on nonfinite evaluation.
         """
         return self._segment[True](self._interval(x), x)
+
+
+def _secant(
+    a: Float64, b: Float64, h: Float64
+) raises InterpolationError -> Float64:
+    var change = b - a
+    var slope: Float64
+    if isfinite(change):
+        slope = change / h
+    else:
+        slope = ((b / 2 - a / 2) / h) * 2
+    if not isfinite(slope) or (slope == 0 and a != b):
+        raise InterpolationError.arithmetic_failure
+    return slope
+
+
+def _spline_slopes(
+    axis: _UniformAxis,
+    y: List[Float64],
+    left: Optional[Float64],
+    right: Optional[Float64],
+) raises InterpolationError -> List[Float64]:
+    # First store the secants. Reuse each slot for a transformed RHS
+    # once both neighboring equations have read its original contents.
+    var last = len(y) - 1
+    var result = List[Float64](capacity=len(y))
+    var peak = Float64(0)
+    if left:
+        peak = abs(left.value())
+    if right:
+        peak = max(peak, abs(right.value()))
+    for i in range(last):
+        var slope = _secant(y[i], y[i + 1], axis.knot(i + 1) - axis.knot(i))
+        result.append(slope)
+        peak = max(peak, abs(slope))
+    result.append(0)
+    # Reserve headroom for the solve, including the factor 3/2.
+    var scale = Float64(1)
+    if peak > 1e300:
+        scale = 0.0625
+    elif peak < 1e-200:
+        scale = bitcast[.float64](UInt64(1535) << 52)
+
+    var upper = List[Float64](capacity=last)
+    var prev = result[0] * scale
+    if left:
+        result[0] = left.value() * scale
+        upper.append(0)
+    else:
+        result[0] = 1.5 * prev
+        upper.append(0.5)
+    for i in range(1, last):
+        var x0 = axis.knot(i - 1)
+        var w = (axis.knot(i) - x0) / (axis.knot(i + 1) - x0)
+        var current = result[i] * scale
+        var low = 0.5 * (1 - w)
+        var high = 0.5 * w
+        var rhs = 1.5 * _blend(prev, current, w)
+        var pivot = 1 - low * upper[i - 1]
+        upper.append(high / pivot)
+        result[i] = (-low).fma(result[i - 1], rhs) / pivot
+        prev = current
+    if right:
+        result[last] = right.value() * scale
+    else:
+        result[last] = (1.5 * prev - 0.5 * result[last - 1]) / (
+            1 - 0.5 * upper[last - 1]
+        )
+    for i in reversed(range(last)):
+        result[i] = (-upper[i]).fma(result[i + 1], result[i])
+    for i in range(len(result)):
+        result[i] = _finite_result(result[i] / scale)
+    if left:
+        result[0] = left.value()
+    if right:
+        result[last] = right.value()
+    return result^
+
+
+struct UniformCubicSpline(Copyable, Movable):
+    """C2 spline on a checked uniform grid with natural or clamped ends.
+
+    Construction takes O(n) time and O(n) scratch. Store n observations
+    and n slopes. Copies take O(n) time and space. Value and derivative
+    queries take O(1) time and scratch, without mutation or retention.
+    """
+
+    var _axis: _UniformAxis
+    var _values: List[Float64]
+    var _slopes: List[Float64]
+
+    def __init__(
+        out self,
+        values: ImmSpan[Float64, _],
+        step: Float64 = 1,
+        origin: Float64 = 0,
+        left_slope: Optional[Float64] = None,
+        right_slope: Optional[Float64] = None,
+    ) raises InterpolationError:
+        """Copy at least two finite observations. Source remains unchanged.
+
+        Use the same axis checks as BilinearGrid. At either end omit a
+        slope for zero second derivative, or supply finite dy/dx. Reject
+        nonfinite secants, nonzero changes with zero rounded secant and
+        nonfinite solved slopes as arithmetic_failure.
+        """
+        if len(values) < 2:
+            raise InterpolationError.invalid_shape
+        self._axis = _UniformAxis(origin, step, len(values))
+        self._values = _observations(values)
+        if (left_slope and not isfinite(left_slope.value())) or (
+            right_slope and not isfinite(right_slope.value())
+        ):
+            raise InterpolationError.nonfinite_data
+        self._slopes = _spline_slopes(
+            self._axis, self._values, left_slope, right_slope
+        )
+
+    def _query[
+        prime: Bool
+    ](self, x: Float64) raises InterpolationError -> Float64:
+        var (i, _) = self._axis.locate(x)
+        return _hermite[prime](
+            x,
+            self._axis.knot(i),
+            self._axis.knot(i + 1),
+            self._values[i],
+            self._values[i + 1],
+            self._slopes[i],
+            self._slopes[i + 1],
+        )
+
+    def value(self, x: Float64) raises InterpolationError -> Float64:
+        """Value at finite x in the closed interval. Return observations
+        exactly at knots. Raise arithmetic_failure on nonfinite evaluation.
+        """
+        return self._query[False](x)
+
+    def derivative(self, x: Float64) raises InterpolationError -> Float64:
+        """First derivative at finite x in the closed interval. Raise
+        arithmetic_failure on nonfinite evaluation.
+        """
+        return self._query[True](x)

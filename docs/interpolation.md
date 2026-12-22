@@ -153,3 +153,76 @@ favored Boost on both machines.
 | Random value, 4,097 | 71.8 (0.12) | 118 (0.36) | 50.4 (0.39) | 45.2 (0.48) |
 | Random derivative, 4,097 | 61.9 (0.2) | 113 (1.2) | 49.8 (0.53) | 48 (0.7) |
 | Ordered value, 4,097 | 38.1 (0.15) | 68.4 (0.072) | 32.5 (0.47) | 34.7 (0.45) |
+
+
+## C39 · Uniform cubic spline
+
+`UniformCubicSpline(values, step, origin, left_slope, right_slope)`
+requires n≥2 finite values and a [checked axis](#uniform-axis-contract)
+with defaults step=1 and origin=0. Either end independently accepts
+a finite first derivative or defaults to natural, meaning zero
+second derivative. Use the actual rounded knot widths. This avoids
+assuming that neighboring differences remain equal after rounding.
+The stored data are two independent n-element arrays and a constant
+axis description. Construction uses O(n) time and O(n) temporary
+space. Copies cost O(n). Each `value` and `derivative` call takes
+O(1) time and space by C37 location and C38 segment evaluation.
+
+For an interior knot i let h₋ and h₊ be the adjacent interval
+widths, s₋ and s₊ their secants, and w=h₋/(h₋+h₊). Equating
+the second derivatives of the neighboring Hermite cubics gives
+the tridiagonal equation for the knot derivatives m,
+
+    (1−w)mᵢ₋₁/2 + mᵢ + wmᵢ₊₁/2 = 3((1−w)s₋ + ws₊)/2.
+
+Natural ends have diagonal one, neighbor coefficient 1/2 and
+right side 3s/2 for the adjacent secant. A clamped end is an
+identity row. Each row has diagonal one and off-diagonal sum at
+most 1/2. For any vector, take a row of maximum magnitude to see
+that the infinity norm of its image is at least half the input
+norm. The system is nonsingular and the inverse has norm at most
+two. This controls the solve. Small widths can still amplify errors
+when forming the secants from nearby observations.
+
+Eliminate one lower coefficient per row and back substitute.
+If the previous transformed upper coefficient lies in [0,1/2],
+the next pivot is at least 3/4. The next upper coefficient is
+again at most 1/2 since the original off-diagonal sum is at most
+1/2. This holds from the first row. Save just the transformed
+upper diagonal and reuse the output array for secants, right sides
+and solution. Natural and clamped two-point systems follow the
+same equations.
+
+Halve ordinates before differencing when the change overflows.
+Reject infinite secants and a nonzero change with a rounded zero
+secant. For the solve scale all slopes by 1/16 above a peak
+magnitude of 10³⁰⁰ or by 2⁵¹² below 10⁻²⁰⁰. Undo the scaling
+and reject nonfinite results. Restore specified endpoint slopes
+exactly. A very wide dynamic range can still lose small terms.
+
+The independent model prescribes integer second derivatives in
+multiples of six, interpolates them linearly, then integrates twice.
+For n=2…50 and all four endpoint combinations, compare every knot
+and seven interior points per interval to the resulting known
+cubic. The 2×10⁻¹³ scaled budget covers the solve and evaluation
+on these dyadic fixtures. Check constant and affine functions,
+sensitivity to a single slope change, large offsets, two-point
+intervals, extremes and rejection paths. Before timing, check
+the tridiagonal residual at every interior knot and compare every
+query with a separate power-basis evaluation to 10⁻¹³ absolute.
+
+The [clamped comparison](references.md#c39--uniform-cubic-spline)
+covered 494,262 scalar outputs per host with maximum absolute
+difference below 1.78×10⁻¹⁵ and maximum scaled difference below
+10⁻¹⁵. In the 20 timing groups, construction at 65,537 elements
+slightly favored Kiln on AMD. All three kinds of query at this
+size favored the Boost spline on both machines. Natural and mixed
+ends are outside this timing comparison.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Build, 17 | 227 (7.2) | 153 (5.4) | 207 (0.26) | 187 (0.078) |
+| Build, 65,537 | 8.49e+05 (2.4e+04) | 7.26e+05 (1.1e+04) | 7.35e+05 (2.9e+02) | 7.5e+05 (5.1e+02) |
+| Random value, 65,537 | 24.9 (0.82) | 8.64 (0.13) | 14.8 (0.0098) | 7.51 (0.0025) |
+| Random derivative, 65,537 | 16.5 (0.83) | 8.9 (0.18) | 10.4 (0.0043) | 8.69 (0.0049) |
+| Ordered value, 65,537 | 19.2 (0.15) | 8.5 (0.0087) | 14.6 (0.014) | 7.41 (0.0018) |

@@ -3,7 +3,7 @@
 from std.benchmark import keep, black_box
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
-from datastructures import BilinearGrid, CubicHermite
+from datastructures import UniformCubicSpline, BilinearGrid, CubicHermite
 from timing import header, report
 
 
@@ -178,6 +178,101 @@ def _curve_lookup[prime: Bool](n: Int, ordered: Bool, label: StringSpan) raises:
         report(label, n, "scalar", sample, queries, elapsed, checksum)
 
 
+def _spline_data(n: Int, variant: Int) -> List[Float64]:
+    var y = _knots(n, variant)
+    for i in range(n):
+        y[i] /= 32768
+    return y^
+
+
+def _spline_keys(n: Int, ordered: Bool) -> List[Tuple[Float64, Int]]:
+    var state = UInt64(20261222)
+    var keys = List[Tuple[Float64, Int]](capacity=4096)
+    for i in range(4096):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var point = Int(state >> 32) % (64 * (n - 1) + 1)
+        if ordered:
+            point = i * 64 * (n - 1) // 4095
+        keys.append((Float64(point) / 128 - 1, min(n - 2, point // 64)))
+    return keys^
+
+
+def _spline(data: List[Float64]) raises -> UniformCubicSpline:
+    return UniformCubicSpline(data, 0.5, -1, Float64(0.25), Float64(-0.75))
+
+
+def _spline_setup(n: Int) raises:
+    var y = _spline_data(n, 0)
+    var alternate = _spline_data(n, 1)
+    for variant in [0, 1]:
+        var v = _spline_data(n, variant)
+        var f = _spline(v)
+        var m = List[Float64]()
+        for k in range(n):
+            var x = Float64(k) / 2 - 1
+            assert_equal(f.value(x), v[k])
+            m.append(f.derivative(x))
+        assert_equal(m[0], 0.25)
+        assert_equal(m[n - 1], -0.75)
+        for k in range(1, n - 1):
+            var residual = (
+                m[k - 1] + 4 * m[k] + m[k + 1] - 6 * (v[k + 1] - v[k - 1])
+            )
+            assert_true(abs(residual) < 1e-13)
+    var builds = max(2, min(512, 32768 // n))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(builds):
+            var data = Span(y) if i % 2 == 0 else Span(alternate)
+            keep(data)
+            var f = UniformCubicSpline(
+                data, 0.5, -1, Float64(0.25), Float64(-0.75)
+            )
+            keep(f)
+            checksum += Int((f.value(-1) + 16) * 65536 + 0.5)
+        var elapsed = perf_counter_ns() - start
+        report("spline-build", n, "scalar", sample, builds, elapsed, checksum)
+
+
+def _spline_lookup[
+    prime: Bool
+](n: Int, ordered: Bool, label: StringSpan) raises:
+    var data = _spline_data(n, 0)
+    var f = _spline(data)
+    var keys = _spline_keys(n, ordered)
+    for pair in keys:
+        var (q, k) = pair
+        var start = Float64(k) / 2 - 1
+        var left = f.derivative(start)
+        var right = f.derivative(start + 0.5)
+        var t = q - start
+        var secant = 2 * (data[k + 1] - data[k])
+        var c = 2 * (3 * secant - 2 * left - right)
+        var d = 4 * (left + right - 2 * secant)
+        assert_true(
+            abs(f.value(q) - (data[k] + t * (left + t * (c + t * d)))) < 1e-13
+        )
+        assert_true(
+            abs(f.derivative(q) - (left + t * (2 * c + 3 * t * d))) < 1e-13
+        )
+    var queries = 4 * len(keys)
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(queries):
+            var q = black_box(keys[i % len(keys)][0])
+            var result: Float64
+            comptime if prime:
+                result = f.derivative(q)
+            else:
+                result = f.value(q)
+            keep(result)
+            checksum += Int((result + 16) * 65536 + 0.5)
+        var elapsed = perf_counter_ns() - start
+        report(label, n, "scalar", sample, queries, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [2, 9, 33, 129, 513]:
@@ -190,3 +285,8 @@ def main() raises:
         _curve_lookup[False](n, False, "hermite-value")
         _curve_lookup[True](n, False, "hermite-derivative")
         _curve_lookup[False](n, True, "hermite-ordered")
+    for n in [3, 17, 257, 4097, 65537]:
+        _spline_setup(n)
+        _spline_lookup[False](n, False, "spline-value")
+        _spline_lookup[True](n, False, "spline-derivative")
+        _spline_lookup[False](n, True, "spline-ordered")

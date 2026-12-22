@@ -4104,3 +4104,25 @@ max(2,min(512,⌊32768/n⌋)) alternating constructions with first
 value consumption. Time random value and derivative, then ordered
 value using variant zero. Take four cycles per set and consume
 the dyadic results multiplied by 2²⁰.
+
+### C39 · Uniform cubic spline
+
+Use `boost::math::interpolators::cardinal_cubic_b_spline<double>`
+in `math/interpolators/cardinal_cubic_b_spline.hpp` and
+`detail/cardinal_cubic_b_spline_detail.hpp`. Validate finiteness
+and pass begin, end, origin −1, step 1/2 and explicit derivatives
+1/4 and −3/4. Call `operator()` and `prime`. The two bases represent
+the same clamped interpolant. Use the C38 numerical rule allowing
+for the different linear systems. A missing Boost derivative
+requests an estimate. Natural or mixed ends, rounded unequal
+widths, invalid arguments and n=2 are native coverage only.
+
+At n=3,17,257,4097,65537 take C37 observation variants 0 then 1
+divided by 32768. Emit pairs at each knot then two sets of 4,096
+queries q=j/128−1. Use the upper generator word modulo 64(n−1)+1
+with seed 20261222, then j=⌊64i(n−1)/4095⌋ for i=0…4095. For
+n=3…33 take the same scaling on variant 2 with endpoint slopes
+s and −s for s=−1,0,1. Append pairs at q=i/32−1 for i=0…16(n−1).
+Compare 247,131 pairs. [Time](interpolation.md#c39--uniform-cubic-spline)
+the alternating setup, two random operations and ordered values
+as in C38. Keep v and accumulate the integer part of (v+16)×65536+0.5.
