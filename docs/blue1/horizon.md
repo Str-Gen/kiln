@@ -5873,3 +5873,38 @@ last case returns every ID on every query. Intel is pending.
 | 4097 / 3 | 6.790 (6.410–7.822) | 3.736 (3.685–3.826) |
 | 4097 / 4 | 324.760 (322.917–327.754) | 43.696 (43.605–43.856) |
 | 4097 / 5 | 2120.942 (2118.388–2122.634) | 367.745 (361.055–371.151) |
+
+## D126
+
+[Nearest neighbors](kd_nearest.md) compare against the D125
+[R-tree](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/index/rtree.hpp)
+on the same three shapes with seed 12601. Time 16 queries
+for eight neighbors after construction. Boost's first nearest
+query sets the cutoff. Requery a box with half-side the ceiling
+of that distance, then use
+[comparable distance](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/comparable_distance.hpp)
+to retain and sort every tie before truncation to eight.
+The fixture coordinates and squared distances are exact in
+Float64. Include tie resolution and emission, reserving
+272 words for counts, IDs and squared distances.
+
+At 4,097 points on AMD the kd-tree had lower medians
+on the scattered and all-equal inputs. The R-tree adapter
+had a lower median on the narrow column. In the equal
+case every point is a candidate for the ID tie-break, even
+for eight neighbors. Intel is pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.040 (0.030–0.041) | 0.020 (0.020–0.021) |
+| 0 / 1 | 0.030 (0.030–0.040) | 0.020 (0.020–0.030) |
+| 0 / 2 | 0.030 (0.030–0.040) | 0.030 (0.020–0.040) |
+| 16 / 0 | 4.447 (4.267–4.847) | 5.638 (5.448–6.180) |
+| 16 / 1 | 3.716 (3.595–3.835) | 3.916 (3.866–3.976) |
+| 16 / 2 | 3.545 (3.486–3.585) | 4.828 (4.797–4.857) |
+| 257 / 0 | 7.481 (7.251–9.094) | 10.536 (9.504–11.658) |
+| 257 / 1 | 9.094 (8.773–9.474) | 5.879 (5.278–6.450) |
+| 257 / 2 | 30.896 (30.716–32.749) | 41.242 (41.022–42.644) |
+| 4097 / 0 | 15.684 (14.021–16.885) | 24.978 (22.954–33.952) |
+| 4097 / 1 | 20.391 (19.580–20.822) | 9.755 (9.584–10.196) |
+| 4097 / 2 | 549.980 (548.308–552.664) | 700.117 (696.081–702.330) |
