@@ -4586,3 +4586,48 @@ Intel pending.
 | 16385 / 0 | 188.324 (187.683–191.269) | 168.945 (168.454–172.480) |
 | 16385 / 1 | 167.282 (166.100–169.135) | 29.655 (27.983–30.326) |
 | 16385 / 2 | 46.891 (46.520–47.031) | 29.725 (29.535–29.936) |
+
+## D92
+
+[Sparse set](sparse_set.md) uses the D65 native protocol with
+seed 9201, default sizes and universe n. The pinned Set serves
+as a membership oracle. No external comparison was identified.
+Time n insertions of xᵢ mod n into an already allocated empty
+set, membership for each possible key after insertion, or n
+clear-and-insert pairs starting with the same initial fill.
+Check counts and final membership outside timing. Emit the
+number of true responses, final size and combined retained
+capacity bytes of both integer arrays.
+
+For the 65,537-element universe both initialized arrays
+retained 1,048,592 bytes even when repeated clears left only
+one element live. Timings exclude that initialization. The
+design trades space proportional to the universe for constant
+time membership and logical clearing. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.090 (0.090–0.230) |
+| 16 / 1 | 0.030 (0.020–0.030) |
+| 16 / 2 | 0.090 (0.080–0.090) |
+| 4099 / 0 | 31.918 (31.448–35.663) |
+| 4099 / 1 | 1.653 (1.642–1.752) |
+| 4099 / 2 | 17.567 (17.517–17.647) |
+| 65537 / 0 | 591.512 (586.215–594.637) |
+| 65537 / 1 | 33.009 (31.217–33.240) |
+| 65537 / 2 | 308.335 (307.745–310.298) |
+
+### Wave 23 verification
+
+The D89–D92 build input digest was
+`d42b71dfd6d68c5ba2185bb83f55850d9289402b14edb15f18e3f4e19679e5ed`.
+AMD passed 187 clean offline tasks with 813 passes, zero
+failures and zero skips in 184 TestSuite runners. The four
+additions contributed 17 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending.

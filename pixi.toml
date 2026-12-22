@@ -98,6 +98,7 @@ test-horizon-blue1 = { depends-on = [
     "test-slot-arena",
     "test-dense-slot-map",
     "test-linked-deque",
+    "test-sparse-set",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -191,6 +192,7 @@ example-horizon-blue1 = { depends-on = [
     "example-slot-arena",
     "example-dense-slot-map",
     "example-linked-deque",
+    "example-sparse-set",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -374,6 +376,8 @@ test-dense-slot-map = "mojo run -I src tests/test_dense_slot_map.mojo"
 example-dense-slot-map = "mojo run -I src examples/dense_slot_map.mojo"
 test-linked-deque = "mojo run -I src tests/test_linked_deque.mojo"
 example-linked-deque = "mojo run -I src examples/linked_deque.mojo"
+test-sparse-set = "mojo run -I src tests/test_sparse_set.mojo"
+example-sparse-set = "mojo run -I src examples/sparse_set.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

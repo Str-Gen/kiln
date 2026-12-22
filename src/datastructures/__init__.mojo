@@ -351,3 +351,4 @@ from .longest_repeated import RepeatedSubstring, longest_repeated
 from .slot_arena import SlotArena, SlotKey
 from .dense_slot_map import DenseSlotMap
 from .linked_deque import LinkedDeque
+from .sparse_set import SparseSet
