@@ -3910,3 +3910,32 @@ the same variants with ties, then xᵢ=i and yᵢ=n−i. Compare all
 52,808 outputs. [Time](sample-statistics.md#c32--spearman-rank-correlation)
 the last 15 inputs for max(1,min(512,⌊16384/n⌋)) calls per sample.
 Range delegates sorting and permutation to standard algorithms.
+
+### C33 · Normal tails
+
+Use `boost::math::normal_distribution<long double>` from
+`math/distributions/normal.hpp`, with binary64 arguments widened
+before standardization. Call `cdf(d,x)` and `cdf(complement(d,x))`.
+Round each result to binary64 and emit its signed 64-bit bit pattern.
+For C33–C35 compare every probability for finiteness and range [0,1].
+Require |native−reference| ≤ 1.2×10⁻¹²×reference + 2δ where δ=2⁻¹⁰⁷⁴,
+with the additional C33 check of exact agreement through 20δ. This allows for the roughly z²
+amplification of a few units of roundoff at 38 standard deviations,
+long recurrence products and last-step rounding. Track the maximum
+absolute error and the maximum relative error after deducting 2δ.
+The tolerance does not permit a small tail to be rounded away.
+
+For z=i/64, i=−2560…2560, take (x,μ,σ)=(μ+σz,μ,σ) for
+(μ,σ)=(0,1),(1.25,2),(0,10¹⁵⁰),(0,10⁻¹⁵⁰). Next take the
+standard law for x=k/1000 at k=38460…38494. For σ=δ then maximum
+finite M, loop x=−M,−σ,0,σ,M and μ=−σ,0,σ. Append the three
+query sets below per size, for 72,869 pairs.
+
+For n=1,31,1024,16384 restart the C29 generator at 20261222 per
+set. Let f be the high 16 bits after each step divided by 65536.
+Use z=4f−2, 5+8f and 35+4f, respectively, and x=1.25+2z.
+[Time](distributions.md#c33--normal-tails) prebuilt binary64 laws
+with μ=1.25, σ=2 for n×max(1,⌊16384/n⌋) queries per sample.
+Measure CDF for the first set and survival for each set against
+Boost double. Also measure direct pinned `erfc` with the corresponding
+sign, without checked construction or the extreme-tail correction.
