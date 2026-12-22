@@ -4919,3 +4919,41 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. AddressSanitizer passed 25 cases in six runners on AMD.
+
+## D101
+
+[Signed diameter](weighted_diameter.md) has a partial comparison with
+Boost.Graph [eccentricity](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/eccentricity.hpp)
+over an undirected [adjacency list](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/adjacency_list.hpp).
+Rechecked HEAD and the graph gitlink for wave 26. Use the
+D97 path, star and binary tree with n = 0, 16, 129, 513,
+seed 10101 and x mod 101 minus 50 for nonroot edge weights.
+Root weight zero. Time both from parent and weight arrays,
+including validation in Mojo and graph creation in the
+reference. Walk from each source in the adapter to supply
+unique signed path totals to eccentricity. Its reduction
+starts at zero. Inspect sources and equal-score destinations
+in ID order to select the same endpoint pair. Emit the two
+IDs and weight, or nothing on empty. Reserve three integers.
+The adapter performs quadratic work on these connected trees.
+Boost does not provide the signed tree recurrence here.
+
+At 513 vertices all signed path weights and canonical endpoint
+pairs matched. The reference forms all distance rows while the
+tree algorithm needs one reverse traversal after validation.
+The difference in work dominates these AMD batches. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.020–0.020) | 0.020 (0.020–0.020) |
+| 0 / 1 | 0.020 (0.020–0.021) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.020–0.021) | 0.020 (0.020–0.020) |
+| 16 / 0 | 0.581 (0.570–0.681) | 1.112 (1.091–1.121) |
+| 16 / 1 | 0.491 (0.480–0.500) | 0.620 (0.601–0.651) |
+| 16 / 2 | 0.601 (0.591–0.641) | 0.781 (0.761–0.802) |
+| 129 / 0 | 3.405 (3.385–3.426) | 54.292 (53.882–56.665) |
+| 129 / 1 | 1.823 (1.822–1.853) | 31.217 (31.187–31.377) |
+| 129 / 2 | 3.425 (3.385–3.435) | 37.337 (36.976–37.777) |
+| 513 / 0 | 13.401 (13.290–15.534) | 767.248 (764.304–769.401) |
+| 513 / 1 | 6.299 (6.209–6.840) | 518.433 (515.679–519.404) |
+| 513 / 2 | 13.170 (13.140–13.230) | 584.542 (578.744–592.845) |

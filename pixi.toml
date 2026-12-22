@@ -107,6 +107,7 @@ test-horizon-blue1 = { depends-on = [
     "test-rerooted-sums",
     "test-lazy-path-sums",
     "test-virtual-tree",
+    "test-weighted-diameter",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -209,6 +210,7 @@ example-horizon-blue1 = { depends-on = [
     "example-rerooted-sums",
     "example-lazy-path-sums",
     "example-virtual-tree",
+    "example-weighted-diameter",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -410,6 +412,8 @@ test-lazy-path-sums = "mojo run -I src tests/test_lazy_path_sums.mojo"
 example-lazy-path-sums = "mojo run -I src examples/lazy_path_sums.mojo"
 test-virtual-tree = "mojo run -I src tests/test_virtual_tree.mojo"
 example-virtual-tree = "mojo run -I src examples/virtual_tree.mojo"
+test-weighted-diameter = "mojo run -I src tests/test_weighted_diameter.mojo"
+example-weighted-diameter = "mojo run -I src examples/weighted_diameter.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
