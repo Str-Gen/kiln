@@ -1,6 +1,6 @@
 """Runtime-sized dense bitsets with scalar and SIMD bulk kernels. See docs/dynamic-bitset.md."""
 
-from std.bit import pop_count
+from std.bit import pop_count, count_trailing_zeros
 from std.collections import ImmSpan, MutSpan, Span
 
 
@@ -332,4 +332,45 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         """
         var result = self.copy()
         result.shift_right(amount)
+        return result^
+
+    def _find_from(self, start: Int) -> Int:
+        if start >= self._size:
+            return self._size
+        var i = start // 64
+        var word = self._words[i] & (~UInt64(0) << UInt64(start % 64))
+        while True:
+            if word:
+                return min(self._size, 64 * i + Int(count_trailing_zeros(word)))
+            i += 1
+            if i == len(self._words):
+                return self._size
+            word = self._words[i]
+
+    def find_first(self) -> Int:
+        """Lowest set bit or len(self). Read only, O(1 + scanned words)."""
+        return self._find_from(0)
+
+    def find_next(self, index: Int) raises -> Int:
+        """Next set bit strictly after index, or len(self) at/past end.
+
+        Negative index raises. Read only, O(1 + scanned words), O(1) space.
+        """
+        if index < 0:
+            raise Error("negative bit position")
+        if index >= self._size:
+            return self._size
+        return self._find_from(index + 1)
+
+    def set_bits(self) -> List[Int]:
+        """Owned ascending indices, [] if none. O(words + hits + 1) time.
+
+        O(hits + 1) storage. No mutation. All writers clear tail padding.
+        """
+        var result = List[Int]()
+        for i in range(len(self._words)):
+            var word = self._words[i]
+            while word:
+                result.append(64 * i + Int(count_trailing_zeros(word)))
+                word &= word - 1
         return result^

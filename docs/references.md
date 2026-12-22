@@ -3062,3 +3062,5 @@ require Kiln's exact prefix and check Boost for unique live IDs and
 the same sorted distance multiset. This includes every record strictly
 inside the cutoff. All 9,000 queries passed on both hosts, with 1,085
 different eligible tie sets. See [measurements](r-tree.md#nearest-closed-boxes).
+
+See the [blue1 expansion appendix](blue1/references.md) for the additional Boost comparisons.
