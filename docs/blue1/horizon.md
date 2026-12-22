@@ -4782,3 +4782,40 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending.
+
+## D97
+
+[Euler tour LCA](euler_lca.md) uses the D65 native protocol with
+n = 0, 16, 257, 4099 and seed 9701. For D97–D100 use a path,
+a star and a binary tree respectively with root zero. Vertex
+i > 0 has parent i−1, 0 or floor((i−1)/2). Use x mod 101
+minus 50 for initial values. For j from 0 to 127 take x at
+j mod n and form (x mod n, (x >> 16) mod n). Use no pairs
+when n is zero. Reserve 1024 output integers. Exclude index
+construction in each case. Boost comparisons deferred for
+these four operations.
+
+Time the LCA calls with output writes. Walk the larger ID up
+to meet the smaller, switching sides as needed, to check each
+answer outside timing. Emit the tour length last.
+
+The 4099-vertex queries take place after storing 8197 tour
+positions and the sparse table. No preprocessing cost is in
+the measured interval. Three runs each at O0, O3 and O3 with
+AddressSanitizer and assertions passed the revised constructor
+on AMD. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.010–0.021) |
+| 0 / 2 | 0.020 (0.020–0.020) |
+| 16 / 0 | 0.380 (0.380–0.391) |
+| 16 / 1 | 0.380 (0.380–0.400) |
+| 16 / 2 | 0.381 (0.371–0.400) |
+| 257 / 0 | 0.421 (0.420–0.441) |
+| 257 / 1 | 0.421 (0.401–0.431) |
+| 257 / 2 | 0.421 (0.411–0.441) |
+| 4099 / 0 | 1.002 (0.922–1.142) |
+| 4099 / 1 | 0.832 (0.772–0.891) |
+| 4099 / 2 | 0.842 (0.751–0.901) |
