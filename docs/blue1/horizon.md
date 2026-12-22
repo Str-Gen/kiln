@@ -1530,3 +1530,108 @@ allocation strategies.
 | 16385 / 0 | 632.102 (616.029–666.324) | 236.498 (224.809–282.610) | 633.446 (630.863–639.776) | 198.630 (191.940–202.626) |
 | 16385 / 1 | 1083.299 (1075.751–1121.616) | 648.789 (642.120–659.458) | 1121.713 (1110.386–1129.254) | 816.502 (813.618–823.243) |
 | 16385 / 2 | 402.321 (396.902–410.932) | 387.285 (378.215–391.890) | 389.258 (386.613–391.311) | 367.384 (360.033–373.274) |
+
+## D32
+
+[Single-vertex failures](block_cut_forest.md) compare Boost.Graph
+[biconnected_components](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/biconnected_components.hpp)
+for the initial partition and D30 connected_components on a
+[filtered_graph](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/filtered_graph.hpp)
+for each surviving query. Use n vertices in 0, 16, 257, 2049,
+undirected vecS adjacency and input-order edge IDs. For cases
+0–5 put mode = case mod 3. At each i from 1 to n−1 use x from
+input i. Mode 0 joins i−1 to i, also i−2 to i when i≥2 and x
+mod 4 is zero. Mode 1 joins 0 to i. Mode 2 joins x mod i to i
+if x mod 5 is nonzero.
+
+Cases 0–2 time constructing the native forest or computing just
+reference blocks and cut vertices. Cases 3–5 time the first
+min(n,32) inputs as queries, including writes to a reserved
+64-integer buffer. Use endpoints x mod n and (x >> 8) mod n.
+Remove (x >> 16) mod n, except remove 0 on odd query indices in
+mode 1. The reference precomputes original component labels,
+reuses n scratch labels and filters one vertex per query with
+surviving endpoints. The native index stores rooted forest data
+and sorted child positions for repeated queries.
+
+Always emit block count, n articulation flags, each input edge's
+block renamed to its least edge ID, then the two flags for each
+query, connectivity after removal followed by separation. Reserve
+3n+65 output integers. Block-cut tree construction has no matched
+counterpart here. The timing comparison for queries is against
+repeated graph traversals. Native tests check loops, parallel edges
+and the actual forest.
+
+The 319,905 trace lines and 216 timing keys agreed for both engines
+on each machine. At n = 2049 native construction took longer than
+block labeling alone in all cases. With the index already available,
+32 native queries took less time than repeated filtering and
+connectivity traversals on both hosts. Include preparation when
+deciding whether to build the index for a small number of queries.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.033 (0.030–0.042) | 0.072 (0.071–0.087) | 0.030 (0.030–0.040) | 0.050 (0.050–0.060) |
+| 0 / 1 | 0.032 (0.031–0.036) | 0.072 (0.071–0.073) | 0.030 (0.030–0.040) | 0.051 (0.050–0.060) |
+| 0 / 2 | 0.033 (0.031–0.033) | 0.072 (0.071–0.073) | 0.040 (0.030–0.041) | 0.050 (0.050–0.060) |
+| 0 / 3 | 0.015 (0.014–0.015) | 0.011 (0.010–0.012) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 4 | 0.015 (0.014–0.015) | 0.011 (0.010–0.011) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 5 | 0.014 (0.014–0.015) | 0.011 (0.010–0.011) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 3.360 (3.241–3.703) | 0.472 (0.386–0.564) | 3.496 (3.415–3.805) | 0.511 (0.450–0.561) |
+| 16 / 1 | 2.514 (2.494–2.622) | 0.352 (0.331–0.379) | 2.644 (2.553–2.694) | 0.320 (0.290–0.331) |
+| 16 / 2 | 2.775 (2.213–3.324) | 0.375 (0.349–0.445) | 2.934 (2.343–3.465) | 0.390 (0.370–0.430) |
+| 16 / 3 | 0.365 (0.303–0.433) | 8.162 (7.521–9.246) | 0.380 (0.340–0.421) | 4.537 (4.106–5.018) |
+| 16 / 4 | 0.402 (0.339–0.480) | 7.494 (6.925–7.972) | 0.401 (0.370–0.481) | 3.896 (3.535–4.166) |
+| 16 / 5 | 0.219 (0.162–0.273) | 7.567 (6.515–8.307) | 0.220 (0.201–0.290) | 4.066 (3.525–4.537) |
+| 257 / 0 | 49.801 (48.120–220.203) | 6.744 (6.496–7.084) | 48.964 (48.573–55.944) | 6.069 (5.849–6.139) |
+| 257 / 1 | 29.181 (28.816–31.955) | 3.930 (3.890–4.278) | 30.276 (30.125–33.811) | 3.526 (3.465–4.146) |
+| 257 / 2 | 43.832 (42.071–45.549) | 5.045 (4.662–5.949) | 42.775 (40.541–45.048) | 4.607 (4.396–4.837) |
+| 257 / 3 | 0.946 (0.744–1.009) | 320.218 (307.401–363.396) | 0.961 (0.731–1.072) | 156.226 (151.479–160.803) |
+| 257 / 4 | 1.151 (1.038–1.176) | 280.541 (269.522–309.757) | 1.232 (1.102–1.282) | 126.011 (122.075–126.631) |
+| 257 / 5 | 0.505 (0.388–0.592) | 281.215 (273.111–295.589) | 0.521 (0.451–0.581) | 136.145 (133.842–138.730) |
+| 2049 / 0 | 411.022 (407.098–455.383) | 58.427 (50.531–84.148) | 415.798 (404.961–430.260) | 45.869 (45.488–51.157) |
+| 2049 / 1 | 241.098 (234.999–259.857) | 34.593 (32.035–46.335) | 243.357 (239.281–245.550) | 26.570 (26.531–27.472) |
+| 2049 / 2 | 385.127 (380.402–411.850) | 42.689 (38.732–43.823) | 374.165 (368.286–377.129) | 40.220 (39.940–41.173) |
+| 2049 / 3 | 1.084 (0.999–1.212) | 4679.367 (2621.023–5249.213) | 1.021 (0.922–1.142) | 1222.795 (1176.306–2374.264) |
+| 2049 / 4 | 1.625 (1.390–1.945) | 5103.608 (5064.340–5193.240) | 1.462 (1.362–1.523) | 1000.240 (994.081–1003.695) |
+| 2049 / 5 | 0.585 (0.521–0.714) | 5225.303 (4968.968–5278.121) | 0.581 (0.521–0.631) | 1093.260 (1036.254–1110.366) |
+
+### Network replay across waves 5–8
+
+Build `experiments/D32/network_replay.mojo` against the clean
+D32 package with the flags above and `-I build`. Start with 31
+edge insertions forming a path 0 through 31. Use seed 3201 for
+257 ten-event rounds. Select u = x mod 31. Add a reversed copy
+of (u,u+1), remove one copy, then remove the other copy. Query
+(0,31) after each step. Add and remove a loop at u, restore the
+path edge, then query once more.
+
+Read the 2,601 events at widths 1, 2, 3, 7, 10, 16, 31, 32, 33,
+63, 128, 1024, 2601 and 4096. At each exclusive end t, rebuild
+the D29 partition and D32 index from the live multiset. Remove
+(7t+5) mod 32. Compare both removal predicates from (11t+9)
+mod 32 to every vertex against D25 CSR and D27 reachability,
+accounting for removed endpoints. Both hosts agreed on 5,878
+boundaries, 188,096 removal checks and 40,368 positive separations.
+
+Check each reassembled D30 log against the split sizes and times
+by construction. Reject an appended removal of (0,31), then
+restore and verify the query count. Across all widths there were
+14,392 answers before the recovery runs. Bin the first endpoint's
+component size and total component count with D21–D24. Dense
+and sparse results agreed and grouping sizes 1 through 32 by
+eights yielded 72, 68, 69 and 819 per replay. This checks chunk
+handling in the caller and full-log processing in D30. It measures
+no latency. Both packaged runs used driver digest
+`6294f39ab2a6b0b22ab60cbca095fc3ff4606b8cc881e11e3cce74114330bd18`.
+
+### Wave 8 verification
+
+The D29–D32 build input digest was
+`a36ea959bfcba11ae462de8743b045764e8796339897dc180c912437a61682fe`.
+Each clean offline build passed 127 tasks with 552 passes,
+zero failures and zero skips in 124 TestSuite runners. The
+four additions contributed 14 cases. All four examples
+matched their separate package consumers on both hosts.
+The two maintained drivers agreed over 5,600 and 108 data
+rows excluding timings.

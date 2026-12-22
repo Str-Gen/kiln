@@ -38,6 +38,7 @@ test-horizon-blue1 = { depends-on = [
     "test-incremental-connectivity",
     "test-offline-connectivity",
     "test-condensation",
+    "test-block-cut-forest",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -71,6 +72,7 @@ example-horizon-blue1 = { depends-on = [
     "example-incremental-connectivity",
     "example-offline-connectivity",
     "example-condensation",
+    "example-block-cut-forest",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -134,6 +136,8 @@ test-offline-connectivity = "mojo run -I src tests/test_offline_connectivity.moj
 example-offline-connectivity = "mojo run -I src examples/offline_connectivity.mojo"
 test-condensation = "mojo run -I src tests/test_condensation.mojo"
 example-condensation = "mojo run -I src examples/condensation.mojo"
+test-block-cut-forest = "mojo run -I src tests/test_block_cut_forest.mojo"
+example-block-cut-forest = "mojo run -I src examples/block_cut_forest.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
