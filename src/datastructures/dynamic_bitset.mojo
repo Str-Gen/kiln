@@ -1,7 +1,28 @@
 """Runtime-sized dense bitsets with scalar and SIMD bulk kernels. See docs/dynamic-bitset.md."""
 
-from std.bit import pop_count, count_trailing_zeros
+from std.bit import bit_reverse, pop_count, count_trailing_zeros
 from std.collections import ImmSpan, MutSpan, Span
+
+
+enum BitOrder(Equatable, ImplicitlyCopyable, Writable):
+    """Position of the first logical bit in each numeric UInt64 block."""
+
+    case lsb_first
+    case msb_first
+
+    def __eq__(self, other: Self) -> Bool:
+        return self._get_enum_discriminant() == other._get_enum_discriminant()
+
+
+def _ordered_blocks(words: List[UInt64], order: BitOrder) -> List[UInt64]:
+    # Bit reversal is its own inverse. Never inherit spare input capacity.
+    var result = List[UInt64](capacity=len(words))
+    if order == BitOrder.lsb_first:
+        result.extend(Span(words))
+    else:
+        for word in words:
+            result.append(bit_reverse(word))
+    return result^
 
 
 @fieldwise_init
@@ -115,6 +136,48 @@ struct DynamicBitSet(Copyable, Movable, Sized):
     def __len__(self) -> Int:
         """Return the bit universe size (not cardinality), O(1)."""
         return self._size
+
+    @staticmethod
+    def from_blocks(
+        size: Int, blocks: List[UInt64], order: BitOrder
+    ) raises -> Self:
+        """Copy exactly ceil(size/64) increasing blocks with zero padding.
+
+        Reject negative size, wrong count or nonzero padding. Empty uses
+        no blocks. O(1+words) time and space. See docs/blue1/bit_blocks.md.
+        """
+        if size < 0:
+            raise Error("negative bit count")
+        var tail = size % 64
+        if len(blocks) != size // 64 + Int(tail != 0):
+            raise Error("incorrect block count")
+        if tail:
+            var last = blocks[len(blocks) - 1]
+            if order == BitOrder.msb_first:
+                last = bit_reverse(last)
+            if last >> UInt64(tail):
+                raise Error("nonzero padding")
+        var result = Self()
+        result._words = _ordered_blocks(blocks, order)
+        result._size = size
+        return result^
+
+    def assign_blocks(
+        mut self, size: Int, blocks: List[UInt64], order: BitOrder
+    ) raises:
+        """Replace from borrowed blocks. Same rules and costs as from_blocks.
+
+        Invalid inputs leave this bitset unchanged. Old copies stay valid.
+        """
+        self = Self.from_blocks(size, blocks, order)
+
+    def to_blocks(self, order: BitOrder) -> List[UInt64]:
+        """Return independent words in O(1+words) time and space, [] if empty.
+
+        The first bit of each block is bit 0 for lsb_first or 63 for
+        msb_first. Unused bits in the last block are zero in that order.
+        """
+        return _ordered_blocks(self._words, order)
 
     def _mask_tail(mut self):
         var tail = self._size % 64

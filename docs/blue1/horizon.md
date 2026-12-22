@@ -808,3 +808,114 @@ zero and show median nanoseconds per edit with minimum–maximum.
 | 65537 / 0 | 12195.00 (12137.20–12286.30) | 2373.67 (2371.33–2377.00) | 2372.44 (2369.11–2379.11) | 2371.33 (2370.22–2517.11) |
 | 65537 / 1 | 12141.70 (12138.30–12201.70) | 2372.56 (2371.44–2385.78) | 2372.56 (2370.33–2385.78) | 2371.44 (2370.22–2373.56) |
 | 65537 / 2 | 12411.00 (12270.70–12449.90) | 6285.00 (6271.67–6440.89) | 4080.67 (4017.22–4214.11) | 2783.11 (2725.22–2819.89) |
+
+## D16
+
+[Block import and export](bit_blocks.md) compare from_block_range and
+to_block_range on the D13 Boost.DynamicBitset revision. Use n in
+0, 16, 4099, 16385 and six cases. Form n words using consecutive
+x values for the low half and the reversed sequence for the high
+half. Use 64n bits for cases 0 and 1. In cases 2–5 remove the highest
+1+(first x mod 63) bits and zero this padding, with zero blocks
+always empty. Cases 4 and 5 reverse each numeric word for MSB-first
+input. The external adapter uses a scalar 64-step bit loop for this
+conversion. A bit-order conversion is outside the Boost operation.
+
+Even cases time copying import including conversion and Boost
+destination construction, odd cases time allocating export in the
+original order from an already imported set. Outside timing, emit
+the logical size followed by low then high 32-bit halves of each
+exported word. For import cases export in LSB-first order. Reserve
+2n+1 integers. Mojo allocates an exact-length result independently
+of spare input capacity, Boost imports into a sized bitset and
+exports into a reserved vector. Malformed input checks are native.
+
+Each host matched all 2,706,528 trace lines and 216 timing keys.
+The native medians are lower for all six 16,385-word fixtures.
+The copying and initialization paths differ, especially for the
+adapter's MSB reversal and vector push loop. These figures describe
+the complete adapters. They do not isolate elementary word operations.
+
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.036 (0.035–0.037) | 0.011 (0.010–0.012) | 0.020 (0.020–0.030) | 0.020 (0.010–0.021) |
+| 0 / 1 | 0.034 (0.032–0.035) | 0.011 (0.010–0.011) | 0.020 (0.020–0.020) | 0.020 (0.020–0.020) |
+| 0 / 2 | 0.036 (0.034–0.037) | 0.011 (0.010–0.012) | 0.020 (0.020–0.030) | 0.020 (0.010–0.021) |
+| 0 / 3 | 0.033 (0.033–0.035) | 0.011 (0.010–0.011) | 0.020 (0.020–0.020) | 0.020 (0.020–0.020) |
+| 0 / 4 | 0.036 (0.035–0.036) | 0.011 (0.010–0.012) | 0.020 (0.020–0.030) | 0.020 (0.020–0.020) |
+| 0 / 5 | 0.033 (0.032–0.034) | 0.011 (0.010–0.011) | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.052 (0.051–0.060) | 0.016 (0.015–0.018) | 0.030 (0.030–0.030) | 0.020 (0.020–0.020) |
+| 16 / 1 | 0.050 (0.049–0.051) | 0.014 (0.013–0.015) | 0.030 (0.020–0.030) | 0.020 (0.020–0.030) |
+| 16 / 2 | 0.054 (0.052–0.056) | 0.020 (0.019–0.021) | 0.030 (0.030–0.030) | 0.020 (0.020–0.031) |
+| 16 / 3 | 0.050 (0.049–0.051) | 0.014 (0.013–0.015) | 0.030 (0.030–0.030) | 0.020 (0.020–0.030) |
+| 16 / 4 | 0.064 (0.063–0.069) | 0.173 (0.170–0.175) | 0.030 (0.030–0.040) | 0.250 (0.240–0.250) |
+| 16 / 5 | 0.061 (0.057–0.065) | 0.170 (0.168–0.173) | 0.030 (0.030–0.040) | 0.210 (0.210–0.220) |
+| 4099 / 0 | 0.555 (0.515–1.100) | 10.871 (9.002–12.035) | 0.281 (0.271–0.301) | 3.445 (3.426–3.495) |
+| 4099 / 1 | 0.573 (0.546–0.641) | 5.745 (5.600–5.920) | 0.270 (0.260–0.281) | 4.236 (4.176–4.647) |
+| 4099 / 2 | 0.538 (0.505–0.574) | 9.330 (9.235–10.806) | 0.291 (0.281–0.470) | 3.435 (3.406–3.476) |
+| 4099 / 3 | 0.532 (0.517–0.638) | 5.767 (5.631–6.007) | 0.271 (0.260–0.281) | 4.216 (4.166–4.637) |
+| 4099 / 4 | 1.420 (1.411–1.439) | 47.424 (47.294–47.525) | 1.573 (1.572–3.084) | 61.873 (61.743–63.746) |
+| 4099 / 5 | 1.302 (1.292–1.496) | 45.258 (44.115–45.828) | 1.562 (1.562–6.690) | 49.134 (48.923–50.786) |
+| 16385 / 0 | 2.116 (1.918–2.276) | 40.616 (39.979–42.164) | 1.042 (1.032–6.740) | 15.334 (15.163–15.403) |
+| 16385 / 1 | 2.074 (1.969–2.225) | 22.613 (22.181–23.784) | 1.071 (1.031–21.382) | 15.874 (15.754–16.275) |
+| 16385 / 2 | 1.907 (1.810–2.079) | 40.618 (39.976–42.989) | 1.081 (1.062–2.044) | 15.323 (15.173–15.483) |
+| 16385 / 3 | 2.067 (1.986–2.212) | 22.884 (22.234–23.591) | 1.081 (1.061–1.282) | 15.914 (15.784–15.984) |
+| 16385 / 4 | 4.669 (4.571–4.826) | 193.238 (192.549–198.844) | 6.139 (6.119–6.159) | 249.186 (249.076–254.254) |
+| 16385 / 5 | 4.556 (4.528–6.030) | 175.655 (174.723–178.915) | 6.110 (6.109–6.409) | 196.016 (195.204–196.897) |
+
+### Indexed cache check and review of waves 1–4
+
+Replay a capacity-four D01 cache over D06 windows in a D10 flat
+map. Insert 17 pages by sorted batch, key (p div 4,p mod 4).
+Each page occupies 65 words in LSB-first order, with bit
+p+17j set whenever below 4,099. Set the first padding bit of page 16.
+Look up one exact window, check for one row, import via D16, then
+move into D13 on a miss before insertion. On hits touch and borrow.
+Check each eviction and the key sequence against a four-element List.
+Exclude that oracle and diagnostic snapshots from page counts.
+
+Run 65,536 requests starting at i=0 per stream with seed 1602 reset
+each time, advancing x even on failures. At multiples of 97 alternate
+pages 16 and 17 starting with 16, rejecting bad padding or a missing
+page without changing order. Otherwise use p = i mod 16 for cyclic,
+x mod 16 for random, and the same reduced mod 3 if (x >> 8) mod 16
+is nonzero for concentrated traffic. Check rank at t = (x >> 8)
+mod 4100 against max(0,t−p+16) div 17. Check select at k = (x >> 14)
+mod 250 against min(4099,p+17k).
+
+On AMD the package consumer reported these counts. Measure logical
+page writes by summing initialized words and rank samples at each
+load. Check the two List capacities as well. Each miss requested
+65 UInt64 and 10 Int slots in two independent buffers. Live payload
+after a request is at most 2,400 bytes, with up to 600 additional
+bytes during a replacement. No page data is copied on a hit.
+This accounting excludes the source table, headers, cache metadata,
+allocator rounding and physical memory traffic.
+
+| Stream | Hits | Loads | Rejections | Page buffers requested | Payload bytes written |
+|---|---:|---:|---:|---:|---:|
+| Cyclic | 0 | 64,860 | 676 | 129,720 | 38,916,000 |
+| Random | 16,366 | 48,494 | 676 | 96,988 | 29,096,400 |
+| Concentrated | 60,987 | 3,873 | 676 | 7,746 | 2,323,800 |
+
+The cyclic case gets no reuse. A caller that can already retain
+the immutable directories should avoid rebuilding them per request.
+The measured limits also favor borrowing large values. A copy on a
+cache hit would duplicate both buffers. Keep select as a space-saving
+operation with bounded word scanning. Keep SIMD range changes opt-in
+given the short-window measurements. The review found no reason to
+expand these sixteen APIs before the histogram and graph work.
+Remaining release risks include hash collision costs, allocator
+failure behavior and the absence of ARM validation.
+
+### Wave 4 verification
+
+The D13–D16 build input digest was
+`40916d70591ef81e4537136a2c62cdf89e63f2a5a7c8c560d3a7cce67dab9c6f`.
+Both clean offline builds passed 111 tasks with 498 passes, zero
+failures and zero skips in 108 TestSuite runners per host. The
+four new runners contributed 12 cases. All four examples matched
+separate package consumers. Both maintained drivers agreed across
+5,600 and 108 rows excluding timing fields. AddressSanitizer passed
+20 cases in the four new and two existing bitset runners on each host.

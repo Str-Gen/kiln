@@ -241,3 +241,4 @@ from .lexicographic_index import CompositeKey, prefix_window
 from .random_access_index import RandomAccessIndex
 from .ordered_map import MapTransfer
 from .bit_rank import BitRank
+from .dynamic_bitset import BitOrder
