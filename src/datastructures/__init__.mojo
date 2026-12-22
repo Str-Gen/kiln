@@ -231,3 +231,4 @@ from .rectangle_union import IntRect, rectangle_union_area
 from .global_min_cut import GlobalCut, global_min_cut
 from .general_matching import general_matching
 from .betweenness import betweenness
+from .packed_r_tree import packed_r_tree
