@@ -5151,3 +5151,22 @@ Assign i to source i mod k with value ⌊(i+v)/8⌋. Use k=1,8,64
 to exhaustion and k=64 stopping at ⌊n/4⌋ accepted elements.
 Include cursor initialization. Keep final positions and consume
 the accepted count plus sum of accepted triples.
+
+### C93 · Earliest extrema
+
+Use Range's `range/iterator_range.hpp` and
+`range/algorithm/{min,max}_element.hpp`. Rebuild each clipped
+trailing range for widths 1,2,3,7,32,63,256,1026 and compare
+both absolute positions and both values. Generate 1,025 items
+per fixture for v=0,1. Starting at 20261222+17v, advance a
+wrapping UInt64 by multiplying by 6364136223846793005 and
+adding 1442695040888963407. Use high 16 bits minus 32768,
+high three bits minus four, i+v, or i mod 31 with positive
+sign for odd i+v and negative otherwise.
+
+[Time native windows](rolling.md#c93--earliest-extrema) against
+fresh scans at n=1,17,257,4097,65539. Alternate v across
+max(2,min(4096,⌊4096/n⌋)) streams per batch, including setup
+and teardown. Use random width 1, ties 31, random and sorted
+255. Consume both indices and values after each insertion.
+The Boost checks in C93–C95 compare reconstructed windows only.

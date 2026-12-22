@@ -74,6 +74,12 @@ from .ordering import (
     SignedRadixScratch,
     OrderingError,
 )
+from .rolling import (
+    WindowPoint,
+    WindowExtrema,
+    SlidingExtrema,
+    WindowError,
+)
 from .scan import inclusive_scan, exclusive_scan
 from .sequences import (
     edit_script,
