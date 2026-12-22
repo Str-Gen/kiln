@@ -4399,3 +4399,38 @@ these matching pairs. Intel pending.
 | 65537 / 0 | 356.398 (352.613–360.735) |
 | 65537 / 1 | 76.025 (75.123–76.615) |
 | 65537 / 2 | 72.950 (72.780–73.842) |
+
+## D87
+
+[Prefix intervals](suffix_range.md) have a partial comparison
+with Boost.Range
+[equal_range](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/equal_range.hpp)
+using two comparator directions on suffixes truncated to pattern
+length. Use D85 inputs with seed 8701 and prepare both suffix
+orders before the clock. For j = 0 through 127 take a substring
+starting at x indexed by j mod n, reduced modulo n, of length
+j mod 67 truncated at the end. Use an empty string if n = 0.
+Append 255 when j mod 3 = 2. Time searching all 128 prepared
+patterns including writing lower and upper ranks into a buffer
+reserved for 256 integers. The native KMP tests separately
+check actual occurrences and the final empty boundary.
+
+For the 4097-byte AMD batches the reference had a lower median
+on random input. The native median was lower on period seven.
+The constant-byte timing ranges overlapped. These rank queries
+exclude copying actual occurrences. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.140 (0.130–0.140) | 0.230 (0.220–0.231) |
+| 0 / 1 | 0.130 (0.130–0.141) | 0.230 (0.230–0.231) |
+| 0 / 2 | 0.130 (0.130–0.141) | 0.230 (0.230–0.240) |
+| 16 / 0 | 3.295 (3.075–3.656) | 1.413 (1.282–1.643) |
+| 16 / 1 | 3.175 (3.104–3.555) | 1.622 (1.502–1.793) |
+| 16 / 2 | 3.095 (2.984–3.285) | 2.554 (2.093–3.044) |
+| 513 / 0 | 9.995 (9.735–10.036) | 6.220 (6.019–8.953) |
+| 513 / 1 | 16.235 (15.753–16.936) | 13.941 (13.170–15.444) |
+| 513 / 2 | 21.102 (20.631–21.642) | 18.708 (18.128–19.179) |
+| 4097 / 0 | 13.680 (13.481–15.693) | 10.406 (10.316–13.250) |
+| 4097 / 1 | 23.275 (23.005–23.596) | 27.432 (27.271–28.793) |
+| 4097 / 2 | 29.094 (28.563–29.164) | 28.964 (28.353–29.104) |

@@ -346,3 +346,4 @@ from .approximate_keys import (
 from .prefix_page import prefix_page
 from .suffix_array import SuffixArray
 from .adjacent_lcp import adjacent_lcp
+from .suffix_range import suffix_range, suffix_occurrences

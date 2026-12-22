@@ -93,6 +93,7 @@ test-horizon-blue1 = { depends-on = [
     "test-prefix-page",
     "test-suffix-array",
     "test-adjacent-lcp",
+    "test-suffix-range",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -181,6 +182,7 @@ example-horizon-blue1 = { depends-on = [
     "example-prefix-page",
     "example-suffix-array",
     "example-adjacent-lcp",
+    "example-suffix-range",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -354,6 +356,8 @@ test-suffix-array = "mojo run -I src tests/test_suffix_array.mojo"
 example-suffix-array = "mojo run -I src examples/suffix_array.mojo"
 test-adjacent-lcp = "mojo run -I src tests/test_adjacent_lcp.mojo"
 example-adjacent-lcp = "mojo run -I src examples/adjacent_lcp.mojo"
+test-suffix-range = "mojo run -I src tests/test_suffix_range.mojo"
+example-suffix-range = "mojo run -I src examples/suffix_range.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
