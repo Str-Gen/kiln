@@ -127,6 +127,7 @@ test-horizon-blue1 = { depends-on = [
     "test-directed-euler-trail",
     "test-strong-orientation",
     "test-second-spanning-tree",
+    "test-closest-pair",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -249,6 +250,7 @@ example-horizon-blue1 = { depends-on = [
     "example-directed-euler-trail",
     "example-strong-orientation",
     "example-second-spanning-tree",
+    "example-closest-pair",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -490,6 +492,8 @@ test-strong-orientation = "mojo run -I src tests/test_strong_orientation.mojo"
 example-strong-orientation = "mojo run -I src examples/strong_orientation.mojo"
 test-second-spanning-tree = "mojo run -I src tests/test_second_spanning_tree.mojo"
 example-second-spanning-tree = "mojo run -I src examples/second_spanning_tree.mojo"
+test-closest-pair = "mojo run -I src tests/test_closest_pair.mojo"
+example-closest-pair = "mojo run -I src examples/closest_pair.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

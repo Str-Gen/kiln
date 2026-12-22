@@ -5651,3 +5651,40 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending. AMD AddressSanitizer passed 24 cases across six runners including weighted graph algorithms and Prim. Separate package consumers also passed for bipartite matching, weighted graph algorithms and tree queries.
+
+## D121
+
+[Closest pair](closest_pair.md) uses Boost.Geometry
+[distance](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/distance.hpp). Rechecked
+Boost HEAD and the geometry gitlink in wave 31.
+Seed 12101, n = 0, 2, 127, 1025. Use coordinates
+(x mod 10007 − 5003, (x >> 15) mod 10009 − 5004),
+the line (i,2i) or (x mod 8,(x >> 15) mod 8).
+Prepare points outside timing. Time construction and pair
+selection. The adapter tries every pair.
+Round the square of the reference distance to nearest integer.
+The squared distances here are below 2.1·10⁸, keeping Float64
+roundoff well below half a unit. Compare both IDs and the
+squared distance after timing, or −1 on absence. Extreme
+coordinates use independent exact native checks.
+
+At 1,025 points AMD medians were 95.505, 49.394 and
+23.776 µs across the three cases. The exhaustive adapter
+took over 1,400 µs in each. At two points its lower setup
+cost won. These results compare different algorithms using
+the same output contract. Intel is pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.010–0.020) | 0.010 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.020–0.020) | 0.010 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.010–0.021) | 0.020 (0.010–0.020) |
+| 2 / 0 | 0.080 (0.060–0.110) | 0.020 (0.020–0.030) |
+| 2 / 1 | 0.060 (0.050–0.100) | 0.020 (0.020–0.030) |
+| 2 / 2 | 0.070 (0.060–0.080) | 0.020 (0.020–0.030) |
+| 127 / 0 | 5.939 (5.628–59.730) | 22.174 (22.134–22.223) |
+| 127 / 1 | 4.236 (4.186–4.287) | 22.073 (22.043–22.133) |
+| 127 / 2 | 1.673 (1.272–2.133) | 23.586 (23.325–23.856) |
+| 1025 / 0 | 95.505 (93.411–317.379) | 1431.030 (1429.217–1437.561) |
+| 1025 / 1 | 49.394 (49.154–71.628) | 1430.179 (1429.418–1430.990) |
+| 1025 / 2 | 23.776 (22.073–25.909) | 1522.078 (1518.442–1526.905) |

@@ -383,3 +383,4 @@ from .bipartite_cover import BipartiteCover, bipartite_cover
 from .directed_euler_trail import EulerTrail, directed_euler_trail
 from .strong_orientation import StrongOrientation, strong_orientation
 from .second_spanning_tree import SecondSpanningTree, second_spanning_tree
+from .closest_pair import PointPair, closest_pair
