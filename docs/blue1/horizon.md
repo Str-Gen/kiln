@@ -2156,3 +2156,62 @@ a constant.
 | 65 / 0 | 10.920 (4.985–11.703) | 24.787 (23.618–26.407) | 7.931 (3.676–8.182) | 22.283 (21.132–24.327) |
 | 65 / 1 | 37.568 (37.121–42.966) | 49.449 (47.587–53.559) | 29.044 (28.974–251.309) | 52.680 (51.878–54.782) |
 | 65 / 2 | 242.979 (226.079–308.453) | 67.332 (63.950–75.073) | 214.634 (204.569–234.785) | 45.579 (43.996–48.293) |
+
+## D44
+
+[Minimum-cost circulation](min_cost_circulation.md) compares
+Boost.Graph [cycle_canceling](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/cycle_canceling.hpp).
+For n = 2, 8, 24, 64 use x from each vertex i. Write triples
+as (lower, upper, unit cost).
+
+* Case 0 adds i→(i+1) mod n with (1, 2+x mod 6, (x >> 12) mod 5 − 4).
+* Case 1 for i > 0 adds 0→i with (0, 1+x mod 6, (x >> 9) mod 5)
+  and i→0 with (0, 1+(x >> 12) mod 6, −1−(x >> 17) mod 7).
+* Case 2 for i > 0 adds i−1→i with (1,6,x mod 9), then i→v for
+  v=(x >> 9) mod n if v differs from i, with
+  (0,4,(x >> 16) mod 21 − 10). Set demands to −1 at vertex
+  0 and 1 at n−1. All other demands in all cases are zero.
+
+The lower-bound vector is feasible in every fixture. The adapter
+initializes directed vecS residual pairs to (upper−lower,0)
+with opposite signed weights. Time preparation, cancellation,
+reconstruction and totals. Native time includes D42 feasibility
+and certificate generation. The reference starts directly from
+the known flow. Check every capacity and balance. Verify native
+price inequalities and scan the final reference residual graph
+for any remaining negative cycle. Emit exact cost only, allowing
+different optimal flows. Extreme arithmetic and infeasible cases
+are outside this reference panel.
+
+Both engines matched 264 trace lines and 108 timing keys per
+host. Native medians were lower at n = 64 across these three
+families, with wide ranges including an Intel ring outlier.
+The star at that size was especially costly for both solvers.
+The AMD timing ranges overlap substantially there. These small
+instances cannot establish a bound on cancellation count.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 2 / 0 | 0.317 (0.260–0.350) | 0.311 (0.169–0.362) | 0.331 (0.281–0.381) | 0.280 (0.170–0.481) |
+| 2 / 1 | 0.290 (0.245–0.307) | 0.291 (0.185–0.329) | 0.321 (0.270–0.340) | 0.280 (0.190–0.310) |
+| 2 / 2 | 0.255 (0.242–0.275) | 0.134 (0.125–0.196) | 0.260 (0.250–0.291) | 0.140 (0.120–0.181) |
+| 8 / 0 | 0.656 (0.613–0.728) | 0.883 (0.784–0.971) | 0.650 (0.611–0.691) | 0.831 (0.741–0.902) |
+| 8 / 1 | 1.887 (1.431–2.694) | 4.187 (2.568–5.531) | 1.822 (1.442–2.684) | 3.015 (2.043–4.156) |
+| 8 / 2 | 0.483 (0.383–1.181) | 0.792 (0.416–2.346) | 0.481 (0.410–1.041) | 0.671 (0.431–1.823) |
+| 24 / 0 | 2.185 (2.100–2.257) | 5.558 (5.090–5.945) | 2.033 (1.973–2.063) | 3.335 (3.114–3.526) |
+| 24 / 1 | 33.978 (26.553–41.355) | 65.733 (53.797–76.921) | 35.043 (28.573–45.608) | 43.396 (35.904–52.499) |
+| 24 / 2 | 4.836 (3.106–8.146) | 9.982 (6.565–15.143) | 4.347 (2.563–7.141) | 8.423 (5.729–12.809) |
+| 64 / 0 | 9.946 (9.760–192.063) | 17.793 (16.191–18.541) | 8.523 (8.353–8.623) | 13.611 (13.129–13.871) |
+| 64 / 1 | 627.566 (574.914–766.260) | 1089.753 (1003.546–1273.521) | 679.696 (634.708–780.318) | 702.951 (620.928–793.027) |
+| 64 / 2 | 70.707 (40.900–130.186) | 130.655 (81.947–259.000) | 71.708 (39.260–117.277) | 92.099 (56.815–188.535) |
+
+### Wave 11 verification
+
+The D41–D44 build input digest was
+`d5c4e3d0784737f235dba81a36d0d0a4fd2d4d464480d830671dccf0bdb00636`.
+Each clean offline build passed 139 tasks with 596 passes,
+zero failures and zero skips in 136 TestSuite runners. The
+four additions contributed 17 cases. All four examples
+matched their separate package consumers on both hosts.
+The two maintained drivers agreed over 5,600 and 108 data
+rows excluding timings. Five test-only unused-variable warnings remain for a follow-up review.

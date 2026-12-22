@@ -286,3 +286,4 @@ from .feasible_circulation import (
     feasible_circulation,
 )
 from .edge_connectivity import EdgeCut, edge_connectivity
+from .min_cost_circulation import MinCostCirculation, min_cost_circulation
