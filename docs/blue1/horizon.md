@@ -2569,3 +2569,53 @@ apply to the stated bounded inputs only.
 | 4099 / 0 | 11.020 (10.466–11.460) | 5683.294 (5673.716–5752.403) | 10.015 (9.976–10.035) | 5236.965 (5070.684–5281.162) |
 | 4099 / 1 | 11.042 (10.906–11.202) | 5768.967 (5692.847–5903.174) | 10.076 (10.025–10.106) | 5235.893 (5162.793–5400.372) |
 | 4099 / 2 | 11.303 (11.224–11.403) | 6475.036 (6387.132–14311.312) | 10.115 (10.095–10.135) | 5371.708 (5365.188–5392.670) |
+
+## D51
+
+[Segment projection](segment_projection.md) compares Boost.Geometry
+[`comparable_distance`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/comparable_distance.hpp)
+and [`closest_points`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/closest_points.hpp)
+using [Cartesian projection](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/strategies/cartesian/distance_projected_point.hpp)
+and the [D50 Multiprecision pin](#d50) with
+[`cpp_rational_backend`](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/rational_adaptor.hpp)
+and expression templates off. Squared distance requires no root.
+Set n = 1, 16, 257, 1025.
+
+* Cases 0 and 1 use p = (x mod 257−128,(x >> 8) mod 257−128)
+  and a = (−19,13). End at (47,−32) or a respectively.
+* Case 2 takes p coordinates from x and 31x, each reduced
+  modulo 2000000001 then decreased by 10⁹. Start at
+  (−10⁹,10⁹−(x >> 9)) and end at (10⁹−(x >> 11),−999999999).
+
+Time n projections including writes to a reserved answer list.
+The reference calculates closest point and squared distance
+in separate calls on prepared arbitrary-precision inputs. Native
+code shares the dot product and squared length. Emit the reduced
+squared numerator and denominator followed by the D50 point
+triple. Use the sign flag and **three** base-10¹⁵ magnitude digits
+per field, reserving 20n integers. An initial two-digit adapter
+narrowed the leading quotient beyond signed 64 bits. Discard that
+run. The three-digit form covers even the full signed 128-bit
+magnitude and preserves every result.
+
+The three-digit replay agreed over 857,472 trace lines and
+108 timing keys on each host. At 1,025 queries, both CPUs had
+the lowest native median for the zero-length segments and
+highest for case 2. Native medians were below the two-call
+reference in each case at that size. The measurements combine
+representation, number of calls and arithmetic differences.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 1 / 0 | 0.021 (0.016–0.142) | 2.207 (1.885–2.809) | 0.020 (0.020–0.090) | 2.003 (1.783–2.744) |
+| 1 / 1 | 0.017 (0.016–0.017) | 1.913 (1.882–1.954) | 0.020 (0.020–0.020) | 1.803 (1.772–1.853) |
+| 1 / 2 | 0.335 (0.304–0.392) | 3.596 (3.480–3.897) | 0.200 (0.190–0.231) | 3.265 (3.134–3.565) |
+| 16 / 0 | 0.414 (0.263–0.484) | 37.596 (34.883–38.699) | 0.311 (0.220–0.371) | 36.295 (33.791–38.699) |
+| 16 / 1 | 0.058 (0.058–0.063) | 30.711 (30.562–30.830) | 0.060 (0.060–0.061) | 29.825 (29.724–29.995) |
+| 16 / 2 | 5.285 (5.147–5.417) | 61.013 (60.181–63.733) | 3.064 (3.015–3.185) | 52.699 (52.449–55.474) |
+| 257 / 0 | 7.176 (6.244–7.770) | 593.645 (578.702–599.765) | 4.406 (3.786–4.757) | 573.436 (558.714–578.353) |
+| 257 / 1 | 0.937 (0.928–0.950) | 488.937 (487.879–516.086) | 0.761 (0.761–0.782) | 478.903 (477.360–481.587) |
+| 257 / 2 | 84.816 (83.894–85.105) | 1055.088 (1049.357–1088.618) | 50.316 (49.755–51.527) | 911.696 (907.420–915.793) |
+| 1025 / 0 | 36.986 (35.050–42.002) | 2382.589 (2350.565–2418.647) | 19.419 (18.088–20.401) | 2288.714 (2270.447–2297.849) |
+| 1025 / 1 | 3.943 (3.861–4.079) | 1960.815 (1951.867–1986.264) | 2.974 (2.954–2.984) | 1917.945 (1915.862–1920.408) |
+| 1025 / 2 | 337.047 (335.346–351.451) | 9567.874 (9501.131–9637.204) | 199.381 (198.680–200.072) | 3688.458 (3682.959–3690.551) |
