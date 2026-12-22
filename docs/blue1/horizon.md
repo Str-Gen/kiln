@@ -4819,3 +4819,32 @@ on AMD. Intel pending.
 | 4099 / 0 | 1.002 (0.922–1.142) |
 | 4099 / 1 | 0.832 (0.772–0.891) |
 | 4099 / 2 | 0.842 (0.751–0.901) |
+
+## D98
+
+[Rerooted sums](rerooted_sums.md) use D97's native cases with seed
+9801. Time the 128 subtree queries, rerooting at the second
+endpoint and emitting each exact sum. Check the original
+subtree sums aggregated in descending ID order. Climb parents
+one by one to find the excluded child when applicable. Append
+the vertex count after timing.
+
+At n = 4099 all three AMD batches took around two microseconds
+for the 128 preselected pairs. Many pairs avoid chain climbing.
+This workload does not bound the cost of crossing many light
+edges. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.020–0.021) |
+| 0 / 1 | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.010–0.020) |
+| 16 / 0 | 1.692 (1.482–1.773) |
+| 16 / 1 | 1.412 (1.302–1.452) |
+| 16 / 2 | 1.483 (1.342–1.553) |
+| 257 / 0 | 1.943 (1.863–1.983) |
+| 257 / 1 | 1.643 (1.562–1.703) |
+| 257 / 2 | 1.673 (1.602–1.712) |
+| 4099 / 0 | 2.093 (1.983–2.153) |
+| 4099 / 1 | 1.793 (1.672–1.813) |
+| 4099 / 2 | 1.782 (1.722–1.923) |

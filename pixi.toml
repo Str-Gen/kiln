@@ -104,6 +104,7 @@ test-horizon-blue1 = { depends-on = [
     "test-stable-meld-heap",
     "test-bucket-queue",
     "test-euler-lca",
+    "test-rerooted-sums",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -203,6 +204,7 @@ example-horizon-blue1 = { depends-on = [
     "example-stable-meld-heap",
     "example-bucket-queue",
     "example-euler-lca",
+    "example-rerooted-sums",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -398,6 +400,8 @@ test-bucket-queue = "mojo run -I src tests/test_bucket_queue.mojo"
 example-bucket-queue = "mojo run -I src examples/bucket_queue.mojo"
 test-euler-lca = "mojo run -I src tests/test_euler_lca.mojo"
 example-euler-lca = "mojo run -I src examples/euler_lca.mojo"
+test-rerooted-sums = "mojo run -I src tests/test_rerooted_sums.mojo"
+example-rerooted-sums = "mojo run -I src examples/rerooted_sums.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
