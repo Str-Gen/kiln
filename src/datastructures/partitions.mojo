@@ -98,3 +98,42 @@ def squared_error_partition(
         ends[part] = part + slot + 1
         slot = cuts[part * width + slot]
     return ErrorPartition(prev[width - 1] / scale / scale, ends^)
+
+
+def _palindromes_ending[
+    T: Equatable
+](data: ImmSpan[T, _], end: Int, mut row: List[Bool]):
+    # Ascending starts leave row[start+1] at the preceding end.
+    for start in range(end + 1):
+        row[start] = (end - start <= 1 or row[start + 1]) and data[
+            start
+        ] == data[end]
+
+
+def palindrome_partition[T: Equatable](data: ImmSpan[T, _]) -> List[Int]:
+    """Own exclusive ends of a minimum partition into nonempty palindromes.
+
+    Start at zero. Empty returns []. Choose the earliest last cut on ties
+    at each prefix. Require stable equivalence. O(1+n²) worst-case work at
+    unit equality cost and O(n) scratch and output. No element copies,
+    input mutation or escaping borrows.
+    """
+    var n = len(data)
+    var row = List[Bool](length=n, fill=False)
+    var best = List[Int](length=n, fill=0)
+    var cut = List[Int](length=n, fill=0)
+    for end in range(n):
+        _palindromes_ending(data, end, row)
+        for start in range(end + 1):
+            if row[start]:
+                var count = 1 if not start else best[start - 1] + 1
+                if not best[end] or count < best[end]:
+                    best[end] = count
+                    cut[end] = start
+    var ends = List[Int]()
+    var stop = n
+    while stop:
+        ends.append(stop)
+        stop = cut[stop - 1]
+    ends.reverse()
+    return ends^

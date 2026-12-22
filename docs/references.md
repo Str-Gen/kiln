@@ -4854,3 +4854,18 @@ n=3,16,65,257 with max(2,min(4096,⌊131072/(n(n+3))⌋)) native calls.
 
 No matching Boost optimizer was identified. External comparison
 is deferred. Use [exhaustive cuts, integer numerators and a two-pass model](partitions.md#c73--constant-segments-by-squared-error).
+
+### C74 · Palindromic slices
+
+For each end from left to right, then each start through that
+end, compare the native rolling predicate with
+`boost::algorithm::is_palindrome` on a pair of vector iterators
+in `algorithm/is_palindrome.hpp`. Emit a bit per nonempty slice.
+Use all binary words of lengths 1…10, plus the following driver
+families through n=129. No external optimum is assumed.
+
+[Time](partitions.md#c74--minimum-palindrome-partition) n=7,32,129,513
+using v=0,1. Generate random entries with C29's recurrence at
+20261222+17v, taking the high two bits after each step. For flat,
+alternating and distinct take v, (i+v) mod 2 and i+v respectively.
+Use max(2,min(4096,⌊262144/n²⌋)) calls. Consume the number of pieces.

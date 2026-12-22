@@ -4,6 +4,7 @@ from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
 from std.math import inf, nan
 from datastructures import (
+    palindrome_partition,
     squared_error_partition,
     ErrorPartition,
     PartitionError,
@@ -112,6 +113,59 @@ def test_piecewise_limits_and_ties() raises:
     assert_equal(ties.ends, cuts)
     var many = List[Float64](length=65539, fill=7)
     assert_equal(len(squared_error_partition(many, len(many)).ends), len(many))
+
+
+def _mirror(x: ImmSpan[Int, _]) -> Bool:
+    for i in range(len(x) // 2):
+        if x[i] != x[len(x) - 1 - i]:
+            return False
+    return True
+
+
+def _brute_parts(x: List[Int]) -> Int:
+    if not len(x):
+        return 0
+    var best = len(x)
+    for mask in range(1 << (len(x) - 1)):
+        var start = 0
+        var count = 0
+        for i in range(len(x)):
+            if (mask >> i) & 1 or i + 1 == len(x):
+                if not _mirror(x[start : i + 1]):
+                    break
+                start = i + 1
+                count += 1
+        if start == len(x):
+            best = min(best, count)
+    return best
+
+
+def test_palindrome_cuts_exhaustive() raises:
+    for n in range(12):
+        for code in range(1 << n):
+            var x = _digits(n, code, 2)
+            var cuts = palindrome_partition(x)
+            assert_equal(len(cuts), _brute_parts(x))
+            var start = 0
+            for stop in cuts:
+                assert_true(start < stop and stop <= n)
+                assert_true(_mirror(x[start:stop]))
+                start = stop
+            assert_equal(start, n)
+
+
+def test_palindrome_cuts_ties() raises:
+    var words: List[String] = ["a", "b", "a", "b"]
+    var expected: List[Int] = [1, 4]
+    assert_equal(palindrome_partition(words), expected)
+    var flat = List[UInt8](length=1025, fill=255)
+    assert_equal(len(palindrome_partition(flat)), 1)
+    flat[1024] = 0
+    assert_equal(len(palindrome_partition(flat)), 2)
+    var distinct = List[Int]()
+    for i in range(1025):
+        distinct.append(i)
+    assert_equal(len(palindrome_partition(distinct)), 1025)
 
 
 def main() raises:

@@ -91,3 +91,43 @@ For four segments w is 510. For 511 segments w is three.
 | 513, 1 | 1.71e+03 (1.3) | 375 (0.47) |
 | 513, 4 | 6.36e+05 (2.6e+02) | 366 (0.5) |
 | 513, 511 | 6.1e+03 (13) | 675 (0) |
+
+## C74 · Minimum palindrome partition
+
+`palindrome_partition(data)` returns exclusive ends of the fewest
+nonempty contiguous palindromes covering the input. Require stable
+equivalence. Elements can be arbitrary values, including bytes.
+No element copies or text decoding occur.
+
+Consider slices ending at i inclusive, processing starts j in
+increasing order. A singleton always works. Longer slices require
+equal endpoints and a palindromic interior. For lengths above two
+the previous row's entry j+1 describes precisely that interior.
+It has yet to be overwritten. For each palindromic suffix use one
+plus the previous optimum ending at j−1, or one if j=0. As in
+C73, keep the first minimizing predecessor. The singleton ensures
+every prefix can be covered and every reconstruction step removes
+at least one element. At unit equality cost the two triangular
+passes take O(1+n²) time. Store n flags and two n-element index
+arrays, O(n) scratch, plus the cuts.
+
+On each of the 4,095 binary words through length eleven enumerate
+every cut pattern and check slices by a direct mirrored scan.
+Also cover strings, a tie with two optimal cuts, a long constant
+run and 1,025 distinct elements. [Boost.Algorithm](references.md#c74--palindromic-slices)
+checks only individual slices. On the timed fixtures verify
+optimality with a separate center expansion, relaxing costs from
+left to right in center order. Every predecessor piece has a
+strictly earlier center. Measure checking the supplied cuts and
+their mirrored pairs separately.
+
+AMD agreed with all 165,734 external slice decisions and
+passed 16 timing fixtures. At n=513 both planning loops visit
+131,841 slices each, even for an input of equal values.
+
+| Fixture | AMD plan | AMD check |
+|---|---:|---:|
+| Random, 7 | 119 (1) | 8.67 (0.037) |
+| Random, 513 | 9.05e+04 (1.8e+02) | 310 (5) |
+| Constant, 513 | 9.47e+04 (15) | 120 (0) |
+| Distinct, 513 | 8.56e+04 (20) | 506 (4.5) |

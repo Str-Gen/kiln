@@ -269,7 +269,7 @@ Boost comparisons remain relevant to the next solver work.
 | 16 | C61–C64 | [End-to-end workloads](workloads.md) |
 | 17 | C65–C68 | [Sequence dynamic programming](sequences.md) |
 | 18 | C69–C72 | [Scheduling and planning](planning.md) |
-| 19 | C73 | [Sequence partitions and paths](partitions.md) |
+| 19 | C73–C74 | [Sequence partitions and paths](partitions.md) |
 
 ### Full native checks
 

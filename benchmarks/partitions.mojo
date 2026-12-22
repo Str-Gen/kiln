@@ -5,6 +5,7 @@ from std.benchmark import keep, black_box
 from std.math import inf
 from std.time import perf_counter_ns
 from datastructures import (
+    palindrome_partition,
     squared_error_partition,
     ErrorPartition,
 )
@@ -103,9 +104,88 @@ def _fit(n: Int, k: Int, label: StringSpan) raises:
             )
 
 
+def _symbols(n: Int, mode: Int, v: Int) -> List[Int]:
+    var a = List[Int]()
+    var state = UInt64(20261222 + 17 * v)
+    for i in range(n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var item = Int(state >> 62)
+        if mode == 1:
+            item = v
+        elif mode == 2:
+            item = (i + v) % 2
+        elif mode == 3:
+            item = i + v
+        a.append(item)
+    return a^
+
+
+def _center_cover(x: List[Int]) -> Int:
+    var dp = List[Int](length=len(x) + 1, fill=len(x))
+    dp[0] = 0
+    for axis in range(2 * len(x) - 1):
+        var lo = axis // 2
+        var hi = axis - lo
+        while lo >= 0 and hi < len(x) and x[lo] == x[hi]:
+            dp[hi + 1] = min(dp[hi + 1], dp[lo] + 1)
+            lo -= 1
+            hi += 1
+    return dp[len(x)]
+
+
+def _check_pal(x: List[Int], ends: List[Int]) raises -> Int:
+    var start = 0
+    for stop in ends:
+        assert_true(start < stop and stop <= len(x))
+        for i in range((stop - start) // 2):
+            assert_equal(x[start + i], x[stop - 1 - i])
+        start = stop
+    assert_equal(start, len(x))
+    return len(ends)
+
+
+def _pal(n: Int, mode: Int, label: StringSpan) raises:
+    var inputs = List[List[Int]]()
+    var plans = List[List[Int]]()
+    for v in range(2):
+        var x = _symbols(n, mode, v)
+        var ends = palindrome_partition(x)
+        assert_equal(_check_pal(x, ends), _center_cover(x))
+        inputs.append(x^)
+        plans.append(ends^)
+    var turns = max(2, min(4096, 262144 // n // n))
+    comptime for validate in [False, True]:
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for i in range(turns):
+                ref data = inputs[i % 2]
+                keep(data)
+                comptime if validate:
+                    check += _check_pal(data, plans[i % 2])
+                else:
+                    var answer = palindrome_partition(black_box(data[:]))
+                    keep(answer)
+                    check += len(answer)
+            report(
+                label,
+                n,
+                "check" if validate else "plan",
+                sample,
+                turns,
+                perf_counter_ns() - start,
+                check,
+            )
+
+
 def main() raises:
     header()
     for n in [7, 32, 129, 513]:
         _fit(n, 1, "fit-one")
         _fit(n, 4, "fit-four")
         _fit(n, n - 2, "fit-many")
+    for n in [7, 32, 129, 513]:
+        _pal(n, 0, "pal-random")
+        _pal(n, 1, "pal-flat")
+        _pal(n, 2, "pal-alternating")
+        _pal(n, 3, "pal-distinct")
