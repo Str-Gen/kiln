@@ -4,6 +4,7 @@ from std.testing import TestSuite, assert_true, assert_equal, assert_raises
 from std.math import exp, sin, cos, inf, nan, ldexp
 from std.memory import bitcast
 from datastructures import (
+    VelocityVerlet,
     DenseStep,
     StepStatus,
     Dopri5,
@@ -553,6 +554,167 @@ def test_dense_step_extreme_clocks_and_coefficients() raises:
         _ = DenseStep(b)
     assert_equal(b.state()[0], Float64(0))
     assert_equal(calls, 7)
+
+
+def test_verlet_reversal_energy_and_reuse() raises:
+    var position: List[Float64] = [1, -0.5]
+    var velocity: List[Float64] = [0, 0.25]
+    var calls = 0
+
+    def counted(t: Float64, q: List[Float64], mut a: List[Float64]) {mut calls}:
+        calls += 1
+        decay(t, q, a)
+
+    var h = Float64(1) / 64
+    var integrator = VelocityVerlet(-0.0, position, velocity, h)
+    var fresh = integrator.copy()
+    assert_equal(len(integrator), 2)
+    assert_equal(integrator.step_size(), h)
+    var energy = Float64(1.3125)
+    var invariant = energy - (h * h / 4) * 1.25
+    for i in range(8192):
+        assert_equal(
+            integrator.advance(counted, reuse_acceleration=True),
+            2 if i == 0 else 1,
+        )
+        assert_equal(fresh.advance(decay), 2)
+        var x2 = Float64(0)
+        var v2 = Float64(0)
+        for j in range(2):
+            var x = integrator.position()[j]
+            var v = integrator.velocity()[j]
+            assert_equal(x, fresh.position()[j])
+            assert_equal(v, fresh.velocity()[j])
+            x2 += x * x
+            v2 += v * v
+        assert_true(abs((x2 + v2) - energy) <= energy * h * h / 3)
+        assert_true(abs((1 - h * h / 4) * x2 + v2 - invariant) < 3e-13)
+        assert_equal(integrator.time(), Float64(i + 1) * h)
+    for _ in range(8192):
+        assert_equal(
+            integrator.advance(counted, backward=True, reuse_acceleration=True),
+            1,
+        )
+    assert_equal(calls, 16385)
+    assert_equal(
+        bitcast[.uint64](integrator.time()), bitcast[.uint64](Float64(-0.0))
+    )
+    for i in range(2):
+        assert_true(abs(integrator.position()[i] - position[i]) < 3e-13)
+        assert_true(abs(integrator.velocity()[i] - velocity[i]) < 3e-13)
+
+
+def test_verlet_order_and_forcing_times() raises:
+    var q: List[Float64] = [1]
+    var v: List[Float64] = [0]
+    for sign in [-1, 1]:
+        var previous = Float64(1)
+        for n in [8, 16, 32, 64, 128, 256]:
+            var a = VelocityVerlet(0, q, v, Float64(sign) / Float64(n))
+            for _ in range(n):
+                _ = a.advance(decay, reuse_acceleration=True)
+            var err = max(
+                abs(a.position()[0] - cos(Float64(sign))),
+                abs(a.velocity()[0] + sin(Float64(sign))),
+            )
+            if n > 8:
+                assert_true(previous / err > 3.9 and previous / err < 4.1)
+            previous = err
+    var times = List[Float64]()
+
+    def forcing(
+        t: Float64, q: List[Float64], mut out_a: List[Float64]
+    ) {mut times}:
+        times.append(t)
+        out_a[0] = t
+
+    var a = VelocityVerlet(2, q, v, 0.1)
+    q[0] = 2
+    v[0] = 3
+    for i in range(100):
+        _ = a.advance(forcing, reuse_acceleration=True)
+        var t = Float64(i + 1) * 0.1
+        assert_true(abs(a.velocity()[0] - (2 * t + t * t / 2)) < 2e-13)
+        assert_equal(a.time(), Float64(i + 1).fma(0.1, 2))
+    assert_equal(len(times), 101)
+    for i in range(101):
+        assert_equal(times[i], Float64(i).fma(0.1, 2))
+    for _ in range(100):
+        _ = a.advance(forcing, backward=True, reuse_acceleration=True)
+    assert_equal(a.time(), Float64(2))
+    assert_true(abs(a.position()[0] - 1) < 5e-13)
+    assert_true(abs(a.velocity()[0]) < 5e-13)
+
+
+def test_verlet_invalid_data_and_rollback() raises:
+    var x: List[Float64] = [1]
+    var v: List[Float64] = [-0.0]
+    var empty = List[Float64]()
+    with assert_raises(error=StepError.empty_state()):
+        _ = VelocityVerlet(0, empty, empty, 1)
+    with assert_raises(error=StepError.dimension_mismatch()):
+        _ = VelocityVerlet(0, x, empty, 1)
+    with assert_raises(error=StepError.invalid_step()):
+        _ = VelocityVerlet(0, x, v, 0)
+    with assert_raises(error=StepError.nonfinite_input()):
+        _ = VelocityVerlet(nan[.float64](), x, v, 1)
+    var a = VelocityVerlet(0, x, v, 0.125)
+    for stage in [1, 2]:
+        var calls = 0
+
+        def fail(
+            t: Float64, q: List[Float64], mut out_a: List[Float64]
+        ) {mut calls, stage}:
+            calls += 1
+            if calls != stage:
+                out_a[0] = 1
+
+        with assert_raises(error=StepError.invalid_derivative(stage)):
+            _ = a.advance(fail)
+        assert_equal(a.time(), Float64(0))
+        assert_equal(a.position()[0], Float64(1))
+        assert_equal(bitcast[.uint64](a.velocity()[0]), bitcast[.uint64](v[0]))
+    assert_equal(a.advance(decay, reuse_acceleration=True), 2)
+    var huge = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    x[0] = huge
+    v[0] = huge
+    var b = VelocityVerlet(0, x, v, 2)
+
+    def drift(t: Float64, q: List[Float64], mut out_a: List[Float64]):
+        out_a[0] = 0
+
+    with assert_raises(error=StepError.arithmetic_failure()):
+        _ = b.advance(drift)
+    assert_equal(b.position()[0], huge)
+    assert_equal(b.time(), Float64(0))
+    var stalled = VelocityVerlet(huge, x, v, 1)
+    with assert_raises(error=StepError.no_progress()):
+        _ = stalled.advance(decay)
+    v[0] = inf[.float64]()
+    with assert_raises(error=StepError.nonfinite_input()):
+        _ = VelocityVerlet(0, x, v, 1)
+
+
+def test_verlet_tiny_step_and_last_kick_failure() raises:
+    var tiny = bitcast[.float64](UInt64(1))
+    var peak = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+
+    def strong(t: Float64, x: List[Float64], mut a: List[Float64]) {peak}:
+        a[0] = peak
+
+    var x: List[Float64] = [0]
+    var v: List[Float64] = [0]
+    var a = VelocityVerlet(0, x, v, tiny)
+    _ = a.advance(strong)
+    assert_equal(a.velocity()[0], peak * tiny)
+    assert_equal(a.time(), tiny)
+    v[0] = peak / 4
+    var b = VelocityVerlet(0, x, v, 1)
+    with assert_raises(error=StepError.arithmetic_failure()):
+        _ = b.advance(strong)
+    assert_equal(b.time(), Float64(0))
+    assert_equal(b.velocity()[0], peak / 4)
+    assert_equal(b.position()[0], Float64(0))
 
 
 def main() raises:

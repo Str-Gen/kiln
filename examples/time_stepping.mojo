@@ -1,6 +1,7 @@
 """Inspect a trial before accepting a time step."""
 
 from datastructures import (
+    VelocityVerlet,
     DenseStep,
     StepStatus,
     Dopri5,
@@ -38,3 +39,9 @@ def main() raises:
         print(middle, segment.component(middle, 0))
     else:
         print(controlled.status, controlled.next_step)
+
+    var speed: List[Float64] = [0]
+    var orbit = VelocityVerlet(0, y, speed, 1.0 / 64)
+    for _ in range(64):
+        _ = orbit.advance(decay, reuse_acceleration=True)
+    print(orbit.time(), orbit.position()[0], orbit.velocity()[0])

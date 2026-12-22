@@ -269,3 +269,72 @@ At n=4096 the snapshot alone took 26,921 (169) on Intel and
 10,476 (30) on AMD. Rebuilding for each vector took 57,300 (250)
 and 28,100 (34). Reading a single component from an existing
 snapshot took 23 (1.1) and 8.75 (0).
+
+## C56 · Velocity Verlet
+
+`VelocityVerlet(t,q,v,h)` copies equal nonempty finite vectors
+and a finite time, requiring a finite nonzero signed step h.
+The acceleration law depends on time and position alone. Use
+`position()` and `velocity()` for borrowed views, `time()`,
+`step_size()` and `len` for current time, nominal signed step
+and dimension, all in O(1). The solver owns six vectors, 48n
+payload bytes. Construction and deep copy take O(n).
+
+`advance(acceleration)` uses the signed h, negated for
+`backward=True`. The current tick changes by +1 or −1 respectively.
+Use the epoch plus tick times the original h in one fused operation,
+returning the original epoch at tick zero. Restrict ticks to
+[−2⁵³,2⁵³] so conversion is exact. Reject a stalled or nonfinite
+clock. The dynamical step size stays fixed even when rounding the
+clock changes its apparent increment.
+
+1. Kick by half a step to w=v+(h/2)a(t,q).
+2. Drift to q′=q+hw. Compute a′=a(t′,q′).
+3. Kick to v′=w+(h/2)a′. Commit all buffers and the time together.
+
+Halve the larger magnitude in the kick product to avoid losing
+a tiny h when acceleration is large. Reject nonfinite evaluations
+and states. The committed time, position and velocity stay unchanged
+on error. Invalidate the cached acceleration on failure. Enable
+`reuse_acceleration=True` only with an unchanged law. Each successful
+step returns its call count, two on a miss and one on a hit. Beyond
+the resident buffers each advance uses O(1) scratch and O(n) work
+plus calls.
+
+In exact arithmetic the reverse half kick recovers w, the reverse
+drift recovers q and the last reverse kick recovers v. For smooth
+laws the position update is its Taylor expansion through degree
+two. The trapezoidal acceleration update is accurate through the
+same order because the position error is O(h³). Under bounded
+derivatives and Lipschitz stability on a fixed time interval this
+gives O(h²) global error. For a unit harmonic oscillator substitution
+shows (1−h²/4)q²+v² is invariant. It controls the true energy only
+for |h|<2. The method does not guarantee bounded energy in general.
+
+Tests follow 8,192 steps of size 1/64 and reverse them. Check the
+modified invariant and final state within 3×10⁻¹³ for these unit-scale
+data, allowing accumulated floating error. Compare ordinary energy
+drift with its O(h²) envelope, compare with uncached steps bitwise
+and require 16,385 acceleration evaluations. Also halve h, check
+the error ratio against four, sample a time-dependent acceleration
+on a non-dyadic clock and verify rollback at either evaluation,
+the drift and the final kick. [Time](references.md#c56--velocity-verlet)
+prepared advances with and without acceleration reuse, plus setup.
+
+Both hosts matched within 1.50×10⁻¹⁴ scaled difference over
+1,088,504 fields each. The two native traces agreed bit for bit
+and so did the external traces. Odeint had the lower median
+in all twelve groups per CPU. Native acceleration reuse reduced
+every measured median compared with recomputing both endpoint
+accelerations.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Forward, 1 | 55.2 (0.011) | 15.7 (0.0046) | 22.1 (0.034) | 8.04 (0.0049) |
+| Reverse, 32 | 157 (2.3) | 55.2 (0.013) | 73.8 (0.11) | 19.5 (0.0044) |
+| Forward, 4096 | 1.82e+04 (1.2e+02) | 5.9e+03 (54) | 7.81e+03 (51) | 2.09e+03 (3.1) |
+| Reverse, 4096 | 1.86e+04 (2.3e+02) | 5.82e+03 (27) | 7.8e+03 (34) | 2.1e+03 (0.62) |
+
+For 4096 components, forward without reuse took 23,600 (360)
+per step on Intel and 10,800 (38) on AMD. Constructing the
+native solver for that fixture took 8,988 (63) and 3,343 (28).

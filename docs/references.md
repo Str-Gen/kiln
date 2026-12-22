@@ -4556,3 +4556,28 @@ max(32,min(4096,⌊65536/n⌋)) vector queries. Allocate the returned
 vector in both cases. Sum first, middle and last entries with C53
 scaling and rounding. Native snapshots own coefficients and survive
 later advances. The external stepper depends on current stages.
+
+### C56 · Velocity Verlet
+
+Use `velocity_verlet.hpp` with `velocity_verlet<std::vector<double>>`
+and a pair of position and velocity vectors. Ignore the velocity
+argument in the acceleration callback. Use C53's initial generator
+with variants v for position and v+2 for velocity, from t=0.
+For v=0…127 take n=1+v%16 and C53's coupled derivative as acceleration.
+Use h=−1/128 when v%3=0, otherwise +1/128, and take 64 steps.
+For even variants reverse direction halfway. Also emit every
+position and velocity from the timing fixtures. Count one more
+acceleration than the number of steps. Compare all 544,252 pairs
+at C38 scaled tolerance 2×10⁻¹². This allows for the different
+kick and drift evaluation orders over up to 4,096 steps. The
+clock grids and signed steps are exact dyadics.
+
+[Time](time-stepping.md#c56--velocity-verlet) C53's six dimensions
+for a=−q and h=1/64. Advance 2 max(8,min(2048,⌊32768/n⌋)) steps
+with variant zero forward throughout or variant one reversing
+halfway. Begin each batch with prepared storage and uninitialized
+acceleration. Warm the Odeint workspace before
+resetting the cached acceleration and restoring the state. Include
+the first acceleration evaluation in both timings. Consume position
+at zero and ⌊n/2⌋ plus the last velocity, scaled by 4096 and rounded
+as for C53. Native failure checks have no external equivalent.

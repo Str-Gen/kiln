@@ -14,6 +14,7 @@ from .scan import inclusive_scan, exclusive_scan
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
 from .time_stepping import (
+    VelocityVerlet,
     DenseStep,
     Dopri5,
     StepError,

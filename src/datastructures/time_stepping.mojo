@@ -9,6 +9,7 @@ union StepError(Equatable, ImplicitlyCopyable, Writable):
     """
 
     case empty_state()
+    case dimension_mismatch()
     case nonfinite_input()
     case invalid_step()
     case no_progress()
@@ -600,3 +601,133 @@ struct DenseStep(Copyable, Movable, Sized):
         for i in range(len(self)):
             result.append(self._interpolate(t, i))
         return result^
+
+
+def _kick(v: Float64, h: Float64, a: Float64) -> Float64:
+    # Halve the larger magnitude to keep tiny nonzero steps usable.
+    if abs(h) >= abs(a):
+        return (h / 2).fma(a, v)
+    return (a / 2).fma(h, v)
+
+
+struct VelocityVerlet(Copyable, Movable, Sized):
+    """Fixed-step integration of q''=a(t,q), independent of velocity.
+
+    Own the two state vectors, acceleration and three work vectors.
+    Copy O(n), move O(1). Read-only spans borrow the state until
+    the next advance, move or destruction.
+    """
+
+    var _epoch: Float64
+    var _tick: Int
+    var _time: Float64
+    var _h: Float64
+    var _position: List[Float64]
+    var _velocity: List[Float64]
+    var _acceleration: List[Float64]
+    var _next_q: List[Float64]
+    var _next_v: List[Float64]
+    var _next_a: List[Float64]
+    var _ready: Bool
+
+    def __init__(
+        out self,
+        time: Float64,
+        position: ImmSpan[Float64, _],
+        velocity: ImmSpan[Float64, _],
+        step: Float64,
+    ) raises StepError:
+        """Copy equal nonempty finite vectors. O(n) time and space.
+
+        Require finite initial time and finite nonzero signed step.
+        No force evaluation is needed during construction.
+        """
+        if not isfinite(time):
+            raise StepError.nonfinite_input()
+        if not isfinite(step) or step == 0:
+            raise StepError.invalid_step()
+        if len(position) != len(velocity):
+            raise StepError.dimension_mismatch()
+        self._position = _initial(position)
+        self._velocity = _initial(velocity)
+        self._epoch = time
+        self._time = time
+        self._tick = 0
+        self._h = step
+        self._acceleration = List[Float64](length=len(position), fill=0)
+        self._next_q = List[Float64](length=len(position), fill=0)
+        self._next_v = List[Float64](length=len(position), fill=0)
+        self._next_a = List[Float64](length=len(position), fill=0)
+        self._ready = False
+
+    def __len__(self) -> Int:
+        """Return the number of coordinates in O(1)."""
+        return len(self._position)
+
+    def time(self) -> Float64:
+        """Return the current clock in O(1)."""
+        return self._time
+
+    def step_size(self) -> Float64:
+        """Return the fixed signed step in O(1)."""
+        return self._h
+
+    def position(self) -> ImmSpan[Float64, origin_of(self._position[0])]:
+        """Borrow the position vector in O(1)."""
+        return self._position[:]
+
+    def velocity(self) -> ImmSpan[Float64, origin_of(self._velocity[0])]:
+        """Borrow the velocity vector in O(1)."""
+        return self._velocity[:]
+
+    def advance(
+        mut self,
+        acceleration: Some[def(Float64, List[Float64], mut List[Float64])],
+        *,
+        backward: Bool = False,
+        reuse_acceleration: Bool = False,
+    ) raises StepError -> Int:
+        """Take one fixed step, negating it for backward travel.
+
+        Require a pure acceleration(t,q,output) law independent of velocity.
+        Fill all output entries with finite values without resizing. Enable
+        reuse only if the law is unchanged since the last successful step.
+        Return the number of evaluations, two or one on a cache hit.
+        Compute clocks from the initial epoch and signed tick in [-2^53,
+        2^53]. Reject stalled or nonfinite clocks and nonfinite arithmetic.
+        Commit time and state only on success. A failure invalidates the
+        cache. Callback effects persist. O(n) plus calls, O(1) scratch
+        beyond the owned buffers.
+        """
+        var reuse = self._ready and reuse_acceleration
+        self._ready = False
+        var tick = self._tick + (-1 if backward else 1)
+        if abs(tick) > (1 << 53):
+            raise StepError.no_progress()
+        var t = Float64(tick).fma(self._h, self._epoch) if tick else self._epoch
+        if not isfinite(t):
+            raise StepError.arithmetic_failure()
+        if t == self._time:
+            raise StepError.no_progress()
+        if not reuse:
+            _evaluate(
+                acceleration, 1, self._time, self._position, self._acceleration
+            )
+        var h = -self._h if backward else self._h
+        for i in range(len(self)):
+            var half = _kick(self._velocity[i], h, self._acceleration[i])
+            self._next_v[i] = half
+            self._next_q[i] = h.fma(half, self._position[i])
+        _evaluate(acceleration, 2, t, self._next_q, self._next_a)
+        for i in range(len(self)):
+            var velocity = _kick(self._next_v[i], h, self._next_a[i])
+            if not isfinite(velocity):
+                raise StepError.arithmetic_failure()
+            self._next_v[i] = velocity
+        swap(self._position, self._next_q)
+        swap(self._velocity, self._next_v)
+        swap(self._acceleration, self._next_a)
+        self._time = t
+        self._tick = tick
+        self._ready = True
+        return 1 if reuse else 2

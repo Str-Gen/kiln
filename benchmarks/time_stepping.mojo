@@ -6,6 +6,7 @@ from std.time import perf_counter_ns
 from std.math import exp, floor
 from std.memory import bitcast
 from datastructures import (
+    VelocityVerlet,
     DenseStep,
     StepStatus,
     Dopri5,
@@ -214,6 +215,79 @@ def _dense(n: Int) raises:
         report("dense-query", n, "component", sample, turns, elapsed, checksum)
 
 
+def _spring(t: Float64, x: List[Float64], mut a: List[Float64]):
+    for i in range(len(x)):
+        a[i] = -x[i]
+
+
+def _phase_sum(q: VelocityVerlet) -> Int:
+    var x = q.position()
+    var v = q.velocity()
+    keep(x)
+    keep(v)
+    return Int(floor((x[0] + x[len(x) // 2] + v[len(v) - 1]) * 4096 + 0.5))
+
+
+def _verlet(n: Int, reverse: Bool, work: StringSpan) raises:
+    var x = _initial_values(n, Int(reverse))
+    var v = _initial_values(n, 2 + Int(reverse))
+    var turns = 2 * max(8, min(2048, 32768 // n))
+    var h = Float64(1) / 64
+    var a = VelocityVerlet(0, x, v, h)
+    var b = a.copy()
+    for i in range(turns):
+        var back = reverse and i >= turns // 2
+        assert_equal(
+            a.advance(_spring, backward=back, reuse_acceleration=True),
+            2 if i == 0 else 1,
+        )
+        assert_equal(b.advance(_spring, backward=back), 2)
+        for j in range(n):
+            var q = a.position()[j]
+            var speed = a.velocity()[j]
+            assert_equal(q, b.position()[j])
+            assert_equal(speed, b.velocity()[j])
+            var factor = 1 - h * h / 4
+            var expected = factor * x[j] * x[j] + v[j] * v[j]
+            assert_true(
+                abs((factor * q * q + speed * speed) - expected)
+                <= 5e-13 * max(Float64(1), expected)
+            )
+            if reverse and i == turns - 1:
+                assert_true(abs(q - x[j]) < 4e-13 and abs(speed - v[j]) < 4e-13)
+    for sample in range(-2, 7):
+        var cached = VelocityVerlet(0, x, v, h)
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(turns):
+            _ = cached.advance(
+                _spring,
+                backward=reverse and i >= turns // 2,
+                reuse_acceleration=True,
+            )
+            checksum += _phase_sum(cached)
+        var elapsed = perf_counter_ns() - start
+        report(work, n, "scalar", sample, turns, elapsed, checksum)
+        var recomputed = VelocityVerlet(0, x, v, h)
+        checksum = 0
+        start = perf_counter_ns()
+        for i in range(turns):
+            _ = recomputed.advance(
+                _spring, backward=reverse and i >= turns // 2
+            )
+            checksum += _phase_sum(recomputed)
+        elapsed = perf_counter_ns() - start
+        report(work, n, "uncached", sample, turns, elapsed, checksum)
+        checksum = 0
+        start = perf_counter_ns()
+        for i in range(turns):
+            var fresh = VelocityVerlet(Float64(i % 2), x, v, h)
+            keep(fresh)
+            checksum += len(fresh) + Int(fresh.time())
+        elapsed = perf_counter_ns() - start
+        report(work, n, "construct", sample, turns, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 2, 7, 32, 257, 4096]:
@@ -224,3 +298,6 @@ def main() raises:
         _control(n, 2, "control-retried")
     for n in [1, 2, 7, 32, 257, 4096]:
         _dense(n)
+    for n in [1, 2, 7, 32, 257, 4096]:
+        _verlet(n, False, "verlet-forward")
+        _verlet(n, True, "verlet-reverse")
