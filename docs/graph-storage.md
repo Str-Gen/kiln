@@ -1,7 +1,7 @@
 # Directed graph storage
 
 `AdjacencyListGraph` and `CSRGraph` are native CPU storage types for Mojo
-**1.1.0 (8189361e)**. Import both from `datastructures`. The foundation is
+**1.3.0 (421b1046)**. Import both from `datastructures`. The foundation is
 CLRS, *Introduction to Algorithms*, **fourth edition, §20.1**, representing
 a directed graph by its outgoing adjacency lists. Dynamic arrays replace
 linked adjacency nodes; CSR packs the same lists into one destination buffer.
@@ -32,6 +32,7 @@ allocator wall-clock latency.
 | `out_degree(vertex)` on either type | Return outgoing count; invalid vertex raises | O(1), no allocation |
 | `neighbor_at(vertex,index)` on either type | Read destination; invalid vertex/index raises, including every index on an isolated row | O(1), no allocation |
 | `graph.to_csr()` or `CSRGraph(graph)` | Independently own an ordered snapshot; borrow input only during construction | O(V+E) worst-case time/output space; O(1) scratch beyond output |
+| [`CSRGraph(vertex_count, arcs)`](blue1/csr_arcs.md) | Pack a borrowed List of (source, destination) pairs in stable row order, validating before allocation | O(V+E+1) worst-case time and storage with O(1) scratch |
 | `copy()` on either type | Deep owning copy; no buffers shared | O(V+E) worst-case time/output space |
 | Move `value^` | Consume source and transfer its buffers | O(1) |
 | Destruction | Release owned buffers; no graph mutation API | O(V) adjacency row cleanup; CSR releases two buffers |

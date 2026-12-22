@@ -1243,3 +1243,42 @@ four additions contributed 12 cases. All four examples
 matched their separate package consumers on both hosts.
 The two maintained drivers agreed over 5,600 and 108 data
 rows excluding timings. The grids and reductions are scalar.
+
+## D25
+
+[Direct CSR](csr_arcs.md) compares Boost.Graph
+[compressed_sparse_row_graph](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/compressed_sparse_row_graph.hpp)
+in directed mode with edges_are_unsorted_multi_pass, 64-bit indices
+and no properties. Use n arcs and V = floor(n/4)+1 in cases 0 and
+2 or n+1 in case 1. Always use V=0 for n=0. For each input x use
+source x mod V and destination (x >> 12) mod V. Case 1 substitutes
+(n−1−i,n−i) at input index i. In case 2 if x mod 16 is nonzero
+use (0,(x >> 12) mod min(16,V)). This graph recipe is also used
+in D26–28 with their own seeds.
+
+Time constructing the graph from the prepared borrowed pairs.
+Emit V then, for each vertex in order, its degree and the complete
+destination row. Reserve 2n+2 integers. The native graph owns V+1+n
+Int slots. Validation is included only in Mojo. Boost receives valid
+IDs throughout.
+
+Both hosts matched all 3,448,115 trace lines and 108 timing
+keys. The direct constructor had lower medians on both CPUs
+for all three 65,537-arc inputs. Its backward scatter uses
+the output offsets as cursors. This comparison covers graph
+construction and excludes subsequent traversal.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.045 (0.044–0.065) | 0.029 (0.027–0.106) | 0.030 (0.020–0.031) | 0.020 (0.020–0.030) |
+| 0 / 1 | 0.045 (0.043–0.045) | 0.027 (0.026–0.028) | 0.030 (0.020–0.030) | 0.020 (0.020–0.030) |
+| 0 / 2 | 0.044 (0.043–0.046) | 0.027 (0.026–0.030) | 0.030 (0.020–0.030) | 0.020 (0.020–0.030) |
+| 16 / 0 | 0.130 (0.117–0.163) | 0.105 (0.096–0.109) | 0.060 (0.060–0.100) | 0.060 (0.050–0.061) |
+| 16 / 1 | 0.138 (0.122–0.249) | 0.102 (0.097–0.127) | 0.060 (0.050–0.060) | 0.060 (0.060–0.091) |
+| 16 / 2 | 0.172 (0.161–0.192) | 0.137 (0.133–0.176) | 0.081 (0.080–0.090) | 0.080 (0.080–0.090) |
+| 4099 / 0 | 18.946 (18.764–19.969) | 13.592 (13.322–14.029) | 5.959 (5.939–7.220) | 2.965 (2.924–2.985) |
+| 4099 / 1 | 20.054 (19.890–24.162) | 36.271 (35.533–42.582) | 6.550 (6.530–7.352) | 7.762 (7.712–9.023) |
+| 4099 / 2 | 36.029 (35.526–39.197) | 27.903 (26.572–28.125) | 14.101 (13.961–14.592) | 12.138 (11.998–12.179) |
+| 65537 / 0 | 529.417 (524.216–537.973) | 875.853 (826.729–927.545) | 117.006 (114.893–118.128) | 143.957 (140.102–146.150) |
+| 65537 / 1 | 377.325 (343.163–389.953) | 1296.883 (1237.909–1334.789) | 107.953 (107.823–109.185) | 271.750 (253.192–289.286) |
+| 65537 / 2 | 571.453 (564.389–580.173) | 921.929 (885.166–951.767) | 225.250 (224.309–226.322) | 260.653 (260.173–261.495) |
