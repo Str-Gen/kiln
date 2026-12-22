@@ -145,3 +145,63 @@ at n = 65,536. The smallest AMD case favors Boost.
 | Uniform, 65,536 | 768000 (330) / 920000 (260) | 273000 (160) / 453000 (2000) |
 | Ties, 65,536 | 769000 (250) / 919000 (1300) | 273000 (250) / 451000 (1900) |
 | Mountain, 65,536 | 770000 (340) / 920000 (490) | 273000 (200) / 451000 (890) |
+
+## C31 · Lagged autocorrelation
+
+`autocorrelation(data,k)` returns a new list for lags 0…k. Reject
+empty input first, then k outside 0…n−1, then nonfinite and constant
+samples, in that order. For centered values dᵢ compute
+
+```text
+D    = sum dᵢ² for 0 ≤ i < n
+r(h) = sum dᵢ dᵢ₊ₕ for 0 ≤ i < n−h, divided by D
+```
+
+Mean and denominator always use the full series. The C30 scale
+cancels from numerator and denominator. For valid inputs r(0) = 1.
+Cauchy–Schwarz on the overlapping spans bounds the exact result by
+one in magnitude. Clamp roundoff at this boundary. This definition
+differs from correlating pairs after recomputing two truncated means.
+
+Compute each deviation once for k > 0, storing n temporary floats.
+The k nonzero lags visit exactly kn−k(k+1)/2 products. Direct evaluation
+costs O(n(k+1)) time and k+1 outputs. At k=0 validation still scans
+the input, with no deviation buffer. This direct method prioritizes
+short lag prefixes. Computing all lags can be faster asymptotically
+via convolution, with different numerical and scratch requirements.
+
+Width one compensates each product accumulation. An optional positive
+power-of-two width w reduces at most 32 products per lane between
+compensated updates. Each full load starts at i or i+h and ends by
+i+w+h ≤ n, using only scalar alignment. The loop advances by at least
+w and a scalar tail covers the remainder. Lane storage is O(w).
+Rounding varies with width. Force 1, 2, 4, 8, 16 and the compilation
+target's width on guarded inputs, lengths through 4,097 including
+either side of full blocks, and empty input. Compare to the scalar
+implementation within 5×10⁻¹⁴. Independently enumerate all ordered
+pairs using exact centered integers n xᵢ−Σx. Exercise alternating
+signals, every impulse location through n = 33, invalid lags, extreme
+scales and 1,024 seeded shifted inputs.
+
+For [measurements](references.md#c31--lagged-autocorrelation) check
+all output positions against a direct two-pass model. Time centering,
+allocation, evaluation and release. Keep the output and sum a scaled
+combination of lags 1 and k. The table gives median **µs** (MAD)
+at n = 65,536. The external column is a Boost primitive adapter.
+
+| Host and signal | Scalar | Target width | External |
+|---|---:|---:|---:|
+| Intel random k=1 | 747 (2.7) | 652 (17) | 218 (0.15) |
+| Intel alternating k=32 | 4420 (1.6) | 1130 (2.4) | 2000 (5.5) |
+| Intel impulse k=32 | 4430 (4.4) | 1120 (6.4) | 2010 (3) |
+| Intel random k=256 | 31000 (2.2) | 4150 (7) | 14900 (56) |
+| AMD random k=1 | 244 (0.11) | 201 (0.45) | 125 (0.05) |
+| AMD alternating k=32 | 1700 (0.26) | 309 (0.61) | 887 (1.4) |
+| AMD impulse k=32 | 1700 (1.5) | 310 (0.2) | 887 (0.21) |
+| AMD random k=256 | 12200 (1.2) | 1190 (1.6) | 6370 (1.4) |
+
+A single lag spends much of its time in setup. Vectors help on these
+longer prefixes and have little effect at n = 8. The compensated
+default preserves the scalar reduction order. Select
+`autocorrelation[simd_width_of[Float64]()]` explicitly for the measured
+target-width variant.

@@ -14,6 +14,7 @@ from .scan import inclusive_scan, exclusive_scan
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
 from .sample_statistics import (
+    autocorrelation,
     sample_median,
     median_absolute_deviation,
     sample_median_mad,

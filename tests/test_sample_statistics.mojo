@@ -3,9 +3,11 @@
 from std.collections import ImmSpan
 from std.math import inf, nan, sqrt
 from std.memory import bitcast
+from std.sys import simd_width_of
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from datastructures import (
     StatisticsError,
+    autocorrelation,
     population_shape,
     population_skewness,
     population_excess_kurtosis,
@@ -217,6 +219,132 @@ def test_population_shape_undefined() raises:
         var data: List[Float64] = [1, 1, bad]
         with assert_raises(error=StatisticsError.nonfinite_input):
             _ = population_shape(data)
+
+
+def _lag_model(values: List[Int], k: Int) raises:
+    var n = len(values)
+    var sample = List[Float64]()
+    var total = 0
+    for v in values:
+        sample.append(Float64((1 << 51) + v))
+        total += v
+    var snapshot = sample.copy()
+    var c = autocorrelation(sample, k)
+    assert_equal(len(c), k + 1)
+    assert_equal(c[0], 1)
+    var denom = 0
+    # Enumerate ordered index pairs directly, including both endpoints.
+    var sums = List[Int](length=k + 1, fill=0)
+    for i in range(n):
+        var a = n * values[i] - total
+        denom += a * a
+        for j in range(n):
+            var d = j - i
+            if 0 <= d and d <= k:
+                sums[d] += a * (n * values[j] - total)
+    for i in range(k + 1):
+        _close(c[i], Float64(sums[i]) / Float64(denom))
+        assert_true(abs(c[i]) <= 1)
+    assert_equal(snapshot, sample)
+
+
+def test_lagged_pairs_and_denominator() raises:
+    var x: List[Float64] = [1, -1, 1, -1]
+    var expected: List[Float64] = [1, -0.75, 0.5, -0.25]
+    assert_equal(autocorrelation(x, 3), expected)
+    for n in range(2, 34):
+        var alternating = List[Int]()
+        for j in range(n):
+            alternating.append(1 - 2 * (j % 2))
+        _lag_model(alternating, 0)
+        _lag_model(alternating, n - 1)
+        for j in range(n):
+            var impulse = List[Int](length=n, fill=0)
+            impulse[j] = 1
+            _lag_model(impulse, n - 1)
+    var state = UInt64(20261222)
+    for i in range(1024):
+        var n = 2 + i % 63
+        var data: List[Int] = [-1, 1]
+        for j in range(2, n):
+            state = state * 6364136223846793005 + 1442695040888963407
+            data.append(Int(state >> 58) - 32)
+        _lag_model(data, i % n)
+
+
+def test_lagged_domain_and_scaling() raises:
+    var empty = List[Float64]()
+    with assert_raises(error=StatisticsError.insufficient_samples):
+        _ = autocorrelation(empty, 0)
+    var data: List[Float64] = [0, 0, 0]
+    for k in [Int.min, -1, 3, Int.max]:
+        with assert_raises(error=StatisticsError.invalid_lag):
+            _ = autocorrelation(data, k)
+    for k in range(3):
+        with assert_raises(error=StatisticsError.constant_sample):
+            _ = autocorrelation(data, k)
+    for bad in [nan[.float64](), inf[.float64](), -inf[.float64]()]:
+        data[2] = bad
+        with assert_raises(error=StatisticsError.nonfinite_input):
+            _ = autocorrelation(data, 0)
+    var expected: List[Float64] = [1, 0, -0.5]
+    for x in [
+        bitcast[DType.float64](UInt64(1)),
+        bitcast[DType.float64](UInt64(0x7FEFFFFFFFFFFFFF)),
+    ]:
+        var v: List[Float64] = [-x, 0, x]
+        assert_equal(autocorrelation(v, 2), expected)
+
+
+def test_lagged_widths_tails_and_guarded_windows() raises:
+    var state = UInt64(20261222)
+    comptime for width in [1, 2, 4, 8, 16, simd_width_of[Float64]()]:
+        var empty = List[Float64]()
+        with assert_raises(error=StatisticsError.insufficient_samples):
+            _ = autocorrelation[width](empty, 0)
+        for n in [
+            2,
+            3,
+            7,
+            9,
+            15,
+            16,
+            17,
+            31,
+            32,
+            33,
+            63,
+            64,
+            65,
+            127,
+            128,
+            129,
+            255,
+            256,
+            257,
+            511,
+            512,
+            513,
+            4097,
+        ]:
+            var offset = n % 7 + 1
+            var data = List[Float64](
+                length=n + offset + 1, fill=inf[.float64]()
+            )
+            for i in range(n):
+                state = state * 6364136223846793005 + 1442695040888963407
+                data[offset + i] = Float64(Int(state >> 32) - 2147483648)
+            data[offset] = 1
+            data[offset + 1] = -1
+            var k = min(n - 1, 33)
+            var seen = Span(data)[offset : offset + n]
+            var scalar = autocorrelation(seen, k)
+            var vector = autocorrelation[width](seen, k)
+            assert_equal(len(vector), len(scalar))
+            for i in range(k + 1):
+                _close(vector[i], scalar[i])
+            assert_equal(data[offset - 1], inf[.float64]())
+            assert_equal(data[offset + n], inf[.float64]())
 
 
 def main() raises:

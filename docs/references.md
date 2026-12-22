@@ -3864,3 +3864,27 @@ For [timing](sample-statistics.md#c30--population-shape) use the
 same sizes, variants and batches as C29 with those exclusions. Sum
 rounded 65536 times skewness plus 5 and rounded 65536 times excess
 plus 4, applying each offset before multiplying.
+
+### C31 · Lagged autocorrelation
+
+`math/statistics/ljung_box.hpp` computes lagged products internally,
+returning an aggregate and p-value. Use its Q at k lags with zero
+fitted degrees of freedom as an indirect check. Compare every signed
+lag separately using a model with `mean` from C30's univariate header
+and `boost::inner_product` from `range/numeric.hpp`, which delegates
+to the standard implementation. Subtract the full mean once and take
+inner products of prefix and suffix of length n−h divided by the
+full squared norm. Emit lag 0 through k then Q, computed natively as
+n(n+2) times the sum over h=1…k of r(h)²/(n−h). Use C30 bit encoding
+and a scaled tolerance of 2×10⁻¹¹. The largest observed scaled
+difference was below 7.3×10⁻¹³ for 31,550 values on each CPU.
+
+For n = 2…101 try +1,−1 alternating then a unit impulse at ⌊n/2⌋
+with all lags. Next for r = 0…1023 use C29 uniform inputs with
+n = 2 + r mod 63 and k = 1 + r mod (n−1). Append the following
+20 timing inputs for 1,244 rows. At C30 sizes use C29 uniform
+variant zero at k=1, alternating then impulse at k=min(n−1,32)
+and the same uniform series at k=min(n−1,256). Use
+max(1,min(2048,⌊131072/(n(k+1))⌋)) calls per sample. [Time](sample-statistics.md#c31--lagged-autocorrelation)
+the complete normalized series adapter without Q or a p-value.
+Undefined cases and k=0 are native tests.

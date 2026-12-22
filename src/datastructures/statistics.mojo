@@ -14,6 +14,7 @@ enum StatisticsError(Equatable, ImplicitlyCopyable, Writable):
     case arithmetic_overflow
     case invalid_state
     case constant_sample
+    case invalid_lag
 
 
 @inline(.always)

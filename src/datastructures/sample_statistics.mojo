@@ -301,3 +301,71 @@ def population_excess_kurtosis(
     Borrow without mutation. Reject empty, nonfinite and constant samples.
     """
     return population_shape(data)[1]
+
+
+def _correlation_limit(value: Float64) -> Float64:
+    # Cauchy-Schwarz bounds the exact result. Trim final roundoff.
+    return max(Float64(-1), min(Float64(1), value))
+
+
+def _lag_product[width: Int](data: ImmSpan[Float64, _], lag: Int) -> Float64:
+    var stop = len(data) - lag
+    var acc = _Compensated()
+    var start = 0
+    comptime if width > 1:
+        var ptr = data.unsafe_ptr()
+        while stop - start >= width:
+            # At most 32 products per lane between compensated updates.
+            var end = start + min(32, (stop - start) // width) * width
+            var chunk = SIMD[.float64, width](0)
+            for i in range(start, end, width):
+                # SAFETY: i+width+lag <= end+lag <= len(data). Both
+                # loads require only the scalar alignment of the span.
+                var a = ptr.unsafe_load[width=width](i)
+                var b = ptr.unsafe_load[width=width](i + lag)
+                chunk += a * b
+            acc.add(chunk.reduce_add())
+            start = end
+    for i in range(start, stop):
+        acc.add(data[i] * data[i + lag])
+    return acc.value()
+
+
+def autocorrelation[
+    width: Int = 1
+](data: ImmSpan[Float64, _], max_lag: Int) raises StatisticsError -> List[
+    Float64
+]:
+    """Return lags 0 through max_lag with one full-sample denominator.
+
+    Sum centered products at gap h for all n-h pairs, divided by
+    the sum of all n squared deviations, with no small-sample adjustment.
+    Reject empty data, then lags outside 0…n-1, then nonfinite and
+    constant samples. Lag zero is exactly one for valid inputs.
+    Borrow without mutation or retention. For k=max_lag, O(n(k+1))
+    time, k+1 owned outputs and n scratch floats (none for k=0).
+    The default width one uses compensated scalar sums. Larger power-
+    of-two widths use O(width) extra lane storage and change rounding.
+    """
+    comptime assert width > 0 and (width & (width - 1)) == 0
+    var n = len(data)
+    if n == 0:
+        raise StatisticsError.insufficient_samples
+    if max_lag < 0 or max_lag >= n:
+        raise StatisticsError.invalid_lag
+    var center = _center(data)
+    var result = List[Float64](capacity=max_lag + 1)
+    result.append(1)
+    if max_lag == 0:
+        return result^
+    var deviations = List[Float64](capacity=n)
+    var squared = _Compensated()
+    for x in data:
+        var d = center.deviation(x)
+        deviations.append(d)
+        squared.add(d * d)
+    var denominator = squared.value()
+    for lag in range(1, max_lag + 1):
+        var product = _lag_product[width](deviations, lag)
+        result.append(_correlation_limit(product / denominator))
+    return result^

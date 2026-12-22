@@ -2,9 +2,11 @@
 
 from std.benchmark import black_box, keep
 from std.math import sqrt
+from std.sys import simd_width_of
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
 from datastructures import (
+    autocorrelation,
     sample_median,
     median_absolute_deviation,
     population_shape,
@@ -99,6 +101,55 @@ def _shape(n: Int, mode: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _signal(n: Int, mode: Int) -> List[Float64]:
+    if mode == 1:
+        var data = List[Float64]()
+        for i in range(n):
+            data.append(Float64(1 - 2 * (i % 2)))
+        return data^
+    if mode == 2:
+        var impulse = List[Float64](length=n, fill=0)
+        impulse[n // 2] = 1
+        return impulse^
+    return _observations(n, 0, 0)
+
+
+def _lags[
+    width: Int
+](n: Int, k: Int, mode: Int, label: StringSpan, variant: StringSpan) raises:
+    var data = _signal(n, mode)
+    var result = autocorrelation[width](data, k)
+    assert_equal(len(result), k + 1)
+    var total = Float64(0)
+    for x in data:
+        total += x
+    var mean = total / Float64(n)
+    var denominator = Float64(0)
+    for x in data:
+        denominator += (x - mean) * (x - mean)
+    for h in range(k + 1):
+        var product = Float64(0)
+        for i in range(h, n):
+            product += (data[i] - mean) * (data[i - h] - mean)
+        assert_true(abs(product / denominator - result[h]) < 1e-10)
+    var iterations = max(1, min(2048, 131072 // (n * (k + 1))))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for _ in range(iterations):
+            var sample_data = black_box(Span(data))
+            var out_lags = autocorrelation[width](sample_data, k)
+            keep(Span(out_lags))
+            checksum += Int((out_lags[k] + out_lags[1] + 3) * 8192 + 0.375193)
+        var elapsed = perf_counter_ns() - start
+        report(label, n, variant, sample, iterations, elapsed, checksum)
+
+
+def _lag_batch(n: Int, k: Int, mode: Int, label: StringSpan) raises:
+    _lags[1](n, k, mode, label, "scalar")
+    _lags[simd_width_of[Float64]()](n, k, mode, label, "native")
+
+
 def main() raises:
     header()
     for n in [1, 8, 31, 256, 4097, 65536]:
@@ -114,3 +165,7 @@ def main() raises:
             _shape(n, 0, "shape-uniform")
             _shape(n, 1, "shape-ties")
             _shape(n, 2, "shape-mountain")
+            _lag_batch(n, 1, 0, "lag-one")
+            _lag_batch(n, min(n - 1, 32), 1, "lag-alternating")
+            _lag_batch(n, min(n - 1, 32), 2, "lag-impulse")
+            _lag_batch(n, min(n - 1, 256), 0, "lag-long")
