@@ -208,6 +208,7 @@ The network replay pilot remains on the independent D track.
 | 7 | C25–C28 | [Calendar arithmetic](calendar.md) |
 | 8 | C29–C32 | [Sample statistics](sample-statistics.md) |
 | 9 | C33–C36 | [Probability distributions](distributions.md) |
+| 10 | C37 | [Checked interpolation](interpolation.md) |
 
 ### Full native checks
 

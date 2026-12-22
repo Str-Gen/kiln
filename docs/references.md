@@ -4040,3 +4040,35 @@ the object and consuming rank ⌊n/2⌋+1. Time CDF and inverse
 separately on variant zero over 128 repetitions of all keys.
 Keep probabilities as in C33 and consume the integer-valued
 quantile directly. Also time the native binary-search baseline.
+
+### C37 · Bilinear grid
+
+Use `boost::math::interpolators::bilinear_uniform<std::vector<double>>`
+in `math/interpolators/bilinear_uniform.hpp` and its
+`detail/bilinear_uniform_detail.hpp`. Validate and copy finite
+observations before moving the copy into the constructor. Rows
+increase with y. Use only in-domain queries on exactly representable
+grids. Kiln additionally validates each rounded axis and raises typed
+errors. Boost can report an out-of-domain query with NaN and a
+diagnostic. Do not equate errors or near-coincident axes.
+
+For C37–C40 define data variant v by the C29 unsigned recurrence
+seeded with 20261222+17v. Use the high 16 bits after each step
+minus 32768. At n=2,9,33,129,513 use n rows, n+1 columns, origin
+(−3,5) and steps (1/2,2). For variants 0 then 1 emit the value
+times 256 as an exact integer at every knot in row-major order,
+then on each of three 4,096-point sets. For i=0…4095 take
+x=a/32−3, y=b/8+5.
+
+- Random uses the high word modulo 16n+1 for a and the low word
+  modulo 16(n−1)+1 for b, with seed 20261222.
+- Row traversal uses remainder and quotient of i by 16n+1, reducing
+  the quotient modulo 16(n−1)+1.
+- Boundary starts with the same random pair. For i mod 4 equal
+  to 0,1,2,3 replace a by 16n, b by 16(n−1), a by 0 or b by 0,
+  respectively.
+
+Compare 686,220 outputs. [Time](interpolation.md#c37--bilinear-grid)
+max(2,min(512,⌊65536/(n(n+1))⌋)) alternating constructions,
+consuming the first corner. Time each query set separately with
+variant zero, four cycles of the set. Consume the same scaled results.
