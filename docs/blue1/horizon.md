@@ -1320,3 +1320,41 @@ about these complete conversions.
 | 16385 / 0 | 157.316 (143.766–167.966) | 569.722 (553.016–644.706) | 135.945 (135.214–137.909) | 585.053 (581.968–668.790) |
 | 16385 / 1 | 156.766 (155.112–209.594) | 460.299 (436.461–533.227) | 173.642 (170.567–175.115) | 456.840 (454.476–459.063) |
 | 16385 / 2 | 112.014 (111.215–113.061) | 191.434 (184.411–196.506) | 109.205 (108.794–110.247) | 252.681 (248.535–253.943) |
+
+## D27
+
+[Multi-source BFS](multi_source_bfs.md) compares Boost.Graph
+[breadth_first_search](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/breadth_first_search.hpp)
+on the D25 CSR type at the D26 sizes. For V>0 use source 0, then
+the first min(n,16) inputs modulo V, then 0 again. For V=0 use
+no sources. Prepare CSR and sources outside timing. Time label
+initialization, stable source deduplication and traversal. The
+Boost adapter filters repeats before the multi-source call and
+uses a visitor to propagate labels on tree edges. It uses a color
+array and a separate FIFO. The native output order is also the FIFO.
+
+Emit distance, owner and parent per vertex, then the reachable
+count and full discovery order. Reserve 4n+5 integers. The check
+covers every predecessor. Explicit path reconstruction, invalid
+inputs and snapshot mutation checks are native.
+
+All 1,297,044 trace lines and 108 timing keys matched on both
+hosts. At 16,385 arcs native medians were higher in cases 0
+and 2 on both hosts. Case 1 had a lower median on Intel and
+a higher median on AMD. These timings include initializing
+unreachable vertex labels.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.025 (0.024–0.028) | 0.016 (0.015–0.037) | 0.020 (0.020–0.030) | 0.030 (0.030–0.030) |
+| 0 / 1 | 0.025 (0.024–0.025) | 0.016 (0.015–0.017) | 0.020 (0.020–0.030) | 0.030 (0.030–0.030) |
+| 0 / 2 | 0.024 (0.024–0.025) | 0.016 (0.015–0.017) | 0.020 (0.020–0.030) | 0.030 (0.030–0.030) |
+| 16 / 0 | 0.167 (0.156–0.193) | 0.096 (0.080–0.147) | 0.140 (0.130–0.160) | 0.110 (0.090–0.171) |
+| 16 / 1 | 0.229 (0.197–0.301) | 0.161 (0.138–0.170) | 0.180 (0.170–0.200) | 0.161 (0.140–0.170) |
+| 16 / 2 | 0.176 (0.160–0.195) | 0.094 (0.079–0.104) | 0.150 (0.130–0.160) | 0.110 (0.100–0.130) |
+| 4099 / 0 | 28.686 (26.959–29.873) | 12.787 (11.235–14.288) | 18.217 (17.967–18.538) | 7.391 (6.870–8.102) |
+| 4099 / 1 | 28.693 (28.152–29.215) | 20.831 (19.487–23.852) | 26.420 (26.340–26.620) | 27.021 (26.560–27.311) |
+| 4099 / 2 | 9.441 (9.371–9.609) | 1.334 (1.298–1.372) | 10.746 (10.666–10.826) | 1.402 (1.372–1.463) |
+| 16385 / 0 | 104.563 (102.005–108.786) | 76.304 (66.209–81.071) | 95.234 (93.481–98.259) | 52.599 (50.346–66.771) |
+| 16385 / 1 | 104.115 (101.151–109.042) | 157.939 (156.934–165.655) | 105.670 (105.149–106.872) | 71.408 (69.465–73.120) |
+| 16385 / 2 | 35.766 (35.284–37.485) | 9.991 (9.223–11.670) | 42.024 (41.884–42.274) | 4.787 (4.737–6.750) |
