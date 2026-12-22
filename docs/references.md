@@ -5356,3 +5356,15 @@ for a direct one-predictor check. [Time native least squares](linear-systems.md#
 using the C106 matrices and batches with right-hand side A times
 ones. Check each coefficient within 10⁻¹² and consume results
 as in C106. Compare reuse against constructing fresh factors.
+
+### C108 · Tridiagonal systems
+
+The uBLAS `numeric/ublas/lu.hpp` comparison on nonsingular
+diagonally dominant inputs remains pending. Index-specific
+no-pivot failure requires a separate native check.
+
+The [native driver](linear-systems.md#c108--tridiagonal-elimination)
+uses diagonal 4, adjacent diagonals −1 and a right-hand side
+for the all-ones solution. Check each element within 10⁻¹⁴.
+Use C101 sizes and batch counts and consume 100 times the sum
+of endpoint values rounded to an integer. No timing claim.

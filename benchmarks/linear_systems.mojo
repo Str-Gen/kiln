@@ -4,6 +4,7 @@ from std.testing import assert_equal, assert_true
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from datastructures import (
+    tridiagonal_solve,
     QRFactorization,
     CholeskyFactorization,
     MatrixView,
@@ -131,6 +132,34 @@ def _least_squares(n: Int) raises:
     _measure(n, "least-squares", reuse, rebuild)
 
 
+def _tri(n: Int) raises:
+    var e = List[Float64](length=n - 1, fill=-1)
+    var d = List[Float64](length=n, fill=4)
+    var rhs = List[Float64](length=n, fill=2)
+    rhs[0] += 1
+    rhs[n - 1] += 1
+    for v in tridiagonal_solve(e, d, e, rhs):
+        assert_true(abs(v - 1) < 1e-14)
+    var turns = max(2, min(4096, 65536 // n))
+    for sample in range(-2, 7):
+        var check = 0
+        var start = perf_counter_ns()
+        for _ in range(turns):
+            keep(rhs)
+            var x = tridiagonal_solve(e, d, e, rhs)
+            keep(x)
+            check += Int(100 * (x[0] + x[n - 1]) + 0.5)
+        report(
+            "tridiagonal",
+            n,
+            "scalar",
+            sample,
+            turns,
+            perf_counter_ns() - start,
+            check,
+        )
+
+
 def main() raises:
     header()
     for n in [1, 4, 16, 64, 128]:
@@ -138,3 +167,5 @@ def main() raises:
         if n <= 64:
             _qr(n)
             _least_squares(n)
+    for n in [1, 17, 257, 4097, 65539]:
+        _tri(n)

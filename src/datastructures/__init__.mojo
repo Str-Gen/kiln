@@ -103,6 +103,7 @@ from .numerical_stability import (
     NumericError,
 )
 from .linear_systems import (
+    tridiagonal_solve,
     QRFactorization,
     CholeskyFactorization,
 )

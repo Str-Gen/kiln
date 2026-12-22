@@ -1,6 +1,7 @@
 """Reuse factors on read-only matrix views."""
 
 from datastructures import (
+    tridiagonal_solve,
     QRFactorization,
     CholeskyFactorization,
     MatrixView,
@@ -19,3 +20,7 @@ def main() raises:
 
     var y: List[Float64] = [1, 3, 5]
     print(qr.least_squares(y))
+
+    var edge: List[Float64] = [-1]
+    var diag: List[Float64] = [2, 2]
+    print(tridiagonal_solve(edge, diag, edge, rhs))

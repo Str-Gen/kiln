@@ -263,3 +263,48 @@ struct QRFactorization(Copyable, Movable):
         var n = self.cols()
         var r = MatrixView(Span(self._qr), n, n)
         return triangular_solve(r, y[:n], upper=True)
+
+
+def tridiagonal_solve(
+    lower: ImmSpan[Float64, _],
+    diagonal: ImmSpan[Float64, _],
+    upper: ImmSpan[Float64, _],
+    rhs: ImmSpan[Float64, _],
+) raises MatrixError -> List[Float64]:
+    """Solve a finite tridiagonal system without pivoting in O(n+1) time.
+
+    Require n diagonal and RHS elements and max(n-1,0) per off-diagonal.
+    Own n outputs and n scratch values. Empty returns empty. Preserve all
+    inputs on failure. Reject zero computed pivots by index and nonfinite
+    arithmetic. Small nonzero pivots may give inaccurate results.
+    """
+    var n = len(diagonal)
+    if len(rhs) != n or len(lower) != max(n - 1, 0) or len(upper) != len(lower):
+        raise MatrixError.incompatible_shapes()
+    var d = List[Float64](capacity=n)
+    var y = List[Float64](capacity=n)
+    for i in range(n):
+        if not isfinite(diagonal[i]) or not isfinite(rhs[i]):
+            raise MatrixError.nonfinite_input()
+        if i and (not isfinite(lower[i - 1]) or not isfinite(upper[i - 1])):
+            raise MatrixError.nonfinite_input()
+        d.append(diagonal[i])
+        y.append(rhs[i])
+    for i in range(n):
+        if i:
+            var q = lower[i - 1] / d[i - 1]
+            if not isfinite(q) or (q == 0 and lower[i - 1] != 0):
+                raise MatrixError.arithmetic_failure()
+            d[i] = (-q).fma(upper[i - 1], d[i])
+            y[i] = (-q).fma(y[i - 1], y[i])
+            if not isfinite(d[i]) or not isfinite(y[i]):
+                raise MatrixError.arithmetic_failure()
+        if d[i] == 0:
+            raise MatrixError.singular_pivot(i)
+    for i in range(n - 1, -1, -1):
+        if i + 1 < n:
+            y[i] = (-upper[i]).fma(y[i + 1], y[i])
+        y[i] /= d[i]
+        if not isfinite(y[i]):
+            raise MatrixError.arithmetic_failure()
+    return y^

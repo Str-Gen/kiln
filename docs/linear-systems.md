@@ -117,3 +117,34 @@ Factor reuse had lower medians in all four groups.
 | 1 | 43.3 (0.078) | 106 (0.31) |
 | 16 | 614 (0.62) | 5.87e+03 (8.1) |
 | 64 | 9.35e+03 (35) | 3.5e+05 (4.5e+02) |
+
+## C108 · Tridiagonal elimination
+
+`tridiagonal_solve(lower,diagonal,upper,rhs)` accepts finite
+coefficients with n diagonal and right-hand side values and
+max(n−1,0) values on each adjacent diagonal. Entry i in the
+lower array is A[i+1,i] and in the upper array A[i,i+1].
+Empty input gives an empty result. All input spans remain
+unchanged and may overlap. Only the diagonal and right-hand
+side need copies, 16n bytes including the owned solution.
+
+Eliminate the subdiagonal in increasing row order. Each pivot
+row has only the diagonal and next coefficient remaining, so
+the subtraction changes one diagonal and one right-hand side
+without introducing fill. In reverse order each row has at most
+one known neighbor. Thus both passes take O(n+1) time.
+Report a computed zero pivot by index. This can occur for
+invertible systems that require row exchanges. Use pivoted
+[LU](dense-matrix.md) for such inputs. Small nonzero pivots
+can magnify error. Reject nonfinite intermediates and lost
+nonzero multipliers.
+
+Compare diagonally dominant cases through n=65 with independently
+formed dense pivoted LU and explicit residuals. The absolute
+10⁻¹³ thresholds allow several dozen rounding units for bounded
+coefficients and solutions. Check singular leading blocks, shape,
+nonfinite input, overflow and failure rollback. The component
+checks passed on AMD. The full wave check and [external comparison](references.md#c108--tridiagonal-systems)
+remain open.
+
+The component checkpoint includes the example and driver.

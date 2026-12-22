@@ -3,6 +3,7 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.math import nan, inf
 from datastructures import (
+    tridiagonal_solve,
     QRFactorization,
     CholeskyFactorization,
     MatrixView,
@@ -208,6 +209,58 @@ def test_qr_solve_failures() raises:
     var fit = q.least_squares(y)
     assert_true(abs(fit[0] - 2) < 1e-14)
     assert_true(abs(fit[1] - 3) < 1e-14)
+
+
+def test_tridiagonal_dense_and_residuals() raises:
+    for n in [0, 1, 2, 7, 17, 65]:
+        var a = List[Float64](length=n * n, fill=0)
+        var l = List[Float64]()
+        var d = List[Float64]()
+        var u = List[Float64]()
+        var b = List[Float64]()
+        for i in range(n):
+            d.append(Float64(4 + i % 3))
+            a[i * n + i] = d[i]
+            b.append(Float64((17 * i) % 23 - 9))
+            if i:
+                l.append(-1)
+                u.append(0.5)
+                a[i * n + i - 1] = -1
+                a[(i - 1) * n + i] = 0.5
+        var saved = b.copy()
+        var before = d.copy()
+        var x = tridiagonal_solve(l, d, u, b)
+        assert_equal(b, saved)
+        assert_equal(d, before)
+        var ref_x = LUFactorization(MatrixView(Span(a), n, n)).solve(b)
+        for i in range(n):
+            assert_true(abs(x[i] - ref_x[i]) < 1e-13)
+            var residual = -b[i]
+            for j in range(n):
+                residual += a[i * n + j] * x[j]
+            assert_true(abs(residual) < 1e-13)
+
+
+def test_tridiagonal_pivot_rollback() raises:
+    var e: List[Float64] = [1]
+    var d: List[Float64] = [0, 1]
+    var b: List[Float64] = [2, 3]
+    with assert_raises(error=MatrixError.singular_pivot(0)):
+        _ = tridiagonal_solve(e, d, e, b)
+    d[0] = 1
+    with assert_raises(error=MatrixError.singular_pivot(1)):
+        _ = tridiagonal_solve(e, d, e, b)
+    assert_equal(b[1], Float64(3))
+    assert_equal(d[1], Float64(1))
+    with assert_raises(error=MatrixError.incompatible_shapes()):
+        _ = tridiagonal_solve(d, d, e, b)
+    e[0] = inf[.float64]()
+    with assert_raises(error=MatrixError.nonfinite_input()):
+        _ = tridiagonal_solve(e, d, e, b)
+    e[0] = 1
+    d[0] = 1e-310
+    with assert_raises(error=MatrixError.arithmetic_failure()):
+        _ = tridiagonal_solve(e, d, e, b)
 
 
 def main() raises:
