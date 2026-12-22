@@ -1,6 +1,11 @@
 """Interpolate on a checked row-major temperature grid."""
 
-from datastructures import UniformCubicSpline, CubicHermite, BilinearGrid
+from datastructures import (
+    BarycentricRational,
+    UniformCubicSpline,
+    CubicHermite,
+    BilinearGrid,
+)
 
 
 def main() raises:
@@ -19,3 +24,5 @@ def main() raises:
         samples, left_slope=Float64(0), right_slope=Float64(6)
     )
     print(smooth.value(0.5), clamped.value(0.5))
+    var local = BarycentricRational(x, y, degree=2)
+    print(local.value(2))  # 4, using all three samples.

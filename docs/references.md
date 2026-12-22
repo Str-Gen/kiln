@@ -4126,3 +4126,31 @@ s and −s for s=−1,0,1. Append pairs at q=i/32−1 for i=0…16(n−1).
 Compare 247,131 pairs. [Time](interpolation.md#c39--uniform-cubic-spline)
 the alternating setup, two random operations and ordered values
 as in C38. Keep v and accumulate the integer part of (v+16)×65536+0.5.
+
+### C40 · Barycentric rational interpolation
+
+Use `boost::math::interpolators::barycentric_rational` from
+`math/interpolators/barycentric_rational.hpp` with
+`detail/barycentric_rational_detail.hpp`. Supply the explicit
+degree, checking finite increasing knots and finite observations
+for the double version. Compare the selected native path with
+Boost double and the independently scaled path with Boost long
+double rounded back to double. Use C38 bit encoding and a scaled
+tolerance of 5×10⁻¹² for conditioning and different sum orders.
+Check extreme spacing, cancellation diagnosis and errors natively.
+
+For n=8,31,256,4097 take C38 knots, d=0,3,7 and C39 scaled variants
+0 then 1. Emit pairs on every knot then 256 probes. Restart with
+seed 20261222. Choose k by the high word modulo n−1. For i mod 4
+equal to 0 take the next representable number above xₖ, for 1
+take xₖ, otherwise take xₖ+j(xₖ₊₁−xₖ)/64 with j one plus the
+low word modulo 63. Append n=2…13 using scaled variant 2, every
+degree 0…n−1 and per interval the inward neighbors of both ends
+then the 15 interior sixteenths. Compare 44,872 pairs.
+
+[Time](interpolation.md#c40--barycentric-rational-interpolation)
+max(2,min(256,⌊16384/(n(d+1))⌋)) alternating constructions,
+consuming the first value, and max(1,⌊256/n⌋) cycles of the probe
+set for variant zero. Use C39 consumption. The external timing uses
+the double constructor with borrowed arrays copied into the object.
+Boost does not provide Kiln's denominator check.

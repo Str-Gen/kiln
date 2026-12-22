@@ -2,8 +2,14 @@
 
 from std.benchmark import keep, black_box
 from std.testing import assert_equal, assert_true
+from std.memory import bitcast
 from std.time import perf_counter_ns
-from datastructures import UniformCubicSpline, BilinearGrid, CubicHermite
+from datastructures import (
+    BarycentricRational,
+    UniformCubicSpline,
+    BilinearGrid,
+    CubicHermite,
+)
 from timing import header, report
 
 
@@ -273,6 +279,85 @@ def _spline_lookup[
         report(label, n, "scalar", sample, queries, elapsed, checksum)
 
 
+def _rational_keys(x: List[Float64]) -> List[Float64]:
+    var keys = List[Float64](capacity=256)
+    var state = UInt64(20261222)
+    for i in range(256):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var k = Int(state >> 32) % (len(x) - 1)
+        if i % 4 == 0:
+            keys.append(bitcast[.float64](bitcast[.uint64](x[k]) + 1))
+        elif i % 4 == 1:
+            keys.append(x[k])
+        else:
+            keys.append(
+                x[k]
+                + Float64(1 + Int(UInt32(state)) % 63) * (x[k + 1] - x[k]) / 64
+            )
+    return keys^
+
+
+def _rational(n: Int, d: Int, suffix: StringSpan) raises:
+    var x = _hermite_knots(n)
+    var y = _spline_data(n, 0)
+    var other = _spline_data(n, 1)
+    var keys = _rational_keys(x)
+    for variant in [0, 1]:
+        var v = _spline_data(n, variant)
+        var r = BarycentricRational(x, v, d)
+        for i in range(n):
+            assert_equal(r.value(x[i]), v[i])
+        for q in keys:
+            var a = r.value(q)
+            var b = r._query[True](q)
+            assert_true(abs(a - b) <= 1e-11 * max(Float64(1), abs(b)))
+    var builds = max(2, min(256, 16384 // (n * (d + 1))))
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(builds):
+            var data = Span(y) if i % 2 == 0 else Span(other)
+            keep(data)
+            var r = BarycentricRational(x, data, d)
+            keep(r)
+            checksum += Int((r.value(x[0]) + 16) * 65536 + 0.5)
+        var elapsed = perf_counter_ns() - start
+        report(
+            String("rational-build-") + suffix,
+            n,
+            "scalar",
+            sample,
+            builds,
+            elapsed,
+            checksum,
+        )
+    var f = BarycentricRational(x, y, d)
+    var queries = 256 * max(1, 256 // n)
+    comptime for scaled in [False, True]:
+        for sample in range(-2, 7):
+            var checksum = 0
+            var start = perf_counter_ns()
+            for i in range(queries):
+                var q = black_box(keys[i % 256])
+                var value: Float64
+                comptime if scaled:
+                    value = f._query[True](q)
+                else:
+                    value = f.value(q)
+                keep(value)
+                checksum += Int((value + 16) * 65536 + 0.5)
+            var elapsed = perf_counter_ns() - start
+            report(
+                String("rational-query-") + suffix,
+                n,
+                "scaled" if scaled else "scalar",
+                sample,
+                queries,
+                elapsed,
+                checksum,
+            )
+
+
 def main() raises:
     header()
     for n in [2, 9, 33, 129, 513]:
@@ -290,3 +375,7 @@ def main() raises:
         _spline_lookup[False](n, False, "spline-value")
         _spline_lookup[True](n, False, "spline-derivative")
         _spline_lookup[False](n, True, "spline-ordered")
+    for n in [8, 31, 256, 4097]:
+        _rational(n, 0, "d0")
+        _rational(n, 3, "d3")
+        _rational(n, 7, "d7")

@@ -208,7 +208,7 @@ The network replay pilot remains on the independent D track.
 | 7 | C25–C28 | [Calendar arithmetic](calendar.md) |
 | 8 | C29–C32 | [Sample statistics](sample-statistics.md) |
 | 9 | C33–C36 | [Probability distributions](distributions.md) |
-| 10 | C37–C39 | [Checked interpolation](interpolation.md) |
+| 10 | C37–C40 | [Checked interpolation](interpolation.md) |
 
 ### Full native checks
 
@@ -230,3 +230,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 7 | 71 | 68 / 478 | 71 | 68 / 478 |
 | 8 | 72 | 69 / 491 | 72 | 69 / 491 |
 | 9 | 73 | 70 / 510 | 73 | 70 / 510 |
+| 10 | 74 | 71 / 526 | 74 | 71 / 526 |

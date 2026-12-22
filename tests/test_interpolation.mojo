@@ -1,9 +1,11 @@
 """Independent polynomial and pointwise checks for interpolation."""
 
 from std.math import inf, nan
+from std.math.polynomial import polynomial_evaluate
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from datastructures import (
+    BarycentricRational,
     UniformCubicSpline,
     CubicHermite,
     BilinearGrid,
@@ -368,6 +370,146 @@ def test_spline_limits_and_errors() raises:
         _ = scaled.derivative(5)
     with assert_raises(error=InterpolationError.nonfinite_argument):
         _ = scaled.value(nan[.float64]())
+
+
+def _window_model(
+    x: List[Float64], y: List[Float64], d: Int, q: Float64
+) -> Float64:
+    # Form each local Lagrange polynomial and its window factor explicitly.
+    var numerator = Float64(0)
+    var denominator = Float64(0)
+    for start in range(len(x) - d):
+        var term = Float64(1 if start % 2 == 0 else -1)
+        var polynomial = Float64(0)
+        for i in range(start, start + d + 1):
+            term /= q - x[i]
+            var basis = y[i]
+            for j in range(start, start + d + 1):
+                if i != j:
+                    basis *= (q - x[j]) / (x[i] - x[j])
+            polynomial += basis
+        numerator += term * polynomial
+        denominator += term
+    return numerator / denominator
+
+
+def test_rational_local_degrees() raises:
+    var state = UInt64(20261222)
+    for n in range(1, 13):
+        var x = List[Float64]()
+        var y = List[Float64]()
+        for i in range(n):
+            state = state * 6364136223846793005 + 1442695040888963407
+            x.append(Float64(2 * i + Int(state >> 63)))
+            y.append(Float64(Int(state >> 58) - 32) / 16)
+        for degree in range(n):
+            var f = BarycentricRational(x, y, degree)
+            for i in range(n):
+                assert_equal(f.value(x[i]), y[i])
+                if i == n - 1:
+                    continue
+                for j in range(1, 8):
+                    var q = x[i] + Float64(j) * (x[i + 1] - x[i]) / 8
+                    _close(f.value(q), _window_model(x, y, degree, q), 2e-11)
+
+
+def test_rational_cubic_knot_neighbors() raises:
+    var xs: List[Float64] = [0.125, 0.5, 1, 1.25, 2, 2.25, 3, 4, 4.25]
+    var ys = List[Float64]()
+    for x in xs:
+        ys.append(_cubic(x))
+    for degree in range(3, len(xs)):
+        var f = BarycentricRational(xs, ys, degree)
+        for i in range(33, 1089):
+            var q = Float64(i) / 256
+            var expected = polynomial_evaluate[
+                [Float64(-5), Float64(2), Float64(-3), Float64(1)]
+            ](q)
+            _close(f.value(q), expected, 2e-11)
+        for i in range(len(xs)):
+            var bits = bitcast[.uint64](xs[i])
+            if i:
+                var q = bitcast[.float64](bits - 1)
+                _close(f.value(q), _cubic(q))
+            if i + 1 < len(xs):
+                var q = bitcast[.float64](bits + 1)
+                _close(f.value(q), _cubic(q))
+
+
+def test_rational_scaled_weights_and_ownership() raises:
+    var tiny = bitcast[.float64](UInt64(1))
+    for spacing in [tiny * 4, Float64(1e-250), Float64(1e250)]:
+        var xs: List[Float64] = [0, spacing, 2 * spacing, 3 * spacing]
+        var ys: List[Float64] = [0, 1, 4, 9]
+        var a = BarycentricRational(xs, ys, 3)
+        var b = a.copy()
+        xs.clear()
+        ys.clear()
+        for i in range(13):
+            var t = Float64(i) / 4
+            _close(a.value(t * spacing), t * t)
+            _close(b.value(t * spacing), t * t)
+    var x: List[Float64] = [0, 1]
+    var y: List[Float64] = [0, 1e300]
+    var line = BarycentricRational(x, y, 1)
+    _close(line.value(tiny) / (tiny * 1e300), 1)
+    for i in range(2, 129):
+        x.append(Float64(i))
+        y.append(Float64(i))
+    var unstable = BarycentricRational(x, y, 128)
+    with assert_raises(error=InterpolationError.ill_conditioned):
+        _ = unstable.value(0.5)
+    assert_equal(unstable.value(1), y[1])
+
+
+def test_rational_direct_and_scaled_agree() raises:
+    for n in [2, 3, 7, 16, 31, 64, 127]:
+        var x = List[Float64]()
+        var y = List[Float64]()
+        for i in range(n):
+            x.append(Float64(3 * i + i % 2) / 4)
+            y.append(Float64(17 * i % 15 - 7) / 8)
+        for degree in range(min(n, 9)):
+            var f = BarycentricRational(x, y, degree)
+            for i in range(1, n):
+                var q = x[i] - 0.125
+                _close(f.value(q), f._query[True](q), 2e-12)
+    var x: List[Float64] = [0, 1]
+    var top = bitcast[.float64](UInt64(0x7FEFFFFFFFFFFFFF))
+    var y: List[Float64] = [top, top]
+    var f = BarycentricRational(x, y, 1)
+    assert_equal(f.value(0.5), top)
+    var small = bitcast[.float64](UInt64(1))
+    var unit = BarycentricRational(x, x, 1)
+    assert_equal(unit.value(small), small)
+    assert_equal(unit.value(2 * small), 2 * small)
+
+
+def test_rational_invalid_data_and_query() raises:
+    var x: List[Float64] = [1, 2, 3]
+    var y: List[Float64] = [2, 1, 1]
+    var empty = List[Float64]()
+    with assert_raises(error=InterpolationError.invalid_shape):
+        _ = BarycentricRational(empty, empty, 0)
+    with assert_raises(error=InterpolationError.invalid_shape):
+        _ = BarycentricRational(x, Span(y)[:2], 0)
+    for degree in [Int.min, -1, 3, 4, Int.max]:
+        with assert_raises(error=InterpolationError.invalid_degree):
+            _ = BarycentricRational(x, y, degree)
+    with assert_raises(error=InterpolationError.invalid_axis):
+        _ = BarycentricRational(y, x, 1)
+    var constant = BarycentricRational(x, y, 0)
+    for q in [0.0, 3.0000000000000004]:
+        with assert_raises(error=InterpolationError.out_of_domain):
+            _ = constant.value(q)
+    for q in [inf[.float64](), -inf[.float64](), nan[.float64]()]:
+        y[2] = q
+        with assert_raises(error=InterpolationError.nonfinite_argument):
+            _ = constant.value(q)
+        with assert_raises(error=InterpolationError.nonfinite_data):
+            _ = BarycentricRational(x, y, 1)
+        with assert_raises(error=InterpolationError.invalid_axis):
+            _ = BarycentricRational(y, x, 1)
 
 
 def main() raises:

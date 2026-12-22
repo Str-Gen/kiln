@@ -226,3 +226,103 @@ ends are outside this timing comparison.
 | Random value, 65,537 | 24.9 (0.82) | 8.64 (0.13) | 14.8 (0.0098) | 7.51 (0.0025) |
 | Random derivative, 65,537 | 16.5 (0.83) | 8.9 (0.18) | 10.4 (0.0043) | 8.69 (0.0049) |
 | Ordered value, 65,537 | 19.2 (0.15) | 8.5 (0.0087) | 14.6 (0.014) | 7.41 (0.0018) |
+
+
+## C40 · Barycentric rational interpolation
+
+`BarycentricRational(x, values, degree)` owns two equal, nonempty
+finite arrays and n scaled weights. Require increasing knots with
+finite total width, and 0≤d<n for the local degree d. Also bound
+d by Int.max divided by 4096 for exponent arithmetic. A single
+sample admits d=0. Copying takes O(n) time and space. Construction
+takes O(n(d+1)) worst-case time. Each `value` query takes O(n)
+worst-case time and constant scratch, with an O(log(n+1))
+exact-knot check by binary search. No extrapolation occurs.
+
+### Identity and work bound
+
+On window i…i+d let Pᵢ be the local degree-at-most-d Lagrange
+polynomial. Floater–Hormann interpolation is the weighted sum of
+these Pᵢ divided by the sum of the same window factors
+
+    λᵢ(q) = (−1)ⁱ / ∏ (q−xⱼ),    i ≤ j ≤ i+d.
+
+Inside a gap (xₖ,xₖ₊₁) every straddling window has the same sign
+(−1)ᵈ⁻ᵏ. The entirely left windows start at that sign at the
+nearest such window and alternate with strictly decreasing
+magnitude outward. The entirely right windows do the same.
+Thus the denominator cannot vanish in exact arithmetic, including
+d=0. At knots return the observation directly. For data from any
+polynomial of degree at most d, each Pᵢ already equals the target
+and the quotient reproduces it.
+
+Expand the local Lagrange products, once for the numerator and once
+for the constant one in the denominator. The result is a ratio of
+sums of wₖyₖ/(q−xₖ) and wₖ/(q−xₖ). Up to one common sign,
+wₖ is (−1)ᵏ times the sum over windows containing k of the reciprocal
+products of |xₖ−xⱼ| for j≠k. No cancellation occurs inside a weight.
+Form the first product in O(d+1). When moving the window right one
+place, multiply by the departing distance and divide by the new
+distance. There are at most d shifts per knot. This accounts for
+the degree in the construction bound even when d grows with n.
+
+### Numerical review
+
+Keep each positive weight as a normalized fraction times an integer
+power of two. Use `std.math.frexp` on finite factors, rebalancing
+after every operation. Each distance changes the exponent by at
+most 1,075 and the same-sign sum adds at most ⌈log₂(d+1)⌉ bits.
+The degree cap leaves room for differences of exponents as well.
+Accumulate numerator and denominator separately, with compensation
+relative to each running maximum exponent. On an exponent increase
+rescale the previous total. Terms more than 1,022 powers down may
+be dropped. Limit explicit powers in the pinned `ldexp` to normal
+range and round back into subnormals at the end. This supports
+extreme spacings. Very small contributions can still disappear
+when large numerator terms nearly cancel.
+
+Raise `ill_conditioned` when the denominator's magnitude is at
+most 16(d+1)×2⁻⁵² times the sum of absolute contributions. This
+heuristic accounts for rounding through O(d) weight updates.
+It detects serious cancellation without certifying accuracy on
+every accepted input. Quotient error can grow with the reciprocal
+relative denominator and the ordinate scale. A nonfinite result
+raises `arithmetic_failure`.
+
+The initial scalar path scales both sums independently. For a faster
+scalar path, check beforehand that the weight exponent spread is at
+most 240, the total width at most 2²⁴⁰ and every nonzero ordinate
+magnitude in [2⁻²⁴⁰,2²⁴⁰]. Also require the nearest knot distance
+to be at least 2⁻²⁴⁰. Divide all weights by the largest weight's
+power of two. Nonzero numerator contributions then have magnitudes
+between 2⁻⁷²¹ and 2⁴⁸⁰. Even adding Int.max such terms leaves
+ample exponent headroom. The denominator contains a term at least
+2⁻²⁴¹ in magnitude. The cancellation check leaves the quotient
+finite. Use the same compensated sums on this branch.
+
+Compare all d at n=1…12 against direct window factors and
+individually constructed Lagrange polynomials. Test a cubic against
+the pinned `std.math.polynomial.polynomial_evaluate` and one
+representable step to either side of the knots. Allow 2×10⁻¹¹
+times max(1,|expected|) on polynomial and direct-window checks
+for cancellation at high degree. Compare both scalar paths,
+check spacings 4×2⁻¹⁰⁷⁴, 10⁻²⁵⁰ and 10²⁵⁰, and verify a linear
+query at the minimum subnormal. A 129-knot equispaced global
+polynomial at x=0.5 exercises the cancellation error.
+
+In [44,872 pairs](references.md#c40--barycentric-rational-interpolation)
+per host, the largest absolute discrepancy was below 1.13×10⁻¹¹.
+The scaled discrepancy was below 9.60×10⁻¹⁴. All 12 native query
+groups improved with the checked common exponent. At n=4,097,
+d=3 the fully scaled baseline took 13,100 (26) ns on Intel and
+20,300 (1.7) on AMD. Keep the fully scaled path for extreme
+ranges. Boost double had the lower median at that query size.
+The 24 paired timing groups include both construction and queries.
+
+| Fixture | Intel native | Intel Boost | AMD native | AMD Boost |
+|---|---:|---:|---:|---:|
+| Build 8, d=3 | 182 (0.37) | 158 (0.32) | 349 (0.043) | 80.2 (0.078) |
+| Query 8, d=3 | 16.7 (0.12) | 12.2 (0.0052) | 17.1 (0.0099) | 6.14 (0.0012) |
+| Build 4,097, d=3 | 9.58e+04 (1.8e+02) | 8.71e+04 (74) | 2.44e+05 (2.1e+02) | 3.76e+04 (35) |
+| Build 4,097, d=7 | 2.27e+05 (5.1e+02) | 2.28e+05 (4.9e+02) | 6.25e+05 (6.2e+02) | 1.21e+05 (2.7e+02) |
+| Query 4,097, d=3 | 6.08e+03 (2.2) | 5.67e+03 (24) | 6.82e+03 (1.3) | 2.77e+03 (6.6) |

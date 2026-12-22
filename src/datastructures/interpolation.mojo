@@ -1,9 +1,10 @@
 """Checked scalar interpolation. See docs/interpolation.md."""
 
 from std.collections import ImmSpan
-from std.math import isfinite
+from std.math import frexp, isfinite, ldexp
 from std.memory import bitcast
-from .bounds import upper_bound
+from .bounds import lower_bound, upper_bound
+from ._compensated import _Compensated
 
 
 enum InterpolationError(Equatable, ImplicitlyCopyable, Writable):
@@ -15,6 +16,8 @@ enum InterpolationError(Equatable, ImplicitlyCopyable, Writable):
     case nonfinite_argument
     case out_of_domain
     case arithmetic_failure
+    case ill_conditioned
+    case invalid_degree
 
 
 def _observations(
@@ -445,3 +448,239 @@ struct UniformCubicSpline(Copyable, Movable):
         arithmetic_failure on nonfinite evaluation.
         """
         return self._query[True](x)
+
+
+def _downscale(value: Float64, shift: Int) -> Float64:
+    # Nonpositive exponent adjustment within reductions. Ratios smaller
+    # than 2**-1022 relative to the anchor are negligible at this scale.
+    if shift < -1022:
+        return 0
+    return ldexp(value, Int32(shift))
+
+
+def _restore_scale(
+    value: Float64, shift: Int
+) raises InterpolationError -> Float64:
+    # The pinned ldexp forms an explicit power of two, so keep its
+    # exponent in [-1022,1023]. Round into subnormals only at the end.
+    if value == 0:
+        return value
+    var parts = frexp(value)
+    var e = Int(parts[1]) + shift
+    if e > 1024:
+        raise InterpolationError.arithmetic_failure
+    if e == 1024:
+        return ldexp(parts[0] * 2, Int32(1023))
+    if e < -1074:
+        return 0
+    if e < -1022:
+        return ldexp(ldexp(parts[0], Int32(e + 1022)), Int32(-1022))
+    return ldexp(parts[0], Int32(e))
+
+
+@fieldwise_init
+struct _Weight(ImplicitlyCopyable):
+    # Positive normalized fraction times an unbounded-by-binary64 power.
+    var fraction: Float64
+    var exponent: Int
+
+    def divide(self, distance: Float64) -> Self:
+        var pair = frexp(distance)
+        var a = self.fraction / pair[0]
+        var e = self.exponent - Int(pair[1])
+        if a >= 1:
+            return Self(a / 2, e + 1)
+        return Self(a, e)
+
+    def multiply(self, distance: Float64) -> Self:
+        var pair = frexp(distance)
+        var a = self.fraction * pair[0]
+        var e = self.exponent + Int(pair[1])
+        if a < 0.5:
+            return Self(a * 2, e - 1)
+        return Self(a, e)
+
+    def plus(self, other: Self) -> Self:
+        var e = max(self.exponent, other.exponent)
+        var a = _downscale(self.fraction, self.exponent - e) + _downscale(
+            other.fraction, other.exponent - e
+        )
+        if a >= 1:
+            return Self(a / 2, e + 1)
+        return Self(a, e)
+
+
+def _local_weights(x: List[Float64], degree: Int) -> List[_Weight]:
+    var n = len(x)
+    var weights = List[_Weight](capacity=n)
+    for k in range(n):
+        var first = max(0, k - degree)
+        var last = min(k, n - degree - 1)
+        var term = _Weight(0.5, 1)
+        for j in range(first, first + degree + 1):
+            if j != k:
+                term = term.divide(abs(x[k] - x[j]))
+        var total = term
+        for i in range(first, last):
+            # Slide the window by removing its left factor and adding
+            # the new right factor. For fixed k all contributions agree
+            # in sign. Apply that sign only in the final evaluation.
+            term = term.multiply(x[k] - x[i]).divide(x[i + degree + 1] - x[k])
+            total = total.plus(term)
+        weights.append(total)
+    return weights^
+
+
+struct _ScaledSum:
+    var terms: _Compensated
+    var magnitude: Float64
+    var exponent: Int
+
+    def __init__(out self):
+        self.terms = _Compensated()
+        self.magnitude = 0
+        self.exponent = 0
+
+    def add(mut self, fraction: Float64, exponent: Int):
+        if self.magnitude == 0:
+            self.exponent = exponent
+        elif exponent > self.exponent:
+            var delta = self.exponent - exponent
+            var old = _downscale(self.terms.value(), delta)
+            self.terms = _Compensated()
+            self.terms.add(old)
+            self.magnitude = _downscale(self.magnitude, delta)
+            self.exponent = exponent
+        var contribution = _downscale(fraction, exponent - self.exponent)
+        self.terms.add(contribution)
+        self.magnitude += abs(contribution)
+
+
+def _common_exponent(
+    x: List[Float64], y: List[Float64], weights: List[_Weight]
+) -> Optional[Int]:
+    # Prove the direct sum safe before choosing it. For queries with
+    # adequate separation all nonzero products then lie in [2^-721,2^480].
+    var low = ldexp(Float64(1), Int32(-240))
+    var high = ldexp(Float64(1), Int32(240))
+    if x[len(x) - 1] - x[0] > high:
+        return None
+    var e = weights[0].exponent
+    var least = e
+    for i in range(len(x)):
+        var v = abs(y[i])
+        if v > high or (v != 0 and v < low):
+            return None
+        e = max(e, weights[i].exponent)
+        least = min(least, weights[i].exponent)
+    if e - least > 240:
+        return None
+    return e
+
+
+struct BarycentricRational(Copyable, Movable):
+    """Floater-Hormann interpolation using windows of degree+1 points.
+
+    Preparation takes O(n*(degree+1)) worst-case time. Store two n-element
+    Float64 arrays and n scaled weights. Copies take O(n) time and space.
+    Queries use O(n) worst-case time and constant scratch, with no mutation
+    or escaping references.
+    """
+
+    var _x: List[Float64]
+    var _values: List[Float64]
+    var _weights: List[_Weight]
+    var _degree: Int
+    var _common: Optional[Int]
+
+    def __init__(
+        out self,
+        x: ImmSpan[Float64, _],
+        values: ImmSpan[Float64, _],
+        degree: Int,
+    ) raises InterpolationError:
+        """Copy equal nonempty spans, allowing aliasing. Require 0<=degree<n
+        and degree<=Int.max//4096 for exponent arithmetic. Check increasing
+        finite knots of finite total width, then finite observations.
+        Inputs remain unchanged on failure.
+        """
+        if not len(x) or len(values) != len(x):
+            raise InterpolationError.invalid_shape
+        if degree < 0 or degree >= len(x) or degree > Int.max // 4096:
+            raise InterpolationError.invalid_degree
+        self._x = _abscissas(x)
+        if not isfinite(x[len(x) - 1] - x[0]):
+            raise InterpolationError.invalid_axis
+        self._values = _observations(values)
+        self._degree = degree
+        self._weights = _local_weights(self._x, degree)
+        self._common = _common_exponent(self._x, self._values, self._weights)
+
+    def value(self, x: Float64) raises InterpolationError -> Float64:
+        """Evaluate at finite x in the closed interval. Return exact knot
+        values including the sole point of a singleton. Raise ill_conditioned
+        on severe denominator cancellation and arithmetic_failure on overflow.
+        """
+        return self._query[False](x)
+
+    def _checked_denominator(
+        self, den: Float64, magnitude: Float64
+    ) raises InterpolationError -> Float64:
+        # Estimate cancellation relative to accumulated absolute terms.
+        var tolerance = 3.552713678800501e-15 * Float64(self._degree + 1)
+        if abs(den) <= tolerance * magnitude:
+            raise InterpolationError.ill_conditioned
+        return den
+
+    def _ordinary(
+        self, x: Float64, e: Int
+    ) raises InterpolationError -> Float64:
+        var top = _Compensated()
+        var bottom = _Compensated()
+        var magnitude = Float64(0)
+        for i in range(len(self._x)):
+            var w = self._weights[i]
+            var term = ldexp(w.fraction, Int32(w.exponent - e)) / (
+                x - self._x[i]
+            )
+            if i % 2:
+                term = -term
+            magnitude += abs(term)
+            bottom.add(term)
+            top.add(term * self._values[i])
+        return top.value() / self._checked_denominator(
+            bottom.value(), magnitude
+        )
+
+    def _query[
+        scaled_only: Bool
+    ](self, x: Float64) raises InterpolationError -> Float64:
+        var n = len(self._x)
+        _check_domain(x, self._x[0], self._x[n - 1])
+        var pos = lower_bound(Span(self._x), x)
+        if self._x[pos] == x:
+            return self._values[pos]
+        comptime if not scaled_only:
+            if self._common:
+                var separation = min(x - self._x[pos - 1], self._x[pos] - x)
+                if separation >= ldexp(Float64(1), Int32(-240)):
+                    return self._ordinary(x, self._common.value())
+        var top = _ScaledSum()
+        var bottom = _ScaledSum()
+        for i in range(n):
+            var distance = frexp(x - self._x[i])
+            var w = self._weights[i]
+            var term = w.fraction / distance[0]
+            if i % 2:
+                term = -term
+            var exponent = w.exponent - Int(distance[1])
+            bottom.add(term, exponent)
+            if self._values[i] != 0:
+                var parts = frexp(self._values[i])
+                top.add(term * parts[0], exponent + Int(parts[1]))
+        var den = self._checked_denominator(
+            bottom.terms.value(), bottom.magnitude
+        )
+        return _restore_scale(
+            top.terms.value() / den, top.exponent - bottom.exponent
+        )
