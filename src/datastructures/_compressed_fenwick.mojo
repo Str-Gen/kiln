@@ -26,7 +26,11 @@ struct _CompressedFenwick(Copyable, Movable):
     var blocks: List[_GridSum]
 
     def __init__(out self, var coordinates: List[Int]):
-        self.keys = _unique_coordinates(coordinates^)
+        self = Self(increasing=_unique_coordinates(coordinates^))
+
+    def __init__(out self, *, var increasing: List[Int]):
+        # D75 distributes already sorted unique columns to each block.
+        self.keys = increasing^
         self.blocks = List[_GridSum](length=len(self.keys), fill=0)
 
     def add(mut self, key: Int, delta: _GridSum):

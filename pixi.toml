@@ -81,6 +81,7 @@ test-horizon-blue1 = { depends-on = [
     "test-offline-distinct",
     "test-fenwick-2d",
     "test-rectangle-weights",
+    "test-sparse-fenwick-2d",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -157,6 +158,7 @@ example-horizon-blue1 = { depends-on = [
     "example-offline-distinct",
     "example-fenwick-2d",
     "example-rectangle-weights",
+    "example-sparse-fenwick-2d",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -306,6 +308,8 @@ test-fenwick-2d = "mojo run -I src tests/test_fenwick_2d.mojo"
 example-fenwick-2d = "mojo run -I src examples/fenwick_2d.mojo"
 test-rectangle-weights = "mojo run -I src tests/test_rectangle_weights.mojo"
 example-rectangle-weights = "mojo run -I src examples/rectangle_weights.mojo"
+test-sparse-fenwick-2d = "mojo run -I src tests/test_sparse_fenwick_2d.mojo"
+example-sparse-fenwick-2d = "mojo run -I src examples/sparse_fenwick_2d.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

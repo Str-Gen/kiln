@@ -3895,3 +3895,42 @@ Its comparison awaits the shared lock.
 | 16385 / 0 | 1987.721 (1931.706–2018.567) | 1308.155 (1274.474–1331.430) |
 | 16385 / 1 | 1245.781 (1221.043–1273.944) | 828.360 (789.051–885.396) |
 | 16385 / 2 | 1970.205 (1939.428–2024.116) | 2407.465 (2223.356–2507.776) |
+
+## D75
+
+[Sparse Fenwick grid](sparse_fenwick_2d.md) uses the D65 native
+protocol with seed 7501, n = 0, 16, 1025, 16385 and side
+s = 10⁹. No equivalent Boost component identified. Defer
+comparison. Site i is (50000i+7,xᵢ mod s). Append a second
+declaration for every third site starting at zero. Case 0
+builds the empty index. Cases 1 and 2 start from an existing
+index. For request j of 128, use consecutive inputs x,y at j
+and j+1 cyclically, or zero when empty.
+
+* Case 1 adds (y >> 17) mod 71 − 35 at site x mod n if n
+  is nonzero. Validate every stored cell and emit the total
+  in cases 0 and 1.
+* For case 2 set every site i to xᵢ mod 257 − 128 before
+  timing. Query [0,x mod s) × [0,y mod s) and verify each
+  answer by a direct scan. Keep the grid and prepared data
+  live through both clock reads.
+
+AMD passed the 132 output checks and 108 timing keys.
+The largest case indexes 16,385 distinct declared sites on
+a billion-by-billion grid without materializing the grid.
+Intel verification is pending under the shared lock.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.020 (0.020–0.030) |
+| 0 / 1 | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.120 (0.120–0.141) |
+| 16 / 0 | 1.041 (0.981–1.092) |
+| 16 / 1 | 3.575 (3.455–3.746) |
+| 16 / 2 | 3.896 (3.885–3.926) |
+| 1025 / 0 | 149.676 (148.845–154.073) |
+| 1025 / 1 | 32.640 (31.447–34.401) |
+| 1025 / 2 | 15.373 (14.963–16.676) |
+| 16385 / 0 | 3332.741 (3306.542–3436.568) |
+| 16385 / 1 | 78.278 (75.885–80.762) |
+| 16385 / 2 | 64.968 (63.355–71.147) |
