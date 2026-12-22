@@ -4154,3 +4154,37 @@ consuming the first value, and max(1,⌊256/n⌋) cycles of the probe
 set for variant zero. Use C39 consumption. The external timing uses
 the double constructor with borrowed arrays copied into the object.
 Boost does not provide Kiln's denominator check.
+
+### C41 · Sampled trapezoids
+
+Use `boost::multiprecision::cpp_int` in `multiprecision/cpp_int.hpp`
+to form the direct panel products in units of 2⁻²¹⁴⁹. Round their
+sum once by integer division, remainder comparison and `ldexp`.
+Compare the signed result bits with +infinity marking overflow.
+The adaptive `boost::math::quadrature::trapezoidal` in
+`math/quadrature/trapezoidal.hpp` accepts a callable. Separately
+check the first 516 paths by applying it in long double to each
+panel's linear y(t) over [0,1], multiplying by its signed width
+and summing. This is a partial correspondence. Time only the exact
+integer adapter against the native sample operation.
+
+For each n=0…128 take modes 0 and 1, variants v=0 then 1.
+Use C37's recurrence and seed. Start a position at zero, update it
+per point by the upper 32-bit word modulo eight in mode 0, or
+modulo 17 minus eight in mode 1. Set x=position/4 and
+y=((state>>52)−2048)/16. Then for r=0…4095 draw 2+(r mod 31)
+pairs of consecutive generator words with a single initial seed of
+20261222. For x use mode r mod 4 and for y use ⌊r/4⌋ mod 4.
+Mode 0 keeps the word. Modes 1,2,3 apply AND 0x87ffffffffffffff,
+OR 0x7f00000000000000 or AND 0xbfffffffffffffff respectively.
+Clear the low exponent bit if all exponent bits are set.
+Reinterpret as binary64.
+
+Finally emit the 30 [timing paths](quadrature.md#c41--composite-trapezoids)
+at n=2,17,257,4097,65537 with both variants of the two position
+modes above and a third cancellation mode. At zero-based i use
+x=⌊(i+1)/2⌋ and, according to ⌊i/2⌋ mod 4, y cycles through
+the largest finite value, (1+v)/8, the negative largest value
+and (1+v)/8. Compare all 4,642 answers. Alternate variants for
+max(2,min(512,⌊65536/n⌋)) calls. Consume the XOR of the low and
+high 32-bit halves of each answer.
