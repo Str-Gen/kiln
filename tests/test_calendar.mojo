@@ -269,5 +269,87 @@ def test_month_shift_extreme_deltas() raises:
     assert_equal(_fields(mid), (5000, 3, 31))
 
 
+def _padded(number: Int, width: Int) -> String:
+    var raw = String(number)
+    return String("0") * (width - raw.byte_length()) + raw
+
+
+def _spelling(y: Int, m: Int, d: Int) -> String:
+    return _padded(y, 4) + "-" + _padded(m, 2) + "-" + _padded(d, 2)
+
+
+def test_calendar_text_valid_and_missing_days() raises:
+    for y in range(1, 401):
+        for m in range(1, 13):
+            for d in range(33):
+                var text = _spelling(y, m, d)
+                if d == 0 or d > _month_days(y, m):
+                    with assert_raises(error=CalendarError.invalid_day()):
+                        _ = GregorianDate(text)
+                    continue
+                var date = GregorianDate(text)
+                var fields = text.split("-")
+                assert_equal(
+                    _fields(date),
+                    (atol(fields[0]), atol(fields[1]), atol(fields[2])),
+                )
+                assert_equal(String(date), text)
+    for text in [
+        "0001-01-01",
+        "0004-02-29",
+        "9999-12-31",
+        "1400-01-01",
+        "1900-02-28",
+        "2000-02-29",
+        "2024-12-01",
+    ]:
+        var date = GregorianDate(text)
+        var buffer = String("before|")
+        buffer.write(date, "|after")
+        assert_equal(buffer, String("before|") + String(text) + "|after")
+        assert_equal(GregorianDate(String(date)), date)
+
+
+def test_calendar_text_error_precedence_and_offsets() raises:
+    for bad in [
+        "",
+        "0001-1-01",
+        "2024-02-2",
+        "20240229",
+        " 2000-01-01",
+        "2024-02-29 ",
+        "2024-02-29Z",
+        "2024-02-29T00:00:00",
+    ]:
+        with assert_raises(error=CalendarError.invalid_length()):
+            _ = GregorianDate(bad)
+    var valid = String("2024-02-29")
+    for pos in range(10):
+        for c in range(128):
+            if pos == 4 or pos == 7:
+                if c == 45:
+                    continue
+            elif 48 <= c and c <= 57:
+                continue
+            var raw = List[UInt8]()
+            raw.extend(valid.as_bytes())
+            raw[pos] = UInt8(c)
+            var bad = String(from_utf8=Span(raw))
+            with assert_raises(error=CalendarError.invalid_character(pos)):
+                _ = GregorianDate(bad)
+    with assert_raises(error=CalendarError.invalid_character(5)):
+        _ = GregorianDate("2024-é-01")
+    with assert_raises(error=CalendarError.invalid_character(9)):
+        _ = GregorianDate("0000-00-0!")
+    with assert_raises(error=CalendarError.invalid_year()):
+        _ = GregorianDate("0000-01-01")
+    for invalid in ["0001-00-01", "0001-13-01", "9999-99-99"]:
+        with assert_raises(error=CalendarError.invalid_month()):
+            _ = GregorianDate(invalid)
+    for invalid in ["1900-02-29", "2024-04-31", "2024-03-00", "9999-12-32"]:
+        with assert_raises(error=CalendarError.invalid_day()):
+            _ = GregorianDate(invalid)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

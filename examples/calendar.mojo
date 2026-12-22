@@ -11,3 +11,5 @@ def main() raises:
     print(iso.year, iso.week, iso.weekday)  # 2020 53 7
     var end = leap.shift_months(1, preserve_end=True)
     print(end.month(), end.day())  # 3 31
+    var date = GregorianDate("1999-12-31")
+    print(GregorianDate(serial=date.serial() + 1))  # 2000-01-01

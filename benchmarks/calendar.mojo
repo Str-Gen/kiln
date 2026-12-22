@@ -182,6 +182,50 @@ def _shift[sticky: Bool](n: Int, mode: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _padded(number: Int, width: Int) -> String:
+    var raw = String(number)
+    return String("0") * (width - raw.byte_length()) + raw
+
+
+def _spelling(y: Int, m: Int, d: Int) -> String:
+    return _padded(y, 4) + "-" + _padded(m, 2) + "-" + _padded(d, 2)
+
+
+def _text[parse: Bool](n: Int, label: StringSpan) raises:
+    var rows = _rows(n, 0)
+    var dates = List[GregorianDate](capacity=n)
+    var spellings = List[String](capacity=n)
+    for row in rows:
+        var date = GregorianDate(row.year, row.month, row.day)
+        var expected = _spelling(row.year, row.month, row.day)
+        assert_equal(String(date), expected)
+        assert_equal(GregorianDate(expected), date)
+        dates.append(date)
+        spellings.append(expected^)
+    var iterations = n * max(1, 16384 // n)
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(iterations):
+            comptime if parse:
+                var date = GregorianDate(
+                    black_box(StringSpan(spellings[i % n]))
+                )
+                keep(date)
+                checksum += date.year() * 512 + date.month() * 32 + date.day()
+            else:
+                var date = black_box(dates[i % n])
+                var text = String(date)
+                keep(text.as_bytes())
+                checksum += (
+                    Int(text.as_bytes()[3])
+                    + Int(text.as_bytes()[6])
+                    + Int(text.as_bytes()[9])
+                )
+        var elapsed = perf_counter_ns() - start
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 257, 16384]:
@@ -195,3 +239,5 @@ def main() raises:
         _shift[True](n, 1, "month-ends")
         _shift[False](n, 0, "clip-mixed")
         _shift[False](n, 1, "clip-ends")
+        _text[True](n, "parse-date")
+        _text[False](n, "format-date")

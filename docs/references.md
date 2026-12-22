@@ -3785,3 +3785,14 @@ lines against the preserved-end policy. Boost preserves last days by
 default. Defer comparison for clipping alone. For [measurements](calendar.md#c27--signed-month-shifts)
 use C25 mixed dates and month ends with delta equal to the C25 serial
 modulo 49 minus 24.
+
+### C28 · Fixed calendar text
+
+Use `formatters.hpp` and `parsers.hpp` in the C25 directory.
+For every C25 trace date call `to_iso_extended_string` followed by
+`from_simple_string`. Check round trips and emit spelling followed
+by 512 times parsed year plus 32 times parsed month plus day.
+Compare 148,654 lines per host. The Boost parser accepts additional
+formats, so malformed spelling, diagnostics and the pre-1400 range
+remain native checks. [Measure](calendar.md#c28--exact-width-calendar-text)
+only the shared valid format.

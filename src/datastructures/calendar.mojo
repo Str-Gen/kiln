@@ -1,6 +1,9 @@
 """Bounded proleptic Gregorian arithmetic. See docs/calendar.md."""
 
 
+from std.collections import Array
+
+
 union CalendarError(Equatable, ImplicitlyCopyable, Writable):
     """Invalid calendar fields or serial day outside the supported range."""
 
@@ -9,6 +12,8 @@ union CalendarError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_day()
     case invalid_serial()
     case month_overflow()
+    case invalid_length()
+    case invalid_character(Int)
 
 
 def _leap(year: Int) -> Bool:
@@ -53,7 +58,7 @@ struct ISOWeekDate(ImplicitlyCopyable):
     var weekday: Int
 
 
-struct GregorianDate(Equatable, ImplicitlyCopyable):
+struct GregorianDate(Equatable, ImplicitlyCopyable, Writable):
     """A date from 0001-01-01 through 9999-12-31, without time or zone.
 
     Use Gregorian leap rules throughout with no historical cutover.
@@ -110,6 +115,53 @@ struct GregorianDate(Equatable, ImplicitlyCopyable):
         self._year = UInt16(y)
         self._month = UInt8(m)
         self._day = UInt8(1 + offset - _before_month(y, m))
+
+    def __init__(out self, text: StringSpan) raises CalendarError:
+        """Read exactly YYYY-MM-DD in ASCII, without retaining any bytes.
+
+        Require ten bytes including both hyphens. Check length first, then
+        grammar from left to right with zero-based invalid byte offsets,
+        then year, month and day. No whitespace, time or zone suffix.
+        """
+        var input = text.as_bytes()
+        if len(input) != 10:
+            raise CalendarError.invalid_length()
+        var y = 0
+        var m = 0
+        var d = 0
+        for i in range(10):
+            var c = input[i]
+            if i == 4 or i == 7:
+                if c != 45:
+                    raise CalendarError.invalid_character(i)
+                continue
+            if c < 48 or c > 57:
+                raise CalendarError.invalid_character(i)
+            var value = Int(c) - 48
+            if i < 4:
+                y = 10 * y + value
+            elif i < 7:
+                m = 10 * m + value
+            else:
+                d = 10 * d + value
+        self = Self(y, m, d)
+
+    def write_to(self, mut writer: Some[Writer]):
+        """Append exactly ten ASCII bytes, including leading zeroes.
+
+        O(1) time and space excluding destination growth. Never mutate the date.
+        """
+        var digits = Array[UInt8, 10](fill=45)
+        var year = self.year()
+        for i in range(4):
+            digits[3 - i] = UInt8(48 + year % 10)
+            year //= 10
+        digits[5] = UInt8(48 + self.month() // 10)
+        digits[6] = UInt8(48 + self.month() % 10)
+        digits[8] = UInt8(48 + self.day() // 10)
+        digits[9] = UInt8(48 + self.day() % 10)
+        # SAFETY: every byte is an ASCII digit or a hyphen.
+        writer.write(StringSpan(unsafe_from_utf8=Span(digits)))
 
     def year(self) -> Int:
         """Gregorian year, 1…9999."""

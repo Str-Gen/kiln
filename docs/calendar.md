@@ -130,3 +130,40 @@ ends have matching Boost semantics.
 
 The native date stores fields directly, which favors this workload.
 No performance comparison is made across different policies.
+
+## C28 · Exact-width calendar text
+
+`GregorianDate(text)` requires exactly ten bytes in ASCII
+`YYYY-MM-DD` form. Check length before reading any byte. Check grammar
+left to right before field ranges, reporting zero-based byte offsets.
+Then apply the C25 constructor. Empty input, year zero, signs, spaces,
+time and zone suffixes are errors. No reference to the source survives.
+
+`String(date)` and `writer.write(date)` emit exactly the ten bytes.
+Four year digits and two each for month and day suffice by the field
+bounds. Successive remainder and quotient operations write each digit
+in its fixed position. The initialized buffer contains only digits
+and hyphens, so it is valid UTF-8 before conversion to a temporary
+string span. The writer consumes this span during the call. Output
+growth belongs to the destination.
+
+For years 1…400 check day 0…32 of every month against the independent
+table. Use padded standard integer strings and compare parsed fields
+against stdlib splitting and `atol`. Exercise all invalid ASCII
+substitutions at every byte, a ten-byte input containing a multibyte
+character, competing errors, both endpoints and appending into an
+existing writer.
+
+Use [C25 mixed inputs](references.md#c28--fixed-calendar-text) and
+the calendar measurement method. Time parsing precomputed strings
+and formatting precomputed dates separately. Sum the date key after
+parsing and the final digit byte of each formatted field.
+
+| Operation | Intel | AMD |
+|---|---:|---:|
+| Parse | 11.1 (0.042) / 126 (1.6) | 10.3 (0.013) / 114 (0.15) |
+| Format | 10.3 (0.005) / 98.3 (0.29) | 8.60 (0.007) / 120 (0.27) |
+
+The fixed layout was faster on this valid subset. The Boost parser
+also understands other layouts. Its broader semantics limit what
+these figures establish about parsing in general.
