@@ -8,7 +8,8 @@ implementation design and comparison target for now.
 
 See the [Kiln project map](docs/kiln.md) for the proposed module split and
 priorities against Boost HEAD. The [two-session launch guide](prompts/README.md)
-splits 15 Astra assignments between independent worktrees. Existing imports use
+covers the original Astra worktrees. See the [Horizon component index](docs/horizon.md#components)
+for blue0 contracts and verification results. Existing imports use
 `datastructures`.
 
 [Inclusive and exclusive scans](docs/scan.md) share the range-query monoid

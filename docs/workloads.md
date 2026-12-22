@@ -357,3 +357,21 @@ appropriate. The default width remains one.
 | 8 | 1.85e+05 (1e+02) | 1.92e+06 (1.7e+03) |
 | 17 | 2.91e+05 (1.4e+03) | 4.11e+06 (6.1e+03) |
 | 64 | 9.34e+05 (3e+04) | 1.55e+07 (3.8e+03) |
+
+## Intel verification of C62 through C64
+
+All three archived inputs passed under the shared lock, including
+the address sanitizer runs. The reference and native traces matched
+across hosts. The wave 16 suite passed all 626 TestSuite cases
+and the three additional runners. Median comparisons on Intel
+used the same workloads and timing boundaries described above.
+
+* C62 matched 18,704 trace rows. Boost won all 16 groups.
+  The selector beat the tree in 14 and rebuilding in 12.
+* C63 matched 82,100 pairs. Batch queries won 9 of 20 against
+  Boost, 13 against a linear scan, 16 against point queries and
+  19 against rebuilding.
+* C64 matched 87,234 solutions. Scalar batches won all 25 groups
+  against uBLAS and rebuilding and 18 against individual solves.
+  Width eight beat scalar in 15 groups. At n=256 and k=64 its
+  median was 782,459 (1,062) ns versus 3,131,834 (2,456) scalar.

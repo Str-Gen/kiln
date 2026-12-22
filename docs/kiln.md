@@ -16,8 +16,10 @@ with no direct Boost equivalent.
 | Proposed module | Existing files | Reason to group them |
 |---|---|---|
 | core | monoid | Shared laws, identities and associated types |
-| algorithm | scan, integer_sort, bounds, selection, _integer_partition, sorted_sets, kmp, horspool | Prefix operations, sorting, selection, ordered ranges and sequence search |
-| statistics | statistics | Mergeable streaming summaries |
+| algorithm | scan, integer_sort, bounds, selection, _integer_partition, sorted_sets, kmp, horspool, range_operations, sorted_operations, ordering, sequences, planning, partitions, streaming | Prefix operations, sorting, selection, ordered ranges and sequence search |
+| statistics | statistics, sample_statistics, distributions, rolling, resampling | Streaming summaries, probability and resampling |
+| numerics | _compensated, _exact_products, numerical_stability, interpolation, quadrature, dense_matrix, sparse_matrix, linear_systems, time_stepping | Numerical kernels and reusable solvers |
+| text | text_operations, stream_text, search_replace, decimal, records, record_formats, uuid, calendar, url, uri, json, json_fields, json_pointer, json_serializer, json_tree, telemetry | Text, record formats and incremental parsing |
 | containers | bounded_queue, small_vector, flat_map, flat_set, hash_map, hash_set, ordered_map, ordered_multiset, byte_trie | Sequence, key and prefix access |
 | trees | binary_search_tree, red_black_tree, avl_tree, b_tree, splay_tree, scapegoat_tree, treap, order_statistic_tree | Tree balancing, rank and selection |
 | heap | heaps, priority_queue, indexed_priority_queue | Value queues and indexed updates |
