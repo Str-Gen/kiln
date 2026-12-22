@@ -252,3 +252,63 @@ machine on these fixtures. Boost wins for objects with large buffers.
 For a single object at width 31 the Mojo and Boost medians are 81.2
 and 49.4 ns on Intel, 77.3 and 75.1 ns on AMD. The large depth gap
 is workload specific. No asymptotic conclusion about Boost follows.
+
+## C20 · JSON Pointer
+
+[`json_pointer(doc, path)`](../src/datastructures/json_pointer.mojo) takes a
+plain string pointer and returns the addressed preorder node. The
+empty string selects the root. Otherwise require an initial slash.
+Preserve empty tokens, including a final empty name. Validate all
+escapes before traversing, even beyond an absent member. Each tilde
+must introduce 0 (literal tilde) or 1 (literal slash). Decode once,
+so `~01` denotes the two characters `~1`. No URI fragment processing
+or percent decoding. Object names are exact decoded strings, including
+embedded NUL, and must be unique within the current object.
+
+On an array, accept zero or a nonzero digit followed by digits. An
+escaped token cannot be a valid index since both escape results are
+nondigits. A lone dash is a distinct past-the-end error. Before adding
+a digit d to the current value x, require x ≤ ⌊(Int.max−d)/10⌋.
+Only then compare the completed index to the child count. On a
+scalar, any further token fails. Error offsets are in original UTF-8
+bytes. Escape errors point to the tilde, bad index bytes to the first
+offending character, and overflow to its first unsafe digit. Empty
+index, missing or ambiguous key, scalar, dash and range errors name
+the token start. The initial slash error is at zero.
+
+The traversal begins at a valid root. A successful step selects
+exactly one existing child, so by induction no internal node lookup
+can be out of bounds. A slash or end terminates every token, even
+when empty. For p path bytes, maximum token size k and largest
+visited object size m, the two passes take O(p+1) expected time or
+O((m+1)(p+1)) with hash collisions. Object names need O(k+1) temporary
+space. Arrays need O(1). The caller's path and tree remain unchanged.
+The resulting index has the same lifetime rules as `child`.
+
+Check every stored path in 2,048 generated trees, all 3,906 keys of
+length 0…5 over `a/~01` encoded with stdlib replacements, all indices
+0…1,024 and their invalid zero-prefixed forms, and an 8,192-step path.
+Fixed tests distinguish empty names, missing values, ambiguous names,
+percent signs, multibyte offsets, scalar traversal, Int.max and
+overflow. See the [pointer comparison](references.md#c20--json-pointer).
+
+### Pointer measurements
+
+Prebuild inputs and paths. Cycle over the object arrays at n = 1, 16,
+128 and 1,024 using 16,384 lookups per batch for each of `/i/id`,
+`/i/missing` and `/ix`. Also follow n nested arrays down to a boolean
+using one path of n concatenated `/0` tokens, max(64, ⌊65536/n⌋)
+times. Check each outcome first and sum 2 for a number, 1 for the
+boolean and −1 for errors. Using the same [protocol](references.md#c20--json-pointer),
+the following are median ns/lookup (MAD), native / Boost, at n = 1,024.
+
+| Case | Intel | AMD |
+|---|---:|---:|
+| Hit | 43.3 (0.13) / 11.7 (0.006) | 35.1 (0.063) / 11.8 (0.003) |
+| Missing member | 71.7 (0.62) / 14 (0.009) | 63.4 (0.036) / 14.6 (0.029) |
+| Invalid index | 43.7 (0.18) / 7.83 (0.002) | 38.5 (0.061) / 9 (0.001) |
+| Deep | 3820 (2) / 2470 (28) | 3840 (6.1) / 3340 (1.4) |
+
+Boost was faster on all four large cases. Prevalidation, typed failures
+and allocating decoded keys remain costs in the native design. The
+timings do not isolate their individual contributions.

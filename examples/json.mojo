@@ -1,6 +1,7 @@
 """Inspect byte offsets while a JSON record arrives in pieces."""
 
 from datastructures import (
+    json_pointer,
     JSONSerializer,
     JSONDocument,
     JSONToken,
@@ -28,3 +29,4 @@ def main() raises:
         var size = sink.write(buffer)
         output.extend(Span(buffer)[:size])
     print(String(from_utf8=Span(output)))
+    print(doc.kind(json_pointer(doc, "/ok")))  # true_value

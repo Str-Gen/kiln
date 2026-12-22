@@ -151,7 +151,7 @@ strict error-bound and resource checks before any numerical speedup.
 | 2 | C05–C08 | [Sorted and grouped data](sorted-operations.md) |
 | 3 | C09–C12 | [Text transformations](text-operations.md) |
 | 4 | C13–C16 | [Number codecs](decimal.md) and [binary records and UUIDs](records.md) |
-| 5 | C17–C19 | [Structured data](json.md) |
+| 5 | C17–C20 | [Structured data](json.md) |
 
 ### Full native checks
 
@@ -165,3 +165,4 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 2 | 65 | 62 / 414 | 65 | 62 / 414 |
 | 3 | 66 | 63 / 426 | 66 | 63 / 426 |
 | 4 | 68 | 65 / 443 | 68 | 65 / 443 |
+| 5 | 69 | 66 / 457 | 69 | 66 / 457 |

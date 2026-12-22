@@ -4,6 +4,8 @@ from std.collections import ImmSpan
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises
 from datastructures import (
+    json_pointer,
+    JSONPointerError,
     JSONSerializer,
     JSONDocument,
     JSONKind,
@@ -573,6 +575,120 @@ def test_json_serializer_generated_round_trips_and_stack() raises:
     var nested = String("[") * 8192 + '{"\\t":"é"}' + String("]") * 8192
     var deep = JSONDocument(nested.as_bytes(), 8193)
     assert_equal(_serialize(deep, 1), nested)
+
+
+def test_json_pointer_keys_escapes_and_errors() raises:
+    var text = String(
+        '{"":[{"a/b":{"x~y":"ok"}}],"~1":42,"/":false,"é":{"\\u0000":true},"a":[null,false],"0":[],"-":1,"a%b":2}'
+    )
+    var doc = JSONDocument(text.as_bytes())
+    assert_equal(json_pointer(doc, ""), 0)
+    assert_equal(json_pointer(doc, "/"), doc.member(0, ""))
+    assert_equal(doc.text(json_pointer(doc, "//0/a~1b/x~0y")), "ok")
+    assert_equal(doc.text(json_pointer(doc, "/~01")), "42")
+    assert_equal(doc.kind(json_pointer(doc, "/~1")), JSONKind.false_value)
+    assert_equal(doc.kind(json_pointer(doc, "/é/\0")), JSONKind.true_value)
+    assert_equal(doc.kind(json_pointer(doc, "/0")), JSONKind.array)
+    assert_equal(doc.text(json_pointer(doc, "/-")), "1")
+    assert_equal(doc.text(json_pointer(doc, "/a%b")), "2")
+    with assert_raises(error=JSONPointerError.missing_slash()):
+        _ = json_pointer(doc, "#/")
+    with assert_raises(error=JSONPointerError.invalid_escape(4)):
+        _ = json_pointer(doc, "/é/~")
+    with assert_raises(error=JSONPointerError.invalid_escape(7)):
+        _ = json_pointer(doc, "/absent~2")
+    with assert_raises(error=JSONPointerError.invalid_escape(9)):
+        _ = json_pointer(doc, "/missing/~!")
+    with assert_raises(error=JSONPointerError.missing_key(4)):
+        _ = json_pointer(doc, "/é/missing")
+    with assert_raises(error=JSONPointerError.scalar(5)):
+        _ = json_pointer(doc, "/a/0/")
+    with assert_raises(error=JSONPointerError.invalid_index(3)):
+        _ = json_pointer(doc, "/a/")
+    with assert_raises(error=JSONPointerError.invalid_index(4)):
+        _ = json_pointer(doc, "/a/00")
+    with assert_raises(error=JSONPointerError.invalid_index(4)):
+        _ = json_pointer(doc, "/a/1b")
+    with assert_raises(error=JSONPointerError.invalid_index(3)):
+        _ = json_pointer(doc, "/a/~1")
+    with assert_raises(error=JSONPointerError.past_end(3)):
+        _ = json_pointer(doc, "/a/-")
+    with assert_raises(error=JSONPointerError.index_out_of_range(3)):
+        _ = json_pointer(doc, "/a/2")
+    with assert_raises(error=JSONPointerError.index_out_of_range(3)):
+        _ = json_pointer(doc, "/0/0")
+    var limit = String("/a/") + String(Int.max)
+    with assert_raises(error=JSONPointerError.index_out_of_range(3)):
+        _ = json_pointer(doc, limit)
+    with assert_raises(
+        error=JSONPointerError.index_overflow(limit.byte_length())
+    ):
+        _ = json_pointer(doc, limit + "0")
+    var dup = JSONDocument(
+        StringSpan('{"k":{"x":1,"\\u0078":2}}').as_bytes(),
+        duplicates=JSONDuplicates.preserve,
+    )
+    with assert_raises(error=JSONPointerError.ambiguous_key(3)):
+        _ = json_pointer(dup, "/k/x")
+    assert_equal(doc.kind(json_pointer(doc, "/a/1")), JSONKind.false_value)
+
+
+def test_json_pointer_generated_paths_and_indices() raises:
+    var state = UInt64(20261222)
+    for _ in range(2048):
+        var events = List[_Entry]()
+        var text = _generate(state, events, 6, -1, "")
+        var doc = JSONDocument(text.as_bytes())
+        var paths = List[String]()
+        var counts = List[Int](length=len(events), fill=0)
+        for i in range(len(events)):
+            ref event = events[i]
+            var p = event.parent
+            var path = String()
+            if p >= 0:
+                path.write(paths[p], "/")
+                if event.key:
+                    path.write(event.key)
+                else:
+                    path.write(counts[p])
+                counts[p] += 1
+            assert_equal(json_pointer(doc, path), i)
+            paths.append(path^)
+    var source = String("[")
+    for i in range(1025):
+        if i:
+            source.write(",")
+        source.write(i)
+    source.write("]")
+    var numbers = JSONDocument(source.as_bytes())
+    for i in range(1025):
+        var spelling = String(i)
+        var path = String("/") + spelling
+        assert_equal(json_pointer(numbers, path), atol(spelling) + 1)
+        with assert_raises(error=JSONPointerError.invalid_index(2)):
+            _ = json_pointer(numbers, String("/0") + spelling)
+    var deep = String("[") * 8192 + "true" + String("]") * 8192
+    var chain = JSONDocument(deep.as_bytes(), 8192)
+    assert_equal(json_pointer(chain, String("/0") * 8192), 8192)
+
+
+def test_json_pointer_generated_escaped_names() raises:
+    var alphabet = StringSpan("a/~01").as_bytes()
+    for n in range(6):
+        var count = 1
+        for _ in range(n):
+            count *= 5
+        for code in range(count):
+            var name = String()
+            var value = code
+            for _ in range(n):
+                name.write(chr(Int(alphabet[value % 5])))
+                value //= 5
+            var text = String('{"') + name + '":"result"}'
+            var doc = JSONDocument(text.as_bytes())
+            var path = String("/") + name.replace("~", "~0").replace("/", "~1")
+            assert_equal(json_pointer(doc, path), 1)
+            assert_equal(doc.text(json_pointer(doc, path)), "result")
 
 
 def main() raises:

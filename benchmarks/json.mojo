@@ -5,6 +5,8 @@ from std.collections import ImmSpan
 from std.time import perf_counter_ns
 from std.testing import assert_equal, assert_raises
 from datastructures import (
+    json_pointer,
+    JSONPointerError,
     JSONSerializer,
     JSONDocument,
     JSONNumbers,
@@ -164,6 +166,54 @@ def _emit(n: Int, mode: Int, width: Int, label: StringSpan) raises:
         report(label, n, "scalar", sample, iterations, elapsed, checksum)
 
 
+def _lookup(doc: JSONDocument, path: StringSpan) -> Int:
+    try:
+        var index = json_pointer(doc, path)
+        keep(index)
+        return 2 if doc.kind(index) == JSONKind.number else 1
+    except:
+        return -1
+
+
+def _pointer(n: Int, mode: Int, label: StringSpan) raises:
+    var input = _document(n, 2 if mode == 3 else 0)
+    var doc = JSONDocument(input.as_bytes(), 4096)
+    var paths = List[String]()
+    if mode == 3:
+        paths.append(String("/0") * n)
+        assert_equal(json_pointer(doc, paths[0]), n)
+    else:
+        for i in range(n):
+            var key = String("/") + String(i)
+            if mode == 0:
+                key.write("/id")
+                assert_equal(json_pointer(doc, key), i * 4 + 2)
+            elif mode == 1:
+                var pos = key.byte_length() + 1
+                key.write("/missing")
+                with assert_raises(error=JSONPointerError.missing_key(pos)):
+                    _ = json_pointer(doc, key)
+            else:
+                key.write("x")
+                with assert_raises(
+                    error=JSONPointerError.invalid_index(key.byte_length() - 1)
+                ):
+                    _ = json_pointer(doc, key)
+            paths.append(key^)
+    var iterations = max(64, 65536 // n) if mode == 3 else 16384
+    var expected = 2 if mode == 0 else (1 if mode == 3 else -1)
+    for sample in range(-2, 7):
+        var checksum = 0
+        var start = perf_counter_ns()
+        for i in range(iterations):
+            checksum += _lookup(
+                doc, black_box(StringSpan(paths[i % len(paths)]))
+            )
+        var elapsed = perf_counter_ns() - start
+        assert_equal(checksum, iterations * expected)
+        report(label, n, "scalar", sample, iterations, elapsed, checksum)
+
+
 def main() raises:
     header()
     for n in [1, 16, 128, 1024]:
@@ -183,3 +233,7 @@ def main() raises:
         _emit(n, 1, 31, "emit-escapes-31")
         _emit(n, 1, 4096, "emit-escapes-4096")
         _emit(n, 2, 31, "emit-depth-31")
+        _pointer(n, 0, "pointer-hit")
+        _pointer(n, 1, "pointer-miss")
+        _pointer(n, 2, "pointer-invalid")
+        _pointer(n, 3, "pointer-depth")

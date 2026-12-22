@@ -3568,3 +3568,36 @@ compact JSON line at widths 1, 2, 7, 31 and 4,096 for 10,315 lines
 on each machine. Zero capacity, calls after completion and reset
 mid-escape are checked natively. For [timing](json.md#output-measurements)
 retain the serializer buffer between batches and consume the byte count.
+
+### C20 · JSON Pointer
+
+Use `json/value.hpp` and `find_pointer` on C18 trees. For each of the
+2,048 generated documents, walk all nodes in preorder. Generate a path
+from each parent and local name or index, verify pointer identity and
+emit the resulting zero-based preorder ordinal. Next use this input.
+
+```text
+{"":[{"a/b":{"x~y":"ok"}}],"~1":42,"/":false,"é":{"\u0000":true},"a":[null,false],"0":[],"-":1,"a%b":2}
+```
+
+Look up the following paths in order (JSON string notation), then
+`/é/` followed by a NUL byte.
+
+```json
+[
+  "", "/", "//0/a~1b/x~0y", "/~01", "/~1", "/0",
+  "/-", "/a%b", "#/", "/é/~", "/absent~2", "/é/missing",
+  "/a/0/", "/a/", "/a/00", "/a/1b", "/a/~1", "/a/-",
+  "/a/2", "/0/0", "/a/9223372036854775807", "/a/92233720368547758070", "/a/1"
+]
+```
+
+Finally visit all elements i of each C17 object array, querying the
+decimal path `/i` with suffixes `/id`, `/missing`, `x`, `/a`, `/ok`.
+Use −1 for missing members or indices, −2 for bad escapes, −3 for
+missing slash, −4 for invalid indices, −5 for overflow, −6 for a
+lone dash on an array and −7 for scalar traversal. Compare 13,354
+lines. Native Int and Boost size_t have different maxima. The overflow
+fixture exceeds both. Offset diagnostics and ambiguous names are
+checked independently. The [timing domain](json.md#pointer-measurements)
+reuses parsed trees and path strings.
