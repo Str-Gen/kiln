@@ -135,10 +135,15 @@ struct HashMap[
         return cap
 
     def _rehash(mut self, cap: Int):
+        self._rehash_prefix(cap, self.capacity())
+
+    def _rehash_prefix(mut self, cap: Int, end: Int):
+        # All live entries are before end. The old probe chains are
+        # irrelevant because this pass reads only occupied optionals.
         var fresh = List[_Slot[Self.K, Self.V]](
             length=cap, fill=_Slot[Self.K, Self.V]()
         )
-        for i in range(self.capacity()):
+        for i in range(end):
             if self._slots[i].entry:
                 var entry = self._slots[i].entry.take()
                 var index = Int(Self.hash_key(entry.key) & UInt64(cap - 1))
@@ -220,6 +225,38 @@ struct HashMap[
             self._slots[index].entry = None
             self._size -= 1
         return found
+
+    def retain(mut self, keep: Some[def(Self.K, Self.V) -> Bool]) -> Int:
+        """Return the number removed and rebuild with no tombstones.
+
+        Borrow each live pair once, in unspecified order. End prior borrows
+        first. Never reenter the map from the predicate. Survivors move,
+        empty releases storage. Expected O(C+1), worst O(C+k²+1) for
+        k survivors. See docs/blue1/hash_retain.md.
+        """
+        var kept = 0
+        for i in range(self.capacity()):
+            if not self._slots[i].entry:
+                continue
+            ref row = self._slots[i].entry.value()
+            if not keep(row.key, row.value):
+                self._slots[i].entry = None
+                continue
+            # Only overwrite processed, vacant positions. No probe uses
+            # the stale 'used' bits before the fresh table is installed.
+            if kept != i:
+                var entry = self._slots[i].entry.take()
+                self._slots[kept].entry = entry^
+            kept += 1
+        var removed = self._size - kept
+        self._size = kept
+        # The old capacity already fits kept at half load. Doubling up
+        # to it cannot overflow, so there is no fallible step after edits.
+        var cap = 8 if kept else 0
+        while cap // 2 < kept:
+            cap *= 2
+        self._rehash_prefix(cap, kept)
+        return removed
 
     def clear(mut self):
         """Destroy all entries and tombstones, retain capacity; O(C+1).

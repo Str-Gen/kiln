@@ -551,3 +551,58 @@ bulk replacement. The checks exercise selected paths only.
 | 16385 / 0 | 1111.704 (1092.836–1127.020) | 612.936 (598.610–643.843) | 1314.093 (1306.451–1331.620) | 273.723 (272.301–276.738) |
 | 16385 / 1 | 1053.652 (472.736–1087.801) | 2410.313 (2404.575–2483.599) | 586.065 (583.461–590.120) | 1489.899 (1482.077–1493.434) |
 | 16385 / 2 | 2746.289 (2702.498–2822.683) | 4268.696 (4235.865–4320.788) | 1367.614 (1348.756–1386.653) | 2189.445 (2182.975–2205.369) |
+
+## D12
+
+[HashMap retain](hash_retain.md) compares Boost.Unordered
+[unordered_flat_map](https://github.com/boostorg/unordered/blob/636164f1357cf217374313820a457c31b50fcfc7/include/boost/unordered/unordered_flat_map.hpp)
+erase_if followed by rehash(0). Compare removed count and contents.
+Hash functions, capacity, tombstones and probe order differ. In
+particular rehash can leave Boost in the same allocation.
+
+Use the default sizes with four cases. Reserve n entries (8n for case
+2), insert (i,x), then erase multiples of five. Time retain or both
+Boost operations through a compiler barrier. Keep keys where
+(i+x) mod 32 is below 32, 16, 1 or 0 respectively. Then emit removed
+count, remaining count and retained (key,value) pairs in key order by
+probing every original key. Reserve 2n+2 integers. Check native
+tombstones independently. At n=65537, initial native slot counts are
+262144 or 2097152 for the sparse case. The new table overlaps the
+old one briefly and has the size specified in the contract.
+
+Both hosts matched 1,876,626 trace lines and 144 timing keys.
+The native medians were higher in all four cases at n=65537. The
+sparse workload exposes the cost of scanning every allocated slot.
+The engines differ in initial occupancy and growth policy, so this
+measurement cannot isolate the predicate or the probing scheme.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.038 (0.037–0.039) | 0.019 (0.017–0.020) | 0.020 (0.020–0.030) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.038 (0.036–0.039) | 0.018 (0.018–0.019) | 0.020 (0.020–0.020) | 0.020 (0.010–0.021) |
+| 0 / 2 | 0.038 (0.035–0.040) | 0.019 (0.018–0.020) | 0.030 (0.020–0.030) | 0.020 (0.010–0.020) |
+| 0 / 3 | 0.038 (0.037–0.039) | 0.019 (0.017–0.020) | 0.020 (0.020–0.030) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.208 (0.201–0.258) | 0.030 (0.028–0.033) | 0.080 (0.080–0.081) | 0.030 (0.030–0.031) |
+| 16 / 1 | 0.158 (0.127–0.237) | 0.048 (0.042–0.089) | 0.070 (0.060–0.090) | 0.050 (0.040–0.070) |
+| 16 / 2 | 0.334 (0.278–0.375) | 0.064 (0.052–0.091) | 0.110 (0.091–0.131) | 0.070 (0.050–0.080) |
+| 16 / 3 | 0.092 (0.085–0.093) | 0.040 (0.037–0.055) | 0.040 (0.040–0.041) | 0.040 (0.030–0.040) |
+| 4099 / 0 | 92.972 (91.224–100.093) | 36.103 (35.817–37.373) | 14.953 (14.762–136.036) | 26.830 (26.720–26.891) |
+| 4099 / 1 | 109.632 (108.555–114.018) | 36.117 (34.189–38.174) | 36.325 (35.183–37.837) | 19.159 (18.598–21.402) |
+| 4099 / 2 | 184.992 (183.181–200.213) | 10.699 (10.248–10.794) | 55.244 (54.272–55.975) | 9.344 (9.154–9.524) |
+| 4099 / 3 | 54.853 (29.878–60.220) | 4.497 (4.468–4.517) | 5.839 (5.819–5.879) | 3.926 (3.916–3.946) |
+| 65537 / 0 | 2119.675 (2054.240–2227.361) | 629.632 (624.538–664.197) | 744.133 (743.222–746.627) | 434.296 (433.785–437.210) |
+| 65537 / 1 | 1911.180 (1872.579–1930.196) | 605.758 (595.227–620.540) | 741.319 (735.870–747.178) | 439.323 (437.280–471.812) |
+| 65537 / 2 | 2754.641 (2712.454–3957.164) | 278.615 (276.657–287.738) | 1481.056 (1474.396–1492.713) | 208.574 (205.661–213.242) |
+| 65537 / 3 | 438.373 (433.853–449.683) | 77.272 (77.132–83.786) | 388.856 (388.046–391.732) | 65.729 (65.529–67.151) |
+
+### Wave 3 verification
+
+The D09–D12 input digest was
+`b8c05f4ea497bb98d77669a99b17509fc8bdb0220263293e492949d2306254a0`.
+Both clean offline builds passed 107 tasks, with 486 passes and zero
+failures or skips across 104 TestSuite runners on each host. The four
+new runners contributed 13 cases. All four source and package consumers
+and both maintained driver outputs (5,600 and 108 rows excluding
+timings) matched. The suite includes earlier red-black tree and scalar
+hash table clients after the shared changes. All four additions use
+scalar algorithms.
