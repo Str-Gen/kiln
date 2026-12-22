@@ -222,3 +222,4 @@ from .variable_histogram import VariableHistogram
 from .category_histogram import CategoryHistogram
 from .graph_blocks import GraphBlocks, graph_blocks
 from .transitive_closure import transitive_closure
+from .transitive_reduction import transitive_reduction
