@@ -1,8 +1,12 @@
-# blue1 · D01–D64
+# blue1 · D01–D128
 
 Draft only. Read the [scope, review rules and comparison limits](README.md) first.
 The reuse column names starting points. A dash means no special dependency.
-Each header is an inspection candidate at the planning revision.
+**Pure Mojo throughout.** Implement the algorithms, storage, examples, tests and
+maintained benchmarks in Mojo. No Boost wrappers, foreign calls or linked C++
+implementations. See the [native acceptance checks](README.md#pure-mojo-contract).
+The rightmost column is for isolated external comparisons only. “Partial” covers
+a subset or a model of the result. “Deferred” leaves external comparison open.
 
 ## Wave 1 · Cache policies
 
@@ -147,3 +151,147 @@ Each header is an inspection candidate at the planning revision.
 | D62 | Enumerate simple directed cycles once per rotation with a cancellation budget | Compare normalized vertex permutations including loops on tiny graphs | — | [graph/tiernan_all_cycles](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/tiernan_all_cycles.hpp) |
 | D63 | Cuthill–McKee ordering with explicit component starts and a bandwidth report | Verify permutation inversion and recompute bandwidth on paths, grids and stars | — | [graph/cuthill_mckee_ordering](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/cuthill_mckee_ordering.hpp) |
 | D64 | Fixed-iteration PageRank with explicit dangling mass and convergence criteria | Compare dense matrix iterations, total mass, isolates and iteration-limit status | — | [graph/page_rank](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/page_rank.hpp) |
+
+## Wave 17 · Range search
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D65 | Find the largest right endpoint satisfying a monotone aggregate predicate on a segment tree in O(log n) | Compare linear folds from every start and reject a predicate false on the identity | — | Deferred |
+| D66 | Fenwick inverse prefix lookup over nonnegative frequencies in O(log n) | Compare cumulative Lists across zero runs, missing ranks and updates that would go negative | — | Deferred |
+| D67 | Two-Fenwick range additions and range sums in O(log n) with checked coefficient arithmetic | Replay flat range edits, singleton and empty intervals and rollback after overflow | — | Deferred |
+| D68 | Disjoint sparse table for static associative noncommutative folds in O(1) per query | Compare every interval of tagged concatenations with left-to-right folds | — | Deferred |
+
+## Wave 18 · Range indexes
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D69 | Merge-sort tree for counting elements in a value interval inside a position window in O(log² n) | Exhaust both dimensions against filtered slices with duplicates and empty ranges | — | Partial · [range/algorithm/equal_range](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/equal_range.hpp) |
+| D70 | Static wavelet matrix with range frequency and kth-order queries over bounded integers | Compare sorted windows, extreme ranks and missing values across bit widths | D13 | Deferred |
+| D71 | Persistent segment tree with branching point updates and O(log n) new nodes per version | Keep flat snapshots for every branch and measure shared and reclaimed nodes | — | Deferred |
+| D72 | Offline range queries for distinct counts with endpoint reordering and restored request order | Compare Set counts for every window and count inserted and removed positions | — | Deferred |
+
+## Wave 19 · Two-dimensional queries
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D73 | Dense two-dimensional Fenwick point updates and rectangle sums in O(log(rows+1) × log(columns+1)) | Compare full-grid updates and every half-open rectangle on tiny grids | — | Deferred |
+| D74 | Offline weighted point counting in rectangles by event sweep and compressed coordinates | Compare all point-query pairs, duplicated boundaries and negative weights | — | Partial · [geometry/index/rtree](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/index/rtree.hpp) |
+| D75 | Sparse two-dimensional Fenwick structure for a declared update universe | Check undeclared updates leave state unchanged and compare dense queries after compression | D73 | Deferred |
+| D76 | Dynamic union length of intervals over declared endpoints with multiplicity-aware removal | Compare unit cells and rebuilt interval unions after every edit | — | Partial · [icl/interval_set](https://github.com/boostorg/icl/blob/7de3f55655984e22f843238f7bd795fea3a5e08d/include/boost/icl/interval_set.hpp) |
+
+## Wave 20 · Editable sequences
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D77 | Gap buffer with checked cursor moves, inserts and deletes and amortized local edits | Compare flat splice traces and count bytes moved on local and distant edits | — | Partial · [container/vector](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/vector.hpp) |
+| D78 | Chunked rope with split, concatenate and indexed byte lookup using subtree lengths | Compare flattened bytes and audit height and length after adversarial splits | — | Deferred |
+| D79 | Piece table with immutable original bytes and append-only additions | Replay overlapping edit histories against a flat List and audit all piece bounds | — | Deferred |
+| D80 | Persistent undo and redo for byte sequences via shared snapshots with explicit retention limits | Verify branched histories and check reclaimed storage after pruning old versions | D78 | Deferred |
+
+## Wave 21 · Dictionary search
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D81 | Compressed radix map with split and collapse of byte-labeled edges | Compare ByteTrie lookups, prefixes and deletes and inspect unary chains after mutation | — | Deferred |
+| D82 | Aho–Corasick automaton with pattern IDs and overlapping chunk-spanning matches | Compare each pattern with independent KMP scans including duplicates and suffix matches | — | Deferred |
+| D83 | Approximate trie lookup using native edit-distance rows with bounded pruning | Compare every stored key against an independent full edit table, including empty keys | — | Deferred |
+| D84 | Lexicographic prefix pagination from an exclusive key cursor with a stated mutation policy | Compare sorted Dict slices and page boundaries for long shared prefixes | D81 | Deferred |
+
+## Wave 22 · Static text indexes
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D85 | Suffix array over arbitrary bytes using prefix doubling and stable integer rank passes | Compare sorted suffix positions and verify inverse ranks for periodic and zero bytes | — | Partial · [range/algorithm/lexicographical_compare](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/lexicographical_compare.hpp) |
+| D86 | Linear adjacent longest-common-prefix construction from a checked suffix array | Compare direct symbol walks and reject invalid permutations and inconsistent order | D85 | Deferred |
+| D87 | Suffix-array occurrence ranges with explicit empty-pattern semantics | Compare sorted offsets against native KMP and check insertion positions for misses | D85 | Partial · [range/algorithm/equal_range](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/equal_range.hpp) |
+| D88 | Longest repeated substring with deterministic witness positions and overlap policy | Exhaust pairs of suffixes and validate both returned spans on periodic text | D86 | Deferred |
+
+## Wave 23 · Storage and identity
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D89 | Generational slot arena with stale and foreign key rejection and O(1) free-list reuse | Compare a live-ID Dict, force generation exhaustion and count destructor calls | — | Partial · [pool/object_pool](https://github.com/boostorg/pool/blob/740c8076f9d02f0216e8f3dbb15d2fd80f67d7f4/include/boost/pool/object_pool.hpp) |
+| D90 | Dense slot map with stable handles and swap removal repairing reverse locations | Compare every surviving handle after arbitrary removals and verify packed density | D89 | Deferred |
+| D91 | Index-linked deque supporting O(1) unlink and relocation by validated handle | Replay both directions against a List, including self moves and stale handles | D89 | Partial · [container/list](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/list.hpp) |
+| D92 | Sparse set over a bounded integer universe with constant-time membership and logical clear | Compare stdlib Set traces and verify inverse positions through clear and reuse | — | Deferred |
+
+## Wave 24 · Priority structures
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D93 | Min–max heap with O(1) extrema and O(log n) deletion at either end | Alternate end deletions against a sorted multiset and audit level invariants | — | Partial · [container/set](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/set.hpp) |
+| D94 | Monotone radix heap for unsigned priorities with explicit rejected insertions below the last pop | Compare BinaryHeap and count redistributions at bit boundaries | — | Partial · [heap/d_ary_heap](https://github.com/boostorg/heap/blob/a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1/include/boost/heap/d_ary_heap.hpp) |
+| D95 | Stable meldable heap with defined tie order across sources and ownership transfer | Compare sorted tagged drains, empty merges and moved payload destruction | — | [heap/pairing_heap](https://github.com/boostorg/heap/blob/a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1/include/boost/heap/pairing_heap.hpp) |
+| D96 | Bucket queue for bounded nonnegative integer priorities with an occupancy bit index | Compare each minimum to a Dict scan and test empty buckets spanning multiple words | B01 | Partial · [heap/d_ary_heap](https://github.com/boostorg/heap/blob/a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1/include/boost/heap/d_ary_heap.hpp) |
+
+## Wave 25 · Tree queries
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D97 | Euler-tour range-minimum LCA with O(1) queries after static preprocessing | Compare parent walks and existing binary lifting across disconnected forests | — | Deferred |
+| D98 | Rerooted subtree sums using at most two ranges under a fixed traversal | Explicitly reroot at each vertex on small trees and compare descendant sets | — | Deferred |
+| D99 | Lazy path additions and sums on heavy-light chains with O(log² n) operations | Replay explicit path walks and check cross-component rejection before updates | — | Deferred |
+| D100 | Virtual tree construction over marked nodes and necessary LCAs in O(k log(k+1)) | Compare compressed root paths and pairwise distances with the original tree | D97 | Deferred |
+
+## Wave 26 · Tree optimization
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D101 | Weighted tree diameter with a documented single-vertex and negative edge policy | Compare all simple paths and verify the returned endpoints and sum | — | Partial · [graph/eccentricity](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/eccentricity.hpp) |
+| D102 | Find all centroids of each forest component using subtree sizes in linear work | Remove each vertex and recount the largest remaining piece | — | Partial · [graph/connected_components](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/connected_components.hpp) |
+| D103 | Centroid decomposition supporting nearest marked vertex queries and toggles | Compare multi-source BFS after each toggle and verify logarithmic decomposition depth | D102 | Partial · [graph/breadth_first_search](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/breadth_first_search.hpp) |
+| D104 | Maximum-weight independent vertex set of a forest with an explicit chosen set | Exhaust vertex subsets and verify adjacency exclusion and objective for signed weights | — | Deferred |
+
+## Wave 27 · Graph views and files
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D105 | Lazy edge-filtered graph view with fixed IDs and stated traversal cost | Compare materialized filtered graphs for every predicate mask on small inputs | — | [graph/filtered_graph](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/filtered_graph.hpp) |
+| D106 | Implicit rectangular grid graph with per-axis wrapping and deduplicated neighbors | Build explicit adjacency for dimensions zero through four and compare BFS layers | — | [graph/grid_graph](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/grid_graph.hpp) |
+| D107 | Parse bounded DIMACS maximum-flow instances with checked one-based IDs and line errors | Check literal fixtures, missing terminals, incorrect edge counts and solution values | — | [graph/read_dimacs](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/read_dimacs.hpp) |
+| D108 | Write deterministic DIMACS flow instances preserving capacities and parallel edges | Compare canonical record lists and parse with D107 including empty arc sets | D107 | [graph/write_dimacs](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/write_dimacs.hpp) |
+
+## Wave 28 · Graph distances
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D109 | Zero-one BFS with a deque and O(V+E) target plus original edge witnesses | Compare Dijkstra distances and follow every returned path through zero-cost cycles | — | Partial · [graph/dijkstra_shortest_paths](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dijkstra_shortest_paths.hpp) |
+| D110 | Dial shortest paths for integer weights in [0, W] with circular buckets | Compare heap distances and force repeated bucket wrap, W=0 and disconnected rows | D96 | Partial · [graph/dijkstra_shortest_paths](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dijkstra_shortest_paths.hpp) |
+| D111 | Bidirectional Dijkstra for a single source-target query with a proven stop rule | Compare all pairs against forward searches on asymmetric graphs and validate stitched paths | D26 | Partial · [graph/dijkstra_shortest_paths](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dijkstra_shortest_paths.hpp) |
+| D112 | Enumerate up to k shortest loopless paths with deterministic handling of equal costs | Enumerate all simple paths on tiny graphs and compare cost groups, edge identity and exhaustion | — | Partial · [graph/dijkstra_shortest_paths](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dijkstra_shortest_paths.hpp) |
+
+## Wave 29 · Graph statistics
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D113 | Undirected triangle counts per vertex using degree-oriented intersections | Compare every triple and verify the sum equals three times the global count | — | Partial · [graph/clustering_coefficient](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/clustering_coefficient.hpp) |
+| D114 | Local and global clustering coefficients with an explicit low-degree policy | Count neighbor pairs directly on cliques, stars, cycles and isolates | D113 | [graph/clustering_coefficient](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/clustering_coefficient.hpp) |
+| D115 | Unweighted eccentricities, radius, diameter and center sets per component | Compare all-pairs distances and verify farthest-vertex witnesses for singleton components | — | [graph/eccentricity](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/eccentricity.hpp) |
+| D116 | Mean geodesic distance with reachable-pair counts and disconnected policies | Compare full distance matrices under directed and undirected conventions | — | [graph/geodesic_distance](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/geodesic_distance.hpp) |
+
+## Wave 30 · Graph witnesses
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D117 | Maximum bipartite matching to minimum vertex cover via alternating reachability | Exhaust vertex subsets and verify every edge is covered and cover size equals matching size | — | Partial · [graph/max_cardinality_matching](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/max_cardinality_matching.hpp) |
+| D118 | Directed Euler trail with input edge IDs and endpoint feasibility checks in O(V+E) | Enumerate short edge permutations and verify continuity, loop use and total coverage | — | Deferred |
+| D119 | Strong orientation of a connected bridgeless graph or a bridge witness | Check both traversal directions and compare bridge rejection by individual edge deletion | B21 | Partial · [graph/strong_components](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/strong_components.hpp) |
+| D120 | Construct a second distinct spanning tree of minimum possible weight using path maxima | Enumerate small spanning trees, compare equal-cost alternatives and validate edge exchanges | — | Partial · [graph/kruskal_min_spanning_tree](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/kruskal_min_spanning_tree.hpp) |
+
+## Wave 31 · Computational geometry
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D121 | Closest pair of bounded integer points with original IDs in O(n log n) | Compare all squared distances, duplicate positions and sorted collinear inputs | — | Partial · [geometry/algorithms/distance](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/distance.hpp) |
+| D122 | Farthest pair via rotating calipers on a convex hull with parallel-edge tie handling | Compare exhaustive distances and verify empty, singleton and collinear policies | B25 | Partial · [geometry/algorithms/convex_hull](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/convex_hull.hpp) |
+| D123 | Union perimeter for bounded axis-aligned rectangles with grouped coincident events | Compare exposed unit edges on nested, overlapping and touching rectangles | D76 | Partial · [polygon/polygon_90_set_data](https://github.com/boostorg/polygon/blob/ddb9c8adadbbb539fe52cb7f8ee0a446ba5ead04/include/boost/polygon/polygon_90_set_data.hpp) |
+| D124 | Smallest enclosing disk in 2D with a bounded-support witness and explicit tolerance | Enumerate disks defined by one, two or three points and check all points are contained | — | Deferred |
+
+## Wave 32 · Spatial search
+
+| ID | Deliverable | Independent check | Reuse | Boost candidate |
+|---|---|---|---|---|
+| D125 | Static two-dimensional kd-tree with median splits and subtree boxes | Compare closed range queries to scans and verify balanced depth on repeated coordinates | — | Partial · [geometry/index/rtree](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/index/rtree.hpp) |
+| D126 | Best-first kd-tree k-nearest search with distance and input-ID ties | Compare exhaustive sorted distances, empty sets and k beyond cardinality | D125 | Partial · [geometry/index/rtree](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/index/rtree.hpp) |
+| D127 | Uniform spatial hash for moving points with exact radius filtering and cell-boundary checks | Replay moves against a linear scan including negative coordinates and coincident points | — | Partial · [geometry/index/rtree](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/index/rtree.hpp) |
+| D128 | Offline rectangle intersection reporting with closed boundary semantics and unique ordered ID pairs | Compare every pair against direct inequalities and measure peak active entries and emitted pairs | — | Partial · [geometry/algorithms/intersects](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/intersects.hpp) |
