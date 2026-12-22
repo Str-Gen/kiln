@@ -2930,13 +2930,11 @@ neither general polygon support nor equivalence on degeneracies.
 
 The D53–D56 build input digest was
 `867a15df202336048660a1d65662527562b0653bfa7c3905c56e2ca4a21e8154`.
-AMD passed 151 clean offline tasks with 645 passes, zero
+Both hosts passed 151 clean offline tasks with 645 passes, zero
 failures and zero skips in 148 TestSuite runners. The four
 additions contributed 14 cases. All four examples matched
-separate package consumers on AMD. The maintained drivers
-completed with 5,600 and 108 data rows. The shared Intel lock
-was busy at this checkpoint. The full Intel suite and driver
-comparison remain pending. All four Intel component builds, consumers and retained comparisons passed.
+separate package consumers. The maintained drivers agreed
+on 5,600 and 108 data rows excluding timings.
 
 ## D57
 
