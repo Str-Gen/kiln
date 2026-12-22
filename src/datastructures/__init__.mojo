@@ -203,3 +203,4 @@ from .static_vector import StaticVector
 
 from .cma_es import CMAESResult, cma_es
 from .bounded_string import BoundedString
+from .devector import DeVector
