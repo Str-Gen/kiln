@@ -371,3 +371,4 @@ from .write_dimacs import write_dimacs
 from .zero_one_bfs import zero_one_bfs
 from .dial_paths import dial_paths
 from .bidirectional_dijkstra import WeightedPath, bidirectional_dijkstra
+from .loopless_paths import loopless_paths

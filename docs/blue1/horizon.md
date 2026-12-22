@@ -5318,3 +5318,48 @@ differ from filling the entire distance map. Intel pending.
 | 4097 / 0 | 184.188 (182.375–193.642) | 78.368 (77.658–82.154) |
 | 4097 / 1 | 122.696 (120.141–127.192) | 346.754 (341.986–352.282) |
 | 4097 / 2 | 172.490 (168.665–174.283) | 70.306 (69.485–72.490) |
+
+## D112
+
+[Loopless paths by increasing weight](loopless_paths.md) use the distance overlap with
+Boost.Graph [Dijkstra](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dijkstra_shortest_paths.hpp).
+With seed 11201 and n = 1, 16, 257, 4097 generate a chain
+from zero with weight x[i] mod 101. Case one also adds
+i → x[i] mod n with weight (x[i] >> 10) mod 101 and
+a zero arc to the cyclic predecessor. Case two omits the
+chain edge from floor(n/2). Time adjacency construction from
+triples, solve and emission of the distance to n−1
+(−1 when unreachable). Boost computes all distances. Only the first path is compared.
+Witness selection and further enumeration are checked separately in Mojo.
+
+The 4097-vertex AMD medians for the first path favored
+Boost on the chain and Kiln on the other two cases.
+These measurements exclude the growth of the candidate
+queue when requesting more paths. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 1 / 0 | 0.180 (0.160–0.201) | 0.060 (0.050–0.070) |
+| 1 / 1 | 0.200 (0.200–0.221) | 0.100 (0.090–0.101) |
+| 1 / 2 | 0.170 (0.170–0.201) | 0.060 (0.060–0.070) |
+| 16 / 0 | 0.641 (0.631–0.671) | 0.280 (0.270–0.280) |
+| 16 / 1 | 0.431 (0.370–0.490) | 1.422 (1.242–1.483) |
+| 16 / 2 | 0.360 (0.350–0.370) | 0.251 (0.250–0.291) |
+| 257 / 0 | 7.051 (7.041–7.081) | 5.097 (5.027–5.389) |
+| 257 / 1 | 2.153 (1.983–2.293) | 16.385 (16.065–17.427) |
+| 257 / 2 | 3.546 (3.545–3.566) | 4.757 (4.647–4.878) |
+| 4097 / 0 | 107.282 (106.932–108.174) | 78.468 (77.467–82.875) |
+| 4097 / 1 | 28.523 (27.412–29.815) | 355.817 (348.996–362.568) |
+| 4097 / 2 | 54.181 (53.261–54.643) | 70.437 (69.575–73.401) |
+
+### Wave 28 verification
+
+The D109–D112 build input digest was
+`d09f24bac83ceafef9181d958a417dd748429803f1cbd146e8866024e3a53411`.
+AMD passed 207 clean offline tasks with 884 passes, zero
+failures and zero skips in 204 TestSuite runners. The four
+additions contributed 15 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. AMD AddressSanitizer passed 19 cases across five runners including the shared bucket queue.
