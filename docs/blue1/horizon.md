@@ -5072,3 +5072,36 @@ separate package consumers on AMD. The maintained drivers
 completed with 5,600 and 108 data rows. The shared Intel lock
 was busy at this checkpoint. The full Intel suite and driver
 comparison remain pending.
+
+## D105
+
+[Filtered CSR traversal](filtered_graph.md) compares Boost.Graph
+[filtered_graph](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/filtered_graph.hpp)
+with an immutable mask predicate over an adjacency list carrying
+original CSR positions. Rechecked HEAD for wave 27, same graph
+gitlink as D101. Use seed 10501 and n = 0, 16, 1025, 16385 arcs.
+Set V = floor(n/8)+1. Edge i goes from floor(i/8) to xᵢ mod V.
+Reject all, retain odd xᵢ, or retain all. Prepare the graph and
+mask before timing. Include view creation, visiting all vertex
+rows and writing accepted (edge ID, destination) pairs into
+2n reserved words. Neither implementation materializes the
+filtered result in the timed region.
+
+At 16385 arcs the AMD medians favor Boost for reject-all and
+the mixed mask, and Kiln for retain-all. The distinction between
+candidate and output sizes matters here. Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.020–0.020) | 0.020 (0.020–0.020) |
+| 0 / 1 | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.020 (0.020–0.030) | 0.020 (0.020–0.021) |
+| 16 / 1 | 0.040 (0.020–0.051) | 0.030 (0.020–0.050) |
+| 16 / 2 | 0.040 (0.030–0.041) | 0.030 (0.020–0.030) |
+| 1025 / 0 | 0.491 (0.490–0.501) | 0.431 (0.420–0.440) |
+| 1025 / 1 | 0.982 (0.912–1.703) | 0.881 (0.801–1.112) |
+| 1025 / 2 | 1.212 (1.201–1.242) | 0.831 (0.821–0.841) |
+| 16385 / 0 | 7.621 (7.611–7.622) | 7.271 (7.151–7.411) |
+| 16385 / 1 | 36.676 (36.295–38.838) | 35.724 (34.252–36.355) |
+| 16385 / 2 | 19.089 (19.049–19.129) | 24.277 (23.996–25.268) |
