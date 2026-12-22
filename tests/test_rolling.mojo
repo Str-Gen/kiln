@@ -2,6 +2,7 @@
 
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
+    SlidingMedian,
     SlidingExtrema,
     WindowError,
 )
@@ -69,6 +70,48 @@ def test_extrema_ties() raises:
         var got = constant.push(3)
         assert_equal(got.low.index, max(0, i - 30))
         assert_equal(got.high.index, got.low.index)
+
+
+def test_exact_sliding_median() raises:
+    for mode in range(4):
+        var data = _series(1025, mode, 1)
+        for width in [1, 2, 3, 7, 32, 63, 256, 1026]:
+            var window = SlidingMedian[Int](width)
+            for i in range(len(data)):
+                var observed = window.push(data[i])
+                var sorted = List[Int]()
+                sorted.extend(data[max(0, i + 1 - width) : i + 1])
+                sort(sorted)
+                assert_equal(len(window), len(sorted))
+                assert_equal(observed.lower, sorted[(len(sorted) - 1) // 2])
+                assert_equal(observed.upper, sorted[len(sorted) // 2])
+            window.reset()
+            assert_equal(len(window), 0)
+            assert_equal(window.push(7).upper, 7)
+
+
+def test_sliding_median_expiration() raises:
+    with assert_raises(error=WindowError.invalid_width()):
+        _ = SlidingMedian[Int](0)
+    with assert_raises(error=WindowError.invalid_width()):
+        _ = SlidingMedian[Int](Int.max)
+    var extremes = SlidingMedian[Int](2)
+    _ = extremes.push(Int.min)
+    var pair = extremes.push(Int.max)
+    assert_equal(pair.lower, Int.min)
+    assert_equal(pair.upper, Int.max)
+    var repeated = extremes.push(Int.max)
+    assert_equal(repeated.lower, Int.max)
+    assert_equal(repeated.upper, Int.max)
+    var words = SlidingMedian[String](3)
+    _ = words.push("a")
+    _ = words.push("c")
+    _ = words.push("c")
+    var held = words.push("b")
+    _ = words.push("a")
+    words.reset()
+    assert_equal(held.lower, "c")
+    assert_equal(held.upper, "c")
 
 
 def main() raises:

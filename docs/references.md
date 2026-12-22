@@ -5170,3 +5170,16 @@ max(2,min(4096,⌊4096/n⌋)) streams per batch, including setup
 and teardown. Use random width 1, ties 31, random and sorted
 255. Consume both indices and values after each insertion.
 The Boost checks in C93–C95 compare reconstructed windows only.
+
+### C94 · Central pairs
+
+Rebuild every C93 comparison window as a vector of doubles
+and use Math's `math/statistics/univariate_statistics.hpp`
+median. Compare twice that result with the sum of the two
+central sample values. All intermediates here are exactly
+representable. This checks only the average of the pair.
+
+[Time native medians](rolling.md#c94--exact-central-pair)
+with C93's recipe through n=4097 and replace width 255 by
+256. Compare with sorting a fresh window in a reused buffer.
+Consume both members of every pair.

@@ -4,6 +4,7 @@ from std.testing import assert_equal
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from datastructures import (
+    SlidingMedian,
     SlidingExtrema,
 )
 from timing import header, report
@@ -79,6 +80,26 @@ def _scan(data: List[Int], width: Int) raises -> Int:
     return result
 
 
+def _median(data: List[Int], width: Int) raises -> Int:
+    var w = SlidingMedian[Int](width)
+    var result = 0
+    for x in data:
+        var pair = w.push(x)
+        result += pair.lower + pair.upper
+    return result
+
+
+def _sorted_median(data: List[Int], width: Int) raises -> Int:
+    var result = 0
+    var buffer = List[Int](capacity=width)
+    for i in range(len(data)):
+        buffer.clear()
+        buffer.extend(data[max(0, i + 1 - width) : i + 1])
+        sort(buffer)
+        result += buffer[(len(buffer) - 1) // 2] + buffer[len(buffer) // 2]
+    return result
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -86,3 +107,9 @@ def main() raises:
         _measure(n, 31, 1, "extrema-ties", _extrema, _scan)
         _measure(n, 255, 0, "extrema-random", _extrema, _scan)
         _measure(n, 255, 2, "extrema-sorted", _extrema, _scan)
+
+    for n in [1, 17, 257, 4097]:
+        _measure(n, 1, 0, "median-single", _median, _sorted_median)
+        _measure(n, 31, 1, "median-ties", _median, _sorted_median)
+        _measure(n, 256, 0, "median-random", _median, _sorted_median)
+        _measure(n, 256, 2, "median-sorted", _median, _sorted_median)

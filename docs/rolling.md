@@ -49,3 +49,36 @@ at width one and both smallest sizes. Selected n=65,539 results follow.
 | Ties, w=31 | 1.3e+06 (9.3e+02) | 1.89e+06 (3.4e+03) |
 | Random, w=255 | 1.12e+06 (2e+03) | 9.61e+06 (1.1e+04) |
 | Sorted, w=255 | 9.22e+05 (2.2e+02) | 6.82e+06 (8.4e+03) |
+
+## C94 · Exact central pair
+
+`SlidingMedian[T]` reserves a ring for w samples. Store one
+(value, slot) occurrence per live slot in a Kiln
+[order statistic tree](order-statistic-tree.md). Compare values
+by strict weak order and break ties with slot index. Before
+overwriting a full slot remove that exact occurrence. Thus equal
+neighbors survive, each rank names one occurrence and the cursor
+always points to the next vacant or oldest slot.
+
+For m current values select ranks ⌊(m−1)/2⌋ and ⌊m/2⌋. Return
+both values. No averaging or rounding occurs, even for the full
+signed range. An insertion, at most one removal and two selections
+each follow O(log(w+1)) tree paths, worst case under constant-time
+node allocation. A value comparison uses at most two less-than
+calls per occurrence comparison. Retain w ring slots (8w bytes
+for Int) and at most w tree nodes. Reset clears nodes, retaining
+ring capacity.
+
+Check each pair against pinned sorting, including Strings, duplicate
+expiration and alternating signed limits. The [Boost.Math check](references.md#c94--central-pairs)
+matched 65,600 doubled medians on bounded integers on AMD.
+
+The tree won 6 of 16 groups and lost all width-one groups.
+At n=4,097 the three wider windows benefited from incremental updates.
+
+| Fixture | AMD online | AMD sort |
+|---|---:|---:|
+| Random, w=1 | 6.22e+04 (15) | 8.33e+03 (5) |
+| Ties, w=31 | 3.44e+05 (1.2e+03) | 9.99e+05 (1e+03) |
+| Random, w=256 | 4.97e+05 (1.3e+03) | 1.58e+07 (2e+04) |
+| Sorted, w=256 | 2.07e+05 (1.1e+03) | 1.33e+06 (1.4e+03) |

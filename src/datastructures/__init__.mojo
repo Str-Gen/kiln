@@ -75,6 +75,8 @@ from .ordering import (
     OrderingError,
 )
 from .rolling import (
+    SlidingMedian,
+    WindowMedian,
     WindowPoint,
     WindowExtrema,
     SlidingExtrema,
