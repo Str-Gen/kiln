@@ -1407,3 +1407,43 @@ four additions contributed 15 cases. All four examples
 matched their separate package consumers on both hosts.
 The two maintained drivers agreed over 5,600 and 108 data
 rows excluding timings.
+
+## D29
+
+[Edge batches](incremental_connectivity.md) compare Boost.Graph
+[incremental_components and same_component](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/incremental_components.hpp)
+using [edge_list](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/edge_list.hpp)
+and [disjoint_sets_with_storage](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/pending/disjoint_sets.hpp).
+Take D25 pairs as undirected, and start with V singletons. Prepare
+the edge records and sets outside timing. Cases 0–2 take consecutive
+batches of 1, 64 or all edges, including any last short batch. Time
+each entire log, applying every batch and emitting the connectivity
+bit for (u,(v+1) mod V) using that batch's first endpoints u,v.
+
+Outside timing emit the final component count, then the least vertex
+and size in each vertex's component. Reserve 3n+3 integers. Native
+sets store negative sizes and parents in one array and validate each
+batch. Boost uses separate ranks and parents. Scan the reference
+parents for the final count and tally sizes from representatives.
+The external replay covers valid inputs only.
+
+Both engines matched 3,077,140 trace lines and 108 timing keys on
+each host. For n = 65537 the checked native path had a higher
+median in all three cases on both CPUs. The workloads vary both
+topology and batch width, so they cannot isolate the cost of
+prevalidation.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.031 (0.031–0.033) | 0.011 (0.010–0.012) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.032 (0.031–0.033) | 0.011 (0.010–0.011) | 0.020 (0.010–0.021) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.032 (0.031–0.033) | 0.011 (0.009–0.011) | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.347 (0.266–0.491) | 0.101 (0.063–0.115) | 0.170 (0.140–0.201) | 0.090 (0.070–0.121) |
+| 16 / 1 | 0.176 (0.158–0.191) | 0.036 (0.035–0.039) | 0.080 (0.070–0.091) | 0.040 (0.030–0.041) |
+| 16 / 2 | 0.164 (0.132–0.227) | 0.043 (0.039–0.052) | 0.091 (0.080–0.101) | 0.050 (0.040–0.070) |
+| 4099 / 0 | 93.540 (87.359–364.238) | 30.024 (26.882–31.191) | 31.417 (30.796–33.210) | 18.198 (17.537–18.808) |
+| 4099 / 1 | 16.346 (16.217–16.617) | 5.937 (5.805–7.073) | 17.967 (16.836–18.738) | 5.999 (5.989–6.700) |
+| 4099 / 2 | 15.196 (14.294–15.400) | 9.330 (8.135–11.232) | 12.499 (12.098–12.760) | 7.211 (7.030–7.361) |
+| 65537 / 0 | 718.333 (710.552–731.050) | 561.589 (547.443–633.382) | 694.198 (692.715–700.707) | 523.119 (520.005–533.244) |
+| 65537 / 1 | 261.491 (260.613–274.453) | 95.973 (95.343–113.492) | 272.601 (258.190–279.883) | 106.221 (98.379–107.012) |
+| 65537 / 2 | 232.561 (228.534–237.285) | 155.117 (145.126–159.189) | 214.644 (213.392–215.826) | 150.518 (145.049–151.989) |

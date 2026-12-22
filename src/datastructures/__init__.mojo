@@ -258,3 +258,4 @@ from .histogram_crop import (
 from .graph_transpose import GraphTranspose
 from .multi_source_bfs import MultiSourceBFSResult, multi_source_bfs
 from .dfs_events import DFSEvent, DFSEventKind, dfs_events
+from .incremental_connectivity import connect_edges
