@@ -4964,3 +4964,15 @@ with the extra final empty record where needed. Compare whole,
 single-byte and 31-byte chunks including construction, delivery
 and destruction. Keep each payload and sum start, length, one,
 first byte when present and terminator byte sum.
+
+### C81 · Z array
+
+External comparison deferred. [Native driver](search-replace.md#c81--z-array)
+uses n=1,17,257,1025,4097. Four-symbol inputs take the top two
+bits after each C79 generator step seeded with 20261222+17v,
+v=0,1. Equal and periodic inputs take v+(i+v) mod p at p=1,5,
+with the modulo applied before adding v. Use max(2,min(4096,
+⌊65536/n⌋)) calls per batch, further capped at max(2,⌊1048576/n²⌋)
+for p=1,5. Compare complete vectors with independent literal
+scans and check the equality budget. Sum first, middle and
+last lengths.

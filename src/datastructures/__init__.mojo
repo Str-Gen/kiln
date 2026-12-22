@@ -46,6 +46,10 @@ from .stream_text import (
     UTF8Validator,
     TextStreamError,
 )
+from .search_replace import (
+    z_array,
+    SearchError,
+)
 from .scan import inclusive_scan, exclusive_scan
 from .sequences import (
     edit_script,
