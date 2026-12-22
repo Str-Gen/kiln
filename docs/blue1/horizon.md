@@ -4550,3 +4550,39 @@ Intel pending.
 | 65537 / 0 | 1006.930 (1001.552–1009.543) |
 | 65537 / 1 | 12.469 (12.429–12.479) |
 | 65537 / 2 | 125.640 (125.449–125.980) |
+
+## D91
+
+[Index-linked deque](linked_deque.md) has a partial comparison
+with Boost.Container
+[list](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/list.hpp)
+using insert, single-element splice and erase with live iterators.
+The reference has no corresponding stale-key check. Seed 9101,
+n = 0, 16, 1025, 16385. Reserve n keys and n+1 output integers.
+
+Case 0 times insertion of i at the front for odd xᵢ and at
+the back for even xᵢ. Cases 1 and 2 start with increasing IDs.
+Time moving i before xᵢ mod n for every i in order or removing
+and recording even IDs in order, respectively. Emit all remaining
+IDs from front to back after timing.
+
+At n = 16,385 the reference had lower AMD medians on insertion,
+relinking and removal. Its splice operates on live iterators.
+The native operation validates both handles before unlinking.
+There is no invalid-handle trace for the external list.
+Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.020 (0.010–0.020) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.020 (0.010–0.021) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.231 (0.220–0.241) | 0.090 (0.080–0.101) |
+| 16 / 1 | 0.100 (0.090–0.150) | 0.070 (0.050–0.110) |
+| 16 / 2 | 0.060 (0.050–0.060) | 0.040 (0.040–0.050) |
+| 1025 / 0 | 11.508 (11.428–11.587) | 10.616 (10.185–10.716) |
+| 1025 / 1 | 4.977 (4.828–5.208) | 1.763 (1.543–1.893) |
+| 1025 / 2 | 2.924 (2.924–2.945) | 1.833 (1.832–1.843) |
+| 16385 / 0 | 188.324 (187.683–191.269) | 168.945 (168.454–172.480) |
+| 16385 / 1 | 167.282 (166.100–169.135) | 29.655 (27.983–30.326) |
+| 16385 / 2 | 46.891 (46.520–47.031) | 29.725 (29.535–29.936) |
