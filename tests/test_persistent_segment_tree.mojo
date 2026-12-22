@@ -75,7 +75,7 @@ def test_branching_against_flat_history() raises:
         var snapshots = List[List[Int]]()
         trees.append(T(data))
         snapshots.append(data^)
-        for edit in range(240):
+        for _ in range(240):
             seed = seed * 6364136223846793005 + 1442695040888963407
             var parent = Int(seed >> 32) % len(trees)
             var index = Int(seed >> 16) % n

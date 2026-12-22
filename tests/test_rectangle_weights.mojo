@@ -43,7 +43,7 @@ def test_independent_sweep_against_scans_and_dense_grid() raises:
     var seed = UInt64(7401)
     var data = List[P]()
     var grid = Fenwick2D(35, 51)
-    for i in range(3073):
+    for _ in range(3073):
         seed = seed * 6364136223846793005 + 1442695040888963407
         var x = Int(seed >> 32) % 35
         var y = Int(seed >> 16) % 51

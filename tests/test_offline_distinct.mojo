@@ -146,7 +146,7 @@ def test_ordering_extremes_and_random_batches() raises:
     for count in [1, 15, 16, 17, 63, 64, 65, 257, 1025]:
         var data = List[Int]()
         var queries = List[Window]()
-        for i in range(count):
+        for _ in range(count):
             seed = seed * 6364136223846793005 + 1442695040888963407
             data.append(Int(seed >> 32) % (count // 4 + 1))
         for _ in range(1024):
