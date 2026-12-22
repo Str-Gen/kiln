@@ -2771,3 +2771,41 @@ made rejection cheaper on these fixtures.
 | 1025 / 0 | 2119.221 (2112.079–2131.641) | 98.765 (91.155–103.292) | 1897.064 (1891.185–1905.817) | 70.967 (67.562–103.226) |
 | 1025 / 1 | 8.821 (8.509–9.364) | 31.675 (29.011–33.038) | 7.271 (7.211–7.471) | 18.568 (18.067–24.587) |
 | 1025 / 2 | 1591.122 (1584.171–1642.843) | 0.621 (0.577–0.703) | 1422.327 (1416.599–1425.572) | 0.531 (0.521–0.631) |
+
+## D54
+
+[Ring convexity](ring_convexity.md) compares Boost.Geometry
+[`is_convex`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/is_convex.hpp)
+on open simple integer rings. Declare reference winding to match
+the fixture. Time one query on prepared input. Consume the full
+native answer, emit just the shared weak convexity decision.
+Strictness, winding and invalid cases have native checks.
+
+Seed 5401. Translate all y by x₀ mod 100000. Case 0 consists of
+(i,i²) for 0 ≤ i < n. Case 1 takes (i,0) followed by (n−1,1)
+and (0,1), then reverses the ring. Case 2 modifies case 0 at
+i = floor(n/2) by raising that point by 2 + xᵢ mod 7. The
+displacement exceeds the second difference threshold for a
+reflex angle and remains strictly below the closing chord for
+n ≥ 9. Native timing includes the area, bounds and local checks.
+
+Both engines matched 264 trace lines and 108 timing keys on
+each host. At 8,193 vertices the native medians were higher in
+all three cases on both CPUs. The extra winding and degeneracy
+work is included throughout. The open-ring comparison does
+not validate the simple-ring precondition.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 9 / 0 | 0.106 (0.103–0.137) | 0.064 (0.060–0.081) | 0.040 (0.040–0.051) | 0.060 (0.060–0.061) |
+| 9 / 1 | 0.128 (0.125–0.130) | 0.046 (0.044–0.048) | 0.060 (0.050–0.060) | 0.050 (0.041–0.051) |
+| 9 / 2 | 0.106 (0.105–0.111) | 0.040 (0.039–0.044) | 0.050 (0.040–0.050) | 0.050 (0.040–0.050) |
+| 64 / 0 | 0.606 (0.596–0.644) | 0.216 (0.212–0.244) | 0.261 (0.250–0.271) | 0.210 (0.200–0.211) |
+| 64 / 1 | 0.651 (0.640–0.661) | 0.181 (0.179–0.202) | 0.261 (0.260–0.271) | 0.160 (0.150–0.161) |
+| 64 / 2 | 0.627 (0.590–0.638) | 0.118 (0.115–0.122) | 0.261 (0.251–0.271) | 0.120 (0.111–0.120) |
+| 1025 / 0 | 9.361 (8.278–9.650) | 2.738 (2.729–2.743) | 3.966 (3.956–3.986) | 2.885 (2.884–2.895) |
+| 1025 / 1 | 8.628 (8.590–8.738) | 2.482 (2.476–2.491) | 3.966 (3.966–3.976) | 1.803 (1.803–1.803) |
+| 1025 / 2 | 8.305 (8.265–8.399) | 1.379 (1.375–1.381) | 3.966 (3.946–3.976) | 1.462 (1.452–1.463) |
+| 8193 / 0 | 58.621 (56.928–64.323) | 20.490 (18.495–21.572) | 31.598 (31.548–31.608) | 21.393 (21.392–21.432) |
+| 8193 / 1 | 51.929 (47.565–61.741) | 17.367 (16.795–19.870) | 31.488 (31.447–255.255) | 14.242 (14.222–14.261) |
+| 8193 / 2 | 45.869 (39.311–54.731) | 8.993 (8.885–9.146) | 31.618 (31.567–35.033) | 10.726 (10.706–10.756) |
