@@ -100,6 +100,7 @@ test-horizon-blue1 = { depends-on = [
     "test-linked-deque",
     "test-sparse-set",
     "test-min-max-heap",
+    "test-radix-heap",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -195,6 +196,7 @@ example-horizon-blue1 = { depends-on = [
     "example-linked-deque",
     "example-sparse-set",
     "example-min-max-heap",
+    "example-radix-heap",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -382,6 +384,8 @@ test-sparse-set = "mojo run -I src tests/test_sparse_set.mojo"
 example-sparse-set = "mojo run -I src examples/sparse_set.mojo"
 test-min-max-heap = "mojo run -I src tests/test_min_max_heap.mojo"
 example-min-max-heap = "mojo run -I src examples/min_max_heap.mojo"
+test-radix-heap = "mojo run -I src tests/test_radix_heap.mojo"
+example-radix-heap = "mojo run -I src examples/radix_heap.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

@@ -4668,3 +4668,38 @@ on AMD. Intel pending.
 | 16385 / 0 | 653.166 (650.271–656.451) | 265.982 (259.842–270.288) |
 | 16385 / 1 | 624.313 (623.261–625.104) | 174.443 (173.172–176.487) |
 | 16385 / 2 | 551.372 (549.149–554.407) | 183.116 (174.053–190.067) |
+
+## D94
+
+[Radix heap](radix_heap.md) has a partial comparison with
+Boost.Heap [d_ary_heap](https://github.com/boostorg/heap/blob/a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1/include/boost/heap/d_ary_heap.hpp)
+at gitlink `a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1`
+(BSL 1.0), arity four and minimum-first pairs. Seed 9401,
+n = 0, 16, 1025, 16385. Push x, 2 raised to ((x >> 2) mod 64)
+plus (x mod 2), or x mod 8 as unsigned priorities with zero
+Int payloads. Time a complete drain, emitting high and low
+32-bit halves of each priority. Reserve 2n output words. The
+reference accepts arbitrary later insertions. Native tests
+check the stricter lower bound and per-pop redistribution work.
+
+At n = 16,385 the native drain had lower AMD medians in all
+three cases. The eight-priority case and the concentrated
+power-of-two inputs incurred less time than the uniform
+32-bit keys. These traces use no insertions during draining.
+The monotone contract excludes arbitrary priority decreases.
+Intel pending.
+
+| n / case | AMD Mojo | AMD Boost |
+|---|---:|---:|
+| 0 / 0 | 0.030 (0.030–0.040) | 0.020 (0.010–0.020) |
+| 0 / 1 | 0.030 (0.030–0.041) | 0.020 (0.010–0.020) |
+| 0 / 2 | 0.040 (0.030–0.040) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.370 (0.320–0.441) | 0.090 (0.050–0.170) |
+| 16 / 1 | 0.380 (0.301–0.501) | 0.070 (0.060–0.080) |
+| 16 / 2 | 0.170 (0.130–0.231) | 0.090 (0.070–0.111) |
+| 1025 / 0 | 19.118 (18.899–24.607) | 24.187 (21.963–25.589) |
+| 1025 / 1 | 5.648 (5.508–5.759) | 35.774 (35.063–36.616) |
+| 1025 / 2 | 3.626 (3.605–3.776) | 29.154 (28.172–31.257) |
+| 16385 / 0 | 347.605 (345.292–351.872) | 837.434 (833.859–853.859) |
+| 16385 / 1 | 61.894 (60.752–64.046) | 937.645 (932.527–941.691) |
+| 16385 / 2 | 54.422 (53.000–58.989) | 733.878 (732.295–736.141) |
