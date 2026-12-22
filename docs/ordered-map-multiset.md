@@ -6,6 +6,9 @@ that compare equivalent. Import them and the owning `MapEntry[K,V]` snapshot
 from `datastructures`. Both are native, CPU scalar containers with O(n) node
 storage. There are no foreign runtime dependencies or rank/count metadata.
 
+For linear-time construction from counted or expanded runs, see
+[stable sorted input](blue1/sorted_multiset.md).
+
 ## Ordering and ownership contract
 
 K/T must be `Copyable & Deinitable & Comparable`; V must be

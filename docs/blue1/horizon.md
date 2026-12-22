@@ -427,3 +427,43 @@ or skips across 100 TestSuite runners. The four new runners contributed
 5,600 and 108 maintained driver rows outside timing columns. Independent
 contracts cover failed edits and record lifetimes. External comparisons
 do not establish equivalence of allocation, rollback or handle semantics.
+
+## D09
+
+[Stable multiset construction](sorted_multiset.md) compares valid results
+with Boost.Container
+[flat_multiset](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/flat_set.hpp)
+using the ordered_range constructor. Keys are (rank, stamp), ordered
+by rank alone. Use n in 0, 16, 4099, 16385. At each i, case 0 supplies
+(i,x), case 1 supplies (floor(i/8),x) with multiplicity 1+x mod 4,
+case 2 supplies (floor(i/4),x) on the left and (floor(i/6),−1−x) on
+the right. Prebuild input lists. Time construction through a compiler
+barrier. Emit all resulting pairs in iteration order afterwards, with
+space reserved for 8n+1 integers.
+
+The Boost adapter expands case 1 or left-first merges case 2 inside
+the timer into auxiliary storage reserved for 4n or 2n pairs. Its
+ordered_range assumes sorted input. Mojo validates input and allocates
+one red-black node per expanded element. Boost stores a contiguous array.
+Neither the tree shape nor rejection behavior has an external comparison.
+
+Both hosts matched 2,479,214 trace lines and 108 timing keys.
+All three n=16385 construction medians were higher in Mojo. The gap
+was largest for a single expanded run, where Boost can copy a flat
+array directly. The linear comparison bound says nothing about relative
+allocation and pointer-linking costs.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 0 / 0 | 0.034 (0.033–0.035) | 0.011 (0.010–0.012) | 0.020 (0.020–0.030) | 0.020 (0.010–0.021) |
+| 0 / 1 | 0.034 (0.033–0.035) | 0.011 (0.010–0.012) | 0.020 (0.020–0.020) | 0.020 (0.020–0.020) |
+| 0 / 2 | 0.035 (0.033–0.036) | 0.011 (0.010–0.013) | 0.020 (0.020–0.020) | 0.020 (0.010–0.020) |
+| 16 / 0 | 0.373 (0.366–0.467) | 0.016 (0.014–0.016) | 0.181 (0.180–0.260) | 0.020 (0.020–0.031) |
+| 16 / 1 | 1.015 (0.823–1.143) | 0.072 (0.053–0.091) | 0.451 (0.400–0.501) | 0.070 (0.050–0.080) |
+| 16 / 2 | 0.811 (0.707–0.865) | 0.065 (0.062–0.077) | 0.361 (0.350–0.370) | 0.040 (0.040–0.040) |
+| 4099 / 0 | 41.788 (40.968–45.624) | 1.190 (1.096–1.369) | 40.932 (40.672–41.303) | 0.821 (0.811–0.862) |
+| 4099 / 1 | 110.089 (108.253–112.177) | 41.092 (39.966–41.959) | 116.696 (114.723–117.688) | 30.797 (29.715–31.918) |
+| 4099 / 2 | 88.604 (85.939–95.757) | 52.229 (51.490–53.663) | 92.700 (92.479–94.483) | 27.551 (27.432–27.842) |
+| 16385 / 0 | 206.713 (201.023–210.531) | 3.940 (3.865–4.320) | 199.631 (199.210–201.744) | 3.195 (3.145–3.244) |
+| 16385 / 1 | 586.102 (575.741–610.471) | 164.548 (163.362–198.607) | 559.124 (557.842–563.670) | 136.276 (135.815–137.808) |
+| 16385 / 2 | 474.521 (471.237–485.665) | 131.897 (128.993–145.742) | 482.859 (481.046–486.484) | 69.214 (68.934–69.505) |
