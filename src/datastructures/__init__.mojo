@@ -359,3 +359,4 @@ from .bucket_queue import BucketQueue, BucketEntry
 from .euler_lca import EulerLCA
 from .rerooted_sums import RerootedSums
 from .lazy_path_sums import LazyPathSums
+from .virtual_tree import VirtualTree, virtual_tree

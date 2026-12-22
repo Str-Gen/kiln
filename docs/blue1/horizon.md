@@ -4877,3 +4877,45 @@ do not isolate the cost of lazy propagation. Intel pending.
 | 4099 / 0 | 108.264 (106.941–109.606) |
 | 4099 / 1 | 172.220 (171.659–173.862) |
 | 4099 / 2 | 564.311 (528.838–588.728) |
+
+## D100
+
+[Virtual forest](virtual_tree.md) uses D97's native cases with seed
+10001. Concatenate all endpoint pairs as the marks. Measure
+one closure and compression, retaining the returned Lists.
+Outside timing propagate marks to their original ancestors,
+count occupied children and verify the retained set. Climb
+parents to verify each compressed edge. Emit triples of
+vertex ID, output parent index and original path length.
+
+Each nonempty case uses 256 input IDs before deduplication.
+The traversal shapes admit different numbers of repeated marks
+and inserted ancestors. Sorting and allocating the returned
+Lists are included. Intel pending.
+
+| n / case | AMD Mojo |
+|---|---:|
+| 0 / 0 | 0.021 (0.020–0.030) |
+| 0 / 1 | 0.020 (0.020–0.030) |
+| 0 / 2 | 0.020 (0.020–0.030) |
+| 16 / 0 | 2.483 (2.374–2.634) |
+| 16 / 1 | 2.504 (2.394–2.614) |
+| 16 / 2 | 2.464 (2.313–2.755) |
+| 257 / 0 | 5.048 (4.957–7.011) |
+| 257 / 1 | 5.579 (5.308–5.728) |
+| 257 / 2 | 5.618 (5.488–5.698) |
+| 4099 / 0 | 9.554 (8.493–11.006) |
+| 4099 / 1 | 8.182 (7.972–11.307) |
+| 4099 / 2 | 8.593 (8.332–9.424) |
+
+### Wave 25 verification
+
+The D97–D100 build input digest was
+`74651855100d7f23ea79e496f659deaf610e5d572447ebf46a10a3d18959d100`.
+AMD passed 195 clean offline tasks with 843 passes, zero
+failures and zero skips in 192 TestSuite runners. The four
+additions contributed 13 cases. All four examples matched
+separate package consumers on AMD. The maintained drivers
+completed with 5,600 and 108 data rows. The shared Intel lock
+was busy at this checkpoint. The full Intel suite and driver
+comparison remain pending. AddressSanitizer passed 25 cases in six runners on AMD.
