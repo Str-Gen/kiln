@@ -3991,13 +3991,11 @@ and timing key.
 
 The D73–D76 build input digest was
 `e5df80a7ed6da35e8c2d1f80d7cbf490b6c0ee51a186c5aad8b0b435e39b53f2`.
-AMD passed 171 clean offline tasks with 736 passes, zero
+Both hosts passed 171 clean offline tasks with 736 passes, zero
 failures and zero skips in 168 TestSuite runners. The four
 additions contributed 20 cases. All four examples matched
-separate package consumers on AMD. The maintained drivers
-completed with 5,600 and 108 data rows. The shared Intel lock
-was busy at this checkpoint. The full Intel suite and driver
-comparison remain pending.
+separate package consumers. The maintained drivers agreed
+on 5,600 and 108 data rows excluding timings.
 
 ## D77
 
