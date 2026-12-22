@@ -59,6 +59,7 @@ test-horizon-blue1 = { depends-on = [
     "test-polygon-centroid",
     "test-segment-projection",
     "test-polyline-index",
+    "test-ring-simplicity",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -113,6 +114,7 @@ example-horizon-blue1 = { depends-on = [
     "example-polygon-centroid",
     "example-segment-projection",
     "example-polyline-index",
+    "example-ring-simplicity",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -218,6 +220,8 @@ test-segment-projection = "mojo run -I src tests/test_segment_projection.mojo"
 example-segment-projection = "mojo run -I src examples/segment_projection.mojo"
 test-polyline-index = "mojo run --fp-mode contract=off -I src tests/test_polyline_index.mojo"
 example-polyline-index = "mojo run --fp-mode contract=off -I src examples/polyline_index.mojo"
+test-ring-simplicity = "mojo run -I src tests/test_ring_simplicity.mojo"
+example-ring-simplicity = "mojo run -I src examples/ring_simplicity.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

@@ -305,3 +305,4 @@ from .rational_point import RationalPoint
 from .polygon_centroid import polygon_centroid
 from .segment_projection import SegmentProjection, project_to_segment
 from .polyline_index import PolylineIndex
+from .ring_simplicity import RingSimplicity, ring_simplicity

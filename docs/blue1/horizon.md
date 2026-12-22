@@ -2702,3 +2702,72 @@ The two maintained drivers agreed over 5,600 and 108 data
 rows excluding timings. Both AddressSanitizer runs also passed
 48 cases covering D42–D52. The storage review following D60
 tracks input capacity separately.
+
+## D53
+
+[Ring simplicity](ring_simplicity.md) compares Boost.Geometry
+[`is_simple`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/is_simple.hpp).
+Use a closed integer Cartesian **linestring**. The
+[ring dispatch](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/detail/is_simple/areal.hpp)
+assumes polygon validity and checks duplicates. The
+[linear dispatch](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/detail/is_simple/linear.hpp)
+tests spikes and self-intersections.
+
+Use seed 5301. Start with (0,0), (n−1,0) followed by
+(i,1+xᵢ mod 128) for i descending from n−1 to zero. Repeat
+the first point at the end. Case 0 keeps this simple ring.
+Case 1 exchanges the bottom vertices before closure to force
+a crossing. Case 2 returns to the preceding upper vertex just
+after i = floor(n/2). Time one decision on prepared storage.
+Consume the native witness but emit only the shared Boolean.
+Short rings, closure variants, coordinate rejection and witness
+selection have native tests.
+
+### Reference discrepancy
+
+The closed-linestring predicate disagreed on all 22 generated
+simple inputs at n = 129 and 1025, counting the two warmups
+and nine measured fixtures once each. Removing upper vertices
+while preserving the disagreement on the first n = 129 input
+on AMD left this 17-edge example with implicit closure.
+
+```text
+(0,0) (128,0) (128,93) (24,16) (23,122) (21,80) (20,104)
+(17,79) (14,89) (13,43) (10,47) (8,15) (6,102) (4,64)
+(3,115) (1,94) (0,103)
+```
+
+The upper chain decreases strictly in x and stays above the
+base. Only its endpoints touch the two vertical sides. The
+closed linestring returned false while the corresponding ring
+passed validity. Changing the linestring coordinate type to
+binary64 also failed to match the full panel. Keep that gap open.
+The timed reference below uses
+[`is_valid`](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/is_valid.hpp)
+on a closed integer counterclockwise ring. This includes
+orientation and size checks. Every simple input here has the
+declared orientation. A crossing or spike invalidates the other
+cases regardless of their winding. Record the separate
+linestring decision outside timing for each replay.
+
+The ring-validity replay matched 264 trace lines and 108 timing
+keys per host. The counterexample above also reproduced on both.
+At n = 1,025 native medians exceeded the reference on cases 0
+and 2 by large margins. Searching all nonadjacent pairs has a
+quadratic worst case. The deliberately early crossing in case 1
+made rejection cheaper on these fixtures.
+
+| n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
+|---|---:|---:|---:|---:|
+| 4 / 0 | 0.107 (0.097–0.121) | 0.129 (0.115–0.150) | 0.110 (0.090–0.120) | 0.150 (0.130–0.160) |
+| 4 / 1 | 0.064 (0.062–0.081) | 0.195 (0.166–0.247) | 0.060 (0.060–0.080) | 0.230 (0.190–0.360) |
+| 4 / 2 | 0.070 (0.063–0.075) | 0.020 (0.019–0.022) | 0.070 (0.060–0.080) | 0.020 (0.020–0.030) |
+| 17 / 0 | 0.851 (0.802–0.915) | 0.322 (0.290–0.396) | 0.752 (0.731–0.781) | 0.331 (0.271–0.360) |
+| 17 / 1 | 0.170 (0.148–0.225) | 0.276 (0.258–0.895) | 0.160 (0.150–0.211) | 0.280 (0.251–0.802) |
+| 17 / 2 | 0.623 (0.600–0.672) | 0.027 (0.026–0.030) | 0.561 (0.551–0.581) | 0.030 (0.030–0.030) |
+| 129 / 0 | 36.608 (35.968–36.805) | 5.277 (4.388–6.559) | 32.549 (32.268–32.819) | 4.677 (3.976–5.969) |
+| 129 / 1 | 1.085 (0.988–1.262) | 1.852 (1.746–2.030) | 0.961 (0.931–1.062) | 1.492 (1.442–1.593) |
+| 129 / 2 | 28.481 (26.416–33.995) | 0.099 (0.091–0.125) | 24.327 (23.996–24.557) | 0.081 (0.080–0.091) |
+| 1025 / 0 | 2119.221 (2112.079–2131.641) | 98.765 (91.155–103.292) | 1897.064 (1891.185–1905.817) | 70.967 (67.562–103.226) |
+| 1025 / 1 | 8.821 (8.509–9.364) | 31.675 (29.011–33.038) | 7.271 (7.211–7.471) | 18.568 (18.067–24.587) |
+| 1025 / 2 | 1591.122 (1584.171–1642.843) | 0.621 (0.577–0.703) | 1422.327 (1416.599–1425.572) | 0.531 (0.521–0.631) |
