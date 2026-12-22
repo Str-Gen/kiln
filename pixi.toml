@@ -77,6 +77,7 @@ test-horizon-blue1 = { depends-on = [
     "test-disjoint-sparse-table",
     "test-merge-sort-tree",
     "test-wavelet-matrix",
+    "test-persistent-segment-tree",
 ] }
 example-horizon-blue1 = { depends-on = [
     "example-lru-cache",
@@ -149,6 +150,7 @@ example-horizon-blue1 = { depends-on = [
     "example-disjoint-sparse-table",
     "example-merge-sort-tree",
     "example-wavelet-matrix",
+    "example-persistent-segment-tree",
 ] }
 test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
 example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
@@ -290,6 +292,8 @@ test-merge-sort-tree = "mojo run -I src tests/test_merge_sort_tree.mojo"
 example-merge-sort-tree = "mojo run -I src examples/merge_sort_tree.mojo"
 test-wavelet-matrix = "mojo run -I src tests/test_wavelet_matrix.mojo"
 example-wavelet-matrix = "mojo run -I src examples/wavelet_matrix.mojo"
+test-persistent-segment-tree = "mojo run -I src tests/test_persistent_segment_tree.mojo"
+example-persistent-segment-tree = "mojo run -I src examples/persistent_segment_tree.mojo"
 # Horizon blue1 components
 test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
 example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"

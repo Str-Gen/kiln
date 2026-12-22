@@ -3684,3 +3684,44 @@ timing replay is pending.
 | 65537 / 0 | 6498.529 (6485.710–6516.506) |
 | 65537 / 1 | 62.054 (61.092–64.887) |
 | 65537 / 2 | 33.241 (32.018–34.302) |
+
+## D71
+
+[Persistent segment tree](persistent_segment_tree.md) uses the D65
+native protocol with seed 7101 and default sizes. External comparison
+deferred. No matching Boost operation identified. Use IntSum over
+xᵢ mod 4096. Case 0 builds the root, checks all leaves and emits the
+total. Case 1 builds and retains 128 branches from this root and
+its descendants. At step j, x is at j mod n or zero for n = 0.
+Use parent (x >> 8) mod (j+1). Replace position x mod n by
+(x >> 16)−32768, or alias the empty version if n = 0. Emit every
+new total. Case 2 queries those 128 prebuilt versions with bounds
+x mod (n+1) and (x >> 10) mod (n+1) in sorted order. Emit all
+answers. Verify by walking the parent chain and replaying the
+edits in chronological order on a flat copy.
+
+An early AMD pilot at n=65537 included tree reclamation in
+case 2. The versions' last use preceded the clock read. Its
+roughly 2.6 ms batches were discarded. Keep all versions live
+through the final timestamp. As with other tables this excludes
+the potentially linear final release.
+
+Both hosts agreed on the 132 retained-input output lists and
+108 timing keys. At n = 65,537 the corrected median for 128
+queries was 45.900 µs on Intel and 12.709 µs on AMD. These
+figures exclude destroying the shared versions.
+
+| n / case | Intel Mojo | AMD Mojo |
+|---|---:|---:|
+| 0 / 0 | 0.051 (0.041–0.054) |  0.020 (0.020–0.020) |
+| 0 / 1 | 0.424 (0.338–0.449) |  0.110 (0.110–0.111) |
+| 0 / 2 | 0.443 (0.360–0.579) |  0.120 (0.111–0.120) |
+| 16 / 0 | 0.718 (0.690–0.944) |  0.271 (0.261–0.311) |
+| 16 / 1 | 18.080 (16.559–21.035) |  5.969 (5.859–6.660) |
+| 16 / 2 | 1.936 (1.665–2.389) |  0.811 (0.701–0.961) |
+| 4099 / 0 | 61.516 (59.179–95.364) |  67.182 (66.340–68.674) |
+| 4099 / 1 | 27.544 (27.049–30.506) |  25.839 (24.497–31.328) |
+| 4099 / 2 | 12.855 (11.220–14.399) |  6.640 (6.379–7.632) |
+| 65537 / 0 | 1520.654 (1480.050–1614.804) |  1519.804 (1513.985–1530.931) |
+| 65537 / 1 | 95.599 (45.115–101.247) |  34.952 (34.792–35.253) |
+| 65537 / 2 | 45.900 (41.581–57.314) |  12.709 (12.469–13.039) |

@@ -326,3 +326,4 @@ from .range_fenwick import RangeFenwick
 from .disjoint_sparse_table import DisjointSparseTable
 from .merge_sort_tree import MergeSortTree
 from .wavelet_matrix import WaveletMatrix
+from .persistent_segment_tree import PersistentSegmentTree
