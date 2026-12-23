@@ -5058,7 +5058,20 @@ plus first and last offsets if present.
 
 ### C83 · Rolling wildcard matching
 
-External comparison deferred. [Native driver](search-replace.md#c83--reusable-wildcard-patterns)
+Use Boost.Regex `regex.hpp` and whole-string `regex_match`
+on a one-to-one relabeling of seven Unicode scalars. Assign
+letters a through g to a, β, ?, *, backslash, LF and 😀 in that
+order. Enumerate pattern lengths 0…4 over the first five and
+text lengths 0…3 over all seven, using ascending codes with
+the least significant digit first. Translate an unescaped
+question mark to `.` and an unescaped star to `.*`. Relabel
+literals including escaped symbols, consuming the escape. Use
+an invalid marker for a trailing escape. Compare all decisions
+and those markers. This checks scalar semantics over the finite
+alphabet. Regex byte handling, error offsets and reuse costs
+are outside this comparison.
+
+[Native driver](search-replace.md#c83--reusable-wildcard-patterns)
 uses C77 sizes and batch counts. Match star plus escaped question
 mark against n−1 copies of β and a question mark or exclamation
 mark. Match 32 copies of star-a followed by star-Z against n−1

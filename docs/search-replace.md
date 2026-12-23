@@ -121,7 +121,10 @@ three special symbols. Reject 651 dangling escapes. Compare
 through length three over the same alphabet. Check literal,
 prefix, suffix and substring overlap with the pinned String API.
 Include combining marks, NUL, source replacement and 65,539
-adjacent stars. No matched external implementation was found.
+adjacent stars. The [Boost.Regex comparison](references.md#c83--rolling-wildcard-matching)
+on Intel also matched 260,400 decisions on a finite alphabet
+including β, LF and 😀 and 130 invalid markers. This check is
+pending on AMD.
 
 At n=17 the patterns retain 16, 528 and 8 token bytes
 respectively. Reuse won 14/15 groups on each CPU. On AMD the
