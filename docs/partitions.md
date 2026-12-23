@@ -81,16 +81,16 @@ times max(1,reference) for up to 513 rounded updates and sums.
 Use max(2,min(4096,⌊262144/(n+(k−1)w²)⌋)) calls. Consume the
 first end plus the cost scaled by 256 and truncated.
 
-All 12 AMD groups passed both cost checks. At n=513 the last
+All 12 groups per CPU passed both cost checks. At n=513 the last
 two cases illustrate the effect of the remaining cut positions.
 For four segments w is 510. For 511 segments w is three.
 
-| n, k | AMD plan | AMD check |
-|---|---:|---:|
-| 7, 4 | 117 (0.41) | 9.34 (0.0076) |
-| 513, 1 | 1.71e+03 (1.3) | 375 (0.47) |
-| 513, 4 | 6.36e+05 (2.6e+02) | 366 (0.5) |
-| 513, 511 | 6.1e+03 (13) | 675 (0) |
+| n, k | AMD plan | AMD check | Intel plan | Intel check |
+|---|---:|---:|---:|---:|
+| 7, 4 | 117 (0.41) | 9.34 (0.0076) | 219 (25) | 13.3 (0.055) |
+| 513, 1 | 1.71e+03 (1.3) | 375 (0.47) | 2.17e+03 (0.9) | 390 (0.031) |
+| 513, 4 | 6.36e+05 (2.6e+02) | 366 (0.5) | 6.82e+05 (7.4e+02) | 394 (3.5) |
+| 513, 511 | 6.1e+03 (13) | 675 (0) | 6.93e+03 (25) | 694 (0.49) |
 
 ## C74 · Minimum palindrome partition
 
@@ -121,16 +121,16 @@ left to right in center order. Every predecessor piece has a
 strictly earlier center. Measure checking the supplied cuts and
 their mirrored pairs separately.
 
-AMD agreed with all 165,734 external slice decisions and
+Both CPUs agreed with all 165,734 external slice decisions and
 passed 16 timing fixtures. At n=513 both planning loops visit
 131,841 slices each, even for an input of equal values.
 
-| Fixture | AMD plan | AMD check |
-|---|---:|---:|
-| Random, 7 | 119 (1) | 8.67 (0.037) |
-| Random, 513 | 9.05e+04 (1.8e+02) | 310 (5) |
-| Constant, 513 | 9.47e+04 (15) | 120 (0) |
-| Distinct, 513 | 8.56e+04 (20) | 506 (4.5) |
+| Fixture | AMD plan | AMD check | Intel plan | Intel check |
+|---|---:|---:|---:|---:|
+| Random, 7 | 119 (1) | 8.67 (0.037) | 125 (1.3) | 7.73 (0.0015) |
+| Random, 513 | 9.05e+04 (1.8e+02) | 310 (5) | 5.47e+04 (1.3e+02) | 330 (8) |
+| Constant, 513 | 9.47e+04 (15) | 120 (0) | 8.79e+04 (1.3e+02) | 111 (1) |
+| Distinct, 513 | 8.56e+04 (20) | 506 (4.5) | 5.27e+04 (26) | 572 (3.5) |
 
 ## C75 · Longest palindromic substring
 
@@ -166,17 +166,17 @@ by expanding each center independently. Equal elements cover the
 entire span, alternating elements the largest odd prefix, and
 distinct elements only the first singleton.
 
-AMD agreed with all 165,734 slice decisions. The 20 native
+Both CPUs agreed with all 165,734 slice decisions. The 20 native
 groups include a full-length palindrome on the constant inputs,
 where checking the witness visits half the span. Checking a
 short random result takes only a few comparisons.
 
-| Fixture | AMD plan | AMD check |
-|---|---:|---:|
-| Random, 7 | 38 (0.015) | 3.28 (0.0027) |
-| Random, 65,539 | 5.06e+05 (2.5e+02) | 15 (0) |
-| Constant, 65,539 | 4.13e+05 (60) | 1e+04 (5.5) |
-| Alternating, 65,539 | 3.39e+05 (2.4e+02) | 1e+04 (15) |
+| Fixture | AMD plan | AMD check | Intel plan | Intel check |
+|---|---:|---:|---:|---:|
+| Random, 7 | 38 (0.015) | 3.28 (0.0027) | 30.5 (0.048) | 3.15 (0.0015) |
+| Random, 65,539 | 5.06e+05 (2.5e+02) | 15 (0) | 5.25e+05 (3.1e+03) | 10.5 (0) |
+| Constant, 65,539 | 4.13e+05 (60) | 1e+04 (5.5) | 3.43e+05 (5.9e+03) | 1.26e+04 (1.8e+02) |
+| Alternating, 65,539 | 3.39e+05 (2.4e+02) | 1e+04 (15) | 2.92e+05 (5.1e+03) | 1.27e+04 (1e+02) |
 
 ## C76 · Shortest forward jumps
 
@@ -212,16 +212,16 @@ for small jumps and ceiling division for uniform wide jumps.
 Timed checks cover all witness edges. For a blocked path they
 inspect only the empty result.
 
-AMD agreed with all 276,131 output lines across 87,444
+Both CPUs agreed with all 276,131 output lines across 87,444
 explicit graphs. In the 20 native groups the unit case
 requires one path index per input. The wide case visits
 a dense implicit graph with a path of at most five vertices
 for the tested lengths.
 
-| Fixture | AMD plan | AMD check |
-|---|---:|---:|
-| Random, 7 | 71.7 (0.9) | 3.75 (0.0049) |
-| Random, 65,539 | 3.1e+05 (2e+04) | 3.15e+03 (34) |
-| Unit, 65,539 | 1.6e+05 (5.8e+03) | 2.51e+04 (1.6e+02) |
-| Wide, 65,539 | 5.27e+04 (2.6e+02) | 15 (0.5) |
-| Blocked, 65,539 | 4.19e+04 (1.7e+02) | 15 (0) |
+| Fixture | AMD plan | AMD check | Intel plan | Intel check |
+|---|---:|---:|---:|---:|
+| Random, 7 | 71.7 (0.9) | 3.75 (0.0049) | 67.9 (0.23) | 3.84 (0.0017) |
+| Random, 65,539 | 3.1e+05 (2e+04) | 3.15e+03 (34) | 2.84e+05 (1.2e+03) | 3.52e+03 (7.5) |
+| Unit, 65,539 | 1.6e+05 (5.8e+03) | 2.51e+04 (1.6e+02) | 1.41e+05 (2e+02) | 2.78e+05 (4.5e+04) |
+| Wide, 65,539 | 5.27e+04 (2.6e+02) | 15 (0.5) | 1.56e+05 (2.3e+03) | 27 (1) |
+| Blocked, 65,539 | 4.19e+04 (1.7e+02) | 15 (0) | 8.77e+04 (1.2e+03) | 22.5 (0.5) |
