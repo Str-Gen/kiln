@@ -1,8 +1,13 @@
 """Direct signal models independent of chunk size and internal storage."""
 
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
-from std.math import inf, nan
-from datastructures import FIRFilter, SignalError
+from std.math import inf, nan, sqrt
+from datastructures import (
+    ZeroEnergy,
+    normalized_cross_correlation,
+    FIRFilter,
+    SignalError,
+)
 
 
 def _samples(n: Int, v: Int) -> List[Float64]:
@@ -108,6 +113,112 @@ def test_fir_rejections_are_atomic() raises:
     var valid = f.feed(data[:2])
     assert_equal(valid[0], Float64(3))
     assert_equal(valid[1], Float64(1))
+
+
+def test_correlation_every_lag() raises:
+    for n in range(34):
+        var x = _samples(n, 4)
+        for m in range(1, 13):
+            var h = _samples(m, 1)
+            for centered in [False, True]:
+                var result = normalized_cross_correlation(
+                    x, h, centered=centered
+                )
+                assert_equal(len(result), max(0, n - m + 1))
+                for i in range(len(result)):
+                    # The bounded dyadic sums are exact before division.
+                    var a = Float64(0)
+                    var b = Float64(0)
+                    var aa = Float64(0)
+                    var bb = Float64(0)
+                    var ab = Float64(0)
+                    for j in range(m):
+                        var v = x[i + j]
+                        var w = h[j]
+                        a += v
+                        b += w
+                        aa += v * v
+                        bb += w * w
+                        ab += v * w
+                    if centered:
+                        aa = Float64(m) * aa - a * a
+                        bb = Float64(m) * bb - b * b
+                        ab = Float64(m) * ab - a * b
+                    var expected = Float64(0)
+                    if aa and bb:
+                        expected = ab / sqrt(aa * bb)
+                    assert_true(abs(result[i] - expected) < 1e-13)
+                    assert_true(abs(result[i]) <= 1)
+        assert_equal(x, _samples(n, 4))
+
+
+def test_correlation_zero_windows_and_impulses() raises:
+    var pulse: List[Float64] = [1, 0, 0]
+    var x: List[Float64] = [0, 0, -1, 0, 0, 0, 0]
+    var y: List[Float64] = [0, 0, -1, 0, 0]
+    assert_equal(normalized_cross_correlation(x, pulse), y)
+    with assert_raises(error=SignalError.zero_energy(3)):
+        _ = normalized_cross_correlation(
+            x, pulse, zero_energy=ZeroEnergy.reject
+        )
+    var flat: List[Float64] = [7, 7, 7]
+    assert_true(abs(normalized_cross_correlation(flat, flat)[0] - 1) < 1e-14)
+    assert_equal(
+        normalized_cross_correlation(flat, flat, centered=True)[0], Float64(0)
+    )
+    with assert_raises(error=SignalError.zero_energy(0)):
+        _ = normalized_cross_correlation(
+            x, flat, centered=True, zero_energy=ZeroEnergy.reject
+        )
+    var zeros = List[Float64](length=3, fill=0)
+    with assert_raises(error=SignalError.zero_energy(0)):
+        _ = normalized_cross_correlation(
+            x, zeros, zero_energy=ZeroEnergy.reject
+        )
+    assert_equal(
+        len(
+            normalized_cross_correlation(
+                x[:0], zeros, zero_energy=ZeroEnergy.reject
+            )
+        ),
+        0,
+    )
+    with assert_raises(error=SignalError.empty_template()):
+        _ = normalized_cross_correlation(x, pulse[:0])
+    x[6] = nan[.float64]()
+    with assert_raises(error=SignalError.nonfinite_input()):
+        _ = normalized_cross_correlation(x, pulse)
+    with assert_raises(error=SignalError.nonfinite_input()):
+        _ = normalized_cross_correlation(pulse, x)
+
+
+def test_correlation_scaled_inputs() raises:
+    for scale in [Float64(1e-310), Float64(1e307)]:
+        var x: List[Float64] = [scale, 2 * scale, -4 * scale, 3 * scale]
+        var h: List[Float64] = [-1, -2, 4, -3]
+        for centered in [False, True]:
+            var y = normalized_cross_correlation(x, h, centered=centered)
+            assert_true(abs(y[0] + 1) < 1e-13)
+    # Centering very close numbers must retain the small representable gaps.
+    var offset = Float64(9007199254740992)
+    var shifted: List[Float64] = [offset, offset + 2, offset + 4, offset + 6]
+    var ramp: List[Float64] = [0, 1, 2, 3]
+    assert_true(
+        abs(normalized_cross_correlation(shifted, ramp, centered=True)[0] - 1)
+        < 1e-13
+    )
+    # Subtracting these finite samples before scaling would overflow.
+    var extremes: List[Float64] = [1.7e308, -1.7e308, 1.7e308]
+    var opposite: List[Float64] = [-1, 1, -1]
+    var inverted = normalized_cross_correlation(
+        extremes, opposite, centered=True
+    )
+    assert_true(abs(inverted[0] + 1) < 1e-14)
+    var shifted_again: List[Float64] = [0, 1e-310, 2e-310, 3e-310]
+    var small = normalized_cross_correlation(
+        shifted_again, ramp, centered=True, zero_energy=ZeroEnergy.reject
+    )
+    assert_true(abs(small[0] - 1) < 1e-13)
 
 
 def main() raises:

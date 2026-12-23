@@ -5519,3 +5519,22 @@ chunks, including concatenation for chunks. Use max(2,min(4096,
 ⌊262144/(n·max(1,m))⌋)) calls per batch. Retain the output and
 consume length plus 64 times the sum of its endpoints converted
 to Int. All signal timings use the [Horizon protocol](horizon.md#verification-method).
+
+### C114 · Normalized cross-correlation
+
+Compare the valid-lag scores with uBLAS `inner_prod` in
+`numeric/ublas/vector_expression.hpp` divided by the product of
+Boost.Math `l2_norm` values in `math/tools/norms.hpp`. For centered
+scores use `correlation_coefficient` in
+`math/statistics/bivariate_statistics.hpp`. Use samples
+s(i,v)=(((17i+5v) mod 19)−9)/8 with signal length 64 at v+3,
+pattern length 2…16 at v+1, v=0,1,2. Check both scores at all
+2,520 lags to absolute error 10⁻¹³. These short dyadic windows
+are nonconstant. Native tests cover zero energy, near-overflow
+and failure. No matched full lag scan for comparative timing.
+
+[Time](signals.md#c114--normalized-cross-correlation) the C113
+signal sizes with two inputs v+3 for v=0,1 and patterns v=1
+of 3 and 31 taps. Compare every output with bounded raw moments
+before timing. Use max(2,min(4096,⌊65536/(nm)⌋)) calls per batch.
+Consume the C113 score for each result, zero when empty.

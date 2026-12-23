@@ -1,13 +1,16 @@
 """Checked scalar signal processing. See docs/signals.md."""
 
 from std.collections import ImmSpan
-from std.math import isfinite
+from std.math import isfinite, sqrt
+from ._compensated import _Compensated
 
 
 union SignalError(Equatable, ImplicitlyCopyable, Writable):
     """Invalid samples, filter state or arithmetic outside finite Float64."""
 
     case invalid_history()
+    case empty_template()
+    case zero_energy(Int)
     case nonfinite_input()
     case arithmetic_failure()
 
@@ -134,3 +137,87 @@ struct FIRFilter(Copyable, Movable, Sized):
             y.append(_filtered_sample(self._taps, samples, i, self._delay))
         self._delay.advance(samples)
         return y^
+
+
+enum ZeroEnergy(Equatable, ImplicitlyCopyable, Writable):
+    """Policy for a lag with no measurable energy in either operand."""
+
+    case zero
+    case reject
+
+
+def _prepare_window(
+    samples: ImmSpan[Float64, _], centered: Bool, mut work: List[Float64]
+) -> Float64:
+    # Normalize scale before taking products. In centered mode subtract
+    # a shared origin before averaging. A same-sign difference is finite
+    # and preserves small gaps near large offsets.
+    var peak = Float64(0)
+    for x in samples:
+        peak = max(peak, abs(x))
+    if peak == 0:
+        return 0
+    var mean = Float64(0)
+    if centered:
+        var anchor = samples[0]
+        var total = _Compensated()
+        for i in range(len(samples)):
+            var x = samples[i]
+            if (anchor < 0) == (x < 0):
+                work[i] = (x - anchor) / peak
+            else:
+                work[i] = x / peak - anchor / peak
+            total.add(work[i])
+        mean = total.value() / Float64(len(samples))
+    else:
+        for i in range(len(samples)):
+            work[i] = samples[i] / peak
+    var energy = _Compensated()
+    for i in range(len(samples)):
+        work[i] -= mean
+        energy.add(work[i] * work[i])
+    return energy.value()
+
+
+def normalized_cross_correlation(
+    signal: ImmSpan[Float64, _],
+    pattern: ImmSpan[Float64, _],
+    *,
+    centered: Bool = False,
+    zero_energy: ZeroEnergy = ZeroEnergy.zero,
+) raises SignalError -> List[Float64]:
+    """Compute one cosine similarity at each fully overlapping lag.
+
+    Optionally subtract the respective means. Borrow finite n and m
+    samples unchanged, requiring m>0. Return an empty list for n<m.
+    A zero denominator gives zero or a typed error at the first such
+    lag. With k valid lags use O(n+m+k*m) work and O(m) scratch beyond
+    k owned scores. No partial result is exposed on error.
+    """
+    var m = len(pattern)
+    if m == 0:
+        raise SignalError.empty_template()
+    _validate(signal)
+    _validate(pattern)
+    if len(signal) < m:
+        return List[Float64]()
+    var count = len(signal) - m + 1
+    var template = List[Float64](length=m, fill=0)
+    var window = List[Float64](length=m, fill=0)
+    var energy = _prepare_window(pattern, centered, template)
+    var result = List[Float64](capacity=count)
+    for lag in range(count):
+        var local_energy = _prepare_window(
+            signal[lag : lag + m], centered, window
+        )
+        if energy == 0 or local_energy == 0:
+            if zero_energy == ZeroEnergy.reject:
+                raise SignalError.zero_energy(lag)
+            result.append(0)
+            continue
+        var dot = _Compensated()
+        for i in range(m):
+            dot.add(window[i] * template[i])
+        var score = dot.value() / sqrt(energy * local_energy)
+        result.append(max(Float64(-1), min(Float64(1), score)))
+    return result^
