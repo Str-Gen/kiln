@@ -5297,9 +5297,25 @@ Set per window in the comparison. Sum all distinct counts.
 
 ### C96 · Time windows
 
-No matching Boost interface was identified for an advancing
-inclusive time window with tied arrivals, typed late rejection
-and signed 128-bit totals. External comparison deferred.
+Check the inclusive boundary with Boost.Range
+`range/algorithm/lower_bound.hpp`, `range/iterator_range.hpp`
+and `range/numeric.hpp`. Retain the complete timestamp and
+value prefixes. Locate the first time at least now−duration
+and use `boost::accumulate` on the corresponding suffix each
+time. Use Boost.Multiprecision `multiprecision/cpp_int.hpp`
+and `int128_t` for timestamp subtraction and aggregation. Emit
+live count, sign bit, then quotient and remainder of the
+magnitude by 2⁶³.
+
+Use durations 0,1,17,100,Int.max. For i=0…1024 use
+⌊i/3⌋+1000⌊i/257⌋−1000 except for the first six times
+(Int.min+⌊i/3⌋) and last six (Int.max−⌊(1024−i)/3⌋).
+Use four value streams, all Int.max, all Int.min, alternating
+from Int.min, and ((17i+5) mod 31)−15. Compare the result
+after advancing to each time and again after insertion, then
+advance once to Int.max. The external check covers totals,
+multiplicity and inclusion, with no streaming time, space
+or rejection comparison.
 
 [Time native aggregation](rolling.md#c96--inclusive-time-windows)
 using C93 sizes and batches. Set time to ⌊i/3⌋+1000⌊i/257⌋.

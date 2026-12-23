@@ -138,7 +138,10 @@ expiration. Total and current length take O(1).
 Replay every interval using direct filtering over the original
 timestamps. Check duration zero, exact endpoints, signed limits,
 large gaps and rollback after a typed late-event error.
-[External comparison](references.md#c96--time-windows) remains open.
+On Intel the [Boost.Range and Multiprecision check](references.md#c96--time-windows)
+matched all 41,020 counts and signed totals, including full
+64-bit endpoints and repeated arrivals. The complete-prefix
+comparison is pending on AMD.
 
 The online sum won 8 of 15 groups and lost all duration-zero
 groups. Both full suites passed 692 cases plus three custom runners.
