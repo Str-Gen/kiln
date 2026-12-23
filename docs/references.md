@@ -4812,8 +4812,11 @@ include a full shortest-path model and narrow bands.
 
 ### C68 · Edit script
 
-External comparison deferred. No matching Boost edit-script
-interface was identified. [Native replay](sequences.md#c68--minimum-edit-script)
+Use the same [edit graph](#c67--levenshtein-cutoff) to
+check the cost after replay, including final cursor positions,
+equal kept symbols, unequal replacements and exact target
+reconstruction. No comparison of nonunique paths or tie order.
+[Native replay](sequences.md#c68--minimum-edit-script)
 checks every coordinate and optimal cost.
 
 ### C69 · Predecessor search

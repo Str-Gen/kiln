@@ -230,8 +230,9 @@ materializing the script and counting non-keep steps.
 On both CPUs the distance call used less time across the 16 groups.
 The script path took approximately twice as long on the three
 1,025 by 1,025 cases. The benchmark includes counting edits in
-the returned script. [External comparison](references.md#c68--edit-script)
-is deferred.
+the returned script. On Intel the [Boost.Graph optimum](references.md#c68--edit-script)
+agreed with the cost of every replayed script across the
+16,129 binary pairs. This comparison is pending on AMD.
 
 | Fixture | AMD distance | AMD script + count | Intel distance | Intel script + count |
 |---|---:|---:|---:|---:|
