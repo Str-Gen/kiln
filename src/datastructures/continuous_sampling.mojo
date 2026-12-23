@@ -1,7 +1,19 @@
 """Engine-injected continuous sampling."""
 
-from std.math import isfinite, sqrt, frexp, ldexp
 from std.collections import ImmSpan, Span
+from std.math import (
+    cos,
+    floor,
+    frexp,
+    hypot,
+    isfinite,
+    ldexp,
+    log,
+    sin,
+    sqrt,
+    tau,
+)
+from std.sys import simd_width_of
 from .random_engines import RandomWordEngine, random_bits
 
 
@@ -247,3 +259,226 @@ struct PiecewiseConstantSampler(Copyable, Movable):
     def sample[E: RandomWordEngine](self, mut engine: E) raises -> Float64:
         """Consume uniform source words, then inverse transform in O(log n)."""
         return self.from_unit(_unit_uniform(engine))
+
+
+struct PiecewiseLinearSampler(Copyable, Movable):
+    """Owned piecewise linear density with an engine-independent inverse CDF.
+
+    The caller supplies one density per knot. Zero-area intervals are
+    skipped, including at a cumulative boundary. Copies own independent
+    storage. No input borrow survives construction.
+    """
+
+    var _mass: _PiecewiseMass
+    var _ends: List[Tuple[Float64, Float64]]
+
+    def __init__(
+        out self, knots: ImmSpan[Float64, _], weights: ImmSpan[Float64, _]
+    ) raises:
+        """Integrate n trapezoids in O(n) time, storage and setup scratch.
+
+        Require at least two finite strictly increasing knots, finite widths
+        and matching finite nonnegative weights. Reject zero total density
+        and any positive scaled mass that fails to advance the prefix.
+        """
+        if len(knots) < 2 or len(weights) != len(knots):
+            raise Error("piecewise linear shape mismatch")
+        _check_knots(knots)
+        _check_weights(weights)
+        self._ends = List[Tuple[Float64, Float64]](capacity=len(knots) - 1)
+        var parts = List[_MassPart](capacity=len(knots) - 1)
+        for i in range(len(knots) - 1):
+            var a = weights[i]
+            var b = weights[i + 1]
+            # Omit the factor 1/2 common to every trapezoid.
+            parts.append(_interval_mass(knots[i + 1] - knots[i], a, b))
+            var scale = max(a, b)
+            if scale == 0:
+                self._ends.append((Float64(0), Float64(0)))
+            else:
+                self._ends.append((a / scale, b / scale))
+        var masses = _normalized_masses(parts)
+        self._mass = _PiecewiseMass(knots, Span(masses))
+
+    def from_unit(self, u: Float64) raises -> Float64:
+        """Map finite u in [0,1] in O(log(n+1)) time and O(1) scratch.
+
+        Use the first and last occupied endpoints at zero and one. At an
+        internal boundary choose the next occupied interval. No mutation.
+        """
+        var located = self._mass.locate(u)
+        var i = located[0]
+        var t = located[1]
+        var a = self._ends[i][0]
+        var b = self._ends[i][1]
+        if t == 0 or t == 1 or a == b:
+            return self._mass.interpolate(i, t)
+
+        # Invert from the nearer probability endpoint. A small complement
+        # can then be used directly even on a very wide interval.
+        var start = self._mass._knots[i]
+        var stop = self._mass._knots[i + 1]
+        if t > 0.5:
+            t = 1 - t
+            swap(start, stop)
+            swap(a, b)
+        var width = stop - start
+        if a == 0:
+            return start + width * sqrt(t)
+
+        # Rationalize the quadratic root. The radicand is a convex
+        # combination of the squared endpoint densities, so cancellation
+        # cannot make it negative. One normalized endpoint equals one.
+        var root: Float64
+        # A subnormal t can make rounding a*a significant even relative
+        # to the whole radicand. The scaled hypot keeps both terms.
+        if t < ldexp(Float64(1), Int32(-1022)):
+            root = hypot(a * sqrt(1 - t), b * sqrt(t))
+        else:
+            root = sqrt((1 - t) * a * a + t * b * b)
+        var factor = (a + b) / (a + root)
+        # For a falling density, t * factor may underflow even though
+        # the distance measured in the original coordinates is normal.
+        if factor <= 1:
+            return start + (width * t) * factor
+        return start + width * (t * factor)
+
+    def sample[E: RandomWordEngine](self, mut engine: E) raises -> Float64:
+        """Draw from the caller's independent uniform words, advancing only engine.
+
+        Expected O(log(n+1)) time for bounded-cost draws, O(1) scratch.
+        Source rejection can require unbounded draws.
+        """
+        return self.from_unit(_unit_uniform(engine))
+
+
+def _inverse_factorial(n: Int) -> Float64:
+    # Called only at compile time for n <= 17, with exact integer products.
+    var product = 1
+    for i in range(2, n + 1):
+        product *= i
+    return 1 / Float64(product)
+
+
+@inline(.always)
+def _circle[
+    width: Int, //
+](unit: SIMD[.float64, width]) -> Tuple[
+    SIMD[.float64, width], SIMD[.float64, width]
+]:
+    """Cosine and sine of a fraction of a turn in [0,1)."""
+    # Subtract the nearest quarter turn before converting to radians.
+    # This leaves a small polynomial domain and no per-lane sincos calls.
+    var turns = 4 * unit
+    var q = floor(turns + 0.5)
+    var x = (turns - q) * (tau / 4)
+    var z = -(x * x)
+    # Taylor series through x^17 and x^16 on [-pi/4, pi/4]. Use
+    # separate operations so targets without FMA keep SIMD arithmetic.
+    comptime top_sin = _inverse_factorial(17)
+    comptime top_cos = _inverse_factorial(16)
+    var s = SIMD[.float64, width](top_sin)
+    var c = SIMD[.float64, width](top_cos)
+    comptime for j in range(8):
+        comptime k = 2 * (7 - j)
+        comptime odd = _inverse_factorial(k + 1)
+        comptime even = _inverse_factorial(k)
+        s = s * z + odd
+        c = c * z + even
+    s *= x
+    # Undo the rotation in multiples of pi/2. q may also be four.
+    var exchange = q.eq(1) | q.eq(3)
+    var horizontal = exchange.select(s, c)
+    var vertical = exchange.select(c, s)
+    return (
+        (q.eq(1) | q.eq(2)).select(-horizontal, horizontal),
+        (q.eq(2) | q.eq(3)).select(-vertical, vertical),
+    )
+
+
+def _pair_block(width: Int) -> Int:
+    # Unroll one register at a time even for a wider requested vector.
+    var lanes = max(1, min(width, simd_width_of[Float64]()))
+    return lanes if width % lanes == 0 else 1
+
+
+# Share the transform across output dimensions with the same engine and width.
+@inline(.never)
+def _normal_pairs[
+    E: RandomWordEngine, //, width: Int
+](mut engine: E) -> Tuple[SIMD[.float64, width], SIMD[.float64, width]]:
+    """One Box–Muller pair per lane, with the same word order at every width."""
+    var radial = SIMD[.float64, width](0)
+    var angle = SIMD[.float64, width](0)
+    comptime block = _pair_block(width)
+    for index in range(0, width, block):
+        comptime for lane in range(block):
+            var k = index + lane
+            # The 52-bit midpoints lie strictly inside (0, 1). In particular
+            # neither log(0) nor an all-zero radius is possible.
+            radial[k] = (
+                Float64(random_bits[52](engine)) + 0.5
+            ) / 4503599627370496
+            angle[k] = _unit_uniform(engine)
+    var radii = sqrt(-2 * log(radial))
+    comptime if width == 1:
+        angle *= tau
+        return radii * cos(angle), radii * sin(angle)
+    else:
+        var circle = _circle(angle)
+        return radii * circle[0], radii * circle[1]
+
+
+def sample_unit_sphere[
+    E: RandomWordEngine, //, dimension: Int, width: Int = 1
+](mut engine: E) -> Array[Float64, dimension]:
+    """Draw a uniform direction in a positive number of dimensions.
+
+    Only the caller's independent uniform engine advances. Return an owned
+    array. Width is a power of two counting normal pairs per SIMD block.
+    Expected O(dimension) work, O(width) scratch and O(dimension) output.
+    Rejection inside random_bits can require unbounded source draws.
+    """
+    comptime assert dimension > 0, "sphere dimension must be positive"
+    comptime assert (
+        width > 0 and (width & (width - 1)) == 0
+    ), "sphere width must be a positive power of two"
+    var result = Array[Float64, dimension](fill=0)
+    comptime if dimension == 1:
+        result[0] = 1.0 if random_bits[1](engine) == 0 else -1.0
+    elif dimension == 2 or dimension == 3:
+        var radius = Float64(1)
+        comptime if dimension == 3:
+            # Equal-height bands have equal area on the 3D unit sphere.
+            var z = 2 * _unit_uniform(engine) - 1
+            result[2] = z
+            radius = sqrt((1 - z) * (1 + z))
+        var angle = _unit_uniform(engine) * tau
+        result[0] = radius * cos(angle)
+        result[1] = radius * sin(angle)
+    else:
+        comptime end = dimension - dimension % (2 * width)
+        comptime if end > 0:
+            for i in range(0, end, 2 * width):
+                var pair = _normal_pairs[width](engine)
+                comptime block = _pair_block(width)
+                for index in range(0, width, block):
+                    comptime for lane in range(block):
+                        var k = index + lane
+                        result[i + 2 * k] = pair[0][k]
+                        result[i + 2 * k + 1] = pair[1][k]
+        comptime if end < dimension:
+            for i in range(end, dimension, 2):
+                var pair = _normal_pairs[1](engine)
+                result[i] = pair[0]
+                if i + 1 < dimension:
+                    result[i + 1] = pair[1]
+        # At least one complete pair is present. Each radius lies between
+        # 2^-26 and 9 on the midpoint grid, so direct squares are safe.
+        var squared = Float64(0)
+        for x in result:
+            squared += x * x
+        var inverse = 1 / sqrt(squared)
+        for i in range(dimension):
+            result[i] *= inverse
+    return result^

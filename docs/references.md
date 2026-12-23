@@ -5945,6 +5945,63 @@ E029 uses [triangular continuous sampling](e-series/triangle-sampler.md),
 replacing categorical AliasSampler overlap. Matched inverse transforms and
 independent fixed-seed frequency panels compare the Boost.Random law.
 
+E030 adds [piecewise constant sampling](e-series/piecewise-constant.md).
+Kiln accepts density heights, so multiply by each interval's width
+before passing the corresponding masses to Boost.Random.
+
+E031 adds [piecewise linear sampling](e-series/piecewise-linear.md)
+with a density at each knot and a common scaled prefix search.
+
+E032 adds [uniform directions](e-series/sphere.md) with a fixed result
+dimension and a selectable number of simultaneous normal pairs.
+
+### Continuous sampling panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13),
+[Boost.Random](https://github.com/boostorg/random/tree/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random)
+at `edf1d832230b608ab633d9e0756469a309430b68` and the headers linked
+by each contract. For each configuration restart [MT19937](e-series/mt19937.md)
+from 20261223 on both sides. Match the laws and inputs. The samplers
+consume different numbers of words. Keep native and Boost outputs in
+separate files under `profiling/`. A passing panel only covers these
+fixtures and statistical limits.
+
+* E030 and E031 use knots [0,1,2,5]. In order, the constant densities are
+  [2,0,1], [1,1,1] and [0,2,0]. Linear densities at the knots are
+  [2,0,0,1], [1,1,1,1] and [0,2,0,1]. For each, count 65,536 draws in
+  ten bins of width 1/2 from zero, including the endpoint 5 in the last bin.
+  Print mode, bin and count in order from zero. Integrate each clipped
+  interval by its width times its constant height or mean endpoint height,
+  then normalize by the total area. Require zero counts at zero mass,
+  count errors ≤650 from expectation and pairwise differences ≤900.
+  Each batch's sample mean must be within 0.04 of the analytic mean and
+  the two means within 0.08. The analytic means in order are 2.3, 2.5,
+  1.5 for E030 and 38/15, 2.5, 16/7 for E031.
+* E032 uses 32,768 points in each of 1, 2, 3 and 8 dimensions. Print
+  dimension, coordinate, mean, second moment and fraction positive.
+  Append a row with coordinate −1, mean product of the first two
+  coordinates (zero in one dimension), maximum absolute squared-length
+  error and a trailing zero. Require finite values and absolute errors
+  ≤0.02 from 0, 1/d, 1/2 and 0 respectively for the moments and sign
+  fraction. Require squared-length errors ≤10⁻¹⁴ and pairwise differences
+  ≤0.04. Each timed batch must sum squared coordinates to 32,768 within
+  10⁻⁸ + 10⁻¹²·32768. Also consume the first coordinate and check its mean.
+
+Time complete draws and checksum accumulation after setup. Run each
+[constant](../benchmarks/piecewise_constant.mojo),
+[linear](../benchmarks/piecewise_linear.mojo) and
+[sphere](../benchmarks/sphere.mojo) driver on one core. Build Mojo
+against `-I build` and the comparison with the additional GCC flag
+`-march=x86-64-v3` on Intel. Use two warmups and seven samples per
+invocation, three invocations alternating program order. Use full-precision
+decimal output for floating checks. The sphere driver also times dimensions
+17, 64 and 65 and compares widths 1, 2, 4 and 8 above dimension three.
+Boost uses its ordinary sampler at every dimension. See the
+[wave review](e-series/review-wave08.md) for results.
+
+## Horizon continuation
+
+
 ### C109 · Conjugate gradient
 
 The uBLAS sparse matrix-vector primitive is `axpy_prod` in
