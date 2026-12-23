@@ -143,8 +143,15 @@ Compare diagonally dominant cases through n=65 with independently
 formed dense pivoted LU and explicit residuals. The absolute
 10⁻¹³ thresholds allow several dozen rounding units for bounded
 coefficients and solutions. Check singular leading blocks, shape,
-nonfinite input, overflow and failure rollback. The component
-checks passed on AMD. The full wave check and [external comparison](references.md#c108--tridiagonal-systems)
-remain open.
+nonfinite input, overflow and failure rollback. The AMD component,
+example, separate package consumer and [full wave](horizon.md#full-native-checks)
+passed. The [external comparison](references.md#c108--tridiagonal-systems)
+is pending.
 
-The component checkpoint includes the example and driver.
+| Rows | Solve, including copies |
+|---:|---:|
+| 1 | 30.6 (0.020) |
+| 17 | 225 (0.19) |
+| 257 | 3,176 (2.6) |
+| 4,097 | 51,142 (139) |
+| 65,539 | 817,193 (526) |
