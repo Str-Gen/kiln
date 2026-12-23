@@ -5709,3 +5709,43 @@ subview, histogram construction, mapping and fresh output.
 Retain the complete result and consume its length plus both
 endpoint bytes. Use max(2,min(512,⌊262144/(16n)⌋)) calls per
 batch and the [Horizon protocol](horizon.md#verification-method).
+
+### C122 · Otsu and fixed thresholds
+
+For Boost.GIL `gil/image_processing/threshold.hpp` compare
+`threshold_binary` in the regular direction on the complete
+16×16 ramp (pixel i=i) at all 256 cuts. Check all 65,536
+bytes against direct strict comparison. For `threshold_optimal`
+choose Otsu and retain only nonconstant 3×2 grids. In each
+of three domains enumerate code=0…4095 with pixel i the
+i-th low-to-high base-four digit mapped to {0,1,2,3},
+{0,1,2,255} or {0,85,170,255}. Skip the four multiples of
+1365 including zero. Encode each 0/255 mask as six bits,
+bit i set when output i equals 255.
+
+The pinned `detail::otsu_impl` divides integer sums by counts
+before assigning to double. Reproduce the resulting truncated
+means independently when checking the external results.
+Check Kiln against exact between-class variance by small integer
+cross products for each cut, retaining the first optimum. Record
+all discrepancies across the 12,276 masks. No tolerance or
+post-hoc adjustment is used. GIL returns a mask with a default
+cut for constant input. Kiln reports that no split exists.
+
+[Time](image-analysis.md#c122--automatic-binary-threshold)
+fixed cut 127 on each C121 layout with max(2,min(4096,
+⌊524288/(16n)⌋)) calls per batch. For matched automatic
+timing use positive stride n+32 with 17 at storage indices
+i mod 7 < 3 and 231 elsewhere. Every class mean is integral
+and the earliest optimum is 17. Check all output bytes and
+consume the C121 score. Use C121 repetitions. Time native
+cut selection separately, consuming the cut.
+
+Check GIL separately on [0,1,2], where the output is [0,0,255].
+This distinguishes truncated means on the minimum number of
+distinct pixels that allows competing nonempty splits. Run the
+fixed-cut driver again with the pinned compiler's native UInt8
+lane count, the same pair of fixtures and a scalar tail. Include
+the additional fixed-cut widths 31,32,33,63,64,65,257,4097 in
+all layouts for scalar, vector and GIL. Compare complete masks
+before timing and each repetition checksum after.

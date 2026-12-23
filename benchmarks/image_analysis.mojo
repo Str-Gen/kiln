@@ -1,9 +1,15 @@
 """Verified byte image transforms on strided source windows."""
 
+from std.sys import simd_width_of
 from std.benchmark import keep
 from std.testing import assert_equal
 from std.time import perf_counter_ns
-from datastructures import GrayView, equalize_histogram
+from datastructures import (
+    otsu_threshold,
+    binary_threshold,
+    GrayView,
+    equalize_histogram,
+)
 from datastructures.bounds import upper_bound
 from timing import header, report
 
@@ -66,9 +72,79 @@ def _equalize(n: Int, pad: Int, sign: Int, kind: Int, label: StringSpan) raises:
     _measure(label, n, "scalar", max(2, min(512, 262144 // (16 * n))), apply)
 
 
+def _masks(n: Int, pad: Int, sign: Int, kind: Int, label: StringSpan) raises:
+    var pitch = (n + 1 + pad) * sign
+    var offset = 3 + (15 * (n + 1 + pad) if sign < 0 else 0)
+    var data = _bytes(7 + 16 * (n + 1 + pad), kind)
+    var src = GrayView(Span(data), n + 1, 16, stride=pitch, offset=offset)
+    for v in range(2):
+        var img = src.window(v, 0, n, 16)
+        var mask = binary_threshold(img, 127)
+        assert_equal(binary_threshold[simd_width_of[UInt8]()](img, 127), mask)
+        assert_equal(len(mask), 16 * n)
+        for y in range(16):
+            for x in range(n):
+                var p = data[offset + y * pitch + v + x]
+                assert_equal(mask[y * n + x], UInt8(255 if p > 127 else 0))
+
+    def apply(v: Int) raises {src, n} -> Int:
+        return _score(binary_threshold(src.window(v, 0, n, 16), 127))
+
+    def blocked(v: Int) raises {src, n} -> Int:
+        return _score(
+            binary_threshold[simd_width_of[UInt8]()](
+                src.window(v, 0, n, 16), 127
+            )
+        )
+
+    var turns = max(2, min(4096, 524288 // (16 * n)))
+    _measure(label, n, "scalar", turns, apply)
+    _measure(label, n, "simd", turns, blocked)
+
+
+def _automatic(n: Int) raises:
+    var pitch = n + 32
+    var data = _bytes(7 + 16 * pitch, 0)
+    for i in range(len(data)):
+        data[i] = UInt8(17 if i % 7 < 3 else 231)
+    var src = GrayView(Span(data), n + 1, 16, stride=pitch, offset=3)
+    for v in range(2):
+        var img = src.window(v, 0, n, 16)
+        var cut = otsu_threshold(img).value()
+        assert_equal(cut, UInt8(17))
+        var out_values = binary_threshold(img, cut)
+        for y in range(16):
+            for x in range(n):
+                var p = 3 + y * pitch + x + v
+                assert_equal(
+                    out_values[y * n + x], UInt8(0 if p % 7 < 3 else 255)
+                )
+
+    def choose(v: Int) raises {src, n} -> Int:
+        var cut = otsu_threshold(src.window(v, 0, n, 16)).value()
+        keep(cut)
+        return Int(cut)
+
+    def complete(v: Int) raises {src, n} -> Int:
+        var img = src.window(v, 0, n, 16)
+        return _score(binary_threshold(img, otsu_threshold(img).value()))
+
+    var turns = max(2, min(512, 262144 // (16 * n)))
+    _measure("cut-two", n, "choose", turns, choose)
+    _measure("otsu-two", n, "scalar", turns, complete)
+
+
 def main() raises:
     header()
     for n in [1, 16, 128, 1024, 16384]:
         _equalize(n, 0, 1, 0, "equalize-ramp")
         _equalize(n, 31, 1, 1, "equalize-flat")
         _equalize(n, 257, -1, 2, "equalize-four")
+        _masks(n, 0, 1, 0, "mask-ramp")
+        _masks(n, 31, 1, 1, "mask-flat")
+        _masks(n, 257, -1, 2, "mask-four")
+        _automatic(n)
+    for n in [31, 32, 33, 63, 64, 65, 257, 4097]:
+        _masks(n, 0, 1, 0, "mask-ramp")
+        _masks(n, 31, 1, 1, "mask-flat")
+        _masks(n, 257, -1, 2, "mask-four")

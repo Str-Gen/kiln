@@ -103,6 +103,10 @@ from .numerical_stability import (
     NumericError,
 )
 from .image_analysis import (
+    ImageError,
+    otsu_threshold,
+    otsu_from_histogram,
+    binary_threshold,
     equalize_histogram,
 )
 from .raster import (

@@ -67,3 +67,134 @@ measurements to arbitrary image sizes.
 | Ramp | 16384 | 1.05e+05 (88) | 4.26e+06 (2.3e+04) |
 | Constant | 16384 | 3.92e+05 (8.4e+03) | 2.79e+06 (3.5e+04) |
 | Four levels, reversed | 16384 | 1.51e+05 (1.8e+03) | 4.45e+06 (6.3e+03) |
+
+## C122 · Automatic binary threshold
+
+`otsu_threshold(image)` returns the smallest UInt8 cut maximizing
+between-class variance for the split ≤cut versus >cut. Consider
+only splits with both classes nonempty. Return an empty Optional
+for an empty or constant image. `binary_threshold(image,cut)`
+returns a new packed mask using 255 strictly above cut, 0 otherwise.
+The mask operation works on constant and empty images too.
+
+`otsu_from_histogram(counts)` accepts 256 nonnegative Int counts
+whose sum must fit Int. Return the same Optional without requiring
+a materialized image. Reject malformed counts before producing a
+cut. No operation changes or retains an input.
+
+### Exact comparison
+
+For a class of a samples, sum s and mean m=s/a, its contribution
+to the weighted mean square of class means is am²=s²/a. Subtract
+the same overall moment from every candidate and divide by the
+same image size to get between-class variance. Thus maximizing
+s₁²/a+s₂²/b gives exactly the desired cut. Visit occupied levels
+in increasing order while their prefix leaves a nonempty right
+class. Empty levels repeat the previous partition. Replace the
+best score only on strict improvement.
+
+Avoid the potentially 142-bit square of a byte sum. For s=qa+r
+use s²/a=q(s+r)+r²/a. Here q≤255, s<2⁷¹ and r²<2¹²⁶ for
+64-bit counts. Divide r² by a. Keep the integer quotient and
+combine the two remainders over the product ab. Each scaled
+remainder is below ab≤N²/4, so their sum fits UInt128. Carry
+at most one into the integer part. Compare the resulting
+proper fractions by successive quotient and remainder. If
+quotients agree and neither remainder is zero, invert both
+remainders as fractions and reverse the comparison. A zero
+remainder resolves equality or the strict order. This Euclidean
+descent terminates with strictly decreasing positive denominators.
+No cross product of the two large fractions is required.
+
+At most 255 scores are examined. With fixed 128-bit arithmetic
+the bound is O(N+256) work and 256 Int counts plus constant
+scratch. In a variable-word analysis each fraction comparison
+uses O(log(N+1)) divisions. The mask takes one separate O(N+1)
+pass and N output bytes.
+
+Enumerate all 4,096 length-six words over {0,1,2,255} and check
+every possible cut. The independent model minimizes within-class
+scatter. For each class it sums squared differences over unordered
+pairs and divides by class size, equivalent to summing squared
+deviations from the mean. Test a long gap, equal optima at
+different partitions, degenerate inputs, malformed histograms
+and counts summing to Int.max. With three equally spaced levels
+the cheapest merge includes the lighter outer bin. A one-count
+difference at roughly 3×10¹⁸ exercises the exact fraction logic.
+
+### Optional SIMD mask
+
+Keep the scalar call as the default. `binary_threshold[w]` also
+accepts a positive power-of-two lane count. Allocate the same
+zero-initialized output in both paths. At each row, let b be
+the largest multiple of w no greater than the row length.
+Full unaligned byte loads cover [0,b) exactly once. An unsigned
+comparison selects 255 or zero independently in each lane. Stores
+cover the matching packed row, disjoint from the borrowed input.
+Scalar code starts at b and handles any tail. Empty inputs
+exit before pointer access. For fixed width the allocation,
+complete blocks and tail take O(1+N) time and constant scratch.
+
+Test widths 2,8,16,32,64 and the target byte lane count against
+the scalar baseline and direct byte comparisons. Check seven
+cuts including 0,127,128 and 255, all row lengths from zero
+through twice the largest tested width plus one, both stride
+signs and an unaligned start. Also scale 496 small histograms
+up to a multiple of their size just below or at Int.max.
+Use lengths 2…32, sixteen words each, starting at state 807
+and replacing state by (109·state+11) mod 65521 per pixel.
+The pixel is state mod 256. Scaling by ⌊Int.max/n⌋ leaves every
+partition in the same relative order. Compare the chosen cut
+to the pairwise oracle on the unscaled word.
+
+### Comparison and rounding differences
+
+The Intel [Boost.GIL comparison](references.md#c122--otsu-and-fixed-thresholds)
+matched the strict fixed cut on all 65,536 byte and threshold
+pairs. Automatic masks **differed in 2,130 of 12,276 cases**.
+GIL performs both integer divisions before converting the class
+means to double. It matched an independent truncated-mean model
+in every case. Kiln matched exact integer cross products in every
+case. The three domains in the reference procedure yielded 1,620,
+330 and 180 different masks respectively.
+
+For [0,1,2], exact scores tie at cuts 0 and 1, so Kiln returns 0.
+The two masks are [0,255,255] and [0,0,255] respectively. For
+[2,1,0,0,0,0], the exact optimum at 0 is strict. GIL again
+selects 1. Keep both examples as regressions. Time automatic
+thresholding only on the two-level images where both class
+means are integral. The complete native path had lower medians
+in all five such groups. Selection alone at width 16,384 took
+193,990 ns (MAD 33).
+
+All 44 paired external checksums agreed, including 39 fixed-cut
+groups. C121 checksums repeated. The pinned compiler rejected
+width 3. On this Intel target the 32-lane path agreed with the
+scalar checksums and had lower medians for the 30 groups with
+at least one full vector per row. It lost all nine groups with
+shorter rows. At width 63 the 31-byte tail takes much of the
+time saved on the full block. Keep explicit SIMD available
+for wide rows and the scalar call as the default. GIL had
+lower medians than the scalar fixed cut in 38 of 39 groups.
+The SIMD column covers the fixed cut only.
+
+| Input | Width | Scalar | SIMD 32 | Boost.GIL |
+|---|---:|---:|---:|---:|
+| Ramp | 1 | 27.5 (0.059) | 56 (0.17) | 27.8 (0.029) |
+| Otsu and mask | 1 | 258 (9.4) | — | 956 (0.16) |
+| Ramp | 16 | 91.5 (2.6) | 201 (2.9) | 22.9 (0.01) |
+| Ramp | 31 | 133 (0.11) | 307 (0.43) | 43.6 (0.09) |
+| Ramp | 32 | 137 (0.42) | 36.4 (0.098) | 13.4 (0.0088) |
+| Ramp | 33 | 140 (0.13) | 54.8 (0.1) | 29 (0.054) |
+| Four levels, reversed | 33 | 141 (0.11) | 57 (0.28) | 29.1 (0.021) |
+| Ramp | 63 | 334 (0.11) | 309 (0.35) | 47 (0.046) |
+| Ramp | 64 | 339 (0.11) | 40.3 (0.041) | 22.5 (0.027) |
+| Ramp | 65 | 340 (0.81) | 57.7 (0.18) | 37.2 (0.095) |
+| Ramp | 128 | 600 (0.18) | 57.3 (0.22) | 41.9 (0.059) |
+| Otsu and mask | 128 | 2.26e+03 (2.2) | — | 3.17e+03 (2) |
+| Ramp | 257 | 974 (6.4) | 92.8 (0.2) | 78.9 (0.055) |
+| Ramp | 4097 | 1.38e+04 (4.7) | 1.87e+03 (8.7) | 2.37e+03 (1.9) |
+| Ramp | 16384 | 5.61e+04 (4e+02) | 7.08e+03 (1.7e+02) | 7.86e+03 (1.4e+02) |
+| Constant | 16384 | 5.64e+04 (1.9e+02) | 7.2e+03 (4.5e+02) | 9.7e+03 (1.4e+02) |
+| Four levels, reversed | 16384 | 5.6e+04 (95) | 7.24e+03 (2.6e+02) | 7.57e+03 (91) |
+| Otsu and mask | 16384 | 2.51e+05 (1.3e+03) | — | 2.65e+05 (1.1e+03) |

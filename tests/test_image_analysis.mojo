@@ -1,8 +1,16 @@
 """Independent pixel models, exhaustive neighborhoods and exact ties."""
 
+from std.sys import simd_width_of
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
-from datastructures import GrayView, equalize_histogram
+from datastructures import (
+    ImageError,
+    otsu_threshold,
+    otsu_from_histogram,
+    binary_threshold,
+    GrayView,
+    equalize_histogram,
+)
 
 
 def _image_bytes(n: Int, seed: Int = 0) -> List[UInt8]:
@@ -77,6 +85,161 @@ def test_equalize_guards_reversal_and_ownership() raises:
                     )
     var empty = List[UInt8]()
     assert_equal(len(equalize_histogram(GrayView(Span(empty), 0, Int.max))), 0)
+
+
+def _minimum_scatter(values: ImmSpan[UInt8, _]) -> Int:
+    # Within-class sum of squared deviations via all unordered pairs.
+    var best = -1
+    var best_num = 0
+    var best_den = 1
+    for cut in range(255):
+        var low = 0
+        var left = 0
+        var right = 0
+        for i in range(len(values)):
+            var below = Int(values[i]) <= cut
+            low += Int(below)
+            for j in range(i):
+                if below == (Int(values[j]) <= cut):
+                    var diff = Int(values[i]) - Int(values[j])
+                    if below:
+                        left += diff * diff
+                    else:
+                        right += diff * diff
+        var high = len(values) - low
+        if low and high:
+            var num = left * high + right * low
+            var den = low * high
+            if best < 0 or num * best_den < best_num * den:
+                best = cut
+                best_num = num
+                best_den = den
+    return best
+
+
+def test_otsu_exhaustive_splits_and_plateaus() raises:
+    for code in range(4096):
+        var digits = code
+        var values = List[UInt8]()
+        for _ in range(6):
+            var d = digits % 4
+            digits //= 4
+            values.append(UInt8(d if d < 3 else 255))
+        var saved = values.copy()
+        var img = GrayView(Span(values), 3, 2)
+        var expected = _minimum_scatter(values)
+        var cut = otsu_threshold(img)
+        assert_equal(Bool(cut), expected >= 0)
+        if cut:
+            assert_equal(Int(cut.value()), expected)
+            var mask = binary_threshold(img, cut.value())
+            for i in range(6):
+                assert_equal(
+                    mask[i], UInt8(255 if Int(values[i]) > expected else 0)
+                )
+        assert_equal(values, saved)
+    var flat: List[UInt8] = [17, 17, 17]
+    var whole = GrayView(ImmSpan(flat), 3, 1)
+    assert_true(not otsu_threshold(whole))
+    assert_true(not otsu_threshold(whole.window(0, 0, 0, 1)))
+    assert_equal(binary_threshold(whole, 17), List[UInt8](length=3, fill=0))
+    assert_equal(binary_threshold(whole, 16), List[UInt8](length=3, fill=255))
+    var pair: List[UInt8] = [1, 254]
+    assert_equal(otsu_threshold(GrayView(Span(pair), 2, 1)).value(), UInt8(1))
+    var balanced: List[UInt8] = [5, 10, 15]
+    assert_equal(
+        otsu_threshold(GrayView(Span(balanced), 3, 1)).value(), UInt8(5)
+    )
+    # A truncated class mean incorrectly separates 2 from both 0 and 1.
+    # With real means the cuts at 0 and 1 tie on the three-level ramp.
+    var ramp: List[UInt8] = [0, 1, 2]
+    assert_equal(otsu_threshold(GrayView(Span(ramp), 3, 1)).value(), UInt8(0))
+    var skew: List[UInt8] = [2, 1, 0, 0, 0, 0]
+    var grid = GrayView(Span(skew), 3, 2)
+    var exact = otsu_threshold(grid).value()
+    assert_equal(exact, UInt8(0))
+    var mask: List[UInt8] = [255, 255, 0, 0, 0, 0]
+    assert_equal(binary_threshold(grid, exact), mask)
+
+
+def test_otsu_extreme_histogram_counts() raises:
+    var counts = List[Int](length=256, fill=0)
+    assert_true(not otsu_from_histogram(counts))
+    with assert_raises(error=ImageError.invalid_histogram()):
+        _ = otsu_from_histogram(counts[:255])
+    counts[0] = -1
+    with assert_raises(error=ImageError.invalid_histogram()):
+        _ = otsu_from_histogram(counts)
+    counts[0] = Int.max
+    assert_true(not otsu_from_histogram(counts))
+    counts[255] = 1
+    with assert_raises(error=ImageError.invalid_histogram()):
+        _ = otsu_from_histogram(counts)
+    counts[0] = 0
+    counts[255] = 0
+    # For equal spacing, merging the middle bin with the lighter
+    # outside bin costs less. The +1 is invisible in Float64.
+    var k = (Int.max - 1) // 3
+    counts[50] = k
+    counts[150] = k
+    counts[250] = k
+    assert_equal(otsu_from_histogram(counts).value(), UInt8(50))
+    counts[250] += 1
+    assert_equal(otsu_from_histogram(counts).value(), UInt8(150))
+    counts[250] -= 1
+    counts[50] += 1
+    assert_equal(otsu_from_histogram(counts).value(), UInt8(50))
+    assert_equal(counts[50], k + 1)
+    counts.append(0)
+    with assert_raises(error=ImageError.invalid_histogram()):
+        _ = otsu_from_histogram(counts)
+
+
+def test_threshold_unsigned_vectors_and_row_tails() raises:
+    comptime native = simd_width_of[UInt8]()
+    for n in range(2 * max(native, 64) + 2):
+        var step = n + 5
+        var data = List[UInt8]()
+        for i in range(3 * step + 4):
+            data.append(UInt8((i * 71 + n * 3) % 256))
+        var saved = data.copy()
+        for sign in [-1, 1]:
+            var base = 1 + (2 * step if sign < 0 else 0)
+            var img = GrayView(
+                Span(data), n, 3, stride=sign * step, offset=base
+            )
+            for cut in [0, 1, 126, 127, 128, 254, 255]:
+                var expected = List[UInt8]()
+                for y in range(3):
+                    for x in range(n):
+                        var v = Int(saved[base + y * sign * step + x])
+                        expected.append(UInt8(255 if v > cut else 0))
+                assert_equal(binary_threshold(img, UInt8(cut)), expected)
+                comptime for lanes in [2, 8, 16, 32, 64, native]:
+                    assert_equal(
+                        binary_threshold[lanes](img, UInt8(cut)), expected
+                    )
+        assert_equal(data, saved)
+
+
+def test_otsu_rescaling_to_near_int_max() raises:
+    # Scaling the histogram multiplies both within-class scores equally.
+    # Work out the optimum on small inputs using pairwise scatter.
+    var state = 807
+    for n in range(2, 33):
+        var scale = Int.max // n
+        for _ in range(16):
+            var values = List[UInt8]()
+            var counts = List[Int](length=256, fill=0)
+            for _ in range(n):
+                state = (109 * state + 11) % 65521
+                values.append(UInt8(state % 256))
+                counts[state % 256] += scale
+            var exact = _minimum_scatter(values)
+            var found = otsu_from_histogram(counts)
+            assert_equal(Bool(found), exact >= 0)
+            if found:
+                assert_equal(Int(found.value()), exact)
 
 
 def main() raises:
