@@ -4,6 +4,7 @@ from std.math import inf, ldexp, nan, sqrt
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from datastructures import (
+    RationalResampler,
     short_time_features,
     ZeroEnergy,
     normalized_cross_correlation,
@@ -295,6 +296,128 @@ def test_frame_plateaus_and_numeric_limits() raises:
     x[7] = inf[.float64]()
     with assert_raises(error=SignalError.nonfinite_input()):
         _ = short_time_features(x, 1, 16)
+
+
+def _bank(h: List[Float64], up: Int) -> List[List[Float64]]:
+    var phases = List[List[Float64]]()
+    for p in range(up):
+        var taps = List[Float64]()
+        for i in range(p, len(h), up):
+            taps.append(h[i])
+        phases.append(taps^)
+    return phases^
+
+
+def _explicit_rate(
+    x: List[Float64], h: List[Float64], up: Int, down: Int, depth: Int
+) -> List[Float64]:
+    var expanded = List[Float64](length=up * len(x), fill=0)
+    for i in range(len(x)):
+        expanded[i * up] = x[i]
+    var filtered = _convolve(expanded, h)
+    var result = List[Float64]()
+    for j in range(depth * up, len(filtered), down):
+        result.append(filtered[j])
+    return result^
+
+
+def test_polyphase_every_split_and_impulses() raises:
+    for up in range(1, 6):
+        for down in range(1, 8):
+            for m in [0, 1, 3, 7, 13, 16]:
+                var h = _samples(m, 1)
+                var bank = _bank(h, up)
+                var depth = max(0, (m + up - 1) // up - 1)
+                for n in range(9):
+                    var x = _samples(n, 4)
+                    var before = _samples(depth, 2)
+                    if n % 2 == 1:
+                        x = List[Float64](length=n, fill=0)
+                        x[n // 2] = 1
+                        before = List[Float64](length=depth, fill=0)
+                    var padded = before.copy()
+                    padded.extend(Span(x))
+                    var expected = _explicit_rate(padded, h, up, down, depth)
+                    for split in range(n + 1):
+                        var f = RationalResampler(bank, down, before)
+                        var out_values = f.feed(x[:split])
+                        assert_equal(
+                            len(out_values), (split * up + down - 1) // down
+                        )
+                        assert_equal(
+                            f.until_next(), (down - (split * up) % down) % down
+                        )
+                        assert_equal(f.history(), _part(padded, split, depth))
+                        var copy = f.copy()
+                        assert_equal(len(f.feed(x[:0])), 0)
+                        out_values.extend(f.feed(x[split:]))
+                        assert_equal(out_values, expected)
+                        assert_equal(f.history(), _part(padded, n, depth))
+                        var suffix = List[Float64]()
+                        for i in range(split, n):
+                            suffix.extend(copy.feed(x[i : i + 1]))
+                        assert_equal(
+                            suffix,
+                            _part(
+                                expected,
+                                len(expected) - len(suffix),
+                                len(suffix),
+                            ),
+                        )
+                        assert_equal(copy.until_next(), f.until_next())
+                        f.reset(before)
+                        assert_equal(f.until_next(), 0)
+                        assert_equal(f.feed(x), expected)
+
+
+def test_polyphase_owns_ragged_rows_and_checks_phase() raises:
+    var bank: List[List[Float64]] = [[2, 1], [], [-1]]
+    var before: List[Float64] = [4]
+    var x: List[Float64] = [3, 1, 5]
+    var f = RationalResampler(bank, 1, before)
+    var sparse = RationalResampler(bank, Int.max, before)
+    bank[0][0] = 42
+    bank.clear()
+    before[0] = 0
+    var expected: List[Float64] = [10, 0, -3, 5, 0, -1, 11, 0, -5]
+    assert_equal(f.feed(x), expected)
+    var only = sparse.feed(x)
+    assert_equal(len(only), 1)
+    assert_equal(only[0], Float64(10))
+    assert_equal(sparse.until_next(), Int.max - 9)
+    assert_equal(len(sparse.feed(x)), 0)
+    assert_equal(sparse.until_next(), Int.max - 18)
+    assert_equal(sparse.history()[0], Float64(5))
+
+
+def test_polyphase_atomic_errors() raises:
+    var bank: List[List[Float64]] = [[2, 1], [3]]
+    var before: List[Float64] = [1]
+    var x: List[Float64] = [1, 2, 1e308]
+    with assert_raises(error=SignalError.invalid_rate()):
+        _ = RationalResampler(bank[:0], 1, before)
+    for d in [0, -1]:
+        with assert_raises(error=SignalError.invalid_rate()):
+            _ = RationalResampler(bank, d, before)
+    with assert_raises(error=SignalError.invalid_history()):
+        _ = RationalResampler(bank, 1, before[:0])
+    var f = RationalResampler(bank, 3, before)
+    _ = f.feed(x[:1])
+    assert_equal(f.until_next(), 1)
+    with assert_raises(error=SignalError.arithmetic_failure()):
+        _ = f.feed(x)
+    assert_equal(f.until_next(), 1)
+    assert_equal(f.history(), before)
+    x[2] = nan[.float64]()
+    with assert_raises(error=SignalError.nonfinite_input()):
+        _ = f.feed(x)
+    with assert_raises(error=SignalError.nonfinite_input()):
+        _ = f.reset(x[2:])
+    assert_equal(f.until_next(), 1)
+    assert_equal(f.history(), before)
+    bank[0][0] = inf[.float64]()
+    with assert_raises(error=SignalError.nonfinite_input()):
+        _ = RationalResampler(bank, 3, before)
 
 
 def main() raises:

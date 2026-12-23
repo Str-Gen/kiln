@@ -103,6 +103,7 @@ from .numerical_stability import (
     NumericError,
 )
 from .signals import (
+    RationalResampler,
     SignalFrame,
     short_time_features,
     ZeroEnergy,

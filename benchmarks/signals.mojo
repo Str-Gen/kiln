@@ -5,6 +5,7 @@ from std.testing import assert_equal, assert_true
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from datastructures import (
+    RationalResampler,
     short_time_features,
     normalized_cross_correlation,
     FIRFilter,
@@ -194,6 +195,64 @@ def _frames(n: Int, width: Int, hop: Int, label: StringSpan) raises:
     _measure(label, n, "clip", max(2, min(4096, 65536 // n)), compute)
 
 
+def _rate(n: Int, up: Int, down: Int, label: StringSpan) raises:
+    var h = _samples(31, 1)
+    var d = (len(h) - 1) // up
+    var history = _samples(d, 2)
+    var bank = List[List[Float64]]()
+    for p in range(up):
+        var row = List[Float64]()
+        for j in range(p, len(h), up):
+            row.append(h[j])
+        bank.append(row^)
+    var inputs = List[List[Float64]]()
+    var converter = RationalResampler(bank, down, history)
+    for v in range(2):
+        inputs.append(_samples(n, 3 + v))
+        var expanded = List[Float64](length=(n + d) * up, fill=0)
+        for i in range(d):
+            expanded[i * up] = history[i]
+        for i in range(n):
+            expanded[(i + d) * up] = inputs[v][i]
+        var direct = _scatter(expanded, h)
+        var expected = List[Float64]()
+        for j in range(d * up, len(direct), down):
+            expected.append(direct[j])
+        for batch in [1, 31, 1024, n]:
+            converter.reset(history)
+            var y = List[Float64]()
+            for i in range(0, n, batch):
+                y.extend(converter.feed(inputs[v][i : min(n, i + batch)]))
+            assert_equal(y, expected)
+            assert_equal(converter.until_next(), len(y) * down - n * up)
+            for i in range(d):
+                assert_equal(converter.history()[i], expanded[(i + n) * up])
+    var turns = max(2, min(4096, 32768 // n))
+    for batch in [1, 31, 1024, n]:
+        for sample in range(-2, 7):
+            var check = 0
+            var start = perf_counter_ns()
+            for v in range(turns):
+                converter.reset(history)
+                var out_values = List[Float64](
+                    capacity=(n * up + down - 1) // down
+                )
+                for i in range(0, n, batch):
+                    out_values.extend(
+                        converter.feed(inputs[v % 2][i : min(n, i + batch)])
+                    )
+                check += _score(out_values) + converter.until_next()
+            var elapsed = perf_counter_ns() - start
+            if batch == 1:
+                report(label, n, "one", sample, turns, elapsed, check)
+            elif batch == 31:
+                report(label, n, "small", sample, turns, elapsed, check)
+            elif batch == 1024:
+                report(label, n, "large", sample, turns, elapsed, check)
+            else:
+                report(label, n, "whole", sample, turns, elapsed, check)
+
+
 def main() raises:
     header()
     for taps in [0, 3, 17, 65]:
@@ -208,3 +267,7 @@ def main() raises:
         _frames(n, 16, 16, "frames-disjoint")
         _frames(n, 64, 16, "frames-overlap")
         _frames(n, 64, 1, "frames-dense")
+        if n >= 257:
+            _rate(n, 2, 3, "rate-down")
+            _rate(n, 5, 2, "rate-up")
+            _rate(n, 4, 6, "rate-common")

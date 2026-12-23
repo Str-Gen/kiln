@@ -204,3 +204,81 @@ With n=65,539 the dense schedule returns 65,539 frames
 | 257 | 3.04e+03 (2.6) | 7.29e+03 (1.1) | 2.47e+05 (34) |
 | 4097 | 1.04e+05 (1.2e+02) | 2.75e+05 (1.2e+02) | 1.98e+06 (1e+04) |
 | 65539 | 1.67e+06 (1.2e+03) | 4.41e+06 (1.7e+03) | 7.01e+07 (1.7e+04) |
+
+## C116 · Rational-rate conversion
+
+`RationalResampler(bank, down, history)` uses L=len(bank)>0
+interpolation phases and positive decimation step M=down.
+Phase p contains h[p], h[p+L], … in that order. Rows can have
+different lengths or be empty. The history contains exactly
+max(0,longest row−1) earlier input samples, oldest first.
+All values and rows are copied. The caller supplies both filter
+design and gain. Preserve L and M as given, even with common factors.
+
+The first output time is zero. Insert L−1 zeros after each input,
+convolve causally with h, and retain every Mth value strictly before
+the end of the expanded stream. No tail or implicit gain is added.
+`feed` returns the next owned output chunk. `until_next()` gives
+the high-rate offset of its next output from the following chunk
+start. `history()` copies the delayed samples. `reset` validates
+and replaces the history and returns the offset to zero. Empty
+input leaves the state unchanged. Failures expose no partial
+outputs and preserve history and offset.
+
+### Invariant and bounds
+
+At chunk entry δ in [0,M) is the time to the next retained
+sample. Visit t=δ,δ+M,… below nL. Write t=qL+p with 0≤p<L.
+Only taps p+jL can see nonzero data after zero insertion, and
+they multiply input q−j. This is exactly C113 with phase p.
+After the final increment t is the first retained time at or
+after nL. Store δ′=t−nL and the newest d input samples for
+d=max(0,longest row−1). The same formula holds with zero outputs,
+so the result is independent of chunk boundaries.
+
+Use signed 128-bit offsets. For 64-bit positive lengths nL is
+below 2¹²⁶ and the last increment adds at most 2⁶³−1. When
+δ<nL the output length is 1+⌊(nL−1−δ)/M⌋. Reject an output
+whose byte count exceeds Int.max before allocating. Conversion
+to Int indices only occurs for q<n, p<L and the next δ′<M.
+Keep inputs borrowed until all arithmetic succeeds, then update
+the ring and offset together. Arithmetic uses C113 tap order.
+
+Construction and independent copy take O(L+T) work and retained
+storage for T coefficients, d prior samples and L row headers.
+Reset and history copy cost O(1+d). Feed takes O(1+n+k+J) time
+for k outputs and J taps across selected rows, at most k(d+1).
+Extra working space is constant beyond 8k output bytes. No
+expanded signal is stored.
+
+Check every split and singleton replay for L=1…5, M=1…7,
+lengths 0…8 and six tap counts from 0 to 16. The independent
+model inserts zeros, scatters the full kernel and then decimates.
+Compare every value exactly on small dyadic impulses and signed
+signals. Exercise ragged rows, copied state, empty chunks, Int.max
+decimation, mutation of sources and rollback on a late overflow.
+
+The 9,450 split cases passed on Intel. The [external comparison](references.md#c116--rational-rate-conversion)
+remains open. Each of the four batch schedules gave the same
+timing checksum in every group, and C115 checksums repeated.
+Singleton calls cost more than all three larger schedules at
+each size. At n=65,539 and 5/2 the 31-sample schedule was the
+fastest measured. That rate produces 163,848 outputs. The
+whole-input measurement holds two complete output buffers
+during concatenation (2,621,568 bytes). Columns are input
+batch lengths in samples, with timings for a complete conversion.
+
+| L/M | n | 1 | 31 | 1024 | Whole |
+|---|---:|---:|---:|---:|---:|
+| 2/3 | 257 | 1.54e+04 (53) | 4.59e+03 (12) | 3.82e+03 (3.8) | 3.82e+03 (5.9) |
+| 5/2 | 257 | 2.36e+04 (32) | 9.5e+03 (2.6e+02) | 9.42e+03 (45) | 9.33e+03 (70) |
+| 4/6 | 257 | 1.33e+04 (45) | 3.25e+03 (3.7) | 2.65e+03 (21) | 2.64e+03 (9.6) |
+| 2/3 | 4097 | 2.45e+05 (1.9e+03) | 7.14e+04 (55) | 5.9e+04 (2.1e+02) | 5.88e+04 (87) |
+| 5/2 | 4097 | 3.79e+05 (3.8e+03) | 1.46e+05 (3.9e+02) | 1.68e+05 (1.1e+03) | 1.69e+05 (7.7e+02) |
+| 4/6 | 4097 | 2.12e+05 (1.1e+03) | 5.11e+04 (1.2e+02) | 4.07e+04 (17) | 4.04e+04 (94) |
+| 2/3 | 65539 | 3.91e+06 (7.8e+03) | 1.14e+06 (8.8e+02) | 9.44e+05 (5.8e+02) | 9.96e+05 (5.6e+03) |
+| 5/2 | 65539 | 6.01e+06 (1.9e+04) | 2.42e+06 (7.4e+04) | 2.71e+06 (8.4e+03) | 2.82e+06 (9.6e+03) |
+| 4/6 | 65539 | 3.37e+06 (4.3e+04) | 8.02e+05 (1.5e+03) | 6.53e+05 (2.1e+03) | 6.89e+05 (3.4e+02) |
+
+Wave 29 passed 744 TestSuite cases and three custom runners on
+Intel. The reimaged AMD host remains unverified.

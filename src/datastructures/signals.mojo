@@ -11,6 +11,7 @@ union SignalError(Equatable, ImplicitlyCopyable, Writable):
     """Invalid samples, filter state or arithmetic outside finite Float64."""
 
     case invalid_history()
+    case invalid_rate()
     case invalid_frame()
     case output_too_large()
     case empty_template()
@@ -284,3 +285,88 @@ def short_time_features(
         var rate = Float64(crossings) / Float64(max(length - 1, 1))
         frames.append(SignalFrame(first, length, energy, crossings, rate))
     return frames^
+
+
+comptime _RateIndex = SIMD[DType.int128, 1]
+
+
+struct RationalResampler(Copyable, Movable):
+    """Streaming polyphase FIR. Copies own independent banks and state."""
+
+    var _bank: List[List[Float64]]
+    var _down: Int
+    var _next: Int
+    var _delay: _Delay
+
+    def __init__(
+        out self,
+        bank: ImmSpan[List[Float64], _],
+        down: Int,
+        history: ImmSpan[Float64, _],
+    ) raises SignalError:
+        """Copy L>0 rows and require M=down>0. Row p holds h[p+jL].
+
+        Rows may be empty. Require finite values and exactly one fewer
+        history samples than the longest nonempty row, or zero when all
+        rows are empty. Oldest sample first. With T taps use O(L+T) time
+        and space. Borrow inputs without mutation.
+        """
+        if len(bank) == 0 or down <= 0:
+            raise SignalError.invalid_rate()
+        var depth = 0
+        var rows = List[List[Float64]](capacity=len(bank))
+        for row in bank:
+            depth = max(depth, len(row) - 1)
+            rows.append(_copy_finite(row))
+        self._bank = rows^
+        self._down = down
+        self._next = 0
+        self._delay = _Delay(depth, history)
+
+    def history(self) -> List[Float64]:
+        """Copy the d retained samples in chronological order in O(d+1)."""
+        return self._delay.snapshot()
+
+    def until_next(self) -> Int:
+        """Return the next high-rate offset in [0,M) in O(1)."""
+        return self._next
+
+    def reset(mut self, history: ImmSpan[Float64, _]) raises SignalError:
+        """Replace d finite history samples and reset the next offset.
+
+        O(d+1) time and constant scratch. Invalid input preserves state.
+        """
+        self._delay.reset(history)
+        self._next = 0
+
+    def feed(
+        mut self, samples: ImmSpan[Float64, _]
+    ) raises SignalError -> List[Float64]:
+        """Borrow n finite values and return k decimated causal outputs.
+
+        Include times before nL only. No tail or extra gain. Empty chunks
+        leave state unchanged. Reject size and arithmetic overflow before
+        committing any change. O(1+n+k+J) time for J selected coefficients,
+        O(1) scratch beyond k fresh values.
+        """
+        _validate(samples)
+        var up = _RateIndex(len(self._bank))
+        var stride = _RateIndex(self._down)
+        var end = _RateIndex(len(samples)) * up
+        var time = _RateIndex(self._next)
+        var count = _RateIndex(0)
+        if time < end:
+            count = 1 + (end - 1 - time) // stride
+        if count > _RateIndex(Int.max // size_of[Float64]()):
+            raise SignalError.output_too_large()
+        var values = List[Float64](capacity=Int(count))
+        for _ in range(Int(count)):
+            var index = Int(time // up)
+            var phase = Int(time % up)
+            values.append(
+                _filtered_sample(self._bank[phase], samples, index, self._delay)
+            )
+            time += stride
+        self._delay.advance(samples)
+        self._next = Int(time - end)
+        return values^

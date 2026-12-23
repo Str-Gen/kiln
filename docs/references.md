@@ -5557,3 +5557,21 @@ using direct sums and a sequence of nonzero signs. Retain all
 records and consume the frame count plus first crossing count
 and 64 times last energy. Run max(2,min(4096,⌊65536/n⌋)) calls
 per batch.
+
+### C116 · Rational resampling
+
+No corresponding causal, stateful polyphase converter with
+caller-supplied rows was identified in Boost.Math or Boost.GIL.
+The GIL resize operations have different sampling semantics.
+Defer the external comparison and use an explicit native
+zero-insertion model.
+
+[Time](signals.md#c116--rational-rate-conversion) C113 signals
+of lengths 257, 4097, 65539, 31 taps and rates 2/3, 5/2, 4/6.
+Split h across the supplied phases without reducing the fraction.
+Use batch sizes 1, 31, 1024 and n. Check every output, final
+history and next offset before timing. Use max(2,min(4096,
+⌊32768/n⌋)) conversions per batch, including reset, output
+allocation and concatenation. Consume the C113 score plus final
+offset. The driver additionally retains 8k bytes for concatenation
+and at most one chunk of returned output at a time.
