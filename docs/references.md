@@ -5672,3 +5672,6 @@ matrix reconstruction and tolerance-checked QVM inverse comparisons.
 
 E013 uses [quaternion Hamilton arithmetic](e-series/quaternion.md), comparing
 moderate finite products and scaled inverses against Boost.QVM.
+
+E014 uses [axis-angle rotations](e-series/axis-angle.md) with scaled axis
+normalization and QVM `rot_quat` comparison on matched finite inputs.

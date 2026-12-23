@@ -1,6 +1,7 @@
 """Finite binary64 quaternion values and checked Hamilton arithmetic."""
 
-from std.math import isfinite, sqrt, frexp, ldexp, floor
+from std.math import isfinite, sqrt, frexp, ldexp, floor, sin, cos
+from .fixed_vector import VectorRead
 from ._exact_products import _Bins, _Factor, _add_product, _round_products
 
 
@@ -183,3 +184,30 @@ struct Quaternion(ImplicitlyCopyable):
             (-q.y / squared) / scale,
             (-q.z / squared) / scale,
         )
+
+
+def rotation_quaternion[
+    A: VectorRead
+](axis: A, angle: Float64) raises -> Quaternion:
+    """Return a right-handed unit rotation quaternion from axis and radians.
+
+    Require a three-coordinate Float64 axis at compile time. Reject zero or
+    nonfinite axes and nonfinite angle. Scale the axis before normalization.
+    O(1) reads and arithmetic, fixed storage, no mutation or retained refs.
+    """
+    comptime assert A.dimension == 3 and A.Element == Float64
+    var x = rebind[Float64](axis.read(0))
+    var y = rebind[Float64](axis.read(1))
+    var z = rebind[Float64](axis.read(2))
+    if not (isfinite(x) and isfinite(y) and isfinite(z) and isfinite(angle)):
+        raise Error("nonfinite axis-angle coordinate")
+    var scale = max(abs(x), max(abs(y), abs(z)))
+    if scale == 0:
+        raise Error("zero rotation axis")
+    x /= scale
+    y /= scale
+    z /= scale
+    var norm = sqrt(x * x + y * y + z * z)
+    var half = angle * 0.5
+    var s = sin(half)
+    return Quaternion(cos(half), s * (x / norm), s * (y / norm), s * (z / norm))
