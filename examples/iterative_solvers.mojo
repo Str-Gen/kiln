@@ -1,6 +1,7 @@
 """Sparse solves with explicit stopping diagnostics."""
 
 from datastructures import (
+    JacobiPreconditioner,
     gmres,
     CSRMatrix,
     SparseEntry,
@@ -35,3 +36,20 @@ def main() raises:
     var unit: List[Float64] = [1, 0]
     var answer = gmres(turn, unit, initial, restart=2, max_iterations=4)
     print("GMRES", answer.status, answer.solution, answer.residuals)
+
+    var diagonal = [SparseEntry(0, 0, 1), SparseEntry(1, 1, 4096)]
+    var scaled = CSRMatrix(2, 2, diagonal)
+    var pre = JacobiPreconditioner(scaled)
+    var scaled_rhs: List[Float64] = [1, 4096]
+    var cg = conjugate_gradient(
+        scaled, scaled_rhs, initial, max_iterations=4, preconditioner=pre
+    )
+    var gm = gmres(
+        scaled,
+        scaled_rhs,
+        initial,
+        restart=2,
+        max_iterations=4,
+        preconditioner=pre,
+    )
+    print("Jacobi", cg.iterations(), gm.iterations())

@@ -5436,3 +5436,33 @@ matrix. Time complete solves from zero with relative tolerance
 max(2,min(1024,⌊8192/n⌋)) calls per sample. Check each answer to
 10⁻⁷ before timing and consume as in C109. The three budgets can
 give different step counts and therefore different checksums.
+
+### C111 · Jacobi preconditioning
+
+In uBLAS `numeric/ublas/matrix_sparse.hpp` read the diagonal through
+the const call operator of a compressed row-major matrix. Divide
+the right-hand side by these entries with `element_div` in
+`numeric/ublas/vector_expression.hpp`. Use orders 1…64 and v=0…3.
+At row i the diagonal magnitude is 1+(7i+v) mod 23 and its sign
+is negative for odd i+v. Use lower 2, upper −1 and right-hand
+side (13i+17v) mod 29 − 14. Compare all 8,320 components by
+Float64 bit pattern. Recheck the C110 trace and use native
+tests for invalid diagonals and both solver recurrences.
+
+For the [step counts](iterative-solvers.md#c111--jacobi-preconditioning)
+use orders 2, 4, 6, 8 and 10 with diagonal and right-hand side 16ⁱ,
+zero start, restart n, relative tolerance 10⁻¹² and cap 64.
+Compare with the known all-ones solution, accounting for the
+conditioning of the unscaled system.
+
+[Time](iterative-solvers.md#c111--jacobi-preconditioning) diagonal
+systems with entries 16^(i mod 4) and the C109 timing sizes and
+two solution vectors. Build the RHS outside timing. At condition
+number up to 4096 and RHS norm below 6.4 × 10⁶, a relative target
+of 10⁻¹² permits an absolute solution tolerance of 10⁻⁵ since the
+smallest diagonal is one. Check unscaled and scaled solutions.
+Use C109 step and endpoint consumption, restart 4 and cap 64.
+Time max(2,min(1024,⌊32768/n⌋)) solves per batch and eight times
+as many builds and applications separately. Retain the constructed
+preconditioner and consume n. For application consume the sum of
+the returned endpoints. No external timing for the solver.

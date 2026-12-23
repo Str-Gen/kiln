@@ -3,6 +3,7 @@
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from std.math import nan, inf, sqrt
 from datastructures import (
+    JacobiPreconditioner,
     gmres,
     LUFactorization,
     QRFactorization,
@@ -376,6 +377,175 @@ def test_gmres_breakdown_and_stagnation() raises:
     g[1] = inf[.float64]()
     with assert_raises(error=IterationError.nonfinite_input()):
         _ = gmres(a, b, g, restart=2, max_iterations=2)
+
+
+def test_jacobi_diagonal_ownership_and_failures() raises:
+    var entries: List[SparseEntry] = [
+        SparseEntry(0, 0, 2),
+        SparseEntry(1, 1, -4),
+        SparseEntry(1, 0, 3),
+    ]
+    var a = CSRMatrix(2, 2, entries)
+    var pre = JacobiPreconditioner(a)
+    var v: List[Float64] = [6, 8]
+    var saved = v.copy()
+    var scaled = pre.apply(v)
+    assert_equal(scaled[0], Float64(3))
+    assert_equal(scaled[1], Float64(-2))
+    assert_equal(v, saved)
+    scaled[0] = 0
+    assert_equal(pre.copy().apply(v)[0], Float64(3))
+    assert_equal(JacobiPreconditioner().apply(v), v)
+    var symmetric = CSRMatrix(2, 2, entries[:2])
+    with assert_raises(error=IterationError.nonpositive_diagonal(1)):
+        _ = conjugate_gradient(
+            symmetric, v, v, max_iterations=0, preconditioner=pre
+        )
+    with assert_raises(error=IterationError.invalid_shape()):
+        _ = pre.apply(v[:1])
+    var neg = gmres(a, v, v, restart=2, max_iterations=5, preconditioner=pre)
+    assert_equal(neg.status, IterationStatus.converged)
+    assert_true(abs(neg.solution[0] - 3) < 1e-12)
+    assert_true(abs(neg.solution[1] - 0.25) < 1e-12)
+    entries.append(SparseEntry(1, 1, 4))
+    a = CSRMatrix(2, 2, entries)
+    with assert_raises(error=IterationError.zero_diagonal(1)):
+        _ = JacobiPreconditioner(a)
+    assert_equal(pre.apply(v)[1], Float64(-2))
+    var empty = CSRMatrix(0, 0)
+    var e = JacobiPreconditioner(empty)
+    assert_equal(len(e.apply(v[:0])), 0)
+    with assert_raises(error=IterationError.invalid_shape()):
+        _ = gmres(a, v, v, restart=1, max_iterations=0, preconditioner=e)
+    var rect = CSRMatrix(1, 0)
+    with assert_raises(error=IterationError.invalid_shape()):
+        _ = JacobiPreconditioner(rect)
+    v[1] = nan[.float64]()
+    with assert_raises(error=IterationError.nonfinite_input()):
+        _ = pre.apply(v)
+    var tiny: List[Float64] = [1e-310]
+    var little = JacobiPreconditioner(_sparse(tiny, 1, 1))
+    with assert_raises(error=IterationError.arithmetic_failure()):
+        _ = little.apply(saved[:1])
+
+
+def test_jacobi_unscaled_stop_and_lost_quotient() raises:
+    var d: List[Float64] = [1e12]
+    var a = _sparse(d, 1, 1)
+    var pre = JacobiPreconditioner(a)
+    var b: List[Float64] = [1]
+    var g: List[Float64] = [0]
+    # The scaled residual already meets the bound at the initial guess.
+    # The required unscaled residual is still one.
+    var result = gmres(
+        a,
+        b,
+        g,
+        restart=1,
+        max_iterations=1,
+        preconditioner=pre,
+        absolute_tolerance=1e-8,
+        relative_tolerance=0,
+    )
+    assert_equal(result.status, IterationStatus.converged)
+    assert_equal(result.iterations(), 1)
+    assert_equal(result.residuals[0], Float64(1))
+    assert_true(result.residuals[1] <= 1e-8)
+    b[0] = 1e-320
+    with assert_raises(error=IterationError.arithmetic_failure()):
+        _ = pre.apply(b)
+    with assert_raises(error=IterationError.arithmetic_failure()):
+        _ = gmres(a, b, g, restart=1, max_iterations=2, preconditioner=pre)
+    var capped = conjugate_gradient(
+        a, b, g, max_iterations=0, preconditioner=pre
+    )
+    assert_equal(capped.status, IterationStatus.iteration_limit)
+    assert_equal(g[0], Float64(0))
+
+
+def test_jacobi_first_step_and_left_scaling() raises:
+    var data: List[Float64] = [4, 1, 0, 1, 8, 2, 0, 2, 16]
+    var b: List[Float64] = [2, 3, 7]
+    var zero = List[Float64](length=3, fill=0)
+    var scaled = data.copy()
+    var z = b.copy()
+    for i in range(3):
+        z[i] /= data[3 * i + i]
+        for j in range(3):
+            scaled[3 * i + j] /= data[3 * i + i]
+    var a = _sparse(data, 3, 3)
+    var pre = JacobiPreconditioner(a)
+    assert_equal(pre.apply(b), z)
+    var az = _dense_product(data, 3, z)
+    var numerator = Float64(0)
+    var denominator = Float64(0)
+    for i in range(3):
+        numerator += b[i] * z[i]
+        denominator += az[i] * z[i]
+    var one = conjugate_gradient(
+        a, b, zero, max_iterations=1, preconditioner=pre
+    )
+    for i in range(3):
+        assert_true(
+            abs(one.solution[i] - z[i] * numerator / denominator) < 1e-14
+        )
+    var left = _sparse(scaled, 3, 3)
+    for k in range(1, 4):
+        var manual = gmres(left, z, zero, restart=3, max_iterations=k)
+        var used = gmres(
+            a, b, zero, restart=3, max_iterations=k, preconditioner=pre
+        )
+        for i in range(3):
+            assert_true(abs(manual.solution[i] - used.solution[i]) < 1e-13)
+        assert_true(
+            abs(_residual(data, b, used.solution) - used.residuals[k]) < 1e-13
+        )
+
+
+def test_jacobi_changes_iteration_counts() raises:
+    for n in [2, 4, 6]:
+        var entries = List[SparseEntry]()
+        var b = List[Float64]()
+        var guess = List[Float64](length=n, fill=0)
+        var d = Float64(1)
+        for i in range(n):
+            entries.append(SparseEntry(i, i, d))
+            b.append(d)
+            d *= 16
+        var a = CSRMatrix(n, n, entries)
+        var pre = JacobiPreconditioner(a)
+        var cg = conjugate_gradient(
+            a, b, guess, max_iterations=64, relative_tolerance=1e-12
+        )
+        var gm = gmres(
+            a, b, guess, restart=n, max_iterations=64, relative_tolerance=1e-12
+        )
+        assert_true(cg.iterations() > 1)
+        assert_true(gm.iterations() > 1)
+        var pcg = conjugate_gradient(
+            a,
+            b,
+            guess,
+            max_iterations=64,
+            relative_tolerance=1e-12,
+            preconditioner=pre,
+        )
+        var pgm = gmres(
+            a,
+            b,
+            guess,
+            restart=n,
+            max_iterations=64,
+            relative_tolerance=1e-12,
+            preconditioner=pre,
+        )
+        assert_equal(pcg.status, IterationStatus.converged)
+        assert_equal(pgm.status, IterationStatus.converged)
+        assert_equal(pcg.iterations(), 1)
+        assert_equal(pgm.iterations(), 1)
+        for i in range(n):
+            assert_equal(pcg.solution[i], Float64(1))
+            assert_true(abs(pgm.solution[i] - 1) < 1e-13)
 
 
 def main() raises:

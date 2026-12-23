@@ -5,6 +5,7 @@ from std.benchmark import keep
 from std.math import round
 from std.time import perf_counter_ns
 from datastructures import (
+    JacobiPreconditioner,
     gmres,
     CSRMatrix,
     SparseEntry,
@@ -170,6 +171,109 @@ def _gmres(n: Int, restart: Int, variant: StringSpan) raises:
     _measure("gmres", n, variant, max(2, min(1024, 8192 // n)), solve)
 
 
+def _jacobi(n: Int) raises:
+    var entries = List[SparseEntry]()
+    var xs = _vectors(n)
+    var bs = xs.copy()
+    var g = List[Float64](length=n, fill=0)
+    for i in range(n):
+        var d = Float64(1 << (4 * (i % 4)))
+        entries.append(SparseEntry(i, i, d))
+        for v in range(2):
+            bs[v][i] *= d
+    var a = CSRMatrix(n, n, entries)
+    var pre = JacobiPreconditioner(a)
+    for v in range(2):
+        assert_equal(pre.apply(bs[v]), xs[v])
+        for enabled in [False, True]:
+            var scaling = pre.copy() if enabled else JacobiPreconditioner()
+            var cg = conjugate_gradient(
+                a,
+                bs[v],
+                g,
+                max_iterations=64,
+                relative_tolerance=1e-12,
+                preconditioner=scaling,
+            )
+            var gm = gmres(
+                a,
+                bs[v],
+                g,
+                restart=4,
+                max_iterations=64,
+                relative_tolerance=1e-12,
+                preconditioner=scaling,
+            )
+            assert_equal(cg.status, IterationStatus.converged)
+            assert_equal(gm.status, IterationStatus.converged)
+            for i in range(n):
+                assert_true(abs(cg.solution[i] - xs[v][i]) < 1e-5)
+                assert_true(abs(gm.solution[i] - xs[v][i]) < 1e-5)
+
+    def construct(v: Int) raises {a} -> Int:
+        keep(a)
+        var pc = JacobiPreconditioner(a)
+        keep(pc)
+        return a.rows()
+
+    def scale(v: Int) raises {bs, pre} -> Int:
+        var y = pre.apply(bs[v])
+        keep(y)
+        return Int(y[0] + y[len(y) - 1])
+
+    def cg_plain(v: Int) raises {a, bs, g} -> Int:
+        return _score(
+            conjugate_gradient(
+                a, bs[v], g, max_iterations=64, relative_tolerance=1e-12
+            )
+        )
+
+    def cg_pre(v: Int) raises {a, bs, g, pre} -> Int:
+        return _score(
+            conjugate_gradient(
+                a,
+                bs[v],
+                g,
+                max_iterations=64,
+                relative_tolerance=1e-12,
+                preconditioner=pre,
+            )
+        )
+
+    def gm_plain(v: Int) raises {a, bs, g} -> Int:
+        return _score(
+            gmres(
+                a,
+                bs[v],
+                g,
+                restart=4,
+                max_iterations=64,
+                relative_tolerance=1e-12,
+            )
+        )
+
+    def gm_pre(v: Int) raises {a, bs, g, pre} -> Int:
+        return _score(
+            gmres(
+                a,
+                bs[v],
+                g,
+                restart=4,
+                max_iterations=64,
+                relative_tolerance=1e-12,
+                preconditioner=pre,
+            )
+        )
+
+    var turns = max(2, min(1024, 32768 // n))
+    _measure("jacobi", n, "construct", 8 * turns, construct)
+    _measure("jacobi", n, "apply", 8 * turns, scale)
+    _measure("jacobi-cg", n, "plain", turns, cg_plain)
+    _measure("jacobi-cg", n, "scaled", turns, cg_pre)
+    _measure("jacobi-gmres", n, "plain", turns, gm_plain)
+    _measure("jacobi-gmres", n, "scaled", turns, gm_pre)
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -177,3 +281,4 @@ def main() raises:
         _gmres(n, 1, "restart1")
         _gmres(n, 4, "restart4")
         _gmres(n, 16, "restart16")
+        _jacobi(n)

@@ -15,6 +15,8 @@ union IterationError(Equatable, ImplicitlyCopyable, Writable):
     case asymmetric()
     case nonfinite_input()
     case arithmetic_failure()
+    case zero_diagonal(Int)
+    case nonpositive_diagonal(Int)
 
 
 enum IterationStatus(Equatable, ImplicitlyCopyable, Writable):
@@ -155,6 +157,87 @@ def _owned(x: ImmSpan[Float64, _]) -> List[Float64]:
     return data^
 
 
+struct JacobiPreconditioner(Copyable, Movable):
+    """Owned diagonal scaling. Copies own independent O(n) storage."""
+
+    var _diagonal: List[Float64]
+    var _identity: Bool
+
+    def __init__(out self):
+        """Construct the default identity for any vector length in O(1)."""
+        self._diagonal = List[Float64]()
+        self._identity = True
+
+    def __init__(out self, a: CSRMatrix) raises IterationError:
+        """Copy the diagonal of a square CSR matrix, including order zero.
+
+        Reject the first missing or zero diagonal by index. Borrow without
+        mutation. O(1+n+nnz) work, n retained values and O(1) scratch.
+        """
+        var n = a.rows()
+        if a.cols() != n:
+            raise IterationError.invalid_shape()
+        var offsets = a.row_offsets()
+        var cols = a.column_indices()
+        var values = a.values()
+        var diagonal = List[Float64](capacity=n)
+        for i in range(n):
+            var k = offsets[i]
+            while k < offsets[i + 1] and cols[k] < i:
+                k += 1
+            if k == offsets[i + 1] or cols[k] != i:
+                raise IterationError.zero_diagonal(i)
+            diagonal.append(values[k])
+        self._diagonal = diagonal^
+        self._identity = False
+
+    def _check(self, n: Int, positive: Bool) raises IterationError:
+        if self._identity:
+            return
+        if n != len(self._diagonal):
+            raise IterationError.invalid_shape()
+        if positive:
+            for i in range(n):
+                if self._diagonal[i] <= 0:
+                    raise IterationError.nonpositive_diagonal(i)
+
+    def _divide(self, i: Int, x: Float64) raises IterationError -> Float64:
+        var q = x / self._diagonal[i]
+        if not isfinite(q) or (q == 0 and x != 0):
+            raise IterationError.arithmetic_failure()
+        return q
+
+    def _scale(self, mut x: List[Float64]) raises IterationError:
+        if not self._identity:
+            for i in range(len(x)):
+                x[i] = self._divide(i, x[i])
+
+    def _project(self, mut r: List[Float64]) raises IterationError -> Float64:
+        # Replace r by z in the work buffer while accumulating rᵀz.
+        if self._identity:
+            return _dot(r, r)
+        var rho = Float64(0)
+        for i in range(len(r)):
+            var z = self._divide(i, r[i])
+            rho = r[i].fma(z, rho)
+            r[i] = z
+        return rho
+
+    def apply(
+        self, x: ImmSpan[Float64, _]
+    ) raises IterationError -> List[Float64]:
+        """Return a fresh D⁻¹x for a finite n-vector, including empty.
+
+        Reject shape mismatch, overflow or lost nonzero quotients. Leave
+        input intact. O(n+1) work, O(1) scratch, n owned output values.
+        """
+        self._check(len(x), False)
+        _finite(x)
+        var out_values = _owned(x)
+        self._scale(out_values)
+        return out_values^
+
+
 def conjugate_gradient(
     a: CSRMatrix,
     rhs: ImmSpan[Float64, _],
@@ -163,12 +246,14 @@ def conjugate_gradient(
     max_iterations: Int,
     absolute_tolerance: Float64 = 0,
     relative_tolerance: Float64 = 1e-8,
+    preconditioner: JacobiPreconditioner = JacobiPreconditioner(),
 ) raises IterationError -> IterationResult:
     """Solve an SPD system using the explicit unscaled Euclidean residual.
 
     Check exact symmetry, square shape, finite n-vectors, nonnegative
     finite tolerances and cap with room for cap+1 norms. Positive
-    definiteness is a precondition. Stop at max(atol,rtol*norm(rhs)).
+    definiteness is a precondition. A supplied scaling must have n
+    positive diagonal values. Stop at max(atol,rtol*norm(rhs)).
     Test the initial guess even for a zero cap. Empty converges at once.
     Borrow inputs unchanged. After k steps use O((k+1)(n+nnz+1)) work,
     O(n) scratch and n+k+1 owned values. See docs for breakdown cases.
@@ -178,18 +263,21 @@ def conjugate_gradient(
     )
     _symmetric(a)
     var n = a.rows()
+    preconditioner._check(n, True)
     var x = _owned(initial)
     var r = List[Float64](length=n, fill=0)
     var history = List[Float64]()
     history.append(_residual(a, rhs, x, r))
     if history[0] <= tolerance:
         return IterationResult(x^, history^, IterationStatus.converged)
+    if max_iterations == 0:
+        return IterationResult(x^, history^, IterationStatus.iteration_limit)
+    var rho = preconditioner._project(r)
     var p = r.copy()
     var ap = List[Float64](length=n, fill=0)
-    var rr = _dot(r, r)
     var status = IterationStatus.iteration_limit
     for step in range(max_iterations):
-        if rr <= 0 or not isfinite(rr):
+        if rho <= 0 or not isfinite(rho):
             status = IterationStatus.breakdown
             break
         _multiply(a, p, ap)
@@ -200,7 +288,7 @@ def conjugate_gradient(
         if curvature <= 0:
             status = IterationStatus.nonpositive_curvature
             break
-        var alpha = rr / curvature
+        var alpha = rho / curvature
         if alpha == 0 or not isfinite(alpha):
             status = IterationStatus.breakdown
             break
@@ -220,8 +308,8 @@ def conjugate_gradient(
             break
         if step + 1 == max_iterations:
             break
-        var next_rr = _dot(r, r)
-        var beta = next_rr / rr
+        var next_rho = preconditioner._project(r)
+        var beta = next_rho / rho
         if beta <= 0 or not isfinite(beta):
             status = IterationStatus.breakdown
             break
@@ -229,7 +317,7 @@ def conjugate_gradient(
             p[i] = beta.fma(p[i], r[i])
             if not isfinite(p[i]):
                 raise IterationError.arithmetic_failure()
-        rr = next_rr
+        rho = next_rho
     return IterationResult(x^, history^, status)
 
 
@@ -274,12 +362,13 @@ struct _GMRESWorkspace(Movable):
         self.projected[0] = beta
 
     def advance(
-        mut self, a: CSRMatrix, j: Int
+        mut self, a: CSRMatrix, j: Int, preconditioner: JacobiPreconditioner
     ) raises IterationError -> _Column:
         var n = a.rows()
         var m = len(self.weights)
         var col = j * m
         _multiply(a, self.basis[j * n : (j + 1) * n], self.work)
+        preconditioner._scale(self.work)
         var scale = _norm(self.work)
         if scale == 0:
             return _Column.singular
@@ -347,13 +436,15 @@ def gmres(
     max_iterations: Int,
     absolute_tolerance: Float64 = 0,
     relative_tolerance: Float64 = 1e-8,
+    preconditioner: JacobiPreconditioner = JacobiPreconditioner(),
 ) raises IterationError -> IterationResult:
     """Restarted GMRES on a finite square system, including order zero.
 
     Borrow matching vectors and require positive restart, nonnegative
     cap and finite nonnegative tolerances. Test the initial solution and
     each completed update against max(atol,rtol*norm(rhs)). Empty
-    converges immediately. Return owned solution and explicit residuals.
+    converges immediately. Apply any supplied n-dimensional scaling on
+    the left. Return owned solution and explicit unscaled residuals.
     Let m=min(n,restart,cap). With k steps use O(n*m+m²+n) scratch,
     O(n+k+1) output and O(1+n+nnz+n*m+k*(nnz+n*m+m²)) time.
     Reject workspace size overflow. Preserve inputs on every exit.
@@ -364,6 +455,7 @@ def gmres(
     if restart <= 0:
         raise IterationError.invalid_budget()
     var n = a.rows()
+    preconditioner._check(n, False)
     var x = _owned(initial)
     var r = List[Float64](length=n, fill=0)
     var history = List[Float64]()
@@ -377,10 +469,13 @@ def gmres(
     var ws = _GMRESWorkspace(n, min(cycle, max_iterations))
     var steps = 0
     while steps < max_iterations:
+        if not preconditioner._identity:
+            preconditioner._scale(r)
+            beta = _norm(r)
         ws.begin(x, r, beta)
         var count = min(cycle, max_iterations - steps)
         for j in range(count):
-            var phase = ws.advance(a, j)
+            var phase = ws.advance(a, j, preconditioner)
             if phase == _Column.singular:
                 return IterationResult(x^, history^, IterationStatus.breakdown)
             ws.update(j, x)

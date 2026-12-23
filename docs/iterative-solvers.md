@@ -187,3 +187,68 @@ the most time. The longer cycle also required more projections.
 | 257 | 212,000 (200) | 186,000 (210) | 313,000 (110) |
 | 4,097 | 1,550,000 (8,700) | 1,410,000 (9,300) | 2,100,000 (12,000) |
 | 65,539 | 76,400,000 (80,000) | 65,000,000 (70,000) | 84,900,000 (390,000) |
+
+## C111 · Jacobi preconditioning
+
+`JacobiPreconditioner(a)` owns the n diagonal values of a square
+CSR matrix. Reject the first missing or zero diagonal by index,
+including duplicate entries that cancelled during assembly. A
+zero-order matrix yields a zero-dimensional preconditioner. The
+no-argument constructor gives the identity for any dimension.
+Copies are independent. `apply` divides a finite vector by the
+diagonal into fresh storage. Reject length mismatches, overflow
+and a quotient rounded to zero from a nonzero numerator.
+
+Pass a borrowed preconditioner to either solver. Require matching
+order and a positive diagonal for CG. Use ordinary left scaling in
+GMRES. Keep stopping criteria and returned norms in the original
+system, even when the scaled norms are much smaller. Neither
+operation changes input vectors, the matrix or preconditioner.
+
+The scaling object is a snapshot. Reuse it across right-hand sides.
+The solver checks the order, without re-reading matrix diagonal
+values. Applying an earlier scaling to a different matrix of the
+same order uses that supplied D. Construct it from the current
+matrix for Jacobi. Each CSR scan stops at the first column at least
+as large as its row index. Stored zeros are omitted, so a failed
+lookup detects a zero diagonal. Construction costs O(n+z+1) time
+and 8n retained bytes. Applying costs O(n+1) and 8n output bytes.
+Division avoids materializing potentially overflowing reciprocals.
+A solve checks D before accepting an exact initial guess.
+
+Set z=D⁻¹r, ρ=rᵀz. CG starts from p=z and uses α=ρ/(pᵀAp) and
+β=ρ′/ρ with p′=z′+βp. For positive D this is ordinary CG on
+D⁻¹ᐟ²AD⁻¹ᐟ² with unknown D¹ᐟ²x, preserving symmetry and positive
+definiteness. GMRES scales both its starting residual and each
+basis product by D⁻¹. Its projected objective minimizes the scaled
+norm, so the recorded unscaled norm can increase. Test a case
+whose initial scaled norm is 10⁻¹² while its true norm is one.
+Check the first CG step against direct division to 10⁻¹⁴ and all
+three GMRES iterates against manually row-scaled inputs to 10⁻¹³.
+These modest powers of two have exact quotients and well-separated
+pivots. Each solver reuses its residual buffer and keeps the
+previous asymptotic bounds. Preconditioning can worsen convergence.
+
+On Intel [the uBLAS comparison](references.md#c111--jacobi-preconditioning)
+matched all 8,320 scaled values bitwise. Replaying C110 gave the
+same products and solutions. On the diagonal 16ⁱ at orders 2, 4,
+6, 8 and 10 the unscaled CG step counts were 2, 5, 10, 20 and 44.
+Unscaled GMRES with restart n took n steps. Both scaled solvers
+took one step and returned the exact all-ones vector in these
+cases. At n=10 the unscaled CG residual norm was 0.00106, enough
+to pass the relative test against a RHS norm over 6.8 × 10¹⁰.
+A small relative residual can still allow significant error in
+the first coordinate.
+
+For timings with repeated diagonal values 1, 16, 256, 4096 and
+restart 4, both solvers lost time to scaling on the singleton.
+All other displayed sizes benefited on this CPU. These diagonal
+systems make Jacobi an exact inverse. Build time is separate.
+
+| n | Build D | Apply | CG | Scaled CG | GMRES | Scaled GMRES |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 14.5 (0.067) | 14 (0.088) | 152 (0.31) | 155 (1.8) | 237 (0.62) | 269 (4.6) |
+| 17 | 32.5 (0.044) | 33.3 (0.25) | 1.06e+03 (1.1) | 410 (3.4) | 2.07e+03 (1.9) | 681 (2.1) |
+| 257 | 442 (1.6) | 696 (3.3) | 2.92e+04 (72) | 1e+04 (11) | 5.75e+04 (47) | 1.6e+04 (15) |
+| 4097 | 6.45e+03 (33) | 1.04e+04 (24) | 5.53e+05 (1.4e+03) | 1.62e+05 (2e+02) | 9.4e+05 (5.2e+03) | 2.6e+05 (1.5e+03) |
+| 65539 | 1.1e+05 (1.7e+03) | 1.79e+05 (2.9e+02) | 9.46e+06 (1.8e+04) | 2.78e+06 (1.2e+04) | 1.61e+07 (5.4e+04) | 1.97e+06 (6.9e+03) |
