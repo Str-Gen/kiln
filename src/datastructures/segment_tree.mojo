@@ -117,6 +117,44 @@ struct SegmentTree[M: Monoid](Copyable, Movable, Sized):
             right //= 2
         return Self.M.combine(prefix, suffix)
 
+    def max_right(
+        self, start: Int, accept: Some[def(Self.M.Value) -> Bool]
+    ) raises -> Int:
+        """Find the largest end with accept(query(start,end)) in O(log(n+1)).
+
+        Borrow the tree. Reject starts outside [0,n] and predicates false
+        on identity. An empty suffix returns n. Require a deterministic
+        predicate that stays false on extension. O(1) temporary aggregate
+        slots. Costs exclude policy and predicate work. See D65.
+        """
+        if start < 0 or start > self._size:
+            raise Error("invalid segment tree search start")
+        var prefix = Self.M.identity()
+        if not accept(prefix):
+            raise Error("segment search must accept the identity")
+        if start == self._size:
+            return start
+        var node = self._base + start
+        while True:
+            # Climb through left children to the widest aligned block.
+            while node % 2 == 0:
+                node //= 2
+            var extended = Self.M.combine(prefix, self._nodes[node])
+            if not accept(extended):
+                # The first failing leaf is in this block. Only commit
+                # a left half when the failing leaf is on its right.
+                while node < self._base:
+                    node *= 2
+                    var left = Self.M.combine(prefix, self._nodes[node])
+                    if accept(left):
+                        prefix = left^
+                        node += 1
+                return node - self._base
+            prefix = extended^
+            node += 1
+            if (node & (node - 1)) == 0:
+                return self._size
+
     def aggregate_all(self) -> Self.M.Value:
         """Return an independent root copy in O(1), or identity when empty."""
         return self.aggregate_all_ref().copy()

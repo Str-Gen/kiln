@@ -1,22 +1,6 @@
-"""Sorted owning flat set and shared bound search. See docs/flat-containers.md."""
+"""Sorted owning flat set. See docs/flat-containers.md."""
 
-
-def _flat_bound[
-    T: Copyable & Deinitable,
-    K: Copyable & Deinitable,
-    //,
-    before: def(T, K) thin -> Bool,
-](values: List[T], key: K) -> Int:
-    # [0, lo) precedes the boundary; [hi, n) does not. No key copies.
-    var lo = 0
-    var hi = len(values)
-    while lo < hi:
-        var mid = lo + (hi - lo) // 2
-        if before(values[mid], key):
-            lo = mid + 1
-        else:
-            hi = mid
-    return lo
+from .bounds import _bound_index
 
 
 def _set_before[
@@ -49,7 +33,7 @@ struct FlatSet[T: Copyable & Deinitable & Comparable](Copyable, Movable, Sized):
         return len(self._values)
 
     def _bound[upper: Bool](self, key: Self.T) -> Int:
-        return _flat_bound[_set_before[Self.T, upper]](self._values, key)
+        return _bound_index(self._values, key, _set_before[Self.T, upper])
 
     def __contains__(self, key: Self.T) -> Bool:
         """Equivalent-key membership, O(log(n+1)); False if absent/empty."""

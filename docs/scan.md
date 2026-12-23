@@ -43,3 +43,27 @@ They independently recompute sums and check order with owned strings.
 
 Run `pixi run test-scan` and `pixi run example-scan`. See the
 [Boost comparison](references.md#boostalgorithm-prefix-scans) for the external oracle.
+
+## Integer blocks
+
+Use `inclusive_scan[IntSum, width]` or `exclusive_scan[IntSum, width]`
+with a positive power of two, e.g. `simd_width_of[Int]()` from `std.sys`.
+Width one retains the scalar fold. Only the exact `IntSum` policy can
+regroup additions. Every **seeded** prefix, including the final one,
+must fit in `Int`. No additional subrange precondition applies.
+
+For a b-bit Int, bitcast to UInt and add modulo 2^b. This respects addition
+even when a partial group overflows signed arithmetic, e.g. seed −1 with
+inputs [Int.max, 1]. After the shift by d = 1, 2, 4, … each lane sums the
+last up to 2d elements ending there. Zero fill truncates at the block edge.
+Adding the previous block's final residue gives the true prefix modulo 2^b.
+Exclusive mode shifts the local prefixes one more lane before adding that
+same carry. The signed bitcast is exact because each emitted mathematical
+prefix fits. A scalar tail needs only the new carry.
+
+There are log₂(width) shuffle/add stages per full block. Charging per lane
+gives O(n log(width) + n + 1) work, Θ(n+1) for fixed width, with O(width)
+temporary lanes and a single owned output. Only scalar alignment is needed.
+
+Width one remains the default. See [measurements and generated code](algorithm-benchmarks.md#integer-scans)
+and the [extended Boost replay](references.md#extended-integer-scan-replay).

@@ -1,6 +1,10 @@
 """Dynamic scalar quadratic R-tree. See docs/r-tree.md for full contracts."""
 from std.collections import Array
 from std.memory import bitcast
+from std.sys import size_of
+from .ball_tree import Point
+from .priority_queue import PriorityQueue
+from ._box_distance import _Squared
 
 comptime _MAX = bitcast[DType.float64](UInt64(0x7FEFFFFFFFFFFFFF))
 
@@ -61,12 +65,40 @@ struct Box[D: Int](Copyable, Movable):
 
 
 @fieldwise_init
+struct BoxMove[D: Int](Copyable, Movable):
+    """A stable ID and replacement box, validated on relocation. O(D) copy."""
+
+    var id: Int
+    var box: Box[Self.D]
+
+
+@fieldwise_init
+struct _MoveTarget(ImplicitlyCopyable):
+    var id: Int
+    var request: Int
+    var node: Int
+    var slot: Int
+
+
+@fieldwise_init
 struct SpatialRecord[T: Copyable & Deinitable, D: Int](Copyable, Movable):
     """Owned snapshot: stable tree-local ID, box and generic payload."""
 
     var id: Int
     var box: Box[Self.D]
     var value: Self.T
+
+
+@fieldwise_init
+struct SpatialNeighbors[T: Copyable & Deinitable, D: Int](Copyable, Movable):
+    """Owned nearest hits and traversal counts. See docs/blue1/filtered_nearest.md.
+
+    Storage and copy O(1+hits·D) plus payload storage and copy costs.
+    """
+
+    var records: List[SpatialRecord[Self.T, Self.D]]
+    var visited_nodes: Int
+    var examined_entries: Int
 
 
 @fieldwise_init
@@ -88,6 +120,34 @@ struct _Orphan[T: Copyable & Deinitable, D: Int](Movable):
     var entry: _Entry[Self.T, Self.D]
 
 
+@fieldwise_init
+struct _Candidate(Copyable, Movable):
+    var distance: _Squared
+    var node: Int
+    var slot: Int
+    var id: Int
+
+
+def _nearer(a: _Candidate, b: _Candidate) -> Bool:
+    var order = a.distance.compare(b.distance)
+    return order < 0 or (order == 0 and a.id < b.id)
+
+
+def _farther(a: _Candidate, b: _Candidate) -> Bool:
+    return _nearer(b, a)
+
+
+def _squared[D: Int](point: Point[D], box: Box[D]) -> _Squared:
+    var distance = _Squared()
+    for d in range(D):
+        var x = point.coords[d]
+        if x < box.low[d]:
+            distance.add_gap(x, box.low[d])
+        elif x > box.high[d]:
+            distance.add_gap(x, box.high[d])
+    return distance^
+
+
 struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
     Copyable, Movable, Sized
 ):
@@ -95,7 +155,7 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
 
     D>0, capacity>=4; minimum occupancy is capacity//2. IDs are never reused
     within a tree, even after clear. Copies fork the ID namespace. Results are
-    independent copies, in unspecified order; no borrowed views escape.
+    independent copies, sorted for nearest queries; no borrowed views escape.
     See docs/r-tree.md for variable-capacity and allocation bounds.
     """
 
@@ -323,6 +383,67 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
             self.clear()
         return True
 
+    def _locate_moves(self, index: Int, mut targets: List[_MoveTarget]):
+        ref node = self._nodes[index]
+        if node.level:
+            for entry in node.entries:
+                self._locate_moves(entry.child, targets)
+            return
+        for i in range(len(node.entries)):
+            var id = node.entries[i].record.value().id
+            # Both IDs are nonnegative, so signed subtraction is safe.
+            if case .some(j) = Span(targets).binary_search_by(
+                lambda item: item.id - id
+            ):
+                targets[j].node = index
+                targets[j].slot = i
+
+    def _refit(mut self, index: Int):
+        if not self._nodes[index].level:
+            return
+        for i in range(len(self._nodes[index].entries)):
+            var child = self._nodes[index].entries[i].child
+            self._refit(child)
+            var cover = self._bounds(child)
+            self._nodes[index].entries[i].box = cover^
+
+    def relocate(mut self, changes: List[BoxMove[Self.D]]) raises:
+        """Replace b live boxes in place. See docs/blue1/box_relocation.md.
+
+        Borrow requests. Reject duplicates, invalid geometry, missing IDs
+        and unrepresentable buffers before mutation. Preserve IDs and
+        payloads. Empty is a no-op. Nonempty valid input takes O(n(D+
+        log(b+1))) time and O(b+hD) scratch for height h.
+        """
+        var b = len(changes)
+        if not b:
+            return
+        if b > len(self) or b > Int.max // size_of[_MoveTarget]():
+            raise Error("too many box moves")
+        var targets = List[_MoveTarget](capacity=b)
+        for i in range(b):
+            ref move = changes[i]
+            move.box.validate()
+            if move.id < 0 or move.id >= self._next_id:
+                raise Error("unknown box ID")
+            targets.append(_MoveTarget(move.id, i, -1, -1))
+        sort[stable=True](targets, lambda a, b: a.id < b.id)
+        for i in range(1, b):
+            if targets[i].id == targets[i - 1].id:
+                raise Error("duplicate box move")
+        self._locate_moves(self._root, targets)
+        for t in targets:
+            if t.node < 0:
+                raise Error("removed box ID")
+
+        # All checks are complete. No arena or payload operations below.
+        for t in targets:
+            ref box = changes[t.request].box
+            ref entry = self._nodes[t.node].entries[t.slot]
+            entry.box = box.copy()
+            entry.record.value().box = box.copy()
+        self._refit(self._root)
+
     def query(
         self, box: Box[Self.D]
     ) raises -> List[SpatialRecord[Self.T, Self.D]]:
@@ -354,3 +475,111 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
                 for entry in node.entries:
                     result.append(entry.record.value().copy())
         return result^
+
+    def nearest(
+        self, point: Point[Self.D]
+    ) raises -> SpatialRecord[Self.T, Self.D]:
+        """Return the closest owned record, breaking ties by lowest ID.
+
+        Empty tree or nonfinite point raises. Same bounds and borrowing as knn(1).
+        """
+        var hits = self.knn(point, 1)
+        if not len(hits):
+            raise Error("nearest requires a nonempty tree")
+        return hits.pop()
+
+    def knn(
+        self, point: Point[Self.D], k: Int
+    ) raises -> List[SpatialRecord[Self.T, Self.D]]:
+        """Copy min(k,n) records by exact closed-box distance then ID.
+
+        Empty or k=0 returns []. Negative k or nonfinite point raises.
+        No mutation or invalidation. Worst case O((n+1)D+n log(n+1))
+        plus payload copies, O(n+1) scratch and O(min(k,n)D) plus payloads
+        for output. See docs/r-tree.md for pruning and arithmetic.
+        """
+        var hits, _ = self._knn(point, k)
+        return hits^
+
+    def _knn(
+        self, point: Point[Self.D], k: Int
+    ) raises -> Tuple[List[SpatialRecord[Self.T, Self.D]], Int]:
+        var records, _, count = self._nearest_search(
+            point, k, lambda _box: True
+        )
+        return records^, count
+
+    def knn_intersecting(
+        self, point: Point[Self.D], window: Box[Self.D], k: Int
+    ) raises -> SpatialNeighbors[Self.T, Self.D]:
+        """Copy up to k nearest whole boxes intersecting the closed window.
+
+        Borrow inputs. Break exact distance ties by ID. Empty, k=0 and
+        misses return no records. Reject invalid inputs even when empty.
+        For E examined entries, O(D+E(D+log(E+1))) time plus copies,
+        O(1+E) scratch and output space proportional to returned records.
+        """
+        window.validate()
+        var hits, nodes, count = self._nearest_search(
+            point, k, lambda b: b.intersects(window)
+        )
+        return SpatialNeighbors[Self.T, Self.D](hits^, nodes, count)
+
+    def _nearest_search(
+        self,
+        point: Point[Self.D],
+        k: Int,
+        eligible: Some[def(Box[Self.D]) -> Bool],
+    ) raises -> Tuple[List[SpatialRecord[Self.T, Self.D]], Int, Int]:
+        point.validate()
+        if k < 0:
+            raise Error("k must be nonnegative")
+        var limit = min(k, len(self))
+        comptime Record = SpatialRecord[Self.T, Self.D]
+        if limit == 0:
+            return List[Record](), 0, 0
+        # Both heaps contain disjoint subtrees or distinct records.
+        if len(self) > Int.max // size_of[_Candidate]() // 2:
+            raise Error("nearest search capacity overflow")
+        var frontier = PriorityQueue[_Candidate, _nearer]()
+        var best = PriorityQueue[_Candidate, _farther]()
+        var visited = 0
+        var nodes = 0
+        frontier.push(_Candidate(_Squared(), self._root, -1, -1))
+        while len(frontier):
+            var current = frontier.pop()
+            # Branch IDs are -1 so equal bounds always stay eligible.
+            if len(best) == limit and _nearer(best.peek_ref(), current):
+                break
+            nodes += 1
+            ref node = self._nodes[current.node]
+            for i in range(len(node.entries)):
+                visited += 1
+                ref entry = node.entries[i]
+                # Only hereditary rejection predicates are valid here.
+                if not eligible(entry.box):
+                    continue
+                var distance = _squared(point, entry.box)
+                if node.level:
+                    var branch = _Candidate(distance^, entry.child, -1, -1)
+                    if len(best) < limit or _nearer(branch, best.peek_ref()):
+                        frontier.push(branch^)
+                else:
+                    var hit = _Candidate(
+                        distance^, current.node, i, entry.record.value().id
+                    )
+                    if len(best) == limit:
+                        if not _nearer(hit, best.peek_ref()):
+                            continue
+                        _ = best.pop()
+                    best.push(hit^)
+        if len(best) > Int.max // size_of[Record]():
+            raise Error("nearest result capacity overflow")
+        var hits = List[Record](capacity=len(best))
+        while len(best):
+            var item = best.pop()
+            hits.append(
+                self._nodes[item.node].entries[item.slot].record.value().copy()
+            )
+        hits.reverse()
+        return hits^, nodes, visited

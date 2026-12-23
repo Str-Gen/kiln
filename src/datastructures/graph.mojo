@@ -154,6 +154,46 @@ struct CSRGraph(Copyable, DirectedGraph, Movable):
                 self._destinations.append(destination)
             self._offsets.append(len(self._destinations))
 
+    def __init__(
+        out self, vertex_count: Int, arcs: List[Tuple[Int, Int]]
+    ) raises:
+        """Pack borrowed (source, destination) pairs in stable row order.
+
+        Require representable sizes and IDs in [0,V) before allocating.
+        An empty log gives V isolates. Own an independent snapshot in
+        O(V+E+1) worst-case time and space, O(1) scratch. See
+        docs/blue1/csr_arcs.md.
+        """
+        if vertex_count < 0 or vertex_count > _MAX_VERTICES:
+            raise Error("invalid CSR vertex count")
+        if len(arcs) > _MAX_EDGES:
+            raise Error("CSR edge storage is too large")
+        for arc in arcs:
+            if (
+                arc[0] < 0
+                or arc[0] >= vertex_count
+                or arc[1] < 0
+                or arc[1] >= vertex_count
+            ):
+                raise Error("CSR endpoint outside graph")
+
+        self._offsets = List[Int](length=vertex_count + 1, fill=0)
+        self._destinations = List[Int](length=len(arcs), fill=0)
+        for arc in arcs:
+            self._offsets[arc[0]] += 1
+        self._row_ends()
+        # Fill backwards from exclusive row ends. Cursors finish at
+        # row starts, leaving the sentinel at E even for an empty row.
+        for i in range(len(arcs) - 1, -1, -1):
+            var source = arcs[i][0]
+            self._offsets[source] -= 1
+            self._destinations[self._offsets[source]] = arcs[i][1]
+
+    def _row_ends(mut self):
+        # Initially out-degrees followed by a zero sentinel.
+        for i in range(1, len(self._offsets)):
+            self._offsets[i] += self._offsets[i - 1]
+
     def vertex_count(self) -> Int:
         """Return the fixed vertex count, including zero, in O(1)."""
         return len(self._offsets) - 1

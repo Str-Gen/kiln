@@ -121,3 +121,79 @@ struct KMPStringPattern(Copyable, Movable, Sized):
         O(n+k+1) time/O(k+1) output space; borrow corpus, return owned offsets.
         """
         return self._compiled.find_all(corpus.as_bytes())
+
+
+enum KMPError(Equatable, ImplicitlyCopyable, Writable):
+    """The absolute offset or count of emitted offsets cannot fit in Int."""
+
+    case offset_overflow
+
+
+struct KMPMatcher[T: Copyable & Deinitable & Equatable](Copyable, Movable):
+    """Resumable search over a sequence of borrowed chunks.
+
+    Own the compiled pattern and O(1) stream state. Require the same stable
+    equality as KMPPattern. Copies are independent O(m+1) snapshots, moves
+    cost O(1). No chunk storage or references survive a call.
+    """
+
+    var _compiled: KMPPattern[Self.T]
+    var _matched: Int
+    var _consumed: Int
+    var _emitted_initial: Bool
+
+    def __init__(out self, var compiled: KMPPattern[Self.T]):
+        """Take ownership of a compiled pattern (possibly empty) in O(1)."""
+        self._compiled = compiled^
+        self._matched = 0
+        self._consumed = 0
+        self._emitted_initial = False
+
+    def __init__(out self, pattern: ImmSpan[Self.T, _]):
+        """Copy and compile m elements in O(m+1) time and space."""
+        self = Self(KMPPattern[Self.T](pattern))
+
+    def consumed(self) -> Int:
+        """Return the number of elements fed since reset in O(1)."""
+        return self._consumed
+
+    def reset(mut self):
+        """Restart at offset zero in O(1), retaining the compiled pattern."""
+        self._matched = 0
+        self._consumed = 0
+        self._emitted_initial = False
+
+    def feed(mut self, chunk: ImmSpan[Self.T, _]) raises KMPError -> List[Int]:
+        """Emit owned absolute start indices of new matches, including overlaps.
+
+        An empty pattern emits zero on the first feed (even if empty) and one
+        new boundary per element. Empty chunks otherwise emit nothing.
+        Reject Int overflow before changing state. Across c calls with n
+        elements and k hits, O(n+c+k) time and O(1) scratch beyond outputs.
+        A single element can traverse O(m) borders. See docs/kmp.md.
+        """
+        var n = len(chunk)
+        if n > Int.max - self._consumed:
+            raise KMPError.offset_overflow
+        if len(self._compiled) == 0:
+            var first = Int(not self._emitted_initial)
+            if n > Int.max - first:
+                raise KMPError.offset_overflow
+            var boundaries = List[Int](capacity=n + first)
+            if first:
+                boundaries.append(0)
+                self._emitted_initial = True
+            for i in range(n):
+                boundaries.append(self._consumed + i + 1)
+            self._consumed += n
+            return boundaries^
+
+        var hits = List[Int]()
+        for i in range(n):
+            self._matched = self._compiled._advance(self._matched, chunk[i])
+            if self._matched == len(self._compiled):
+                hits.append(self._consumed + i + 1 - self._matched)
+                # Retain this border even when the match ends at a chunk cut.
+                self._matched = self._compiled._prefix[self._matched - 1]
+        self._consumed += n
+        return hits^

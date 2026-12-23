@@ -1,7 +1,7 @@
 """Owning contiguous vector with compile-time inline capacity."""
 
-from std.memory import MaybeUninit, unsafe_destroy_n
 from std.sys import size_of
+from .static_vector import StaticVector
 
 
 struct SmallVector[T: Movable & Deinitable, N: Int](
@@ -15,68 +15,20 @@ struct SmallVector[T: Movable & Deinitable, N: Int](
     docs/small-vector.md for invariants and reference invalidation.
     """
 
-    var _inline: MaybeUninit[Array[Self.T, Self.N]]
-    var _inline_len: Int
+    var _inline: StaticVector[Self.T, Self.N]
     var _heap: List[Self.T]
     var _spilled: Bool
 
     def __init__(out self):
         """O(1): create empty inline storage without allocating, even for N=0.
         """
-        comptime assert Self.N >= 0, "inline capacity must be nonnegative"
-        self._inline = {}
-        self._inline_len = 0
+        self._inline = StaticVector[Self.T, Self.N]()
         self._heap = List[Self.T]()
         self._spilled = False
 
-    def __init__(out self, *, deinit move: Self):
-        """Consume source: O(n) inline element moves; O(1) after spill.
-
-        All source references are invalidated. The consumed source is unusable.
-        """
-        self._inline = {}
-        self._inline_len = move._inline_len
-        self._spilled = move._spilled
-        self._heap = move._heap^
-        for i in range(self._inline_len):
-            self._inline.unsafe_ptr().unsafe_bitcast[Self.T]().unsafe_offset(
-                i
-            ).unsafe_write_move_from(
-                move._inline.unsafe_ptr()
-                .unsafe_bitcast[Self.T]()
-                .unsafe_offset(i)
-            )
-        move._inline^.unsafe_forget()
-
-    def __init__(out self, *, copy: Self) where conforms_to(Self.T, Copyable):
-        """O(n) element copies; preserve inline/spilled mode and capacity.
-
-        Copies are independent to the extent T.copy() is independent.
-        """
-        self._inline = {}
-        self._inline_len = copy._inline_len
-        self._spilled = copy._spilled
-        self._heap = copy._heap.copy()
-        for i in range(self._inline_len):
-            self._inline.unsafe_ptr().unsafe_bitcast[Self.T]().unsafe_offset(
-                i
-            ).unsafe_write(
-                copy._inline.unsafe_ptr()
-                .unsafe_bitcast[Self.T]()[unsafe_offset=i]
-                .copy()
-            )
-
-    def __deinit__(deinit self):
-        """O(n): destroy each live value once; release any heap allocation."""
-        unsafe_destroy_n(
-            self._inline.unsafe_ptr().unsafe_bitcast[Self.T](),
-            self._inline_len,
-        )
-        self._inline^.unsafe_forget()
-
     def __len__(self) -> Int:
         """O(1): live count, zero for empty vectors."""
-        return len(self._heap) if self._spilled else self._inline_len
+        return len(self._heap) if self._spilled else len(self._inline)
 
     def capacity(self) -> Int:
         """O(1): number of values accommodated without reallocation."""
@@ -88,7 +40,7 @@ struct SmallVector[T: Movable & Deinitable, N: Int](
 
     def __getitem__(
         ref self, index: Int
-    ) raises -> ref[self._inline, self._heap[0]] Self.T:
+    ) raises -> ref[self._inline[0], self._heap[0]] Self.T:
         """O(1): borrow an element; require 0 <= index < len, otherwise raise.
 
         Mutable receivers permit element mutation. Finish using the borrow
@@ -98,9 +50,7 @@ struct SmallVector[T: Movable & Deinitable, N: Int](
             raise Error("SmallVector index out of range")
         if self._spilled:
             return self._heap[index]
-        return self._inline.unsafe_ptr().unsafe_bitcast[Self.T]()[
-            unsafe_offset=index
-        ]
+        return self._inline[index]
 
     def reserve(mut self, capacity: Int) raises:
         """Ensure capacity >= request; reject negative/oversized requests.
@@ -118,14 +68,7 @@ struct SmallVector[T: Movable & Deinitable, N: Int](
             return
         self._heap.reserve(capacity)
         if not self._spilled:
-            for i in range(self._inline_len):
-                self._heap.append(
-                    self._inline.unsafe_ptr()
-                    .unsafe_bitcast[Self.T]()
-                    .unsafe_offset(i)
-                    .unsafe_take_pointee()
-                )
-            self._inline_len = 0
+            self._inline._move_to(self._heap)
             self._spilled = True
 
     def append(mut self, var value: Self.T) raises:
@@ -147,10 +90,7 @@ struct SmallVector[T: Movable & Deinitable, N: Int](
         if self._spilled:
             self._heap.append(value^)
         else:
-            self._inline.unsafe_ptr().unsafe_bitcast[Self.T]().unsafe_offset(
-                self._inline_len
-            ).unsafe_write(value^)
-            self._inline_len += 1
+            self._inline.append(value^)
 
     def pop(mut self) raises -> Self.T:
         """O(1): transfer last value out; empty raises without mutation.
@@ -161,21 +101,11 @@ struct SmallVector[T: Movable & Deinitable, N: Int](
             raise Error("SmallVector is empty")
         if self._spilled:
             return self._heap.pop()
-        self._inline_len -= 1
-        return (
-            self._inline.unsafe_ptr()
-            .unsafe_bitcast[Self.T]()
-            .unsafe_offset(self._inline_len)
-            .unsafe_take_pointee()
-        )
+        return self._inline.pop()
 
     def clear(mut self):
         """O(n): destroy live values, invalidate references, retain capacity."""
         if self._spilled:
             self._heap.clear()
         else:
-            unsafe_destroy_n(
-                self._inline.unsafe_ptr().unsafe_bitcast[Self.T](),
-                self._inline_len,
-            )
-            self._inline_len = 0
+            self._inline.clear()

@@ -58,7 +58,7 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
         self, link: _Link
     ) -> Pointer[_RBNode[Self.T], MutUntrackedOrigin]:
         # Every non-null link points to a live _RBNode[Self.T] owned by this
-        # tree (or to a node under construction during cloning).
+        # tree, under construction, or exclusively held during a transfer.
         return link.value().unsafe_bitcast[_RBNode[Self.T]]()
 
     def _allocate(self, var key: Self.T, parent: _Link, red: Bool) -> _Link:
@@ -151,6 +151,16 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
         return self._insert(key^, False)
 
     def _insert(mut self, var key: Self.T, duplicates: Bool) -> Bool:
+        var (parent, right, available) = self._insertion_point(key, duplicates)
+        if not available:
+            return False
+        var added = self._allocate(key^, parent, True)
+        self._attach_leaf(added, parent, right)
+        return True
+
+    def _insertion_point(
+        self, key: Self.T, duplicates: Bool
+    ) -> Tuple[_Link, Bool, Bool]:
         # Internal multiset path inserts at upper_bound: rotations preserve
         # in-order occurrence order even when equivalent keys move left.
         var parent: _Link = None
@@ -165,16 +175,18 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
             elif duplicates:
                 right = True
             else:
-                return False
+                return (parent, right, False)
             current = self._child(current, right)
-        var added = self._allocate(key^, parent, True)
+        return (parent, right, True)
+
+    def _attach_leaf(mut self, added: _Link, parent: _Link, right: Bool):
+        # Takes ownership of a detached red leaf with this parent field.
         if parent:
             self._set_child(parent, right, added)
         else:
             self._root = added
         self._size += 1
         self._insert_fix(added)
-        return True
 
     def _insert_fix(mut self, var current: _Link):
         var parent = self._node(current)[].parent
@@ -218,6 +230,12 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
             var replacement = self._node(successor)[].key.copy()
             self._node(victim)[].key = replacement^
             victim = successor
+        self._unlink_single(victim)
+        self._destroy(victim)
+
+    def _unlink_single(mut self, victim: _Link):
+        # The caller owns the detached allocation on return. Requires
+        # at most one child. Repair can rotate ancestors of victim.
         var child = self._child(victim, False)
         if not child:
             child = self._child(victim, True)
@@ -226,8 +244,41 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
         self._replace(parent, victim, child)
         if not was_red:
             self._delete_fix(child, parent)
-        self._destroy(victim)
         self._size -= 1
+
+    def _transfer_unique(
+        mut self, victim: _Link, mut destination: Self
+    ) -> Bool:
+        # Requires a live source node. Finish all comparisons before
+        # detaching it. The two trees have disjoint allocations.
+        var node = self._node(victim)
+        var (parent, right, available) = destination._insertion_point(
+            node[].key, False
+        )
+        if not available:
+            return False
+        if node[].left and node[].right:
+            var successor = self._successor(victim)
+            self._unlink_single(successor)
+            # Repair may have moved victim. Substitute its immediate
+            # successor at its CURRENT location, preserving shape and color.
+            var sub = self._node(successor)
+            self._replace(node[].parent, victim, successor)
+            sub[].left = node[].left
+            sub[].right = node[].right
+            sub[].red = node[].red
+            if sub[].left:
+                self._node(sub[].left)[].parent = successor
+            if sub[].right:
+                self._node(sub[].right)[].parent = successor
+        else:
+            self._unlink_single(victim)
+        node[].parent = parent
+        node[].left = None
+        node[].right = None
+        node[].red = True
+        destination._attach_leaf(victim, parent, right)
+        return True
 
     def _delete_fix(mut self, var current: _Link, var parent: _Link):
         # Missing children are black leaves. Carry their parent separately;

@@ -2808,3 +2808,2824 @@ Both revisions and the packaged library on Mojo 1.3.0 (421b1046) matched
 byte for byte across 3,280 vectors and 24,604 lines. SHA-256 was
 `e61b1ebaf632bacb8dc5f35d4ee2c2b894e7aedafc4ffa7cede9fb5318891b98`.
 The native suite separately checks order, ownership, subspans and extrema.
+
+### Extended integer scan replay
+
+On both Linux x86-64 hosts repeat the two revisions and protocol above
+with the [optimized build settings](algorithm-benchmarks.md#protocol).
+The original stream retained its digest. Append two more vectors of
+length 65539. For seed −1 repeat [INT64_MAX, 1, −INT64_MAX, −1] and for
+seed 1 repeat [INT64_MIN, −1, INT64_MAX, 2], truncating each repetition
+sequence to length. Use signed 128-bit input, seed, addition and output
+storage in Boost for these vectors. Check representability before printing
+as signed 64-bit decimal. Mojo emits target-width results after comparing
+with width one. Both revisions and both Mojo executables produced the same
+155684 lines, SHA-256
+`65d23b0e1cbd118cf76eba7ae3db0c66fd466e40324a04df52afc4ecf6e6c74d`.
+
+## Shared sources for the CPU algorithms
+
+The [superproject](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c)
+at HEAD `0a88d6c4156283adb7e9333321bae8c9824a443c` on 2026-12-21 pins
+the modules and their dependencies. Check it out in `sources/boost` and
+initialize its submodules at their gitlinks. Preserve LICENSE_1_0.txt
+(Boost Software License 1.0) and all module notices. Add the module include
+directories to the compiler search path and inspect the `-MD` dependency
+manifest for unintended system Boost headers. For scans also put the
+standalone Algorithm revision first in the second run. Harnesses stay
+under `sources/<component>/`, Mojo trace drivers under
+`experiments/<component>/tests/` and outputs under `profiling/<component>/`.
+Use `pixi run --locked build`, then `pixi run --locked mojo build -O3 -I build`
+on the trace driver. Compare full streams with `cmp` unless specified.
+[Timing protocol and results](algorithm-benchmarks.md) are separate.
+
+Inspect the [Mojo 1.3.0 sources](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+at tag `mojo/v1.3.0`, revision `10bc34d0f7556a865a901890a862fc7d1e4fe06b`,
+under `sources/` with Apache 2.0 with LLVM Exceptions notices. Paths here
+are relative to `Mojo/stdlib/std/`. For scans inspect `algorithm/__init__.mojo`,
+`builtin/sort.mojo`, `collections/{list,span}.mojo`, `simd.mojo` (Int and
+UInt scalar aliases, lane shifts), `memory/unsafe.mojo` (equal-bitwidth
+bitcast) and `sys/info.mojo` (target widths). The pinned package ships
+compiled `std.mojoc`. The native tests run without any source checkouts.
+
+## Boost.Sort integer keys
+
+Use the [shared sources](#shared-sources-for-the-cpu-algorithms).
+[Sort efabef7d](https://github.com/boostorg/sort/tree/efabef7d89b81f6ce6bf84c143942d672b49dea1)
+is the superproject gitlink, under Boost Software License 1.0.
+Inspect `include/boost/sort/spreadsort/{integer_sort,detail/integer_sort}.hpp`
+and `include/boost/sort/flat_stable_sort/flat_stable_sort.hpp`. The pinned
+Mojo sources include `builtin/sort.mojo`, `collections/span.mojo`,
+`memory/{pointer,alloc}.mojo` and `runtime/{__init__,_asyncrt}.mojo`.
+Use the locked package and [benchmark configuration](algorithm-benchmarks.md#protocol).
+
+For n = 0, 1, 7, 31, 32, 33, 255, 256, 257, 1000, 4099, 65539, in that order,
+run modes 0 through 7. Reset the shared generator for each and form rows of
+two UInt32 fields, the raw key and zero-based original row ID i. Use the high
+32 bits of each draw as x. The modes use, respectively, x, x when i mod 23
+is zero and zero elsewhere, floor(i/4), floor((n−i)/3), 123, x mod 5,
+i XOR 1, and cycling [0, 2147483647, 2147483648, 4294967295, 1, 2147483649].
+Run each case first unsigned (s=0), then with keys bitcast to signed (s=1).
+
+Print `n mode s` and then n rows `stable_raw_key stable_id other_raw_key`
+in decimal with single spaces and LF. Use `boost::sort::flat_stable_sort`
+with a key comparator and `boost::sort::spreadsort::integer_sort` with
+right-shift and comparator overloads on separate copies. Normalize signed
+keys for both by XOR with 0x80000000 before comparison or shifting. Validate
+the latter's ID permutation and original key per ID before discarding its
+unspecified tie order. In Mojo use the projected and plain `integer_sort`
+overloads, printing original bit patterns in both cases. Empty cases emit
+the header alone. The comparison covers stability only for flat stable sort.
+
+Both hosts produced 1,144,352 identical lines per implementation, SHA-256
+`5aaca995571a5e4a5cf8ffa95f86b9ea7051f45071f8680d8489f00365fa40ee`.
+For a separate nested-runtime check against the package, schedule four
+outer tasks with a TaskGroup. Each sorts 524303 Int32 values (i−j for
+task i and input index j) with a budget of two and checks every sorted
+value. Join the four tasks. Repeat four times with CPU affinities 3, 2–3
+and 0–3. Both hosts completed all cases.
+
+## Boost.Accumulators streaming moments
+
+Use the [shared sources](#shared-sources-for-the-cpu-algorithms) with
+[Accumulators 6bd97b38](https://github.com/boostorg/accumulators/tree/6bd97b3843f3488af28c18aa9d0f06275b6c6c75)
+at the superproject gitlink under Boost Software License 1.0.
+Inspect `include/boost/accumulators/accumulators.hpp` and
+`statistics/{stats,count,mean,variance}.hpp` under that header's directory.
+For Mojo inspect `algorithm/__init__.mojo`, `collections/list.mojo`,
+`utils/numerics.mojo`, `simd.mojo` and the duration-specific utilities
+in `benchmark/benchmark.mojo`. List length and SIMD reductions overlap
+partly. There is no equivalent general streaming summary in those sources.
+Use `--fp-mode contract=off` for the native trace and timer.
+
+In namespace `boost::accumulators`, start a fresh
+`accumulator_set<double, stats<tag::count, tag::immediate_mean, tag::variance>>`
+and call it once per observation. The immediate variance implementation
+computes (n−1)/n times the previous variance plus (x−new_mean)²/(n−1)
+for n > 1, starting at zero. This is population variance by the centered
+moment identity. Multiply by n and divide by n−1 for the sample result.
+Skip undefined queries. Boost's lazy second-moment policy is excluded.
+
+For each n from 0 through 257, then 4099, 65539 and 1048579, run modes
+0 through 5 in order. Reset the [shared generator](algorithm-benchmarks.md#protocol)
+on every case. Let z be the high byte minus 128 and i the zero-based
+position. Use respectively 2(i mod 8)−7, z, 10¹²+z/4096, z/2⁴⁰, 10¹²
+and a first value of −19 followed by sevens. Use Float64 throughout.
+
+Emit one line per case. Encode floating results as the unsigned decimal
+UInt64 bits of a binary64, substituting zero for undefined queries.
+Separate all fields by single spaces. A result group is count, mean,
+population variance, sample variance. The Boost line contains n, mode
+and its result group. The Mojo line contains n, mode, radius, model
+mean and both model variances from the [two-pass check](statistics.md#checks-and-numerical-limits).
+Then emit five result groups and one trailing space before LF. The groups
+are ordered bulk, left-folded partitions, and bulk widths 2, 4 and 8.
+A partition beginning at j has min(1+j mod 23, n−j) observations and uses
+ordered bulk. Start at zero and advance by the partition length.
+
+Decode all fields and compare with the two-pass model. Assert exact
+counts, finite results, nonnegative variances and the documented
+tolerances. For Boost on mode 2 record numerical differences without
+enforcing the translated-coordinate tolerance. The large offset exposes
+rounding in the update of its absolute mean. Independent partitions and
+SIMD order are specific to Kiln. Both platforms agreed byte for byte
+within each implementation on all 1566 lines.
+
+SHA-256 of the native stream is
+`a8cfd418b84040de99b1f1180ef4888e51e157c637b6572c702de11612b1b6eb`
+and of Boost
+`3a1c0edfec4dc0dc855e3d0eb4712b7ae09137bbdd8d62eb7824e873d1ccb8d4`.
+The table gives maximum absolute differences from the model on mode 2
+and the largest relative difference for either variance with nonzero
+reference. Last column uses the remaining five modes.
+
+| Implementation | Mean | Population | Sample | Relative, shifted | Relative, others |
+|---|---:|---:|---:|---:|---:|
+| Ordered | 0 | 1.37e-17 | 1.37e-17 | 4.20e-14 | 4.20e-14 |
+| Merged | 0 | 1.53e-17 | 1.53e-17 | 4.70e-14 | 4.70e-14 |
+| Width 2 | 0 | 7.59e-18 | 7.59e-18 | 2.33e-14 | 3.20e-14 |
+| Width 4 | 0 | 1.08e-18 | 1.08e-18 | 3.33e-15 | 3.78e-14 |
+| Width 8 | 0 | 5.96e-19 | 5.96e-19 | 1.83e-15 | 6.56e-15 |
+| Boost | 8.54e-4 | 3.04e-6 | 3.09e-6 | 8.52e-3 | 1.96e-13 |
+
+All versions agreed exactly on constant streams. On mode 3 the worst
+absolute difference for either variance across all implementations was
+2.12e-34. The model also rounds, so these discrepancies measure agreement
+with that model.
+
+## Boost.Range sorted bounds
+
+Use the [shared sources](#shared-sources-for-the-cpu-algorithms).
+[Range 7481e429](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494)
+is the superproject gitlink, under Boost Software License 1.0.
+Inspect `include/boost/range/algorithm/{lower_bound,upper_bound,equal_range}.hpp`
+and `include/boost/range/iterator_range.hpp`. These Boost wrappers
+delegate to the corresponding C++ standard algorithms. The C++ compiler
+and standard library therefore affect [timings](algorithm-benchmarks.md#sorted-bounds).
+The pinned Mojo sources are `collections/span.mojo` (especially
+`binary_search_by`) and `builtin/comparable.mojo`.
+
+For n = 0, 1, 2, 3, 7, 8, 15, 16, 17, 31, 32, 33, 255, 257, 4099,
+65539, 1048579 run modes 0…3. For each, run ascending then descending.
+Use events with two signed 64-bit integers (timestamp and input index i).
+For ascending use j=i and for descending j=n−1−i. Timestamp functions
+in order, using floor division, are as follows.
+
+1. 2(j−floor(n/2)).
+2. Constant 7.
+3. 2(floor(j/5)−floor(n/10)).
+4. Int.min if j=0, else Int.max if j=n−1, else 2(floor(j/3)−floor(n/6)).
+
+Prepend and append guard rows (99,−1) and (−99,−2). Search only the
+interior n records via a slice and `boost::make_iterator_range`.
+Query Int.min, Int.min+1, −1, 0, 1, 7, Int.max−1 and Int.max. Reset
+the [generator](algorithm-benchmarks.md#protocol) for each ordered table
+and add 1024 probes. Use the timestamp at high32(draw) mod n, or zero
+for empty data. On odd zero-based probe numbers among these 1024, add
+one unless at Int.max, in which case subtract one.
+
+Use a projected Mojo key and captured order. Give Boost.Range a comparator
+with both (event, integer) and (integer, event) directions using timestamps.
+Print eight signed decimal fields separated by one space and terminated
+by LF. Emit n, mode, descending flag (0/1), query, lower and upper offsets,
+then both equal_range offsets. Subtract the range begin iterator in C++.
+Check both ways of obtaining the boundaries on each side. All four
+streams matched on 140352 lines, SHA-256
+`fd3026b4e67869355c2aaeb323b0065f8f4b50b48b9a280f432662be00efb119`.
+
+## Boost.Range selection
+
+Use the [shared sources](#shared-sources-for-the-cpu-algorithms) and
+[Range 7481e429](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494)
+at the superproject gitlink under Boost Software License 1.0.
+Inspect `include/boost/range/algorithm/{nth_element,partial_sort}.hpp`
+and `include/boost/range/iterator_range.hpp`. Both algorithms use the
+corresponding C++ standard algorithms on the underlying iterators.
+Pinned Mojo sources include `builtin/sort.mojo` (including `partition`),
+`collections/span.mojo`, `memory/pointer.mojo`, `simd.mojo` and
+`sys/intrinsics.mojo` (compressed stores). Use the
+[benchmark protocol](algorithm-benchmarks.md#selection).
+
+Form rows of two signed 64-bit integers, key and zero-based original row
+ID i. For n = 0, 1, 2, 7, 15, 16, 17, 31, 32, 33, 127, 255, 257, 1000,
+4099, 65539, in order, use modes 0 through 6. The key definitions match
+`_input` in [the native tests](../tests/test_selection.mojo).
+Use integer floor division and h=floor(n/2).
+
+* Modes 0–4 use i, n−i, min(i,n−1−i), i mod 13 and zero.
+* Mode 5 uses i+1 at even i<h and h+i at odd i<h, then 2(i−h+1).
+* Mode 6 uses the high 32 bits of each draw minus 2³¹. Reset the
+  shared generator for each new list.
+
+For each mode run ascending then descending on the same input. Vary k
+from zero through n inclusive. For n>33 retain only k = 0, 1, floor(n/3),
+h, n−1 and n. Use fresh copies. For k>0 compare rank k−1 between Mojo
+`nth_element` and `boost::range::nth_element` with iterator begin+k−1.
+For every k compare the complete ordered prefix from
+`smallest_k[sorted=True]` with `boost::range::partial_sort` at begin+k.
+Compare just the key, using a captured ordering and projected Mojo field.
+
+Before emitting each case verify unique in-range IDs, their original
+keys, both partition inequalities and prefix ordering. Tie IDs and
+partition layout are unspecified. Print n, mode, descending flag (0/1),
+k and the ranked key (zero placeholder for k=0) separated by single spaces
+on one line, followed by the k ordered prefix keys, one per line. Use
+signed decimal and LF. The four traces agreed exactly on 2858422 lines,
+SHA-256 `2b8c8c0b005f541deead95508ad76614883f813d1f82d6f7086add09d4053b1c`.
+
+## Boost.Range sorted sets
+
+Use [shared sources](#shared-sources-for-the-cpu-algorithms) and the
+[Range gitlink 7481e429b023655a6e77799d5f2cf4788145d494](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494)
+under Boost Software License 1.0. Inspect
+`include/boost/range/algorithm/set_algorithm.hpp` and
+`include/boost/range/iterator_range.hpp`. These wrappers forward to the
+corresponding C++ standard algorithms. Use `boost::make_iterator_range`,
+a comparator on keys alone and `std::back_inserter` into a fresh vector.
+Pinned Mojo sources include `collections/{list,span,set,dict}.mojo`,
+`builtin/sort.mojo` and `memory/arc_pointer.mojo`.
+Use the [timing protocol](algorithm-benchmarks.md#sorted-sets).
+
+Recreate the `sorted_sets` trace as follows. Iterate n then m over
+0, 1, 2, 7, 8, 9, 15, 16, 17, 31, 32, 33, 257, 4099, 32771.
+If max(n,m)>33 keep only equal lengths or min(n,m)=17. For modes 0
+through 5 run ascending then descending. Side t=0 has length n,
+side t=1 length m. For length h, index i from 0 to h−1, generate keys
+with integer floor division and the shared wrapping generator.
+
+| Mode | Key |
+|---|---|
+| 0 | 2i+t |
+| 1 | i |
+| 2 | 0 |
+| 3 | floor(i/(7+2t)) |
+| 4 | high32(draw) mod 257 minus 128, seed 20261221+t per side, then sort the keys |
+| 5 | floor(65536i/h) |
+
+Reverse keys for descending before assigning tag i+1 on the left,
+−i−1 on the right. Use signed 64-bit fields. Pad with (777,0) and
+(−777,0), passing only the interior rows to each operation. In order
+run union (0), intersection (1), galloping intersection (4, repeat
+ordinary intersection in Boost), difference (2) and symmetric difference
+(3). Use the four corresponding `boost::range::set_*` names. Emit n, m,
+mode, descending flag (0 or 1), operation code and output length on one
+line, then one line per output row giving key and tag. Use single spaces,
+decimal integers and LF. Full sequences including all payloads matched
+on Intel and AMD, 3873780 lines per implementation and host, SHA-256
+`9e58e143dff5c1ed3b1df72f6e92194249cde46c7fe925bbe43d287c6d9e6d72`.
+
+## Boost.Algorithm Horspool
+
+Use the [shared sources](#shared-sources-for-the-cpu-algorithms) and
+[Algorithm b2ce2859f938e076e39bd35b22cab10c24d9a235](https://github.com/boostorg/algorithm/tree/b2ce2859f938e076e39bd35b22cab10c24d9a235)
+under Boost Software License 1.0. Inspect
+`include/boost/algorithm/searching/boyer_moore_horspool.hpp` and
+`detail/bm_traits.hpp` alongside it. Use unsigned char vectors and
+`boost::algorithm::boyer_moore_horspool` on const iterators. Keep the
+pattern alive. Search [begin+i,end), report i for an empty pattern
+even if both iterators equal end, −1 for nonempty misses and otherwise
+subtract the original begin. Inspect pinned Mojo
+`collections/string/string_span.mojo` (find and _memmem),
+`collections/{span,list}.mojo` and `simd.mojo`.
+Use the [benchmark protocol](algorithm-benchmarks.md#horspool).
+
+For the `horspool` trace iterate m=0..5, pattern mask x=0..2^m−1,
+n=0..7, corpus mask y=0..2^n−1, then start i=0..n in that order.
+Byte j is 255 times bit j, low bit first. Next use n=8193 and m in
+1,2,7,16,31,32,33,64,65,255,256,257,513. For each m run modes
+0 through 3. In modes 0 and 1 reset the shared generator and take the
+high byte of each draw for n corpus then m pattern bytes. In 2 and 3
+fill both with 97 and set pattern byte zero to 98. In odd modes replace
+the corpus suffix by the pattern. Use starts 0,1,7,n−m,n−m+1,n,
+including repeats. Verify widths 32 and 64 against scalar. Emit n, m,
+i and the normalized scalar result as decimal integers separated by
+single spaces and terminated by LF. Both implementations on both hosts
+agreed on 113271 lines, SHA-256
+`2a5572d0c27330c457845e1de8b693d2577cdc825515b3a1cc8df16011d339b7`.
+
+## Boost.Endian integer fields
+
+Use [shared sources](#shared-sources-for-the-cpu-algorithms) with
+[Endian 4bffdf3defc2836409e72622066a40d8396088ae](https://github.com/boostorg/endian/tree/4bffdf3defc2836409e72622066a40d8396088ae)
+under Boost Software License 1.0. Inspect
+`include/boost/endian/conversion.hpp` and
+`include/boost/endian/detail/{order,endian_load,endian_store,endian_reverse}.hpp`.
+Use `boost::endian::endian_load<T,N,O>` and `endian_store<T,N,O>` on
+unsigned char pointers. Restrict comparisons to complete fields and
+representable values. The native tests separately verify Kiln's offset,
+truncation and range errors. Inspect the pinned Mojo sources
+`sys/info.mojo`, `simd.mojo`, `bit/bit.mojo`,
+`memory/{pointer,unsafe}.mojo` and `collections/span.mojo`.
+Use the [timing protocol](algorithm-benchmarks.md#integer-fields).
+
+For the `endian` trace run little then big endian. In each order use
+unsigned then signed for each width 16, 32, 64, 24 in that order. Use
+32-bit scalars for 24-bit wire fields. Reset the shared generator for
+each combination. For k=0..4095 set p=k mod 65. In an array of p+N+1
+bytes initialized to 90, fill N=bits/8 bytes beginning at p with the high
+byte of each successive draw. Always advance N times. Override those bytes
+for k=0..3 with repeated 0, 255, 170 or 85 respectively. For k=4 or 5
+use all zeros except 128 at the first or last position respectively.
+
+Load at p and store that scalar at p+1 in a fresh p+N+2 byte array
+initialized to 90. Pack each input and output field independently as
+an unsigned number in big-endian byte order for display. Emit bits,
+big-endian flag (0/1), p, loaded value in its signedness, packed input,
+packed output and destination guards at p and p+N+1. Use decimal fields
+separated by single spaces and LF. The four files matched on 65536 lines,
+SHA-256 `b1400d11ed94b2695fa17b00dadb4cf7f8b885b7bfe6a71a0395ff41be5e63ff`.
+
+## Horizon comparisons on blue0
+
+On 2026-12-22, `git ls-remote https://github.com/boostorg/boost.git HEAD`
+resolved to [0a88d6c4156283adb7e9333321bae8c9824a443c](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c).
+Use its gitlinks as in [shared sources](#shared-sources-for-the-cpu-algorithms).
+Keep the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/0a88d6c4156283adb7e9333321bae8c9824a443c/LICENSE_1_0.txt)
+and all notices with the checkouts. Verify `git submodule status` and
+the dependency manifests. No headers from a system Boost installation
+participate. The following entries refer to those exact module revisions
+and the Mojo 1.3.0 stdlib source pin above. Header names are relative to
+the module's `include/boost/` directory.
+
+| Module | Gitlink |
+|---|---|
+| [Range](https://github.com/boostorg/range) | `7481e429b023655a6e77799d5f2cf4788145d494` |
+| [Algorithm](https://github.com/boostorg/algorithm) | `b2ce2859f938e076e39bd35b22cab10c24d9a235` |
+| [Charconv](https://github.com/boostorg/charconv) | `cca644c37d2b1d39e347fbea0766d0e328d4a6f5` |
+| [Endian](https://github.com/boostorg/endian) | `4bffdf3defc2836409e72622066a40d8396088ae` |
+| [UUID](https://github.com/boostorg/uuid) | `c540c88833d72ef2e2ae4448471e5e5e9e7774a9` |
+| [JSON](https://github.com/boostorg/json) | `053d6ae58d5d593fa4fb9ab3194bb08b88d6a09a` |
+| [Compat](https://github.com/boostorg/compat) | `8af5736633c325fc48720859ce4791c8304fae71` |
+| [URL](https://github.com/boostorg/url) | `3940acdb76ac3ad525aab7bb530477fa916e0ff7` |
+| [Date_Time](https://github.com/boostorg/date_time) | `6248d64ed94916e446c83a038e8c8208ebb262ee` |
+| [Math](https://github.com/boostorg/math) | `4786dccb6968cc60996879e6eefd19bcc8ad0f10` |
+| [Multiprecision](https://github.com/boostorg/multiprecision) | `a585504efa59a27ab9c1a2d4f1daca6b152f6588` |
+| [uBLAS](https://github.com/boostorg/ublas) | `212d9b43ad02080bb5a5d8729fcbc2e281516708` |
+| [Odeint](https://github.com/boostorg/odeint) | `485a46baa908df8569756ae80d72b0861427788c` |
+| [Heap](https://github.com/boostorg/heap) | `a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1` |
+| [Graph](https://github.com/boostorg/graph) | `fca983ec9ddb07bfc89c8da391757e09ca95bdfd` |
+| [PropertyMap](https://github.com/boostorg/property_map) | `e50f16089854fe0a987f8b10d65c19e69021ff78` |
+| [Locale](https://github.com/boostorg/locale) | `699822701b1ddadb020f153a3effca2cfc3b49d3` |
+| [PropertyTree](https://github.com/boostorg/property_tree) | `7a7b02b09d38c542ff84d10c14eafdabc21105f1` |
+| [Unordered](https://github.com/boostorg/unordered) | `636164f1357cf217374313820a457c31b50fcfc7` |
+| [Random](https://github.com/boostorg/random) | `edf1d832230b608ab633d9e0756469a309430b68` |
+
+For each ID use a separate executable in ignored comparison space. Rebuild
+the native trace against a [clean package](horizon.md#verification-method)
+with `mojo build -O3 --fp-mode contract=off -I build`. Build the external
+runner with g++ 16.2.1 on Intel and 13.3.0 on AMD, `-std=c++17 -O3
+-ffp-contract=off -fno-strict-aliasing -MD`, the gitlink include paths and
+`-march=x86-64-v3` on Intel or `-march=x86-64-v4` on AMD. Keep adapters in
+`sources/horizon/ID.cpp`, native fixtures in `experiments/horizon/tests/ID.mojo`
+and complete streams under `profiling/ID/{intel,amd}`. Compare full outputs
+with `cmp` on each machine and across machines unless a numerical rule is
+specified. Decimal integer fields use single spaces and LF line endings.
+A displayed list uses square brackets and comma-space separators. Run
+timings separately using the [CPU protocol](algorithm-benchmarks.md#protocol).
+
+### C01 · Rotation
+
+Inspect `range/algorithm/rotate.hpp` and `range/iterator_range.hpp`. The
+Range operation delegates to the C++ standard algorithm, so the C++
+toolchain matters. For n = 0…257, then p = 0…n, start fresh with −1,
+the n signed 64-bit values (19i + 7n) mod 31 for i = 0…n−1, and −2.
+Use `boost::make_iterator_range` over the interior and pass begin+p to
+`boost::range::rotate`. Emit n, p and the entire list including both guards.
+Compare 33,411 lines. Check invalid pivots and noncopyable values only in
+the native tests. See [the bound and test model](range-operations.md).
+
+For timing, reproduce [the native driver](../benchmarks/range_operations.mojo)
+with the same inputs, preflight, batches, checksums and two warmups.
+Use seven `steady_clock` samples, with an optimizer barrier on the pivot
+and mutated storage. Restore each batch before timing.
+
+### C02 · Permutations
+
+The Range header `range/algorithm/permutation.hpp` delegates to the C++
+standard library. For length n = 0…7, enumerate integers 0…3ⁿ−1 and
+expand each into n signed 64-bit ternary digits, least significant
+first. Apply `boost::range::next_permutation` then `prev_permutation`
+to separate fresh copies. Repeat with `std::greater`. Emit length,
+integer, operation number 0…3, Boolean as 0 or 1, and all resulting
+digits. Compare 13,120 lines. Equivalence by projection and the exact
+call budget are additional native checks.
+
+Time pairs of next and previous under the default ordering with the
+same three deterministic inputs per length as the [driver](../benchmarks/range_operations.mojo).
+Use fresh compiler barriers before each step and keep the result live
+before undoing. Check both flags, the intermediate arrangement and
+restoration outside timing. The checksum adds the two flags, last
+intermediate key and first restored key.
+
+### C03 · Mismatch
+
+Use `boost::algorithm::mismatch` from `algorithm/cxx14/mismatch.hpp`
+with both end iterators. Emit the first offset or −1 on simultaneous
+exhaustion. For equal lengths repeat in reverse and convert distance
+d to n−1−d. For unequal lengths supply max(m,n)−1 as the second field
+in the adapter. Boost has no corresponding last-mismatch rule for that
+case. The native zipped index model covers it separately.
+
+Compare 49,540 pairs, one per line. Loop over m = 0…6, m-bit words in
+increasing order, n = 0…6 and n-bit words likewise. Expand to UInt8
+digits least significant first. Then for n = 0…257 compare windows of n
+copies of 127 at offsets 1 and 3. Change the second window to 128 at
+each index in turn, restoring it before the next case. Finish each
+length with an equal pair. Verify both scalar and native vector widths.
+
+For timing, fill both windows at the same offsets with (17i+97) mod 256.
+Use equal bytes, flip the low bit at both ends or flip only at ⌊n/2⌋.
+Apply barriers to both inputs before each forward and reverse pair.
+Use [the same batching and checks](range-operations.md#mismatch-measurements).
+
+### C04 · Extrema
+
+Use `boost::first_min_last_max_element` from
+`algorithm/minmax_element.hpp` with natural order and with
+`std::greater`. For n = 0…9 use the same ternary encodings as
+[C02](#c02--permutations), subtracting one from each digit. Emit
+length, encoding, then the two zero-based indices for each comparator,
+with (−1, −1) for empty. Compare all 29,524 rows. Boost can use fewer
+comparisons for some odd inputs. Only the native tests impose the
+exact pairwise count.
+
+For timing, reproduce the [driver](../benchmarks/range_operations.mojo)
+with signed 64-bit values. Use constant 7, increasing i, decreasing n−i,
+and the high byte after each update of the unsigned 64-bit generator
+starting at 20261222, multiplying by 6364136223846793005 and adding
+1442695040888963407 modulo 2⁶⁴. Validate against two scans and consume
+three times the low index plus the high index after every call.
+
+### C05 · Shortest repair
+
+This is a partial comparison. Inspect
+`algorithm/cxx11/is_sorted.hpp`, Range's `range/algorithm/stable_sort.hpp`
+and `range/iterator_range.hpp`. Boost supplies the sort and sortedness
+predicate. No dedicated shortest-repair operation was identified.
+Use the C04 encodings for n = 0…8. For each code, test ascending and
+descending order on fresh data. Try all subranges in order of length
+then starting position. Apply `boost::range::stable_sort` to a copy's
+subrange and stop at the first whole sequence satisfying
+`boost::algorithm::is_sorted`. Emit length, code, order (0 ascending),
+start, end and the full repaired list. Compare 19,682 rows including
+both bounds. In Mojo, use the library result and the pinned stable
+sort. Cross-check native width against scalar for ascending integers.
+The exhaustive adapter serves only to check correctness. Its work
+does not match the [timed search](sorted-operations.md#repair-measurements).
+
+### C06 · Rank intervals
+
+Inspect `algorithm/sort_subrange.hpp`. The external algorithm delegates
+to C++ selection and partial sorting. For C04's ternary encodings of
+lengths 0…7, loop over ascending then descending order, start 0…n then
+end start…n. Pass iterators to `boost::algorithm::sort_subrange` on a
+fresh copy. Require unchanged input for an empty request. For nonempty
+requests, compare each requested key with its fully sorted rank. Bound
+the prefix and suffix by the two selected extrema and validate the
+whole multiset with a full sort. Use Boost.Range stable sort on the
+external side and pinned stable sort in Mojo. Emit n, code, order,
+start, end and the requested list of keys. Compare 211,592 lines.
+Unselected positions and identity among tied keys are unspecified.
+Native tagged tests additionally validate identity preservation.
+
+Match [the driver](../benchmarks/sorted_operations.mojo) for timing,
+using the C04 unsigned generator's high 16 bits for random integers
+or high two bits for ties. For each shape, restore fresh rows outside
+the timed batch. Check each whole row as above before sampling.
+Consume the first selected key plus three times the last.
+The default comparison is ascending in these runs.
+
+### C07 · Gather
+
+Use `boost::algorithm::gather` from `algorithm/gather.hpp`, which
+delegates to two C++ stable partitions. For n = 0…10, loop over masks
+0…2ⁿ−1 and then pivots 0…n. Set the i-th integer to 2i plus mask bit
+i. Select odd values. Emit length, mask, pivot, both returned iterator
+offsets and the full result on each of 20,481 lines. Only Mojo checks
+invalid pivots, predicate visit order and move-only destruction.
+
+For [timing](sorted-operations.md#gather-measurements), keep the same
+integer encoding. Use a constant low bit, the parity of the flat source
+index across rows, or the high bit of the C04 generator seeded once
+per workload. Check three filtered lists before timing. Match the
+[driver's](../benchmarks/sorted_operations.mojo) batches and sum
+3lo + hi + value at index ⌊n/2⌋ for consumption.
+
+### C08 · Stable merge
+
+Use `boost::range::stable_sort` and `boost::range::inplace_merge` in
+`range/algorithm/{stable_sort,inplace_merge}.hpp` with
+`range/iterator_range.hpp`. These wrap the corresponding standard
+algorithms. For each n = 0…8 and each ternary word (low trit first),
+visit pivots 0…n, then ascending and descending order. Attach the
+original index to each key. Stably sort each run separately, merge
+by key, and emit n, code, pivot, reversed flag and all indices.
+All 167,306 lines agreed on each host. Pivot validation, payload
+destruction and the exact scratch bound are native checks only.
+
+For [timing](sorted-operations.md#merge-measurements), add 7 times the
+row number modulo 17 (modulo before multiplication) to every key. Use
+global indices for joined keys. With local run index j, use 2j+1 on
+the left and 2j on the right for interleaving, ⌊j/4⌋ for ties, or j
+plus the right length on the left and j on the right for blocks.
+Split at ⌊n/2⌋ except at 1 and n−1 for the skewed cases. Sum first,
+middle and last values. C++ scratch allocation is implementation
+dependent.
+
+### C09 · ASCII case conversion
+
+Use `boost::algorithm::to_lower`, `to_upper` and their `_copy`
+variants from `algorithm/string/case_conv.hpp` with
+`std::locale::classic()`, always passing ranges with explicit lengths.
+For n = 0…257, input byte i is (47i+n) mod 256. Assert that copies and
+mutations agree, then emit n and both lists as unsigned integers.
+All 258 rows agreed per host.
+
+For [timing](text-operations.md#case-conversion-measurements), insert
+a guard 177 before each row r and use `boost::make_iterator_range`
+to skip it. Take the top byte of the C04 generator seeded with
+20261222 once per workload for lowercase, and 32+(i+r) mod 95 for
+uppercase. Use a reserved `std::string` and back inserter for copies.
+Check the full transformation by independent byte intervals first.
+
+### C10 · Byte join
+
+Use `boost::algorithm::join` from `algorithm/string/join.hpp` with
+a vector of strings and an explicit-length string separator. Visit
+f = 0…6, every ternary code in order, and three gap codes. Low trits
+first, fields are [], [0] or [255,0,65], separators [], [0] or
+[255,45,0]. Emit f, code, gap code and unsigned output bytes.
+All 3,279 outputs agreed per host. Native tests cover arithmetic
+overflow, capacity and borrowed input.
+
+For [timing](text-operations.md#join-measurements), fill field i at
+position j with (17i+31j) mod 256 and separator position j with
+7j mod 256. Use the same lengths, iteration counts and consumption
+as the native driver. Compare the entire output with direct
+concatenation before timing.
+
+### C11 · Chunk matching
+
+Use `boost::algorithm::find_iterator` and `first_finder` in
+`algorithm/string/{find_iterator,finder}.hpp`. For pattern length m
+= 1…4, code p = 0…2ᵐ−1, text length n = 0…9, and code c = 0…2ⁿ−1,
+expand low bits first to unsigned bytes. Match on the concatenated
+text and restart the iterator one byte past each **start**, since
+ordinary increments skip overlaps. Feed Mojo chunks of width
+1+((p+c) mod 4). Emit m, p, n, c and all positions. The 30,690
+rows agree on both hosts. This comparison checks final offsets.
+Empty patterns, storage reuse and incremental state are native checks.
+There is no matched Boost streaming timing here.
+
+### C12 · ASCII edges
+
+Use `boost::algorithm::istarts_with` and `iends_with` in
+`algorithm/string/predicate.hpp` with the classic locale. Compare the
+two Boolean results as 0 or 1 for each single-byte pair, data outermost.
+Then build 259 bytes with entry i = 47i mod 256. Take the first n bytes
+for n = 0…258, and queries of length m = 0…n+1 starting at 0 and
+max(0,n−m) in the backing sequence. Lowercase ASCII letters in each
+query. Check 133,394 Boolean pairs against target-width Mojo per host.
+
+For [timing](text-operations.md#edge-measurements), in row r add
+(i+7r) mod 26 to 65 for data and 97 for queries. Pad the untested
+end of the data by one byte 255. Alternate the specified mismatches
+and use explicit iterator ranges. Check every Boolean before
+accumulating the number of matches.
+
+### C13 · Decimal parsing
+
+Use `boost::charconv::from_chars` (double, general format) from
+`charconv/from_chars.hpp`. Compile the module's `src/from_chars.cpp`
+in the external translation unit. Inspect `src/from_chars_float_impl.hpp`
+and `charconv/detail/fast_float/` for the upstream floating paths.
+Pass explicit ends. Emit `ok`, consumed bytes and unsigned Float64 bits,
+or `range` and consumed bytes, or `invalid` after checking zero consumed.
+Skip nonfinite spellings since the domains differ. First visit
+
+`""`, `"+"`, `"."`, `"-."`, `" 0"`, `"+1"`, `"-.125E+2|"`, `"1e-"`, `"2.E+x"`,
+`"00.25E1e2"`, `".1.2"`, `"0x10"`, `"-0.00e999999999999999999999999999"`,
+`"-.0"`, `"-0e-000"`, `"1e309"`, `"-1.7976931348623159e308"`, `"1e-324"`,
+`"-2.47e-324"`, `"1e-99999999999999999999"`, `"2e18446744073709551616"`,
+`"1.7976931348623157e308"`, `"1.7976931348623158e308"`, `"2.4703282292062328e-324"`,
+`"-5e-324"`, `"2.2250738585072014e-308"`, `"1.00000000000000011102230246251565404236316680908203125"`.
+
+Next take 32,768 outputs of the C04 word generator, seed 20261222.
+For i from zero, prepend minus on odd rows and append `e`, the signed
+decimal exponent ((71i) mod 660) − 350 and `,x` to the unsigned decimal
+word. Finally emit the [timing fixtures](decimal.md#parsing-measurements)
+in size order, compact then wide. At each size and distribution reset
+the generator. For rows r = 0…63, use minus on odd rows. Consume a
+fresh high byte k per digit. Start with 1+(k mod 9) and use k mod 10
+thereafter. Insert a point after the first digit if there are more.
+Append `e` and ((13r) mod 11) − 5 or ((179r) mod 541) − 270. All
+34,075 rows agreed per host. The benchmark consumes result bits and
+the input pointer difference, excluding string generation.
+
+### C14 · Shortest decimals
+
+Use `boost::charconv::to_chars` with scientific format and unspecified
+precision from `charconv/to_chars.hpp`. Compile the module's
+`src/to_chars.cpp` in the external translation unit. Inspect
+`src/to_chars_float_impl.hpp`. Remove the point, adjust the power for
+fraction places and trailing zeros, and choose the
+[shorter notation](decimal.md#c14--shortest-round-trips). Preserve the
+sign of zero. Compare unsigned binary64 bits and complete normalized
+text. Check native output by C13 and pinned `atof` as well. Boost
+general format has additional fixed-integer choices, hence the explicit
+scientific overload. Nonfinite rejections are native only.
+
+For biased exponent f = 0…2046 and each sign, start with the unsigned
+magnitude f × 2^52. Emit its predecessor if positive, itself and its
+successor. Add both signed maximum finite values and the finite words
+from 65,536 C04 generator steps seeded with 20261222. Then include
+all [timing fixtures](decimal.md#formatting-measurements). All 82,988
+rows matched on both machines.
+
+Reset the generator per workload. For batches of 16 then 1,024 words,
+use each of these distributions in order.
+
+* High 32 bits modulo 10,000,001 minus 5,000,000.
+* The same quantity divided by 16.
+* Original sign and fraction with biased exponent 1021.
+* Original sign and fraction with low bit set and exponent zero.
+* Whole word, flipping the low exponent bit if exponent is 2047.
+
+Include conversion of Boost's scientific spelling and ownership of the
+normalized string in the timings.
+
+### C15 · Record fields
+
+Use the signed and unsigned `load_` and `store_` functions from
+`endian/conversion.hpp`. The external adapter uses a growing byte
+vector for staged publication, validates bounds and models a read
+with no public update before success. Boost covers individual integer
+operations only. For n = 0…257 and r = 0, 1, 1999, 2000, 2047, write
+
+* big-endian UInt16 17r+42,
+* little-endian signed 24-bit r−2000,
+* big-endian UInt64 5,000,000,000r+34,
+* little-endian UInt32 n, bytes (7i+3) mod 256 for i = 0…n−1,
+* big-endian UInt16 0x55cc.
+
+Use guard 239 at both ends. Emit n, r, the sum of tag, signed field,
+low 24 key bits, n, middle payload byte if present and trailer, then
+the entire guarded row. At each cut 0…n+18 verify rejection and
+unchanged destination before emitting n, r, cut and `rollback`. Mojo
+also checks the offset. All 191,565 lines agreed on each host.
+
+For [timing](records.md#record-measurements), start r at zero in each
+batch. Consume the same read sum, or on publication the width plus
+the second and last bytes. Count rejected writes for buffers short
+by one byte.
+
+### C16 · UUID
+
+Use `uuid/uuid.hpp`, `uuid/string_generator.hpp` and `uuid/uuid_io.hpp`
+for Boost.UUID byte access, parsing, metadata and `to_string`. Start with
+nil. Then set only bit i for i = 0…127 (byte ⌊i/8⌋, mask 1 shifted
+left by i mod 8). Next vary byte 6 as 16v+15 for v = 0…15 and byte 8
+from 0…255 with other bytes zero. Finally generate 16,384 UUIDs, one
+high byte per step of the [C13 generator](#c13--decimal-parsing).
+Emit lowercase text, parse it back, then emit the version (−1 for
+unknown, mapping native raw versions outside 1…8), variant index 0…3
+and 16 bytes in order. All 20,609 lines must agree. Restrict parsing
+comparisons to canonical grouping. The Boost generator accepts some
+additional forms such as braces.
+
+For [timing](records.md#uuid-measurements), generate n = 1, 17, 257,
+4,099 UUIDs from the same reset stream and capitalize a…f in odd
+zero-based text rows. Cycle the batch max(1, ⌊4096/n⌋) times. Consume
+both endpoint bytes of the parsed UUID or the formatted string.
+
+### C17 · JSON events
+
+For C17–C20 use `json/src.hpp` in one external translation unit with
+Charconv's `src/to_chars.cpp` and the Compat headers at the gitlink
+above. Use strict defaults and maximum depth 4,096 unless specified.
+C17 instantiates `json/basic_parser.hpp` with `json/basic_parser_impl.hpp`.
+Feed the first slice via `write_some(true,...)` and the remainder with
+`false`. Require full consumption, no error and done. Compare `invalid`
+or an event list. Code array begin/end as 1/2, object begin/end as 3/4,
+key/string as 5/6, any numeric event as 7, true/false/null as 8/9/10.
+Ignore fragments and punctuation. This tests syntax and event order.
+Exact offsets and the error taxonomy are native contracts.
+
+Enumerate lengths 0…7, each word over `0[],` in increasing base-four
+order with first digit least significant. Split at half rounded down.
+Then split each following fixture at every byte boundary including
+both ends. Entries are JSON string literals encoding the input bytes.
+
+```json
+[
+  "", " ", "0", "-0",
+  "true", "null", "false", "\"aé☃😀z\"",
+  "-12.0e+3", "[true,2,3.14,null,\"x\"]", "{\"a\":1,\"a\":2}", "{\"\":{}}",
+  "{\"x\":[[],{},2.0,\"\\u0041\\n\"]}", "\"\\u0000\\uD7FF\\uE000\\ud800\\udc00\\uDBFF\\uDFFF\"", "\"\\\"\\\\\\/\\b\\f\\n\\r\\t\"", "tru",
+  "trUe", "nil", "null true", "[]{}",
+  "[", "[,1]", "[1,]", "[1 2]",
+  "{]", "{a:0}", "{\"a\" 1}", "{\"a\":}",
+  "{\"a\":1,}", "/*x*/0", "+1", "01",
+  "-00", "-]", "1.]", "1e-]",
+  "1e", "1.", "-.1", "\"a",
+  "\"\\", "\"a\t\"", "\"a\\v\"", "\"\\u0g00\"",
+  "\"\\uDC00\"", "\"\\uD800x\"", "\"\\uD800\\n\"", "\"\\uD800\\u0000\"",
+  "\"\\uD800\\uDE"
+]
+```
+
+For n = 1…64 split n arrays around true at byte n, first with depth
+limit n then n−1. Finally split all 16 [measurement fixtures](json.md#json-measurement-protocol)
+at byte n. Compare 22,375 lines per host. For timing, use a null
+event sink, `number_precision::none` and one final write on a reset
+parser. Sum accepted lengths or −1 on error.
+
+### C18 · JSON trees
+
+Use `json/parse.hpp` with `number_precision::precise` and native
+`JSONNumbers.finite`. Generate 2,048 trees starting with depth 6,
+using the [C04 generator](#c04--extrema) seeded at 20261222. Step once
+per node in preorder. Reduce the high byte modulo 8, or modulo 5 at
+depth zero. Map 0…4 to null, true, false, a number, a string. For the
+number write (word shifted right 16) mod 1,000,000 minus 500,000 and
+append `.25`. For the string use `xé` followed by the high 32 bits in
+decimal. Code 5 is an array and 6 or 7 an object. Give each container
+(word shifted right 40) mod 5 children at depth one less. Object names
+are k followed by the zero-based local child ordinal. Use compact text.
+
+Append these inputs, then all 12 valid C17 measurement fixtures.
+
+```text
+{"":["hi","\uD83D\uDE00","\u0000\u0080"],"\u0000":"\b\f\n\r\t\/\\\""}
+["\uD7FF\uE000\ud800\udc00\uDBFF\uDFFF","é😀",-12.5]
+{"\u002f\u007e":"~1","a/b":{"x~y":[]}}
+```
+
+Walk each tree in preorder. Emit object or array and its child count.
+Before each object child emit the decoded key byte list. Emit string
+then a separate line of decoded bytes, number and unsigned binary64 bits
+on one line, or the literal itself. Object lookup uses the decoded key
+on the Mojo side. The quarter fractions and all other numbers in
+this domain convert exactly. Compare 25,032 lines. For timing include
+construction, validation and destruction on the 16 C17 workloads and
+sum root child counts or −1 on failure.
+
+### C19 · JSON output
+
+Use `json/serializer.hpp` with defaults. Generate the same C18 trees,
+omitting the `.25` suffix and replacing −12.5 by −1250 in the second
+extra input. This avoids comparing the Boost decimal renderer with
+retained lexemes. Reset a serializer on each parsed tree, call
+`read` until `done` and concatenate partial output. Compare the entire
+compact JSON line at widths 1, 2, 7, 31 and 4,096 for 10,315 lines
+on each machine. Zero capacity, calls after completion and reset
+mid-escape are checked natively. For [timing](json.md#output-measurements)
+retain the serializer buffer between batches and consume the byte count.
+
+### C20 · JSON Pointer
+
+Use `json/value.hpp` and `find_pointer` on C18 trees. For each of the
+2,048 generated documents, walk all nodes in preorder. Generate a path
+from each parent and local name or index, verify pointer identity and
+emit the resulting zero-based preorder ordinal. Next use this input.
+
+```text
+{"":[{"a/b":{"x~y":"ok"}}],"~1":42,"/":false,"é":{"\u0000":true},"a":[null,false],"0":[],"-":1,"a%b":2}
+```
+
+Look up the following paths in order (JSON string notation), then
+`/é/` followed by a NUL byte.
+
+```json
+[
+  "", "/", "//0/a~1b/x~0y", "/~01", "/~1", "/0",
+  "/-", "/a%b", "#/", "/é/~", "/absent~2", "/é/missing",
+  "/a/0/", "/a/", "/a/00", "/a/1b", "/a/~1", "/a/-",
+  "/a/2", "/0/0", "/a/9223372036854775807", "/a/92233720368547758070", "/a/1"
+]
+```
+
+Finally visit all elements i of each C17 object array, querying the
+decimal path `/i` with suffixes `/id`, `/missing`, `x`, `/a`, `/ok`.
+Use −1 for missing members or indices, −2 for bad escapes, −3 for
+missing slash, −4 for invalid indices, −5 for overflow, −6 for a
+lone dash on an array and −7 for scalar traversal. Compare 13,354
+lines. Native Int and Boost size_t have different maxima. The overflow
+fixture exceeds both. Offset diagnostics and ambiguous names are
+checked independently. The [timing domain](json.md#pointer-measurements)
+reuses parsed trees and path strings.
+
+### C21 · Percent escapes
+
+For C21–C24 build the 19 translation units under `libs/url/src`
+recursively into an isolated archive using the Horizon flags above.
+Define `BOOST_URL_NO_LIB=1` and `BOOST_URL_STATIC_LINK=1` throughout
+and `BOOST_URL_SOURCE` for the library objects. Link the archive only
+into the external runner. Use `url/encode.hpp`, `url/decode.hpp` and
+`url/grammar/lut_chars.hpp`. Disable form semantics (the defaults).
+
+For each of the unreserved alphabet, empty, `+/:@aAa` and digits
+0 through 9, encode bytes 0…255 together, then individually. For each
+row assert `encoded_size` agrees, emit encoded bytes then decoded
+bytes. Decode `a+%`, then append each byte i in turn and try that
+prefix followed by each byte j. Emit decoded bytes or `invalid`.
+Finish with `+%20%2b+%2520`, then encode and decode the following
+workloads with the default alphabet. Compare all 67,892 lines per
+host. Native errors carry offsets and check custom alphabet validity.
+
+For each n = 0, 1, 15, 32, 257, 4099, 65537 reset a uint64 state to
+20261222 for each workload. Update by 6364136223846793005 times
+the state plus 1442695040888963407 modulo 2⁶⁴ before taking each high
+byte. Use it modulo length to index `AZby.._-90~` or
+`a+b/c:~?name=2 &x=%25`, or take the raw byte. See the [timing
+method and limitations](url.md#measurement-method).
+
+### C22 · Query pairs
+
+Use `url/parse_query.hpp` and `url/params_encoded_view.hpp` with C21
+build settings. For each n = 0…7 emit all 4ⁿ words over `a&=+` in
+increasing code order, least significant digit first. Follow with
+single bytes 0…255 except raw brackets and the cases below. Boost
+permits both brackets (`url/rfc/detail/charsets.hpp`). The first AMD
+run exposed this difference. Preserve both cases as native rejections.
+
+```json
+[
+  "?x=3", "a=b=c&b&&=4", "a%26b=x%3Dy+&x=?q/path&%00=%ff",
+  "-._~!$'()*+,;:@/?", ";;;==", "a=b&%2x",
+  "a=b&x%2", "a=b#c", "a=%",
+  "&&a=2&b&a="
+]
+```
+
+For n = 0, 1, 16, 128, 4096 repeat `a=1&b&c=&d=3=4&`, then
+`a%26b=x%3Dy+&%00=%ff&` n times. Represent a parsed query by a list
+starting with its field count. For each field append the key length
+and bytes, a 0/1 presence flag, then value length and bytes. Use
+`invalid` on parse failure. Compare all 22,119 common lines.
+Measure [validation and iteration](url.md#c22--ordered-query-pairs)
+separately on the repeated patterns.
+
+### C23 · Path segments
+
+Use `url/parse_path.hpp` and `url/segments_encoded_view.hpp` with C21
+build settings. Use C22's word order with alphabet `a/.+`, all 256
+one-byte inputs and the following fixtures.
+
+```json
+[
+  ".", "/", "/./", "./",
+  "./a/../", "/.//.//", "a:b/%2F%2f/+/%00/%ff", "/:@!$&'()*+,;=",
+  "/a/%2X", "/%2", "a/b?c", "a/b#c",
+  "a//b/", "////", "/%/"
+]
+```
+
+Repeat `/alpha//b+c/`, then `/%2F/%ff/ab%3Fx` at each C22 size.
+Emit `invalid` or a list of the absolute flag, count and each segment's
+length and bytes. Boost hides a leading dot before a slash for `./`
+and `/./` prefixes (see `url/detail/path.hpp`). In these cases restore
+one initial dot segment and increment the count before comparison.
+All 22,126 lines then match per host. [Timing](url.md#c23--encoded-path-segments)
+uses only the repeated workloads, which need no prefix adapter.
+
+### C24 · URI components
+
+With the C21 build use `url/parse.hpp` and `url/url_view_base.hpp`.
+Call `parse_uri` for scheme-qualified inputs with optional fragment.
+Generate `X+v.1://` plus one member from each row below, last row
+varying fastest.
+
+```json
+[
+  ["","@","u:p@","%00%40@"],
+  ["","Host.example","h%2fst","127.0.0.1","[::]","[fe80::1]","[::ffff:192.0.2.128]","[v1.a:b]"],
+  ["",":",":0",":1234567890123456789012345"],
+  ["","/","//","/a/b%2Fc//"],
+  ["","?","?a&b=&c=%26+?"],
+  ["","#","#a/b?%23"]
+]
+```
+
+Append these cases.
+
+```json
+[
+  "x:", "x:/",
+  "x://", "x:////",
+  "x:///dir/?#", "SCHEME://user:pw@host:/p/q?a=b&c#part",
+  "x:+opaque", "urn:isbn:123",
+  "file:///tmp/hello%20world", "z://:0?",
+  "z://@", "z://:p@%23?%00#",
+  "z://[::1]:65536/?%23#?", "z://[1::]/",
+  "z://[::ffff:192.0.2.128]/", "z://[1:2:3:4:5:6:192.0.2.1]/",
+  "z://[v1.a:b]/", "z://192.000.300.2",
+  "z://a.b.c.:1234567890123456789012345", "z://%ff/%00?%ff=%ff",
+  "z:a?who?here#fr/ag?", "x://::",
+  "x://a@b@c", "x://host:non-digit",
+  "x://[xyz]", "x://[:::1]",
+  "x://[::]z", "x://[4:5:6:7]",
+  "x://[]", "x://[1:2:3:4:5:6:7:8:]",
+  "x://[1:2:3:4:5:6:7:8:9]", "x://[::ffff:192.0.002.1]",
+  "x://[v1.]", "x://[v.1]",
+  "x://[::/", "x://[::/x",
+  "x://host name/", "x: a",
+  "x:a%2x", "x:a/%2",
+  "x://%2", "x:?b=%",
+  "x:#bad%23frag", "%",
+  "1x:", "x_:",
+  "://", "/relative",
+  ""
+]
+```
+
+The original run with `x:#bad#frag` exposed one additional Boost
+extension in `url/rfc/detail/charsets.hpp`. The native contract rejects
+a second literal hash. Use the escaped spelling in the common trace.
+Finally for each C22 n append the three timed URIs.
+
+1. `https://host.example`, C23 plain path and `#`.
+2. `X+v.1://u:p@[::ffff:192.0.2.128]:8080`, C23 escaped path, `?`,
+   C22 escaped query and `#part`.
+3. The second input with `%2` appended.
+
+Emit `invalid` or one list for scheme, authority, userinfo, host,
+port, path, query and fragment. For each append start, end, size
+and encoded bytes. Compute positions from component lengths and
+presence flags with delimiters restored. Use −1 for both offsets
+when absent and assert pointer equality for nonempty spans.
+Compare 4,672 lines. For [timing](url.md#c24--scheme-qualified-uri-views)
+consume host, path and query length sum or −1 on failure.
+
+### C25 · Serial days
+
+For C25–C28 use Date_Time with the header `date_time/gregorian/gregorian.hpp`.
+Inspect `greg_date.hpp` and `greg_calendar.hpp` in the same directory.
+Enumerate each day in increasing order for years 1400, 1401,
+1600…2000 inclusive, 2100, 2400, 9998 and 9999. Boost's ordinary year
+range begins at 1400. Exclude special dates. Subtract 1,721,426 from
+`date::day_number()` for the native epoch. Add it back for the
+`date_int_type` constructor, then call `year_month_day()`. Emit serial
+and recovered year, month and day. Compare 148,654 lines per host.
+
+For each [measurement](calendar.md#calendar-measurements) reset the
+C21 generator to 20261222. After each step choose year 1600 plus
+bits 32…63 modulo 400 and month 1 plus bits 16…63 modulo 12. Use day
+1 plus the full unsigned state modulo month length for mixed data.
+Use the final day for the month-end case. Run both directions on
+each distribution.
+
+### C26 · ISO weeks
+
+Use the C25 dates and `greg_date.hpp`. Emit ISO week year, week from
+`week_number()`, then weekday as 1 plus the remainder of
+`day_of_week().as_number()` plus 6 modulo 7. Start at the Gregorian
+year, subtract one for January in week 52 or 53 and add one for December
+in week one. Compare 148,654 lines per host. [Time](calendar.md#c26--iso-weeks)
+the C25 mixed dates and a New Year distribution. For the latter use
+the same year, then choose from December 28…31 followed by January
+1…4 using bits 8…10 of the updated state, zero-based.
+
+### C27 · Month shifts
+
+Use `greg_duration_types.hpp` in the C25 directory. For years
+1600…1999, months 1…12 and valid days 1, 28, 29, 30 and 31, add
+`gregorian::months(delta)` for −25, −13, −12, −2, −1, 0, 1, 2, 12,
+13 and 25. Emit the resulting year, month and day. Compare 234,267
+lines against the preserved-end policy. Boost preserves last days by
+default. Defer comparison for clipping alone. For [measurements](calendar.md#c27--signed-month-shifts)
+use C25 mixed dates and month ends with delta equal to the C25 serial
+modulo 49 minus 24.
+
+### C28 · Fixed calendar text
+
+Use `formatters.hpp` and `parsers.hpp` in the C25 directory.
+For every C25 trace date call `to_iso_extended_string` followed by
+`from_simple_string`. Check round trips and emit spelling followed
+by 512 times parsed year plus 32 times parsed month plus day.
+Compare 148,654 lines per host. The Boost parser accepts additional
+formats, so malformed spelling, diagnostics and the pre-1400 range
+remain native checks. [Measure](calendar.md#c28--exact-width-calendar-text)
+only the shared valid format.
+
+### C29 · Median and median absolute deviation
+
+Use `math/statistics/univariate_statistics.hpp` with mutable copies
+for `median` and `median_absolute_deviation`. The latter computes
+the median internally. First enumerate words of length 1…8 over
+(−0.5, 0.25, 1) by increasing ternary code, low digit first. Follow
+with all C29 timing inputs below ordered by n, distribution then
+variant. On this domain the middle averages and deviations are
+exact in binary64. Emit unsigned binary64 bits of median and MAD
+on each of 9,936 lines.
+
+For an additional independent exact model use
+`multiprecision/cpp_int.hpp`. From state 20261222 take consecutive
+C21 generator words without resetting across the following four
+modes. For each mode m = 0…3 and i = 0…8191 generate 1 + i mod 32
+binary64 values. Each value starts as one updated uint64 word w.
+
+1. For mode zero leave w unchanged.
+2. For mode one mask with `0x80ffffffffffffff`.
+3. For mode two set all bits in `0x7fc0000000000000`.
+4. For mode three retain the sign and choose by w mod 6 among zero,
+   minimum subnormal, minimum normal, one, the successor of one and
+   the largest finite binary64.
+
+If the encoded exponent is 2047, toggle bit 52. Express each value
+as an integer in units of 2⁻¹⁰⁷⁴ and sort. Let t be the sum of the
+two central entries (use the middle twice for odd length). Sort
+|2x−t| and form its central sum u likewise. Round t/2 and u/4 once
+each to nearest even in the original units, with zero canonicalized
+positive. Append unsigned bits in the same format as above. Compare
+42,704 complete lines on each CPU.
+
+For [measurements](sample-statistics.md#sample-measurements) use
+n = 1, 8, 31, 256, 4097, 65536. For each distribution prepare variants
+r = 0…3, each with C21 generator seed 20261222 + 17r. Let h be the
+upper 32 bits of each updated word. The four series are h mod 200001
+minus 100000, h mod 7 minus 3, min(i,n−i)+r for zero-based position i,
+and 7+r. Cycle variants from zero. Copy the input inside both timed
+operations to preserve caller order. Consume four times the result.
+
+### C30 · Population shape
+
+Use sequential `skewness` and `excess_kurtosis` in
+`math/statistics/univariate_statistics.hpp` and inspect
+`math/statistics/detail/single_pass.hpp`. Emit the two binary64
+results as **signed** 64-bit bit patterns. For this and subsequent
+numerical traces compare dimensions, decode bits, require finiteness
+and check each value before timing. Require byte-identical native
+streams across CPUs and likewise for the external streams unless
+otherwise noted.
+
+Follow C29 word enumeration with digits mapped to −1, 0, 2, omitting
+constant samples. Boost returns zero skewness and −3 excess there.
+Native code reports undefined shape. Next generate C29 uniform inputs
+with variant r = 0…2047 and length 3 + r mod 511. Append all C29 timing
+inputs except length one and the constant distribution. Check 11,924
+rows (23,848 values) to 2×10⁻¹² times max(1, |reference|). Worst observed
+scaled difference was below 4×10⁻¹⁴ on each CPU. Large offsets and
+extreme scales use native checks because the reference recurrence
+can lose variation or overflow on those inputs.
+
+For [timing](sample-statistics.md#c30--population-shape) use the
+same sizes, variants and batches as C29 with those exclusions. Sum
+rounded 65536 times skewness plus 5 and rounded 65536 times excess
+plus 4, applying each offset before multiplying.
+
+### C31 · Lagged autocorrelation
+
+`math/statistics/ljung_box.hpp` computes lagged products internally,
+returning an aggregate and p-value. Use its Q at k lags with zero
+fitted degrees of freedom as an indirect check. Compare every signed
+lag separately using a model with `mean` from C30's univariate header
+and `boost::inner_product` from `range/numeric.hpp`, which delegates
+to the standard implementation. Subtract the full mean once and take
+inner products of prefix and suffix of length n−h divided by the
+full squared norm. Emit lag 0 through k then Q, computed natively as
+n(n+2) times the sum over h=1…k of r(h)²/(n−h). Use C30 bit encoding
+and a scaled tolerance of 2×10⁻¹¹. The largest observed scaled
+difference was below 7.3×10⁻¹³ for 31,550 values on each CPU.
+
+For n = 2…101 try +1,−1 alternating then a unit impulse at ⌊n/2⌋
+with all lags. Next for r = 0…1023 use C29 uniform inputs with
+n = 2 + r mod 63 and k = 1 + r mod (n−1). Append the following
+20 timing inputs for 1,244 rows. At C30 sizes use C29 uniform
+variant zero at k=1, alternating then impulse at k=min(n−1,32)
+and the same uniform series at k=min(n−1,256). Use
+max(1,min(2048,⌊131072/(n(k+1))⌋)) calls per sample. [Time](sample-statistics.md#c31--lagged-autocorrelation)
+the complete normalized series adapter without Q or a p-value.
+Undefined cases and k=0 are native tests.
+
+### C32 · Spearman rank correlation
+
+Use `range/algorithm/stable_sort.hpp` to sort original positions with
+`boost::range::stable_sort`. Assign the average of each block's first
+and last one-based ranks, scatter into input order and apply
+`boost::math::statistics::correlation_coefficient` from
+`math/statistics/bivariate_statistics.hpp`. The rank adapter is
+specific to the comparison. Map NaN on a verified constant vector
+and Kiln's constant error to −2. Use C30's binary64 protocol and
+2×10⁻¹² absolute tolerance, allowing independent summation orders.
+The largest observed difference was 2.23×10⁻¹⁶ or less on each CPU.
+
+For n=2…8 use xᵢ=i² and all lexicographic permutations of 0…n−1
+as y via `boost::range::next_permutation` in
+`range/algorithm/permutation.hpp`. Then take 0…6560 in base three,
+alternating least significant digits into x and y to form length-four
+vectors. Append C30 sizes with pairs of C29 uniform variants 0 and 1,
+the same variants with ties, then xᵢ=i and yᵢ=n−i. Compare all
+52,808 outputs. [Time](sample-statistics.md#c32--spearman-rank-correlation)
+the last 15 inputs for max(1,min(512,⌊16384/n⌋)) calls per sample.
+Range delegates sorting and permutation to standard algorithms.
+
+### C33 · Normal tails
+
+Use `boost::math::normal_distribution<long double>` from
+`math/distributions/normal.hpp`, with binary64 arguments widened
+before standardization. Call `cdf(d,x)` and `cdf(complement(d,x))`.
+Round each result to binary64 and emit its signed 64-bit bit pattern.
+For C33–C35 compare every probability for finiteness and range [0,1].
+Require |native−reference| ≤ 1.2×10⁻¹²×reference + 2δ where δ=2⁻¹⁰⁷⁴,
+with the additional C33 check of exact agreement through 20δ. This allows for the roughly z²
+amplification of a few units of roundoff at 38 standard deviations,
+long recurrence products and last-step rounding. Track the maximum
+absolute error and the maximum relative error after deducting 2δ.
+The tolerance does not permit a small tail to be rounded away.
+
+For z=i/64, i=−2560…2560, take (x,μ,σ)=(μ+σz,μ,σ) for
+(μ,σ)=(0,1),(1.25,2),(0,10¹⁵⁰),(0,10⁻¹⁵⁰). Next take the
+standard law for x=k/1000 at k=38460…38494. For σ=δ then maximum
+finite M, loop x=−M,−σ,0,σ,M and μ=−σ,0,σ. Append the three
+query sets below per size, for 72,869 pairs.
+
+For n=1,31,1024,16384 restart the C29 generator at 20261222 per
+set. Let f be the high 16 bits after each step divided by 65536.
+Use z=4f−2, 5+8f and 35+4f, respectively, and x=1.25+2z.
+[Time](distributions.md#c33--normal-tails) prebuilt binary64 laws
+with μ=1.25, σ=2 for n×max(1,⌊16384/n⌋) queries per sample.
+Measure CDF for the first set and survival for each set against
+Boost double. Also measure direct pinned `erfc` with the corresponding
+sign, without checked construction or the extreme-tail correction.
+
+### C34 · Binomial counts
+
+Use `boost::math::binomial_distribution<long double>` in
+`math/distributions/binomial.hpp` with binary64 inputs. Add
+`pdf(d,k)` after the C33 CDF and complement fields. Use the same
+probability check. Compare every k in 0…n for n=0…20 and p=a/8,
+a=0…8. For n=31,63,128,1000,10000,1000000, loop over p in
+
+    0, 1e-300, 1e-12, 1e-6, 1/1024, 0.01, 0.1, 0.2, 0.25, 1/3,
+    0.499, 0.5, 0.9, 0.999999, 0.9999999999999999, 1.
+
+Test k=0,1,n−1,n and m+sz clamped to 0…n for m=⌊np⌋,
+s=max(1,⌊√(np(1−p))⌋) in binary64, and
+z=−40,−38,−36,−20,−8,−1,0,1,8,20,36,38,40. Next use one step
+of the C29 generator per n=1…4096 starting at 20261222. Divide
+the high word by 2³² for p and reduce the low word modulo n+1
+for k. Include the timed inputs, giving 8,047 triples per host.
+Check signed thresholds outside the support natively.
+
+For n=8,128,2048,32768,1000000 take p=1/2 and 0.0001 at z=−8…7,
+then p=0.2 at z=8…23. [Time](distributions.md#c34--bounded-binomial-counts)
+prebuilt binary64 distributions, with one native `tails` call or
+a direct Boost CDF plus its complement. Consume the upper result
+with twice the weight. Run 16×min(128,max(1,⌊1024/⌊√n⌋⌋)) queries
+per sample. Each arithmetic path uses constant scratch.
+
+### C35 · Poisson counts
+
+Use `boost::math::poisson_distribution<long double>` from
+`math/distributions/poisson.hpp` and C34's three outputs and
+probability rule on 10,270 positive-rate fixtures. For k=0…128
+within each rate use δ, 10⁻³⁰⁰, 10⁻¹⁰⁰, 10⁻¹⁶, 10⁻⁶, 0.125,
+0.5, 1, 2.25, 8, 16, 24, 64, 100, 500, 745, 746, 1000 and 10³⁰.
+For k=10000,65534,65535,65536,65537,10⁶,10⁹,2³²,2⁴⁰,2⁵³,2⁶³−1
+take λ=k+z√k for z=−40…40 in quarter steps with binary64
+arithmetic. Then use 4,096 C29 steps from 20261222. Take
+k=2000+(state>>43), z=(((state>>16) mod 8001)−4000)/100.
+Append the two sets of timing keys below, once each. Test zero rate
+and negative thresholds in Mojo. In the revised run require exact
+agreement whenever the reference is at most 20δ.
+
+The first direct run exhausted one million lower-gamma series
+iterations in the 2⁴⁰ region. For the 1,637 rows with k≥10⁹
+independently integrate f(y)=exp(k log1pmx(y/√k)) on [−50,b]
+and [b,50], b=(λ−k)/√k, in long double. Use
+`boost::math::log1pmx` from `math/special_functions/log1p.hpp`
+and `boost::math::quadrature::gauss<long double,30>` from
+`math/quadrature/gauss.hpp` with unit panels and a short last
+panel. Repeat with order 20 and half-length panels. This computes
+the gamma integral in linearly shifted coordinates without the
+native inverse series. Concavity of log f bounds each discarded
+tail by its endpoint height over its absolute log slope, less than
+10⁻⁵⁴⁰ here. Divide the right integral, left integral and f(b)/√k
+by the sum of the two integrals. Require each integral to change by
+less than 10⁻¹⁴ relatively on refinement. Preserve direct results
+for the overlap 10⁹≤k<2⁴⁰ in each host's comparison log, including
+disagreements. The direct Boost comparison remains partial.
+
+For λ=n=1,16,1024,65536,1000000,4294967296 let
+k=max(0,n+⌊√n⌋z) for z=−8…7 then 9…24. [Time](distributions.md#c35--poisson-counts)
+CDF and mass on the first set, survival on the second, against
+prebuilt binary64 distributions. Run 2,048 calls for n<64,
+128 through 65,536 and 1,024 above that. Exclude 2³² from paired
+timing. Its direct binary64 preflight produced a maximum complement
+sum error of 2.09×10⁻¹² on AMD. Keep those 32 direct triples as
+diagnostics and retain the independent native timings.
+
+
+### C36 · Empirical distribution
+
+Use the more specific header
+`math/distributions/empirical_cumulative_distribution_function.hpp`
+and `boost::math::empirical_cumulative_distribution_function<std::vector<double>>`.
+Make a finite checked copy, canonicalize zero and move into the
+constructor with its default sorting. Call `operator()` for CDF.
+Consume a separate instance with `return_data` to check sorted
+ranks. For inverse queries use `boost::irange` from `range/irange.hpp`
+and `boost::range::lower_bound` from `range/algorithm/lower_bound.hpp`
+over ranks 1…n with the rounded rank/n predicate. This is a Range
+adapter. The Boost distribution supplies no inverse method.
+
+Enumerate length n=1…8, code=0…3ⁿ−1 with least significant base-three
+digits first minus one. For each sample emit CDF at x=k/2, k=−3…3.
+Next for each rank emit inverse queries at rank/n and its two
+neighbors in ascending probability order, omitting values above
+one. Then at each timed size for each mode and variant below
+emit every ordered sample value followed by each CDF/inverse pair.
+Compare signed binary64 patterns exactly for 707,784 outputs.
+The strict survival function and invalid inputs are checked natively.
+
+For n=8,31,256,4097,65536 use uniform, tied and constant samples.
+Use C29 variants 0 and 1. Reduce the upper 32-bit word modulo 65536
+then keep it, reduce it modulo seven or replace it with three.
+For i=0…128 take x=517i−1 on uniform inputs, (i mod 9)−1 otherwise,
+and p=i/128. [Time](distributions.md#c36--empirical-cdf-and-inverse-ranks)
+max(2,min(512,⌊32768/n⌋)) alternating constructions, retaining
+the object and consuming rank ⌊n/2⌋+1. Time CDF and inverse
+separately on variant zero over 128 repetitions of all keys.
+Keep probabilities as in C33 and consume the integer-valued
+quantile directly. Also time the native binary-search baseline.
+
+### C37 · Bilinear grid
+
+Use `boost::math::interpolators::bilinear_uniform<std::vector<double>>`
+in `math/interpolators/bilinear_uniform.hpp` and its
+`detail/bilinear_uniform_detail.hpp`. Validate and copy finite
+observations before moving the copy into the constructor. Rows
+increase with y. Use only in-domain queries on exactly representable
+grids. Kiln additionally validates each rounded axis and raises typed
+errors. Boost can report an out-of-domain query with NaN and a
+diagnostic. Do not equate errors or near-coincident axes.
+
+For C37–C40 define data variant v by the C29 unsigned recurrence
+seeded with 20261222+17v. Use the high 16 bits after each step
+minus 32768. At n=2,9,33,129,513 use n rows, n+1 columns, origin
+(−3,5) and steps (1/2,2). For variants 0 then 1 emit the value
+times 256 as an exact integer at every knot in row-major order,
+then on each of three 4,096-point sets. For i=0…4095 take
+x=a/32−3, y=b/8+5.
+
+- Random uses the high word modulo 16n+1 for a and the low word
+  modulo 16(n−1)+1 for b, with seed 20261222.
+- Row traversal uses remainder and quotient of i by 16n+1, reducing
+  the quotient modulo 16(n−1)+1.
+- Boundary starts with the same random pair. For i mod 4 equal
+  to 0,1,2,3 replace a by 16n, b by 16(n−1), a by 0 or b by 0,
+  respectively.
+
+Compare 686,220 outputs. [Time](interpolation.md#c37--bilinear-grid)
+max(2,min(512,⌊65536/(n(n+1))⌋)) alternating constructions,
+consuming the first corner. Time each query set separately with
+variant zero, four cycles of the set. Consume the same scaled results.
+
+### C38 · Cubic Hermite curves
+
+Use `boost::math::interpolators::cubic_hermite<std::vector<double>>`
+from `math/interpolators/cubic_hermite.hpp` with
+`detail/cubic_hermite_detail.hpp`. Validate finiteness of the
+three arrays and adjacent widths before passing copies by move.
+For all probes emit signed binary64 patterns for `operator()` and
+`prime`. Require finite outputs and absolute differences at most
+2×10⁻¹³ times max(1,|reference|). This allows different polynomial
+evaluation orders and the power basis for the Boost derivative.
+Invalid and extreme arithmetic cases are checked natively.
+
+For n=2,17,257,4097,65537 take x₀=1 with consecutive widths 1/2,
+1,2 repeating. For C37 observation variants 0 then 2 and slope
+variant 1, emit every knot pair then each of two 4,096-query sets.
+At i=0…4095 take q=xₖ+j(xₖ₊₁−xₖ)/64. For random keys use high
+and low generator words reduced modulo n−1 and 65, seed 20261222.
+For ordered keys use quotient and remainder of ⌊64i(n−1)/4096⌋
+by 64. Append the following decimal arrays for x, y and slopes.
+
+    0.01, 0.2, 0.93, 1.09375, 2, 2.1, 3.8, 5.02, 6.31
+    −1, 0.2, 0.5, −1.7, 0.3, 1.3, −1.2, 1.7, 0.5
+    4, 0.3, 0, −0.5, 0.1, 1.1, 1.11, 1.111, −0.75
+
+For each adjacent pair a,b append the inward neighbors of a then b
+and a+(b−a)j/1000 for j=1…999. Compare 229,748 pairs.
+[Time](interpolation.md#c38--cubic-hermite-curves)
+max(2,min(512,⌊32768/n⌋)) alternating constructions with first
+value consumption. Time random value and derivative, then ordered
+value using variant zero. Take four cycles per set and consume
+the dyadic results multiplied by 2²⁰.
+
+### C39 · Uniform cubic spline
+
+Use `boost::math::interpolators::cardinal_cubic_b_spline<double>`
+in `math/interpolators/cardinal_cubic_b_spline.hpp` and
+`detail/cardinal_cubic_b_spline_detail.hpp`. Validate finiteness
+and pass begin, end, origin −1, step 1/2 and explicit derivatives
+1/4 and −3/4. Call `operator()` and `prime`. The two bases represent
+the same clamped interpolant. Use the C38 numerical rule allowing
+for the different linear systems. A missing Boost derivative
+requests an estimate. Natural or mixed ends, rounded unequal
+widths, invalid arguments and n=2 are native coverage only.
+
+At n=3,17,257,4097,65537 take C37 observation variants 0 then 1
+divided by 32768. Emit pairs at each knot then two sets of 4,096
+queries q=j/128−1. Use the upper generator word modulo 64(n−1)+1
+with seed 20261222, then j=⌊64i(n−1)/4095⌋ for i=0…4095. For
+n=3…33 take the same scaling on variant 2 with endpoint slopes
+s and −s for s=−1,0,1. Append pairs at q=i/32−1 for i=0…16(n−1).
+Compare 247,131 pairs. [Time](interpolation.md#c39--uniform-cubic-spline)
+the alternating setup, two random operations and ordered values
+as in C38. Keep v and accumulate the integer part of (v+16)×65536+0.5.
+
+### C40 · Barycentric rational interpolation
+
+Use `boost::math::interpolators::barycentric_rational` from
+`math/interpolators/barycentric_rational.hpp` with
+`detail/barycentric_rational_detail.hpp`. Supply the explicit
+degree, checking finite increasing knots and finite observations
+for the double version. Compare the selected native path with
+Boost double and the independently scaled path with Boost long
+double rounded back to double. Use C38 bit encoding and a scaled
+tolerance of 5×10⁻¹² for conditioning and different sum orders.
+Check extreme spacing, cancellation diagnosis and errors natively.
+
+For n=8,31,256,4097 take C38 knots, d=0,3,7 and C39 scaled variants
+0 then 1. Emit pairs on every knot then 256 probes. Restart with
+seed 20261222. Choose k by the high word modulo n−1. For i mod 4
+equal to 0 take the next representable number above xₖ, for 1
+take xₖ, otherwise take xₖ+j(xₖ₊₁−xₖ)/64 with j one plus the
+low word modulo 63. Append n=2…13 using scaled variant 2, every
+degree 0…n−1 and per interval the inward neighbors of both ends
+then the 15 interior sixteenths. Compare 44,872 pairs.
+
+[Time](interpolation.md#c40--barycentric-rational-interpolation)
+max(2,min(256,⌊16384/(n(d+1))⌋)) alternating constructions,
+consuming the first value, and max(1,⌊256/n⌋) cycles of the probe
+set for variant zero. Use C39 consumption. The external timing uses
+the double constructor with borrowed arrays copied into the object.
+Boost does not provide Kiln's denominator check.
+
+### C41 · Sampled trapezoids
+
+Use `boost::multiprecision::cpp_int` in `multiprecision/cpp_int.hpp`
+to form the direct panel products in units of 2⁻²¹⁴⁹. Round their
+sum once by integer division, remainder comparison and `ldexp`.
+Compare the signed result bits with +infinity marking overflow.
+The adaptive `boost::math::quadrature::trapezoidal` in
+`math/quadrature/trapezoidal.hpp` accepts a callable. Separately
+check the first 516 paths by applying it in long double to each
+panel's linear y(t) over [0,1], multiplying by its signed width
+and summing. This is a partial correspondence. Time only the exact
+integer adapter against the native sample operation.
+
+For each n=0…128 take modes 0 and 1, variants v=0 then 1.
+Use C37's recurrence and seed. Start a position at zero, update it
+per point by the upper 32-bit word modulo eight in mode 0, or
+modulo 17 minus eight in mode 1. Set x=position/4 and
+y=((state>>52)−2048)/16. Then for r=0…4095 draw 2+(r mod 31)
+pairs of consecutive generator words with a single initial seed of
+20261222. For x use mode r mod 4 and for y use ⌊r/4⌋ mod 4.
+Mode 0 keeps the word. Modes 1,2,3 apply AND 0x87ffffffffffffff,
+OR 0x7f00000000000000 or AND 0xbfffffffffffffff respectively.
+Clear the low exponent bit if all exponent bits are set.
+Reinterpret as binary64.
+
+Finally emit the 30 [timing paths](quadrature.md#c41--composite-trapezoids)
+at n=2,17,257,4097,65537 with both variants of the two position
+modes above and a third cancellation mode. At zero-based i use
+x=⌊(i+1)/2⌋ and, according to ⌊i/2⌋ mod 4, y cycles through
+the largest finite value, (1+v)/8, the negative largest value
+and (1+v)/8. Compare all 4,642 answers. Alternate variants for
+max(2,min(512,⌊65536/n⌋)) calls. Consume the XOR of the low and
+high 32-bit halves of each answer.
+
+### C42 · Gauss–Legendre rules
+
+Use `boost::math::quadrature::gauss<double,k>::integrate` in
+`math/quadrature/gauss.hpp`. Emit the monomial integrals on [−1,1]
+and [0,1] in pairs, using repeated multiplication for each degree
+0…2k−1 at orders k=1…16. Then for k=2,4,8,16 emit pairs for
+x²+2x+3 and exp(x) on 256 intervals per order. Use the C29
+recurrence from 20261222, taking one step per interval. Take
+a=((state>>56)−128)/64 and b=a+(1+(state mod 8))/16. Restart for
+each order. Compare all 2,592 results using the C38 bit protocol
+and 3×10⁻¹⁴ scaled tolerance for differences in coefficient
+generation, sample ordering and summation.
+
+[Time](quadrature.md#c42--gausslegendre-integration) the last two
+functions independently over 128/k cycles of the intervals per
+order. Reuse prepared coefficients. Consume the nearest integer to
+65,536 times each positive result, ties upward. Extreme bounds,
+nonfinite evaluations, callback order and failures are native tests.
+
+### C43 · Finite double-exponential integration
+
+Use `boost::math::quadrature::tanh_sinh<double>` from
+`math/quadrature/tanh_sinh.hpp`. Reuse the default instance and
+call `integrate` on [0,b] with each relative tolerance 10⁻⁶,
+10⁻¹⁰,10⁻¹³. Set native absolute tolerance to zero. For each
+tolerance in order, use 1/√x, log(x/b), 1/√(x(b−x)) and exp(−x).
+For the third use the two-argument callback. On Boost take d as
+the absolute signed endpoint complement and evaluate
+1/(√d √(b−d)). The native callback receives both distances.
+Use b=i/8 for i=1…256 within each function. These integrands
+have fixed sign, so a relative test against the integral of
+absolute values has the same scale.
+
+Require native convergence. Compare 3,072 finite values via
+C38 bit encoding with 5×10⁻¹² scaled tolerance, a separate fixed
+target even for the loose setting. [Time](quadrature.md#c43--finite-double-exponential-integration)
+eight cycles of the first 32 inputs per group. Use prepared
+rules after preflight, including the native direct-coefficient
+baseline. Consume ⌊65536|v|+1/2⌋. Compare values and end-to-end
+costs for these inputs only. Callback order, evaluation counts,
+stopping policies, validation and error indicators differ.
+
+### C44 · Semi-infinite integration
+
+Use `boost::math::quadrature::exp_sinh<double>` in
+`math/quadrature/exp_sinh.hpp` with its default constructor and
+explicit infinite bound. Use C43's order of tolerances and b=i/8,
+i=1…256. Evaluate exp(−x/b), exp(−x/b)/√x and (1+x/b)⁻² on the
+positive ray from zero. Evaluate exp(x/b) on (−∞,−1]. Use the
+default native scale. Their answers are b, √(πb), b and b exp(−1/b).
+Check convergence and compare the two native coefficient paths.
+Use [C43's timing protocol](quadrature.md#c44--semi-infinite-integration).
+
+The original fixed 5×10⁻¹² scaled difference check missed 67 of
+3,072 matching-tolerance comparisons. Preserve that diagnostic.
+Require both implementations to meet the requested relative
+tolerance against the analytic answer. Require the paired gap
+to be at most twice that tolerance times the answer. Independently
+check every native output against the Boost 10⁻¹³ run using the
+original fixed threshold. No divergent fixtures are timed or passed
+to Boost. Hard callback limits, convergence status, scale choice
+and failure handling are native coverage.
+
+### C45 · Borrowed matrices
+
+C45–C48 use Boost.uBLAS headers under `numeric/ublas/` in Boost's
+include tree. Build with `BOOST_UBLAS_CHECK_ENABLE=1`. For C46–C48
+set `BOOST_UBLAS_TYPE_CHECK=0` to avoid redundant internal reference
+products. Check complete results independently. Use `matrix.hpp`
+and `matrix_proxy.hpp`, with `matrix_expression.hpp` for `trans`.
+Use row-major `matrix<int64_t>`, `matrix_slice` and `slice` for
+C45. Compare valid mapped access. Rejecting invalid layouts,
+arbitrary physical strides and lifetime rules are native checks.
+
+For rows n=0…18, columns m=0…15, padding p=0…3 take a physical
+n×(m+p) matrix with C37 generator variant p. Emit dimensions then
+all elements in logical row order, first for the unpadded slice
+and then its transpose. When nonempty, also emit the slice starting
+at the last row and column with steps −2 and −3 down through valid
+indices. Write 101i+j through each such logical cell and emit all
+physical values including padding. Then at each timed size below
+for variants 0 and 1 emit dimensions and values for the original
+logical view, transpose and decimated view. Compare 1,504,210 lines.
+
+For n=1,7,32,129,512 set m=n+3 and p=1+(n mod 8).
+[Time](dense-matrix.md#c45--borrowed-matrix-views) 16,384 view
+constructions alternating matrices and consuming first and last
+elements. Separately time full row-order sums on the first input
+using the original view, transpose, and a view starting at zero
+with steps 2,3. Repeat max(2,min(4096,⌊262144/cells⌋)) times for
+each logical shape.
+
+### C46 · Dense multiplication
+
+Use `block_prod<matrix<double,row_major>,32>` from
+`numeric/ublas/operation_blocked.hpp`. Project logical ranges from
+row-major matrices with the stated pitches. Transpose the second
+range in the third mode. Check dimensions and scan inputs and
+outputs for finite entries in the adapter. Keep uBLAS's default
+panel caches. Kiln's reduction uses fused updates. The adapter can
+round separate products and combine panel sums. Restrict exact
+comparison to dyadic data where every product and partial sum is
+exact. Cover cancellation and floating reduction order natively.
+
+Form m×k and k×p data with pitches k+mode and p+mode. For each
+physical entry, padding included, take the C37 generator with the
+given variant and use ((state>>58)−32)/8. Kiln additionally shifts
+the start by one element. For m,k=0…7 and p=0…9 use mode 1
+with variants 1 and 2. At each timing size n=3,7,17,31,32,63,64,
+127,192,256, take modes 0,1,2. Mode 0 is square. Mode 1 takes
+m=max(1,⌊n/3⌋), k=n+5, p=n+7. Mode 2 is square with the
+transposed right operand. Use variant pairs (0,1) and (2,3) in
+each case. For each product emit dimensions then values times
+64 in row order. Compare all 615,700 lines. Check each of the
+four blocked variants against the native direct result as well.
+
+[Time](dense-matrix.md#c46--dense-matrix-multiplication) complete
+calls on preformed views, alternating variants for
+max(2,min(1024,⌊262144/(mkp)⌋)) products. Retain the output and
+consume the sum of its first, middle (index ⌊mp/2⌋) and last values
+times 64. Time native finite scans separately with an existing
+output. Use identical input sequences for the five native variants.
+
+### C47 · Triangular solves
+
+Use `inplace_solve` on a copy of the input vector with
+`lower_tag`, `upper_tag`, `unit_lower_tag` and `unit_upper_tag`
+from `numeric/ublas/triangular.hpp`. Enable
+`BOOST_UBLAS_SINGULAR_CHECK`. Check shapes and finiteness of
+the right side, active coefficients and result. For n=0…65,
+129,512,1025 take the four modes in the listed order. Start
+the C29 recurrence at 20261222+n and advance once per cell
+in row order. Store ((state>>60)−8)/8192 in active off-diagonal
+cells. A stored diagonal alternates 4 and −2, beginning at 4.
+Use NaN for every unused cell, including implicit unit diagonals.
+
+For v=0,1 take xᵢ=((17i+5+3v) mod 29)−14 and form the right
+side independently as Ax. Compare each solution exactly with x
+and emit the length and integer entries. For n≤10 and stored
+diagonals, separately zero each pivot and solve for an all-ones
+right side. Match the singular exception to a native failure and
+check its index natively. Compare 31,150 lines including 110
+failures. The exact fixtures avoid differences between fused
+and separate multiply and subtract.
+
+[Time](dense-matrix.md#c47--triangular-systems) complete solves
+at n=1,7,32,129,512,1025 with alternating right sides,
+max(2,min(4096,⌊524288/n²⌋)) calls. Consume the sum at indices
+0, ⌊n/2⌋ and n−1. Also time validation alone on the native side.
+
+### C48 · Partial-pivot LU
+
+Use `lu_factorize`, `permutation_matrix` and `lu_substitute` in
+`numeric/ublas/lu.hpp`. Copy square inputs, check finite data and
+the default relative pivot test against original column peaks.
+Apply the recorded exchanges in order to the identity permutation
+to get Kiln's row map. Reconstruct L with a unit diagonal and U
+with zeros below its diagonal. Check the right side and solution
+for finiteness. Restrict exact comparison to inputs with known
+dyadic factors and unique pivots. Other inputs can differ due
+to uBLAS's reciprocal multiplication, separate updates and pivot
+ties. Numerical rejection and tiny pivots have native tests.
+
+For n=0…33,64,129,256 take the following ordered then cyclically
+shifted matrices. For each, take C37 variants v=0,1. Generate a
+packed matrix with ((state>>60)−8)/1024 off diagonal, stepping
+also on the diagonal. Set diagonal to 2 on even rows, −2 on odd
+rows. Interpret it as L and U. Form A=LU and, for the shifted
+case, rotate its rows left by one. Emit n then for each factor
+row emit the original row index followed by all (L,U) entry pairs
+times 1,024 as integers. As in C47, construct and solve both
+right sides and emit the integer solution entries. For n≤16
+also replace each diagonal entry in turn on an identity matrix
+with zero. Convert the uBLAS one-based failure position to a
+zero-based index. Compare 407,612 lines, including 136 failures.
+
+At n=1,4,16,33,64,129,256 [time](dense-matrix.md#c48--partial-pivot-lu)
+alternating constructions, consuming 1,024 times the sum of the
+top right U and bottom left L entries. For matrix variant zero
+alternate right sides with the C47 consumption rule. Measure
+solving with saved factors separately from rebuilding for each
+solve. Use max(2,min(512,⌊524288/n³⌋)) iterations for both groups
+involving factorization and C47 counts for reused solves.
+
+### C44 follow-up · Ambiguous zero samples
+
+Repeat C43 followed by C44, including their two tolerance policies,
+all 6,144 values and 24 timing groups. Compare the concatenated
+reference and native streams separately to their previous versions.
+No previously matched numeric output changed. The status distinction
+and recovery examples in the [wave 12 review](horizon.md#wave-12-numerical-review)
+are native checks. No external status equivalence is claimed.
+
+### C49 · Compressed rows
+
+In uBLAS `matrix_sparse.hpp`, use row-major `coordinate_matrix<double>`,
+`append_element`, `sort()` (sums duplicates), then transfer nonzeros
+via `compressed_matrix<double>::push_back` and `complete_index1_data()`.
+Check bounds and finite inputs, use zero-based indexing and enable
+uBLAS checks. Disable expression type checks as in C46. Emit shape
+and nnz, every row boundary and every (column, signed value bits)
+pair. Use all 13×14 shapes beginning at zero, empty and, on positive
+axes, k=0…3rc+10 triples ((7k+1)%r,(13k+2)%c,(k%9−4)/8).
+Only compare uBLAS sums on exact small dyadics.
+
+Also emit all [timing fixtures](sparse-matrix.md#c49--from-triples-to-compressed-rows).
+For n=7,63,511,4095,32767, take r=max(8,⌈n/8⌉), c=r+3.
+Use C29's recurrence, initially 20261222 or 20261239, one step
+per k from 0 to n−1. Ordered uses i=⌊k/8⌋, j=i%(c−7)+k%8 and
+v=(1+(state>>56))/8. Scattered uses (state>>32)%r, (state>>16)%c,
+((state>>56)−128)/8. Skew uses the latter with moduli 4 and 5.
+For cancellation replace k%8 in ordered by ⌊(k%8)/2⌋ and use the
+opposite of the preceding weight on odd k. Alternate seeds over
+max(2,min(4096,⌊65536/n⌋)) operations, consuming nnz plus the
+middle column and eight times the last value, zero when empty.
+
+For 4,096 single-cell trials use Boost.Multiprecision `cpp_int`
+as in C41. Sum integer counts of 2⁻¹⁰⁷⁴, round once and emit bits
+or overflow. Use C41's four bit generators consecutively from
+20261222 with j=0…1023 per mode and 1+j%39 weights. Every third
+trial from zero also appends all opposite weights and one new draw.
+Replay all C41 results after factoring the exact-product helper out.
+
+### C50 · Materialized transpose
+
+Use the C49 uBLAS inputs and compile options with
+`matrix_expression.hpp` and `matrix_sparse.hpp`. See also `detail/matrix_assign.hpp`
+for the sparse row-major assignment loop. Construct a new
+row-major `compressed_matrix<double>` from `trans(a)` with initial
+capacity `a.nnz()`, then complete the row boundary array. Emit the
+entire result and its similarly materialized transpose using C49
+encoding. [Time](sparse-matrix.md#c50--linear-transpose) only
+the first materialization per iteration with prebuilt inputs and
+the C49 schedule and consumption. This excludes lazy view creation
+as a standalone substitute for producing sorted row storage.
+
+### C51 · Scaled CSR merge
+
+Use uBLAS `matrix_expression.hpp` scalar multiplication and addition
+on C49 inputs, materializing `alpha*a+beta*b` as a row-major compressed
+matrix then copying nonzeros into a fresh one. Complete both row
+boundary arrays. For the C49 small shapes split positive-axis triples
+between A (k divisible by three) and B (others). Emit entire CSR
+results for α=0,1,5/8,−1 and β=1−α. For C49 timing sizes alternate
+A and B from the two seeds. Use ordered and skew with (5/8,−11/8),
+scattered and ordered with (1,−1), and an ordered input subtracted
+from itself. [Time](sparse-matrix.md#c51--scaled-addition) these
+five groups including zero filtering, with C49's checksum and
+iteration rule using 32768 in place of 65536. The separate products
+and additions in these fixtures are exact.
+
+Separately check 8,192 trials by C41's Boost.Multiprecision
+`cpp_int` reference in units of 2⁻²¹⁴⁸. Starting from 20261222
+draw α,x,β,y in that order with C41 modes given by the four lowest
+base-four digits of trial k, least significant first. For k mod 5
+equal to 1 set α=−1, for 2 set β=1, for 3 set β=−α and y=x.
+Compute αx+βy exactly then round once. Emit overflow or signed bits
+with either zero canonicalized to +0. The direct uBLAS comparison
+excludes this extended domain.
+
+### C52 · Banded products
+
+Use uBLAS `banded.hpp`, `operation.hpp`, row-major
+`banded_matrix<double>` and `vector<double>(prod(a,x))`.
+Clear the storage and fill only in-band entries with
+((17i+31j+19v)%97−48)/16 for variant v. Generate x from the C49
+seed for v, one step per component with ((state>>58)−32)/8.
+Emit r,c,l,u and the count of in-band positions. Follow each row's
+values times 16 with the signed bits of the corresponding output.
+For C52's small shapes emit dense rows (v=0). For every timed shape
+emit the in-band cells only, both v=0 and 1. Exact dyadic products
+and sums avoid differences from FMA contraction. Native mutation
+errors, huge dimensions and invalid vector values are outside this
+comparison.
+
+For each C49 size n use n×(n+3) with bands (0,0), (1,1), (2,5)
+and (min(15,n−1),1). [Time](sparse-matrix.md#c52--packed-band-matrices)
+each group on alternating variants with max(2,min(4096,⌊65536/s⌋))
+iterations for s stored native values. Consume 16 times the sum
+of the two extreme diagonal values after building, and 128 times
+the sum of first, middle and last outputs after multiplication.
+uBLAS stores n(1+l+u) cells including corner padding. Its adapter
+assumes finite operands. Native validation is included in complete
+call timings.
+
+### C53 · Embedded trials
+
+C53–C56 use Boost.Odeint headers under `numeric/odeint/stepper/`
+and `std::vector<double>`. With `runge_kutta_dopri5.hpp`, use
+`runge_kutta_dopri5::do_step` taking input state and initial
+derivative, output state and final derivative, signed step and
+error vector. Compare the candidate and signed error, including
+the second step with the preceding endpoint derivative. Stage
+arithmetic and fused combinations differ. Use the C38 bit protocol
+and an 8×10⁻¹⁵ scaled tolerance for the bounded single and double
+steps, allowing several dozen binary64 rounding units. No claim
+covers failed callbacks, nonfinite states or extreme clocks.
+
+For k=0…2047 set n=1+k%17, t=(k%31−15)/8 and h=(1+k%23)/128,
+negating h on odd k. Apply h then h/2. For variant v=k draw y
+from the C29 recurrence starting at 20261222+17v, one step per
+component with yᵢ=((state>>52)−2048)/1024. The coupled rate at i
+is (yⱼ−2yᵢ)/4+t(i%5−2)/8 where j=(i+1)%n. Also compare both
+trial inputs below. Emit 45,582 pairs of signed bit patterns.
+
+[Time](time-stepping.md#c53--embedded-rungekutta-trial) the diagonal
+field −(1+i%7/8)yᵢ for n=1,2,7,32,257,4096 with variant zero.
+Alternate h=1/16 and −1/32 from time zero without accepting. Use
+max(2,min(4096,⌊65536/n⌋)) trials. Include the first derivative
+on both sides and reuse stage buffers. Separately time native
+construction, rebuilding per call and caching the first derivative.
+Consume the first, middle and last candidate plus the first error,
+scaled by 65536 and rounded to nearest, ties upward.
+
+### C54 · Controlled advances
+
+Use `controlled_runge_kutta<runge_kutta_dopri5<…>>` in
+`controlled_runge_kutta.hpp` with the default error checker, both
+state and derivative weights one and no step cap. Drive `try_step`
+until accepted or the retry budget expires. Count RHS calls.
+For k=0…1535 use C53's coupled equation and generator with v=k,
+n=1+k%16, t=(k%31−15)/8 and h=(1+⌊k/16⌋%16)/8 negated for odd
+⌊k/256⌋. Choose both tolerances from (10⁻⁴,10⁻⁶,10⁻⁸) by k%3
+and retries from (0,1,2,8) by ⌊k/4⌋%4. Then use C53's diagonal
+system for 16 four-component trajectories with v=0…15, t=0,
+h=−1 on even v and +1 otherwise, both tolerances 10⁻⁶, eight
+retries, eight accepted advances with derivative reuse and each
+suggestion feeding the next step.
+
+Also emit all [timed fixtures](time-stepping.md#c54--controlled-steps).
+For C53 timing sizes alternate v=0 and 1 from t=0, h=1.5 and 1
+respectively. Both tolerances are 10⁻⁸. Compare immediate acceptance
+(h divided by 64, no retries), immediate rejection (unscaled, no
+retries) and retries (unscaled, budget eight). Include copying
+initial data, setup and disposal. Repeat
+max(2,min(1024,⌊32768/n⌋)) times. Consume attempt count plus the sum
+of final time and middle component scaled by 1024, rounded as C53.
+
+Emit one row per component. Require identical acceptance indicators,
+attempts and callback counts. Use C38 scaled limits of 2×10⁻¹⁰ on
+time and state and 2×10⁻⁹ on proposals. Comparing step sizes is
+more sensitive because small estimates are divided by scales down
+to 10⁻⁸ before fractional powers and subsequent feedback. Retain
+maxima and check exact rollback independently. No equivalence near
+arbitrary decision thresholds or on stalled clocks is implied.
+
+### C55 · Continuous extension
+
+Use C53's `runge_kutta_dopri5.hpp` directly for `calc_state`,
+the continuous extension used by the dense output stepper.
+Preserve the accepted old and new states and derivatives and the
+internal stages. Evaluate immediately after a single `do_step`.
+For k=0…255 use C53's first coupled trial with dimension 1+k%11.
+Sample both endpoints and the intervening 15 equally spaced times.
+Also use the C53 timing sizes and diagonal field from t=0 with
+h=1/16, variant zero and 33 equally spaced times including endpoints.
+Compare 170,943 values using the C53 tolerance, which allows for
+different polynomial bases and stage arithmetic.
+
+[Time](time-stepping.md#c55--dense-output) the latter fixtures
+with indices 1 through 31 cyclically for
+max(32,min(4096,⌊65536/n⌋)) vector queries. Allocate the returned
+vector in both cases. Sum first, middle and last entries with C53
+scaling and rounding. Native snapshots own coefficients and survive
+later advances. The external stepper depends on current stages.
+
+### C56 · Velocity Verlet
+
+Use `velocity_verlet.hpp` with `velocity_verlet<std::vector<double>>`
+and a pair of position and velocity vectors. Ignore the velocity
+argument in the acceleration callback. Use C53's initial generator
+with variants v for position and v+2 for velocity, from t=0.
+For v=0…127 take n=1+v%16 and C53's coupled derivative as acceleration.
+Use h=−1/128 when v%3=0, otherwise +1/128, and take 64 steps.
+For even variants reverse direction halfway. Also emit every
+position and velocity from the timing fixtures. Count one more
+acceleration than the number of steps. Compare all 544,252 pairs
+at C38 scaled tolerance 2×10⁻¹². This allows for the different
+kick and drift evaluation orders over up to 4,096 steps. The
+clock grids and signed steps are exact dyadics.
+
+[Time](time-stepping.md#c56--velocity-verlet) C53's six dimensions
+for a=−q and h=1/64. Advance 2 max(8,min(2048,⌊32768/n⌋)) steps
+with variant zero forward throughout or variant one reversing
+halfway. Begin each batch with prepared storage and uninitialized
+acceleration. Warm the Odeint workspace before
+resetting the cached acceleration and restoring the state. Include
+the first acceleration evaluation in both timings. Consume position
+at zero and ⌊n/2⌋ plus the last velocity, scaled by 4096 and rounded
+as for C53. Native failure checks have no external equivalent.
+
+### C57 · Segmented prefixes
+
+Use Algorithm `cxx17/inclusive_scan.hpp` once per maximal segment,
+from its first element to just before the next nonzero flag. Apply
+`std::plus<int64_t>` from 9 into a reserved vector via a back
+inserter. The segmentation loop belongs to the adapter. Emit length
+and every prefix for all masks through length 12 (flag 255, value
+(7i+5)%13−6 at zero-based i) and both offsets of all driver inputs
+through 65,539. Compare scalar and all four SIMD widths.
+
+For [timing](streaming.md#c57--segmented-inclusive-scan), n is
+1, 7, 32, 257, 4,095, 65,539 or 1,048,579. Generate n+2 entries
+from seed 20261222, stepping C29's recurrence once per i from zero.
+Take (state>>48)−32768. In order, use flags 0, 2, 128 at i%31=30
+only, or the top byte for even states with the two high bits zero,
+zero elsewhere. Alternate starts 1 and 2 over
+max(2,min(4096,⌊524288/n⌋)) calls, retain the result and consume
+the last value plus index (97k)%n on call k from zero. Check all
+prefixes outside timing with a seeded left fold on each side.
+
+### C58 · Paired transform reduce
+
+Use Algorithm `cxx17/transform_reduce.hpp` with both binary
+operations and the default multiply-add overload. The inspected
+revision loops left to right. Compare dot products for widths
+1, 2, 4, 8 and 16, followed by the ordered operation
+acc ← (x−y)−acc. For reordered dots explicitly gather each
+lane's strided operands into vectors, fold each from zero,
+add partials to the seed in order and apply the default overload
+to the tail. Omit empty calls. Emit all six signed bit patterns.
+
+For n=0…1,024 draw consecutive pairs from one C29 recurrence
+starting at 20261222. After each step take ((s>>39)−2²⁴)/113
+and (((s>>8)&65535)−32768)/17. Seed the reduction with 1/8.
+Also emit both offsets of all timed inputs, then [1e16,1,−1e16,1]
+paired with ones from zero. [Time](streaming.md#c58--paired-transform-and-reduction)
+only the contiguous ordered default overload against native variants.
+Use C57's sizes, starts, update rule and schedule, resetting to
+20261222 per size. Generate n+2 pairs ((s>>56)−128)/8 and
+(((s>>40)&255)−128)/16, start the fold at 3 and consume the result
+times 128. Check against integer arithmetic and native materialization.
+
+### C59 · Copying selected elements
+
+Use Algorithm `cxx11/copy_if.hpp` on increasing indices from
+start through n−1 with a predicate testing the corresponding
+flag. Emit next index, count and the entire prefix that fits.
+The limit and next index come from the adapter. Compare all
+flag masks of lengths 0…9, all starts, capacities 0…n+1,
+values 10+3i and flag i+1 for each selected bit. Also compare
+C57 timing fixtures through 65,539 at both offsets with capacities
+0, 31 and n from zero. Add a fifth flag schedule, 255 for
+nonnegative values and zero otherwise.
+
+[Time](streaming.md#c59--bounded-mask-compaction) only full-capacity
+queries against `copy_if` directly on values. The predicate takes
+the current element by reference and uses its position for the
+flag. Use all seven C57 sizes, offsets and iteration schedule
+with the five flag patterns and a reusable output starting at
+offset 1. Consume count plus the middle and last outputs if any.
+Both sides check complete outputs against a streaming filter.
+Boost does not provide this resume contract.
+
+### C60 · Finding any byte
+
+Range `algorithm/find_first_of.hpp` with `iterator_range.hpp`
+for both inputs. Convert an iterator to its offset from the whole
+input or −1 on miss. For data (71i)%256 over i=0…255, compare
+all 257 starts against two copies of each byte in turn and each
+prefix of that data of length 0…256. Also compare both variants
+of every [timing fixture](streaming.md#c60--reusable-byte-membership).
+
+Use C57's first six sizes. In order take m=1,4,32,64,8 and use
+needles 0…m−1 in forward and reverse order for variants v=0,1.
+For each size and mode initialize C29's generator at 20261222+17v.
+Discard the first step, then take one step per byte on a window
+starting at offset 1. For the first four groups use 64+((s>>32)%192),
+forcing a final m−1 for m=4 and an initial m−1 for m=64. For m=8
+use the high byte instead. Alternate variants, consuming the index
+or −1, for 4,096 iterations for m=64,8 and
+max(3,min(4096,⌊1048576/(nm)⌋)) otherwise. Time the range search
+without preprocessing. On the native side construct the table
+alone over 4,096 alternating inputs consuming its cardinality,
+then also measure scalar reconstruction plus lookup.
+
+### C61 · Telemetry ingestion
+
+Combine Charconv `src/from_chars.cpp` (C13) with the
+[Accumulators immediate policies](#boostaccumulators-streaming-moments)
+for the two channels. Use 24 bytes of pending line storage, LF
+framing, optional CR, independent prefix checks and atomic
+admission after two successful decimal conversions. The adapter
+implements framing and recovery. Trace the status, start, next,
+error offset and signed result bits of every record. Compare
+counts exactly and both final means and population variances
+within 10⁻¹² times max(1,|Boost|), allowing rounding in different
+incremental formulas on these small dyadic workloads. No external
+check of overflow recovery in the moments, snapshots, offset
+limits or unterminated final rows.
+
+For [timing](workloads.md#c61--bounded-telemetry-reader), use n=8,
+256, 4096 rows, clean then mixed inputs, each in chunks of 1, 31
+and 4096 bytes. Alternate variants v=0,1 over 8192/n streams per
+batch. For row i from zero take k=i+v. Write k%43−21 followed by
+`.25,`, then (3k)%29−14 followed by `.5`. For mixed data replace
+the payload for k%17=0…4 respectively by `bad,5`, `1,3x`, `4|5`,
+`1,1e999` or 26 nines. Append CRLF if k%5=0, LF otherwise. Time
+reset, all chunks and finalization, keeping both summaries and
+summing start+next+offset+4(x+y) per row plus both sample counts.
+The C++ reader buffers lines bytewise. Its moment policies have
+no matching transactional overflow checks.
+
+### C62 · Streamed object members
+
+Use JSON `stream_parser.hpp`, built with the C17 sources and
+depth limit 8. Reset, write every chunk, finish, release the
+document and read each object's `id` and `v` as signed integers.
+Emit (record, selector, value) in that order. Compare valid
+unique-key documents with small exact integers. Raw byte slices,
+streaming output, duplicate selection, invalid offsets and
+retained-capacity bounds are native-only checks.
+
+For [measurements](workloads.md#c62--selecting-json-fields-as-chunks-arrive)
+alternate variants v=0,1. Emit a compact array with 1,16,128 or
+1,024 records. For record i set k=i+v and use
+`{"id":K,"skip":[{"id":999}],"\u0076":V}` with K replaced by k
+and V by (13k)%97, using a single JSON backslash in the key.
+For the wide case append integers 0…31 to the skipped array.
+Use 7- and 4,096-byte chunks in each case. Run
+max(2,min(1024,⌊32768/N⌋)) documents per batch for N input bytes
+in variant 0. Sum i+(1+selector)×value for each match. Repeat
+variant 0 through 16,384 records outside timing to compare peak
+native selector capacity with just the owned tree's node array.
+Read the capacity after each feed, as both retained scratch lists
+grow without shrinking.
+
+### C63 · Ordered Hermite evaluation
+
+Use C38's `math/interpolators/cubic_hermite.hpp`, grids, ordinates
+and slopes at n=2,17,257,4097,65537. Subdivide each interval into
+64 parts, globally numbering positions from 0 to M=64(n−1).
+Alternate v=0,1. Single takes M−v. Sparse and spread take q=17
+and 4096 positions min(M,⌊Mi/(q−1)⌋+v) at i=0…q−1. For knots,
+repeat each knot min(n−1,⌊(n−1)j/63⌋+v) 64 times for j=0…63.
+Compare all 82,100 value and first derivative pairs by signed
+binary64 bits. These exact dyadic fixtures do not establish an
+error bound on arbitrary curves.
+
+[Time](workloads.md#c63--sorted-hermite-queries) values only,
+calling the interpolator point by point after finite, domain and
+order checks in the adapter. Reserve q outputs and consume the
+middle and last scaled by 2²⁰ and individually truncated. Use
+max(2,min(256,⌊8192/q⌋,⌊65536/n⌋)) batches. The Boost wrapper
+supplies no corresponding cursor or sorted traversal.
+
+### C64 · Batched substitution
+
+Use C48's shifted matrix (variant 0) for n=4,16,64,129,256 and
+k=1,3,8,17,64 right-hand sides. Set Xᵢⱼ=(17i+5+3j+7v) mod 29−14
+for v=0,1. Form B=AX outside timing. Apply the matrix overload of
+`lu_substitute` in `numeric/ublas/lu.hpp` to an owned row-major
+copy of B using the same pivot checks and macros as C48. Check
+input and output finiteness. Compare all 87,234 values to X and
+across implementations by exact integer output after asserting
+exact equality. These dyadic fixtures avoid conflating different
+rounding orders with permutation or layout errors.
+
+[Time](workloads.md#c64--multiple-right-hand-sides) alternating
+variants with max(2,min(512,⌊524288/(n²(n+k))⌋)) solves. Consume
+the first, middle and last output entries. The native driver
+also rebuilds factors per batch, gathers and scatters individual
+C48 solves and exercises widths 2,4,8.
+
+### C65 · Tail ranks
+
+Use `range/algorithm/lower_bound.hpp` and
+`range/algorithm/upper_bound.hpp` on a vector of integer tail
+values. At every insertion emit the zero-based rank and resulting
+vector length. In the native trace find the newest position in the
+table of tail indices recomputed on that prefix. Require exact
+equality on all 21,664 rows. This checks only bound semantics.
+Witness validity and optimality are checked natively.
+
+For variants v=0,1 start the C29 recurrence at 20261222+17v and
+step once per element i. Use the high 32 bits for random, i+v for
+increasing, n−i+v for decreasing and the high two bits for ties.
+Test both policies on n=1,7,64,257,1025. [Timed runs](sequences.md#c65--increasing-subsequences)
+compare native length and witness calls. No complete Boost solver
+comparison is claimed.
+
+### C66 · Longest common subsequence
+
+External comparison deferred. No matching Boost reconstruction
+was identified in the roadmap or Range and Algorithm headers.
+Use the [native full tables and projection checks](sequences.md#c66--longest-common-subsequence).
+
+### C67 · Levenshtein cutoff
+
+External comparison deferred. No matching Boost cutoff operation
+was identified. [Native checks](sequences.md#c67--banded-levenshtein-distance)
+include a full shortest-path model and narrow bands.
+
+### C68 · Edit script
+
+External comparison deferred. No matching Boost edit-script
+interface was identified. [Native replay](sequences.md#c68--minimum-edit-script)
+checks every coordinate and optimal cost.
+
+### C69 · Predecessor search
+
+Use Range's `range/algorithm/upper_bound.hpp`. Order job indices
+by (finish,start,index). Before appending each finish to a vector
+of previous finishes, emit the job index and the first offset above
+its start. Compare with Kiln's order and compatible prefix length.
+Require exact agreement on 139,848 rows. No external optimum or
+solver timing is claimed.
+
+Use n=7,64,1025,16385 and variants v=0,1. Step the C29 recurrence
+once per job from 20261222+17v. Number bits from zero at the low
+end. Random starts take bits 56…63 and durations 40…42. Touching
+uses start n−1−i and duration one. Conflicting uses [0,1] for
+all jobs. Instantaneous uses random starts with zero duration.
+Rewards take bits 32…37 minus 16. [Time](planning.md#c69--weighted-interval-scheduling)
+max(2,min(4096,⌊32768/n⌋)) native calls per batch.
+
+### C70 · Room releases
+
+Use C69 fixtures without rewards. Stable-sort by start, ignore
+empty bookings and drive Boost.Heap's `heap/d_ary_heap.hpp`
+with arity two and `std::greater` on (finish,room) pairs.
+If the top finish permits reuse, pop it and reuse the room.
+Otherwise use the old heap size. Push the new release. Compare
+the final heap size and each original room assignment, including
+−1 for empty bookings, on all 139,848 rows. The adapter supplies
+the scheduling policy. Only heap operations have a Boost
+counterpart. Use the same native [timing](planning.md#c70--half-open-room-assignment)
+schedule as C69.
+
+### C71 · Matrix-chain costs
+
+External comparison deferred. No matching Boost parenthesization
+solver was identified. Check [native costs and product order](planning.md#c71--matrix-chain-parenthesization)
+by exhaustive enumeration and replay.
+
+### C72 · Grid distances
+
+Use Graph's `graph/adjacency_list.hpp` and
+`graph/dag_shortest_paths.hpp` with directed edges, vector vertex
+storage, signed 64-bit weights and PropertyMap's
+`property_map/property_map.hpp`. Number vertices in row-major
+order. Connect each open cell to each open right and bottom
+neighbor with the destination weight. An extra source pays for
+cell zero when open. Compare distance to the final cell, emitting
+99887766 for no route (outside this fixture range). Exclude
+overflow and exact witness choice from external comparison.
+
+For each of the 9,418 C72 masks use (37i+7mask) mod 29−14 at
+index i. Add n×(n+3) grids for n=1,3,7,16,65,257 with v=0,1
+and the C69 generator stepping once per cell. Use high six bits
+minus 32 as cost. Test open, mixed and completely blocked middle
+row. Mixed blocks low-three-bit zeros except on the top row
+and rightmost column. A fourth case sets all weights to v and
+opens all cells. Compare 9,466 distances. [Time](planning.md#c72--signed-monotone-grid-paths)
+n=3,16,65,257 with max(2,min(4096,⌊131072/(n(n+3))⌋)) native calls.
+
+### C73 · Squared-error segmentation
+
+No matching Boost optimizer was identified. External comparison
+is deferred. Use [exhaustive cuts, integer numerators and a two-pass model](partitions.md#c73--constant-segments-by-squared-error).
+
+### C74 · Palindromic slices
+
+For each end from left to right, then each start through that
+end, compare the native rolling predicate with
+`boost::algorithm::is_palindrome` on a pair of vector iterators
+in `algorithm/is_palindrome.hpp`. Emit a bit per nonempty slice.
+Use all binary words of lengths 1…10, plus the following driver
+families through n=129. No external optimum is assumed.
+
+[Time](partitions.md#c74--minimum-palindrome-partition) n=7,32,129,513
+using v=0,1. Generate random entries with C29's recurrence at
+20261222+17v, taking the high two bits after each step. For flat,
+alternating and distinct take v, (i+v) mod 2 and i+v respectively.
+Use max(2,min(4096,⌊262144/n²⌋)) calls. Consume the number of pieces.
+
+### C75 · Palindrome radii
+
+Use the C74 Boost.Algorithm iterator protocol and all 165,734 of
+the same slices. For a length L slice at i test the appropriate
+radius at i+⌊L/2⌋ against ⌊L/2⌋. This checks every radius-derived
+predicate without requiring a matching longest-substring API.
+[Time](partitions.md#c75--longest-palindromic-substring) C74's four
+families at n=7,32,129,1025,65539. Use max(2,min(4096,⌊65536/n⌋))
+calls. Consume start plus three times stop.
+
+### C76 · Forward jump graph
+
+Use Graph's `graph/adjacency_list.hpp` and
+`graph/breadth_first_search.hpp`, with vector storage and directed
+edges in increasing destination order. Add each edge by comparing
+the positive difference to the limit. Use a tree-edge predecessor
+visitor. Emit −1 for unreachable, otherwise edge count and every
+path vertex. Use all 87,380 nonempty four-symbol words through
+length eight and 64 length-64 arrays of ones, each with a different
+single Int.max entry. Graph construction is in the adapter.
+
+[Time](partitions.md#c76--shortest-forward-jumps) native calls as
+for C75 and consume edge count or −1. With the C74 generator take
+one plus the top four bits for random, one throughout for unit,
+⌊n/3⌋+v for wide and ones with a zero at ⌊n/2⌋+v for blocked.
+
+### C77 · UTF-8 validation
+
+Use Locale's `locale/utf.hpp` and
+`boost::locale::utf::utf_traits<unsigned char>::decode` on
+whole buffers. Remember the iterator before each decode for
+either illegal or incomplete input. Score a successful call by
+scalar count and a failed call by −1 minus the valid prefix byte
+length. Compare every single byte and every pair followed by
+zero, one or two 80 hex bytes, plus both variants of each timed
+fixture. Native checks use whole, single-byte and seven-byte
+chunks. Boost receives a contiguous buffer.
+
+For [timing](stream-text.md#c77--strict-incremental-utf-8)
+produce n scalars. At i=0…n−1 put j=i+v with variant v=0,1.
+ASCII uses j mod 128. Mixed uses that ASCII value, U+00A2,
+U+20AC, U+10348 according to j mod 4. For malformed append
+ED A0 80 or F0 90 respectively to mixed. Include complete
+validation and scoring. Pinned checks count codepoints after
+validation on success.
+
+### C78 · UTF transcoding
+
+Use Locale's `locale/encoding_utf.hpp` and
+`boost::locale::conv::utf_to_utf` with `stop` and explicit
+lengths. Enumerate U+0000 through U+10FFFF excluding surrogates.
+Convert from char32_t to char16_t to char, then back to char16_t.
+Compare complete units packed in base 65536 and bytes in base
+256 per scalar. Separately require `conversion_error` for each
+isolated surrogate.
+
+[Time](stream-text.md#c78--bounded-utf-transcoding) the valid
+C77 inputs. Compare fresh outputs per call with a score of
+unit count plus first, middle (⌊count/2⌋) and last unsigned
+unit. Boost returns a basic_string with its own reservation
+and growth rules. Native fresh storage zeroes one UInt16 per
+input byte or three UInt8 per input UInt16. Reuse an existing
+2n-unit or 4n-byte sink for native whole and five-unit paged
+calls. Check all resulting units outside the timer.
+
+### C79 · Scalar boundaries
+
+Walk C77's valid fixtures for both variants with Locale's
+`utf_traits<unsigned char>::decode` in `locale/utf.hpp`.
+Emit the byte iterator difference before each decode and the
+returned scalar. Append total bytes and −1 for the end.
+The adapter supplies no sampled index.
+
+For [native timing](stream-text.md#c79--sampled-utf-8-positions)
+use variant zero with max(32,min(4096,⌊1048576/n⌋)) lookups.
+Start at UInt64 20261222 and update by multiplying by
+6364136223846793005 and adding 1442695040888963407 modulo
+2⁶⁴. Use high 32 bits modulo n. Consume the sum of scalars.
+Compare strides 1, 32, 256 and pinned codepoint slices. Time
+construction at stride 32 separately with the usual alternation
+and consume scalar and sample counts.
+
+### C80 · Line boundaries
+
+Defer the external comparison. For the [native driver](stream-text.md#c80--lossless-line-reader)
+let n count bytes. At each position i take k=(i+v) mod 17.
+Use ASCII A+k for long lines. For mixed replace k=0,6 with CR
+and k=1,13 with LF. For empty lines use CR on even k and LF
+otherwise. Cross-check pinned `splitlines(keepends=True)`
+with the extra final empty record where needed. Compare whole,
+single-byte and 31-byte chunks including construction, delivery
+and destruction. Keep each payload and sum start, length, one,
+first byte when present and terminator byte sum.
+
+### C81 · Z array
+
+External comparison deferred. [Native driver](search-replace.md#c81--z-array)
+uses n=1,17,257,1025,4097. Four-symbol inputs take the top two
+bits after each C79 generator step seeded with 20261222+17v,
+v=0,1. Equal and periodic inputs take v+(i+v) mod p at p=1,5,
+with the modulo applied before adding v. Use max(2,min(4096,
+⌊65536/n⌋)) calls per batch, further capped at max(2,⌊1048576/n²⌋)
+for p=1,5. Compare complete vectors with independent literal
+scans and check the equality budget. Sum first, middle and
+last lengths.
+
+### C82 · Rotation offsets
+
+Use Range's `range/algorithm/rotate.hpp` and
+`boost::range::rotate` on a fresh copy at each pivot. Enumerate
+all pairs of length n=0…8 over {0,1} in low-bit-first order.
+Include pivot zero on empty input. Emit count and every matching
+offset. This checks the contract via exhaustive rotations.
+
+[Time native searches](search-replace.md#c82--all-matching-rotations)
+using C81's generators and batch sizes at n=5,65,255,1025,4095.
+Rotate the target left by ⌊n/3⌋+v. For the four-symbol case
+with v=1 set its last symbol to −1. Compare all offsets and
+equality budget against direct modular scanning. Consume count
+plus first and last offsets if present.
+
+### C83 · Rolling wildcard matching
+
+External comparison deferred. [Native driver](search-replace.md#c83--reusable-wildcard-patterns)
+uses C77 sizes and batch counts. Match star plus escaped question
+mark against n−1 copies of β and a question mark or exclamation
+mark. Match 32 copies of star-a followed by star-Z against n−1
+copies of a followed by Z or z. Finally match 129+v stars against
+n copies of a or b. Check results by construction and consume
+the Boolean. Time compiling and matching together against reuse
+with a fresh row per match.
+
+### C84 · Range replacements
+
+Use Algorithm's `algorithm/string/replace.hpp` and
+`boost::algorithm::replace_range` with Range's
+`range/iterator_range.hpp`. Recompute iterators before each
+reverse-order replacement. On the first n ASCII lowercase letters,
+n=2…12, enumerate all 0≤a<b≤c<d≤n. Replace [a,b) by empty
+or é and [c,d) by empty or U+1F600 followed by NUL. Emit length
+and every unsigned byte.
+
+[Time native edits](search-replace.md#c84--original-offset-edits)
+against rebuilding a String for every reverse splice. Use C81
+periodic batch sizes and n. Cycle ASCII lowercase from variant
+v. At multiples of eight replace up to three bytes with é,
+insert a then β at the same offset, or delete up to six bytes.
+Copy the initial String in both paths and consume length plus
+first byte if present.
+
+### C85 · Incremental CSV
+
+External comparison deferred. [Native driver](record-formats.md#c85--quoted-csv-input)
+repeats a CRLF row n=1,17,257,4097 times. Plain fields are a
+(or b), empty, c. Quoted fields are a,b (or a,c), x followed
+by quote then y, and u followed by CRLF then v. Empty rows
+contain seven or eight empty fields. Verify every decoded byte
+and record start before timing. Use max(2,min(4096,⌊8192/n⌋))
+calls per batch. Consume starts, field counts, lengths and
+first bytes. Compare whole and seven-byte chunks with reader
+setup and teardown.
+
+### C86 · Bounded CSV writer
+
+External comparison deferred. [Native driver](record-formats.md#c86--bounded-csv-output)
+uses C77 sizes and batch counts. Surround an n-byte field of
+A or B with two empty fields. Leave intact, replace the last
+byte with comma or CR, or replace even positions with quotes.
+Check every output byte before timing. Include writer creation
+and reuse a 2n+6 byte destination. Compare one span against
+five-byte pieces and consume size plus middle byte.
+
+### C87 · Bounded INI
+
+Use PropertyTree's `property_tree/ptree.hpp` and
+`property_tree/ini_parser.hpp`, with `boost::property_tree::read_ini`
+on an istringstream using the classic locale. No empty named
+sections or lone CR breaks in the shared domain. Compare root
+child count and every section, key and value. Prefix each of
+five failures with 0…32 CRLF comment lines. Compare line numbers
+for a duplicate key, repeated populated section, missing equals,
+empty key and missing closing bracket.
+
+[Time](record-formats.md#c87--bounded-ini) n=1,17,257,1025 entries
+with max(2,min(512,⌊2048/n⌋)) parses per batch. Start with a
+semicolon comment. Use tab-prefixed k followed by i=0…n−1,
+space-equals-space then v followed by i+variant, equals-x and
+space CRLF. Use flat input or add a padded LF header s followed
+by ⌊i/8⌋ every eight entries. Include stream or reader setup,
+dictionary or tree allocation and release. Keep the tree and
+count top-level keys and named sections. Only native enforces
+the configured limits.
+
+### C88 · JSON Lines
+
+Use JSON's `json/parse.hpp`, `json/serialize.hpp` and
+`json/src.hpp` with Charconv's `src/to_chars.cpp` as for C18.
+Split at LF, removing a CR immediately before LF. Apply
+`boost::json::parse` with error code per row and `serialize`
+plus LF on success. Compare starts, line numbers, LF flags,
+validity and all emitted bytes. For i=0…256 use an object with
+id i and s containing a, escaped LF and b. Follow with an array
+with trailing comma, blank, array of true and null separated by
+comma and CR, quoted β and two objects on one line. End with
+unterminated false. Native input widths 1,2,7,31,4096 with a
+three-byte output sink. Error categories, duplicate handling
+and arbitrary numeric spellings remain native checks.
+
+[Time native reading and emission](record-formats.md#c88--json-lines)
+for n=1,17,257,1025 records. Use a single member i with value
+index+variant. For mixed records substitute a comma alone in
+an array at index mod 4 equal to variant. Use LF or CRLF and
+leave the last line unterminated. Compare whole input and 32-byte
+sinks with 11-byte input and three-byte sinks. Sum starts, line
+numbers and emitted lengths plus LF value, or subtract one on
+error. Use max(2,min(1024,⌊2048/n⌋)) batches of work per sample.
+
+### C89 · Signed radix
+
+Reuse the [Sort revision and headers](#boostsort-integer-keys).
+Check sign-normalized UInt64 with spreadsort integer_sort and
+original indices by signed key with flat_stable_sort. Check
+key agreement before emitting n then signed keys and original
+indices in stable order. Use n=0,1,2,17,257,4097,65539. Generate
+as C81, interpreting each state as signed 64-bit for random
+or top three bits minus four for ties. Cycle from offset v
+through Int.min, zero, Int.max, −1, one, Int.min+1 and Int.max−1
+for extremes. Descending uses n−i, ascending uses ⌊i/3⌋.
+
+[Time](ordering.md#c89--reusable-signed-radix-sort) all except
+descending at n=1,17,257,4097,65539. Use max(2,min(4096,⌊32768/n⌋))
+calls per batch. Copy inputs then sort with fresh scratch,
+reserved scratch, pinned stable sort or flat_stable_sort.
+Consume n plus the low 16 bits of first, middle and last.
+
+### C90 · Inversions
+
+Use Range's `range/algorithm/merge.hpp` and
+`range/algorithm/lower_bound.hpp`. Recursively sort each half
+of the original indices. For each sorted left index add its
+lower-bound position in the right half under the value order.
+Use `boost::range::merge` on those halves. Emit n and the count
+then all indices on C89's differential fixtures. This combines
+two operations in the adapter.
+
+[Time native counting](ordering.md#c90--inversion-counts)
+against enumeration plus pinned stable index sorting. Use
+random, ties, descending and ascending at n=1,17,257,1025,4097,
+with max(2,min(4096,⌊1048576/n²⌋)) calls per batch. Consume
+the count and middle index. Check full index order, count and
+comparison bound before timing.
+
+### C91 · Several ranks
+
+Use Range's `range/algorithm/nth_element.hpp` on new indices
+for each rank with value then original-index ordering. Use C89
+nonempty differential inputs. Request n−1, zero, ⌊n/2⌋ twice,
+then (179i+11) mod n for i=0…16. Compare both index and value.
+
+[Time native selection](ordering.md#c91--several-stable-ranks)
+against pinned stable sorting at C89 timing sizes and batch
+counts. For k=3 or 63 on random and k=63 on ties request
+⌊((17i mod k)n)/k⌋ for 0≤i<k and add ⌊n/2⌋ twice. Check all
+indices and count comparisons. Consume first and last indices.
+
+### C92 · Stream heads
+
+Use Heap's `heap/d_ary_heap.hpp` with arity two and a minimum
+tuple of value, source and position. For k=0,1,2,7,31 and
+v=0…10, source s has (7s+3+v) mod 11 values ⌊i/2⌋+(s mod 5).
+For every output limit compare accepted triples, completion and
+all final cursors. Cancellation is implemented in the adapter.
+
+[Time native merging](ordering.md#c92--stable-cancellable-merge)
+against scanning all heads. Use C89 timing sizes and batches.
+Assign i to source i mod k with value ⌊(i+v)/8⌋. Use k=1,8,64
+to exhaustion and k=64 stopping at ⌊n/4⌋ accepted elements.
+Include cursor initialization. Keep final positions and consume
+the accepted count plus sum of accepted triples.
+
+### C93 · Earliest extrema
+
+Use Range's `range/iterator_range.hpp` and
+`range/algorithm/{min,max}_element.hpp`. Rebuild each clipped
+trailing range for widths 1,2,3,7,32,63,256,1026 and compare
+both absolute positions and both values. Generate 1,025 items
+per fixture for v=0,1. Starting at 20261222+17v, advance a
+wrapping UInt64 by multiplying by 6364136223846793005 and
+adding 1442695040888963407. Use high 16 bits minus 32768,
+high three bits minus four, i+v, or i mod 31 with positive
+sign for odd i+v and negative otherwise.
+
+[Time native windows](rolling.md#c93--earliest-extrema) against
+fresh scans at n=1,17,257,4097,65539. Alternate v across
+max(2,min(4096,⌊4096/n⌋)) streams per batch, including setup
+and teardown. Use random width 1, ties 31, random and sorted
+255. Consume both indices and values after each insertion.
+The Boost checks in C93–C95 compare reconstructed windows only.
+
+### C94 · Central pairs
+
+Rebuild every C93 comparison window as a vector of doubles
+and use Math's `math/statistics/univariate_statistics.hpp`
+median. Compare twice that result with the sum of the two
+central sample values. All intermediates here are exactly
+representable. This checks only the average of the pair.
+
+[Time native medians](rolling.md#c94--exact-central-pair)
+with C93's recipe through n=4097 and replace width 255 by
+256. Compare with sorting a fresh window in a reused buffer.
+Consume both members of every pair.
+
+### C95 · Frequencies
+
+Count each C93 comparison window from scratch in Unordered's
+`unordered/unordered_flat_map.hpp` using signed 64-bit keys
+and counts. Compare size and count of the newest key.
+
+[Time native distinct counts](rolling.md#c95--distinct-counts)
+at C94 sizes, widths and distributions. Rebuild a fresh stdlib
+Set per window in the comparison. Sum all distinct counts.
+
+### C96 · Time windows
+
+No matching Boost interface was identified for an advancing
+inclusive time window with tied arrivals, typed late rejection
+and signed 128-bit totals. External comparison deferred.
+
+[Time native aggregation](rolling.md#c96--inclusive-time-windows)
+using C93 sizes and batches. Set time to ⌊i/3⌋+1000⌊i/257⌋.
+Use durations 0,17,100 and random, tied, random inputs respectively.
+Compare with backward scans to the first excluded timestamp.
+Sum all totals, which fit Int on these bounded fixtures.
+
+### C97 · Reservoir draws
+
+Use Random's `random/uniform_int_distribution.hpp` on [0,i−1]
+for sample positions i=k+1 through n. Generate UInt32 engine words
+from the high half of the C93 recurrence with v=0,1. The native
+adapter uses buckets of size ⌊2³²/i⌋, rejecting out-of-range
+quotients. Compare every draw and final reservoir slot to the
+first k entries of a full list after swapping each new element
+with the selected index. The engine adapter and swaps are local
+models. Boost supplies the uniform distribution.
+
+[Time native sampling](resampling.md#c97--single-pass-reservoir)
+at n=1,17,257,4097,65539 with k=1,min(n,17),max(1,⌊n/2⌋).
+Use input 0 through n−1. Alternate precomputed draws across
+max(2,min(4096,⌊65536/n⌋)) streams. Include construction,
+sample transfer and disposal for the reservoir and full swap
+model. Consume both endpoint slots and k.
+
+### C98 · Integer alias tables
+
+Use Random's `random/discrete_distribution.hpp` with int outcomes
+and unsigned 64-bit weights. Multiply the decoded integral
+`probabilities()` entries by n and compare to native ticket counts
+reconstructed from every cut and alias. Check all nonzero weight
+vectors over 0…3 through length six plus the timing fixtures for
+n>1. This covers categorical mass. Internal table layouts and
+engine consumption can differ.
+
+[Time native draws](resampling.md#c98--exact-integer-alias-sampling)
+on C97 sizes with weight 1+(17i mod 31), either dense or zero
+unless i is divisible by seven. Compare building per batch with
+reuse. For j=0…256 use column (71j+v) mod n and ticket (97j+13v)
+mod T. Alternate v across max(2,min(128,⌊65536/n⌋)) batches and
+sum all returned categories. These deterministic queries test cost.
+
+### C99 · Bootstrap statistics
+
+For n=1,2,3,7,32 and B=1…257, generate B rows of n draws
+using the high 32 bits of the continuous C93 generator at v=0
+modulo n. Use observation 3i−7 and sum each resample. Compare
+the minimum, doubled median and maximum against Range extrema
+as in C93 and Math median as in C94. Modulo inputs are replay
+fixtures. Boost covers the summaries only.
+
+[Time native bootstrap quartiles](resampling.md#c99--bootstrap-percentiles)
+for n=8,64 at B=1,17,257,4097. Restart the generator per size.
+All quartile ranks are integral here. Compare to materializing
+all B rows and sorting their sums with default sort. Include
+allocation and disposal. Sum both endpoints across
+max(2,min(512,⌊32768/(nB)⌋)) intervals per batch.
+
+### C100 · Omission estimates
+
+Rebuild each omitted list at n=3,7,32,63,257,1025 using
+observation (71i mod 23)−7 with shift zero or 2⁴⁴. Subtract
+the known shift before calling Math's
+`math/statistics/univariate_statistics.hpp` mean and variance.
+Restore the shift for rounding, then compare both means relative
+to that origin and both population variances. See the
+[measured discrepancies](resampling.md#c100--leave-one-out-mean-and-variance).
+
+Time both shifts at n=2,17,257,1025 against n separate native
+RunningStats passes. Check every omission and consume a rounded
+checksum of first centered mean and last variance. Include output
+allocation. Use max(1,min(512,⌊65536/n²⌋)) runs per batch.
+
+### C101 · Summation
+
+Use Math's `math/tools/compensated_arithmetic.hpp` internal
+`detail::two_sum_error` to accumulate correction terms in
+serial order with finite and overflow checks. Record every
+rounded corrected prefix as a signed 64-bit bit pattern. This
+internal helper may change upstream. At n=1,17,257,4097,65539
+generate n triples. Let v=((17i mod 19)−8)/16. Use (v,v,v)
+or (2⁵⁸,v,−2⁵⁸). Time serial accumulation including validation
+and consume 16 times the final sum. Also measure the native
+32-term partition merged left to right.
+
+[Wave 26 timings](numerical-stability.md#c101--mergeable-compensated-sums)
+use max(2,min(4096,⌊65536/n⌋)) calls per batch at these same
+sizes. Prepare input before timing and include result disposal.
+
+### C102 · Normalization
+
+No matching Boost normalization contract was identified, including
+the split at multiple positive infinities. External comparison
+deferred. [Time native softmax](numerical-stability.md#c102--stable-exponential-weights)
+with the C101 sizes and batches. Generate (17i mod 21)−10 plus
+zero or 10,000. Compare to allocating weights from exp(x−log_sum_exp(x)).
+Check every entry within 2×10⁻¹², keep both lists and consume the
+rounded sum of first and last weights times one million.
+
+### C103 · Norms
+
+Use Math's `math/tools/norms.hpp` l1_norm and l2_norm for
+n=1…257, v=0…3. Generate xᵢ=s((17i+v mod 53)−26) where
+the remainder applies to 17i+v, at s=1,10²⁰⁰,10⁻²⁰⁰.
+Compare norms divided by s. Also evaluate L2 on x/s. Record
+all direct underflows separately from the other comparisons.
+
+[Time L2](numerical-stability.md#c103--scaled-vector-norms)
+on C101 sizes and batches at v=0 with finite input and output
+checks. Omit the mismatching scale from paired measurements.
+Also time native repeated hypot for all three scales. Consume
+the rounded norm divided by s times 100.
+
+### C104 · Central differences
+
+Compare Math's `math/differentiation/finite_difference.hpp`
+finite_difference_derivative of order two, requesting an error
+estimate, on t³−2t+1 and exp(t) for t=i/1024, i=−4096…4096.
+Scale differences by max(1,|reference|). Automatic steps differ.
+Check estimates for finiteness and sign only.
+
+[Time native cubics](numerical-stability.md#c104--central-differences)
+with C101 sizes and batches at t=((i mod 65)−32)/8. Compare
+automatic and fixed 2⁻¹⁶ steps. Keep estimates and consume
+rounded 100 times the slope plus 300, and the evaluation count.
+
+### C105 · Positive definite systems
+
+Use uBLAS `numeric/ublas/{matrix,vector,triangular}.hpp` with
+row-major doubles and checked lower and upper inplace_solve.
+Generate L with diagonal 2 and first subdiagonal 1/4. Use
+b=LLᵀx where xⱼ=(17j+v mod 13)−6 for v=0…4, n=1…64.
+Compare solution bits after normalizing zero signs. Only
+substitution is covered externally.
+
+[Time native solves](linear-systems.md#c105--cholesky-factorization)
+at n=1,4,16,64,128 for all-ones solutions. Include the factorization
+in the rebuild path. Consume both endpoint values and n. C105–107
+use max(2,min(4096,⌊32768/n²⌋)) calls per batch.
+
+### C106 · Compact QR
+
+No matching compact unpivoted Boost interface identified.
+[Time applying Qᵀ](linear-systems.md#c106--compact-householder-qr)
+to ones, with or without rebuilding. Use C105 batches through
+n=64. For m=2n set Aᵢⱼ=((17i+31j+ij) mod 23−11)/128 plus two
+on the diagonal. Consume length and 1,000 times the endpoint sum.
+
+### C107 · Least squares
+
+No matching Boost QR solve identified. A25 is also unavailable
+for a direct one-predictor check. [Time native least squares](linear-systems.md#c107--least-squares-with-reusable-qr)
+using the C106 matrices and batches with right-hand side A times
+ones. Check each coefficient within 10⁻¹² and consume results
+as in C106. Compare reuse against constructing fresh factors.
+
+### C108 · Tridiagonal systems
+
+The uBLAS `numeric/ublas/lu.hpp` comparison on nonsingular
+diagonally dominant inputs remains pending. Index-specific
+no-pivot failure requires a separate native check.
+
+The [native driver](linear-systems.md#c108--tridiagonal-elimination)
+uses diagonal 4, adjacent diagonals −1 and a right-hand side
+for the all-ones solution. Check each element within 10⁻¹⁴.
+Use C101 sizes and batch counts and consume 100 times the sum
+of endpoint values rounded to an integer. No timing claim.
+
+## Kiln comparison protocol on Mojo 1.3
+
+The following comparisons use the [Boost superproject HEAD on 2026-12-21](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c)
+at `0a88d6c4156283adb7e9333321bae8c9824a443c` and its module gitlinks.
+Keep the checkout, Boost Software License 1.0, notices and C++ adapters
+under ignored `sources/`. From the superproject run
+`git submodule update --init --depth=1 --jobs=4 libs`. Pass every
+`libs/*/include` and `libs/numeric/*/include` directory with `-I` and
+check the compiler dependency file for stray system Boost headers.
+Use the [Mojo 1.3.0 stdlib](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+at `10bc34d0f7556a865a901890a862fc7d1e4fe06b`, Apache 2.0 with LLVM
+Exceptions. File paths below are relative to that stdlib or the indicated
+Boost module's `include/boost/`. The collection and algorithm package
+initializers identify the public stdlib overlap. The
+[Mojo manual](https://mojolang.org/docs/manual/metaprogramming/) and
+[metaprogramming article](https://www.modular.com/blog/metaprogramming)
+inform compile-time policies. Verify syntax with Mojo 1.3.0 (421b1046).
+
+For each component use an independent pair of drivers in
+`experiments/<component>/tests/boost_trace.mojo` and
+`sources/<component>/compare.cpp`. Build from the project root using
+`pixi run --locked mojo build -O3 --fp-mode contract=off -I src` and
+`g++ -std=c++17 -O3 -ffp-contract=off -DNDEBUG` with the includes above.
+Write decimal integers separated by spaces and LF after each row. Keep
+the outputs under `profiling/<component>/`. Unless specified otherwise,
+compare with `cmp`. Each random step below advances unsigned 64-bit state
+as `s = 6364136223846793005*s + 1442695040888963407` modulo 2⁶⁴ before
+using it. The native suite runs without any comparison files.
+
+### Single-thread measurements
+
+The component tables below and in the linked contracts use Linux x86-64
+logical CPU 3 (`taskset -c 3`) under the powersave governor. Intel is a
+Core Ultra 7 255H performance core with AVX2. AMD is a Ryzen Threadripper
+PRO 9955WX core with AVX-512, sharing a core with logical CPU 19.
+The Intel runs held the shared CPU lock. Clock frequency, background load
+and sibling activity were uncontrolled. Each host built locally with
+Pixi 0.85.0, the same source and lockfile, and the trace flags above.
+Mojo targets the host by default. GCC 16.2.1 (Intel) and 13.3.0 (AMD)
+use their default x86-64 targets. Treat external timings as context given
+the different compilers and ISA defaults. Compare a native optimization
+with its same-host scalar baseline. ARM64 Linux and Apple Silicon remain
+unverified.
+
+Unless specified otherwise use two warmup batches and nine timed batches,
+a monotonic nanosecond clock, setup and validation outside the timed region,
+and report median (minimum–maximum). Consume each timed result and compare
+checksums before interpreting times. Store scratch drivers in
+`experiments/<component>/bench.mojo` and `sources/<component>/bench.cpp`,
+raw samples in `profiling/<component>/{intel,amd}/`. Rebuild both as for
+the traces and use one worker per run. Timings cover only the recorded
+input distributions and sizes.
+
+### Boost.Histogram regular axis
+
+[Histogram](https://github.com/boostorg/histogram/tree/f9017f94684583eeef80eb230768c932a8a6e76c)
+`f9017f94684583eeef80eb230768c932a8a6e76c` supplies
+`histogram/axis/regular.hpp`, `histogram/make_histogram.hpp` and
+`histogram/histogram.hpp`, with bulk fill in `histogram/detail/fill_n.hpp`.
+Use `axis::regular<double>` with default flows
+and `make_histogram_with(std::vector<uint64_t>{}, axis)`. Use unit fills
+and zero-based indices, mapping underflow to −1 and overflow to B only
+in the trace. The native suite uses `collections/counter.mojo` to count
+independently derived labels, `collections/list.mojo` and
+`collections/span.mojo` for ownership and input, and `utils/numerics.mojo`
+for neighbors. See the [contract](histogram.md).
+
+1. Seed once with 20261221. For B in 1, 2, 3, 7, 16, 31, 64, 257, use
+   (low, high) in (0,1), (1,17), (−1,1), (0,2), (3,203), (7,8), in order.
+   Emit `axis B low high`.
+2. Begin with −∞, −0, +∞, NaN. For i from 0 through B append the predecessor,
+   value and successor of `low + (high-low)*i/B` in binary64. Append 4096
+   values `low + (high-low)*(Int(s>>48)-16384)/32768`, one step each.
+3. Emit `value index` per observation. Fill Kiln in a batch and Boost with
+   each observation. Emit `count frequency` for slots −1 through B. Check
+   every stored count against its own index stream before comparing streams.
+4. Both CPUs agreed on all 203,802 labels within each engine. Across engines
+   203,786 agreed. For each B, the predecessor of 0 on [0,2) normalized to
+   negative zero in Boost (first bin) and the predecessor of 1 on [−1,1)
+   normalized to one (overflow). Kiln uses the original endpoints and
+   classified those values as underflow and last bin respectively. The
+   16 differences explain all differences in the 2,382 counts. Complete
+   output SHA-256 values were
+   `7f369b0a50f6a0c362aef9441f88276ae09d396c8c95c9ded9003d1d44f82417`
+   for Kiln and
+   `e2cd96f74608c3c05ba84c9307f425b30dfa0b25c18259e52a03cf2636c115dc`
+   for Boost.
+
+### Boost.Container static vector
+
+[Container at 4b9cff56](https://github.com/boostorg/container/tree/4b9cff56a71d530eb17156edb66cea3f33dfd64c)
+`4b9cff56a71d530eb17156edb66cea3f33dfd64c` supplies
+`container/static_vector.hpp`, `container/vector.hpp`, `container/options.hpp`
+and `container/throw_exception.hpp`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Use `static_vector<int64_t,N,static_vector_options_t<throw_on_overflow<true>>>`
+and `StaticVector[Int,N]`. Mojo inspection covers
+`collections/{list,array,span,optional}.mojo`,
+`memory/{maybe_uninit,memory,pointer}.mojo` and `iter/__init__.mojo`.
+See [StaticVector](static-vector.md) for lifetimes and measurements.
+
+1. For N = 0, 1, 3, 17, 65 start empty, seed 20261221. At steps 0 through
+   3999 advance once. With current length n, set op = (s >> 32) % 13,
+   x = Int(s % 1001) − 500 and i = (s >> 16) % (n + 1).
+2. For op < 7, skip if full. Otherwise insert x at i for op < 3 or append x.
+   For 7 ≤ op ≤ 10, skip if empty. If i = n, pop last. Otherwise if op = 10
+   assign step at i, else remove i. Save the selected value before erasing
+   in C++. For op = 11 copy, clear and move back. For op = 12 clear.
+3. After each step emit the removed value (999 when absent), size, then
+   values in order. Separately clear and append 0 through N−1. Test one
+   checked push when full as in Boost's `test/static_vector_test.cpp`.
+   Catch `boost::container::bad_alloc` or the native append error. Emit the
+   rejection flag in place of the removed value, followed by size and values.
+
+Both targets matched byte for byte on all 20,005 lines, including all
+five rejections. SHA-256
+`944fe7c584f5ea7c988a1dfd8a6028eb57962486c62bf9dd5af37b33f88582b3`.
+
+### Boost.MultiIndex two views
+
+[MultiIndex](https://github.com/boostorg/multi_index/tree/ba30d1e16e3623c4f17c6b4f089cadb68901fa35)
+`ba30d1e16e3623c4f17c6b4f089cadb68901fa35` supplies
+`multi_index_container.hpp`, `multi_index/{hashed_index,ordered_index,member}.hpp`
+and `multi_index/detail/ord_index_impl.hpp`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Inspect `collections/{dict,list,span}.mojo` and `builtin/sort.mojo`.
+Use a `multi_index_container` of three signed 64-bit fields with
+`hashed_unique` on id followed by `ordered_non_unique` on priority.
+Use insert, hash find, replace through that iterator, erase by id, and
+two ordered lower bounds. See the [native contract](multi-index.md).
+
+1. Run twice from empty, once with each engine's default hash, once with
+   constant 3. Seed each with 20261221. Advance once for step 0 through
+   4095. Let f(b,m) = (s >> b) % m. Set old = f(0,127), new = f(8,127),
+   op = f(16,5), p = f(24,17) − 8, lo = f(32,23) − 11, hi = f(48,23) − 11.
+   For steps < 160 force op = 0 and new = step % 127. From 3900 force
+   op = 4 and old = step % 127.
+2. For op < 2 insert (new,p,step). For op = 2 or 3 replace old with this
+   record, setting new = old for op = 3. A missing target fails.
+   For op = 4 erase old.
+3. Emit step, success (0 or 1), size, then the code for each present
+   id in 0…126. Code = ((priority + 8) × 127 + id) × 4096 + stamp,
+   where stamp is the insert or replacement step. For both [−9,9) and
+   [lo,hi) append count then codes, treating reversed bounds as empty.
+   Check monotone priorities before sorting codes within equal priorities.
+   This normalizes Boost ties, which can differ after replacement.
+4. Both hosts matched all 8,192 rows, SHA-256
+   `2e84730fb53080ed4fac15530d292faf592d940ad69df5a9f274621304e49be9`.
+
+### Boost.CircularBuffer
+
+[CircularBuffer](https://github.com/boostorg/circular_buffer/tree/6b36a49b8dd625c77501e71f20bc1bc1189a917d)
+`6b36a49b8dd625c77501e71f20bc1bc1189a917d` supplies
+`circular_buffer.hpp`, `circular_buffer/base.hpp` and
+`circular_buffer/details.hpp`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Inspect `collections/{deque,list,span}.mojo`,
+`memory/{alloc,maybe_uninit,pointer}.mojo` and `iter/__init__.mojo`.
+Use `boost::circular_buffer<int64_t>` and `CircularBuffer[Int]`.
+The [native contract](circular-buffer.md) covers ownership separately.
+
+1. For C in 0,1,2,3,7,16,17,31,64,129 start empty with seed 20261221.
+   Advance once per i in 0…4999. Set op = (s >> 32) % 23. For
+   i < 3C force 0, for 3C ≤ i < 6C force 1 and for 6C ≤ i < 9C force i % 2.
+2. Default the result to 5000. For op < 16 push i, for 16…19 pop.
+   Even selects the back, odd the front. Before a full push save the old
+   opposite end as the result, or i for C = 0. Boost discards that input.
+   On pop emit the removed value. For empty pop skip Boost's invalid call
+   and check that Kiln raises, emitting 5001.
+3. For op 20 or 21 on a nonempty ring select s % size. Assign −i for
+   op 20 or return the value for 21. For op 22 clear twice. Emit C, i,
+   result, size and all values in front-to-back order after each step.
+4. Both hosts matched all 50,000 lines byte for byte. SHA-256
+   `855ad39509a26dfb350d50d8773b8443f12b9b8100ab1ebcd379e83b8cbd4c2a`.
+
+### Boost.Bimap two unordered sides
+
+[Bimap](https://github.com/boostorg/bimap/tree/87f5f8105191fdd334cdfd20c680933f00ab2e24)
+`87f5f8105191fdd334cdfd20c680933f00ab2e24` supplies `bimap.hpp`,
+`bimap/bimap.hpp`, `bimap/unordered_set_of.hpp`,
+`bimap/views/unordered_map_view.hpp` and `bimap/detail/map_view_base.hpp`.
+It uses [MultiIndex](#boostmultiindex-two-views) at the same gitlink
+`ba30d1e16e3623c4f17c6b4f089cadb68901fa35`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Inspect `collections/{dict,_swisstable,list}.mojo` and `hash/hash.mojo`.
+Use `boost::bimap` with `unordered_set_of<int64_t,H>` and
+`unordered_set_of<int64_t,G>`. See the [native contract](bimap.md).
+
+1. Run from empty using the engines' default hashes, constant 17 only
+   on the left, only on the right, and on both sides. Reset seed to
+   20261221 for each run. Advance once per i in 0…3199. Let
+   f(b,m) = (s >> b) % m. Set l = f(0,97), r = f(8,97),
+   op = f(16,9), new = f(32,97). For i < 97 use op = 0, l = i and
+   r = 96−i. At i = 1400 clear twice and return 0. For i ≥ 3000
+   use op = 6 and l = i % 97.
+2. For op < 4 insert (l,r). Use Boost's two find results before insertion
+   to distinguish inserted, same pair, left conflict, right conflict and
+   cross conflict (codes 0…4). Verify its insertion flag agrees.
+   For op 4 or 5 use the corresponding view's `replace_key` to rename
+   l or r to new, failing if absent. For op 6 or 7 erase by l or r.
+   Emit 1 on successful rename or erase, 0 on failure. For op 8 emit
+   98 × (right partner of l + 1) + (left partner of r + 1), using −1
+   for absent partners.
+3. Emit i, result, size and all present left and right pairs in ascending
+   left order, probing 0…96. Check each inverse and the count. Both hosts
+   matched all 12,800 lines. SHA-256
+   `630fc04795f04cb3cac2c0abbbc13bc618a45cff20face75fd1f462aca4dcf8d`.
+
+### Boost.Graph point-to-point A*
+
+Use [Boost.Graph fca983ec9ddb07bfc89c8da391757e09ca95bdfd](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd),
+`graph/adjacency_list.hpp` and `graph/astar_search.hpp`, under the
+[common protocol](#kiln-comparison-protocol-on-mojo-13). Use directed
+vecS vertices and out-edges, signed 64-bit weights and distances, original
+edge indices, and a visitor saving the last relaxed edge per destination
+and stopping on examination of the goal. Reconstruct in forward order.
+Use small weights so all sums fit. Kiln alone checks overlarge costs.
+
+Start the common generator at 20261221. For t = 0 through 2047 set
+n = 1+t%127, source = 17t%n, goal = (31t+1)%n. For j from 0 to
+(t%11)n exclusive, advance once, take u = s%n, v = (s>>16)%n,
+d = abs(floor(u/4) − floor(v/4)), and append u → v with weight
+d + (s>>32)%6. When j%13 = 0 append the same arc with weight d too.
+Run mode 0 then 1 with h(x) = mode × abs(floor(x/4) − floor(goal/4)).
+Write t, mode, edge count, cost (−1 unreachable), vertex count,
+vertices and edge indices. Regenerate edges and check both paths for
+endpoints, unique vertices, arc identity and sum, empty on failure.
+Require equal costs across modes and libraries. On both CPUs all 4,096
+queries agreed, including 914 unreachable and 80 trivial. There were
+28 different valid optimal paths. See [measurements](astar.md).
+
+### Boost.Geometry nearest boxes
+
+Use [Boost.Geometry f39de8c30322067d0ed2c99b52ab9a140ea53c66](https://github.com/boostorg/geometry/tree/f39de8c30322067d0ed2c99b52ab9a140ea53c66)
+and the [common protocol](#kiln-comparison-protocol-on-mojo-13).
+Include `geometry.hpp` and `geometry/index/rtree.hpp`. Pair Cartesian
+double boxes with integer IDs, use `quadratic<8,4>`, insert sequentially
+and call `query(nearest(point,k), back_inserter(hits))`. Kiln uses
+`RTree[Int,2,8]`. Restrict this comparison to small integer coordinates
+with exactly representable squared distances. Boost admits arbitrary
+cutoff ties. The native oracle uses `builtin/sort.mojo` on an independent
+live list. The queue adapter uses `collections/binary_heap.mojo`.
+
+Seed the common generator with 20261221. At i = 0 through 2999,
+clear before each multiple of 250, advance once, take x = (s>>16)%31
+and y = (s>>32)%29. Insert ID i from (x,y) to (x+s%4,y+(s>>5)%3).
+If (i%250)%3 = 2 remove the oldest live record. Query (y,x) for
+k = 1, 7, 23 in that order. Write i, k, then returned IDs in library
+order. Recreate live records, rank by squared clamped gaps then ID,
+require Kiln's exact prefix and check Boost for unique live IDs and
+the same sorted distance multiset. This includes every record strictly
+inside the cutoff. All 9,000 queries passed on both hosts, with 1,085
+different eligible tie sets. See [measurements](r-tree.md#nearest-closed-boxes).
+
+## Kiln blue1 expansion and Horizon
+
+The [expansion appendix](blue1/references.md) records the original Boost
+comparisons. The [entry audit](blue1/audit.md) and
+[full-output replay](blue1/references.md#horizon-audit-replay) revisit B01–B32.
+The [Horizon appendix](blue1/horizon.md) records D-series contracts, matched operations, replay procedures and comparison gaps.

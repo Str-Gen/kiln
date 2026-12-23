@@ -1,0 +1,7 @@
+# B30 · general matching
+
+general_matching(n, edges) borrows the connected_components multigraph format with the same checks. Returns an owned List of symmetric partner IDs, −1 for unmatched vertices. Empty input succeeds. Loops are ignored, duplicates allowed. Any matching of maximum cardinality may be returned.
+
+Each queue holds even-depth vertices in the contracted alternating tree. A new matched neighbor extends it by two edges. An edge between different outer bases closes an odd cycle at their lowest common ancestor. Every vertex of that cycle has an even alternating route to its base. Contracting thus preserves augmentation from the root, and reversing parents along the two arms records how to lift the route. An exposed endpoint permits flipping, increasing cardinality by one. Exhaustion leaves no augmenting path at that root. Such a failed free root can remain skipped. If a later augmentation elsewhere made it augmentable, the symmetric difference with the original matching would contain a path augmenting from that root already (all previously matched vertices remain matched). With no augmenting path the matching is maximum by the symmetric difference criterion. Each search scans O(E) incidences and contracts at most V times with O(V) arm and relabel work each. Total O(1+V³+VE), O(1+V+E) storage. Scalar parent walks are dependent. Exhaustive pairing checks all six-vertex graphs and a nested odd-cycle fixture.
+
+[Boost replay and timings](references.md#b30)

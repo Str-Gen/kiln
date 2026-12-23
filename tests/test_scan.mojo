@@ -1,3 +1,4 @@
+from std.sys import simd_width_of
 from std.testing import TestSuite, assert_equal
 from datastructures import (
     Monoid,
@@ -21,6 +22,13 @@ def test_all_short_inputs() raises:
                 digits //= 3
             var starts = exclusive_scan[IntSum](Span(values), 9)
             var ends = inclusive_scan[IntSum](Span(values), 9)
+            comptime for width in [2, 4, simd_width_of[Int]()]:
+                assert_equal(
+                    exclusive_scan[IntSum, width](Span(values), 9), starts
+                )
+                assert_equal(
+                    inclusive_scan[IntSum, width](Span(values), 9), ends
+                )
             assert_equal(len(starts), n)
             assert_equal(len(ends), n)
             for i in range(n):
@@ -78,6 +86,8 @@ def test_order_and_ownership() raises:
     var seed = String(">")
     var ends = inclusive_scan[Join](Span(words), seed)
     var starts = exclusive_scan[Join](Span(words), seed)
+    assert_equal(inclusive_scan[Join, 4](Span(words), seed), ends)
+    assert_equal(exclusive_scan[Join, 4](Span(words), seed), starts)
     assert_equal(words[1], "bc")
     words.clear()
     seed += "changed"
@@ -87,6 +97,50 @@ def test_order_and_ownership() raises:
     assert_equal(starts[0], ">")
     assert_equal(starts[1], ">a")
     assert_equal(starts[2], ">abc")
+
+
+def _check_blocks[width: Int]() raises:
+    for offset in range(width + 1):
+        for n in range(4 * width + 3):
+            var data = List[Int](length=n + offset + 1, fill=Int.max)
+            for i in range(n):
+                data[offset + i] = ((17 * i + n) % 31) - 15
+            var values = Span(data)[offset : offset + n]
+            for seed in [-17, 0, 9]:
+                assert_equal(
+                    inclusive_scan[IntSum, width](values, seed),
+                    inclusive_scan[IntSum, 1](values, seed),
+                )
+                assert_equal(
+                    exclusive_scan[IntSum, width](values, seed),
+                    exclusive_scan[IntSum, 1](values, seed),
+                )
+            assert_equal(data[len(data) - 1], Int.max)
+
+    # Every seeded prefix fits. Even the first two lanes alone would
+    # overflow a signed subrange accumulator in each of these examples.
+    for seed in [-1, 1]:
+        var data: List[Int] = [42]
+        for _ in range(1025):
+            if seed == -1:
+                data.extend([Int.max, 1, -Int.max, -1])
+            else:
+                data.extend([Int.min, -1, Int.max, 2])
+        var values = Span(data)[1:]
+        var ends = inclusive_scan[IntSum, width](values, seed)
+        var starts = exclusive_scan[IntSum, width](values, seed)
+        assert_equal(ends, inclusive_scan[IntSum, 1](values, seed))
+        assert_equal(starts, exclusive_scan[IntSum, 1](values, seed))
+        assert_equal(ends[1], Int.max if seed == -1 else Int.min)
+        assert_equal(starts[0], seed)
+        assert_equal(ends[len(ends) - 1], seed)
+
+
+def test_blocks_and_signed_boundaries() raises:
+    _check_blocks[1]()
+    _check_blocks[2]()
+    _check_blocks[4]()
+    _check_blocks[simd_width_of[Int]()]()
 
 
 def main() raises:

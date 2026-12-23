@@ -10,6 +10,9 @@ membership into words gives the representation below; the bulk algorithms and
 bounds follow from its invariants, rather than a claim that CLRS specifies this
 API. Boost.DynamicBitset is the external implementation reference.
 
+[BitRank](blue1/bit_rank.md) consumes a snapshot to support constant-time
+prefix counts for set and clear bits.
+
 ## Contract and costs
 
 Let `w = 64`, `k = ceil(n/w)`. The following are worst-case bounds under
@@ -19,6 +22,7 @@ costs. Empty operations take constant time: formally use `O(1+k)` when `k=0`.
 | Public operation | Time | Behavior |
 |---|---|---|
 | `DynamicBitSet(n=0, value=False)` | O(k) | Initialize every bit to value; negative n raises |
+| [`from_blocks`, `assign_blocks`, `to_blocks`](blue1/bit_blocks.md) | O(k) | Independent numeric UInt64 words with explicit bit order and zero padding |
 | `.copy()` | O(k) | Independent owning copy |
 | `len(bits)` | O(1) | Universe size, not cardinality |
 | `test(i)` | O(1) | Read membership |
@@ -28,6 +32,7 @@ costs. Empty operations take constant time: formally use `O(1+k)` when `k=0`.
 | `intersection_count[width](b)` | O(k) | Count common bits without allocating a result; equal sizes required, inputs may alias |
 | `~bits` | O(k) | Independent complement over `[0,n)` |
 | `count[width]()`, `any()`, `all()` | O(k) | Cardinality, existence, universal membership |
+| [`set_range(lo,hi,value=True)`, `reset_range(lo,hi)`, `flip_range(lo,hi)`](blue1/bit_ranges.md) | O(1+touched words) | In-place half-open edits, optional SIMD width |
 | `set_all()`, `reset_all()`, `flip_all()` | O(k) | Mutate all logical bits, preserving n |
 | `shift_left(s)`, `shift_right(s)` | O(k) | Mutate, preserving n; vacated bits are zero |
 | `bits << s`, `bits >> s` | O(k) | Independent shifted copy |

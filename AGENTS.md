@@ -5,6 +5,8 @@ When asked to start or resume the persistent Kiln queue, check
 On `astra/blue0`, follow [prompts/blue0.md](prompts/blue0.md).
 On `astra/blue1`, follow [prompts/blue1.md](prompts/blue1.md).
 Each session works independently without a coordinator or subagents.
+Test on the shared Intel launch machine and the assigned AMD host using
+[the cross-vendor protocol](prompts/shared.md#cross-vendor-verification).
 Other branches have no automatic queue. For setup see [prompts/README.md](prompts/README.md).
 
 # Project contract

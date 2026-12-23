@@ -1,11 +1,18 @@
 """Union by size with reversible merges and no path compression."""
 
+from std.sys import size_of
+
 
 @fieldwise_init
 struct _Merge(ImplicitlyCopyable, Movable):
     var parent: Int
     var child: Int
     var child_size: Int
+
+
+def _check_rollback_size(count: Int) raises:
+    if count < 0 or count > Int.max // size_of[_Merge]():
+        raise Error("invalid rollback disjoint set size")
 
 
 struct RollbackDisjointSet(Copyable, Movable, Sized):
@@ -23,9 +30,9 @@ struct RollbackDisjointSet(Copyable, Movable, Sized):
     var _components: Int
 
     def __init__(out self, count: Int) raises:
-        """Create count singletons in O(count+1); reject negative counts."""
-        if count < 0:
-            raise Error("count must be nonnegative")
+        """Create singletons in O(count+1). Reject negative or oversized buffers.
+        """
+        _check_rollback_size(count)
         self._parent_or_size = List[Int]()
         self._history = List[_Merge]()
         self._parent_or_size.reserve(count)

@@ -1,7 +1,28 @@
 """Runtime-sized dense bitsets with scalar and SIMD bulk kernels. See docs/dynamic-bitset.md."""
 
-from std.bit import pop_count
+from std.bit import bit_reverse, pop_count, count_trailing_zeros
 from std.collections import ImmSpan, MutSpan, Span
+
+
+enum BitOrder(Equatable, ImplicitlyCopyable, Writable):
+    """Position of the first logical bit in each numeric UInt64 block."""
+
+    case lsb_first
+    case msb_first
+
+    def __eq__(self, other: Self) -> Bool:
+        return self._get_enum_discriminant() == other._get_enum_discriminant()
+
+
+def _ordered_blocks(words: List[UInt64], order: BitOrder) -> List[UInt64]:
+    # Bit reversal is its own inverse. Never inherit spare input capacity.
+    var result = List[UInt64](capacity=len(words))
+    if order == BitOrder.lsb_first:
+        result.extend(Span(words))
+    else:
+        for word in words:
+            result.append(bit_reverse(word))
+    return result^
 
 
 @fieldwise_init
@@ -116,6 +137,48 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         """Return the bit universe size (not cardinality), O(1)."""
         return self._size
 
+    @staticmethod
+    def from_blocks(
+        size: Int, blocks: List[UInt64], order: BitOrder
+    ) raises -> Self:
+        """Copy exactly ceil(size/64) increasing blocks with zero padding.
+
+        Reject negative size, wrong count or nonzero padding. Empty uses
+        no blocks. O(1+words) time and space. See docs/blue1/bit_blocks.md.
+        """
+        if size < 0:
+            raise Error("negative bit count")
+        var tail = size % 64
+        if len(blocks) != size // 64 + Int(tail != 0):
+            raise Error("incorrect block count")
+        if tail:
+            var last = blocks[len(blocks) - 1]
+            if order == BitOrder.msb_first:
+                last = bit_reverse(last)
+            if last >> UInt64(tail):
+                raise Error("nonzero padding")
+        var result = Self()
+        result._words = _ordered_blocks(blocks, order)
+        result._size = size
+        return result^
+
+    def assign_blocks(
+        mut self, size: Int, blocks: List[UInt64], order: BitOrder
+    ) raises:
+        """Replace from borrowed blocks. Same rules and costs as from_blocks.
+
+        Invalid inputs leave this bitset unchanged. Old copies stay valid.
+        """
+        self = Self.from_blocks(size, blocks, order)
+
+    def to_blocks(self, order: BitOrder) -> List[UInt64]:
+        """Return independent words in O(1+words) time and space, [] if empty.
+
+        The first bit of each block is bit 0 for lsb_first or 63 for
+        msb_first. Unused bits in the last block are zero in that order.
+        """
+        return _ordered_blocks(self._words, order)
+
     def _mask_tail(mut self):
         var tail = self._size % 64
         if tail != 0:
@@ -149,6 +212,67 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         """Toggle a bit, O(1); invalid indices raise before mutation."""
         self._check_index(index)
         self._words[index // 64] ^= UInt64(1) << UInt64((index % 64))
+
+    def set_range[
+        width: Int = 1
+    ](mut self, lo: Int, hi: Int, value: Bool = True) raises:
+        """Assign [lo,hi) in O(1+touched words) time and O(1) space.
+
+        Require 0 <= lo <= hi <= len(self). Invalid bounds raise unchanged.
+        Empty is a no-op. Choose a positive power-of-two word width,
+        default 1 (scalar). See docs/blue1/bit_ranges.md.
+        """
+        if value:
+            self._edit_range[_WordOperation.OR, width](lo, hi)
+        else:
+            self.reset_range[width](lo, hi)
+
+    def reset_range[width: Int = 1](mut self, lo: Int, hi: Int) raises:
+        """Clear [lo,hi) in place. Same bounds and costs as set_range."""
+        self._edit_range[_WordOperation.AND, width](lo, hi)
+
+    def flip_range[width: Int = 1](mut self, lo: Int, hi: Int) raises:
+        """Toggle [lo,hi) in place. Same bounds and costs as set_range."""
+        self._edit_range[_WordOperation.XOR, width](lo, hi)
+
+    def _masked[op: _WordOperation](mut self, i: Int, var mask: UInt64):
+        comptime if op._kind == _WordOperation.AND._kind:
+            mask = ~mask
+        self._words[i] = _WordOperation.apply[op, 1](self._words[i], mask)
+
+    def _edit_range[
+        op: _WordOperation, width: Int
+    ](mut self, lo: Int, hi: Int) raises:
+        if lo < 0 or hi < lo or hi > self._size:
+            raise Error("invalid bit range")
+        if lo == hi:
+            return
+        var first = lo // 64
+        var last = (hi - 1) // 64
+        var left = ~UInt64(0) << UInt64(lo % 64)
+        var right = ~UInt64(0) >> UInt64(63 - (hi - 1) % 64)
+        if first == last:
+            self._masked[op](first, left & right)
+            return
+        self._masked[op](first, left)
+        comptime assert width > 0 and (width & (width - 1)) == 0
+        var start = first + 1
+        comptime if width > 1:
+            var end = last - (last - start) % width
+            # Only complete vectors strictly between the two edge words.
+            # The List owns aligned UInt64 storage and cannot resize here.
+            var ptr = self._words.unsafe_ptr()
+            for i in range(start, end, width):
+                var out_word = SIMD[DType.uint64, width](0)
+                comptime if op._kind == _WordOperation.OR._kind:
+                    out_word = ~out_word
+                elif op._kind == _WordOperation.XOR._kind:
+                    out_word = ~ptr.unsafe_load[width=width, alignment=8](i)
+                ptr.unsafe_store[width=width, alignment=8](i, out_word)
+            start = end
+        for i in range(start, last):
+            self._masked[op](i, ~UInt64(0))
+        self._masked[op](last, right)
 
     def set_all(mut self):
         """Set all logical bits, O(k), preserving size; empty is a no-op."""
@@ -332,4 +456,45 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         """
         var result = self.copy()
         result.shift_right(amount)
+        return result^
+
+    def _find_from(self, start: Int) -> Int:
+        if start >= self._size:
+            return self._size
+        var i = start // 64
+        var word = self._words[i] & (~UInt64(0) << UInt64(start % 64))
+        while True:
+            if word:
+                return min(self._size, 64 * i + Int(count_trailing_zeros(word)))
+            i += 1
+            if i == len(self._words):
+                return self._size
+            word = self._words[i]
+
+    def find_first(self) -> Int:
+        """Lowest set bit or len(self). Read only, O(1 + scanned words)."""
+        return self._find_from(0)
+
+    def find_next(self, index: Int) raises -> Int:
+        """Next set bit strictly after index, or len(self) at/past end.
+
+        Negative index raises. Read only, O(1 + scanned words), O(1) space.
+        """
+        if index < 0:
+            raise Error("negative bit position")
+        if index >= self._size:
+            return self._size
+        return self._find_from(index + 1)
+
+    def set_bits(self) -> List[Int]:
+        """Owned ascending indices, [] if none. O(words + hits + 1) time.
+
+        O(hits + 1) storage. No mutation. All writers clear tail padding.
+        """
+        var result = List[Int]()
+        for i in range(len(self._words)):
+            var word = self._words[i]
+            while word:
+                result.append(64 * i + Int(count_trailing_zeros(word)))
+                word &= word - 1
         return result^

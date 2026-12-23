@@ -4,7 +4,7 @@
 `T` must be `Copyable & Deinitable & Equatable`; equality must be a stable
 reflexive, symmetric, transitive relation. In particular, NaN equality is
 not a suitable relation. Lists and spans are accepted without copying the
-corpus. `KMPStringPattern` accepts `StringSlice` (including strings and literals)
+corpus. `KMPStringPattern` accepts `StringSpan` (including strings and literals)
 and uses the same engine over UTF-8 bytes.
 
 ```mojo
@@ -63,19 +63,19 @@ uses O(k+1) output capacity and O(1) additional space, without allocating a
 corpus copy. Construction/copy/destruction cost O(m+1); moves cost O(1).
 Bounds assume constant-time element equality, copy, destruction, and standard
 allocation costs. Owned variable-size elements add their storage/copy costs;
-expensive equality multiplies the comparison bound. No SIMD implementation or
-performance comparison is claimed.
+expensive equality multiplies the comparison bound. The search is scalar. See the [stream measurements](text-operations.md#stream-measurements)
+for the effect of chunk size.
 
 ## Standard library and Boost
 
-Inspected Mojo 1.1.0 `String.find` delegates to `StringSpan.find`, whose byte
-search calls `_memmem`. It returns `-1` on absence and has a start argument.
+Mojo 1.3.0 `String.find` delegates to `StringSpan.find`, whose byte search
+calls `_memmem`. It returns `None` on absence and accepts a byte start offset.
 `List` and `Span` supply owning storage and borrowed views; the inspected
 `algorithm` exports emphasize map/tiling/vectorization. This API adds an owning,
 reusable generic compiled pattern and explicit all-overlap semantics; it does
 not claim stdlib string search is slower or lacks efficient searching.
 
-Boost.Algorithm `knuth_morris_pratt` is the sole external comparison target.
+Boost.Algorithm `knuth_morris_pratt` is the original external comparison target.
 Unlike this implementation, its compiled object retains pattern iterators,
 requiring the caller to preserve the pattern. It returns an iterator pair for
 one match. See [pinned sources and comparison protocol](references.md#kmp-matching).
@@ -89,3 +89,36 @@ empty/absent/terminal matches, owned String elements, sliced spans, independent
 copies/results, and oversized source capacity. Tests run in `pixi run test`.
 `pixi run example-kmp` demonstrates repeated string searches and integer
 sequences. Ignored external-comparison runners are not required by native tests.
+## C11 · Incremental matching
+
+`KMPMatcher[T]` takes a compiled `KMPPattern[T]` by value or compiles a
+borrowed span into a new owned pattern. Move the pattern to transfer it
+in O(1). Copying or compiling m elements takes O(m+1) time and space.
+The matcher also owns the consumed element count, current border length
+and whether an empty pattern has emitted boundary zero. Its copies are
+independent including any partial match.
+
+`feed(chunk)` borrows the chunk for one call. It returns an independent
+list of absolute start offsets of matches ending during that call.
+The offsets count elements, so feeding bytes gives byte offsets even
+when a UTF-8 code point straddles a cut. For an empty pattern, the
+first feed emits zero even when empty. Every consumed element then
+contributes one boundary. Later empty feeds never repeat boundaries.
+`consumed()` returns the element count in O(1). `reset()` restores all
+stream state in O(1), reusing the pattern. Reject offset or result
+count overflow before changing state with `KMPError.offset_overflow`.
+As for the other searches, output storage must be allocatable.
+
+The invariant in CLRS fourth edition §32.4 applies across cuts. After
+each element, retain the longest proper prefix matching a suffix of
+the **entire** stream. After a match, follow its border link even on
+the last element of a chunk. Induction on feeds gives the same states
+and emissions as scanning the concatenation. If c calls consume n
+elements and emit k offsets, total work is O(c+n+k). Include the
+initial border length in the cost of an individual call since one
+element can trigger O(m) failures. Beyond the owned pattern and
+returned lists, space is constant. The implementation retains no
+part of the corpus.
+
+See the [tests and measurements](text-operations.md#c11--chunk-matching)
+and [Boost adapter](references.md#c11--chunk-matching).

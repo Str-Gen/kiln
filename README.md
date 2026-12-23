@@ -8,11 +8,39 @@ implementation design and comparison target for now.
 
 See the [Kiln project map](docs/kiln.md) for the proposed module split and
 priorities against Boost HEAD. The [two-session launch guide](prompts/README.md)
-splits 15 Astra assignments between independent worktrees. Existing imports use
-`datastructures`.
+covers the original Astra worktrees. The Horizon indexes cover
+[blue0 algorithms and numerics](docs/horizon.md#components) and
+[blue1 structures and graph algorithms](docs/blue1/horizon.md). See the
+[blue1 verification table](docs/blue1/horizon_status.md) for CPU coverage.
+Existing imports use `datastructures`.
 
 [Inclusive and exclusive scans](docs/scan.md) share the range-query monoid
 policies. Run `pixi run example-scan` to turn batch lengths into offsets.
+
+[Stable integer sorting](docs/integer-sort.md) handles UInt32 and Int32 keys.
+Run `pixi run example-integer-sort` for a projected record example.
+
+[RunningStats](docs/statistics.md) tracks mean and variance in constant space.
+Run `pixi run example-statistics` for a solver that summarizes every evaluation.
+
+[Sorted span searches](docs/bounds.md) return lower, upper and equal-range
+offsets. Run `pixi run example-bounds` to find events by timestamp.
+
+[Order statistics and smallest-k selection](docs/selection.md) work in place.
+Run `pixi run example-selection` for the fastest ten of a million samples.
+
+[Sorted set operations](docs/sorted-sets.md) preserve duplicate counts.
+Run `pixi run example-sorted-sets` for postings and event reconciliation.
+
+[Horspool byte search](docs/horspool.md) falls back to KMP on long near misses.
+Run `pixi run example-horspool` for binary and UTF-8 searches.
+
+[Checked binary fields](docs/endian.md) support both byte orders and 24-bit values.
+Run `pixi run example-endian` to update a length-prefixed record.
+
+[`RegularHistogram`](docs/histogram.md) counts Float64 readings with checked
+UInt64 bins, explicit flows and scalar or SIMD bulk fills. Run
+`pixi run example-histogram` to convert frequencies into group offsets.
 
 `cma_es` adds seeded, unconstrained full-covariance continuous minimization,
 with adaptive step size, strict evaluation budgets and owned best results.
@@ -59,6 +87,10 @@ budget. See the [contract](docs/simulated-annealing.md) and run
 `Deque`. Their [contracts](docs/queue-adapters.md) explain the stdlib overlap
 and storage guarantees. Use stdlib directly for ordinary max-heaps and evicting
 bounded deques. Run `pixi run example-queue-adapters`.
+
+[`CircularBuffer[T]`](docs/circular-buffer.md) maintains a rolling history.
+Append from either end to recover an evicted value, or borrow the history
+as two ordered spans. Run `pixi run example-circular-buffer`.
 
 `LazySegmentTree[A]` supports composable range updates and ordered range queries
 in O(log(n+1)); `IntAffineSum` supplies addition, assignment, and scaling.
@@ -130,7 +162,8 @@ boundaries; returned distances are outward-rounded, not correctly rounded norms.
 Queries can visit every point. Compile consumers with `--fp-mode contract=off`.
 
 `RTree[T,D,capacity=16]` owns dynamic closed boxes and generic payloads, with
-stable IDs, quadratic splits, deletion, and intersection queries. It passes
+stable IDs, quadratic splits, deletion, intersection and exact nearest-box
+queries. Run `pixi run example-rtree-nearest` for `nearest` and `knn`. It passes
 native model/invariant tests and a pinned Boost.Geometry comparison. See its
 [contract and limits](docs/r-tree.md); run `pixi run example-r-tree`.
 
@@ -183,6 +216,14 @@ owned snapshots. Expected O(1) lookup/removal and amortized insertion require
 well-distributed hashing; tombstones and adversarial worst cases are detailed
 in the [contract and validation](docs/scalar-hash-containers.md). Run
 `pixi run example-hash-containers`.
+
+[`MultiIndex[Job]`](docs/multi-index.md) owns records once, finds them by
+unique ID and walks half-open priority ranges in order. Change either key
+with checked replacement. Run `pixi run example-multi-index`.
+
+[`BiMap[L,R]`](docs/bimap.md) gives each key one partner and rejects
+conflicting insertions or renames. Run
+`pixi run example-bimap` to look up names and IDs.
 
 `IntervalSet[T]` joins half-open coverage and supports union, intersection,
 difference, and symmetric difference. `IntervalMap[T,P]` combines overlapping
@@ -250,6 +291,10 @@ including disconnected graphs and negative weights. Both use `WeightedEdge`
 records, return owned results, and check numeric overflow. See the
 [contracts and validation](docs/weighted-graph-algorithms.md), and run
 `pixi run example-weighted-paths` or `pixi run test-weighted-graph-algorithms`.
+
+`astar(V, edges, source, goal)` finds one checked shortest path and preserves
+parallel edge IDs. Pass a consistent heuristic as a fifth argument. See the
+[A* contract](docs/astar.md) and run `pixi run example-astar`.
 
 `bellman_ford(V, edges, source)` adds signed Int64 shortest paths and an explicit
 source-reachable negative-cycle flag. Its owned result separates reachability
@@ -345,3 +390,7 @@ path reconstruction and explicit global negative-cycle behavior. See the
 `SmallVector[T,N]` provides owning inline storage with heap spill, checked
 indexing, amortized append, and move-only element support. See the
 [contract](docs/small-vector.md), or run `pixi run example-small-vector`.
+
+[`StaticVector[T,N]`](docs/static-vector.md) keeps a fixed inline capacity,
+supports insertion and indexed removal, and returns a rejected value from
+`try_append`. Run `pixi run example-static-vector`.

@@ -10,7 +10,184 @@ from .fenwick_tree import FenwickTree
 from .dynamic_bitset import DynamicBitSet
 from .segment_tree import SegmentTree
 from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
+from .planning import (
+    minimum_grid_path,
+    GridPath,
+    MatrixShape,
+    MatrixChainPlan,
+    matrix_chain,
+    ChainProduct,
+    Booking,
+    RoomPlan,
+    assign_rooms,
+    WeightedJob,
+    JobSchedule,
+    PlanningError,
+    weighted_schedule,
+)
+from .partitions import (
+    minimum_jump_path,
+    longest_palindromic_substring,
+    palindrome_partition,
+    squared_error_partition,
+    ErrorPartition,
+    PartitionError,
+)
+from .stream_text import (
+    LineReader,
+    LineRecord,
+    LineEnding,
+    UTF8Index,
+    utf8_to_utf16,
+    utf16_to_utf8,
+    TranscodeStatus,
+    TranscodeResult,
+    UnicodePolicy,
+    UTF8Validator,
+    TextStreamError,
+)
+from .search_replace import (
+    TextEdit,
+    apply_text_edits,
+    WildcardPattern,
+    rotation_offsets,
+    z_array,
+    SearchError,
+)
+from .record_formats import (
+    JSONLine,
+    JSONLineWriter,
+    JSONLinesReader,
+    parse_ini,
+    INIError,
+    CSVWriter,
+    CSVReader,
+    CSVField,
+    CSVRow,
+    CSVError,
+)
+from .ordering import (
+    merge_sorted_streams,
+    select_rank_indices,
+    count_inversions,
+    InversionResult,
+    SignedRadixScratch,
+    OrderingError,
+)
+from .rolling import (
+    TimeWindowSum,
+    SlidingDistinct,
+    SlidingMedian,
+    WindowMedian,
+    WindowPoint,
+    WindowExtrema,
+    SlidingExtrema,
+    WindowError,
+)
+from .resampling import (
+    leave_one_out,
+    OmissionEstimate,
+    bootstrap_interval,
+    AliasSampler,
+    AliasCell,
+    Reservoir,
+    ResampleError,
+)
+from .numerical_stability import (
+    central_difference,
+    DifferenceEstimate,
+    scaled_norm,
+    softmax,
+    log_sum_exp,
+    CompensatedSum,
+    NumericError,
+)
+from .linear_systems import (
+    tridiagonal_solve,
+    QRFactorization,
+    CholeskyFactorization,
+)
 from .scan import inclusive_scan, exclusive_scan
+from .sequences import (
+    edit_script,
+    EditKind,
+    EditStep,
+    levenshtein_distance,
+    levenshtein_within,
+    SequenceError,
+    longest_common_subsequence,
+    common_subsequence_length,
+    longest_increasing_subsequence,
+    increasing_subsequence_length,
+)
+from .streaming import (
+    ByteSet,
+    compact_masked,
+    transform_reduce,
+    dot_product,
+    StreamError,
+    segmented_inclusive_scan,
+)
+from .integer_sort import integer_sort
+from .statistics import RunningStats, StatisticsError
+from .telemetry import (
+    TelemetryReader,
+    TelemetryEvent,
+    TelemetryStatus,
+    TelemetryError,
+)
+from .time_stepping import (
+    VelocityVerlet,
+    DenseStep,
+    Dopri5,
+    StepError,
+    ControlledStep,
+    StepStatus,
+)
+from .sparse_matrix import BandedMatrix, CSRMatrix, SparseEntry
+from .dense_matrix import (
+    LUFactorization,
+    triangular_solve,
+    matmul,
+    matmul_scalar,
+    MatrixView,
+    MatrixError,
+)
+from .quadrature import (
+    exp_sinh,
+    tanh_sinh,
+    tanh_sinh_distances,
+    QuadratureResult,
+    QuadratureStatus,
+    gauss_legendre,
+    composite_trapezoid,
+    QuadratureError,
+)
+from .interpolation import (
+    BarycentricRational,
+    UniformCubicSpline,
+    CubicHermite,
+    BilinearGrid,
+    InterpolationError,
+)
+from .distributions import (
+    DistributionError,
+    NormalDistribution,
+    BinomialDistribution,
+    PoissonDistribution,
+    EmpiricalCDF,
+)
+from .sample_statistics import (
+    spearman_correlation,
+    autocorrelation,
+    sample_median,
+    median_absolute_deviation,
+    sample_median_mad,
+    population_shape,
+    population_skewness,
+    population_excess_kurtosis,
+)
+from .histogram import RegularAxis, RegularHistogram
 from .ordered_map import OrderedMap, MapEntry
 from .ordered_multiset import OrderedMultiSet
 
@@ -31,6 +208,8 @@ from .order_statistic_tree import OrderStatisticTree
 
 from .hash_map import HashMap, HashEntry
 from .hash_set import HashSet
+from .multi_index import IndexedRecord, MultiIndex
+from .bimap import BiMap, BiMapInsert
 
 from .indexed_priority_queue import IndexedPriorityQueue, PriorityEntry
 
@@ -59,6 +238,7 @@ from .heaps import (
 
 from .priority_queue import PriorityQueue
 from .bounded_queue import BoundedQueue
+from .circular_buffer import CircularBuffer
 from .sparse_table import SparseTable
 from .lazy_segment_tree import (
     LazyAction,
@@ -71,6 +251,29 @@ from .r_tree import RTree, Box, SpatialRecord
 
 from .avl_tree import AVLTree
 
+from .bounds import lower_bound, upper_bound, equal_range
+from .range_operations import (
+    RangeError,
+    first_mismatch,
+    last_mismatch,
+    minmax_indices,
+    next_permutation,
+    prev_permutation,
+    rotate,
+)
+from .sorted_operations import (
+    gather,
+    inplace_merge,
+    sort_subrange,
+    unsorted_interval,
+)
+from .selection import SelectionError, nth_element, smallest_k
+from .sorted_sets import (
+    set_union,
+    set_intersection,
+    set_difference,
+    set_symmetric_difference,
+)
 from .flat_set import FlatSet
 from .flat_map import FlatMap
 
@@ -85,6 +288,8 @@ from .weighted_graph_algorithms import (
     dijkstra,
     kruskal,
 )
+
+from .astar import AStarResult, astar
 
 from .maximum_flow import CapacityEdge, ResidualArc, MaxFlowResult, max_flow
 
@@ -172,7 +377,51 @@ from .bayesian_optimization import (
     bayesian_optimization,
 )
 
-from .kmp import KMPPattern, KMPStringPattern
+from .horspool import HorspoolPattern
+from .decimal import DecimalError, parse_decimal, format_decimal
+from .endian import EndianError, load_integer, store_integer, swap_byte_order
+from .records import RecordCursor, RecordWriter
+from .uuid import UUID, UUIDError, UUIDVariant
+from .calendar import ISOWeekDate, GregorianDate, CalendarError
+from .uri import URIView, URIComponent
+from .url import (
+    PathSegment,
+    PathSegments,
+    QueryPair,
+    QueryPairs,
+    URLError,
+    percent_decode,
+    percent_encode,
+)
+from .json_pointer import JSONPointerError, json_pointer
+from .json_serializer import JSONSerializer
+from .json_tree import (
+    JSONDocument,
+    JSONKind,
+    JSONAccessError,
+    JSONDuplicates,
+    JSONNumbers,
+)
+from .json_fields import JSONFieldStream, JSONFieldPart
+from .json import (
+    JSONError,
+    JSONToken,
+    JSONTokenKind,
+    JSONValidator,
+    json_tokens,
+    validate_json,
+)
+from .text_operations import (
+    ascii_starts_with_ignore_case,
+    ascii_ends_with_ignore_case,
+    TextError,
+    join_bytes,
+    ascii_lower,
+    ascii_lower_inplace,
+    ascii_upper,
+    ascii_upper_inplace,
+)
+from .kmp import KMPError, KMPMatcher, KMPPattern, KMPStringPattern
 
 from .tree_queries import (
     RootedForest,
@@ -193,5 +442,198 @@ from .bipartite_matching import (
 from .floyd_warshall import FloydWarshallResult, floyd_warshall
 
 from .small_vector import SmallVector
+from .static_vector import StaticVector
 
 from .cma_es import CMAESResult, cma_es
+from .bounded_string import BoundedString
+from .devector import DeVector
+from .stable_vector import StableHandle, StableVector
+from .flat_multimap import FlatMultiMap
+from .hash_multiset import HashMultiSet
+from .ordered_index import OrderedIndex
+from .many_to_one import ManyToOne
+from .handle_heap import HandleHeap
+from .string_pool import StringID, StringPool
+from .bloom_filter import BloomFilter
+from .undirected_components import UndirectedEdge, connected_components
+from .bipartite import BipartiteResult, bipartite
+from .dag_paths import dag_paths
+from .prim import prim
+from .split_interval_set import SplitIntervalSet
+from .split_interval_map import SplitIntervalMap
+from .variable_histogram import VariableHistogram
+from .category_histogram import CategoryHistogram
+from .graph_blocks import GraphBlocks, graph_blocks
+from .transitive_closure import transitive_closure
+from .transitive_reduction import transitive_reduction
+from .johnson import johnson
+from .convex_hull import IntPoint, convex_hull
+from .point_in_polygon import PointLocation, point_in_polygon
+from .segment_intersection import SegmentHit, segment_intersection
+from .rectangle_union import IntRect, rectangle_union_area
+from .global_min_cut import GlobalCut, global_min_cut
+from .general_matching import general_matching
+from .betweenness import betweenness
+from .packed_r_tree import packed_r_tree
+from .lru_cache import CacheEntry, LRUCache
+from .weighted_lru_cache import WeightedEntry, WeightedLRUCache
+from .expiry_index import ExpiryIndex
+from .lfu_cache import LFUCache
+from .ranked_multimap import RankedMultiMap
+from .lexicographic_index import CompositeKey, prefix_window
+from .random_access_index import RandomAccessIndex
+from .ordered_map import MapTransfer
+from .bit_rank import BitRank
+from .dynamic_bitset import BitOrder
+from .integer_histogram import IntegerAxis, IntegerHistogram
+from .weighted_histogram import WeightedHistogram, WeightTotals
+from .profile_histogram import ProfileBin, ProfileHistogram
+from .rebinned_histogram import RebinFlow, RebinRemainder, RebinnedHistogram
+from .dense_histogram_2d import DenseHistogram2D
+from .sparse_histogram_2d import HistogramCell, SparseHistogram2D
+from .histogram_projection import project_rows, project_columns
+from .histogram_crop import (
+    BinWindow,
+    ExcludedMass,
+    HistogramCrop,
+    crop_and_rebin,
+)
+from .graph_transpose import GraphTranspose
+from .multi_source_bfs import MultiSourceBFSResult, multi_source_bfs
+from .dfs_events import DFSEvent, DFSEventKind, dfs_events
+from .incremental_connectivity import connect_edges
+from .offline_connectivity import (
+    ConnectivityAnswer,
+    ConnectivityEvent,
+    ConnectivityOp,
+    offline_connectivity,
+)
+from .block_cut_forest import BlockCutForest
+from .simple_undirected_graph import SimpleUndirectedGraph
+from .core_numbers import core_numbers
+from .smallest_last import SmallestLastOrder, smallest_last_order
+from .greedy_coloring import VertexColoring, greedy_coloring
+from .maximal_cliques import (
+    CliqueSearchResult,
+    CliqueSearchStatus,
+    maximal_cliques,
+)
+from .multi_source_dijkstra import MultiSourceDijkstra, MultiSourcePaths
+from .budgeted_shortest_path import BudgetedPath, budgeted_shortest_path
+from .betweenness import edge_betweenness
+from .closeness_centrality import ClosenessScore, closeness_centrality
+from .push_relabel import push_relabel_max_flow
+from .feasible_circulation import (
+    BoundedEdge,
+    CirculationResult,
+    feasible_circulation,
+)
+from .edge_connectivity import EdgeCut, edge_connectivity
+from .min_cost_circulation import MinCostCirculation, min_cost_circulation
+from .immediate_dominators import immediate_dominators
+from .graph_isomorphism import (
+    IsomorphismStatus,
+    IsomorphismResult,
+    graph_isomorphism,
+)
+from .planarity import (
+    PlanarityResult,
+    planarity,
+    is_planar_rotation,
+    is_kuratowski_subdivision,
+)
+from .planar_faces import planar_faces
+from .signed_area import doubled_signed_area
+from .rational_point import RationalPoint
+from .polygon_centroid import polygon_centroid
+from .segment_projection import SegmentProjection, project_to_segment
+from .polyline_index import PolylineIndex
+from .ring_simplicity import RingSimplicity, ring_simplicity
+from .ring_convexity import RingConvexity, ring_convexity
+from .clip_segment import ClippedSegment, clip_segment
+from .convex_intersection import ConvexPolygon
+from .spatial_join import intersection_join, self_intersection_join
+from .r_tree import SpatialNeighbors
+from .r_tree import BoxMove
+from .packed_r_tree import tiled_r_tree
+from .weighted_matching import WeightedMatching, weighted_matching
+from .directed_cycles import (
+    CycleSearchStatus,
+    CycleSearchResult,
+    directed_cycles,
+)
+from .cuthill_mckee import CuthillMcKeeOrder, cuthill_mckee
+from .page_rank import PageRankResult, page_rank
+from .frequency_fenwick import FrequencyFenwick
+from .range_fenwick import RangeFenwick
+from .disjoint_sparse_table import DisjointSparseTable
+from .merge_sort_tree import MergeSortTree
+from .wavelet_matrix import WaveletMatrix
+from .persistent_segment_tree import PersistentSegmentTree
+from .offline_distinct import DistinctCounts, offline_distinct
+from .fenwick_2d import Fenwick2D
+from .rectangle_weights import WeightedPoint, rectangle_weights
+from .sparse_fenwick_2d import SparseFenwick2D
+from .interval_coverage import IntervalCoverage
+from .gap_buffer import GapBuffer
+from .byte_rope import ByteRope
+from .piece_table import PieceTable
+from .byte_history import ByteHistory
+from .radix_map import RadixMap
+from .aho_corasick import AhoCorasick, AhoScanner, PatternMatch
+from .approximate_keys import (
+    ApproximateKey,
+    ApproximateLookup,
+    approximate_keys,
+)
+from .prefix_page import prefix_page
+from .suffix_array import SuffixArray
+from .adjacent_lcp import adjacent_lcp
+from .suffix_range import suffix_range, suffix_occurrences
+from .longest_repeated import RepeatedSubstring, longest_repeated
+from .slot_arena import SlotArena, SlotKey
+from .dense_slot_map import DenseSlotMap
+from .linked_deque import LinkedDeque
+from .sparse_set import SparseSet
+from .min_max_heap import MinMaxHeap
+from .radix_heap import RadixHeap, RadixEntry
+from .stable_meld_heap import StableMeldHeap, MeldEntry
+from .bucket_queue import BucketQueue, BucketEntry
+from .euler_lca import EulerLCA
+from .rerooted_sums import RerootedSums
+from .lazy_path_sums import LazyPathSums
+from .virtual_tree import VirtualTree, virtual_tree
+from .weighted_diameter import TreeDiameter, weighted_diameter
+from .forest_centroids import forest_centroids
+from .centroid_marks import CentroidMarks, NearestMark
+from .forest_independent_set import ForestIndependentSet, forest_independent_set
+from .filtered_graph import FilteredGraph, FilteredArc, filtered_graph
+from .grid_graph import GridGraph
+from .read_dimacs import DimacsFlow, read_dimacs
+from .write_dimacs import write_dimacs
+from .zero_one_bfs import zero_one_bfs
+from .dial_paths import dial_paths
+from .bidirectional_dijkstra import WeightedPath, bidirectional_dijkstra
+from .loopless_paths import loopless_paths
+from .triangle_counts import TriangleCounts, triangle_counts
+from .clustering_coefficients import (
+    ClusteringCoefficients,
+    clustering_coefficients,
+)
+from .eccentricities import ComponentExtremes, Eccentricities, eccentricities
+from .mean_distance import MeanDistance, mean_distance
+from .bipartite_cover import BipartiteCover, bipartite_cover
+from .directed_euler_trail import EulerTrail, directed_euler_trail
+from .strong_orientation import StrongOrientation, strong_orientation
+from .second_spanning_tree import SecondSpanningTree, second_spanning_tree
+from .closest_pair import PointPair, closest_pair
+from .farthest_pair import farthest_pair
+from .rectangle_perimeter import rectangle_perimeter
+from .enclosing_disk import EnclosingDisk, enclosing_disk
+from .kd_tree import KDTree, KDRange
+from .kd_nearest import PointNeighbor, KDNearest, kd_nearest
+from .spatial_hash import SpatialHash, RadiusMatches
+from .rectangle_intersections import (
+    RectangleIntersections,
+    rectangle_intersections,
+)

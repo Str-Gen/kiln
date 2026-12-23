@@ -155,3 +155,12 @@ Validation on 2026-09-30 passed formatting, the full native test task, package
 build and both graph examples with Mojo 1.1.0. All five new test groups also
 passed at `-O3 --sanitize address`. The 100-graph Boost comparison matched all
 34,546 output lines across both representations; no performance result is claimed.
+
+## Horizon graph operations
+
+The directed graph types also support [stable CSR construction from
+arcs](blue1/csr_arcs.md), an [incoming index with original arc
+positions](blue1/graph_transpose.md), [multiple BFS sources](blue1/multi_source_bfs.md)
+and [cancellable DFS events](blue1/dfs_events.md). See the
+[Mojo 1.3 checks](blue1/horizon.md#d25) for their input domains,
+comparison limits and timings.

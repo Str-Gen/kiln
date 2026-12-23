@@ -1,5 +1,7 @@
 # Kiln prompts for GPT-6.3 Astra
 
+[Boost expansion](expansion/README.md) adds two opt-in queues of 32 assignments each.
+
 ## Launch two independent sessions from nuccore
 
 Run once from the parent directory. Leave the main clone for integration.
@@ -16,11 +18,20 @@ own worktree root. Use the same opening message in both.
 > Read AGENTS.md and start the persistent Kiln queue for this branch.
 > Continue independently through all assigned components.
 
-[blue0](blue0.md) owns odd numbers and [blue1](blue1.md) owns even numbers.
+Use the branch-specific queue in [blue0](blue0.md) or [blue1](blue1.md).
+The active blue1 queue is [Horizon D01–D128](horizon/blue1.md).
 Resume in the same worktree after a restart. No coordinator is needed.
 The launch machine needs access to ~/slices and the existing lease.
 Set SLICES_PROJECT_ID and SLICES_EXPERIMENT in the launch environment if
 automatic discovery is ambiguous. Keep credentials outside the repository.
+
+## Testing on both CPUs
+
+Each queue has one AMD host. Both use the Intel launch machine for local
+validation. Follow the [shared testing protocol](shared.md#cross-vendor-verification)
+to avoid overlapping local timings. Build separately on each CPU and compare
+each variant to its own host's baseline. The [bitset example](../docs/cross-cpu.md)
+illustrates why one SIMD width can have different effects across machines.
 
 ## Individual assignments
 
@@ -32,7 +43,7 @@ Run `bash prompts/bundle.sh` from the project root to build all 15 standalone
 prompts and `build/astra/kiln-astra-prompts.zip` with zip and unzip installed.
 The archive contains prompts only. Run each session from the Kiln checkout.
 
-## Independent queues
+## Original independent queues
 
 | Position | blue0 | blue1 |
 |---|---|---|
@@ -46,7 +57,7 @@ The archive contains prompts only. Run each session from the Kiln checkout.
 | 8 | [Endian readers and writers](15-endian.md) | Queue complete |
 
 Read down each column independently. Rows impose no synchronization.
-When blue1 finishes, it can rerun its own branch checks and stop.
+For blue1 the table records the original assignments preceding Horizon.
 Both sessions start from the existing public API. If a useful change from
 the other queue is absent, use the local API and record an integration note.
 

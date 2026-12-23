@@ -4,6 +4,8 @@ External comparison target: Boost disjoint sets.
 See docs/references.md for the reference and semantic differences.
 """
 
+from std.sys import size_of
+
 
 struct DisjointSet(Copyable, Movable, Sized):
     """Partition integer IDs in [0, n) into disjoint components.
@@ -17,13 +19,12 @@ struct DisjointSet(Copyable, Movable, Sized):
     var _components: Int
 
     def __init__(out self, count: Int) raises:
-        """Create count singleton components; reject negative counts."""
+        """Create count singletons. Reject negative or oversized buffers."""
         if count < 0:
             raise Error("count must be nonnegative")
-        self._parent_or_size = List[Int]()
-        self._parent_or_size.reserve(count)
-        for _ in range(count):
-            self._parent_or_size.append(-1)
+        if count > Int.max // size_of[Int]():
+            raise Error("disjoint set storage is too large")
+        self._parent_or_size = List[Int](length=count, fill=-1)
         self._components = count
 
     def __len__(self) -> Int:

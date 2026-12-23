@@ -2,8 +2,31 @@
 
 The CPU-first library uses the exact Mojo release pinned in [pixi.toml](../pixi.toml).
 See the [Kiln project map](kiln.md) for current coverage, proposed module
-boundaries and priorities against Boost HEAD. [Ordered prefix scans](scan.md)
-are the first addition on Mojo 1.3.0.
+boundaries and priorities against Boost HEAD.
+
+The [Horizon queue](../prompts/blue0.md) covers C01 through C128 on blue0.
+See the [audit and verification procedure](horizon.md). The earlier
+[Boost expansion plan](../prompts/expansion/README.md) remains available
+as a design reference.
+
+## CPU algorithms on Mojo 1.3.0
+
+| Need | Public API and contract |
+|---|---|
+| Turn counts into offsets | [inclusive_scan and exclusive_scan](scan.md) |
+| Group records by a 32-bit key | [integer_sort](integer-sort.md) |
+| Combine means and variances | [RunningStats](statistics.md) |
+| Locate runs in sorted data | [lower_bound, upper_bound and equal_range](bounds.md) |
+| Partition by rank or retain a prefix | [nth_element and smallest_k](selection.md) |
+| Reconcile ordered streams with duplicates | [Sorted set operations](sorted-sets.md) |
+| Reuse a binary delimiter | [HorspoolPattern](horspool.md) |
+| Parse records or convert a packed array | [Checked endian fields](endian.md) |
+
+See [measurements](algorithm-benchmarks.md) for the tested workloads and
+[comparison procedures](references.md#shared-sources-for-the-cpu-algorithms)
+for the Boost module revisions. The package name remains `datastructures`.
+
+## Structure comparisons
 
 BinarySearchTree and
 RedBlackTree pass Boost.Intrusive
@@ -19,9 +42,9 @@ Also implemented: `PriorityQueue` (comparator adapter over stdlib BinaryHeap),
 `BoundedQueue` (fixed-capacity rejecting FIFO over stdlib Deque),
 `LazySegmentTree` with affine sum updates, and `SparseTable` for static
 idempotent aggregates. See [queue adapters](queue-adapters.md) and
-[range queries](range-queries.md). For this addition, prioritize gaps and reuse
-stdlib engines: ordinary max-heaps and evicting circular deques remain stdlib
-responsibilities. The queue inspection records the exact 1.1.0 implementation.
+[range queries](range-queries.md). The original queue inspection covers Mojo 1.1.0.
+[CircularBuffer](circular-buffer.md) returns evicted values, accepts a zero
+limit and exposes two borrowed spans alongside Mojo 1.3.0's bounded Deque.
 
 ## What actually needs filling
 
@@ -113,6 +136,14 @@ probe cost is O(n+d+1), and adversarial rehash can be quadratic. See the
 [Boost.Unordered flat-container semantic comparison](references.md#scalar-hash-containers).
 Mojo 1.1.0 Dict/Set already cover associative collections with SwissTable group
 probing; this scalar implementation makes no speed or capability-gap claim.
+
+[MultiIndex](multi-index.md) adds two consistent views over one payload.
+A unique hash key gives expected O(1) lookup. Ordered duplicates share a
+red-black tree with O(log(n+1) + k + 1) range reporting.
+
+[BiMap](bimap.md) owns each pair once, with separate equivalence and
+hash policies per side. Two chained indexes provide expected O(1)
+lookup and expected amortized O(1) updates in O(n+1) space.
 
 ### Phase 2: range updates and ordered collections
 
@@ -217,9 +248,10 @@ storage; the inspected Mojo 1.1.0 collection exports do not list a ball tree.
 
 `RTree[T,D,capacity]` adds owning dynamic closed boxes with duplicate-preserving
 IDs, generic payloads, quadratic splitting, same-level reinsertion on deletion,
-and intersection queries. See [contract, bounds, and validation](r-tree.md).
+intersection and [nearest-box queries](r-tree.md#nearest-closed-boxes).
+See [contract, bounds, and validation](r-tree.md).
 It passes a pinned Boost.Geometry comparison. This complements BallTree's
-static point/distance API; neither replaces the other. Nearest, bulk packing,
+static point/distance API; neither replaces the other. Bulk packing
 and additional Boost R-tree policies remain follow-ups.
 
 ### Search-tree variants
@@ -274,6 +306,7 @@ planned. Bounds assume the documented constant-time graph accessors.
 |---|---|---|
 | BFS, iterative DFS, topological order (implemented) | O(V+E+1) worst-case time and O(V+1) output/auxiliary storage; owned distances/parents and DFS forests, explicit unreachable and cycle behavior. [Contract](graph-algorithms.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-traversal-algorithms) |
 | Dijkstra, Kruskal (implemented) | Checked Int64 weights; Dijkstra O((V+E) log(V+1)) for nonempty graphs with indexed binary heap. Kruskal minimum spanning forest O(V+E log(E+1)+1), including initialization and ordering; O(V+E+1) total storage. [Contract](weighted-graph-algorithms.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-weighted-algorithms) |
+| [A*](astar.md) (implemented) | Single goal, consistent heuristic, indexed queue, O((V+E) log(V+1)) plus heuristic work, O(V) beyond adjacency | [Boost.Graph](references.md#boostgraph-point-to-point-a) |
 | Bellman–Ford (implemented) | Signed Int64 shortest paths, source-reachable negative-cycle flag, exact intermediate arithmetic; O(V+VE+1) worst-case time, O(V+1) auxiliary/output space. [Contract](weighted-graph-algorithms.md#bellmanford) | [Pinned Boost.Graph comparison](references.md#boostgraph-bellmanford) |
 | Floyd–Warshall (implemented) | Checked signed Int64 all-pairs distances, separate reachability, path reconstruction and global negative-cycle flag; O(V³+E+1) time, O(V²+1) work/output storage. [Contract](floyd-warshall.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-floydwarshall) |
 | Maximum flow / minimum cut (implemented) | Checked Int64 capacities, explicit paired residual arcs, per-edge flows and cut certificate; Edmonds–Karp O(V+E+VE²+1) worst-case time, O(V+E+1) storage. [Contract](maximum-flow.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-maximum-flow) |
@@ -372,18 +405,18 @@ and ownership/API variants are excluded. It is not an exhaustive Boost census.
 
 | Category | Previously absent | Still absent | Remaining families |
 |---|---:|---:|---|
-| Sequence and flat containers | 6 | 4 | Static vector, stable vector, devector, singly linked list |
-| Associative capabilities | 4 | 4 | Ordered multimap, hash multimap/multiset, bimap, multi-index container |
+| Sequence and flat containers | 6 | 3 | Stable vector, devector, singly linked list |
+| Associative capabilities | 4 | 2 | Ordered multimap, hash multimap/multiset |
 | Heap variants | 5 | 0 | All five have value-queue APIs; important capability gaps below |
 | Search-tree variants | 4 | 0 | AVL, splay, scapegoat and treap are implemented |
 | Interval algebra | 2 | 0 | Joining interval sets/maps implemented for half-open bounds |
 | Spatial indexing | 1 | 0 | Dynamic quadratic R-tree implemented |
 | Concurrent containers | 4 | 4 | Lock-free stack, queue, SPSC queue, concurrent hash map/set |
-| **Total** | **26** | **12** | **14 families now represented** |
+| **Total** | **26** | **9** | **17 families now represented** |
 
 Presence is not Boost API/performance parity. Fibonacci supports lazy insertion
 and extract-min consolidation but not addressable decrease-key or cascading
-cuts; node-heap public merge includes donor arena transfer. R-tree nearest,
+cuts; node-heap public merge includes donor arena transfer. R-tree
 bulk packing and alternate splitting policies remain absent. Interval algebra
 currently covers joining, identity-absorbing half-open ranges; its flat storage
 has linear single-range updates. Contracts above specify these limitations.
@@ -436,6 +469,10 @@ Stable documentation can describe another release. Check APIs and candidate gaps
 against the exact compiler pin in `pixi.toml`.
 
 ### SmallVector with inline capacity (implemented)
+
+[`StaticVector[T,N]`](static-vector.md) owns the fixed inline prefix with
+checked O(1) end operations and O(1+n−i) indexed shifts. It also supplies
+SmallVector's inline storage and lifecycle operations.
 
 `SmallVector[T,N]` owns contiguous inline storage with heap spill: O(1) checked
 indexing and amortized O(1) append, with O(n) growth. Move-only elements,

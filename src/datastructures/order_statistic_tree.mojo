@@ -140,11 +140,18 @@ struct OrderStatisticTree[T: Copyable & Deinitable & Comparable](
         Key need not exist. Empty trees return zero. No mutation or copies;
         O(1) auxiliary space. Uses the same strict weak ordering as insert.
         """
+        return self._rank_by[Self.T.__lt__](key)
+
+    def _rank_by[
+        K: Copyable & Deinitable, //, before: def(Self.T, K) thin -> Bool
+    ](self, key: K) -> Int:
+        # Count a prefix without materializing a whole record as a probe.
+        # The predicate must be monotone in the tree's in-order sequence.
         var result = 0
         var current = self._root
         while current:
             var node = self._node(current)
-            if node[].key < key:
+            if before(node[].key, key):
                 result += self._subtree_size(node[].left) + 1
                 current = node[].right
             else:
