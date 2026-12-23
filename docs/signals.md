@@ -287,3 +287,43 @@ batch lengths in samples, with timings for a complete conversion.
 
 Wave 29 passed 744 TestSuite cases and three custom runners on
 Intel. The reimaged AMD host remains unverified.
+
+## Streaming checks across all four operations
+
+Run a separate program against the final package on Intel, first
+with the [standard client flags](horizon.md#verification-method)
+and then with AddressSanitizer. Use 4,099 integer samples,
+zero when i mod 337 < 97 and ((i²+17i+5) mod 31)−15 otherwise.
+Filter with taps [−1,2,−1,3]. For L/M = 1/1, 2/3, 5/2, 4/6,
+17/11 and 7/31, use a second impulse response with coefficients
+((5j+2) mod 11)−5 for 0 ≤ j < 4L+2. Both histories start at zero.
+
+For the model, evaluate the first filter using the four
+integer coefficients, materialize all L slots per sample, convolve
+the zero-inserted sequence directly and keep times divisible
+by M. For the streaming pipeline, split the second response into
+phases. Multiply the input by 2⁻⁴⁵⁰, 1 or 2⁴⁵⁰ and cycle chunk
+lengths 1, 0, 2, 31, 5, 64, 3, 511. Check every output, both
+histories and the next sampling offset after each chunk.
+
+For width 47 and hop 13, sum integer squares and recover each
+sign change by searching backward past zeros within the frame.
+Include clipped frames. Each unscaled filtered value is bounded
+by 105 and each converted value by 6 × 5 × 105. The integers
+and their frame sums of squares remain exactly representable
+after scaling by the respective powers of two.
+
+Start a 47-sample template at the first nonzero converted value
+at or after the midpoint. Check raw correlation. Add 2⁵⁰ times
+the scale to all values and check centered correlation. Use
+unscaled integer sums, squares and cross products up to the
+last square root and division. In addition, when 47 consecutive
+samples from the midpoint are zero, use them as a second
+template and require zero scores in both modes. This catches
+the case where self-correlation has a zero denominator.
+
+Both runs matched over 1,008 chunks, 81,222 converted values and
+6,261 frames. The main templates covered 160,788 lags, including
+25,998 with a zero denominator. The largest absolute difference
+was below 2.23×10⁻¹⁶, within 10⁻¹³ for these short windows with
+separate scaling, centering and rounding of the final scores.
