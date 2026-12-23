@@ -3,6 +3,8 @@
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from std.memory import ArcPointer
 from datastructures import (
+    RecordDiffer,
+    ChangeKind,
     GroupedReduction,
     GroupingError,
     Monoid,
@@ -652,6 +654,265 @@ def test_grouped_composition_matches_direct_action() raises:
                 ref total = result[group].value
                 assert_equal((x * total.scale + total.offset) % 17, y)
             assert_equal(i, len(rows))
+
+
+comptime _Item = MapEntry[Int, Int]
+
+
+def _snapshot(code: Int) -> List[_Item]:
+    var n = code
+    var rows = List[_Item]()
+    for k in range(4):
+        if n % 3:
+            rows.append(_Item(3 * k - 4, n % 3 - 1))
+        n //= 3
+    return rows^
+
+
+def _replay(old: List[_Item], new: List[_Item], size: Int) raises:
+    var actual = Dict[Int, Int]()
+    var expected = Dict[Int, Int]()
+    var keys = List[Int]()
+    for e in old:
+        actual[e.key] = e.value
+        keys.append(e.key)
+    for e in new:
+        expected[e.key] = e.value
+        if e.key not in actual:
+            keys.append(e.key)
+    sort(keys)
+    var i = 0
+    var j = 0
+    var pulls = 0
+    var right_pulls = 0
+
+    def before() raises {old, mut i, mut pulls} -> Optional[_Item]:
+        pulls += 1
+        if i == len(old):
+            return None
+        i += 1
+        return old[i - 1].copy()
+
+    def after() raises {new, mut j, mut right_pulls} -> Optional[_Item]:
+        right_pulls += 1
+        if j == len(new):
+            return None
+        j += 1
+        return new[j - 1].copy()
+
+    var diff = RecordDiffer[Int, Int]()
+    assert_equal(len(diff.read(before, after, 0)), 0)
+    assert_equal(pulls + right_pulls, 0)
+    var offset = 0
+    while True:
+        var events = diff.read(before, after, size)
+        var at = 0
+        var stop = min(len(keys), offset + size)
+        for k in range(offset, stop):
+            var key = keys[k]
+            if (
+                key in actual
+                and key in expected
+                and actual[key] == expected[key]
+            ):
+                continue
+            assert_true(at < len(events))
+            ref event = events[at]
+            assert_equal(event.key, key)
+            assert_equal(Bool(event.before), key in actual)
+            assert_equal(Bool(event.after), key in expected)
+            if event.before:
+                assert_equal(actual[key], event.before.value())
+            if event.after:
+                assert_equal(expected[key], event.after.value())
+                assert_equal(
+                    event.kind(),
+                    ChangeKind.update if key in actual else ChangeKind.insert,
+                )
+                actual[key] = event.after.value()
+            else:
+                assert_equal(event.kind(), ChangeKind.remove)
+                _ = actual.pop(key)
+            at += 1
+        assert_equal(at, len(events))
+        assert_true(i <= stop + 1 and j <= stop + 1)
+        offset = stop
+        assert_equal(diff.done(), stop == len(keys))
+        var previous = pulls + right_pulls
+        assert_equal(len(diff.read(before, after, 0)), 0)
+        assert_equal(pulls + right_pulls, previous)
+        if diff.done():
+            break
+    assert_equal(len(diff.read(before, after, size)), 0)
+    assert_equal(pulls + right_pulls, len(old) + len(new) + 2)
+    assert_equal(len(actual), len(expected))
+    for k in expected:
+        assert_equal(actual[k], expected[k])
+
+
+def test_record_differ_all_snapshots() raises:
+    for old in range(81):
+        var source = _snapshot(old)
+        for new in range(81):
+            var target = _snapshot(new)
+            for size in [1, 2, 5]:
+                _replay(source, target, size)
+
+
+def test_differ_invalid_across_calls_and_source_failure() raises:
+    comptime Entry = MapEntry[Int, String]
+    var cursor = 0
+    var last = 2
+
+    def next_row() raises {mut cursor, last} -> Optional[Entry]:
+        cursor += 1
+        if cursor == 3:
+            return Entry(last, "invalid")
+        return Entry(cursor, "owned")
+
+    def empty() raises -> Optional[Entry]:
+        return None
+
+    def broken() raises -> Optional[Entry]:
+        raise Error("source failed")
+
+    for key in [2, -1]:
+        last = key
+        cursor = 0
+        var state = RecordDiffer[Int, String]()
+        with assert_raises(contains="limit"):
+            _ = state.read(next_row, empty, -1)
+        assert_equal(cursor, 0)
+        var batch = state.read(next_row, empty, 1)
+        assert_equal(cursor, 2)
+        with assert_raises(contains="order"):
+            _ = state.read(next_row, empty, 1)
+        assert_equal(batch[0].before.value(), "owned")
+        assert_equal(batch[0].key, 1)
+        with assert_raises(contains="failed"):
+            _ = state.read(next_row, empty, 1)
+        var reverse = RecordDiffer[Int, String]()
+        cursor = 0
+        with assert_raises(contains="order"):
+            _ = reverse.read(empty, next_row, 4)
+        assert_equal(cursor, 3)
+    var other = RecordDiffer[Int, String]()
+    with assert_raises(contains="source failed"):
+        _ = other.read(empty, broken, 1)
+
+
+def test_differ_preserves_present_optional_payloads() raises:
+    comptime Row = MapEntry[String, Optional[Int]]
+    var left: List[Row] = [
+        Row("a", None),
+        Row("c", None),
+        Row("d", 7),
+        Row("e", None),
+    ]
+    var right: List[Row] = [
+        Row("b", None),
+        Row("c", 9),
+        Row("d", None),
+        Row("e", None),
+    ]
+    var x = 0
+    var y = 0
+
+    def before() raises {left, mut x} -> Optional[Row]:
+        if x == len(left):
+            return None
+        x += 1
+        return left[x - 1].copy()
+
+    def after() raises {right, mut y} -> Optional[Row]:
+        if y == len(right):
+            return None
+        y += 1
+        return right[y - 1].copy()
+
+    var state = RecordDiffer[String, Optional[Int]]()
+    var events = state.read(before, after, Int.max)
+    left.clear()
+    right.clear()
+    assert_true(state.done())
+    assert_equal(len(events), 4)
+    assert_equal(events[0].key, "a")
+    assert_equal(events[0].kind(), ChangeKind.remove)
+    assert_true(Bool(events[0].before) and not events[0].before.value())
+    assert_equal(events[1].key, "b")
+    assert_equal(events[1].kind(), ChangeKind.insert)
+    assert_true(Bool(events[1].after) and not events[1].after.value())
+    assert_equal(events[2].key, "c")
+    assert_equal(events[2].kind(), ChangeKind.update)
+    assert_true(not events[2].before.value())
+    assert_equal(events[2].after.value().value(), 9)
+    assert_equal(events[3].key, "d")
+    assert_equal(events[3].kind(), ChangeKind.update)
+    assert_equal(events[3].before.value().value(), 7)
+    assert_true(not events[3].after.value())
+
+
+@fieldwise_init
+struct _TrackedValue(Copyable, Equatable, Movable):
+    var number: Int
+    var counts: ArcPointer[List[Int]]
+
+    def __init__(out self, *, copy: Self):
+        self.number = copy.number
+        self.counts = copy.counts.copy()
+        self.counts[][0] += 1
+
+    def __deinit__(deinit self):
+        self.counts[][1] += 1
+
+    def __eq__(self, other: Self) -> Bool:
+        return self.number == other.number
+
+
+def _count_change_copies(counts: ArcPointer[List[Int]]) raises:
+    comptime Entry = MapEntry[Int, _TrackedValue]
+    var a = 0
+    var b = 0
+
+    def old() raises {mut a, counts} -> Optional[Entry]:
+        if a == 1024:
+            return None
+        a += 1
+        var k = 0 if a == 1 else a
+        return Entry(k, _TrackedValue(k, counts.copy()))
+
+    def new() raises {mut b, counts} -> Optional[Entry]:
+        if b == 1024:
+            return None
+        b += 1
+        return Entry(b, _TrackedValue(b + Int(b == 1024), counts.copy()))
+
+    var state = RecordDiffer[Int, _TrackedValue]()
+    var initial = state.read(old, new, 2)
+    assert_equal(counts[][0], 2)
+    assert_equal(len(initial), 2)
+    var middle = state.read(old, new, 1022)
+    assert_equal(len(middle), 0)
+    assert_equal(counts[][0], 2)
+    assert_true(not state.done())
+    var final = state.read(old, new, 1)
+    assert_true(state.done())
+    assert_equal(len(final), 1)
+    assert_equal(counts[][0], 4)
+    with assert_raises(contains="negative"):
+        _ = state.read(old, new, -1)
+    assert_true(state.done())
+    assert_equal(initial[0].before.value().number, 0)
+    assert_equal(initial[1].after.value().number, 1)
+    assert_equal(final[0].before.value().number, 1024)
+    assert_equal(final[0].after.value().number, 1025)
+
+
+def test_differ_copies_payloads_only_for_events() raises:
+    var counts = ArcPointer[List[Int]](List[Int](length=2, fill=0))
+    _count_change_copies(counts)
+    assert_equal(counts[][0], 4)
+    assert_equal(counts[][1], 2048 + 4)
 
 
 def main() raises:

@@ -328,3 +328,115 @@ capacities were 1, 64 and 65,538 entries respectively, up to
 1,048,608 bytes. The last group moves out through `finish`.
 For groups of 17 the peaks were 1, 4 and 3,855. For a single
 group every feed returned a list of zero capacity.
+
+## C128 · Incremental record differences
+
+`RecordDiffer[K,V].read(old,new,key_limit)` compares sorted
+snapshots supplied by two independent pull functions. Keep the
+same sources between calls. Each returns one owned `MapEntry`
+or permanent None. Each source must have strictly increasing keys.
+Equality of keys must agree with the order and equality of values
+defines unchanged records.
+
+Process at most key_limit distinct keys from the union. Unchanged
+keys also spend this budget. Read ahead by at most one row per
+side. A zero limit does no work. A negative limit is a recoverable
+argument error. A positive read can return an empty list when
+everything visited was unchanged. Continue until `done()`, which
+becomes true on observing both ends. Reads then return empty.
+
+Return owned `RecordChange` events in increasing key order.
+Copy keys and payloads according to their own copy semantics.
+Independent snapshots require value-preserving copies and
+stable key order. The presence of before and after values
+defines `kind()`. When constructing events by hand, provide
+at least one of the two values.
+An insert has only after, a removal only before, and an update
+both, with different values. Reject any encountered duplicate or
+descending key, including at a batch boundary. An input or source
+failure invalidates the differ. Discard the current call's results,
+keep previously returned batches and account for source side
+effects. No caller borrows escape.
+
+### Invariant and bounds
+
+At each step a head, when present, is the least remaining
+key in its source. Consume every head equal to the smaller key
+(CLRS fourth edition, §2.3.1). Consuming old alone means that
+no later new row can supply this key, so remove it. The symmetric
+case inserts it. When both heads match, update just when the
+values differ. Each step resolves exactly one distinct key and
+no key is visited twice. Consequently applying each event to the
+old mapping yields the new mapping. Completeness requires
+checking the order on every pull, including the lookahead
+between calls. Source errors are terminal because a pull can
+have advanced before it failed.
+
+For k visited keys and e emitted events take O(1+k) time,
+O(1) scratch and O(e) output slots at unit callback and value
+costs. Pull at most twice per visited key plus two initial
+heads. Copy one key and one or two values per event. Unchanged
+keys need no event allocations. Check list capacity before a
+doubling would overrun Int bytes. Hold two heads and at most
+one transient successor besides returned events.
+
+Enumerate the 81 snapshots over four keys with absent, zero or
+one at each key. Test every ordered pair at key limits 1, 2 and
+5 (19,683 replays). Validate event order and both values using
+two pinned Dict instances, apply changes, compare complete maps
+and count pulls. Include empty, unchanged, disjoint, conflicting
+and interleaved snapshots. Check negative and zero limits,
+duplicates, descending keys, source failure, string ownership
+and invalidation on a failure in a later batch.
+For string keys and Optional values, distinguish an absent row
+from a row containing None. Check inserting and removing such
+rows, updating to and from None, and leaving None unchanged.
+Read with a limit of Int.max to verify that storage follows
+actual output. Drop both sources before inspecting the events.
+
+Count payload copies and destructions in a 1,025-key comparison.
+A removal and insertion consume the first two keys. The next
+1,022 are unchanged and the last is updated. Require only four
+payload copies and exactly 2,052 destructions including both
+sources. A negative limit remains invalid after exhaustion
+without changing the completed state.
+
+The two source callbacks cannot both capture the same cursor
+mutably. The pinned compiler rejects that aliasing call even
+if the callbacks would return None.
+
+### Intel checks and measurements
+
+The [Boost.Range set operations](references.md#c128--incremental-differences)
+and the adapter agreed on 13,464 inserts, 11,140 removals and
+19,932 updates in 112 comparisons. The materialized reference
+cannot check bounded consumption. Native checksums agreed at
+all three key limits. The table counts the entire comparison
+including empty result batches. Whole uses a limit of n.
+
+| Input | Records | Batch 1 | Batch 64 | Whole |
+|---|---:|---:|---:|---:|
+| Disjoint | 31 | 567 (3.8) | 156 (0.32) | 159 (2.6) |
+| Unchanged | 31 | 202 (0.97) | 75.7 (0.058) | 75.2 (0.009) |
+| Updated | 31 | 599 (4.4) | 186 (1.1) | 192 (8.5) |
+| Disjoint | 4097 | 7.4e+04 (2.8e+02) | 1.62e+04 (1.7e+02) | 1.55e+04 (10) |
+| Unchanged | 4097 | 2.63e+04 (36) | 8.98e+03 (18) | 8.3e+03 (95) |
+| Updated | 4097 | 7.82e+04 (9.8e+02) | 1.96e+04 (2e+02) | 1.84e+04 (1.4e+02) |
+| Disjoint | 65539 | 2.62e+06 (2e+03) | 5.63e+05 (1.4e+04) | 8.32e+05 (3.4e+03) |
+| Unchanged | 65539 | 9.5e+05 (3.2e+03) | 3.18e+05 (1.7e+03) | 3.07e+05 (2.2e+03) |
+| Updated | 65539 | 2.75e+06 (1e+04) | 7.39e+05 (1.1e+04) | 9.43e+05 (3.8e+03) |
+
+At 65,539 keys a limit of 64 had a lower median than taking
+the whole input when every key generated an event. Whole had
+the lower median when nothing changed. One key per call had
+the highest median throughout.
+
+With Int keys and values the differ occupies 56 bytes and an
+event takes 40. For 65,539 disjoint or updated keys, peak
+batch capacities at limits 1, 64 and 65,539 were 1, 64 and
+131,072 slots. That is 40, 2,560 and 5,242,880 reserved bytes
+respectively. These counts exclude allocator overhead and any
+overlap of old and new storage during growth. Unchanged inputs
+used zero event slots. The smallest limit needed 65,539 calls,
+the middle one 1,025 and the largest one call. Check `done()`
+to distinguish an unchanged batch from exhaustion.

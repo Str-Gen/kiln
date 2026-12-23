@@ -419,3 +419,144 @@ struct GroupedReduction[K: Copyable & Deinitable & Comparable, M: Monoid](
         if self._pending:
             return self._pending.take()
         return None
+
+
+enum ChangeKind(Equatable, ImplicitlyCopyable, Writable):
+    """What to do at a single changed key."""
+
+    case insert
+    case remove
+    case update
+
+
+@fieldwise_init
+struct RecordChange[K: Copyable & Deinitable, V: Copyable & Deinitable](
+    Copyable, Movable
+):
+    """One owned change. Require at least one present value, both for updates.
+    """
+
+    var key: Self.K
+    var before: Optional[Self.V]
+    var after: Optional[Self.V]
+
+    def kind(self) -> ChangeKind:
+        """Classify in O(1). Require at least one of before and after."""
+        if not self.before:
+            return ChangeKind.insert
+        if not self.after:
+            return ChangeKind.remove
+        return ChangeKind.update
+
+
+struct RecordDiffer[
+    K: Copyable & Deinitable & Comparable, V: Copyable & Deinitable & Equatable
+](Movable):
+    """Incrementally compare unique-key snapshots with two owned heads."""
+
+    var _old: Optional[MapEntry[Self.K, Self.V]]
+    var _new: Optional[MapEntry[Self.K, Self.V]]
+    var _started: Bool
+    var _failed: Bool
+
+    def __init__(out self):
+        """Start without reading either source. O(1) time and space."""
+        self._old = None
+        self._new = None
+        self._started = False
+        self._failed = False
+
+    def done(self) -> Bool:
+        """Return True only after successful exhaustion of both inputs. O(1)."""
+        return (
+            self._started
+            and not self._failed
+            and not self._old
+            and not self._new
+        )
+
+    def read(
+        mut self,
+        old: Some[def() raises -> Optional[MapEntry[Self.K, Self.V]]],
+        new: Some[def() raises -> Optional[MapEntry[Self.K, Self.V]]],
+        key_limit: Int,
+    ) raises -> List[RecordChange[Self.K, Self.V]]:
+        """Visit at most key_limit union keys and return owned changes in order.
+
+        Supply the same two independent sources of strictly increasing
+        keys on every call. None means permanent exhaustion. Key equality
+        must agree with the order. Equal values emit nothing. Reject a
+        negative limit without mutation even after exhaustion. Otherwise
+        a zero limit or a completed differ returns an empty list.
+        A source, ordering or output size error is terminal and discards
+        the current result. Source effects persist. No escaping borrows.
+        For k visited keys and e events take O(1+k) work plus callbacks
+        and value costs, O(1) scratch and O(e) output space.
+        """
+        if self._failed:
+            raise Error("differ already failed")
+        if key_limit < 0:
+            raise Error("negative key limit")
+        if key_limit == 0 or self.done():
+            return List[RecordChange[Self.K, Self.V]]()
+        self._failed = True
+        var output = self._read(old, new, key_limit)
+        self._failed = False
+        return output^
+
+    def _read(
+        mut self,
+        old: Some[def() raises -> Optional[MapEntry[Self.K, Self.V]]],
+        new: Some[def() raises -> Optional[MapEntry[Self.K, Self.V]]],
+        key_limit: Int,
+    ) raises -> List[RecordChange[Self.K, Self.V]]:
+        comptime Event = RecordChange[Self.K, Self.V]
+        if not self._started:
+            self._started = True
+            self._old = old()
+            self._new = new()
+        var output = List[Event]()
+        var limit = Int.max // max(1, size_of[Event]())
+        for _ in range(key_limit):
+            if not self._old and not self._new:
+                break
+            var take_old = Bool(self._old)
+            var take_new = Bool(self._new)
+            if take_old and take_new:
+                ref a = self._old.value().key
+                ref b = self._new.value().key
+                take_old = not (b < a)
+                take_new = not (a < b)
+            if (
+                not (take_old and take_new)
+                or self._old.value().value != self._new.value().value
+            ):
+                if (
+                    len(output) == output.capacity()
+                    and len(output) > limit // 2
+                ):
+                    raise Error("change batch exceeds buffer limit")
+                if not take_new:
+                    ref prior = self._old.value()
+                    output.append(
+                        Event(prior.key.copy(), prior.value.copy(), None)
+                    )
+                elif not take_old:
+                    ref next = self._new.value()
+                    output.append(
+                        Event(next.key.copy(), None, next.value.copy())
+                    )
+                else:
+                    ref prior = self._old.value()
+                    output.append(
+                        Event(
+                            prior.key.copy(),
+                            prior.value.copy(),
+                            self._new.value().value.copy(),
+                        )
+                    )
+            if take_old:
+                self._old = _pull_ordered(self._old, old, True)
+            if take_new:
+                self._new = _pull_ordered(self._new, new, True)
+        return output^

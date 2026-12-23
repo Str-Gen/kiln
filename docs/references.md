@@ -6086,3 +6086,43 @@ there must be ⌊(s−1)/w⌋ completed groups in total. Check
 each batch against the increment of that count, including
 the capacity of its output. Check the last carry separately.
 Record the sizes of the state and a result entry.
+
+### C128 · Incremental differences
+
+Use Boost.Range `range/algorithm/set_algorithm.hpp` with integer
+keys. Compare `boost::set_difference` in both directions for
+removals and insertions and `boost::set_intersection` for common
+keys. The adapter classifies changed values on common keys and
+emits the ordered records. This is a partial comparison of
+membership and event payloads. Boost does not provide the bounded
+pull or replay contract here.
+
+Use C125 lengths and C127 batch sizes. Key i−3 has old value
+17i mod 19 minus 9. Try disjoint even and odd indices, identical
+full lists, full lists with every new value incremented, and a
+mixed case omitting multiples of three on the left and five on
+the right, incrementing new values at multiples of four. Compare
+event kind, key and both values, encoding absent values as zero
+with absence determined by the kind.
+
+[Time](batch-processing.md#c128--incremental-record-differences)
+the C127 timing lengths, value variants, batch counts and key
+limits 1,64,n. Use keys i and cases disjoint, unchanged and
+every value incremented as above. Before timing validate ordered
+replay and all payloads against two Dicts. Include construction,
+pulls and result disposal. Keep each batch, consuming the sum
+of keys plus old values and three times new values when present,
+plus both input counts.
+
+For list capacities use the same three cases and limits on
+65,539 keys. Set old values to one. Use the same values for
+disjoint or unchanged new keys and two for updates. Check each
+event kind, key and batch length, peak length and reserved
+slots, including zero allocation for unchanged keys. Record
+event and differ sizes separately.
+
+For the negative compile test define two callbacks for
+Int keys and values. Each captures and increments the same
+mutable Int cursor and then returns None. Pass both to
+`read` with limit three. Require the mutable alias diagnostic
+on the call.

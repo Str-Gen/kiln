@@ -4,6 +4,8 @@ from std.benchmark import keep
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
 from datastructures import (
+    RecordDiffer,
+    ChangeKind,
     GroupedReduction,
     IntSum,
     MergeJoin,
@@ -231,6 +233,96 @@ def _reductions(n: Int, width: Int, label: StringSpan) raises:
             _measure(label, n, "whole", turns, compute)
 
 
+def _changes[
+    check: Bool
+](left: List[_Row], right: List[_Row], limit: Int) raises -> Int:
+    var actual = Dict[Int, Int]()
+    var target = Dict[Int, Int]()
+    comptime if check:
+        for x in left:
+            actual[x.key] = x.value
+        for y in right:
+            target[y.key] = y.value
+    var i = 0
+    var j = 0
+
+    def before() raises {mut i, left} -> Optional[_Row]:
+        if i == len(left):
+            return None
+        i += 1
+        return left[i - 1].copy()
+
+    def after() raises {mut j, right} -> Optional[_Row]:
+        if j == len(right):
+            return None
+        j += 1
+        return right[j - 1].copy()
+
+    var state = RecordDiffer[Int, Int]()
+    var previous = Int.min
+    var score = 0
+    while not state.done():
+        var events = state.read(before, after, limit)
+        keep(events)
+        for e in events:
+            comptime if check:
+                assert_true(e.key > previous)
+                previous = e.key
+                assert_equal(Bool(e.before), e.key in actual)
+                assert_equal(Bool(e.after), e.key in target)
+                if e.before:
+                    assert_equal(e.before.value(), actual[e.key])
+                if e.after:
+                    assert_equal(e.after.value(), target[e.key])
+                    if e.before:
+                        assert_true(e.before.value() != e.after.value())
+                    actual[e.key] = e.after.value()
+                else:
+                    _ = actual.pop(e.key)
+            score += e.key
+            if e.kind() != ChangeKind.insert:
+                score += e.before.value()
+            if e.kind() != ChangeKind.remove:
+                score += 3 * e.after.value()
+    comptime if check:
+        assert_equal(len(actual), len(target))
+        for key in target:
+            assert_equal(actual[key], target[key])
+    return score + i + j
+
+
+def _diff_work(n: Int, shape: Int, label: StringSpan) raises:
+    var inputs = List[List[_Row]]()
+    var targets = List[List[_Row]]()
+    for v in range(2):
+        var left = List[_Row]()
+        var right = List[_Row]()
+        for i in range(n):
+            var x = _key(i, v) - 9
+            if shape != 0 or i % 2 == 0:
+                left.append(_Row(i, x))
+            if shape != 0 or i % 2 != 0:
+                right.append(_Row(i, x + Int(shape == 2)))
+        inputs.append(left^)
+        targets.append(right^)
+    for count in [1, 64, n]:
+
+        def compute(v: Int) raises {inputs, targets, count} -> Int:
+            return _changes[False](inputs[v], targets[v], count)
+
+        for v in range(2):
+            assert_equal(
+                compute(v), _changes[True](inputs[v], targets[v], count)
+            )
+        var turns = max(2, min(4096, 65536 // n))
+        if count == 1:
+            _measure(label, n, "one", turns, compute)
+        elif count == 64:
+            _measure(label, n, "64", turns, compute)
+        else:
+            _measure(label, n, "whole", turns, compute)
+
+
 def main() raises:
     header()
     for n in [31, 1025, 16385]:
@@ -245,3 +337,7 @@ def main() raises:
         _reductions(n, 1, "reduce-unique")
         _reductions(n, 17, "reduce-groups")
         _reductions(n, 65539, "reduce-single")
+    for n in [31, 4097, 65539]:
+        _diff_work(n, 0, "diff-disjoint")
+        _diff_work(n, 1, "diff-unchanged")
+        _diff_work(n, 2, "diff-updated")

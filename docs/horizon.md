@@ -333,3 +333,4 @@ with Intel results alone make no claim for the other CPU.
 | 29 | 94 | 91 / 744 | Pending | Access |
 | 30 | 95 | 92 / 753 | Pending | Access |
 | 31 | 96 | 93 / 765 | Pending | Access |
+| 32 | 97 | 94 / 778 | Pending | Access |

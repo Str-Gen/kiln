@@ -1,6 +1,8 @@
 """Caller-managed runs, ordered joins and incremental records."""
 
 from datastructures import (
+    RecordDiffer,
+    ChangeKind,
     GroupedReduction,
     IntSum,
     MergeJoin,
@@ -118,3 +120,31 @@ def main() raises:
     var last = totals.finish()
     if last:
         print("Total", last.value().key, last.value().value)
+
+    comptime Item = MapEntry[Int, String]
+    var before: List[Item] = [Item(1, "a"), Item(2, "b")]
+    var after: List[Item] = [Item(2, "B"), Item(3, "c")]
+    var old_pos = 0
+    var new_pos = 0
+
+    def old_item() raises {mut old_pos, before} -> Optional[Item]:
+        if old_pos == len(before):
+            return None
+        old_pos += 1
+        return before[old_pos - 1].copy()
+
+    def new_item() raises {mut new_pos, after} -> Optional[Item]:
+        if new_pos == len(after):
+            return None
+        new_pos += 1
+        return after[new_pos - 1].copy()
+
+    var changes = RecordDiffer[Int, String]()
+    while not changes.done():
+        for change in changes.read(old_item, new_item, 1):
+            if change.kind() == ChangeKind.remove:
+                print("Remove", change.key)
+            elif change.kind() == ChangeKind.update:
+                print("Update", change.key, change.after.value())
+            else:
+                print("Insert", change.key, change.after.value())

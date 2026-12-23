@@ -103,6 +103,9 @@ from .numerical_stability import (
     NumericError,
 )
 from .batch_processing import (
+    RecordDiffer,
+    RecordChange,
+    ChangeKind,
     GroupedReduction,
     GroupingError,
     MergeJoin,
