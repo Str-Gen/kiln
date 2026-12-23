@@ -41,9 +41,14 @@ Compare against explicit entries, minors and singular fixtures.
 | ID | Deliverable | Boost reference |
 |---|---|---|
 | E009 | Strided fixed matrix adapters | [qvm/mat_traits.hpp](https://github.com/boostorg/qvm/blob/2e574dd16f812b99423ad20fa72b3738ff053390/include/boost/qvm/mat_traits.hpp) |
-| E010 | Writable submatrix and transpose views | [qvm/map_mat_mat.hpp](https://github.com/boostorg/qvm/blob/2e574dd16f812b99423ad20fa72b3738ff053390/include/boost/qvm/map_mat_mat.hpp) |
+| E010 | Writable row and column deletion views | [qvm/map_mat_mat.hpp](https://github.com/boostorg/qvm/blob/2e574dd16f812b99423ad20fa72b3738ff053390/include/boost/qvm/map_mat_mat.hpp) |
 | E011 | Small fixed determinant | [qvm/mat_operations.hpp](https://github.com/boostorg/qvm/blob/2e574dd16f812b99423ad20fa72b3738ff053390/include/boost/qvm/mat_operations.hpp) |
 | E012 | Checked small inverse | [qvm/mat_operations.hpp](https://github.com/boostorg/qvm/blob/2e574dd16f812b99423ad20fa72b3738ff053390/include/boost/qvm/mat_operations.hpp) |
+
+E010 substitutes Boost.QVM row/column deletion mapping for the original writable
+submatrix and transpose assignment. The existing MatrixView already provides
+writable slice and transpose operations. Deleting an interior coordinate
+adds a non-affine mapping capability.
 
 ## Wave 4 · Rotations
 

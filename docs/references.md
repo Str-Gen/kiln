@@ -5660,3 +5660,6 @@ with QVM fixed rectangular matrices and matched native coordinate policies.
 
 E009 uses [compile-time strided matrix adapters](e-series/static-matrix.md),
 with a custom QVM affine-layout trait compared against native fixed layouts.
+
+E010 uses [writable row/column deletion views](e-series/minor-matrix.md),
+compared with QVM's fixed matrix deletion mappings.
