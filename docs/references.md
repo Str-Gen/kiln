@@ -3137,7 +3137,8 @@ SHA-256 `b1400d11ed94b2695fa17b00dadb4cf7f8b885b7bfe6a71a0395ff41be5e63ff`.
 
 ## Horizon comparisons on blue0
 
-On 2026-12-22, `git ls-remote https://github.com/boostorg/boost.git HEAD`
+On 2026-12-22 and again on 2026-12-23,
+`git ls-remote https://github.com/boostorg/boost.git HEAD`
 resolved to [0a88d6c4156283adb7e9333321bae8c9824a443c](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c).
 Use its gitlinks as in [shared sources](#shared-sources-for-the-cpu-algorithms).
 Keep the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/0a88d6c4156283adb7e9333321bae8c9824a443c/LICENSE_1_0.txt)
@@ -3169,6 +3170,10 @@ the module's `include/boost/` directory.
 | [PropertyTree](https://github.com/boostorg/property_tree) | `7a7b02b09d38c542ff84d10c14eafdabc21105f1` |
 | [Unordered](https://github.com/boostorg/unordered) | `636164f1357cf217374313820a457c31b50fcfc7` |
 | [Random](https://github.com/boostorg/random) | `edf1d832230b608ab633d9e0756469a309430b68` |
+| [Sort](https://github.com/boostorg/sort) | `efabef7d89b81f6ce6bf84c143942d672b49dea1` |
+| [GIL](https://github.com/boostorg/gil) | `9f4045a3cd8925cb66079cb38ef56584927ad1e2` |
+| [STLInterfaces](https://github.com/boostorg/stl_interfaces) | `48375e95648bed776a2f6d34148185daf2cdce96` |
+| [Regex](https://github.com/boostorg/regex) | `a640597d6e118bf76ca2067b629fa1336f58409a` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -4781,20 +4786,38 @@ comparison is claimed.
 
 ### C66 · Longest common subsequence
 
-External comparison deferred. No matching Boost reconstruction
-was identified in the roadmap or Range and Algorithm headers.
-Use the [native full tables and projection checks](sequences.md#c66--longest-common-subsequence).
+For C66–C68 compare optimal values with Boost.Graph
+`graph/adjacency_list.hpp` and `graph/dag_shortest_paths.hpp`.
+For every m,n=0…6 and every x=0…2ᵐ−1, y=0…2ⁿ−1 take the
+binary words low bit first. Materialize the grid of vertices
+(i,j) for the prefix lengths. Horizontal and vertical moves
+advance one prefix by one at unit cost. For C66 allow a
+diagonal step of cost zero only on equal symbols. Any path
+of cost d therefore pairs (m+n−d)/2 symbols in order. Apply
+`dag_shortest_paths` from the origin to recover the optimum
+from the distance at (m,n). Compare both native lengths and
+validate every returned projection for equality, range and
+strict increase. See the [native full tables and checks](sequences.md#c66--longest-common-subsequence).
+The graph comparison does not impose a tie rule or model
+linear scratch. No graph timings are compared.
 
 ### C67 · Levenshtein cutoff
 
-External comparison deferred. No matching Boost cutoff operation
-was identified. [Native checks](sequences.md#c67--banded-levenshtein-distance)
+Use the [C66 grid](#c66--longest-common-subsequence), adding
+a diagonal of cost one for unequal symbols. Path cost now
+counts unit edits. Compare the full distance, then each cutoff
+k=0…7, expecting the distance if at most k and −1 otherwise.
+This checks every result without a banded external algorithm.
+[Native checks](sequences.md#c67--banded-levenshtein-distance)
 include a full shortest-path model and narrow bands.
 
 ### C68 · Edit script
 
-External comparison deferred. No matching Boost edit-script
-interface was identified. [Native replay](sequences.md#c68--minimum-edit-script)
+Use the same [edit graph](#c67--levenshtein-cutoff) to
+check the cost after replay, including final cursor positions,
+equal kept symbols, unequal replacements and exact target
+reconstruction. No comparison of nonunique paths or tie order.
+[Native replay](sequences.md#c68--minimum-edit-script)
 checks every coordinate and optimal cost.
 
 ### C69 · Predecessor search
@@ -4829,8 +4852,17 @@ schedule as C69.
 
 ### C71 · Matrix-chain costs
 
-External comparison deferred. No matching Boost parenthesization
-solver was identified. Check [native costs and product order](planning.md#c71--matrix-chain-parenthesization)
+For n=1…7 take all n+1 dimensions in {0,1,3}, low ternary
+digit first. Use [Boost.Graph](#c66--longest-common-subsequence)
+to find the shortest path on subsets of the n−1 remaining
+interior boundaries. Removing boundary j multiplies adjacent
+blocks bounded by the nearest remaining i<j<k, permanently
+retaining 0 and n. The edge weight is dᵢdⱼdₖ. Every valid
+product order is a path from the full set to the empty set
+and each path is executable. Compare optimal cost and replay
+the native postorder by deleting matching boundaries. The
+exponential graph is a small-case oracle with no timing or
+overflow comparison. Check [native costs and product order](planning.md#c71--matrix-chain-parenthesization)
 by exhaustive enumeration and replay.
 
 ### C72 · Grid distances
@@ -4856,8 +4888,18 @@ n=3,16,65,257 with max(2,min(4096,⌊131072/(n(n+3))⌋)) native calls.
 
 ### C73 · Squared-error segmentation
 
-No matching Boost optimizer was identified. External comparison
-is deferred. Use [exhaustive cuts, integer numerators and a two-pass model](partitions.md#c73--constant-segments-by-squared-error).
+For every length n=1…7 and every ternary word (low digit
+first, mapped to −1,0,1), use [Boost.Graph](#c66--longest-common-subsequence)
+on states (number of segments, prefix length). An edge from
+(k,i) to (k+1,j) consumes [i,j), m=j−i>0, with integer cost
+(420/m)·(mΣx²−(Σx)²). Each length divides 420. Find minimum
+costs from (0,0) to (k,n) for all 1≤k≤n. Check the returned
+native cuts by summing squared differences over unordered pairs
+in each block, multiplied by 420/m. Require exact agreement of
+these scaled costs and absolute error at most 2×10⁻¹⁴ in the
+unscaled Float64 value, as in the [native enumeration](partitions.md#c73--constant-segments-by-squared-error).
+This checks objectives, without constraining a choice among
+equal-cost partitions. No graph timings are compared.
 
 ### C74 · Palindromic slices
 
@@ -4958,7 +5000,18 @@ and consume scalar and sample counts.
 
 ### C80 · Line boundaries
 
-Defer the external comparison. For the [native driver](stream-text.md#c80--lossless-line-reader)
+Use Boost.Regex `regex.hpp` and an `sregex_iterator` with
+the ordered alternatives CRLF, CR, LF on the complete byte
+sequence. Append the EOF record even after a terminator. Use
+every length 0…7 and ascending base-four words with digits
+(low first) indexing bytes 0,255,13,10. Feed Kiln one byte
+at a time with an empty feed after every byte. Compare all
+record starts, terminators (0=LF, 1=CR, 2=CRLF, 3=EOF),
+lengths and payloads, packing the latter big-endian into up
+to 56 bits. This comparison checks the boundaries and data.
+No matching streaming API or external timing is implied.
+
+For the [native driver](stream-text.md#c80--lossless-line-reader)
 let n count bytes. At each position i take k=(i+v) mod 17.
 Use ASCII A+k for long lines. For mixed replace k=0,6 with CR
 and k=1,13 with LF. For empty lines use CR on even k and LF
@@ -4970,7 +5023,15 @@ first byte when present and terminator byte sum.
 
 ### C81 · Z array
 
-External comparison deferred. [Native driver](search-replace.md#c81--z-array)
+Use Boost.Range `range/iterator_range.hpp` and
+`range/algorithm/mismatch.hpp`. For each n=0…9 enumerate all
+ternary words low digit first. Compare the length and every
+Z value to the position of the first mismatch between a suffix
+and an equally long prefix. A complete match gives the suffix
+length. This oracle can take quadratic work on repeated symbols.
+No matching linear Z-array implementation was identified.
+
+[Native driver](search-replace.md#c81--z-array)
 uses n=1,17,257,1025,4097. Four-symbol inputs take the top two
 bits after each C79 generator step seeded with 20261222+17v,
 v=0,1. Equal and periodic inputs take v+(i+v) mod p at p=1,5,
@@ -4997,7 +5058,20 @@ plus first and last offsets if present.
 
 ### C83 · Rolling wildcard matching
 
-External comparison deferred. [Native driver](search-replace.md#c83--reusable-wildcard-patterns)
+Use Boost.Regex `regex.hpp` and whole-string `regex_match`
+on a one-to-one relabeling of seven Unicode scalars. Assign
+letters a through g to a, β, ?, *, backslash, LF and 😀 in that
+order. Enumerate pattern lengths 0…4 over the first five and
+text lengths 0…3 over all seven, using ascending codes with
+the least significant digit first. Translate an unescaped
+question mark to `.` and an unescaped star to `.*`. Relabel
+literals including escaped symbols, consuming the escape. Use
+an invalid marker for a trailing escape. Compare all decisions
+and those markers. This checks scalar semantics over the finite
+alphabet. Regex byte handling, error offsets and reuse costs
+are outside this comparison.
+
+[Native driver](search-replace.md#c83--reusable-wildcard-patterns)
 uses C77 sizes and batch counts. Match star plus escaped question
 mark against n−1 copies of β and a question mark or exclamation
 mark. Match 32 copies of star-a followed by star-Z against n−1
@@ -5026,7 +5100,23 @@ first byte if present.
 
 ### C85 · Incremental CSV
 
-External comparison deferred. [Native driver](record-formats.md#c85--quoted-csv-input)
+Compare valid rows with Boost.Regex `regex.hpp`. For each
+ordered triple of fields join the wire tokens with commas.
+The unquoted choices are empty and a. The quoted choices
+encode empty, b, `a,b`, `a"b`, CR, LF, CRLF and one
+double quote (ASCII 34). Use unquoted empty, quoted empty,
+unquoted a and the remaining quoted choices in order.
+Try LF, CR, CRLF and no final terminator. Feed one byte at a
+time in Mojo. In the adapter use `regex_search` with
+`match_continuous` on each complete field, matching a quoted
+sequence of nonquotes or doubled quotes, or a run of nonspecial
+bytes. Verify the delimiters. Strip enclosing quotes and use
+`regex_replace` to undo quote doubling. Compare record starts,
+[C80 ending codes](#c80--line-boundaries), field counts and
+all original field starts, lengths and packed bytes. Malformed
+input and incremental delivery have no corresponding check here.
+
+[Native driver](record-formats.md#c85--quoted-csv-input)
 repeats a CRLF row n=1,17,257,4097 times. Plain fields are a
 (or b), empty, c. Quoted fields are a,b (or a,c), x followed
 by quote then y, and u followed by CRLF then v. Empty rows
@@ -5038,7 +5128,16 @@ setup and teardown.
 
 ### C86 · Bounded CSV writer
 
-External comparison deferred. [Native driver](record-formats.md#c86--bounded-csv-output)
+For ordered triples of empty, a, space, `a,b`, `x"y`, CR, LF,
+CRLF, two double quotes and backslash followed by a, use
+Boost.Regex `regex.hpp` to detect the four special bytes by
+`regex_search`. For a match, double quotes by `regex_replace`
+and enclose in quotes. Join via Boost.Algorithm
+`algorithm/string/join.hpp` and append CRLF. Compare lengths
+and complete bytes to Kiln at sink widths 1,3,7. This checks
+encoding only. No bounded writer or streaming timing is assumed.
+
+[Native driver](record-formats.md#c86--bounded-csv-output)
 uses C77 sizes and batch counts. Surround an n-byte field of
 A or B with two empty fields. Leave intact, replace the last
 byte with comma or CR, or replace even positions with quotes.
@@ -5057,7 +5156,7 @@ five failures with 0…32 CRLF comment lines. Compare line numbers
 for a duplicate key, repeated populated section, missing equals,
 empty key and missing closing bracket.
 
-[Time](record-formats.md#c87--bounded-ini) n=1,17,257,1025 entries
+[Time](record-formats.md#c87--bounded-ini-sections) n=1,17,257,1025 entries
 with max(2,min(512,⌊2048/n⌋)) parses per batch. Start with a
 semicolon comment. Use tab-prefixed k followed by i=0…n−1,
 space-equals-space then v followed by i+variant, equals-x and
@@ -5198,9 +5297,25 @@ Set per window in the comparison. Sum all distinct counts.
 
 ### C96 · Time windows
 
-No matching Boost interface was identified for an advancing
-inclusive time window with tied arrivals, typed late rejection
-and signed 128-bit totals. External comparison deferred.
+Check the inclusive boundary with Boost.Range
+`range/algorithm/lower_bound.hpp`, `range/iterator_range.hpp`
+and `range/numeric.hpp`. Retain the complete timestamp and
+value prefixes. Locate the first time at least now−duration
+and use `boost::accumulate` on the corresponding suffix each
+time. Use Boost.Multiprecision `multiprecision/cpp_int.hpp`
+and `int128_t` for timestamp subtraction and aggregation. Emit
+live count, sign bit, then quotient and remainder of the
+magnitude by 2⁶³.
+
+Use durations 0,1,17,100,Int.max. For i=0…1024 use
+⌊i/3⌋+1000⌊i/257⌋−1000 except for the first six times
+(Int.min+⌊i/3⌋) and last six (Int.max−⌊(1024−i)/3⌋).
+Use four value streams, all Int.max, all Int.min, alternating
+from Int.min, and ((17i+5) mod 31)−15. Compare the result
+after advancing to each time and again after insertion, then
+advance once to Int.max. The external check covers totals,
+multiplicity and inclusion, with no streaming time, space
+or rejection comparison.
 
 [Time native aggregation](rolling.md#c96--inclusive-time-windows)
 using C93 sizes and batches. Set time to ⌊i/3⌋+1000⌊i/257⌋.
@@ -5269,6 +5384,17 @@ Restore the shift for rounding, then compare both means relative
 to that origin and both population variances. See the
 [measured discrepancies](resampling.md#c100--leave-one-out-mean-and-variance).
 
+For an independent rounding check on the shifted means, sum the
+unshifted integers except the omitted observation to obtain t.
+Let d=n−1. Adjacent binary64 values have spacing 1/s on this
+fixture, with s=256 above 2⁴⁴ and 512 below. For each recorded
+centered mean u verify that su is integral and 2|d(su)−ts| ≤ d
+using integer arithmetic. Equality means a tie. The shift in
+grid units is even, so use the parity of su for ties to even.
+For the variances compare with (dq−t²)/d² where q is the sum
+of squares of the retained unshifted integers. These numerators
+and denominators fit exactly in binary64 before division.
+
 Time both shifts at n=2,17,257,1025 against n separate native
 RunningStats passes. Check every omission and consume a rounded
 checksum of first centered mean and last variance. Include output
@@ -5292,9 +5418,20 @@ sizes. Prepare input before timing and include result disposal.
 
 ### C102 · Normalization
 
-No matching Boost normalization contract was identified, including
-the split at multiple positive infinities. External comparison
-deferred. [Time native softmax](numerical-stability.md#c102--stable-exponential-weights)
+Use Boost.Math `math/special_functions/logsumexp.hpp` and
+`boost::math::logsumexp(first,last)` on 1,542 nonempty inputs
+with finite maximum. For each n=1…257 take bᵢ=((17i+5) mod
+53−26)/4 and test b, b+10,000, constant −10,000, b with
+negative infinity at indices 1 mod 4, zero followed by
+−50s, and alternating −10¹⁰⁰ and 10¹⁰⁰. Bound absolute error
+by 10⁻¹³ times max(1,|reference|), covering the accumulation
+of up to 256 exponentials and the final log and addition.
+For nonempty −50 tails also require positive mass on the log
+scale and relative error at most 10⁻¹³. This checks only log
+mass. Empty input, infinite maxima, NaNs and softmax including
+splitting at multiple infinities remain outside this comparison.
+
+[Time native softmax](numerical-stability.md#c102--stable-exponential-weights)
 with the C101 sizes and batches. Generate (17i mod 21)−10 plus
 zero or 10,000. Compare to allocating weights from exp(x−log_sum_exp(x)).
 Check every entry within 2×10⁻¹², keep both lists and consume the
@@ -5343,7 +5480,30 @@ use max(2,min(4096,⌊32768/n²⌋)) calls per batch.
 
 ### C106 · Compact QR
 
-No matching compact unpivoted Boost interface identified.
+Although no matching compact unpivoted QR was identified, check
+the thin factors and both applications with Boost.uBLAS
+`numeric/ublas/matrix.hpp`, `numeric/ublas/matrix_expression.hpp`
+and `numeric/ublas/operation.hpp`. Let d be 2,4,8 and m=d².
+Take n=1,m−1,m and v=0,1. Start with the first n columns of
+the m×m Walsh matrix U. Its entry (i,j) is (−1) raised to the
+number of ones in the bitwise AND of i and j, divided by d.
+Negate rows with (i+v) mod 3=0. Distinct columns are orthogonal
+by pairing rows differing in a bit on which the columns disagree.
+
+Use an upper triangle R with diagonal (2+i mod 4)/2 and
+strict upper entries (((5i+3j+v) mod 7)−3)/64. Native code
+forms A=UR by direct sums. The adapter uses `prod` for UR,
+UᵀA, Uy and Uᵀx, with yⱼ=((31j+v) mod 13)−6 and
+xᵢ=((17i+3v) mod 11)−5. All reference sums are exact dyadics.
+Normalize each native Q column and corresponding R row by the
+sign of its diagonal to select the unique positive-diagonal
+thin QR. Compare the m×n thin Q by applying Q to basis vectors,
+all of R, Qy with trailing zeros in y and the first n entries
+of Qᵀx, adjusting signs consistently. Require 2×10⁻¹² absolute
+agreement for up to 64 reflections of these bounded vectors.
+This comparison excludes the choice of orthogonal complement
+and rank-deficient inputs.
+
 [Time applying Qᵀ](linear-systems.md#c106--compact-householder-qr)
 to ones, with or without rebuilding. Use C105 batches through
 n=64. For m=2n set Aᵢⱼ=((17i+31j+ij) mod 23−11)/128 plus two
@@ -5351,17 +5511,35 @@ on the diagonal. Consume length and 1,000 times the endpoint sum.
 
 ### C107 · Least squares
 
-No matching Boost QR solve identified. A25 is also unavailable
-for a direct one-predictor check. [Time native least squares](linear-systems.md#c107--least-squares-with-reusable-qr)
+Compare the one-predictor case with Boost.Math
+`math/statistics/linear_regression.hpp` and
+`statistics::simple_ordinary_least_squares`. For n=2…129 use
+the four predictors xᵢ=i−⌊n/2⌋, (i mod 5)−2, 2(i mod 2)−1
+and n−1−i. Index these choices by v=0…3. Set yᵢ=3xᵢ−9+
+((11i+v) mod 5). Compare intercept and slope for all 512 fits,
+also checking against independent integer normal-equation sums
+on this bounded full-rank domain. Require absolute coefficient
+differences at most 10⁻¹², allowing for rounding during reduction,
+reflection and substitution. The Boost routine uses covariance,
+so it does not check the QR representation, rank threshold or
+general multi-column solve. A25 is absent from this branch.
+
+[Time native least squares](linear-systems.md#c107--least-squares-with-reusable-qr)
 using the C106 matrices and batches with right-hand side A times
 ones. Check each coefficient within 10⁻¹² and consume results
 as in C106. Compare reuse against constructing fresh factors.
 
 ### C108 · Tridiagonal systems
 
-The uBLAS `numeric/ublas/lu.hpp` comparison on nonsingular
-diagonally dominant inputs remains pending. Index-specific
-no-pivot failure requires a separate native check.
+Compare with pivoted uBLAS `lu_factorize` and `lu_substitute` in
+`numeric/ublas/lu.hpp` on a dense copy, with type checks off
+and index checks on. For n=1…65 and v=0…3, set diagonal i to
+4+(i+v) mod 3 and bᵢ to (17i+5v) mod 23 − 9. Use lower −1.25
+for odd v and 1 otherwise, upper 0.5 for v<2 and −1 otherwise.
+Compare all solution entries with tolerance 10⁻¹³ times
+max(1,|LU|) and require each absolute native residual below 10⁻¹³.
+The row dominance margin is at least 1.75. Index-specific no-pivot
+failure requires a separate native check.
 
 The [native driver](linear-systems.md#c108--tridiagonal-elimination)
 uses diagonal 4, adjacent diagonals −1 and a right-hand side
@@ -5728,3 +5906,594 @@ shipping upstream direction tables.
 E029 uses [triangular continuous sampling](e-series/triangle-sampler.md),
 replacing categorical AliasSampler overlap. Matched inverse transforms and
 independent fixed-seed frequency panels compare the Boost.Random law.
+
+### C109 · Conjugate gradient
+
+The uBLAS sparse matrix-vector primitive is `axpy_prod` in
+`numeric/ublas/operation.hpp`. The roadmap's `operation_sparse.hpp`
+handles matrix-matrix products. Use row-major zero-based
+`compressed_matrix<double>` from `matrix_sparse.hpp`, with type
+checks off, index checks on and finite input and output checks in
+the adapter. Independently solve the dense conversion by pivoted
+`lu_factorize` and `lu_substitute` from `lu.hpp`. No matching full
+CG iteration, residual history or breakdown policy was identified.
+
+Use orders 1…64. Set diagonal 4 and the adjacent diagonals −1.
+For v in 0,1 set xᵢ=(17i+5v) mod 13 − 6 and form b=Ax. Compare
+every product bit and every solution component with absolute
+error at most 10⁻¹¹ using the known x and scaled difference at most
+10⁻¹¹ against LU, scaling by max(1,|LU|). Run from zero with
+absolute tolerance 10⁻¹¹, zero relative tolerance and at most
+80 steps. The smallest eigenvalue is at least 2, so the residual
+target allows half this absolute solution error in exact arithmetic.
+
+[Measure](iterative-solvers.md#c109--sparse-conjugate-gradient) the
+same products at orders 1, 17, 257, 4,097 and 65,539. Prepare both x
+vectors, matrix and direct right-hand sides outside timing. Alternate
+vectors and retain results. Consume the sum of output endpoints.
+Compare only those product calls against uBLAS. Use
+max(2,min(8192,⌊262144/n⌋)) calls per sample. For native construction,
+CG solves and exact initial guesses use the same formula with
+(4096,65536), (2048,32768), (4096,65536) respectively. Use relative
+tolerance 10⁻¹⁰ and cap 64. Check every answer against x to 10⁻⁷
+absolute error (allowing for the larger RHS norm), including the
+zero-step path. Consume nonzero counts or 1024 times the step count
+plus the rounded sum of endpoints scaled by 32.
+
+### C110 · Restarted GMRES
+
+Use the C109 uBLAS adapter, sizes, two vectors, product checks,
+LU comparison, tolerances and cap. Set lower 1 and upper −0.5
+and restart every eight steps. The row dominance margin is at
+least 2.5. Replay C109's full trace separately. There is no
+identified external restart or residual history equivalent.
+
+For the additional native stress test use initial state 20261223.
+Update s = 6364136223846793005s + 1442695040888963407 modulo
+2⁶⁴ before each draw. At orders 1 to 24 use eight cases v=0…7.
+On each row set diagonal 4, then fill the first min(4,n−1) cyclic
+superdiagonals with (high nibble − 8)/32 in order. Continue the
+same stream across all cases. Set xᵢ=(17i+5v) mod 19 − 9, start
+at 1+i mod 2 and solve Ax=b with restart 1, 3 and n for at most
+96 updates. Check absolute solution error 10⁻¹¹, explicit residual
+target 10⁻¹¹ and dense norm agreement to 10⁻¹². The row dominance
+margin is at least 3. See the [projection checks](iterative-solvers.md#c110--restarted-gmres).
+
+Use the C109 timing sizes and solution vectors on this nonsymmetric
+matrix. Time complete solves from zero with relative tolerance
+10⁻¹⁰, cap 64 and restart 1, 4 and 16. Use
+max(2,min(1024,⌊8192/n⌋)) calls per sample. Check each answer to
+10⁻⁷ before timing and consume as in C109. The three budgets can
+give different step counts and therefore different checksums.
+
+### C111 · Jacobi preconditioning
+
+In uBLAS `numeric/ublas/matrix_sparse.hpp` read the diagonal through
+the const call operator of a compressed row-major matrix. Divide
+the right-hand side by these entries with `element_div` in
+`numeric/ublas/vector_expression.hpp`. Use orders 1…64 and v=0…3.
+At row i the diagonal magnitude is 1+(7i+v) mod 23 and its sign
+is negative for odd i+v. Use lower 2, upper −1 and right-hand
+side (13i+17v) mod 29 − 14. Compare all 8,320 components by
+Float64 bit pattern. Recheck the C110 trace and use native
+tests for invalid diagonals and both solver recurrences.
+
+For the [step counts](iterative-solvers.md#c111--jacobi-preconditioning)
+use orders 2, 4, 6, 8 and 10 with diagonal and right-hand side 16ⁱ,
+zero start, restart n, relative tolerance 10⁻¹² and cap 64.
+Compare with the known all-ones solution, accounting for the
+conditioning of the unscaled system.
+
+[Time](iterative-solvers.md#c111--jacobi-preconditioning) diagonal
+systems with entries 16^(i mod 4) and the C109 timing sizes and
+two solution vectors. Build the RHS outside timing. At condition
+number up to 4096 and RHS norm below 6.4 × 10⁶, a relative target
+of 10⁻¹² permits an absolute solution tolerance of 10⁻⁵ since the
+smallest diagonal is one. Check unscaled and scaled solutions.
+Use C109 step and endpoint consumption, restart 4 and cap 64.
+Time max(2,min(1024,⌊32768/n⌋)) solves per batch and eight times
+as many builds and applications separately. Retain the constructed
+preconditioner and consume n. For application consume the sum of
+the returned endpoints. No external timing for the solver.
+
+
+### C112 · Power iteration
+
+Use uBLAS `prod` in `numeric/ublas/matrix_expression.hpp` and
+`inner_prod` in `numeric/ublas/vector_expression.hpp`. Form
+A=2I+(t−2)uuᵀ/n for orders 1, 2, 4, 8, 16, 32, 64. For v=0…7
+set t to −8 for odd v, +8 otherwise. Set uᵢ to −1 if bit ⌊v/2⌋
+of i is set, +1 otherwise. Compare all 1,016 entries of Au
+bitwise. Compare the estimate starting from the first coordinate
+axis with uᵀAu/uᵀu at tolerance 10⁻¹¹ times max(1,|t|).
+Require vector components within 10⁻¹⁰ of u/√n up to a global
+sign. Use 64 steps and relative tolerance 10⁻¹². The other
+eigenvalues are 2, so the gap of at least 6 gives ample margin.
+No matching external stopping or multiplicity diagnostic was found.
+
+[Time](iterative-solvers.md#c112--power-iteration) diagonal matrices
+at the C109 sizes with one top value and n−1 equal remaining values.
+Use (1, 0.5), (−1, 0.5), (1, 1023/1024) and (−1, 1). The two starts
+use −1 where (17i+5v) mod 7 < 3 and +1 elsewhere, v=0,1. Check
+the full final vector, quotient, status and every residual against
+the two-eigenspace formula. With cap 48 and relative tolerance
+10⁻⁹, consume 4096 times the step count plus the quotient times
+1024 rounded to the nearest integer and the positive-first-entry
+indicator. Retain the whole result. Use max(2,min(512,⌊16384/n⌋))
+calls per batch. Solve timing includes validation and allocation,
+excludes CSR construction and has no matched Boost iteration.
+
+### C113 · Direct FIR filtering
+
+Use Boost.GIL `gil/image_processing/convolve.hpp` in place of
+the deprecated numeric extension header. Construct a one-row
+gray image of double-valued channels and a `kernel_1d<double>`
+with origin zero. Use `convolve_rows` with double accumulation
+and zero extension. For n=1…64, m=1…16 and v=0,1,2 define
+s(i,v)=(((17i+5v) mod 19)−9)/8. Use taps s(i,v+1), prepend
+m−1 samples s(i,v+2) to input s(i,v+3), discard the first m−1
+outputs. Compare all 99,840 outputs multiplied by 64 as exact
+integers with a native split after (17n+5m+v) mod (n+1) samples.
+The bound 16·9² fits easily. Streaming, empty taps and rollback
+are outside this comparison. No matching streaming timing.
+
+[Time](signals.md#c113--direct-fir-filtering) construction
+separately at 0,3,17,65 taps, 4,096 calls per batch. Consume tap
+count and retain the filter. With these m use n=1,31,257,4097,
+65539, taps at v=1, history at v=2 and two input variants at
+v=3,4. Compare the entire output with native scatter convolution
+before timing. Include reset for both whole calls and 31-sample
+chunks, including concatenation for chunks. Use max(2,min(4096,
+⌊262144/(n·max(1,m))⌋)) calls per batch. Retain the output and
+consume length plus 64 times the sum of its endpoints converted
+to Int. All signal timings use the [Horizon protocol](horizon.md#verification-method).
+
+### C114 · Normalized cross-correlation
+
+Compare the valid-lag scores with uBLAS `inner_prod` in
+`numeric/ublas/vector_expression.hpp` divided by the product of
+Boost.Math `l2_norm` values in `math/tools/norms.hpp`. For centered
+scores use `correlation_coefficient` in
+`math/statistics/bivariate_statistics.hpp`. Use samples
+s(i,v)=(((17i+5v) mod 19)−9)/8 with signal length 64 at v+3,
+pattern length 2…16 at v+1, v=0,1,2. Check both scores at all
+2,520 lags to absolute error 10⁻¹³. These short dyadic windows
+are nonconstant. Native tests cover zero energy, near-overflow
+and failure. No matched full lag scan for comparative timing.
+
+[Time](signals.md#c114--normalized-cross-correlation) the C113
+signal sizes with two inputs v+3 for v=0,1 and patterns v=1
+of 3 and 31 taps. Compare every output with bounded raw moments
+before timing. Use max(2,min(4096,⌊65536/(nm)⌋)) calls per batch.
+Consume the C113 score for each result, zero when empty.
+
+### C115 · Short-time signal features
+
+In Boost.Math `math/tools/norms.hpp` square the `l2_norm` of each
+clipped nonempty frame independently. Use C114 samples with v=2,
+n=1…64, widths 1,3,7,16 and hops 1,4,19. Compare 11,064 energies
+at tolerance 10⁻¹⁴ times max(1,|reference|), allowing rounding in
+the square root and re-squaring of small dyadic sums. Inspect
+`math/statistics/signal_statistics.hpp`. No matching plateau,
+frame schedule or exact product accumulation was identified.
+These remain native checks.
+
+[Time](signals.md#c115--short-time-energy-and-zero-crossing-rate)
+width and hop (16,16), (64,16) and (64,1) with partial frames
+on C113 lengths and C114 input variants. Validate every field
+using direct sums and a sequence of nonzero signs. Retain all
+records and consume the frame count plus first crossing count
+and 64 times last energy. Run max(2,min(4096,⌊65536/n⌋)) calls
+per batch.
+
+### C116 · Rational resampling
+
+No corresponding causal, stateful polyphase converter with
+caller-supplied rows was identified in Boost.Math or Boost.GIL.
+Use C113's GIL row convolution for a partial comparison.
+Choose n=1,2,7,31,64, L=1…5, M=1…7 and m=1,2,3,7,16,31
+with all three sample variants. Use C113 taps, inputs and
+the first d=⌊(m−1)/L⌋ history samples. In the adapter prepend
+history, insert L−1 zeros after every value, convolve and take
+every Mth output starting at dL. Use all phases without reducing
+L/M. In Mojo split taps into phases, feed the first
+(17n+5m+v+LM) mod (n+1) samples then singletons. Check
+cumulative output counts, next offsets and all 74,484 values
+multiplied by 64 as exact integers. The tested magnitudes are
+bounded by 31·9² in those units. Filter construction, scheduling
+and failure handling are independent native checks. No external
+streaming timing is claimed.
+
+[Time](signals.md#c116--rational-rate-conversion) C113 signals
+of lengths 257, 4097, 65539, 31 taps and rates 2/3, 5/2, 4/6.
+Split h across the supplied phases without reducing the fraction.
+Use batch sizes 1, 31, 1024 and n. Check every output, final
+history and next offset before timing. Use max(2,min(4096,
+⌊32768/n⌋)) conversions per batch, including reset, output
+allocation and concatenation. Consume the C113 score plus final
+offset. The driver additionally retains 8k bytes for concatenation
+and at most one chunk of returned output at a time.
+
+### C117 · Checked grayscale views
+
+Use Boost.GIL `gil/image_view.hpp`, `gil/image_view_factory.hpp`
+and `gil/typedefs.hpp` with `gray8_pixel_t` (one byte), an
+`interleaved_view`, nested `subimage_view` and row iterators.
+Use w=1…8, h=1…6, p=0,1,7 and both stride signs. Fill
+7+h(w+p) bytes with (17i+5) mod 251. Begin at offset 3,
+adding (h−1)(w+p) when reversed. Compare every nonempty
+contained rectangle in x,y,width,height order, then write 255
+on the first column of the bottom-right window beginning at
+(⌊w/2⌋,⌊h/2⌋). Compare all 258,720 emitted bytes including
+the complete mutated buffers. Native tests cover invalid inputs,
+lifetime restrictions and empty rectangles.
+
+[Time](raster.md#c117--strided-grayscale-views) selecting an n×17
+window of a prevalidated (n+1)×17 view and summing every byte,
+alternating x starts 0,1. Use n=1,31,257,4097,65539, positive
+steps n+1+p with p=0,1,31 and a negative step with p=257.
+Use the same storage generator. Check both sums against direct
+index arithmetic before timing. Consume the sum over max(2,
+min(8192,⌊1048576/(17n)⌋)) calls per batch. Boost has unchecked
+subviews. Kiln retains the window check. No validation timing
+claim follows from the scan. Use the [Horizon protocol](horizon.md#verification-method).
+
+### C118 · Summed-area table
+
+Use Boost.GIL `box_filter` in `gil/image_processing/filter.hpp`
+without normalization, with a centered anchor, zero extension
+and raw float grayscale output. At each center this sums a square
+clipped to the image. Use the C117 data and dimensions with both
+stride signs, padding 0 and 7 and side lengths 1,3,5,9.
+Compare all 12,096 sums exactly. Every partial sum is a
+nonnegative integer at most 12,000, exact in binary32. Arbitrary
+rectangles, checked overflow, precomputation and query costs are
+outside this comparison. Use direct native rectangle sums and
+a second model accumulating columns before rows.
+
+[Time](raster.md#c118--summed-area-table) n×17 images at C117
+sizes and storage pattern, adding 0 or 31 bytes per row or
+reversing rows with 257 padding bytes. Alternate full queries
+and rectangles from (⌊n/2⌋,7) to the lower right. Check every
+inclusive prefix before timing. A build retains the complete
+UInt64 table and consumes one query, repeated max(2,min(4096,
+⌊524288/(17n)⌋)) times. Separately time 16,384 checked queries
+per batch on an existing table and consume each result.
+
+### C119 · Separable convolution
+
+Use Boost.GIL `gil/image_processing/convolve.hpp` and
+`gil/image_processing/kernel.hpp`. Pass `gray8_pixel_t` through
+`convolve_rows` with double-channel accumulation and a double
+temporary, followed by `convolve_cols` into double output.
+Choose `kernel_1d<double>` center ⌊length/2⌋ on both axes with
+horizontal coefficient (2i−1)/8 and vertical coefficient (3−j)/4.
+Match `extend_zero` and `extend_constant`. No matching reflected
+edge mode was identified. Use a parent width w+1 in the C117
+byte formula for w=1…8, h=1…6, padding 0 and 7, both row signs.
+Take a w-wide window at x=0,1. Sweep horizontal lengths 1,2,3,7
+and vertical lengths 1,2,5. Compare all 145,152 outputs scaled
+by 32 as integers. Exact dyadic products and bounded sums make
+the opposite tap traversal orders equivalent on these inputs.
+
+[Time](raster.md#c119--separable-convolution) 5×3 kernels over
+the two C117 windows for each n, padding 0 for zero extension,
+31 for clamping and 257 reversed for zero extension. Measure
+reflection with 31 bytes of padding in Mojo only. Include subview,
+two passes and allocations. GIL also reverses each kernel and
+uses a padded row buffer for each pass. Compare every output
+with direct 2D summation before timing. Retain the output, consume
+its length plus 32 times the sum of its endpoints, and use
+max(2,min(4096,⌊65536/(17n)⌋)) calls per batch.
+
+### C120 · Bilinear resize
+
+Use Boost.GIL `gil/extension/numeric/resample.hpp` and
+`gil/extension/numeric/sampler.hpp`. Call `resample_pixels` with
+`bilinear_sampler` and the C120 clamped center transform on each
+axis. The standard resize transform aligns endpoints differently.
+Since the sampler casts its average back to the source pixel type,
+use a lazy double-valued gray view of the bytes via
+`color_converted_view` in `gil/image_view_factory.hpp`. Copy the
+value with no intensity scaling. Store double results and add ½
+before conversion to UInt8. Use C119 source layouts and both
+windows. Sweep destination widths 1,2,4,8,16 and heights 1,2,4,8.
+Compare all 178,560 output bytes exactly. The dyadic coordinates
+and weights in this comparison are representable. Independent
+integer tents cover non-dyadic destinations.
+
+[Time](raster.md#c120--pixel-center-bilinear-resize) resizing
+to n×16 at n=1,8,64,1024,16384. Alternate x=0,1 windows
+from a one-column-wider parent using the C119 byte pattern.
+Source extents and layouts are (1+⌊n/2⌋)×7 without padding,
+(2n+1)×33 with padding 31, and n×16 reversed with padding 257.
+Check complete outputs before timing using direct dyadic blends
+in Mojo and integer arithmetic for the Boost harness. Include
+the subview, allocation and rounding. The Boost path additionally
+uses 8N temporary bytes to preserve fractions for matched rounding.
+Consume the length and two endpoint bytes, retaining the output,
+over max(2,min(4096,⌊65536/(16n)⌋)) calls per batch.
+
+### C121 · Histogram equalization
+
+Compare with Boost.GIL `histogram_equalization` in
+`gil/image_processing/histogram_equalization.hpp`, bin width
+one and no mask. The source and destination are gray8. Use a
+(w+1)×h parent as in C119, with padding 3 and both stride signs.
+Let b=(17i+5k+3) mod 251 at storage byte i. For k=0,1,2 use b,
+17 and 85·(b mod 4) respectively. Take both x=0,1 windows
+at w=1,2,4,8,16,32,64 and h=1,2,4,8. Compare all 22,860
+output bytes. These areas are powers of two so normalized
+frequencies, cumulative sums and products by 255 are exact
+in the floating reference. Non-dyadic CDF rounding is outside
+this comparison.
+
+[Time](image-analysis.md#c121--histogram-equalization) on n×16
+windows at n=1,16,128,1024,16384. Use k=0 with padding 0,
+k=1 with padding 31 and k=2 with reversed rows and padding 257.
+Alternate x=0,1. Before timing verify each output byte by
+sorting all source values and finding the upper bound. Include
+subview, histogram construction, mapping and fresh output.
+Retain the complete result and consume its length plus both
+endpoint bytes. Use max(2,min(512,⌊262144/(16n)⌋)) calls per
+batch and the [Horizon protocol](horizon.md#verification-method).
+
+### C122 · Otsu and fixed thresholds
+
+For Boost.GIL `gil/image_processing/threshold.hpp` compare
+`threshold_binary` in the regular direction on the complete
+16×16 ramp (pixel i=i) at all 256 cuts. Check all 65,536
+bytes against direct strict comparison. For `threshold_optimal`
+choose Otsu and retain only nonconstant 3×2 grids. In each
+of three domains enumerate code=0…4095 with pixel i the
+i-th low-to-high base-four digit mapped to {0,1,2,3},
+{0,1,2,255} or {0,85,170,255}. Skip the four multiples of
+1365 including zero. Encode each 0/255 mask as six bits,
+bit i set when output i equals 255.
+
+The pinned `detail::otsu_impl` divides integer sums by counts
+before assigning to double. Reproduce the resulting truncated
+means independently when checking the external results.
+Check Kiln against exact between-class variance by small integer
+cross products for each cut, retaining the first optimum. Record
+all discrepancies across the 12,276 masks. No tolerance or
+post-hoc adjustment is used. GIL returns a mask with a default
+cut for constant input. Kiln reports that no split exists.
+
+[Time](image-analysis.md#c122--automatic-binary-threshold)
+fixed cut 127 on each C121 layout with max(2,min(4096,
+⌊524288/(16n)⌋)) calls per batch. For matched automatic
+timing use positive stride n+32 with 17 at storage indices
+i mod 7 < 3 and 231 elsewhere. Every class mean is integral
+and the earliest optimum is 17. Check all output bytes and
+consume the C121 score. Use C121 repetitions. Time native
+cut selection separately, consuming the cut.
+
+Check GIL separately on [0,1,2], where the output is [0,0,255].
+This distinguishes truncated means on the minimum number of
+distinct pixels that allows competing nonempty splits. Run the
+fixed-cut driver again with the pinned compiler's native UInt8
+lane count, the same pair of fixtures and a scalar tail. Include
+the additional fixed-cut widths 31,32,33,63,64,65,257,4097 in
+all layouts for scalar, vector and GIL. Compare complete masks
+before timing and each repetition checksum after.
+
+### C122 · Exact histogram scores
+
+For a separate check use Boost.Multiprecision
+`multiprecision/cpp_int.hpp` and signed `cpp_int` throughout
+the score calculation. At every threshold with nonempty
+classes, let a and s be the count and sum on the lower side,
+N and S the whole count and sum. Maximize
+(Ns−aS)²/(a(N−a)) by arbitrary-precision cross-products,
+keeping the earliest tie. Compare the selected integer cut
+to [Kiln](image-analysis.md#c122--automatic-binary-threshold)
+without rounding either score.
+
+For first bin 0,1,127,239,253 and spacing 1,8,63,127,
+keep triples whose last bin is at most 255. Set the middle
+count b to 1,2,7,65537,⌊Int.max/3⌋ and both outer counts
+to ⌊(Int.max−b)/2⌋. Subtract one from the first outer
+count, neither or the last in turn (210 cases).
+
+For v=0…2047 set N=Int.max−v. Start at state v+1. For
+j=0…1+(v mod 255), replace state by (48271·state) mod
+2147483647. Give bin (137j+v) mod 256 weight 1+(state mod
+131071). All other bins have weight zero. If W is total
+weight, multiply each weight by ⌊N/W⌋ and add N mod W
+to bin v mod 256. Compare every cut returned for these
+2,048 histograms as well. This check covers the mathematical
+criterion independently of GIL's truncated means.
+
+### C123 · Rectangular extrema
+
+Use Boost.GIL `gil/image_processing/morphology.hpp`, `erode`
+and `dilate` with one iteration and an all-ones square
+`detail::kernel_2d<int>` from `gil/image_processing/kernel.hpp`.
+Pass the total coefficient count to its iterator constructor.
+Use centered side lengths 1,3,5,9 and clipped neighborhoods.
+Compare every resulting byte for w=1…8, h=1…6, both
+x windows, three patterns and both row directions from C121
+with padding 3 (72,576 output bytes). Nonsquare and even
+windows are native checks.
+
+[Time](image-analysis.md#c123--rectangular-erosion-and-dilation)
+the C121 sizes at k=0 with padding 0 for 3×3 and padding 31
+for 7×7. Also measure 31×3 with reversed rows and 257 padding
+bytes in Mojo. Build the GIL kernel outside timing. Include
+fresh output, scratch and GIL's source and intermediate copies.
+Check all output bytes against direct clipped neighborhoods,
+consume the C121 score and use max(2,min(512,⌊32768/(16n)⌋))
+calls per batch.
+
+### C124 · Squared Euclidean distance
+
+Use Boost.GIL `gil/image_processing/distance_transform.hpp`
+with `distance_from::on_pixels`, `distance_type::precise_euclidean`
+and `mask_size::not_applicable`. Process all 5,050 binary masks
+of dimensions 1…4 by 1…3, bit i for pixel i in row order.
+Also use 31×13 masks with value 255 when ((83i+17) mod 401)
+mod k is zero for k=1,2,7,37,97, otherwise zero. Compare all
+58,785 results. Require GIL's gray32f output squared in double
+to lie within 0.001 of an integer before comparing that integer
+to the exact Kiln distance. The largest possible squared
+distance here is 1,044. The bound allows several binary32
+rounding units, well below a half. For seedless masks verify
+the GIL sentinel 10⁹ and the Kiln sentinel Int.max separately
+and emit −1 on each side. Larger grids, exact integer arithmetic
+and rejection rely on native tests. Float distances and squared
+integer distances have different output contracts, so there is
+no matched timing.
+
+[Time](image-analysis.md#c124--squared-euclidean-distance) n×16
+masks at C121 sizes. With v alternating between 0 and 1 choose
+one seed at (v(n−1),15v), a grid where x mod 7 and (y+v) mod 5
+both vanish, or checkerboard seeds at even x+y+v. Use padding
+0,31,257 respectively, reversing the checkerboard rows. Verify
+every value by direct distance, separable nearest grid coordinates
+or parity. Include checked view construction and consume length
+plus both endpoints with max(2,min(512,⌊131072/(16n)⌋)) calls
+per batch.
+
+### C125 · External stable sort
+
+Boost.Range `range/algorithm/stable_sort.hpp` supplies
+`boost::stable_sort` with a comparator on a contiguous vector.
+Check n=0,1,2,7,32,257,4097 at budgets of 2,3,7,32 head slots.
+Tags are i=0…n−1 split into runs of that many records with the
+last clipped. Sort on (37i+⌊i/11⌋+3) mod 19, zero, or n−1−i.
+Compare every resulting key and original position in 84 cases.
+This checks stable order only. The wrapper delegates to a full
+in-memory sort and lacks the streaming and byte budget contract.
+
+[Time](batch-processing.md#c125--external-stable-sort) n=31,
+1025,16385 with runs and budgets of 2,8,64 records. For alternating
+v=0,1 use (37i+⌊i/11⌋+3v) mod 19. Prepare the input bank before
+timing and reuse the store. Verify every output against pinned
+stable sorting before timing. Include work buffer setup, resets,
+merges and output materialization in memory. Keep the output and
+consume length plus first and last tags. Repeat max(2,min(512,
+⌊16384/n⌋)) sorts per batch. Count comparisons on v=0 in a
+separate instrumented run.
+
+For the separate native file trial use three private files and
+4-byte little-endian records, one seek and read per input record
+and sequential writes after resetting the destination cursor.
+Use n=16,385 with B=4 and n=65,539 with B=16. Initially split
+the descending tags n−1,…,0 into consecutive B-sized runs.
+The last run can be short. Its extent follows from n and the
+pass width. Multiply the run width by B each merge pass to
+avoid a directory of run offsets. Sort by tag mod 19, checking
+the result against descending progressions in each residue
+class, re-read bank 0 and verify its original order, and check
+the peak of cumulative reads minus writes. Exclude the two
+validation scans from pass I/O counts. This experiment supplies
+no disk throughput estimate.
+
+### C126 · Streaming merge join
+
+No Boost counterpart was identified for resumable Cartesian
+duplicate groups over two single-pass sources. Boost.Range
+`set_intersection` emits the minimum multiplicity for a key.
+Boost.Range `join` concatenates ranges. For a partial comparison
+use `boost::equal_range` from `range/algorithm/equal_range.hpp`
+on a materialized right vector for each left row. Compare every
+key and both zero-based positions in order, and the largest
+matched right range against peak replay rows. This checks output
+and multiplicity. There is no matching streaming, cancellation
+or memory contract and no external timing. The native oracle
+is a left-major nested loop.
+
+For each x,y in 0…80, assign the four base-three digits of x
+(low first) as left counts at keys −2,−1,0,1. Use y on the
+right. Refuse an offer after every 1+((x+y) mod 7) acceptances,
+resetting that budget on resumption. Also cross left sizes
+1,5,17 with right sizes 31,128,1025 on one key −2 using
+a budget of seven. Include lengths and a peak line per join.
+
+[Time](batch-processing.md#c126--streaming-merge-join) two
+prepared sources of n=31,257,4097 rows each. Keys are twice
+⌊i/w⌋. Use w=1 and offset right keys by one for disjoint
+sources. Use aligned keys with w=1 and w=16 for matches.
+Left values are i+v with alternating v=0,1. Right values
+are j. Check every pair against nested loops and replay peaks
+before timing. Time construction and full consumption with
+a receiver summing key + 5(i+v) + j. Repeat max(2,min(4096,
+⌊32768/n⌋)) joins per batch.
+
+For the native memory check use two left rows and n right
+rows of key 5 with zero-based positions for values. Test n=1,
+16,17,1025,65539. Pause before the first replayed pair. Record
+retained length, replay list capacity and the sizes of the state
+and an Int key/value pair. Resume, verify all 2n pairs in order
+and require zero capacity on completion.
+
+For the negative compile test instantiate a join with Int
+keys and List[Int] values. Capture a mutable ImmSpan of an
+outer List. Try assigning ImmSpan(right) to that span inside
+the receiver. Require the diagnostic about unequal origins
+when compiling against the package.
+
+### C127 · Grouped reductions
+
+For the C125 lengths, use keys ⌊i/w⌋−3 with w=1,3,17,8192 and
+values (37i+⌊i/11⌋+3) mod 19 minus 9. Use Boost.Algorithm
+`algorithm/cxx17/reduce.hpp` to apply `boost::algorithm::reduce`
+to each known range of 64-bit integers, starting with zero.
+Compare all keys and totals for batches of 1,7,64,8192 records.
+Grouping, boundary timing and rejection behavior are native checks.
+
+[Time](batch-processing.md#c127--grouped-reductions) n=31,4097,
+65539 and w=1,17,65539. Use keys ⌊i/w⌋ and the C125 alternating
+values minus 9. Check each group against a Dict built before
+timing. Time creation, feed, completion and result destruction
+with batches of 1,64,n. Keep the results and consume the sum of
+3 times each group key plus the group total. Use max(2,min(4096,
+⌊65536/n⌋)) reductions per batch.
+
+Measure capacity separately on 65,539 rows of value one at
+the same three widths and batch sizes. At a stop offset s>0,
+there must be ⌊(s−1)/w⌋ completed groups in total. Check
+each batch against the increment of that count, including
+the capacity of its output. Check the last carry separately.
+Record the sizes of the state and a result entry.
+
+### C128 · Incremental differences
+
+Use Boost.Range `range/algorithm/set_algorithm.hpp` with integer
+keys. Compare `boost::set_difference` in both directions for
+removals and insertions and `boost::set_intersection` for common
+keys. The adapter classifies changed values on common keys and
+emits the ordered records. This is a partial comparison of
+membership and event payloads. Boost does not provide the bounded
+pull or replay contract here.
+
+Use C125 lengths and C127 batch sizes. Key i−3 has old value
+17i mod 19 minus 9. Try disjoint even and odd indices, identical
+full lists, full lists with every new value incremented, and a
+mixed case omitting multiples of three on the left and five on
+the right, incrementing new values at multiples of four. Compare
+event kind, key and both values, encoding absent values as zero
+with absence determined by the kind.
+
+[Time](batch-processing.md#c128--incremental-record-differences)
+the C127 timing lengths, value variants, batch counts and key
+limits 1,64,n. Use keys i and cases disjoint, unchanged and
+every value incremented as above. Before timing validate ordered
+replay and all payloads against two Dicts. Include construction,
+pulls and result disposal. Keep each batch, consuming the sum
+of keys plus old values and three times new values when present,
+plus both input counts.
+
+For list capacities use the same three cases and limits on
+65,539 keys. Set old values to one. Use the same values for
+disjoint or unchanged new keys and two for updates. Check each
+event kind, key and batch length, peak length and reserved
+slots, including zero allocation for unchanged keys. Record
+event and differ sizes separately.
+
+For the negative compile test define two callbacks for
+Int keys and values. Each captures and increments the same
+mutable Int cursor and then returns None. Pass both to
+`read` with limit three. Require the mutable alias diagnostic
+on the call.

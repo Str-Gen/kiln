@@ -4,7 +4,8 @@ The [active list](../prompts/blue0.md) covers C01 through C128. Implementations
 stay in `datastructures`. Tests, examples and maintained measurement drivers
 are native Mojo. The [reference appendix](references.md) describes separate
 Boost comparisons. Input equivalence, correctness and timing are separate
-checks.
+checks. See the [verification scope and integration notes](#verification-scope-and-integration)
+for the final package results and outstanding platform checks.
 
 ## Preliminary audit
 
@@ -247,6 +248,177 @@ produced the table below. General cancellation, sensitivity to
 conditioning, finite sample budgets and the limited domain of the
 Boost comparisons remain relevant to the next solver work.
 
+## Wave 32 integration checks
+
+Build two separate Mojo programs on Intel against the C128 package.
+Use `-O3 --fp-mode contract=off -I build`, pin to CPU 3, then repeat
+with `--sanitize address`. Compare the output streams. Both programs
+use only the public package and the standard library.
+
+### Signals, masks and snapshots
+
+For each width w in 3, 15, 16, 17, 63, 64, 65 and height h
+in 1, 7, 23, use row padding 0, 5 and 257. Use three guard bytes
+before and after the padded buffer, fill all guard and padding
+bytes with 255 and reverse row order on odd frames. For frame
+t=0…6 and row y take a foreground length of (3y+2t) mod (w+1),
+except use zero when y+t is divisible by four. Always use one
+for row zero. Set the sample to 203 when (x+5y+t) mod w is
+below this length and 4 otherwise.
+
+Require the Otsu cut to be 4. Compare scalar and width-16 masks,
+check the original bytes with guards, then clear the source.
+A pixel in the 3×3 dilation is active exactly when its squared
+distance to the foreground is at most two. Compare these masks
+and recover row counts from a summed-area table, direct counting
+and grouped reduction of distance-zero pixels. Use batch sizes and change
+limits 1, 5, 64 and 1,024. Replay changes in the nonempty
+rows, checking the key order, old values and complete new counts.
+
+Apply FIR taps [1,−1] to each updated count vector, splitting
+at t mod (h+1) with zero history. Compare the direct differences.
+Use them as the right-hand side of a symmetric tridiagonal system
+with diagonal 4 and off-diagonals −1. Compare Jacobi-scaled
+conjugate gradient (relative tolerance 10⁻¹³ and cap 2h) with
+direct elimination. Strict diagonal dominance gives an inverse
+infinity norm at most 1/2. With entries bounded by 65 and at most
+23 rows the right-hand side has Euclidean norm at most 65√23.
+The stopping rule then bounds the largest absolute solution
+error by 65√23 × 10⁻¹³/2 < 1.6×10⁻¹¹ in exact arithmetic.
+Allow 10⁻¹⁰ including rounding.
+
+Both runs agreed on 1,512 transitions with 3,588 inserts,
+3,816 removals and 6,216 updates. The largest absolute difference
+between the two solvers was below 2.23×10⁻¹².
+
+### All four batch operations
+
+Use n=0, 1, 13, 257, 4,097 and 65,539. Split serials 0…n−1
+into consecutive runs of at most B records, for B=2, 7, 64.
+Give the sort a budget of B slots. Start with an empty mapping
+and visit phases p=0, 0, 1, 2. Let g=⌊n/7⌋+1. Assign serial i
+the key (37i+⌊i/9⌋+7p) mod (g+2) minus one and quantity
+1+((11i+p) mod 29). Check stable key order and input preservation.
+For each k in [0,g) with k mod 7 different from p, join all
+its records to the rates 1…m where m=1+(k mod 4).
+
+Aggregate the products of quantity and rate by key. Pause before
+accepting more than L products or after a poll budget of
+11+(prior pauses mod 13). Feed each accumulated batch, including
+empty batches. Use L=1, 31, 513 for both the receiver capacity
+and the subsequent differ's key limit. Independently build a
+dictionary from unsorted input by multiplying the quantity by
+m(m+1)/2 for each matched key. Check every group, the total pair
+count and a replay peak of at most four right records. Apply
+changes to the previous snapshot, checking both values and the
+full mapping. Repeating phase zero must emit no events.
+
+Both runs agreed across 216 transitions. The join delivered
+5,390,496 pairs and resumed after 2,106,861 pauses. Applying
+all 255,735 changes reproduced the expected snapshots.
+
+## Verification scope and integration
+
+C01–C128 have native implementations, default tests, runnable
+examples and measurement coverage. Keep the single
+`datastructures` package and its existing imports. When combining
+the branches, preserve both sets of exports in
+`src/datastructures/__init__.mojo`, both sets of Pixi tasks and
+both dependency lists for `test` and `example`. Combine the
+[source inventory](kiln.md#source-inventory-on-mojo-130) and
+[reference procedures](references.md) as well. The Mojo pin and
+Pixi lockfile are unchanged.
+
+All 32 full suites passed on Intel. The first 27 passed on AMD
+through C108. The assigned host remained inaccessible after the
+reimage. C109–C128 still need AMD component tests, examples,
+package builds and consumers, measurements, comparisons and
+five full suites.
+Additional comparisons for C66–C68, C71, C73, C80–C81, C83,
+C85–C86, C96, C102 and C106–C108 also need AMD runs. Their
+original native checks passed on both hosts. ARM64 Linux and
+Apple Silicon remain unverified.
+
+### Final package checks on Intel
+
+Use the C128 build inputs for these checks. All 350 Mojo files,
+the manifest and the lock matched the clean archive. The only
+imports were from the Mojo standard library and local modules.
+Under the [verification protocol](#verification-method), the
+clients, drivers and native fixture programs listed only the
+Mojo compiler runtime, libc and libm as direct shared libraries.
+The instrumented tests additionally listed libasan.
+
+* Run `pixi run --offline --locked example`. Copy only the 95
+  examples and `build/datastructures.mojoc` to a separate directory.
+  Rebuild each with `mojo build -O3 -I build` and the task's
+  floating-point mode. All 95 clients reproduced the nonempty
+  output lines of the source examples.
+* Repeat with only the tests and package. Add `--sanitize address`,
+  preserving the two explicit `-O0` settings. All 97 runners
+  passed again. The 778 case names matched within their 94
+  suites. All three custom runners reproduced their results.
+  Another 17 programs failed compilation with the intended
+  diagnostics for invalid borrows, aliasing, types and widths.
+* Recompile a native consumer for each of the 128 comparison
+  fixtures. Use the revised C35 and C44 fixtures. The package
+  reproduced all 20,017,079 lines of saved native results byte
+  for byte. The supplemental large-histogram trace matched
+  separately. Run the [grid and star](iterative-solvers.md#larger-systems-with-known-answers),
+  [signal](signals.md#streaming-checks-across-all-four-operations),
+  [image](image-analysis.md#transformed-rasters-and-masks)
+  and [batch](#wave-32-integration-checks) checks in optimized
+  and AddressSanitizer builds. Their outputs matched.
+* Rebuild all 45 maintained drivers. The 6,248 workload and
+  variant combinations, with seven samples each, reproduced
+  their iteration counts and checksums. Compare the 43,736
+  rows excluding elapsed times. The published timing tables
+  retain the original measurements.
+
+Across the 108 IDs with both hosts, all native workload checksums
+matched. The 93 IDs with comparison outputs on both hosts had
+byte-identical native traces. The separate Boost builds produced
+identical traces for 91 of those IDs.
+
+### Limits of the comparisons
+
+Some traces cover only part of an operation. A reference that
+loads all records into memory cannot verify how many rows a
+stream retains, when it reads or how it recovers from failure.
+Scalar and SIMD timings apply only to the hosts and fixtures
+in each chapter. Keep the scalar defaults where sizes or
+processors disagree.
+
+* The [binomial](distributions.md#c34--bounded-binomial-counts) and
+  [Poisson](distributions.md#measurements-and-comparison-gaps) traces
+  differed slightly between the two Boost builds. Both comparisons
+  met the stated rules. The external Poisson check uses separate
+  quadrature where the direct distribution failed or lost accuracy.
+* For [semi-infinite integration](quadrature.md#c44--semi-infinite-integration),
+  67 of 3,072 pairs on each host exceeded the fixed comparison
+  threshold at a requested tolerance of 10⁻⁶. Both methods met
+  that tolerance. An isolated peak can still escape sampling.
+  Check the stopping status and choose intervals or scales
+  that resolve known features.
+* In [omission estimates](resampling.md#c100--leave-one-out-mean-and-variance),
+  97 shifted means differed by one binary64 step, exceeding
+  the original absolute error target. All 97 were exact ties.
+  Neither method always chose the even neighbor.
+  For [scaled norms](numerical-stability.md#c103--scaled-vector-norms),
+  direct L2 evaluation underflowed in 1,028 reference results per
+  CPU. The independently rescaled comparison passed.
+* The [least-squares comparison](linear-systems.md#c107--least-squares-with-reusable-qr)
+  covers one predictor with intercept. A25 is absent here.
+  General QR and rank checks rely on native tests.
+* [Power iteration](iterative-solvers.md#c112--power-iteration)
+  can certify a small residual without establishing dominance.
+  Check the evidence and solver status before using an estimate.
+* [Otsu masks](image-analysis.md#comparison-and-rounding-differences)
+  differed in 2,130 of 12,276 cases with Boost.GIL's truncated
+  class means. Keep the exact criterion. An independent integer
+  comparison agreed on 2,258 large histograms. All 65,536 fixed
+  byte and cut pairs agreed with GIL.
+
 ## Components
 
 | Wave | IDs | Invariants, costs and verification |
@@ -278,15 +450,29 @@ Boost comparisons remain relevant to the next solver work.
 | 25 | C97–C100 | [Statistical resampling](resampling.md) |
 | 26 | C101–C104 | [Numerical stability](numerical-stability.md) |
 | 27 | C105–C108 | [Direct linear systems](linear-systems.md) |
+| 28 | C109–C112 | [Iterative solvers](iterative-solvers.md) |
+| 29 | C113–C116 | [Signal processing](signals.md) |
+| 30 | C117–C120 | [Raster operations](raster.md) |
+| 31 | C121–C124 | [Image analysis](image-analysis.md) |
+| 32 | C125–C128 | [Batch processing](batch-processing.md) |
 
 ### Full native checks
 
 Wave 9 passed 509 cases initially and 510 after adding the
 [subnormal tail regression](distributions.md#final-rounding-of-distant-poisson-tails).
+Wave 12 passed 559 initially and 560 after adding the
+[missed peak regression](quadrature.md#all-zero-samples-on-a-nonempty-domain).
 
-Each count below comes from the full command, excluding separate
-component invocations. Every run also includes the three custom
-runners from the audit. No TestSuite cases failed or were skipped.
+Counts cover the full suite, excluding separate component invocations.
+AMD wave 27 dispatched all 91 dependencies of the test task in the
+same clean offline archive, up to 12 at once. The BallTree dependency
+expands to two runners. The other waves used the full command.
+Every run includes the three custom runners from the audit.
+No TestSuite cases failed or were skipped. Intel catch-up runs
+use the saved source trees for the corresponding wave. After
+the AMD reimage, “Access” means that a verified login and
+allocation check are still required for that run. Timing tables
+with Intel results alone make no claim for the other CPU.
 
 | Wave | Intel tasks | Intel suites / cases | AMD tasks | AMD suites / cases |
 |---|---:|---:|---:|---:|
@@ -306,13 +492,19 @@ runners from the audit. No TestSuite cases failed or were skipped.
 | 14 | 78 | 75 / 594 | 78 | 75 / 594 |
 | 15 | 79 | 76 / 609 | 79 | 76 / 609 |
 | 16 | 81 | 78 / 626 | 81 | 78 / 626 |
-| 17 | Pending | CPU lock | 82 | 79 / 634 |
-| 18 | Pending | CPU lock | 83 | 80 / 642 |
-| 19 | Pending | CPU lock | 84 | 81 / 650 |
-| 20 | Pending | CPU lock | 85 | 82 / 659 |
-| 21 | Pending | CPU lock | 86 | 83 / 667 |
-| 22 | Pending | CPU lock | 87 | 84 / 675 |
-| 23 | Pending | CPU lock | 88 | 85 / 684 |
-| 24 | Pending | CPU lock | 89 | 86 / 692 |
-| 25 | Pending | CPU lock | 90 | 87 / 700 |
-| 26 | Pending | CPU lock | 91 | 88 / 708 |
+| 17 | 82 | 79 / 634 | 82 | 79 / 634 |
+| 18 | 83 | 80 / 642 | 83 | 80 / 642 |
+| 19 | 84 | 81 / 650 | 84 | 81 / 650 |
+| 20 | 85 | 82 / 659 | 85 | 82 / 659 |
+| 21 | 86 | 83 / 667 | 86 | 83 / 667 |
+| 22 | 87 | 84 / 675 | 87 | 84 / 675 |
+| 23 | 88 | 85 / 684 | 88 | 85 / 684 |
+| 24 | 89 | 86 / 692 | 89 | 86 / 692 |
+| 25 | 90 | 87 / 700 | 90 | 87 / 700 |
+| 26 | 91 | 88 / 708 | 91 | 88 / 708 |
+| 27 | 92 | 89 / 716 | 92 | 89 / 716 |
+| 28 | 93 | 90 / 733 | Pending | Access |
+| 29 | 94 | 91 / 744 | Pending | Access |
+| 30 | 95 | 92 / 753 | Pending | Access |
+| 31 | 96 | 93 / 765 | Pending | Access |
+| 32 | 97 | 94 / 778 | Pending | Access |

@@ -7,10 +7,10 @@
 
 Run `pixi run test-resampling` and `pixi run example-resampling`.
 Follow the [verification protocol](horizon.md#verification-method).
-Tables give median nanoseconds per call (MAD) on AMD CPU 3,
+Tables give median nanoseconds per call (MAD) on CPU 3 of each host,
 seven batches after two warmups. Prepare fixtures and validate
 results outside timing. Byte counts exclude allocator overhead.
-Intel verification is pending under the shared lock.
+The reference traces and native timing checksums agreed across CPUs.
 
 ## C97 · Single-pass reservoir
 
@@ -39,16 +39,17 @@ through seven observations and every k, check subset counts,
 and exercise rejection and String lifetimes. The pinned random
 module does not expose this reservoir interface.
 [Boost.Random](references.md#c97--reservoir-draws) agreed on
-419,466 draws and final sample entries on AMD.
+419,466 draws and final sample entries on both CPUs.
 
-The reservoir had the lower median in 14 of 15 groups. The
+The reservoir had the lower median in 14 of 15 groups on AMD
+and 11 of 15 on Intel. On both CPUs the
 full swap model won at n=65,539 with half-size sampling.
 
-| k | AMD reservoir | AMD full |
-|---|---:|---:|
-| 1 | 2.49e+04 (1.7e+02) | 4.37e+04 (30) |
-| 17 | 2.58e+04 (55) | 4.16e+04 (5.4e+02) |
-| 32,769 | 8.04e+04 (7.2e+02) | 3.79e+04 (1.8e+02) |
+| k at n=65,539 | AMD reservoir | AMD full | Intel reservoir | Intel full |
+|---|---:|---:|---:|---:|
+| 1 | 2.49e+04 (1.7e+02) | 4.37e+04 (30) | 2.61e+04 (6) | 2.16e+05 (1.4e+03) |
+| 17 | 2.58e+04 (55) | 4.16e+04 (5.4e+02) | 2.67e+04 (24) | 4.93e+04 (83) |
+| 32,769 | 8.04e+04 (7.2e+02) | 3.79e+04 (1.8e+02) | 9.25e+04 (3.3e+02) | 4.13e+04 (1.5e+02) |
 
 ## C98 · Exact integer alias sampling
 
@@ -76,17 +77,17 @@ O(n) setup and O(1) checked draws. Reserve 16n bytes of cells plus
 all column and ticket pairs for the 5,454 nonzero base-four vectors
 of lengths one through six. Exercise Int.max totals separately.
 [Boost.Random](references.md#c98--integer-alias-tables) agreed on
-170,747 reconstructed masses on AMD.
+170,747 reconstructed masses on both CPUs.
 
-Reusing the table won all ten groups for batches of 257 draws.
+On both CPUs reusing the table won all ten groups of 257 draws.
 The table reports time per batch.
 
-| Fixture | AMD build + draw | AMD reuse |
-|---|---:|---:|
-| Dense 1 | 802 (0.31) | 710 (0.55) |
-| Sparse 257 | 1.54e+03 (6.1) | 682 (0.31) |
-| Dense 65,539 | 2.13e+05 (6.1e+02) | 686 (5) |
-| Sparse 65,539 | 2.18e+05 (1e+03) | 696 (5) |
+| Fixture | AMD build + draw | AMD reuse | Intel build + draw | Intel reuse |
+|---|---:|---:|---:|---:|
+| Dense 1 | 802 (0.31) | 710 (0.55) | 1.53e+03 (8.3) | 1.28e+03 (0.66) |
+| Sparse 257 | 1.54e+03 (6.1) | 682 (0.31) | 1.64e+03 (8.2) | 787 (0.47) |
+| Dense 65,539 | 2.13e+05 (6.1e+02) | 686 (5) | 4.97e+05 (6.4e+03) | 714 (6) |
+| Sparse 65,539 | 2.18e+05 (1e+03) | 696 (5) | 4.87e+05 (3.4e+03) | 926 (3.5) |
 
 ## C99 · Bootstrap percentiles
 
@@ -116,18 +117,19 @@ Check all ordered resamples for n=1…5 against independently
 computed integer quartile ranks, replay, boundaries, malformed
 rows, callback counts and opposite-sign extremes. The
 [Boost comparison](references.md#c99--bootstrap-statistics) matched
-1,285 endpoint and median triples on AMD.
+1,285 endpoint and median triples on both CPUs.
 
-Row reuse won 4 of 8 groups. Materializing all rows won both
+Row reuse won 4 of 8 groups on AMD and 3 of 8 on Intel.
+On both hosts materializing all rows won both
 largest groups. The sort algorithms and input validation also
 differ, so this does not isolate allocation costs.
 
-| n, B | AMD row reuse | AMD full |
-|---|---:|---:|
-| 8, 17 | 171 (0.046) | 493 (1.3) |
-| 64, 257 | 1.8e+04 (14) | 1.59e+04 (15) |
-| 8, 4097 | 1.11e+05 (85) | 8.16e+04 (5.9e+02) |
-| 64, 4097 | 3.3e+05 (2e+02) | 3.12e+05 (1.8e+04) |
+| n, B | AMD row reuse | AMD full | Intel row reuse | Intel full |
+|---|---:|---:|---:|---:|
+| 8, 17 | 171 (0.046) | 493 (1.3) | 172 (0.4) | 486 (1.2) |
+| 64, 257 | 1.8e+04 (14) | 1.59e+04 (15) | 2.1e+04 (26) | 1.61e+04 (34) |
+| 8, 4097 | 1.11e+05 (85) | 8.16e+04 (5.9e+02) | 1.3e+05 (1.8e+03) | 1.23e+05 (2.5e+03) |
+| 64, 4097 | 3.3e+05 (2e+02) | 3.12e+05 (1.8e+04) | 3.99e+05 (4.7e+03) | 3.61e+05 (9.4e+03) |
 
 ## C100 · Leave-one-out mean and variance
 
@@ -152,17 +154,25 @@ Recompute sums and squares in integers after subtracting known
 offsets. Include constants, opposite limits and an isolated
 10¹⁰⁰ outlier. The [Boost.Math comparison](references.md#c100--omission-estimates)
 found 97 of 5,548 results beyond the initial absolute 10⁻¹¹
-target. All were shifted means differing by one Float64 step
-(1/256 at 2⁴⁴). Keep those discrepancies. Extended the integer
-model through n=1,025 and checked the shifted means within one
-step. Largest unshifted mean and variance differences against
-Boost were 1.16×10⁻¹⁴ and 1.71×10⁻¹³ respectively, rounded up.
+target. All were shifted means at n=1,025 differing by one
+Float64 step (1/256 at 2⁴⁴). Largest unshifted mean and variance
+differences against Boost were 1.16×10⁻¹⁴ and 1.71×10⁻¹³
+respectively, rounded up.
 
-The linear procedure had lower medians in 6 of 8 groups.
+An exact integer check of both CPUs' saved outputs located every
+disagreement at a midpoint between adjacent representable means.
+For all 1,387 shifted cases each implementation returned a nearest
+value. Of 220 exact ties, Kiln chose the odd neighbor in 91 cases
+and Boost in 54, including 24 where both did. Rounding the exact
+mean once to nearest with ties to even would choose the other
+neighbor in those cases. The running summaries accumulate rounding
+error before the final shift. Do not rely on exact tie handling.
+
+On each CPU the linear procedure had lower medians in 6 of 8 groups.
 Both two-item cases favored reconstruction.
 
-| n, shift | AMD merged | AMD rebuilt |
-|---|---:|---:|
-| 2, zero | 45.2 (0.078) | 25.4 (0.02) |
-| 257, zero | 5.79e+03 (20) | 5.2e+05 (7.3e+02) |
-| 1025, 2⁴⁴ | 2.29e+04 (19) | 8.29e+06 (1.2e+03) |
+| n, shift | AMD merged | AMD rebuilt | Intel merged | Intel rebuilt |
+|---|---:|---:|---:|---:|
+| 2, zero | 45.2 (0.078) | 25.4 (0.02) | 41.7 (0.13) | 27.2 (0.041) |
+| 257, zero | 5.79e+03 (20) | 5.2e+05 (7.3e+02) | 4.52e+03 (6) | 2.83e+05 (1.3e+02) |
+| 1025, 2⁴⁴ | 2.29e+04 (19) | 8.29e+06 (1.2e+03) | 1.95e+04 (30) | 4.5e+06 (2.7e+03) |

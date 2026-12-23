@@ -63,18 +63,18 @@ profitable instant jobs at that tick. For the other families sum
 positive rewards or take the best single job. Timed checks reject
 repeated IDs, incompatible neighbors and incorrect totals.
 
-AMD agreed with all 139,848 job IDs and predecessor boundaries.
+Both CPUs agreed with all 139,848 job IDs and predecessor boundaries.
 The 16 groups below and in the driver compare the cost of making
 a plan and the cost of validating a supplied witness for feasibility
 and score. Only the independent reference checks optimality.
 
-| Fixture | AMD plan | AMD check |
-|---|---:|---:|
-| Random, 7 | 175 (30) | 19.9 (0.0073) |
-| Random, 16,385 | 2.13e+06 (1.5e+05) | 7.06e+03 (66) |
-| Touching, 16,385 | 1.14e+06 (8.3e+04) | 1.37e+04 (16) |
-| Conflicting, 16,385 | 1.07e+06 (6.2e+04) | 3.66e+03 (10) |
-| Instant, 16,385 | 1.54e+06 (4.2e+03) | 1.56e+04 (30) |
+| Fixture | AMD plan | AMD check | Intel plan | Intel check |
+|---|---:|---:|---:|---:|
+| Random, 7 | 175 (30) | 19.9 (0.0073) | 307 (1.1) | 50.3 (0.54) |
+| Random, 16,385 | 2.13e+06 (1.5e+05) | 7.06e+03 (66) | 2.15e+06 (9e+03) | 4.28e+03 (28) |
+| Touching, 16,385 | 1.14e+06 (8.3e+04) | 1.37e+04 (16) | 1.07e+06 (4.1e+03) | 1.55e+04 (6) |
+| Conflicting, 16,385 | 1.07e+06 (6.2e+04) | 3.66e+03 (10) | 1.03e+06 (3.8e+03) | 1.64e+03 (3.5) |
+| Instant, 16,385 | 1.54e+06 (4.2e+03) | 1.56e+04 (30) | 1.69e+06 (8.9e+03) | 1.88e+04 (28) |
 
 ## C70 · Half-open room assignment
 
@@ -105,18 +105,18 @@ fixtures [compare heap decisions](references.md#c70--room-releases)
 and separately time checking one last finish per room with indices
 already in start order. Setup of that checking order is excluded.
 
-AMD agreed on every room and count in the 139,848-row external
+Both CPUs agreed on every room and count in the 139,848-row external
 trace. Among the 16 native groups the all-empty case avoids
 sorting and heap operations. Verifying its full output can take
 longer than assigning the sentinel IDs.
 
-| Fixture | AMD plan | AMD check |
-|---|---:|---:|
-| Random, 7 | 108 (0.19) | 22.8 (0.0049) |
-| Random, 16,385 | 9.95e+05 (8.9e+02) | 1.87e+04 (80) |
-| Touching, 16,385 | 3.33e+05 (5.6e+02) | 1.62e+04 (1.4e+02) |
-| Conflicting, 16,385 | 3.1e+05 (3.3e+02) | 1.94e+04 (30) |
-| Empty, 16,385 | 6.74e+03 (16) | 9.55e+03 (40) |
+| Fixture | AMD plan | AMD check | Intel plan | Intel check |
+|---|---:|---:|---:|---:|
+| Random, 7 | 108 (0.19) | 22.8 (0.0049) | 99.2 (0.35) | 20.4 (0.053) |
+| Random, 16,385 | 9.95e+05 (8.9e+02) | 1.87e+04 (80) | 1.22e+06 (5.2e+03) | 2.87e+04 (1e+03) |
+| Touching, 16,385 | 3.33e+05 (5.6e+02) | 1.62e+04 (1.4e+02) | 3.35e+05 (1.4e+03) | 1.47e+04 (13) |
+| Conflicting, 16,385 | 3.1e+05 (3.3e+02) | 1.94e+04 (30) | 3.11e+05 (2.7e+02) | 1.9e+04 (10) |
+| Empty, 16,385 | 6.74e+03 (16) | 9.55e+03 (40) | 7.56e+03 (3.2e+02) | 1.4e+04 (7.5) |
 
 ## C71 · Matrix-chain parenthesization
 
@@ -158,24 +158,28 @@ Tests enumerate all parenthesizations for the 508 dimension
 vectors over {1,3} with 1…7 operands. Replay every product on live
 ranges. Also check the CLRS example (15,125), the exact signed
 limit, overflowing alternatives, zero dimensions and a 65-way
-chain of equal squares. [External comparison](references.md#c71--matrix-chain-costs)
-is deferred. Time 2,7,32,129 matrices for max(2,min(4096,⌊1048576/n³⌋))
+chain of equal squares. On Intel [Boost.Graph paths over
+boundary subsets](references.md#c71--matrix-chain-costs) agreed
+with replayed costs on 9,837 dimension vectors including zeros.
+That comparison is pending on AMD.
+
+Time 2,7,32,129 matrices for max(2,min(4096,⌊1048576/n³⌋))
 calls. A separate memoized top-down model checks costs outside
 timing. For variants v=0,1 take the high six bits plus one from
 C69's generator for each successive dimension, or set every
 dimension to 16+v, or alternate 64+v and 1.
 
-All 12 AMD groups passed cost and replay checks. At n=129
+All 12 groups per CPU passed cost and replay checks. At n=129
 the planner evaluates 357,760 possible splits and the checker
 replays only the 128 chosen products. The cost and split
 tables use 266,256 bytes in total.
 
-| Fixture | AMD plan | AMD check |
-|---|---:|---:|
-| Random, 2 | 69.5 (0.44) | 32.1 (0.085) |
-| Random, 129 | 1.87e+06 (5.3e+02) | 396 (0) |
-| Square, 129 | 1.37e+06 (3.9e+02) | 366 (0) |
-| Alternating, 129 | 1.37e+06 (2.2e+02) | 390 (0) |
+| Fixture | AMD plan | AMD check | Intel plan | Intel check |
+|---|---:|---:|---:|---:|
+| Random, 2 | 69.5 (0.44) | 32.1 (0.085) | 71.4 (0.39) | 26.9 (0.057) |
+| Random, 129 | 1.87e+06 (5.3e+02) | 396 (0) | 2.21e+06 (3.1e+03) | 462 (10) |
+| Square, 129 | 1.37e+06 (3.9e+02) | 366 (0) | 1.73e+06 (2.7e+03) | 451 (8.5) |
+| Alternating, 129 | 1.37e+06 (2.2e+02) | 390 (0) | 1.72e+06 (3.2e+03) | 451 (2.5) |
 
 ## C72 · Signed monotone grid paths
 
@@ -215,16 +219,16 @@ compares distances. Verify timed paths and optimality before
 timing. The timed check traverses a supplied witness, using just
 the empty-result branch for an unreachable target.
 
-AMD agreed with all 9,466 Boost.Graph distances and
+Both CPUs agreed with all 9,466 Boost.Graph distances and
 reachability indicators. The 16 native groups include the
 fully blocking wall, where no path needs reconstruction.
 At 257×260 the parent and cost arrays require 70,980 bytes.
 A successful path has 516 entries, another 4,128 bytes.
 
-| Fixture | AMD plan | AMD check |
-|---|---:|---:|
-| Open, 3×6 | 81.1 (0.23) | 15.7 (0.024) |
-| Open, 257×260 | 3e+05 (4.5e+02) | 766 (4.5) |
-| Mixed, 257×260 | 2.39e+05 (9.3e+02) | 726 (0.5) |
-| Wall, 257×260 | 1.72e+05 (6.1e+02) | 10 (0) |
-| Ties, 257×260 | 1.18e+05 (2.7e+02) | 866 (5) |
+| Fixture | AMD plan | AMD check | Intel plan | Intel check |
+|---|---:|---:|---:|---:|
+| Open, 3×6 | 81.1 (0.23) | 15.7 (0.024) | 190 (1) | 36.8 (0.035) |
+| Open, 257×260 | 3e+05 (4.5e+02) | 766 (4.5) | 7.36e+05 (2.3e+03) | 1.74e+03 (20) |
+| Mixed, 257×260 | 2.39e+05 (9.3e+02) | 726 (0.5) | 5.28e+05 (2.1e+03) | 1.63e+03 (5) |
+| Wall, 257×260 | 1.72e+05 (6.1e+02) | 10 (0) | 4.46e+05 (2.4e+03) | 16.5 (0) |
+| Ties, 257×260 | 1.18e+05 (2.7e+02) | 866 (5) | 3.05e+05 (3.1e+02) | 1.63e+03 (24) |

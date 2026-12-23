@@ -102,6 +102,59 @@ from .numerical_stability import (
     CompensatedSum,
     NumericError,
 )
+from .batch_processing import (
+    RecordDiffer,
+    RecordChange,
+    ChangeKind,
+    GroupedReduction,
+    GroupingError,
+    MergeJoin,
+    ExternalRuns,
+    ExternalSortReport,
+    external_sort_slot_bytes,
+    external_stable_sort,
+)
+from .image_analysis import (
+    squared_distance_transform,
+    NoSeeds,
+    gray_erosion,
+    gray_dilation,
+    ImageError,
+    otsu_threshold,
+    otsu_from_histogram,
+    binary_threshold,
+    equalize_histogram,
+)
+from .raster import (
+    bilinear_resize,
+    EdgeMode,
+    separable_convolution,
+    SummedAreaTable,
+    GrayView,
+    GrayRows,
+    RasterError,
+)
+from .signals import (
+    RationalResampler,
+    SignalFrame,
+    short_time_features,
+    ZeroEnergy,
+    normalized_cross_correlation,
+    FIRFilter,
+    SignalError,
+)
+from .iterative_solvers import (
+    power_iteration,
+    PowerEvidence,
+    PowerEstimate,
+    JacobiPreconditioner,
+    gmres,
+    IterationError,
+    IterationStatus,
+    IterationResult,
+    csr_matvec,
+    conjugate_gradient,
+)
 from .linear_systems import (
     tridiagonal_solve,
     QRFactorization,

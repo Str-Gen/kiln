@@ -41,20 +41,21 @@ Time O(8(n+256)) with 256 counters plus the reusable arrays.
 Test each byte pass against pinned stable sorting, signed
 extremes, projection counts, ties, guarded spans, growing and
 shrinking requests and movable-only tickets. [Boost.Sort](references.md#c89--signed-radix)
-matched 699,200 AMD rows for keys and stable indices.
+matched 699,200 rows per CPU for keys and stable indices.
 
-At n=65,539 the scratch retains 1,572,936 bytes. Fresh radix
+At n=65,539 the scratch retains 1,572,936 bytes. On AMD fresh radix
 beat Boost in 7/20 groups and pinned stable sorting in 8/20.
 Reusing scratch beat fresh allocation in 12/20. On sorted
 input the full eight passes were expensive relative to Boost.
-Intel is pending.
+On Intel fresh radix beat Boost in 15/20 groups and pinned stable
+sorting in 3/20. Reuse beat fresh allocation in 12/20.
 
-| Fixture | AMD native | AMD Boost |
-|---|---:|---:|
-| Random | 1.38e+06 (2e+03) | 2.63e+06 (1.8e+03) |
-| Ties | 9.71e+05 (2.4e+03) | 1e+06 (4.6e+03) |
-| Extremes | 9.82e+05 (1.6e+03) | 4.57e+05 (2.3e+03) |
-| Sorted | 5.3e+05 (1.5e+03) | 1.75e+04 (15) |
+| Fixture at n=65,539 | AMD native | AMD Boost | Intel native | Intel Boost |
+|---|---:|---:|---:|---:|
+| Random | 1.38e+06 (2e+03) | 2.63e+06 (1.8e+03) | 1.72e+06 (3.4e+03) | 8.51e+06 (3e+04) |
+| Ties | 9.71e+05 (2.4e+03) | 1e+06 (4.6e+03) | 1.51e+06 (4.3e+03) | 4.65e+06 (1e+04) |
+| Extremes | 9.82e+05 (1.6e+03) | 4.57e+05 (2.3e+03) | 3.41e+06 (3.7e+04) | 2.77e+06 (7.4e+03) |
+| Sorted | 5.3e+05 (1.5e+03) | 1.75e+04 (15) | 3.34e+06 (9.9e+03) | 4.12e+04 (36) |
 
 ## C90 · Inversion counts
 
@@ -79,18 +80,18 @@ Check all pairs on 29,524 ternary words through length nine,
 including exact and smaller limits, stable index order against
 pinned sorting, descending strings and 65,539 ascending and
 descending integers. [Boost.Range](references.md#c90--inversions)
-matched all 699,200 AMD count and index rows.
+matched all 699,200 count and index rows on each CPU.
 
-At 4,097 elements the merge won all four groups. It won
-13/20 overall. Small inputs can favor enumeration. Intel
-verification is pending.
+On AMD the merge won all four groups at 4,097 elements and
+13/20 overall. Intel also favored merging in 13/20 groups.
+Small inputs can favor enumeration.
 
-| Fixture | AMD native | AMD all pairs and sort |
-|---|---:|---:|
-| Random | 2.53e+05 (7.3e+02) | 2.53e+06 (3.8e+03) |
-| Ties | 1.74e+05 (3e+03) | 2.52e+06 (3.9e+03) |
-| Descending | 9.59e+04 (2.3e+02) | 2.48e+06 (5.7e+02) |
-| Ascending | 1.05e+05 (3.6e+02) | 2.47e+06 (2.6e+02) |
+| Fixture at n=4,097 | AMD native | AMD all pairs and sort | Intel native | Intel all pairs and sort |
+|---|---:|---:|---:|---:|
+| Random | 2.53e+05 (7.3e+02) | 2.53e+06 (3.8e+03) | 5.51e+05 (2.2e+03) | 5.66e+06 (6e+03) |
+| Ties | 1.74e+05 (3e+03) | 2.52e+06 (3.9e+03) | 4.09e+05 (1e+03) | 5.54e+06 (1e+04) |
+| Descending | 9.59e+04 (2.3e+02) | 2.48e+06 (5.7e+02) | 2.13e+05 (2.8e+02) | 5.39e+06 (2.1e+03) |
+| Ascending | 1.05e+05 (3.6e+02) | 2.47e+06 (2.6e+02) | 2.26e+05 (1.4e+02) | 5.37e+06 (1e+03) |
 
 ## C91 · Several stable ranks
 
@@ -118,17 +119,17 @@ Test against pinned stable sorting through 65,539 elements and
 compare duplicate and scrambled requests, ties, reverse string
 order, bad ranks and exact comparator counts before and after
 adding 4,096 identical requests. [Boost.Range](references.md#c91--several-ranks)
-matched 1,260 AMD index and value pairs.
+matched 1,260 index and value pairs on each CPU.
 
 At 65,539 elements, the largest gain was for a few ranks.
-Selection won 7/15 groups. Sorting the requests can cost more
-than sorting a short input. Intel verification is pending.
+Selection won 7/15 groups per CPU. Sorting the requests can cost more
+than sorting a short input.
 
-| Fixture | AMD native | AMD full sort |
-|---|---:|---:|
-| Five requests | 1.02e+06 (5.7e+03) | 3.34e+06 (1.7e+03) |
-| 65 requests | 2.36e+06 (1.4e+04) | 3.34e+06 (2.5e+03) |
-| 65 requests with ties | 2.48e+06 (1.7e+03) | 2.52e+06 (8.9e+02) |
+| Fixture at n=65,539 | AMD native | AMD full sort | Intel native | Intel full sort |
+|---|---:|---:|---:|---:|
+| Five requests | 1.02e+06 (5.7e+03) | 3.34e+06 (1.7e+03) | 2.53e+06 (1.6e+04) | 1.05e+07 (1.5e+04) |
+| 65 requests | 2.36e+06 (1.4e+04) | 3.34e+06 (2.5e+03) | 5.76e+06 (4e+04) | 1.05e+07 (1.2e+04) |
+| 65 requests with ties | 2.48e+06 (1.7e+03) | 2.52e+06 (8.9e+02) | 6.23e+06 (2.3e+04) | 6.92e+06 (1.1e+04) |
 
 ## C92 · Stable cancellable merge
 
@@ -154,16 +155,17 @@ Compare every cancellation point and resumed suffix with stable
 sorting by value of source-ordered tags and pinned BinaryHeap.
 Include empty lists, invalid cursors, descending Strings and
 comparison counts. [Boost.Heap](references.md#c92--stream-heads)
-matched all 199,562 AMD emitted triples, statuses and positions.
+matched all 199,562 emitted triples, statuses and positions per CPU.
 
-At 65,539 elements the heap won with 64 streams. It won
-8/20 groups overall and lost every one- and eight-stream
-case. The full AMD command passed 684 cases plus three
-additional runners. Intel is pending.
+At 65,539 elements the heap won with 64 streams on both CPUs.
+On AMD it won 8/20 groups overall and lost every one- and
+eight-stream case. On Intel it won 10/20 groups including the three largest
+one-stream cases. Scanning the heads won every eight-stream case.
+Both full commands passed 684 cases plus three additional runners.
 
-| Fixture | AMD native | AMD head scan |
-|---|---:|---:|
-| One stream | 1.24e+05 (5.2e+02) | 5.35e+04 (25) |
-| Eight | 6.45e+05 (8.3e+02) | 3.63e+05 (4.7e+02) |
-| 64 | 2.16e+06 (1.9e+03) | 6.16e+06 (2.8e+03) |
-| 64 with early stop | 5.3e+05 (1.6e+03) | 1.66e+06 (3.9e+03) |
+| Fixture at n=65,539 | AMD native | AMD head scan | Intel native | Intel head scan |
+|---|---:|---:|---:|---:|
+| One stream | 1.24e+05 (5.2e+02) | 5.35e+04 (25) | 2.87e+05 (3e+02) | 4.59e+05 (1.3e+02) |
+| Eight | 6.45e+05 (8.3e+02) | 3.63e+05 (4.7e+02) | 1.26e+06 (6.9e+03) | 7.96e+05 (1.2e+03) |
+| 64 | 2.16e+06 (1.9e+03) | 6.16e+06 (2.8e+03) | 4.86e+06 (3e+03) | 1.07e+07 (1e+04) |
+| 64 with early stop | 5.3e+05 (1.6e+03) | 1.66e+06 (3.9e+03) | 1.2e+06 (4.4e+03) | 2.72e+06 (2.7e+03) |
