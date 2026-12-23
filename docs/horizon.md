@@ -321,7 +321,7 @@ with Intel results alone make no claim for the other CPU.
 | 20 | 85 | 82 / 659 | 85 | 82 / 659 |
 | 21 | 86 | 83 / 667 | 86 | 83 / 667 |
 | 22 | 87 | 84 / 675 | 87 | 84 / 675 |
-| 23 | Pending | CPU lock | 88 | 85 / 684 |
+| 23 | 88 | 85 / 684 | 88 | 85 / 684 |
 | 24 | Pending | CPU lock | 89 | 86 / 692 |
 | 25 | Pending | CPU lock | 90 | 87 / 700 |
 | 26 | Pending | CPU lock | 91 | 88 / 708 |
