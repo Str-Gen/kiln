@@ -58,7 +58,7 @@ On both CPUs at 4,097 rows, whole feeds had lower medians for all three
 shapes. They won 10/12 groups overall. Seven-byte chunks won
 on one plain row and one row of empty fields.
 
-| Fixture | AMD whole | AMD seven bytes | Intel whole | Intel seven bytes |
+| Fixture at n=4,097 | AMD whole | AMD seven bytes | Intel whole | Intel seven bytes |
 |---|---:|---:|---:|---:|
 | Plain | 1.6e+05 (5e+02) | 1.91e+05 (3.5e+02) | 1.62e+05 (4.8e+03) | 1.68e+05 (4e+02) |
 | Multiline | 6.08e+05 (3.9e+02) | 6.57e+05 (8.1e+02) | 5.89e+05 (4.9e+03) | 6.21e+05 (3.8e+03) |
@@ -101,7 +101,7 @@ destinations won each of the three workloads. On Intel they won
 quote-heavy bytes and on 257 and 65,539 bytes with a special
 last byte. The 257-byte difference was under one nanosecond.
 
-| Fixture | AMD whole | AMD five bytes | Intel whole | Intel five bytes |
+| Fixture at n=65,539 | AMD whole | AMD five bytes | Intel whole | Intel five bytes |
 |---|---:|---:|---:|---:|
 | Ordinary | 1.24e+05 (8.2e+02) | 1.6e+05 (1.2e+02) | 1.25e+05 (59) | 1.38e+05 (60) |
 | Special last byte | 1.23e+05 (1.2e+02) | 1.6e+05 (75) | 1.39e+05 (70) | 1.38e+05 (92) |
@@ -201,7 +201,7 @@ seven Intel groups. On one valid record the Intel medians
 differed by less than two ns. Both full suites passed 675
 tests plus three additional runners.
 
-| Fixture | AMD whole | AMD chunked | Intel whole | Intel chunked |
+| Fixture at n=1,025 | AMD whole | AMD chunked | Intel whole | Intel chunked |
 |---|---:|---:|---:|---:|
 | Valid | 3.12e+05 (1.9e+03) | 3.3e+05 (6.3e+02) | 3.26e+05 (5.2e+02) | 3.42e+05 (2.8e+03) |
 | Mixed | 2.47e+05 (5.4e+02) | 2.64e+05 (5.7e+02) | 2.57e+05 (1.1e+03) | 2.69e+05 (1e+03) |

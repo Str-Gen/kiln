@@ -48,7 +48,7 @@ Across five sizes on AMD the Z algorithm beat literal scans in
 literal scans end quickly. On Intel it won 9/15, including the
 four-symbol singleton, and lost on all three length-17 inputs.
 
-| Fixture | AMD native | AMD literal | Intel native | Intel literal |
+| Fixture at n=4,097 | AMD native | AMD literal | Intel native | Intel literal |
 |---|---:|---:|---:|---:|
 | Four symbols | 4.26e+03 (2.1) | 2.85e+03 (9.4) | 5.72e+03 (64) | 2.92e+03 (18) |
 | Equal | 7.32e+03 (5) | 1.69e+06 (4.4e+02) | 1.01e+04 (24) | 1.76e+06 (1.4e+03) |
@@ -82,7 +82,7 @@ On both CPUs at n=4095 direct scans win for four symbols where mismatches
 are frequent. This held at all five sizes. The linear algorithm
 won 8/15 groups overall, all on the two repetitive inputs.
 
-| Fixture | AMD native | AMD literal | Intel native | Intel literal |
+| Fixture at n=4,095 | AMD native | AMD literal | Intel native | Intel literal |
 |---|---:|---:|---:|---:|
 | Four symbols | 1.94e+04 (26) | 6.08e+03 (1.3) | 2.02e+04 (1.3e+02) | 8.76e+03 (2.2e+02) |
 | Equal | 3.04e+04 (96) | 1.24e+07 (2.5e+03) | 3.52e+04 (6.9e+02) | 2.3e+07 (4e+06) |
@@ -127,11 +127,12 @@ including β, LF and 😀 and 130 invalid markers. This check is
 pending on AMD.
 
 At n=17 the patterns retain 16, 528 and 8 token bytes
-respectively. Reuse won 14/15 groups on each CPU. On AMD the
-exception at 65,539 scalars with the escaped question mark had a 61 ns difference
-within the MAD of either measurement. Intel had the same exception.
+respectively. Reuse won 14/15 groups on each CPU. For the
+escaped question mark at 65,539 scalars, fresh construction
+had the lower median by 60.5 ns on AMD and 989.5 ns on Intel.
+The AMD difference was smaller than either MAD.
 
-| Fixture | AMD fresh | AMD reuse | Intel fresh | Intel reuse |
+| Fixture at n=17 | AMD fresh | AMD reuse | Intel fresh | Intel reuse |
 |---|---:|---:|---:|---:|
 | Escaped | 129 (0.16) | 110 (0.065) | 197 (1.8) | 174 (1.6) |
 | Repeated star and a | 1.25e+03 (0.25) | 590 (0.17) | 1.97e+03 (39) | 781 (19) |
@@ -178,7 +179,7 @@ One forward build won 13/15 groups on each CPU. Reverse splices were faster
 on one-byte replacement and deletion. Each full suite passed
 667 cases and the three extra runners.
 
-| Fixture | AMD native | AMD reverse splices | Intel native | Intel reverse splices |
+| Fixture at n=4,097 | AMD native | AMD reverse splices | Intel native | Intel reverse splices |
 |---|---:|---:|---:|---:|
 | Replace | 4.05e+03 (9.5) | 6.18e+04 (2.2e+02) | 7.92e+03 (15) | 1.37e+05 (4.5e+02) |
 | Insert twice | 7.03e+03 (20) | 1.34e+05 (2.9e+02) | 1.4e+04 (1.7e+02) | 3.21e+05 (1.4e+03) |

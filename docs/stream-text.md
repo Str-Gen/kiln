@@ -59,7 +59,7 @@ beat each chunked variant in all 15 groups and the pinned path in
 inputs on this AMD host. On Intel the native whole call also lost
 to Boost in all 15 pairs and beat the pinned path in six.
 
-| Fixture | AMD native | AMD Boost | Intel native | Intel Boost |
+| Fixture at n=65,539 | AMD native | AMD Boost | Intel native | Intel Boost |
 |---|---:|---:|---:|---:|
 | ASCII | 4.85e+04 (5) | 2.42e+04 (10) | 2.32e+04 (22) | 1.29e+04 (14) |
 | Mixed | 1.05e+05 (9.3e+02) | 6.54e+04 (60) | 1.03e+05 (64) | 6.61e+04 (1.8e+02) |
@@ -108,7 +108,7 @@ buffer reuse beat fresh allocation and five-unit pages in all
 20 groups. For mixed UTF-16 to UTF-8 at this size, reuse took
 about 131 µs and paging 227 µs.
 
-| Fixture | AMD native | AMD Boost | Intel native | Intel Boost |
+| Fixture at n=65,539 | AMD native | AMD Boost | Intel native | Intel Boost |
 |---|---:|---:|---:|---:|
 | ASCII → UTF-16 | 8.53e+04 (15) | 3.06e+04 (1.4e+02) | 8.01e+04 (4.2e+02) | 3.09e+04 (1.1e+02) |
 | ASCII → UTF-8 | 8.62e+04 (35) | 4.07e+04 (1e+03) | 8.28e+04 (1.4e+02) | 2.94e+04 (75) |
@@ -152,7 +152,7 @@ two against stride one and all ten against stride 256. The
 table shows lookups at n=65539, excluding construction.
 Intel had the same win counts for the three comparisons.
 
-| Fixture | AMD stride 32 | AMD stride 1 | Intel stride 32 | Intel stride 1 |
+| Fixture at n=65,539 | AMD stride 32 | AMD stride 1 | Intel stride 32 | Intel stride 1 |
 |---|---:|---:|---:|---:|
 | ASCII | 9.69 (0.28) | 5.66 (0.28) | 9.41 (0.16) | 4.91 (0.25) |
 | Mixed | 15.3 (0.28) | 7.5 (0.34) | 18.8 (1) | 6.94 (0.47) |
@@ -204,7 +204,7 @@ On Intel whole feeds beat chunks in 7/15 groups and single bytes
 in 14/15. Each full suite passed 659 cases and the three additional
 runners.
 
-| Fixture | AMD whole | AMD 31 bytes | Intel whole | Intel 31 bytes |
+| Fixture at n=65,539 | AMD whole | AMD 31 bytes | Intel whole | Intel 31 bytes |
 |---|---:|---:|---:|---:|
 | Unbroken | 4.99e+04 (10) | 6.49e+04 (5.5) | 3.63e+04 (4.5e+02) | 5.81e+04 (1e+03) |
 | Mixed | 5.07e+04 (35) | 9.19e+04 (1.4e+02) | 8.43e+04 (1.2e+03) | 9.25e+04 (1.4e+03) |

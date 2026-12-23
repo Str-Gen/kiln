@@ -50,7 +50,7 @@ input the full eight passes were expensive relative to Boost.
 On Intel fresh radix beat Boost in 15/20 groups and pinned stable
 sorting in 3/20. Reuse beat fresh allocation in 12/20.
 
-| Fixture | AMD native | AMD Boost | Intel native | Intel Boost |
+| Fixture at n=65,539 | AMD native | AMD Boost | Intel native | Intel Boost |
 |---|---:|---:|---:|---:|
 | Random | 1.38e+06 (2e+03) | 2.63e+06 (1.8e+03) | 1.72e+06 (3.4e+03) | 8.51e+06 (3e+04) |
 | Ties | 9.71e+05 (2.4e+03) | 1e+06 (4.6e+03) | 1.51e+06 (4.3e+03) | 4.65e+06 (1e+04) |
@@ -86,7 +86,7 @@ On AMD the merge won all four groups at 4,097 elements and
 13/20 overall. Intel also favored merging in 13/20 groups.
 Small inputs can favor enumeration.
 
-| Fixture | AMD native | AMD all pairs and sort | Intel native | Intel all pairs and sort |
+| Fixture at n=4,097 | AMD native | AMD all pairs and sort | Intel native | Intel all pairs and sort |
 |---|---:|---:|---:|---:|
 | Random | 2.53e+05 (7.3e+02) | 2.53e+06 (3.8e+03) | 5.51e+05 (2.2e+03) | 5.66e+06 (6e+03) |
 | Ties | 1.74e+05 (3e+03) | 2.52e+06 (3.9e+03) | 4.09e+05 (1e+03) | 5.54e+06 (1e+04) |
@@ -125,7 +125,7 @@ At 65,539 elements, the largest gain was for a few ranks.
 Selection won 7/15 groups per CPU. Sorting the requests can cost more
 than sorting a short input.
 
-| Fixture | AMD native | AMD full sort | Intel native | Intel full sort |
+| Fixture at n=65,539 | AMD native | AMD full sort | Intel native | Intel full sort |
 |---|---:|---:|---:|---:|
 | Five requests | 1.02e+06 (5.7e+03) | 3.34e+06 (1.7e+03) | 2.53e+06 (1.6e+04) | 1.05e+07 (1.5e+04) |
 | 65 requests | 2.36e+06 (1.4e+04) | 3.34e+06 (2.5e+03) | 5.76e+06 (4e+04) | 1.05e+07 (1.2e+04) |
@@ -163,7 +163,7 @@ eight-stream case. On Intel it won 10/20 groups including the three largest
 one-stream cases. Scanning the heads won every eight-stream case.
 Both full commands passed 684 cases plus three additional runners.
 
-| Fixture | AMD native | AMD head scan | Intel native | Intel head scan |
+| Fixture at n=65,539 | AMD native | AMD head scan | Intel native | Intel head scan |
 |---|---:|---:|---:|---:|
 | One stream | 1.24e+05 (5.2e+02) | 5.35e+04 (25) | 2.87e+05 (3e+02) | 4.59e+05 (1.3e+02) |
 | Eight | 6.45e+05 (8.3e+02) | 3.63e+05 (4.7e+02) | 1.26e+06 (6.9e+03) | 7.96e+05 (1.2e+03) |

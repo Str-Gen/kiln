@@ -45,7 +45,7 @@ The reservoir had the lower median in 14 of 15 groups on AMD
 and 11 of 15 on Intel. On both CPUs the
 full swap model won at n=65,539 with half-size sampling.
 
-| k | AMD reservoir | AMD full | Intel reservoir | Intel full |
+| k at n=65,539 | AMD reservoir | AMD full | Intel reservoir | Intel full |
 |---|---:|---:|---:|---:|
 | 1 | 2.49e+04 (1.7e+02) | 4.37e+04 (30) | 2.61e+04 (6) | 2.16e+05 (1.4e+03) |
 | 17 | 2.58e+04 (55) | 4.16e+04 (5.4e+02) | 2.67e+04 (24) | 4.93e+04 (83) |

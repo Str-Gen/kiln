@@ -44,7 +44,7 @@ matched all 65,600 rows on each CPU.
 The online version was faster in 9 of 20 groups. Scans won
 at width one and both smallest sizes. Selected n=65,539 results follow.
 
-| Fixture | AMD online | AMD scan | Intel online | Intel scan |
+| Fixture at n=65,539 | AMD online | AMD scan | Intel online | Intel scan |
 |---|---:|---:|---:|---:|
 | Random, w=1 | 8.98e+05 (3.2e+02) | 4.85e+04 (5) | 9.93e+05 (4.1e+02) | 5.36e+04 (1.7e+03) |
 | Ties, w=31 | 1.3e+06 (9.3e+02) | 1.89e+06 (3.4e+03) | 1.28e+06 (1.1e+04) | 1.98e+06 (1.2e+04) |
@@ -77,7 +77,7 @@ matched 65,600 doubled medians on bounded integers on each CPU.
 The tree won 6 of 16 groups and lost all width-one groups.
 At n=4,097 the three wider windows benefited from incremental updates.
 
-| Fixture | AMD online | AMD sort | Intel online | Intel sort |
+| Fixture at n=4,097 | AMD online | AMD sort | Intel online | Intel sort |
 |---|---:|---:|---:|---:|
 | Random, w=1 | 6.22e+04 (15) | 8.33e+03 (5) | 6.14e+04 (1.2e+03) | 7.71e+03 (11) |
 | Ties, w=31 | 3.44e+05 (1.2e+03) | 9.99e+05 (1e+03) | 3.96e+05 (1.6e+03) | 9.8e+05 (2.9e+03) |
@@ -110,7 +110,7 @@ pairs of distinct count and latest key frequency per CPU.
 The bounded table won 13 of 16 groups. All three losses were
 one-item streams with wider reservations. Selected n=4,097 results follow.
 
-| Fixture | AMD online | AMD rebuild | Intel online | Intel rebuild |
+| Fixture at n=4,097 | AMD online | AMD rebuild | Intel online | Intel rebuild |
 |---|---:|---:|---:|---:|
 | Random, w=1 | 7.54e+04 (1.4e+02) | 1.76e+05 (1.7e+03) | 2.17e+05 (5e+03) | 3.56e+05 (7.8e+02) |
 | Ties, w=31 | 4.82e+04 (15) | 8.85e+05 (1.2e+03) | 1.37e+05 (1e+02) | 2.17e+06 (9.3e+03) |
@@ -147,7 +147,7 @@ The online sum won 8 of 15 groups and lost all duration-zero
 groups. Both full suites passed 692 cases plus three custom runners.
 Results for n=65,539 follow.
 
-| Duration | AMD online | AMD scan | Intel online | Intel scan |
+| Duration at n=65,539 | AMD online | AMD scan | Intel online | Intel scan |
 |---|---:|---:|---:|---:|
 | Zero | 1.79e+05 (1.3e+02) | 1.36e+05 (1.4e+02) | 3.74e+05 (30) | 3.7e+05 (1.3e+02) |
 | 17 | 1.96e+05 (1.8e+02) | 2.13e+06 (2e+03) | 3.96e+05 (1e+02) | 5.15e+06 (1.7e+03) |
