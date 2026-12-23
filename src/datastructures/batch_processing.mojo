@@ -1,6 +1,7 @@
 """Bounded processing of ordered records. See docs/batch-processing.md."""
 
 from std.sys import size_of
+from .ordered_map import MapEntry
 from .ordering import _sift_stream
 
 
@@ -200,3 +201,158 @@ def external_stable_sort[
 ) raises -> ExternalSortReport where conforms_to(S.Record, Comparable):
     """Use the external stable sort contract with ascending record order."""
     return external_stable_sort(store, budget_bytes, lambda x, y: x < y)
+
+
+def _pull_ordered[
+    K: Copyable & Deinitable & Comparable, V: Copyable & Deinitable
+](
+    current: Optional[MapEntry[K, V]],
+    pull: Some[def() raises -> Optional[MapEntry[K, V]]],
+    unique: Bool,
+) raises -> Optional[MapEntry[K, V]]:
+    var incoming = pull()
+    if Bool(current) and Bool(incoming):
+        ref a = current.value().key
+        ref b = incoming.value().key
+        if b < a or (unique and not a < b):
+            raise Error("source order violation")
+    return incoming^
+
+
+struct MergeJoin[
+    K: Copyable & Deinitable & Comparable,
+    L: Copyable & Deinitable,
+    R: Copyable & Deinitable,
+](Movable):
+    """Resumable inner join in left-major order. See docs/batch-processing.md.
+    """
+
+    var _left: Optional[MapEntry[Self.K, Self.L]]
+    var _right: Optional[MapEntry[Self.K, Self.R]]
+    var _group: List[MapEntry[Self.K, Self.R]]
+    var _index: Int
+    var _peak: Int
+    var _started: Bool
+    var _failed: Bool
+
+    def __init__(out self):
+        """Start empty without pulling input. O(1) time and space."""
+        self._left = None
+        self._right = None
+        self._group = List[MapEntry[Self.K, Self.R]]()
+        self._index = 0
+        self._peak = 0
+        self._started = False
+        self._failed = False
+
+    def retained_right(self) -> Int:
+        """Return the number of replay rows excluding the right head in O(1)."""
+        return len(self._group)
+
+    def peak_right(self) -> Int:
+        """Return the maximum replay group length so far in O(1)."""
+        return self._peak
+
+    def pump(
+        mut self,
+        left: Some[def() raises -> Optional[MapEntry[Self.K, Self.L]]],
+        right: Some[def() raises -> Optional[MapEntry[Self.K, Self.R]]],
+        emit: Some[def(Self.K, Self.L, Self.R) -> Bool],
+    ) raises -> Bool:
+        """Offer (key,left,right) for each pair of equal keys, including ties.
+
+        Each source supplies owned rows in nondecreasing order or permanent
+        None. Order and equality must agree. True accepts an offer. False
+        pauses immediately, returning False. Resume with the same sources
+        to retry this pair. Drop the join to cancel. True means finished,
+        including empty input. An unread suffix need not be visited.
+        Borrow only during callbacks. An error in a source, ordering or
+        buffer size is terminal. Do not roll back earlier offers or pulls.
+
+        For p pulls and q offers use O(1+p+q) amortized work plus callbacks
+        and O(1+g) space for the largest matching right group of length g.
+        """
+
+        def proceed() -> Bool:
+            return True
+
+        return self.pump(left, right, emit, proceed)
+
+    def pump(
+        mut self,
+        left: Some[def() raises -> Optional[MapEntry[Self.K, Self.L]]],
+        right: Some[def() raises -> Optional[MapEntry[Self.K, Self.R]]],
+        emit: Some[def(Self.K, Self.L, Self.R) -> Bool],
+        proceed: Some[def() -> Bool],
+    ) raises -> Bool:
+        """Pump with cooperative cancellation, including unmatched prefixes.
+
+        Use the same sources, result, failure and ownership contract as
+        pump(left,right,emit). Poll before reading the initial heads and
+        before each step of at most one offer and one pull. False pauses
+        without that step. A completed join never polls. Callback costs
+        are additional to O(1+pulls+offers) work. Space is unchanged.
+        """
+        if self._failed:
+            raise Error("join already failed")
+        self._failed = True
+        var done = self._pump(left, right, emit, proceed)
+        self._failed = False
+        return done
+
+    def _pump(
+        mut self,
+        left: Some[def() raises -> Optional[MapEntry[Self.K, Self.L]]],
+        right: Some[def() raises -> Optional[MapEntry[Self.K, Self.R]]],
+        emit: Some[def(Self.K, Self.L, Self.R) -> Bool],
+        proceed: Some[def() -> Bool],
+    ) raises -> Bool:
+        if not self._started:
+            if not proceed():
+                return False
+            self._started = True
+            self._left = left()
+            if self._left:
+                self._right = right()
+        while self._left:
+            if not proceed():
+                return False
+            ref row = self._left.value()
+            if self._index < len(self._group):
+                if not emit(row.key, row.value, self._group[self._index].value):
+                    return False
+                self._index += 1
+            elif Bool(self._right) and row.key == self._right.value().key:
+                # The first left row discovers its matches on demand.
+                var limit = Int.max // max(
+                    1, size_of[MapEntry[Self.K, Self.R]]()
+                )
+                if (
+                    len(self._group) == self._group.capacity()
+                    and len(self._group) > limit // 2
+                ):
+                    raise Error("join group exceeds buffer limit")
+                if not emit(row.key, row.value, self._right.value().value):
+                    return False
+                var following = _pull_ordered(self._right, right, False)
+                self._group.append(self._right.take())
+                self._peak = max(self._peak, len(self._group))
+                self._index += 1
+                self._right = following^
+            elif Bool(self._group) or (
+                Bool(self._right) and row.key < self._right.value().key
+            ):
+                # Later equal left rows replay the entire completed group.
+                var following = _pull_ordered(self._left, left, False)
+                if not following or row.key != following.value().key:
+                    self._group.clear()
+                self._index = 0
+                self._left = following^
+            elif self._right:
+                self._right = _pull_ordered(self._right, right, False)
+            else:
+                break
+        self._left = None
+        self._right = None
+        self._group = List[MapEntry[Self.K, Self.R]]()
+        return True

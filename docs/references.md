@@ -6018,3 +6018,47 @@ class, re-read bank 0 and verify its original order, and check
 the peak of cumulative reads minus writes. Exclude the two
 validation scans from pass I/O counts. This experiment supplies
 no disk throughput estimate.
+
+### C126 · Streaming merge join
+
+No Boost counterpart was identified for resumable Cartesian
+duplicate groups over two single-pass sources. Boost.Range
+`set_intersection` emits the minimum multiplicity for a key.
+Boost.Range `join` concatenates ranges. For a partial comparison
+use `boost::equal_range` from `range/algorithm/equal_range.hpp`
+on a materialized right vector for each left row. Compare every
+key and both zero-based positions in order, and the largest
+matched right range against peak replay rows. This checks output
+and multiplicity. There is no matching streaming, cancellation
+or memory contract and no external timing. The native oracle
+is a left-major nested loop.
+
+For each x,y in 0…80, assign the four base-three digits of x
+(low first) as left counts at keys −2,−1,0,1. Use y on the
+right. Refuse an offer after every 1+((x+y) mod 7) acceptances,
+resetting that budget on resumption. Also cross left sizes
+1,5,17 with right sizes 31,128,1025 on one key −2 using
+a budget of seven. Include lengths and a peak line per join.
+
+[Time](batch-processing.md#c126--streaming-merge-join) two
+prepared sources of n=31,257,4097 rows each. Keys are twice
+⌊i/w⌋. Use w=1 and offset right keys by one for disjoint
+sources. Use aligned keys with w=1 and w=16 for matches.
+Left values are i+v with alternating v=0,1. Right values
+are j. Check every pair against nested loops and replay peaks
+before timing. Time construction and full consumption with
+a receiver summing key + 5(i+v) + j. Repeat max(2,min(4096,
+⌊32768/n⌋)) joins per batch.
+
+For the native memory check use two left rows and n right
+rows of key 5 with zero-based positions for values. Test n=1,
+16,17,1025,65539. Pause before the first replayed pair. Record
+retained length, replay list capacity and the sizes of the state
+and an Int key/value pair. Resume, verify all 2n pairs in order
+and require zero capacity on completion.
+
+For the negative compile test instantiate a join with Int
+keys and List[Int] values. Capture a mutable ImmSpan of an
+outer List. Try assigning ImmSpan(right) to that span inside
+the receiver. Require the diagnostic about unequal origins
+when compiling against the package.

@@ -103,6 +103,7 @@ from .numerical_stability import (
     NumericError,
 )
 from .batch_processing import (
+    MergeJoin,
     ExternalRuns,
     ExternalSortReport,
     external_sort_slot_bytes,

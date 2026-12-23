@@ -140,3 +140,109 @@ records and 16 slots, four merge passes gave 327,695 reads
 and as many writes, with 16 live (768 bytes). File buffers
 and the four-byte store conversion are additional. These counts
 exclude rereading the result and original bank for validation.
+
+## C126 · Streaming merge join
+
+`MergeJoin[K,L,R]().pump(left,right,emit)` is an inner equijoin.
+Keep the join object and the same two independent sources for
+resumption. Calling a source yields the next owned
+`MapEntry[K,V]` or None at permanent end. Keys must be in
+nondecreasing order with equality agreeing with order equivalence.
+The streams may generate their rows on demand. No length or seek
+operation is required.
+
+Offer borrowed (key,left value,right value) in left-major order,
+then right source order for each left row. True from the receiver
+accepts one pair. False pauses immediately with the offer still
+pending. The next pump retries the same pair before pulling anything.
+Discard the object to cancel permanently. Return True from pump
+on completion, including an empty join. Subsequent calls do
+nothing. Do not retain references across receiver calls.
+
+For cancellation during a long prefix without matches,
+supply a fourth callback `proceed() -> Bool`. Poll once before
+reading the initial heads and once per step thereafter. A
+step offers at most one pair and pulls at most one successor.
+False pauses before that step with no read or offer. A later
+call may resume with a different poll callback or omit it.
+Polls cannot interrupt an individual source or receiver call.
+
+Inspect only the needed prefixes. The join can consume one head
+from an unmatched suffix. Reject a descending key encountered
+during a pull, or propagate a source exception. Either makes the
+join terminal. Rows already pulled and effects of accepted offers
+are never rolled back.
+
+### Invariant and limits
+
+Keep one unprocessed head on each side. Advance a strictly
+smaller unmatched head because it cannot meet any later row
+of the other source (CLRS fourth edition, §2.3.1, merge).
+For the first match of a left key, offer each equal right
+value immediately. Move accepted right rows into a replay list.
+With a later left row of that key, replay the whole list from
+zero. Clear it on the next distinct key. The replay position
+always counts the accepted pairs for that left row. A refusal
+changes neither the position nor the heads. This invariant
+covers a pause while discovering the group or replaying it.
+
+With p pulls and q offers, amortized work is O(1+p+q) plus
+callbacks, including geometric growth and clearing. If lₖ and
+rₖ count the rows at key k, complete output has Σ lₖrₖ pairs,
+up to the product of both input lengths. No product counter is
+needed. The largest matching right group g costs g live rows
+and fewer than 2g reserved slots for g>0 plus constant state,
+two heads and a transient successor. Moving the right record
+needs no payload copy. Reject unrepresentable capacity doubling
+before offering. The list retains capacity between keys and is
+released on completion. Rows and replay state are owned until
+consumed or the join is dropped. A source with large
+single-key multiplicity needs corresponding memory.
+
+Compare against nested loops with positional tags. For all 729
+pairs of three-key streams with multiplicities 0…2, refuse each
+possible pair twice, then resume. Check exact order, multiplicity,
+no repeated reads, replay peaks and idempotent completion. Also
+stop on the very first pair from unbounded sources, cross a
+70-row group on discovery and replay, inject a failure and
+check bad order in both streams.
+Use a separate test with 200 distinct unmatched keys on each
+side before a final shared key. Start with a zero work budget,
+then permit exactly one step per call. Check every source read,
+the single offer, resumption without polling and a subsequent
+polling call on the completed join. Polling adds one constant
+time check per step plus the cost of the callback.
+
+Instrument the copy initializer and destructor of owned string
+labels in a 2×40 join with an unmatched lookahead. Check
+cancellation at the first offer, during discovery, at the
+group boundary and during replay. Also finish normally and
+interrupt a source after eleven rows. Require zero label copies
+and exactly one drop per successfully constructed label in each
+case, including the pending head.
+
+The pinned compiler also rejects assigning a span of a
+borrowed right list to a captured span of unrelated origin.
+Copy values explicitly when retaining them after the callback.
+
+### Intel checks and measurements
+
+The [Boost.Range search](references.md#c126--streaming-merge-join)
+matched 53,476 ordered pairs and the replay peaks of all
+6,570 joins. Its materialized right input precludes comparing
+the cancellation behavior or timing. In the native measurements
+at n=4,097, the three columns emit 0, 4,097 and 65,537 pairs
+respectively. They retain at most 0, 1 and 16 replay rows.
+
+| Rows per side | Disjoint | Unique | Groups of 16 |
+|---:|---:|---:|---:|
+| 31 | 70.3 (0.079) | 92.4 (0.12) | 666 (2.2) |
+| 257 | 515 (0.51) | 599 (5.1) | 5.31e+03 (20) |
+| 4097 | 8.08e+03 (8.7) | 9.45e+03 (27) | 8.37e+04 (1.1e+02) |
+
+With Int keys and values the join state occupies 96 bytes.
+At a pause before replay, groups of 1, 16, 17, 1,025 and
+65,539 matched rows retained capacities of 1, 16, 32, 2,048
+and 131,072 slots of 16 bytes. The last reserves 2,097,152
+bytes, excluding any temporary overlap of old and new storage
+during growth. Capacity dropped to zero on completion.

@@ -4,6 +4,8 @@ from std.benchmark import keep
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
 from datastructures import (
+    MergeJoin,
+    MapEntry,
     ExternalRuns,
     external_sort_slot_bytes,
     external_stable_sort,
@@ -95,9 +97,86 @@ def _external(n: Int, width: Int, variant: StringSpan) raises:
     _measure("external-sort", n, variant, max(2, min(512, 16384 // n)), compute)
 
 
+comptime _Row = MapEntry[Int, Int]
+
+
+def _join_visit[
+    check: Bool
+](
+    v: Int,
+    left: List[_Row],
+    right: List[_Row],
+    n: Int,
+    wanted: List[Int],
+    width: Int,
+    gap: Int,
+) raises -> Int:
+    var a = 0
+    var b = 0
+    var score = 0
+    var seen = List[Int]()
+
+    def first() raises {mut a, left, n, v} -> Optional[_Row]:
+        if a == n:
+            return None
+        a += 1
+        return _Row(left[a - 1].key, left[a - 1].value + v)
+
+    def second() raises {mut b, right, n} -> Optional[_Row]:
+        if b == n:
+            return None
+        b += 1
+        return right[b - 1].copy()
+
+    def send(key: Int, x: Int, y: Int) {mut score, mut seen, v} -> Bool:
+        comptime if check:
+            seen.append(key)
+            seen.append(x - v)
+            seen.append(y)
+        score += key + x * 5 + y
+        return True
+
+    var join = MergeJoin[Int, Int, Int]()
+    var done = join.pump(first, second, send)
+    comptime if check:
+        assert_true(done)
+        assert_equal(seen, wanted)
+        assert_equal(join.peak_right(), 0 if gap else min(n, width))
+    keep(score)
+    return score
+
+
+def _join_work(n: Int, width: Int, gap: Int, variant: StringSpan) raises:
+    var left = List[_Row](capacity=n)
+    var right = List[_Row](capacity=n)
+    for i in range(n):
+        left.append(_Row(2 * (i // width), i))
+        right.append(_Row(2 * (i // width) + gap, i))
+    var wanted = List[Int]()
+    for x in left:
+        for y in right:
+            if x.key == y.key:
+                wanted.append(x.key)
+                wanted.append(x.value)
+                wanted.append(y.value)
+
+    def compute(v: Int) raises {left, right, n, wanted, width, gap} -> Int:
+        return _join_visit[False](v, left, right, n, wanted, width, gap)
+
+    for v in range(2):
+        assert_equal(
+            _join_visit[True](v, left, right, n, wanted, width, gap), compute(v)
+        )
+    _measure("merge-join", n, variant, max(2, min(4096, 32768 // n)), compute)
+
+
 def main() raises:
     header()
     for n in [31, 1025, 16385]:
         _external(n, 2, "slots2")
         _external(n, 8, "slots8")
         _external(n, 64, "slots64")
+    for n in [31, 257, 4097]:
+        _join_work(n, 1, 1, "disjoint")
+        _join_work(n, 1, 0, "unique")
+        _join_work(n, 16, 0, "duplicates")

@@ -1,6 +1,8 @@
 """Caller-managed runs, ordered joins and incremental records."""
 
 from datastructures import (
+    MergeJoin,
+    MapEntry,
     ExternalRuns,
     external_sort_slot_bytes,
     external_stable_sort,
@@ -56,3 +58,50 @@ def main() raises:
         "peak records",
         report.peak_buffered_records,
     )
+
+    var orders: List[MapEntry[Int, String]] = [
+        MapEntry[Int, String](2, "tea"),
+        MapEntry[Int, String](2, "rice"),
+    ]
+    var labels: List[MapEntry[Int, String]] = [
+        MapEntry[Int, String](2, "local"),
+        MapEntry[Int, String](2, "boxed"),
+    ]
+    var i = 0
+    var j = 0
+
+    def order() raises {orders, mut i} -> Optional[MapEntry[Int, String]]:
+        if i == len(orders):
+            return None
+        i += 1
+        return orders[i - 1].copy()
+
+    def label() raises {labels, mut j} -> Optional[MapEntry[Int, String]]:
+        if j == len(labels):
+            return None
+        j += 1
+        return labels[j - 1].copy()
+
+    var remaining = 1
+
+    def send(key: Int, item: String, tag: String) {mut remaining} -> Bool:
+        if remaining == 0:
+            return False
+        remaining -= 1
+        print(key, item, tag)
+        return True
+
+    var join = MergeJoin[Int, String, String]()
+    var credits = 4
+
+    def proceed() {mut credits} -> Bool:
+        if credits == 0:
+            return False
+        credits -= 1
+        return True
+
+    # Pause on receiver backpressure or a depleted work budget.
+    while not join.pump(order, label, send, proceed):
+        remaining = 2
+        credits = 4
+    print("Largest matching group on right", join.peak_right())
