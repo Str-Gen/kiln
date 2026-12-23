@@ -1,5 +1,6 @@
 """Sorted owning flat map. See docs/flat-containers.md."""
 
+from std.sys import size_of
 from .bounds import _bound_index
 from .ordered_map import MapEntry
 
@@ -63,6 +64,59 @@ struct FlatMap[K: Copyable & Deinitable & Comparable, V: Copyable & Deinitable](
             return False
         self._entries.insert(i, MapEntry[Self.K, Self.V](key^, value^))
         return True
+
+    def upsert_sorted(
+        mut self, var changes: List[MapEntry[Self.K, Self.V]]
+    ) raises -> Int:
+        """Consume sorted changes, returning the number of new distinct keys.
+
+        Preserve the first representative and last value. Reject descending
+        keys or size overflow before mutation. Empty input changes nothing.
+        O(n+m+1) time with one result buffer. End borrows before the call.
+        See docs/blue1/flat_map_upsert.md.
+        """
+        if not len(changes):
+            return 0
+        # Count exactly the groups missing from the old map. The old
+        # cursor never retreats, even across a long run of equivalent keys.
+        var added = 0
+        var i = 0
+        for j in range(len(changes)):
+            ref key = changes[j].key
+            if j:
+                if key < changes[j - 1].key:
+                    raise Error("descending flat-map changes")
+                if not (changes[j - 1].key < key):
+                    continue
+            while i < len(self) and self._entries[i].key < key:
+                i += 1
+            if i == len(self) or key < self._entries[i].key:
+                added += 1
+        comptime LIMIT = Int.max // max(1, size_of[MapEntry[Self.K, Self.V]]())
+        if added > LIMIT - len(self):
+            raise Error("flat-map result is too large")
+        var result = List[MapEntry[Self.K, Self.V]](capacity=len(self) + added)
+
+        # Pop from both tails. At each step the result holds the complete
+        # strictly larger suffix in reverse order.
+        while len(changes):
+            var last = changes.pop()
+            while len(self) and last.key < self._entries[len(self) - 1].key:
+                result.append(self._entries.pop())
+            while len(changes) and not (
+                changes[len(changes) - 1].key < last.key
+            ):
+                swap(last.key, changes[len(changes) - 1].key)
+                _ = changes.pop()
+            if len(self) and not (self._entries[len(self) - 1].key < last.key):
+                swap(last.key, self._entries[len(self) - 1].key)
+                _ = self._entries.pop()
+            result.append(last^)
+        while len(self):
+            result.append(self._entries.pop())
+        result.reverse()
+        self._entries = result^
+        return added
 
     def get(self, key: Self.K) -> Optional[Self.V]:
         """Copy value, O(log(n+1)); None if absent/empty."""

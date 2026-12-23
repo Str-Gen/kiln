@@ -75,38 +75,9 @@ def max_flow(
     BFS examines paired arcs in input order; equal optima are deterministic
     but not promised to match other solvers' edge flows or cut partitions.
     """
-    if vertex_count < 0 or vertex_count > Int.max // (2 * size_of[Int]()):
-        raise Error("invalid flow vertex count")
-    if len(edges) > Int.max // (4 * size_of[ResidualArc]()):
-        raise Error("flow edge storage is too large")
-    if source < 0 or source >= vertex_count:
-        raise Error("flow source out of range")
-    if sink < 0 or sink >= vertex_count or source == sink:
-        raise Error("flow sink must be valid and distinct from source")
-    for edge in edges:
-        if edge.source < 0 or edge.source >= vertex_count:
-            raise Error("capacity edge source out of range")
-        if edge.destination < 0 or edge.destination >= vertex_count:
-            raise Error("capacity edge destination out of range")
-        if edge.capacity < 0:
-            raise Error("flow requires nonnegative capacities")
-
-    var arcs = List[ResidualArc](capacity=2 * len(edges))
-    var offsets = List[Int](length=vertex_count + 1, fill=0)
-    for edge in edges:
-        arcs.append(ResidualArc(edge.source, edge.destination, edge.capacity))
-        arcs.append(ResidualArc(edge.destination, edge.source, 0))
-        offsets[edge.source + 1] += 1
-        offsets[edge.destination + 1] += 1
-    for v in range(vertex_count):
-        offsets[v + 1] += offsets[v]
-    var cursor = offsets.copy()
-    var indices = List[Int](length=len(arcs), fill=0)
-    for a in range(len(arcs)):
-        var u = arcs[a].source
-        indices[cursor[u]] = a
-        cursor[u] += 1
-
+    var arcs, offsets, indices = _build_residual(
+        vertex_count, edges, source, sink
+    )
     var parent = List[Int](length=vertex_count, fill=-1)
     var queue = List[Int](length=vertex_count, fill=0)
     var count = 0
@@ -151,6 +122,59 @@ def max_flow(
     var source_side = List[Bool](length=vertex_count, fill=False)
     for i in range(count):
         source_side[queue[i]] = True
+    return _flow_result(edges, value, arcs^, source_side^)
+
+
+comptime _MAX_FLOW_VERTICES = Int.max // (2 * size_of[Int]())
+comptime _MAX_FLOW_EDGES = Int.max // (4 * size_of[ResidualArc]())
+
+
+def _build_residual(
+    vertex_count: Int, edges: ImmSpan[CapacityEdge, _], source: Int, sink: Int
+) raises -> Tuple[List[ResidualArc], List[Int], List[Int]]:
+    """Validate first, then build paired capacities and CSR of arc IDs."""
+    if vertex_count < 0 or vertex_count > _MAX_FLOW_VERTICES:
+        raise Error("invalid flow vertex count")
+    if len(edges) > _MAX_FLOW_EDGES:
+        raise Error("flow edge storage is too large")
+    if source < 0 or source >= vertex_count:
+        raise Error("flow source out of range")
+    if sink < 0 or sink >= vertex_count or source == sink:
+        raise Error("flow sink must be valid and distinct from source")
+    for edge in edges:
+        if edge.source < 0 or edge.source >= vertex_count:
+            raise Error("capacity edge source out of range")
+        if edge.destination < 0 or edge.destination >= vertex_count:
+            raise Error("capacity edge destination out of range")
+        if edge.capacity < 0:
+            raise Error("flow requires nonnegative capacities")
+
+    var arcs = List[ResidualArc](capacity=2 * len(edges))
+    var offsets = List[Int](length=vertex_count + 1, fill=0)
+    for edge in edges:
+        arcs.append(ResidualArc(edge.source, edge.destination, edge.capacity))
+        arcs.append(ResidualArc(edge.destination, edge.source, 0))
+        offsets[edge.source + 1] += 1
+        offsets[edge.destination + 1] += 1
+    for v in range(vertex_count):
+        offsets[v + 1] += offsets[v]
+    var cursor = offsets.copy()
+    var indices = List[Int](length=len(arcs), fill=0)
+    for a in range(len(arcs)):
+        var u = arcs[a].source
+        indices[cursor[u]] = a
+        cursor[u] += 1
+
+    return (arcs^, offsets^, indices^)
+
+
+def _flow_result(
+    edges: ImmSpan[CapacityEdge, _],
+    value: Int64,
+    var arcs: List[ResidualArc],
+    var source_side: List[Bool],
+) -> MaxFlowResult:
+    """Finish a feasible flow with no residual path to the sink."""
     var flows = List[Int64](capacity=len(edges))
     var cut = List[Int](capacity=len(edges))
     for i in range(len(edges)):

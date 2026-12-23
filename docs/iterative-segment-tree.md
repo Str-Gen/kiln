@@ -1,6 +1,6 @@
 # Iterative segment tree
 
-Native scalar Mojo **1.1.0 (8189361e)** range aggregation with a compile-time
+Native scalar Mojo **1.3.0 (421b1046)** range aggregation with a compile-time
 monoid policy. `src/datastructures/segment_tree.mojo` exports `SegmentTree`,
 `Monoid`, `IntSum`, `IntMin`, and `IntMax` through `datastructures`. Durable
 contract tests and a public example are integrated into the default Pixi tasks.
@@ -166,3 +166,5 @@ unoptimized Mojo 1.1.0 on Linux x86-64. The public example, repository formattin
 full native test suite, and package build passed. Clean checkouts include the
 implementation and durable tests; ignored experiment/reference directories are
 not required.
+
+See [max_right](blue1/segment_max_right.md) for monotone boundary searches.

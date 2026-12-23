@@ -1,0 +1,95 @@
+# D81 · Compressed byte radix map
+
+[Example](../../examples/radix_map.mojo) · [Native contracts](../../tests/test_radix_map.mojo)
+
+`RadixMap[T]()` starts empty with a permanent root. Keys are
+arbitrary bytes, including empty and invalid UTF-8. Borrow keys
+and prefixes from List or immutable Span for the duration of a
+call. Each inserted key is owned by the map. Values require
+Copyable and Deinitable.
+
+* `insert(key,value)` consumes the value and returns true for
+  a new key. A duplicate drops the incoming value and preserves
+  the stored one. `erase(key)` returns true exactly on removal
+  and releases the stored value. `clear()` releases the arena.
+* `len(t)` counts distinct keys. `key in t` tests exact
+  membership. `get(key)` copies the value as an Optional.
+  `borrow_value(key)` returns a reference, mutable on a mutable
+  map, or raises on a miss. End the borrow before structurally
+  editing, moving or destroying the owner.
+* `longest_prefix_length(key)` gives the byte length of the
+  longest stored prefix including the key itself, zero for
+  a matching empty key and None when none matched.
+* `keys_with_prefix(prefix)` returns detached full keys sorted
+  by unsigned bytes, shorter prefix before extensions. Empty
+  prefix includes every key. An absent prefix gives an empty
+  List. Prefixes ending inside an edge are valid.
+
+## Compressed representation
+
+Apply the rooted-tree representation of CLRS fourth edition
+chapter 10 to ordered byte labels. Store the root at slot zero
+in an owned List arena. Every other live node has a nonempty
+incoming label, a parent and a place in its parent's child
+list. Siblings have strictly increasing first bytes. The
+concatenation on the root path gives the unique prefix.
+A terminal holds exactly one value. A nonterminal other than
+the root has at least two children. Unused slots contain no
+edges or values and form a separate free list.
+
+Search follows the only compatible first byte and consumes a
+whole label at a time. A prefix ending inside a matching edge
+selects its whole subtree. An exact match additionally needs a
+terminal at an edge boundary. Remembering the last terminal
+passed gives the longest stored prefix. Preorder traversal visits
+a key before longer keys sharing it. Sorted siblings give the
+remaining lexicographic comparisons. Parent links both delimit
+the walk and allow reconstruction of each result in reverse
+edge order into a List of exactly its required size.
+
+Insertion marks an existing node, attaches one leaf, or splits
+one edge at a nonempty common prefix. In the last case the
+old suffix stays above its original children. The prefix
+becomes a terminal or a branch with two distinct next bytes.
+Check space for at most two missing slots before touching links.
+Exhausting representable arena bytes raises without changing
+the map. A leaf deletion can reduce its parent's degree by one.
+Deleting an internal terminal can expose one unary nonterminal.
+In either case replacing that one node by its only child with
+the concatenated label restores compression without changing
+any further ancestor's degree. The merged length fits because
+it occurs in an existing key. Recycle the vacated slots.
+
+## Costs and checks
+
+Let L be input length, H the high-water slot count and B live
+label bytes. Assuming fixed-size payload operations, count and
+empty construction are O(1). Exact, borrowed and longest-prefix
+queries cost O(1+L) with constant space. At most 256 siblings
+are inspected per step. Insertion costs O(1+L+S) amortized for
+S bytes on a split edge, with O(H) extra worst-case time and
+space on geometric arena growth. Erasure costs O(1+L+S) for S
+merged bytes. Temporary label space is O(1+L+S). S can greatly
+exceed L on repeated insertion and deletion of short prefixes.
+There is no requirement to copy a subtree's values to split or
+compress its incoming edge.
+
+A subtree with K keys has O(1+K) nodes since all nonterminal
+branch points except possibly its root have degree at least
+two. Enumeration costs O(1+L+K+output bytes), constant traversal
+state plus the returned Lists. Storage and map copy are
+O(1+H+B) plus payloads, with independent labels and copied
+values. Clear and destruction scan O(1+H) entries plus cleanup.
+Allocation must succeed. The fixed alphabet bounds sibling
+work, but long labels and dense sibling chains remain practical
+costs. No vector path is assumed for these variable walks.
+
+Six native cases compare ByteTrie queries and deletion,
+including 720 insertion orders with aligned erasures and 4,096
+seeded operations (8101). Check arity, parent links, sibling
+ordering, reachability and every free slot. Include all 256
+first-byte alternatives below a shared prefix, a 65,537-byte
+label, 2,048 nested prefix levels, nested Optional payloads,
+detached copies, mutable borrowed values and counted releases.
+The pinned stdlib supplies List, Span and Optional. It does
+not supply this compressed map.

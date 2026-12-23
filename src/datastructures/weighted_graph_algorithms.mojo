@@ -80,7 +80,26 @@ def _check_weighted_input[
             raise Error("weighted edge destination out of range")
         comptime if nonnegative:
             if edge.weight < 0:
-                raise Error("Dijkstra requires nonnegative weights")
+                raise Error("shortest-path search requires nonnegative weights")
+
+
+def _weighted_adjacency(
+    n: Int, edges: ImmSpan[WeightedEdge, _]
+) -> Tuple[List[Int], List[Int]]:
+    # Requires validated endpoints and storage bounds.
+    # Build CSR of edge indices, preserving input order within each row.
+    var offsets = List[Int](length=n + 1, fill=0)
+    for edge in edges:
+        offsets[edge.source + 1] += 1
+    for i in range(n):
+        offsets[i + 1] += offsets[i]
+    var cursor = offsets.copy()
+    var indices = List[Int](length=len(edges), fill=0)
+    for i in range(len(edges)):
+        var u = edges[i].source
+        indices[cursor[u]] = i
+        cursor[u] += 1
+    return offsets^, indices^
 
 
 def dijkstra(
@@ -109,18 +128,7 @@ def dijkstra(
     if source < 0 or source >= vertex_count:
         raise Error("Dijkstra source out of range")
     var n = vertex_count
-    # Build CSR of edge indices, preserving input order within each row.
-    var offsets = List[Int](length=n + 1, fill=0)
-    for edge in edges:
-        offsets[edge.source + 1] += 1
-    for i in range(n):
-        offsets[i + 1] += offsets[i]
-    var cursor = offsets.copy()
-    var indices = List[Int](length=len(edges), fill=0)
-    for i in range(len(edges)):
-        var u = edges[i].source
-        indices[cursor[u]] = i
-        cursor[u] += 1
+    var offsets, indices = _weighted_adjacency(n, edges)
     var distances = List[Int64](length=n, fill=-1)
     var parents = List[Int](length=n, fill=-1)
     var parent_edges = List[Int](length=n, fill=-1)
@@ -208,6 +216,15 @@ def kruskal(
     Result indices refer to the input order, with no borrowed references.
     Allocation failure follows stdlib behavior.
     """
+    var selected, count = _select_forest(vertex_count, edges)
+    var total = _forest_weight(edges, selected)
+    return MinimumSpanningForest(selected^, total, count)
+
+
+def _select_forest(
+    vertex_count: Int, edges: ImmSpan[WeightedEdge, _]
+) raises -> Tuple[List[Int], Int]:
+    """Kruskal selection before applying the caller's sum representation."""
     _check_weighted_input(vertex_count, edges)
     var components = DisjointSet(vertex_count)
     var queue = PriorityQueue[_RankedEdge, _edge_before]()
@@ -222,8 +239,7 @@ def kruskal(
         if not components.same(u, v):
             _ = components.merge(u, v)
             selected.append(entry.index)
-    var total = _forest_weight(edges, selected)
-    return MinimumSpanningForest(selected^, total, components.component_count())
+    return selected^, components.component_count()
 
 
 @fieldwise_init
@@ -303,13 +319,23 @@ def bellman_ford(
         for v in changed:
             distances[v] = pending[v]
         changed.clear()
+    return _signed_paths(distances, parents^, parent_edges^)
+
+
+def _signed_paths(
+    distances: List[SIMD[DType.int128, 1]],
+    var parents: List[Int],
+    var parent_edges: List[Int],
+) raises -> BellmanFordResult:
+    comptime Wide = SIMD[DType.int128, 1]
+    var n = len(distances)
     var output = List[Int64](length=n, fill=0)
     var reachable = List[Bool](length=n, fill=False)
     for v in range(n):
         if distances[v] == Wide.max:
             continue
         if distances[v] < Wide(Int64.min) or distances[v] > Wide(Int64.max):
-            raise Error("Bellman-Ford shortest distance is outside Int64")
+            raise Error("shortest distance is outside Int64")
         output[v] = Int64(distances[v])
         reachable[v] = True
     return BellmanFordResult(

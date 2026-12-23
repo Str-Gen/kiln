@@ -2,10 +2,12 @@
 
 `max_flow(V, edges, source, sink)` is a scalar, iterative Edmonds–Karp solver
 for directed capacitated multigraphs. It returns both a feasible maximum flow
-and a minimum-cut certificate. All library code and tests use Mojo **1.1.0**.
+and a minimum-cut certificate. This revision uses Mojo **1.3.0 (421b1046)**.
 Capacities are **Int64**, establishing exact arithmetic before generic numeric
 policies, floating point, warm starts, or faster flow algorithms are considered.
 There is no SIMD or comparative performance claim.
+See [FIFO push–relabel](blue1/push_relabel.md) for a second solver with
+the same residual representation, input bounds and certificate contract.
 
 ## Input and ownership
 
@@ -106,7 +108,7 @@ Edmonds–Karp bound; §24.3 supplies the example's bipartite matching reduction
 Section numbers follow the publisher's [table of contents](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/11599/4e_toc.pdf).
 No textbook or Boost code is copied.
 
-Inspected the pinned Mojo 1.1.0 `collections/__init__.mojo`, `collections/list.mojo`
+The original review inspected Mojo 1.1.0 `collections/__init__.mojo`, `collections/list.mojo`
 and `algorithm/__init__.mojo`. Those exports contain List/Deque and functional
 algorithms, but no maximum-flow solver. Native List provides owning buffers and
 an indexed FIFO; existing unweighted graph APIs remain unchanged. Exact stdlib

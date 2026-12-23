@@ -16,13 +16,12 @@ var last = candidates.pop()
 
 ## Representation and correctness
 
-A `MaybeUninit[Array[T,N]]` supplies correctly aligned, contiguous inline
-storage without constructing unused elements. The inline pointer is derived
-on access, never stored inside the vector. In inline mode, exactly the prefix
-`[0, _inline_len)` contains initialized values, with `0 <= _inline_len <= N`;
-the heap List is empty and unallocated. In spilled mode the inline prefix is
-empty and the List owns every live value. This separation prevents destroying
-unused slots or destroying values twice after a transfer.
+An embedded [StaticVector](static-vector.md) supplies correctly aligned,
+contiguous inline storage without constructing unused elements. It derives
+the pointer on access and owns exactly its live prefix. In inline mode
+the heap List is empty and unallocated. In spilled mode the prefix is empty
+and the List owns every live value. Each store manages its own copy, move
+and destruction.
 
 Append initializes precisely the next slot before increasing the live count.
 Pop decreases the count and transfers that slot's ownership out. Clear destroys
@@ -35,10 +34,9 @@ elements. Source inline storage is explicitly forgotten after transfer.
 Deinitialization destroys remaining inline values, forgets the uninitialized
 wrapper, and lets List destroy/release its owned values and allocation.
 
-Checked indexing returns a reference qualified by the union of the inline
-storage origin and the heap list's element origin. This covers either backing
-store and preserves the receiver's mutability. Inline indexing uses a pointer
-to the initialized prefix. Spilled indexing uses normal list subscripting.
+Checked indexing uses the union of both stores' interior element origins.
+It preserves the receiver's mutability and invalidates references on structural
+mutation in either mode.
 
 ## Public contract
 

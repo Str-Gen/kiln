@@ -1,10 +1,10 @@
 # Rollback disjoint-set union
 
 `RollbackDisjointSet(n)` owns a partition of dense integer IDs `[0,n)`.
-It complements `DisjointSet`: union by size is retained, but queries do not
-compress paths or mutate the forest. This supports temporary connectivity
-constraints and backtracking; an offline dynamic-connectivity scheduler is
-outside this initial scope.
+It retains union by size and avoids path compression so queries leave the
+forest unchanged. Temporary constraints and backtracking use snapshots.
+The [offline connectivity scheduler](blue1/offline_connectivity.md) uses
+these snapshots to process edge additions, removals and queries.
 
 The algorithmic foundation is CLRS, *Introduction to Algorithms*, fourth
 edition, §19.3 (disjoint-set forests). The reversible history is an extension,

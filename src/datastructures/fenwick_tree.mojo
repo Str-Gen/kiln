@@ -1,5 +1,6 @@
 """Scalar Fenwick tree; see docs/fenwick-tree.md for invariants and numeric laws."""
 from std.collections import ImmSpan, Span
+from std.sys import size_of
 
 
 struct FenwickTree[dtype: DType = DType.int64](Copyable, Movable, Sized):
@@ -14,16 +15,15 @@ struct FenwickTree[dtype: DType = DType.int64](Copyable, Movable, Sized):
     var _tree: List[Self.Value]
 
     def __init__(out self, count: Int = 0) raises:
-        """Create count zero values in O(n) time/space; reject negative count.
-        """
+        """Create count zeros in O(n). Reject negative or oversized storage."""
         comptime assert Self.dtype in (
             DType.int8,
             DType.int16,
             DType.int32,
             DType.int64,
         ), "signed integer dtype required"
-        if count < 0:
-            raise Error("count must be nonnegative")
+        if count < 0 or count > Int.max // size_of[Self.Value]():
+            raise Error("invalid Fenwick tree size")
         self._tree = List[Self.Value](capacity=count)
         for _ in range(count):
             self._tree.append(0)

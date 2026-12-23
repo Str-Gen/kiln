@@ -1,8 +1,8 @@
 # Dynamic scalar R-tree
 
 `RTree[T, D, capacity=16]` owns Cartesian Float64 boxes and generic payloads.
-It complements the static point-based BallTree with dynamic insertion/removal
-and box intersection. It is a scalar baseline, with no speed claim or foreign
+It complements the static point-based BallTree with dynamic insertion, removal,
+box intersection and nearest queries. It uses scalar code with no foreign
 runtime dependency. `Box` and `SpatialRecord` are exported from `datastructures`.
 Run `pixi run example-r-tree` and `pixi run test-r-tree`.
 
@@ -13,10 +13,10 @@ bounding boxes can overlap, so a query can visit every leaf. The R-tree-specific
 design reference is pinned Boost.Geometry's quadratic R-tree; see
 [reference inspection and comparison](references.md#dynamic-r-tree).
 
-The inspected Mojo 1.1.0 collections export list has no R-tree. Its owning
+The inspected Mojo 1.3.0 collections export list has no R-tree. Its owning
 `List`, `Array`, and `Optional` provide all storage; no manual pointer ownership
 or Python runtime is used. This is an inventory observation, not proof of
-absence throughout the entire stdlib. The compiler remains **1.1.0 (8189361e)**.
+absence throughout the entire stdlib. These queries use **1.3.0 (421b1046)**.
 
 ## API and ownership
 
@@ -48,12 +48,13 @@ Tree insertion and query validate their box inputs, even on an empty tree.
   Both preserve IDs and next-ID state. Copy branches subsequently allocate IDs
   independently; IDs are tree-local, not global handles.
 
-Results contain `id`, `box`, and `value` and are owned copies in unspecified
+Intersection and enumeration return owned copies with `id`, `box` and `value` in unspecified
 order. No borrowed references escape, so later mutation never invalidates a
 snapshot. Changing a snapshot does not change the indexed geometry. IDs are
 never reused, including after clear or removal of the final record. `Int.MAX`
-is the exhaustion sentinel and is not issued. Update is explicitly remove plus
-insert, which creates a new ID.
+is the exhaustion sentinel and is never issued. Removing and reinserting
+creates a new ID. [Batch relocation](blue1/box_relocation.md) can change
+geometry while retaining the ID and payload.
 
 ## Invariants and correctness
 
@@ -144,8 +145,120 @@ occupancy and closed Cartesian semantics. It is correctness evidence, not a
 performance measurement. Native tests/builds/examples need none of the ignored
 reference sources or trace runners.
 
-Boost surface still to add: nearest-neighbor queries, bulk packing,
+See [axis packing](blue1/packed_r_tree.md) for bulk construction
+and [streaming joins](blue1/spatial_join.md) for pair traversal.
+Remaining Boost features include
 linear/R*-tree policies, arbitrary indexable translators, predicate composition,
-and query iterators. These are explicit follow-ups; this API establishes dynamic
-box insertion, deletion, and intersection first. AVL, splay, scapegoat, and
-treap are the next data-structure targets in the roadmap.
+and query iterators.
+
+## Nearest closed boxes
+
+[Window-filtered nearest search](blue1/filtered_nearest.md) adds a closed
+intersection predicate and reports traversal counts.
+
+Run `pixi run example-rtree-nearest` and `pixi run test-rtree-nearest`.
+Use the same `Point[D]` from `datastructures.ball_tree` as BallTree.
+`tree.knn(point, k)` returns a List of min(k,n) owned SpatialRecord
+copies ordered by minimum Euclidean distance then ascending stable ID.
+The empty tree and k = 0 give an empty list. Negative k and nonfinite
+coordinates raise Error, including on an empty tree. `tree.nearest(point)`
+returns the first record and raises on empty or invalid input.
+Both leave the tree untouched. Later removal or clear cannot invalidate
+returned copies. Payload independence follows the payload's copy semantics.
+
+Rank exact real distances between represented finite binary64 inputs.
+Clamp each point coordinate to the corresponding closed interval.
+This independently minimizes each squared gap, so summing the squares
+gives the squared minimum distance. Boundary contact and containment
+give zero. Compare squared sums without taking a square root or rounding
+the final distance to Float64. Every branch box contains its descendants,
+so each clamped gap is no larger than the corresponding descendant gap.
+Only strictly greater bounds permit exclusion, since equal distances
+may still improve the ID. This gives O(D + E(D + log(E+1))) worst-case
+time for E examined entries plus output copying, and linear worst-case
+frontier storage.
+
+### Exact keys and pruning
+
+For finite binary64 x, |x| × 2¹⁰⁷⁴ is an integer a shifted left by i.
+For normal values a includes the hidden bit and i is the biased exponent
+minus one. Subnormals and zeros use the fraction directly with i = 0.
+For each nonzero gap add the two scaled squares and add or subtract the
+doubled cross product according to the signs. The two positive terms
+cover any subsequent subtraction. Each 53 × 53 bit product fits in
+unsigned 128 bits before shifting into at most three consecutive words.
+Propagate carry or borrow through later words. A gap is below 2²⁰⁹⁹
+in these units, hence D squared gaps total less than 2⁴²⁶¹ for D < 2⁶³.
+The 67 little-endian 64-bit words therefore suffice for all intermediates.
+Compare most significant words first. Tracking the range of written
+words skips only known zeros. Cancellation can leave extra zeros inside
+that range. No floating-point subtraction, squared products or rounded
+bounds enter this order. Use finite IEEE comparisons with subnormals
+preserved, as for validation. Saturated placement volumes cannot change
+query ranking. The carry chains and variable word offsets make SIMD
+across dimensions unattractive. Both search and arithmetic stay serial.
+
+A min-heap holds pending nodes by lower bound, starting with zero at
+the root. A max-heap holds the best L = min(k,n) records seen so far
+(or all if fewer), storing node and slot until final copying. Inserting
+each improvement and evicting the worst preserves this invariant.
+The cutoff can only decrease once full. Branch ID −1 precedes every
+live ID, keeping equal bounds eligible. When the smallest pending bound
+exceeds the cutoff, no unseen descendant can improve the answer.
+Reverse the max-heap drain to obtain ascending order.
+
+Let F be peak pending nodes and E all examined branch and leaf entries.
+Each branch contributes at most one push and pop. Each leaf entry causes
+at most one replacement. Including the drain, heap work is
+O((E+1) log(F+2) + E log(L+1)), with amortized geometric resizing
+and constant-size keys. Validation and distance work cost O((E+1)D).
+Heap scratch is O(F+L+1), with 536 bytes of words per key before
+metadata. Output adds O(LD) and L payload copies. Empty or zero-limit
+queries need only O(D) validation and constant scratch. Occupancy gives
+O(n+1) total live entries including branches. Full overlap can examine
+them all with a linear frontier, so the worst case is
+O((n+1)D + n log(n+1)) plus payload costs. Results never scan free slots.
+
+### Verification and costs
+
+Native tests use stdlib sort on live records after 1,500 updates, plus
+exact integer offsets at every normal exponent, subnormals, maximum
+finite coordinates, deletion, identical geometry and owned snapshots.
+See the [Boost comparison](references.md#boostgeometry-nearest-boxes)
+and [single-thread protocol](references.md#single-thread-measurements).
+
+Build 2D trees outside timing with integer payloads, capacity 8,
+minimum 4. Reset the common generator to 20261221 for each row.
+For each zero-based insertion i advance once, take x = (s>>16)%1024
+and y = (s>>32)%1024. Case 0 inserts side-three squares at (x,y).
+Case 1 replaces those origins by (x%64 + 900(i%2), y%64 +
+900(floor(i/2)%2)). Case 2 inserts [0,1024]² every time.
+Each batch issues 64 queries for eight records at (73j%1024,137j%1024),
+j = 0 through 63. Include allocation, result destruction and a consumed
+sum of squared gaps. The two native builds use identical heaps. Full
+scans all 67 words from the top until unequal, bounded skips untouched
+words. Boost uses its own tie policy and returns unordered hits.
+Times are µs/query, median (minimum–maximum). Entries count both
+branch and leaf examinations across the 64 native queries.
+
+| CPU n case | Boost | Full | Bounded | Entries |
+|---|---|---|---|---|
+| intel 16 0 | 0.30 (0.30–0.36) | 11.33 (11.23–14.87) | 6.42 (6.37–6.48) | 1148 |
+| intel 16 1 | 0.27 (0.26–0.27) | 8.88 (7.04–9.80) | 3.05 (3.02–3.84) | 968 |
+| intel 16 2 | 0.21 (0.21–0.21) | 8.67 (8.45–10.79) | 2.51 (2.50–2.54) | 1216 |
+| intel 4096 0 | 3.69 (3.45–4.35) | 19.94 (19.92–20.60) | 9.24 (9.20–9.30) | 5852 |
+| intel 4096 1 | 0.75 (0.67–1.34) | 11.71 (11.66–11.77) | 5.46 (5.38–5.53) | 3263 |
+| intel 4096 2 | 0.47 (0.46–0.54) | 3054.46 (3046.61–3058.43) | 578.51 (578.33–578.96) | 343104 |
+| amd 16 0 | 0.18 (0.18–0.19) | 3.63 (3.61–7.15) | 2.37 (2.36–2.59) | 1148 |
+| amd 16 1 | 0.16 (0.16–0.16) | 3.13 (3.12–3.21) | 2.03 (2.02–2.13) | 968 |
+| amd 16 2 | 0.12 (0.11–0.12) | 6.73 (6.70–6.78) | 2.61 (2.60–2.62) | 1216 |
+| amd 4096 0 | 1.31 (0.92–1.80) | 18.07 (18.03–18.11) | 9.13 (8.95–9.49) | 5852 |
+| amd 4096 1 | 0.43 (0.42–0.48) | 10.59 (10.57–10.64) | 5.67 (5.64–5.69) | 3263 |
+| amd 4096 2 | 0.30 (0.30–0.30) | 1056.86 (1056.82–1057.55) | 302.58 (302.34–302.73) | 343104 |
+
+Bounded comparison lowered median time in all measured cases, so it
+is the default. At n = 4096 the average examined entries per query
+were 91.44 uniform, 50.98 clustered and 5,361 fully overlapping.
+The exact keys and deterministic cutoff ties are expensive. Boost
+was faster on these fixtures, especially when it could accept any
+eight containing boxes. The two contracts differ on such ties.

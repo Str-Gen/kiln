@@ -78,6 +78,601 @@ test-statistics = "mojo run --fp-mode contract=off -I src tests/test_statistics.
 example-statistics = "mojo run --fp-mode contract=off -I src examples/statistics.mojo"
 test-integer-sort = "mojo run -I src tests/test_integer_sort.mojo"
 example-integer-sort = "mojo run -I src examples/integer_sort.mojo"
+test-horizon-blue1 = { depends-on = [
+    "test-lru-cache",
+    "test-weighted-lru-cache",
+    "test-expiry-index",
+    "test-lfu-cache",
+    "test-ranked-multimap",
+    "test-lexicographic-index",
+    "test-random-access-index",
+    "test-bulk-replace",
+    "test-sorted-multiset",
+    "test-flat-map-upsert",
+    "test-node-transfer",
+    "test-hash-retain",
+    "test-bit-rank",
+    "test-bit-select",
+    "test-bit-ranges",
+    "test-bit-blocks",
+    "test-integer-histogram",
+    "test-weighted-histogram",
+    "test-profile-histogram",
+    "test-rebinned-histogram",
+    "test-dense-histogram-2d",
+    "test-sparse-histogram-2d",
+    "test-histogram-projection",
+    "test-histogram-crop",
+    "test-csr-arcs",
+    "test-graph-transpose",
+    "test-multi-source-bfs",
+    "test-dfs-events",
+    "test-incremental-connectivity",
+    "test-offline-connectivity",
+    "test-condensation",
+    "test-block-cut-forest",
+    "test-core-numbers",
+    "test-smallest-last",
+    "test-greedy-coloring",
+    "test-maximal-cliques",
+    "test-multi-source-dijkstra",
+    "test-budgeted-shortest-path",
+    "test-edge-betweenness",
+    "test-closeness-centrality",
+    "test-push-relabel",
+    "test-feasible-circulation",
+    "test-edge-connectivity",
+    "test-min-cost-circulation",
+    "test-immediate-dominators",
+    "test-graph-isomorphism",
+    "test-planarity",
+    "test-planar-faces",
+    "test-signed-area",
+    "test-polygon-centroid",
+    "test-segment-projection",
+    "test-polyline-index",
+    "test-ring-simplicity",
+    "test-ring-convexity",
+    "test-clip-segment",
+    "test-convex-intersection",
+    "test-spatial-join",
+    "test-filtered-nearest",
+    "test-box-relocation",
+    "test-tiled-r-tree",
+    "test-weighted-matching",
+    "test-directed-cycles",
+    "test-cuthill-mckee",
+    "test-page-rank",
+    "test-segment-max-right",
+    "test-frequency-fenwick",
+    "test-range-fenwick",
+    "test-disjoint-sparse-table",
+    "test-merge-sort-tree",
+    "test-wavelet-matrix",
+    "test-persistent-segment-tree",
+    "test-offline-distinct",
+    "test-fenwick-2d",
+    "test-rectangle-weights",
+    "test-sparse-fenwick-2d",
+    "test-interval-coverage",
+    "test-gap-buffer",
+    "test-byte-rope",
+    "test-piece-table",
+    "test-byte-history",
+    "test-radix-map",
+    "test-aho-corasick",
+    "test-approximate-keys",
+    "test-prefix-page",
+    "test-suffix-array",
+    "test-adjacent-lcp",
+    "test-suffix-range",
+    "test-longest-repeated",
+    "test-slot-arena",
+    "test-dense-slot-map",
+    "test-linked-deque",
+    "test-sparse-set",
+    "test-min-max-heap",
+    "test-radix-heap",
+    "test-stable-meld-heap",
+    "test-bucket-queue",
+    "test-euler-lca",
+    "test-rerooted-sums",
+    "test-lazy-path-sums",
+    "test-virtual-tree",
+    "test-weighted-diameter",
+    "test-forest-centroids",
+    "test-centroid-marks",
+    "test-forest-independent-set",
+    "test-filtered-graph",
+    "test-grid-graph",
+    "test-read-dimacs",
+    "test-write-dimacs",
+    "test-zero-one-bfs",
+    "test-dial-paths",
+    "test-bidirectional-dijkstra",
+    "test-loopless-paths",
+    "test-triangle-counts",
+    "test-clustering-coefficients",
+    "test-eccentricities",
+    "test-mean-distance",
+    "test-bipartite-cover",
+    "test-directed-euler-trail",
+    "test-strong-orientation",
+    "test-second-spanning-tree",
+    "test-closest-pair",
+    "test-farthest-pair",
+    "test-rectangle-perimeter",
+    "test-enclosing-disk",
+    "test-kd-tree",
+    "test-kd-nearest",
+    "test-spatial-hash",
+    "test-rectangle-intersections",
+] }
+example-horizon-blue1 = { depends-on = [
+    "example-lru-cache",
+    "example-weighted-lru-cache",
+    "example-expiry-index",
+    "example-lfu-cache",
+    "example-ranked-multimap",
+    "example-lexicographic-index",
+    "example-random-access-index",
+    "example-bulk-replace",
+    "example-sorted-multiset",
+    "example-flat-map-upsert",
+    "example-node-transfer",
+    "example-hash-retain",
+    "example-bit-rank",
+    "example-bit-select",
+    "example-bit-ranges",
+    "example-bit-blocks",
+    "example-integer-histogram",
+    "example-weighted-histogram",
+    "example-profile-histogram",
+    "example-rebinned-histogram",
+    "example-dense-histogram-2d",
+    "example-sparse-histogram-2d",
+    "example-histogram-projection",
+    "example-histogram-crop",
+    "example-csr-arcs",
+    "example-graph-transpose",
+    "example-multi-source-bfs",
+    "example-dfs-events",
+    "example-incremental-connectivity",
+    "example-offline-connectivity",
+    "example-condensation",
+    "example-block-cut-forest",
+    "example-core-numbers",
+    "example-smallest-last",
+    "example-greedy-coloring",
+    "example-maximal-cliques",
+    "example-multi-source-dijkstra",
+    "example-budgeted-shortest-path",
+    "example-edge-betweenness",
+    "example-closeness-centrality",
+    "example-push-relabel",
+    "example-feasible-circulation",
+    "example-edge-connectivity",
+    "example-min-cost-circulation",
+    "example-immediate-dominators",
+    "example-graph-isomorphism",
+    "example-planarity",
+    "example-planar-faces",
+    "example-signed-area",
+    "example-polygon-centroid",
+    "example-segment-projection",
+    "example-polyline-index",
+    "example-ring-simplicity",
+    "example-ring-convexity",
+    "example-clip-segment",
+    "example-convex-intersection",
+    "example-spatial-join",
+    "example-filtered-nearest",
+    "example-box-relocation",
+    "example-tiled-r-tree",
+    "example-weighted-matching",
+    "example-directed-cycles",
+    "example-cuthill-mckee",
+    "example-page-rank",
+    "example-segment-max-right",
+    "example-frequency-fenwick",
+    "example-range-fenwick",
+    "example-disjoint-sparse-table",
+    "example-merge-sort-tree",
+    "example-wavelet-matrix",
+    "example-persistent-segment-tree",
+    "example-offline-distinct",
+    "example-fenwick-2d",
+    "example-rectangle-weights",
+    "example-sparse-fenwick-2d",
+    "example-interval-coverage",
+    "example-gap-buffer",
+    "example-byte-rope",
+    "example-piece-table",
+    "example-byte-history",
+    "example-radix-map",
+    "example-aho-corasick",
+    "example-approximate-keys",
+    "example-prefix-page",
+    "example-suffix-array",
+    "example-adjacent-lcp",
+    "example-suffix-range",
+    "example-longest-repeated",
+    "example-slot-arena",
+    "example-dense-slot-map",
+    "example-linked-deque",
+    "example-sparse-set",
+    "example-min-max-heap",
+    "example-radix-heap",
+    "example-stable-meld-heap",
+    "example-bucket-queue",
+    "example-euler-lca",
+    "example-rerooted-sums",
+    "example-lazy-path-sums",
+    "example-virtual-tree",
+    "example-weighted-diameter",
+    "example-forest-centroids",
+    "example-centroid-marks",
+    "example-forest-independent-set",
+    "example-filtered-graph",
+    "example-grid-graph",
+    "example-read-dimacs",
+    "example-write-dimacs",
+    "example-zero-one-bfs",
+    "example-dial-paths",
+    "example-bidirectional-dijkstra",
+    "example-loopless-paths",
+    "example-triangle-counts",
+    "example-clustering-coefficients",
+    "example-eccentricities",
+    "example-mean-distance",
+    "example-bipartite-cover",
+    "example-directed-euler-trail",
+    "example-strong-orientation",
+    "example-second-spanning-tree",
+    "example-closest-pair",
+    "example-farthest-pair",
+    "example-rectangle-perimeter",
+    "example-enclosing-disk",
+    "example-kd-tree",
+    "example-kd-nearest",
+    "example-spatial-hash",
+    "example-rectangle-intersections",
+] }
+test-lru-cache = "mojo run -I src tests/test_lru_cache.mojo"
+example-lru-cache = "mojo run -I src examples/lru_cache.mojo"
+test-weighted-lru-cache = "mojo run -I src tests/test_weighted_lru_cache.mojo"
+example-weighted-lru-cache = "mojo run -I src examples/weighted_lru_cache.mojo"
+test-expiry-index = "mojo run -I src tests/test_expiry_index.mojo"
+example-expiry-index = "mojo run -I src examples/expiry_index.mojo"
+test-lfu-cache = "mojo run -I src tests/test_lfu_cache.mojo"
+example-lfu-cache = "mojo run -I src examples/lfu_cache.mojo"
+test-ranked-multimap = "mojo run -I src tests/test_ranked_multimap.mojo"
+example-ranked-multimap = "mojo run -I src examples/ranked_multimap.mojo"
+test-lexicographic-index = "mojo run -I src tests/test_lexicographic_index.mojo"
+example-lexicographic-index = "mojo run -I src examples/lexicographic_index.mojo"
+test-random-access-index = "mojo run -I src tests/test_random_access_index.mojo"
+example-random-access-index = "mojo run -I src examples/random_access_index.mojo"
+test-bulk-replace = "mojo run -I src tests/test_bulk_replace.mojo"
+example-bulk-replace = "mojo run -I src examples/bulk_replace.mojo"
+test-sorted-multiset = "mojo run -I src tests/test_sorted_multiset.mojo"
+example-sorted-multiset = "mojo run -I src examples/sorted_multiset.mojo"
+test-flat-map-upsert = "mojo run -I src tests/test_flat_map_upsert.mojo"
+example-flat-map-upsert = "mojo run -I src examples/flat_map_upsert.mojo"
+test-node-transfer = "mojo run -I src tests/test_node_transfer.mojo"
+example-node-transfer = "mojo run -I src examples/node_transfer.mojo"
+test-hash-retain = "mojo run -I src tests/test_hash_retain.mojo"
+example-hash-retain = "mojo run -I src examples/hash_retain.mojo"
+test-bit-rank = "mojo run -I src tests/test_bit_rank.mojo"
+example-bit-rank = "mojo run -I src examples/bit_rank.mojo"
+test-bit-select = "mojo run -I src tests/test_bit_select.mojo"
+example-bit-select = "mojo run -I src examples/bit_select.mojo"
+test-bit-ranges = "mojo run -I src tests/test_bit_ranges.mojo"
+example-bit-ranges = "mojo run -I src examples/bit_ranges.mojo"
+test-bit-blocks = "mojo run -I src tests/test_bit_blocks.mojo"
+example-bit-blocks = "mojo run -I src examples/bit_blocks.mojo"
+test-integer-histogram = "mojo run -I src tests/test_integer_histogram.mojo"
+example-integer-histogram = "mojo run -I src examples/integer_histogram.mojo"
+test-weighted-histogram = "mojo run -I src tests/test_weighted_histogram.mojo"
+example-weighted-histogram = "mojo run -I src examples/weighted_histogram.mojo"
+test-profile-histogram = "mojo run -I src tests/test_profile_histogram.mojo"
+example-profile-histogram = "mojo run -I src examples/profile_histogram.mojo"
+test-rebinned-histogram = "mojo run -I src tests/test_rebinned_histogram.mojo"
+example-rebinned-histogram = "mojo run -I src examples/rebinned_histogram.mojo"
+test-dense-histogram-2d = "mojo run -I src tests/test_dense_histogram_2d.mojo"
+example-dense-histogram-2d = "mojo run -I src examples/dense_histogram_2d.mojo"
+test-sparse-histogram-2d = "mojo run -I src tests/test_sparse_histogram_2d.mojo"
+example-sparse-histogram-2d = "mojo run -I src examples/sparse_histogram_2d.mojo"
+test-histogram-projection = "mojo run -I src tests/test_histogram_projection.mojo"
+example-histogram-projection = "mojo run -I src examples/histogram_projection.mojo"
+test-histogram-crop = "mojo run -I src tests/test_histogram_crop.mojo"
+example-histogram-crop = "mojo run -I src examples/histogram_crop.mojo"
+test-csr-arcs = "mojo run -I src tests/test_csr_arcs.mojo"
+example-csr-arcs = "mojo run -I src examples/csr_arcs.mojo"
+test-graph-transpose = "mojo run -I src tests/test_graph_transpose.mojo"
+example-graph-transpose = "mojo run -I src examples/graph_transpose.mojo"
+test-multi-source-bfs = "mojo run -I src tests/test_multi_source_bfs.mojo"
+example-multi-source-bfs = "mojo run -I src examples/multi_source_bfs.mojo"
+test-dfs-events = "mojo run -I src tests/test_dfs_events.mojo"
+example-dfs-events = "mojo run -I src examples/dfs_events.mojo"
+test-incremental-connectivity = "mojo run -I src tests/test_incremental_connectivity.mojo"
+example-incremental-connectivity = "mojo run -I src examples/incremental_connectivity.mojo"
+test-offline-connectivity = "mojo run -I src tests/test_offline_connectivity.mojo"
+example-offline-connectivity = "mojo run -I src examples/offline_connectivity.mojo"
+test-condensation = "mojo run -I src tests/test_condensation.mojo"
+example-condensation = "mojo run -I src examples/condensation.mojo"
+test-block-cut-forest = "mojo run -I src tests/test_block_cut_forest.mojo"
+example-block-cut-forest = "mojo run -I src examples/block_cut_forest.mojo"
+test-core-numbers = "mojo run -I src tests/test_core_numbers.mojo"
+example-core-numbers = "mojo run -I src examples/core_numbers.mojo"
+test-smallest-last = "mojo run -I src tests/test_smallest_last.mojo"
+example-smallest-last = "mojo run -I src examples/smallest_last.mojo"
+test-greedy-coloring = "mojo run -I src tests/test_greedy_coloring.mojo"
+example-greedy-coloring = "mojo run -I src examples/greedy_coloring.mojo"
+test-maximal-cliques = "mojo run -I src tests/test_maximal_cliques.mojo"
+example-maximal-cliques = "mojo run -I src examples/maximal_cliques.mojo"
+test-multi-source-dijkstra = "mojo run -I src tests/test_multi_source_dijkstra.mojo"
+example-multi-source-dijkstra = "mojo run -I src examples/multi_source_dijkstra.mojo"
+test-budgeted-shortest-path = "mojo run -I src tests/test_budgeted_shortest_path.mojo"
+example-budgeted-shortest-path = "mojo run -I src examples/budgeted_shortest_path.mojo"
+test-edge-betweenness = "mojo run -I src tests/test_edge_betweenness.mojo"
+example-edge-betweenness = "mojo run -I src examples/edge_betweenness.mojo"
+test-closeness-centrality = "mojo run -I src tests/test_closeness_centrality.mojo"
+example-closeness-centrality = "mojo run -I src examples/closeness_centrality.mojo"
+test-push-relabel = "mojo run -I src tests/test_push_relabel.mojo"
+example-push-relabel = "mojo run -I src examples/push_relabel.mojo"
+test-feasible-circulation = "mojo run -I src tests/test_feasible_circulation.mojo"
+example-feasible-circulation = "mojo run -I src examples/feasible_circulation.mojo"
+test-edge-connectivity = "mojo run -I src tests/test_edge_connectivity.mojo"
+example-edge-connectivity = "mojo run -I src examples/edge_connectivity.mojo"
+test-min-cost-circulation = "mojo run -I src tests/test_min_cost_circulation.mojo"
+example-min-cost-circulation = "mojo run -I src examples/min_cost_circulation.mojo"
+test-immediate-dominators = "mojo run -I src tests/test_immediate_dominators.mojo"
+example-immediate-dominators = "mojo run -I src examples/immediate_dominators.mojo"
+test-graph-isomorphism = "mojo run -I src tests/test_graph_isomorphism.mojo"
+example-graph-isomorphism = "mojo run -I src examples/graph_isomorphism.mojo"
+test-planarity = "mojo run -I src tests/test_planarity.mojo"
+example-planarity = "mojo run -I src examples/planarity.mojo"
+test-planar-faces = "mojo run -I src tests/test_planar_faces.mojo"
+example-planar-faces = "mojo run -I src examples/planar_faces.mojo"
+test-signed-area = "mojo run -I src tests/test_signed_area.mojo"
+example-signed-area = "mojo run -I src examples/signed_area.mojo"
+test-polygon-centroid = "mojo run -I src tests/test_polygon_centroid.mojo"
+example-polygon-centroid = "mojo run -I src examples/polygon_centroid.mojo"
+test-segment-projection = "mojo run -I src tests/test_segment_projection.mojo"
+example-segment-projection = "mojo run -I src examples/segment_projection.mojo"
+test-polyline-index = "mojo run --fp-mode contract=off -I src tests/test_polyline_index.mojo"
+example-polyline-index = "mojo run --fp-mode contract=off -I src examples/polyline_index.mojo"
+test-ring-simplicity = "mojo run -I src tests/test_ring_simplicity.mojo"
+example-ring-simplicity = "mojo run -I src examples/ring_simplicity.mojo"
+test-ring-convexity = "mojo run -I src tests/test_ring_convexity.mojo"
+example-ring-convexity = "mojo run -I src examples/ring_convexity.mojo"
+test-clip-segment = "mojo run -I src tests/test_clip_segment.mojo"
+example-clip-segment = "mojo run -I src examples/clip_segment.mojo"
+test-convex-intersection = "mojo run -I src tests/test_convex_intersection.mojo"
+example-convex-intersection = "mojo run -I src examples/convex_intersection.mojo"
+test-spatial-join = "mojo run -I src tests/test_spatial_join.mojo"
+example-spatial-join = "mojo run -I src examples/spatial_join.mojo"
+test-filtered-nearest = "mojo run -I src tests/test_filtered_nearest.mojo"
+example-filtered-nearest = "mojo run -I src examples/filtered_nearest.mojo"
+test-box-relocation = "mojo run -I src tests/test_box_relocation.mojo"
+example-box-relocation = "mojo run -I src examples/box_relocation.mojo"
+test-tiled-r-tree = "mojo run -I src tests/test_tiled_r_tree.mojo"
+example-tiled-r-tree = "mojo run -I src examples/tiled_r_tree.mojo"
+test-weighted-matching = "mojo run -I src tests/test_weighted_matching.mojo"
+example-weighted-matching = "mojo run -I src examples/weighted_matching.mojo"
+test-directed-cycles = "mojo run -I src tests/test_directed_cycles.mojo"
+example-directed-cycles = "mojo run -I src examples/directed_cycles.mojo"
+test-cuthill-mckee = "mojo run -I src tests/test_cuthill_mckee.mojo"
+example-cuthill-mckee = "mojo run -I src examples/cuthill_mckee.mojo"
+test-page-rank = "mojo run -I src tests/test_page_rank.mojo"
+example-page-rank = "mojo run -I src examples/page_rank.mojo"
+test-segment-max-right = "mojo run -I src tests/test_segment_max_right.mojo"
+example-segment-max-right = "mojo run -I src examples/segment_max_right.mojo"
+test-frequency-fenwick = "mojo run -I src tests/test_frequency_fenwick.mojo"
+example-frequency-fenwick = "mojo run -I src examples/frequency_fenwick.mojo"
+test-range-fenwick = "mojo run -I src tests/test_range_fenwick.mojo"
+example-range-fenwick = "mojo run -I src examples/range_fenwick.mojo"
+test-disjoint-sparse-table = "mojo run -I src tests/test_disjoint_sparse_table.mojo"
+example-disjoint-sparse-table = "mojo run -I src examples/disjoint_sparse_table.mojo"
+test-merge-sort-tree = "mojo run -I src tests/test_merge_sort_tree.mojo"
+example-merge-sort-tree = "mojo run -I src examples/merge_sort_tree.mojo"
+test-wavelet-matrix = "mojo run -I src tests/test_wavelet_matrix.mojo"
+example-wavelet-matrix = "mojo run -I src examples/wavelet_matrix.mojo"
+test-persistent-segment-tree = "mojo run -I src tests/test_persistent_segment_tree.mojo"
+example-persistent-segment-tree = "mojo run -I src examples/persistent_segment_tree.mojo"
+test-offline-distinct = "mojo run -I src tests/test_offline_distinct.mojo"
+example-offline-distinct = "mojo run -I src examples/offline_distinct.mojo"
+test-fenwick-2d = "mojo run -I src tests/test_fenwick_2d.mojo"
+example-fenwick-2d = "mojo run -I src examples/fenwick_2d.mojo"
+test-rectangle-weights = "mojo run -I src tests/test_rectangle_weights.mojo"
+example-rectangle-weights = "mojo run -I src examples/rectangle_weights.mojo"
+test-sparse-fenwick-2d = "mojo run -I src tests/test_sparse_fenwick_2d.mojo"
+example-sparse-fenwick-2d = "mojo run -I src examples/sparse_fenwick_2d.mojo"
+test-interval-coverage = "mojo run -I src tests/test_interval_coverage.mojo"
+example-interval-coverage = "mojo run -I src examples/interval_coverage.mojo"
+test-gap-buffer = "mojo run -I src tests/test_gap_buffer.mojo"
+example-gap-buffer = "mojo run -I src examples/gap_buffer.mojo"
+test-byte-rope = "mojo run -I src tests/test_byte_rope.mojo"
+example-byte-rope = "mojo run -I src examples/byte_rope.mojo"
+test-piece-table = "mojo run -I src tests/test_piece_table.mojo"
+example-piece-table = "mojo run -I src examples/piece_table.mojo"
+test-byte-history = "mojo run -I src tests/test_byte_history.mojo"
+example-byte-history = "mojo run -I src examples/byte_history.mojo"
+test-radix-map = "mojo run -I src tests/test_radix_map.mojo"
+example-radix-map = "mojo run -I src examples/radix_map.mojo"
+test-aho-corasick = "mojo run -I src tests/test_aho_corasick.mojo"
+example-aho-corasick = "mojo run -I src examples/aho_corasick.mojo"
+test-approximate-keys = "mojo run -I src tests/test_approximate_keys.mojo"
+example-approximate-keys = "mojo run -I src examples/approximate_keys.mojo"
+test-prefix-page = "mojo run -I src tests/test_prefix_page.mojo"
+example-prefix-page = "mojo run -I src examples/prefix_page.mojo"
+test-suffix-array = "mojo run -I src tests/test_suffix_array.mojo"
+example-suffix-array = "mojo run -I src examples/suffix_array.mojo"
+test-adjacent-lcp = "mojo run -I src tests/test_adjacent_lcp.mojo"
+example-adjacent-lcp = "mojo run -I src examples/adjacent_lcp.mojo"
+test-suffix-range = "mojo run -I src tests/test_suffix_range.mojo"
+example-suffix-range = "mojo run -I src examples/suffix_range.mojo"
+test-longest-repeated = "mojo run -I src tests/test_longest_repeated.mojo"
+example-longest-repeated = "mojo run -I src examples/longest_repeated.mojo"
+test-slot-arena = "mojo run -I src tests/test_slot_arena.mojo"
+example-slot-arena = "mojo run -I src examples/slot_arena.mojo"
+test-dense-slot-map = "mojo run -I src tests/test_dense_slot_map.mojo"
+example-dense-slot-map = "mojo run -I src examples/dense_slot_map.mojo"
+test-linked-deque = "mojo run -I src tests/test_linked_deque.mojo"
+example-linked-deque = "mojo run -I src examples/linked_deque.mojo"
+test-sparse-set = "mojo run -I src tests/test_sparse_set.mojo"
+example-sparse-set = "mojo run -I src examples/sparse_set.mojo"
+test-min-max-heap = "mojo run -I src tests/test_min_max_heap.mojo"
+example-min-max-heap = "mojo run -I src examples/min_max_heap.mojo"
+test-radix-heap = "mojo run -I src tests/test_radix_heap.mojo"
+example-radix-heap = "mojo run -I src examples/radix_heap.mojo"
+test-stable-meld-heap = "mojo run -I src tests/test_stable_meld_heap.mojo"
+example-stable-meld-heap = "mojo run -I src examples/stable_meld_heap.mojo"
+test-bucket-queue = "mojo run -I src tests/test_bucket_queue.mojo"
+example-bucket-queue = "mojo run -I src examples/bucket_queue.mojo"
+test-euler-lca = "mojo run -I src tests/test_euler_lca.mojo"
+example-euler-lca = "mojo run -I src examples/euler_lca.mojo"
+test-rerooted-sums = "mojo run -I src tests/test_rerooted_sums.mojo"
+example-rerooted-sums = "mojo run -I src examples/rerooted_sums.mojo"
+test-lazy-path-sums = "mojo run -I src tests/test_lazy_path_sums.mojo"
+example-lazy-path-sums = "mojo run -I src examples/lazy_path_sums.mojo"
+test-virtual-tree = "mojo run -I src tests/test_virtual_tree.mojo"
+example-virtual-tree = "mojo run -I src examples/virtual_tree.mojo"
+test-weighted-diameter = "mojo run -I src tests/test_weighted_diameter.mojo"
+example-weighted-diameter = "mojo run -I src examples/weighted_diameter.mojo"
+test-forest-centroids = "mojo run -I src tests/test_forest_centroids.mojo"
+example-forest-centroids = "mojo run -I src examples/forest_centroids.mojo"
+test-centroid-marks = "mojo run -I src tests/test_centroid_marks.mojo"
+example-centroid-marks = "mojo run -I src examples/centroid_marks.mojo"
+test-forest-independent-set = "mojo run -I src tests/test_forest_independent_set.mojo"
+example-forest-independent-set = "mojo run -I src examples/forest_independent_set.mojo"
+test-filtered-graph = "mojo run -I src tests/test_filtered_graph.mojo"
+example-filtered-graph = "mojo run -I src examples/filtered_graph.mojo"
+test-grid-graph = "mojo run -I src tests/test_grid_graph.mojo"
+example-grid-graph = "mojo run -I src examples/grid_graph.mojo"
+test-read-dimacs = "mojo run -I src tests/test_read_dimacs.mojo"
+example-read-dimacs = "mojo run -I src examples/read_dimacs.mojo"
+test-write-dimacs = "mojo run -I src tests/test_write_dimacs.mojo"
+example-write-dimacs = "mojo run -I src examples/write_dimacs.mojo"
+test-zero-one-bfs = "mojo run -I src tests/test_zero_one_bfs.mojo"
+example-zero-one-bfs = "mojo run -I src examples/zero_one_bfs.mojo"
+test-dial-paths = "mojo run -I src tests/test_dial_paths.mojo"
+example-dial-paths = "mojo run -I src examples/dial_paths.mojo"
+test-bidirectional-dijkstra = "mojo run -I src tests/test_bidirectional_dijkstra.mojo"
+example-bidirectional-dijkstra = "mojo run -I src examples/bidirectional_dijkstra.mojo"
+test-loopless-paths = "mojo run -I src tests/test_loopless_paths.mojo"
+example-loopless-paths = "mojo run -I src examples/loopless_paths.mojo"
+test-triangle-counts = "mojo run -I src tests/test_triangle_counts.mojo"
+example-triangle-counts = "mojo run -I src examples/triangle_counts.mojo"
+test-clustering-coefficients = "mojo run -I src tests/test_clustering_coefficients.mojo"
+example-clustering-coefficients = "mojo run -I src examples/clustering_coefficients.mojo"
+test-eccentricities = "mojo run -I src tests/test_eccentricities.mojo"
+example-eccentricities = "mojo run -I src examples/eccentricities.mojo"
+test-mean-distance = "mojo run -I src tests/test_mean_distance.mojo"
+example-mean-distance = "mojo run -I src examples/mean_distance.mojo"
+test-bipartite-cover = "mojo run -I src tests/test_bipartite_cover.mojo"
+example-bipartite-cover = "mojo run -I src examples/bipartite_cover.mojo"
+test-directed-euler-trail = "mojo run -I src tests/test_directed_euler_trail.mojo"
+example-directed-euler-trail = "mojo run -I src examples/directed_euler_trail.mojo"
+test-strong-orientation = "mojo run -I src tests/test_strong_orientation.mojo"
+example-strong-orientation = "mojo run -I src examples/strong_orientation.mojo"
+test-second-spanning-tree = "mojo run -I src tests/test_second_spanning_tree.mojo"
+example-second-spanning-tree = "mojo run -I src examples/second_spanning_tree.mojo"
+test-closest-pair = "mojo run -I src tests/test_closest_pair.mojo"
+example-closest-pair = "mojo run -I src examples/closest_pair.mojo"
+test-farthest-pair = "mojo run -I src tests/test_farthest_pair.mojo"
+example-farthest-pair = "mojo run -I src examples/farthest_pair.mojo"
+test-rectangle-perimeter = "mojo run -I src tests/test_rectangle_perimeter.mojo"
+example-rectangle-perimeter = "mojo run -I src examples/rectangle_perimeter.mojo"
+test-enclosing-disk = "mojo run -I src tests/test_enclosing_disk.mojo"
+example-enclosing-disk = "mojo run -I src examples/enclosing_disk.mojo"
+test-kd-tree = "mojo run -I src tests/test_kd_tree.mojo"
+example-kd-tree = "mojo run -I src examples/kd_tree.mojo"
+test-kd-nearest = "mojo run -I src tests/test_kd_nearest.mojo"
+example-kd-nearest = "mojo run -I src examples/kd_nearest.mojo"
+test-spatial-hash = "mojo run -I src tests/test_spatial_hash.mojo"
+example-spatial-hash = "mojo run -I src examples/spatial_hash.mojo"
+test-rectangle-intersections = "mojo run -I src tests/test_rectangle_intersections.mojo"
+example-rectangle-intersections = "mojo run -I src examples/rectangle_intersections.mojo"
+# Horizon blue1 components
+test-packed-r-tree = "mojo run -I src tests/test_packed_r_tree.mojo"
+example-packed-r-tree = "mojo run -I src examples/packed_r_tree.mojo"
+test-betweenness = "mojo run -I src tests/test_betweenness.mojo"
+example-betweenness = "mojo run -I src examples/betweenness.mojo"
+test-general-matching = "mojo run -I src tests/test_general_matching.mojo"
+example-general-matching = "mojo run -I src examples/general_matching.mojo"
+test-global-min-cut = "mojo run -I src tests/test_global_min_cut.mojo"
+example-global-min-cut = "mojo run -I src examples/global_min_cut.mojo"
+test-rectangle-union = "mojo run -I src tests/test_rectangle_union.mojo"
+example-rectangle-union = "mojo run -I src examples/rectangle_union.mojo"
+test-segment-intersection = "mojo run -I src tests/test_segment_intersection.mojo"
+example-segment-intersection = "mojo run -I src examples/segment_intersection.mojo"
+test-point-in-polygon = "mojo run -I src tests/test_point_in_polygon.mojo"
+example-point-in-polygon = "mojo run -I src examples/point_in_polygon.mojo"
+test-convex-hull = "mojo run -I src tests/test_convex_hull.mojo"
+example-convex-hull = "mojo run -I src examples/convex_hull.mojo"
+test-johnson = "mojo run -I src tests/test_johnson.mojo"
+example-johnson = "mojo run -I src examples/johnson.mojo"
+test-transitive-reduction = "mojo run -I src tests/test_transitive_reduction.mojo"
+example-transitive-reduction = "mojo run -I src examples/transitive_reduction.mojo"
+test-transitive-closure = "mojo run -I src tests/test_transitive_closure.mojo"
+example-transitive-closure = "mojo run -I src examples/transitive_closure.mojo"
+test-graph-blocks = "mojo run -I src tests/test_graph_blocks.mojo"
+example-graph-blocks = "mojo run -I src examples/graph_blocks.mojo"
+test-category-histogram = "mojo run -I src tests/test_category_histogram.mojo"
+example-category-histogram = "mojo run -I src examples/category_histogram.mojo"
+test-variable-histogram = "mojo run -I src tests/test_variable_histogram.mojo"
+example-variable-histogram = "mojo run -I src examples/variable_histogram.mojo"
+test-split-interval-map = "mojo run -I src tests/test_split_interval_map.mojo"
+example-split-interval-map = "mojo run -I src examples/split_interval_map.mojo"
+test-split-interval-set = "mojo run -I src tests/test_split_interval_set.mojo"
+example-split-interval-set = "mojo run -I src examples/split_interval_set.mojo"
+test-prim = "mojo run -I src tests/test_prim.mojo"
+example-prim = "mojo run -I src examples/prim.mojo"
+test-dag-paths = "mojo run -I src tests/test_dag_paths.mojo"
+example-dag-paths = "mojo run -I src examples/dag_paths.mojo"
+test-bipartite = "mojo run -I src tests/test_bipartite.mojo"
+example-bipartite = "mojo run -I src examples/bipartite.mojo"
+test-undirected-components = "mojo run -I src tests/test_undirected_components.mojo"
+example-undirected-components = "mojo run -I src examples/undirected_components.mojo"
+test-bloom-filter = "mojo run -I src tests/test_bloom_filter.mojo"
+example-bloom-filter = "mojo run -I src examples/bloom_filter.mojo"
+test-string-pool = "mojo run -I src tests/test_string_pool.mojo"
+example-string-pool = "mojo run -I src examples/string_pool.mojo"
+test-handle-heap = "mojo run -I src tests/test_handle_heap.mojo"
+example-handle-heap = "mojo run -I src examples/handle_heap.mojo"
+test-ring-views = "mojo run -I src tests/test_ring_views.mojo"
+example-ring-views = "mojo run -I src examples/ring_views.mojo"
+test-many-to-one = "mojo run -I src tests/test_many_to_one.mojo"
+example-many-to-one = "mojo run -I src examples/many_to_one.mojo"
+test-ordered-index = "mojo run -I src tests/test_ordered_index.mojo"
+example-ordered-index = "mojo run -I src examples/ordered_index.mojo"
+test-hash-multiset = "mojo run -I src tests/test_hash_multiset.mojo"
+example-hash-multiset = "mojo run -I src examples/hash_multiset.mojo"
+test-flat-multimap = "mojo run -I src tests/test_flat_multimap.mojo"
+example-flat-multimap = "mojo run -I src examples/flat_multimap.mojo"
+test-stable-vector = "mojo run -I src tests/test_stable_vector.mojo"
+example-stable-vector = "mojo run -I src examples/stable_vector.mojo"
+test-devector = "mojo run -I src tests/test_devector.mojo"
+example-devector = "mojo run -I src examples/devector.mojo"
+test-bounded-string = "mojo run -I src tests/test_bounded_string.mojo"
+example-bounded-string = "mojo run -I src examples/bounded_string.mojo"
+test-bit-navigation = "mojo run -I src tests/test_bit_navigation.mojo"
+example-bit-navigation = "mojo run -I src examples/bit_navigation.mojo"
+test-rtree-nearest = "mojo run -I src tests/test_rtree_nearest.mojo"
+example-rtree-nearest = "mojo run -I src examples/rtree_nearest.mojo"
+test-astar = "mojo run -I src tests/test_astar.mojo"
+example-astar = "mojo run -I src examples/astar.mojo"
+test-bimap = "mojo run -I src tests/test_bimap.mojo"
+example-bimap = "mojo run -I src examples/bimap.mojo"
+test-circular-buffer = "mojo run -I src tests/test_circular_buffer.mojo"
+example-circular-buffer = "mojo run -I src examples/circular_buffer.mojo"
+test-multi-index = "mojo run -I src tests/test_multi_index.mojo"
+example-multi-index = "mojo run -I src examples/multi_index.mojo"
+test-static-vector = "mojo run -I src tests/test_static_vector.mojo"
+example-static-vector = "mojo run -I src examples/static_vector.mojo"
+test-histogram = "mojo run -I src tests/test_histogram.mojo"
+example-histogram = "mojo run -I src examples/histogram.mojo"
 test-scan = "mojo run -I src tests/test_scan.mojo"
 example-scan = "mojo run -I src examples/scan.mojo"
 test-cma-es = "mojo run --fp-mode contract=off -I src tests/test_cma_es.mojo"
@@ -168,7 +763,7 @@ test-indexed-priority-queue = "mojo run -I src tests/test_indexed_priority_queue
 example-indexed-priority-queue = "mojo run -I src examples/indexed_tasks.mojo"
 test-graph = "mojo run -I src tests/test_graph.mojo"
 example-graph = "mojo run -I src examples/graph_bfs.mojo"
-test = { depends-on = ["test-linear-systems", "test-numerical-stability", "test-resampling", "test-rolling", "test-ordering", "test-record-formats", "test-search-replace", "test-stream-text", "test-partitions", "test-planning", "test-sequences", "test-json-fields", "test-telemetry", "test-streaming", "test-time-stepping", "test-sparse-matrix", "test-dense-matrix", "test-quadrature", "test-interpolation", "test-distributions", "test-sample-statistics", "test-calendar", "test-url", "test-json", "test-records", "test-decimal", "test-text-operations", "test-sorted-operations", "test-range-operations", "test-endian", "test-horspool", "test-sorted-sets", "test-selection", "test-bounds", "test-statistics", "test-integer-sort", "test-scan", "test-cma-es", "test-hash-map", "test-small-vector", "test-floyd-warshall", "test-bipartite-matching", "test-rollback-dsu", "test-byte-trie", "test-tree-queries", "test-kmp", "test-bayesian-optimization", "test-mcts", "test-lbfgs", "test-roaring-bitmap", "test-minimum-cost-flow", "test-moea-d", "test-genetic-programming", "test-map-elites", "test-neat", "test-compact-genetic-algorithm", "test-nsga-iii", "test-nsga-ii", "test-differential-evolution", "test-maximum-flow", "test-scc-two-sat", "test-bellman-ford", "test-weighted-graph-algorithms", "test-treap", "test-graph-algorithms", "test-flat-containers", "test-interval-set", "test-interval-map", "test-scapegoat-tree", "test-splay-tree", "test-ordered-collections", "test-dsu", "test-bst", "test-rbtree", "test-btree", "test-btree-owned", "test-ball-tree", "test-fenwick-tree", "test-dynamic-bitset", "test-segment-tree", "test-order-statistic-tree", "test-graph", "test-indexed-priority-queue", "test-interval-overlap-tree", "test-heaps", "test-avl-tree", "test-r-tree", "test-queue-adapters", "test-range-queries", "test-simulated-annealing", "test-binary-genetic-algorithm"] }
+test = { depends-on = ["test-linear-systems", "test-numerical-stability", "test-resampling", "test-rolling", "test-ordering", "test-record-formats", "test-search-replace", "test-stream-text", "test-partitions", "test-planning", "test-sequences", "test-json-fields", "test-telemetry", "test-streaming", "test-time-stepping", "test-sparse-matrix", "test-dense-matrix", "test-quadrature", "test-interpolation", "test-distributions", "test-sample-statistics", "test-calendar", "test-url", "test-json", "test-records", "test-decimal", "test-text-operations", "test-sorted-operations", "test-range-operations", "test-endian", "test-horspool", "test-sorted-sets", "test-selection", "test-bounds", "test-statistics", "test-integer-sort", "test-scan", "test-cma-es", "test-hash-map", "test-small-vector", "test-floyd-warshall", "test-bipartite-matching", "test-rollback-dsu", "test-byte-trie", "test-tree-queries", "test-kmp", "test-bayesian-optimization", "test-mcts", "test-lbfgs", "test-roaring-bitmap", "test-minimum-cost-flow", "test-moea-d", "test-genetic-programming", "test-map-elites", "test-neat", "test-compact-genetic-algorithm", "test-nsga-iii", "test-nsga-ii", "test-differential-evolution", "test-maximum-flow", "test-scc-two-sat", "test-bellman-ford", "test-weighted-graph-algorithms", "test-treap", "test-graph-algorithms", "test-flat-containers", "test-interval-set", "test-interval-map", "test-scapegoat-tree", "test-splay-tree", "test-ordered-collections", "test-dsu", "test-bst", "test-rbtree", "test-btree", "test-btree-owned", "test-ball-tree", "test-fenwick-tree", "test-dynamic-bitset", "test-segment-tree", "test-order-statistic-tree", "test-graph", "test-indexed-priority-queue", "test-interval-overlap-tree", "test-heaps", "test-avl-tree", "test-r-tree", "test-queue-adapters", "test-range-queries", "test-simulated-annealing", "test-binary-genetic-algorithm", "test-histogram", "test-static-vector", "test-multi-index", "test-circular-buffer", "test-bimap", "test-astar", "test-rtree-nearest", "test-bit-navigation", "test-bounded-string", "test-devector", "test-stable-vector", "test-flat-multimap", "test-hash-multiset", "test-ordered-index", "test-many-to-one", "test-ring-views", "test-handle-heap", "test-string-pool", "test-bloom-filter", "test-undirected-components", "test-bipartite", "test-dag-paths", "test-prim", "test-split-interval-set", "test-split-interval-map", "test-variable-histogram", "test-category-histogram", "test-graph-blocks", "test-transitive-closure", "test-transitive-reduction", "test-johnson", "test-convex-hull", "test-point-in-polygon", "test-segment-intersection", "test-rectangle-union", "test-global-min-cut", "test-general-matching", "test-betweenness", "test-packed-r-tree", "test-horizon-blue1"] }
 test-order-statistic-tree = "mojo run -I src tests/test_order_statistic_tree.mojo"
 example-order-statistic-tree = "mojo run -I src examples/quantiles.mojo"
 test-segment-tree = "mojo run -I src tests/test_segment_tree.mojo"
@@ -182,7 +777,7 @@ test-btree-owned = "mojo run -I src tests/test_b_tree_owned.mojo"
 test-ball-tree = { depends-on = ["test-ball-tree-invariants", "test-ball-tree-operations"] }
 test-ball-tree-invariants = "mojo run --fp-mode contract=off -I src tests/test_ball_tree.mojo"
 test-ball-tree-operations = "mojo run --fp-mode contract=off -I src tests/test_ball_tree_operations.mojo"
-example = { depends-on = ["example-linear-systems", "example-numerical-stability", "example-resampling", "example-rolling", "example-ordering", "example-record-formats", "example-search-replace", "example-stream-text", "example-partitions", "example-planning", "example-sequences", "example-json-fields", "example-telemetry", "example-streaming", "example-time-stepping", "example-sparse-matrix", "example-dense-matrix", "example-quadrature", "example-interpolation", "example-distributions", "example-sample-statistics", "example-calendar", "example-url", "example-json", "example-records", "example-decimal", "example-text-operations", "example-sorted-operations", "example-range-operations", "example-endian", "example-horspool", "example-sorted-sets", "example-selection", "example-bounds", "example-statistics", "example-integer-sort", "example-scan", "example-cma-es", "example-small-vector", "example-floyd-warshall", "example-job-assignment", "example-rollback-dsu", "example-byte-trie", "example-tree-paths", "example-kmp", "example-bayesian-optimization", "example-take-away", "example-lbfgs", "example-roaring-bitmap", "example-minimum-cost-flow", "example-moea-d", "example-symbolic-regression", "example-map-elites-neat", "example-neat", "example-compact-genetic-algorithm", "example-nsga-iii", "example-nsga-ii", "example-differential-evolution", "example-network-flow", "example-scc-two-sat", "example-bellman-ford", "example-weighted-paths", "example-treap", "example-graph-traversal", "example-flat-containers", "example-interval-algebra", "example-scapegoat-tree", "example-splay-tree", "example-ordered-collections", "example-dsu", "example-bst", "example-rbtree", "example-btree", "example-ball-tree", "example-fenwick-tree", "example-dynamic-bitset", "example-segment-tree", "example-order-statistic-tree", "example-graph", "example-hash-containers", "example-indexed-priority-queue", "example-interval-overlap-tree", "example-heaps", "example-avl-tree", "example-r-tree", "example-queue-adapters", "example-range-updates", "example-static-ranges", "example-simulated-annealing", "example-subset-selection"] }
+example = { depends-on = ["example-linear-systems", "example-numerical-stability", "example-resampling", "example-rolling", "example-ordering", "example-record-formats", "example-search-replace", "example-stream-text", "example-partitions", "example-planning", "example-sequences", "example-json-fields", "example-telemetry", "example-streaming", "example-time-stepping", "example-sparse-matrix", "example-dense-matrix", "example-quadrature", "example-interpolation", "example-distributions", "example-sample-statistics", "example-calendar", "example-url", "example-json", "example-records", "example-decimal", "example-text-operations", "example-sorted-operations", "example-range-operations", "example-endian", "example-horspool", "example-sorted-sets", "example-selection", "example-bounds", "example-statistics", "example-integer-sort", "example-scan", "example-cma-es", "example-small-vector", "example-floyd-warshall", "example-job-assignment", "example-rollback-dsu", "example-byte-trie", "example-tree-paths", "example-kmp", "example-bayesian-optimization", "example-take-away", "example-lbfgs", "example-roaring-bitmap", "example-minimum-cost-flow", "example-moea-d", "example-symbolic-regression", "example-map-elites-neat", "example-neat", "example-compact-genetic-algorithm", "example-nsga-iii", "example-nsga-ii", "example-differential-evolution", "example-network-flow", "example-scc-two-sat", "example-bellman-ford", "example-weighted-paths", "example-treap", "example-graph-traversal", "example-flat-containers", "example-interval-algebra", "example-scapegoat-tree", "example-splay-tree", "example-ordered-collections", "example-dsu", "example-bst", "example-rbtree", "example-btree", "example-ball-tree", "example-fenwick-tree", "example-dynamic-bitset", "example-segment-tree", "example-order-statistic-tree", "example-graph", "example-hash-containers", "example-indexed-priority-queue", "example-interval-overlap-tree", "example-heaps", "example-avl-tree", "example-r-tree", "example-queue-adapters", "example-range-updates", "example-static-ranges", "example-simulated-annealing", "example-subset-selection", "example-histogram", "example-static-vector", "example-multi-index", "example-circular-buffer", "example-bimap", "example-astar", "example-rtree-nearest", "example-bit-navigation", "example-bounded-string", "example-devector", "example-stable-vector", "example-flat-multimap", "example-hash-multiset", "example-ordered-index", "example-many-to-one", "example-ring-views", "example-handle-heap", "example-string-pool", "example-bloom-filter", "example-undirected-components", "example-bipartite", "example-dag-paths", "example-prim", "example-split-interval-set", "example-split-interval-map", "example-variable-histogram", "example-category-histogram", "example-graph-blocks", "example-transitive-closure", "example-transitive-reduction", "example-johnson", "example-convex-hull", "example-point-in-polygon", "example-segment-intersection", "example-rectangle-union", "example-global-min-cut", "example-general-matching", "example-betweenness", "example-packed-r-tree", "example-horizon-blue1"] }
 test-hash-map = "mojo run -I src tests/test_hash_map.mojo"
 example-hash-containers = "mojo run -I src examples/hash_containers.mojo"
 example-segment-tree = "mojo run -I src examples/range_aggregates.mojo"

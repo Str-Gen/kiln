@@ -5368,3 +5368,264 @@ uses diagonal 4, adjacent diagonals −1 and a right-hand side
 for the all-ones solution. Check each element within 10⁻¹⁴.
 Use C101 sizes and batch counts and consume 100 times the sum
 of endpoint values rounded to an integer. No timing claim.
+
+## Kiln comparison protocol on Mojo 1.3
+
+The following comparisons use the [Boost superproject HEAD on 2026-12-21](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c)
+at `0a88d6c4156283adb7e9333321bae8c9824a443c` and its module gitlinks.
+Keep the checkout, Boost Software License 1.0, notices and C++ adapters
+under ignored `sources/`. From the superproject run
+`git submodule update --init --depth=1 --jobs=4 libs`. Pass every
+`libs/*/include` and `libs/numeric/*/include` directory with `-I` and
+check the compiler dependency file for stray system Boost headers.
+Use the [Mojo 1.3.0 stdlib](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+at `10bc34d0f7556a865a901890a862fc7d1e4fe06b`, Apache 2.0 with LLVM
+Exceptions. File paths below are relative to that stdlib or the indicated
+Boost module's `include/boost/`. The collection and algorithm package
+initializers identify the public stdlib overlap. The
+[Mojo manual](https://mojolang.org/docs/manual/metaprogramming/) and
+[metaprogramming article](https://www.modular.com/blog/metaprogramming)
+inform compile-time policies. Verify syntax with Mojo 1.3.0 (421b1046).
+
+For each component use an independent pair of drivers in
+`experiments/<component>/tests/boost_trace.mojo` and
+`sources/<component>/compare.cpp`. Build from the project root using
+`pixi run --locked mojo build -O3 --fp-mode contract=off -I src` and
+`g++ -std=c++17 -O3 -ffp-contract=off -DNDEBUG` with the includes above.
+Write decimal integers separated by spaces and LF after each row. Keep
+the outputs under `profiling/<component>/`. Unless specified otherwise,
+compare with `cmp`. Each random step below advances unsigned 64-bit state
+as `s = 6364136223846793005*s + 1442695040888963407` modulo 2⁶⁴ before
+using it. The native suite runs without any comparison files.
+
+### Single-thread measurements
+
+The component tables below and in the linked contracts use Linux x86-64
+logical CPU 3 (`taskset -c 3`) under the powersave governor. Intel is a
+Core Ultra 7 255H performance core with AVX2. AMD is a Ryzen Threadripper
+PRO 9955WX core with AVX-512, sharing a core with logical CPU 19.
+The Intel runs held the shared CPU lock. Clock frequency, background load
+and sibling activity were uncontrolled. Each host built locally with
+Pixi 0.85.0, the same source and lockfile, and the trace flags above.
+Mojo targets the host by default. GCC 16.2.1 (Intel) and 13.3.0 (AMD)
+use their default x86-64 targets. Treat external timings as context given
+the different compilers and ISA defaults. Compare a native optimization
+with its same-host scalar baseline. ARM64 Linux and Apple Silicon remain
+unverified.
+
+Unless specified otherwise use two warmup batches and nine timed batches,
+a monotonic nanosecond clock, setup and validation outside the timed region,
+and report median (minimum–maximum). Consume each timed result and compare
+checksums before interpreting times. Store scratch drivers in
+`experiments/<component>/bench.mojo` and `sources/<component>/bench.cpp`,
+raw samples in `profiling/<component>/{intel,amd}/`. Rebuild both as for
+the traces and use one worker per run. Timings cover only the recorded
+input distributions and sizes.
+
+### Boost.Histogram regular axis
+
+[Histogram](https://github.com/boostorg/histogram/tree/f9017f94684583eeef80eb230768c932a8a6e76c)
+`f9017f94684583eeef80eb230768c932a8a6e76c` supplies
+`histogram/axis/regular.hpp`, `histogram/make_histogram.hpp` and
+`histogram/histogram.hpp`, with bulk fill in `histogram/detail/fill_n.hpp`.
+Use `axis::regular<double>` with default flows
+and `make_histogram_with(std::vector<uint64_t>{}, axis)`. Use unit fills
+and zero-based indices, mapping underflow to −1 and overflow to B only
+in the trace. The native suite uses `collections/counter.mojo` to count
+independently derived labels, `collections/list.mojo` and
+`collections/span.mojo` for ownership and input, and `utils/numerics.mojo`
+for neighbors. See the [contract](histogram.md).
+
+1. Seed once with 20261221. For B in 1, 2, 3, 7, 16, 31, 64, 257, use
+   (low, high) in (0,1), (1,17), (−1,1), (0,2), (3,203), (7,8), in order.
+   Emit `axis B low high`.
+2. Begin with −∞, −0, +∞, NaN. For i from 0 through B append the predecessor,
+   value and successor of `low + (high-low)*i/B` in binary64. Append 4096
+   values `low + (high-low)*(Int(s>>48)-16384)/32768`, one step each.
+3. Emit `value index` per observation. Fill Kiln in a batch and Boost with
+   each observation. Emit `count frequency` for slots −1 through B. Check
+   every stored count against its own index stream before comparing streams.
+4. Both CPUs agreed on all 203,802 labels within each engine. Across engines
+   203,786 agreed. For each B, the predecessor of 0 on [0,2) normalized to
+   negative zero in Boost (first bin) and the predecessor of 1 on [−1,1)
+   normalized to one (overflow). Kiln uses the original endpoints and
+   classified those values as underflow and last bin respectively. The
+   16 differences explain all differences in the 2,382 counts. Complete
+   output SHA-256 values were
+   `7f369b0a50f6a0c362aef9441f88276ae09d396c8c95c9ded9003d1d44f82417`
+   for Kiln and
+   `e2cd96f74608c3c05ba84c9307f425b30dfa0b25c18259e52a03cf2636c115dc`
+   for Boost.
+
+### Boost.Container static vector
+
+[Container at 4b9cff56](https://github.com/boostorg/container/tree/4b9cff56a71d530eb17156edb66cea3f33dfd64c)
+`4b9cff56a71d530eb17156edb66cea3f33dfd64c` supplies
+`container/static_vector.hpp`, `container/vector.hpp`, `container/options.hpp`
+and `container/throw_exception.hpp`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Use `static_vector<int64_t,N,static_vector_options_t<throw_on_overflow<true>>>`
+and `StaticVector[Int,N]`. Mojo inspection covers
+`collections/{list,array,span,optional}.mojo`,
+`memory/{maybe_uninit,memory,pointer}.mojo` and `iter/__init__.mojo`.
+See [StaticVector](static-vector.md) for lifetimes and measurements.
+
+1. For N = 0, 1, 3, 17, 65 start empty, seed 20261221. At steps 0 through
+   3999 advance once. With current length n, set op = (s >> 32) % 13,
+   x = Int(s % 1001) − 500 and i = (s >> 16) % (n + 1).
+2. For op < 7, skip if full. Otherwise insert x at i for op < 3 or append x.
+   For 7 ≤ op ≤ 10, skip if empty. If i = n, pop last. Otherwise if op = 10
+   assign step at i, else remove i. Save the selected value before erasing
+   in C++. For op = 11 copy, clear and move back. For op = 12 clear.
+3. After each step emit the removed value (999 when absent), size, then
+   values in order. Separately clear and append 0 through N−1. Test one
+   checked push when full as in Boost's `test/static_vector_test.cpp`.
+   Catch `boost::container::bad_alloc` or the native append error. Emit the
+   rejection flag in place of the removed value, followed by size and values.
+
+Both targets matched byte for byte on all 20,005 lines, including all
+five rejections. SHA-256
+`944fe7c584f5ea7c988a1dfd8a6028eb57962486c62bf9dd5af37b33f88582b3`.
+
+### Boost.MultiIndex two views
+
+[MultiIndex](https://github.com/boostorg/multi_index/tree/ba30d1e16e3623c4f17c6b4f089cadb68901fa35)
+`ba30d1e16e3623c4f17c6b4f089cadb68901fa35` supplies
+`multi_index_container.hpp`, `multi_index/{hashed_index,ordered_index,member}.hpp`
+and `multi_index/detail/ord_index_impl.hpp`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Inspect `collections/{dict,list,span}.mojo` and `builtin/sort.mojo`.
+Use a `multi_index_container` of three signed 64-bit fields with
+`hashed_unique` on id followed by `ordered_non_unique` on priority.
+Use insert, hash find, replace through that iterator, erase by id, and
+two ordered lower bounds. See the [native contract](multi-index.md).
+
+1. Run twice from empty, once with each engine's default hash, once with
+   constant 3. Seed each with 20261221. Advance once for step 0 through
+   4095. Let f(b,m) = (s >> b) % m. Set old = f(0,127), new = f(8,127),
+   op = f(16,5), p = f(24,17) − 8, lo = f(32,23) − 11, hi = f(48,23) − 11.
+   For steps < 160 force op = 0 and new = step % 127. From 3900 force
+   op = 4 and old = step % 127.
+2. For op < 2 insert (new,p,step). For op = 2 or 3 replace old with this
+   record, setting new = old for op = 3. A missing target fails.
+   For op = 4 erase old.
+3. Emit step, success (0 or 1), size, then the code for each present
+   id in 0…126. Code = ((priority + 8) × 127 + id) × 4096 + stamp,
+   where stamp is the insert or replacement step. For both [−9,9) and
+   [lo,hi) append count then codes, treating reversed bounds as empty.
+   Check monotone priorities before sorting codes within equal priorities.
+   This normalizes Boost ties, which can differ after replacement.
+4. Both hosts matched all 8,192 rows, SHA-256
+   `2e84730fb53080ed4fac15530d292faf592d940ad69df5a9f274621304e49be9`.
+
+### Boost.CircularBuffer
+
+[CircularBuffer](https://github.com/boostorg/circular_buffer/tree/6b36a49b8dd625c77501e71f20bc1bc1189a917d)
+`6b36a49b8dd625c77501e71f20bc1bc1189a917d` supplies
+`circular_buffer.hpp`, `circular_buffer/base.hpp` and
+`circular_buffer/details.hpp`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Inspect `collections/{deque,list,span}.mojo`,
+`memory/{alloc,maybe_uninit,pointer}.mojo` and `iter/__init__.mojo`.
+Use `boost::circular_buffer<int64_t>` and `CircularBuffer[Int]`.
+The [native contract](circular-buffer.md) covers ownership separately.
+
+1. For C in 0,1,2,3,7,16,17,31,64,129 start empty with seed 20261221.
+   Advance once per i in 0…4999. Set op = (s >> 32) % 23. For
+   i < 3C force 0, for 3C ≤ i < 6C force 1 and for 6C ≤ i < 9C force i % 2.
+2. Default the result to 5000. For op < 16 push i, for 16…19 pop.
+   Even selects the back, odd the front. Before a full push save the old
+   opposite end as the result, or i for C = 0. Boost discards that input.
+   On pop emit the removed value. For empty pop skip Boost's invalid call
+   and check that Kiln raises, emitting 5001.
+3. For op 20 or 21 on a nonempty ring select s % size. Assign −i for
+   op 20 or return the value for 21. For op 22 clear twice. Emit C, i,
+   result, size and all values in front-to-back order after each step.
+4. Both hosts matched all 50,000 lines byte for byte. SHA-256
+   `855ad39509a26dfb350d50d8773b8443f12b9b8100ab1ebcd379e83b8cbd4c2a`.
+
+### Boost.Bimap two unordered sides
+
+[Bimap](https://github.com/boostorg/bimap/tree/87f5f8105191fdd334cdfd20c680933f00ab2e24)
+`87f5f8105191fdd334cdfd20c680933f00ab2e24` supplies `bimap.hpp`,
+`bimap/bimap.hpp`, `bimap/unordered_set_of.hpp`,
+`bimap/views/unordered_map_view.hpp` and `bimap/detail/map_view_base.hpp`.
+It uses [MultiIndex](#boostmultiindex-two-views) at the same gitlink
+`ba30d1e16e3623c4f17c6b4f089cadb68901fa35`. Follow the
+[Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Inspect `collections/{dict,_swisstable,list}.mojo` and `hash/hash.mojo`.
+Use `boost::bimap` with `unordered_set_of<int64_t,H>` and
+`unordered_set_of<int64_t,G>`. See the [native contract](bimap.md).
+
+1. Run from empty using the engines' default hashes, constant 17 only
+   on the left, only on the right, and on both sides. Reset seed to
+   20261221 for each run. Advance once per i in 0…3199. Let
+   f(b,m) = (s >> b) % m. Set l = f(0,97), r = f(8,97),
+   op = f(16,9), new = f(32,97). For i < 97 use op = 0, l = i and
+   r = 96−i. At i = 1400 clear twice and return 0. For i ≥ 3000
+   use op = 6 and l = i % 97.
+2. For op < 4 insert (l,r). Use Boost's two find results before insertion
+   to distinguish inserted, same pair, left conflict, right conflict and
+   cross conflict (codes 0…4). Verify its insertion flag agrees.
+   For op 4 or 5 use the corresponding view's `replace_key` to rename
+   l or r to new, failing if absent. For op 6 or 7 erase by l or r.
+   Emit 1 on successful rename or erase, 0 on failure. For op 8 emit
+   98 × (right partner of l + 1) + (left partner of r + 1), using −1
+   for absent partners.
+3. Emit i, result, size and all present left and right pairs in ascending
+   left order, probing 0…96. Check each inverse and the count. Both hosts
+   matched all 12,800 lines. SHA-256
+   `630fc04795f04cb3cac2c0abbbc13bc618a45cff20face75fd1f462aca4dcf8d`.
+
+### Boost.Graph point-to-point A*
+
+Use [Boost.Graph fca983ec9ddb07bfc89c8da391757e09ca95bdfd](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd),
+`graph/adjacency_list.hpp` and `graph/astar_search.hpp`, under the
+[common protocol](#kiln-comparison-protocol-on-mojo-13). Use directed
+vecS vertices and out-edges, signed 64-bit weights and distances, original
+edge indices, and a visitor saving the last relaxed edge per destination
+and stopping on examination of the goal. Reconstruct in forward order.
+Use small weights so all sums fit. Kiln alone checks overlarge costs.
+
+Start the common generator at 20261221. For t = 0 through 2047 set
+n = 1+t%127, source = 17t%n, goal = (31t+1)%n. For j from 0 to
+(t%11)n exclusive, advance once, take u = s%n, v = (s>>16)%n,
+d = abs(floor(u/4) − floor(v/4)), and append u → v with weight
+d + (s>>32)%6. When j%13 = 0 append the same arc with weight d too.
+Run mode 0 then 1 with h(x) = mode × abs(floor(x/4) − floor(goal/4)).
+Write t, mode, edge count, cost (−1 unreachable), vertex count,
+vertices and edge indices. Regenerate edges and check both paths for
+endpoints, unique vertices, arc identity and sum, empty on failure.
+Require equal costs across modes and libraries. On both CPUs all 4,096
+queries agreed, including 914 unreachable and 80 trivial. There were
+28 different valid optimal paths. See [measurements](astar.md).
+
+### Boost.Geometry nearest boxes
+
+Use [Boost.Geometry f39de8c30322067d0ed2c99b52ab9a140ea53c66](https://github.com/boostorg/geometry/tree/f39de8c30322067d0ed2c99b52ab9a140ea53c66)
+and the [common protocol](#kiln-comparison-protocol-on-mojo-13).
+Include `geometry.hpp` and `geometry/index/rtree.hpp`. Pair Cartesian
+double boxes with integer IDs, use `quadratic<8,4>`, insert sequentially
+and call `query(nearest(point,k), back_inserter(hits))`. Kiln uses
+`RTree[Int,2,8]`. Restrict this comparison to small integer coordinates
+with exactly representable squared distances. Boost admits arbitrary
+cutoff ties. The native oracle uses `builtin/sort.mojo` on an independent
+live list. The queue adapter uses `collections/binary_heap.mojo`.
+
+Seed the common generator with 20261221. At i = 0 through 2999,
+clear before each multiple of 250, advance once, take x = (s>>16)%31
+and y = (s>>32)%29. Insert ID i from (x,y) to (x+s%4,y+(s>>5)%3).
+If (i%250)%3 = 2 remove the oldest live record. Query (y,x) for
+k = 1, 7, 23 in that order. Write i, k, then returned IDs in library
+order. Recreate live records, rank by squared clamped gaps then ID,
+require Kiln's exact prefix and check Boost for unique live IDs and
+the same sorted distance multiset. This includes every record strictly
+inside the cutoff. All 9,000 queries passed on both hosts, with 1,085
+different eligible tie sets. See [measurements](r-tree.md#nearest-closed-boxes).
+
+## Kiln blue1 expansion and Horizon
+
+The [expansion appendix](blue1/references.md) records the original Boost
+comparisons. The [entry audit](blue1/audit.md) and
+[full-output replay](blue1/references.md#horizon-audit-replay) revisit B01–B32.
+The [Horizon appendix](blue1/horizon.md) records D-series contracts, matched operations, replay procedures and comparison gaps.

@@ -3,6 +3,17 @@
 from .red_black_tree import RedBlackTree, _Link
 
 
+enum MapTransfer(Equatable, ImplicitlyCopyable, Writable):
+    """Only moved changes ownership. Missing refers to the source key."""
+
+    case moved
+    case missing
+    case conflict
+
+    def __eq__(self, other: Self) -> Bool:
+        return self._get_enum_discriminant() == other._get_enum_discriminant()
+
+
 @fieldwise_init
 struct MapEntry[K: Copyable & Deinitable, V: Copyable & Deinitable](
     Copyable, Movable
@@ -108,6 +119,21 @@ struct OrderedMap[
             return False
         self._tree._remove_link(link)
         return True
+
+    def transfer_to(
+        mut self, key: Self.K, mut destination: Self
+    ) -> MapTransfer:
+        """Relink the matching node into a distinct map without copying it.
+
+        Missing source or equivalent destination key leaves both unchanged.
+        O(log(n+2) + log(m+2)) worst case, O(1) scratch. No allocation.
+        """
+        var link = self._find(key)
+        if not link:
+            return MapTransfer.missing
+        if not self._tree._transfer_unique(link, destination._tree):
+            return MapTransfer.conflict
+        return MapTransfer.moved
 
     def _entry(self, link: _Link) -> MapEntry[Self.K, Self.V]:
         var node = self._tree._node(link)

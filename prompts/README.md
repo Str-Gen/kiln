@@ -18,7 +18,8 @@ own worktree root. Use the same opening message in both.
 > Read AGENTS.md and start the persistent Kiln queue for this branch.
 > Continue independently through all assigned components.
 
-[blue0](blue0.md) owns odd numbers and [blue1](blue1.md) owns even numbers.
+Use the branch-specific queue in [blue0](blue0.md) or [blue1](blue1.md).
+The active blue1 queue is [Horizon D01–D128](horizon/blue1.md).
 Resume in the same worktree after a restart. No coordinator is needed.
 The launch machine needs access to ~/slices and the existing lease.
 Set SLICES_PROJECT_ID and SLICES_EXPERIMENT in the launch environment if
@@ -42,7 +43,7 @@ Run `bash prompts/bundle.sh` from the project root to build all 15 standalone
 prompts and `build/astra/kiln-astra-prompts.zip` with zip and unzip installed.
 The archive contains prompts only. Run each session from the Kiln checkout.
 
-## Independent queues
+## Original independent queues
 
 | Position | blue0 | blue1 |
 |---|---|---|
@@ -56,7 +57,7 @@ The archive contains prompts only. Run each session from the Kiln checkout.
 | 8 | [Endian readers and writers](15-endian.md) | Queue complete |
 
 Read down each column independently. Rows impose no synchronization.
-When blue1 finishes, it can rerun its own branch checks and stop.
+For blue1 the table records the original assignments preceding Horizon.
 Both sessions start from the existing public API. If a useful change from
 the other queue is absent, use the local API and record an integration note.
 
