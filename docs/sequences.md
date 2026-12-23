@@ -117,8 +117,11 @@ calls. Independently validate lengths with a full suffix table.
 
 On each CPU the length call had the lower median across all 16
 groups. At 1,025 by 1,025 the two live split rows use 16,400
-bytes. At 1,025 by 7 they need 112 bytes. [External comparison](references.md#c66--longest-common-subsequence)
-is deferred.
+bytes. At 1,025 by 7 they need 112 bytes. On Intel the
+[Boost.Graph path costs](references.md#c66--longest-common-subsequence)
+agreed with both lengths across 16,129 binary pairs through
+length six. Both index projections passed on every witness.
+This additional comparison is pending on AMD.
 
 | Fixture | AMD length | AMD witness | Intel length | Intel witness |
 |---|---:|---:|---:|---:|

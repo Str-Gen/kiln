@@ -4785,9 +4785,20 @@ comparison is claimed.
 
 ### C66 · Longest common subsequence
 
-External comparison deferred. No matching Boost reconstruction
-was identified in the roadmap or Range and Algorithm headers.
-Use the [native full tables and projection checks](sequences.md#c66--longest-common-subsequence).
+For C66–C68 compare optimal values with Boost.Graph
+`graph/adjacency_list.hpp` and `graph/dag_shortest_paths.hpp`.
+For every m,n=0…6 and every x=0…2ᵐ−1, y=0…2ⁿ−1 take the
+binary words low bit first. Materialize the grid of vertices
+(i,j) for the prefix lengths. Horizontal and vertical moves
+advance one prefix by one at unit cost. For C66 allow a
+diagonal step of cost zero only on equal symbols. Any path
+of cost d therefore pairs (m+n−d)/2 symbols in order. Apply
+`dag_shortest_paths` from the origin to recover the optimum
+from the distance at (m,n). Compare both native lengths and
+validate every returned projection for equality, range and
+strict increase. See the [native full tables and checks](sequences.md#c66--longest-common-subsequence).
+The graph comparison does not impose a tie rule or model
+linear scratch. No graph timings are compared.
 
 ### C67 · Levenshtein cutoff
 
