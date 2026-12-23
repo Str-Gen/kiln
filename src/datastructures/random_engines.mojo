@@ -1,6 +1,7 @@
 """Local reproducible integer random engines."""
 
 from .integer_factors import _gcd_unsigned
+from .integer_bounds import bit_field_mask
 
 comptime _Wide = SIMD[DType.uint128, 1]
 
@@ -169,3 +170,67 @@ struct MT19937(Copyable, Movable, RandomWordEngine):
             var advance = min(count, UInt64(624 - self._index))
             self._index += Int(advance)
             count -= advance
+
+
+def _seed_words[
+    E: RandomWordEngine, //, bits: Int, count: Int
+](mut source: E) -> Array[UInt64, count]:
+    """Pack successive 32-bit seed-generator outputs, low word first."""
+    comptime assert 1 <= bits <= 64
+    comptime assert E.max_word <= UInt64(UInt32.max)
+    comptime mask = bit_field_mask[.uint64, 0, bits]()
+    var result = Array[UInt64, count](fill=0)
+    for i in range(count):
+        var value = source.next_word()
+        comptime if bits > 32:
+            value |= source.next_word() << 32
+        result[i] = value & mask
+    return result^
+
+
+struct LaggedFibonacciEngine[bits: Int, long_lag: Int, short_lag: Int](
+    Copyable, Movable, RandomWordEngine
+):
+    """Additive lagged Fibonacci integer recurrence with local ring state."""
+
+    comptime min_word = UInt64(0)
+    comptime max_word = bit_field_mask[.uint64, 0, Self.bits]()
+    var _state: Array[UInt64, Self.long_lag]
+    var _cursor: Int
+
+    def __init__(out self, seed: UInt32 = 331):
+        """Initialize from the minstd_rand0 seed stream in O(long_lag)."""
+        comptime assert 1 <= Self.bits <= 64
+        comptime assert 0 < Self.short_lag < Self.long_lag
+        self._state = Array[UInt64, Self.long_lag](fill=0)
+        self._cursor = 0
+        self.seed(seed)
+
+    def seed(mut self, value: UInt32 = 331):
+        """Reset local state and cursor; O(long_lag) work."""
+        var engine = LinearCongruentialEngine[16807, 0, 2147483647](
+            UInt64(value)
+        )
+        self._state = _seed_words[Self.bits, Self.long_lag](engine)
+        self._cursor = 0
+
+    def next_word(mut self) -> UInt64:
+        """Advance and return the next word in O(1) worst-case work."""
+        var short_index = (
+            self._cursor + (Self.long_lag - Self.short_lag) if self._cursor
+            < Self.short_lag else self._cursor - Self.short_lag
+        )
+        var value = (
+            self._state[self._cursor] + self._state[short_index]
+        ) & Self.max_word
+        self._state[self._cursor] = value
+        self._cursor += 1
+        if self._cursor == Self.long_lag:
+            self._cursor = 0
+        return value
+
+    def discard(mut self, var count: UInt64):
+        """Advance count steps in O(count) time and constant scratch."""
+        while count != 0:
+            _ = self.next_word()
+            count -= 1

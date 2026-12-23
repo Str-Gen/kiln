@@ -5690,3 +5690,7 @@ pinned Boost.Random module.
 
 E018 uses [MT19937](e-series/mt19937.md), comparing the scalar-seeded stream
 and block-boundary copy/skip behavior with Boost.Random.
+
+E019 uses [integer lagged Fibonacci engines](e-series/lagged-fibonacci.md),
+comparing ring recurrence, explicit seeds and copied streams with the pinned
+Boost.Random block recurrence.
