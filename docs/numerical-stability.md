@@ -77,8 +77,10 @@ of owned output for softmax.
 
 Check against pinned exp and log at moderate scores, translations
 by 10,000, equal scores, opposite finite extremes, the tiny tail,
-infinities and NaNs. [External comparison](references.md#c102--normalization)
-is deferred.
+infinities and NaNs. On Intel [Boost.Math](references.md#c102--normalization)
+agreed on 1,542 log masses within 1.78 × 10⁻¹⁵ absolute error.
+This comparison is pending on AMD. The softmax policy has no
+matching reference.
 
 Direct normalization had the lower median in all ten groups.
 The alternative evaluates the shifted exponential twice on most entries.

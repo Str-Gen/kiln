@@ -5391,9 +5391,20 @@ sizes. Prepare input before timing and include result disposal.
 
 ### C102 · Normalization
 
-No matching Boost normalization contract was identified, including
-the split at multiple positive infinities. External comparison
-deferred. [Time native softmax](numerical-stability.md#c102--stable-exponential-weights)
+Use Boost.Math `math/special_functions/logsumexp.hpp` and
+`boost::math::logsumexp(first,last)` on 1,542 nonempty inputs
+with finite maximum. For each n=1…257 take bᵢ=((17i+5) mod
+53−26)/4 and test b, b+10,000, constant −10,000, b with
+negative infinity at indices 1 mod 4, zero followed by
+−50s, and alternating −10¹⁰⁰ and 10¹⁰⁰. Bound absolute error
+by 10⁻¹³ times max(1,|reference|), covering the accumulation
+of up to 256 exponentials and the final log and addition.
+For nonempty −50 tails also require positive mass on the log
+scale and relative error at most 10⁻¹³. This checks only log
+mass. Empty input, infinite maxima, NaNs and softmax including
+splitting at multiple infinities remain outside this comparison.
+
+[Time native softmax](numerical-stability.md#c102--stable-exponential-weights)
 with the C101 sizes and batches. Generate (17i mod 21)−10 plus
 zero or 10,000. Compare to allocating weights from exp(x−log_sum_exp(x)).
 Check every entry within 2×10⁻¹², keep both lists and consume the
