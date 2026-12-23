@@ -5685,3 +5685,27 @@ the subview, allocation and rounding. The Boost path additionally
 uses 8N temporary bytes to preserve fractions for matched rounding.
 Consume the length and two endpoint bytes, retaining the output,
 over max(2,min(4096,⌊65536/(16n)⌋)) calls per batch.
+
+### C121 · Histogram equalization
+
+Compare with Boost.GIL `histogram_equalization` in
+`gil/image_processing/histogram_equalization.hpp`, bin width
+one and no mask. The source and destination are gray8. Use a
+(w+1)×h parent as in C119, with padding 3 and both stride signs.
+Let b=(17i+5k+3) mod 251 at storage byte i. For k=0,1,2 use b,
+17 and 85·(b mod 4) respectively. Take both x=0,1 windows
+at w=1,2,4,8,16,32,64 and h=1,2,4,8. Compare all 22,860
+output bytes. These areas are powers of two so normalized
+frequencies, cumulative sums and products by 255 are exact
+in the floating reference. Non-dyadic CDF rounding is outside
+this comparison.
+
+[Time](image-analysis.md#c121--histogram-equalization) on n×16
+windows at n=1,16,128,1024,16384. Use k=0 with padding 0,
+k=1 with padding 31 and k=2 with reversed rows and padding 257.
+Alternate x=0,1. Before timing verify each output byte by
+sorting all source values and finding the upper bound. Include
+subview, histogram construction, mapping and fresh output.
+Retain the complete result and consume its length plus both
+endpoint bytes. Use max(2,min(512,⌊262144/(16n)⌋)) calls per
+batch and the [Horizon protocol](horizon.md#verification-method).

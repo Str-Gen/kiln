@@ -102,6 +102,9 @@ from .numerical_stability import (
     CompensatedSum,
     NumericError,
 )
+from .image_analysis import (
+    equalize_histogram,
+)
 from .raster import (
     bilinear_resize,
     EdgeMode,
