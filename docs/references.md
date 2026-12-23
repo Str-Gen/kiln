@@ -5694,3 +5694,7 @@ and block-boundary copy/skip behavior with Boost.Random.
 E019 uses [integer lagged Fibonacci engines](e-series/lagged-fibonacci.md),
 comparing ring recurrence, explicit seeds and copied streams with the pinned
 Boost.Random block recurrence.
+
+E020 uses [integer subtract-with-carry engines](e-series/subtract-with-carry.md),
+comparing native ring updates and scalar seeds with Boost.Random and testing
+full-width borrow by an independent widened model.

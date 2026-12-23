@@ -234,3 +234,57 @@ struct LaggedFibonacciEngine[bits: Int, long_lag: Int, short_lag: Int](
         while count != 0:
             _ = self.next_word()
             count -= 1
+
+
+struct SubtractWithCarryEngine[bits: Int, long_lag: Int, short_lag: Int](
+    Copyable, Movable, RandomWordEngine
+):
+    """Integer subtract-with-carry recurrence with local ring state."""
+
+    comptime min_word = UInt64(0)
+    comptime max_word = bit_field_mask[.uint64, 0, Self.bits]()
+    var _state: Array[UInt64, Self.long_lag]
+    var _cursor: Int
+    var _carry: UInt64
+
+    def __init__(out self, seed: UInt32 = 19780503):
+        """Initialize from the Boost-matching seed recurrence in O(long_lag)."""
+        comptime assert 1 <= Self.bits <= 64
+        comptime assert 0 < Self.short_lag < Self.long_lag
+        self._state = Array[UInt64, Self.long_lag](fill=0)
+        self._cursor = 0
+        self._carry = 0
+        self.seed(seed)
+
+    def seed(mut self, value: UInt32 = 19780503):
+        """Reset state, cursor and carry in O(long_lag) word operations."""
+        var engine = LinearCongruentialEngine[40014, 0, 2147483563](
+            UInt64(19780503 if value == 0 else value)
+        )
+        self._state = _seed_words[Self.bits, Self.long_lag](engine)
+        self._cursor = 0
+        self._carry = UInt64(self._state[Self.long_lag - 1] == 0)
+
+    def next_word(mut self) -> UInt64:
+        """Subtract the oldest word and carry from the shorter-lag word."""
+        var short_index = (
+            self._cursor + (Self.long_lag - Self.short_lag) if self._cursor
+            < Self.short_lag else self._cursor - Self.short_lag
+        )
+        var old = self._state[self._cursor]
+        var recent = self._state[short_index]
+        var value = (recent - old - self._carry) & Self.max_word
+        self._carry = UInt64(
+            recent < old or (recent == old and self._carry != 0)
+        )
+        self._state[self._cursor] = value
+        self._cursor += 1
+        if self._cursor == Self.long_lag:
+            self._cursor = 0
+        return value
+
+    def discard(mut self, var count: UInt64):
+        """Advance count steps in O(count) time and constant scratch."""
+        while count != 0:
+            _ = self.next_word()
+            count -= 1

@@ -691,4 +691,5 @@ from .random_engines import (
     LinearCongruentialEngine,
     MT19937,
     LaggedFibonacciEngine,
+    SubtractWithCarryEngine,
 )
