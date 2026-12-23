@@ -466,3 +466,60 @@ struct ShuffleOrderEngine[
     def base(self) -> ref[self._base] Self.E:
         """Borrow immutable base state."""
         return self._base
+
+
+def _word_mask(var upper: UInt64) -> UInt64:
+    upper |= upper >> 1
+    upper |= upper >> 2
+    upper |= upper >> 4
+    upper |= upper >> 8
+    upper |= upper >> 16
+    upper |= upper >> 32
+    return upper
+
+
+struct XorCombineEngine[
+    E1: RandomWordEngine & Copyable & Deinitable,
+    E2: RandomWordEngine & Copyable & Deinitable,
+    shift1: Int,
+    shift2: Int,
+](Copyable, Movable, RandomWordEngine):
+    """XOR two independently owned shifted streams; bounds are conservative.
+
+    Source correlation and shifts may produce a nonuniform output. Sampling
+    policies require the caller to establish the relevant uniformity law.
+    """
+
+    comptime min_word = UInt64(0)
+    comptime max_word = (
+        _word_mask(Self.E1.max_word) << UInt64(Self.shift1)
+    ) | (_word_mask(Self.E2.max_word) << UInt64(Self.shift2))
+    var _first: Self.E1
+    var _second: Self.E2
+
+    def __init__(out self, var first: Self.E1, var second: Self.E2):
+        """Take ownership without drawing; require both shifts in [0,63]."""
+        comptime assert 0 <= Self.shift1 < 64
+        comptime assert 0 <= Self.shift2 < 64
+        self._first = first^
+        self._second = second^
+
+    def next_word(mut self) -> UInt64:
+        """Consume exactly one draw per base and return their shifted XOR."""
+        return (self._first.next_word() << UInt64(Self.shift1)) ^ (
+            self._second.next_word() << UInt64(Self.shift2)
+        )
+
+    def discard(mut self, var count: UInt64):
+        """Advance count steps in O(count) time and constant scratch."""
+        while count != 0:
+            _ = self.next_word()
+            count -= 1
+
+    def first(self) -> ref[self._first] Self.E1:
+        """Borrow immutable first engine."""
+        return self._first
+
+    def second(self) -> ref[self._second] Self.E2:
+        """Borrow immutable second engine."""
+        return self._second

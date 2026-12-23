@@ -5707,3 +5707,6 @@ and owned engine entry points, exact chunk rejection and Boost.Random streams.
 
 E023 uses [shuffle table engines](e-series/shuffle-order.md), with exact
 selection arithmetic and a documented full-width Boost divergence.
+
+E024 uses [shifted XOR engine composition](e-series/xor-combine.md), comparing
+emitted words with Boost.Random and documenting conservative shifted bounds.

@@ -695,5 +695,6 @@ from .random_engines import (
     DiscardBlockEngine,
     IndependentBitsEngine,
     ShuffleOrderEngine,
+    XorCombineEngine,
     random_bits,
 )
