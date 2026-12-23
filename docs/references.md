@@ -5716,3 +5716,7 @@ word mixing recurrence across size thresholds with pinned Boost.Random.
 
 E026 uses [Sobol digital-net points](e-series/sobol.md), with configurable
 native direction policies and exact Boost.Random matched integer coordinates.
+
+E027 uses [Faure prime-base points](e-series/faure.md), comparing the native
+Pascal transform and radical inverse with pinned Boost.Random under a
+predeclared floating-point budget.

@@ -705,3 +705,4 @@ from .digital_net import (
     SobolDirectionPolicy,
     SobolSmallDirections,
 )
+from .faure import FaureSequence
