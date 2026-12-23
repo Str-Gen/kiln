@@ -3137,7 +3137,8 @@ SHA-256 `b1400d11ed94b2695fa17b00dadb4cf7f8b885b7bfe6a71a0395ff41be5e63ff`.
 
 ## Horizon comparisons on blue0
 
-On 2026-12-22, `git ls-remote https://github.com/boostorg/boost.git HEAD`
+On 2026-12-22 and again on 2026-12-23,
+`git ls-remote https://github.com/boostorg/boost.git HEAD`
 resolved to [0a88d6c4156283adb7e9333321bae8c9824a443c](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c).
 Use its gitlinks as in [shared sources](#shared-sources-for-the-cpu-algorithms).
 Keep the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/0a88d6c4156283adb7e9333321bae8c9824a443c/LICENSE_1_0.txt)
@@ -3169,6 +3170,8 @@ the module's `include/boost/` directory.
 | [PropertyTree](https://github.com/boostorg/property_tree) | `7a7b02b09d38c542ff84d10c14eafdabc21105f1` |
 | [Unordered](https://github.com/boostorg/unordered) | `636164f1357cf217374313820a457c31b50fcfc7` |
 | [Random](https://github.com/boostorg/random) | `edf1d832230b608ab633d9e0756469a309430b68` |
+| [Sort](https://github.com/boostorg/sort) | `efabef7d89b81f6ce6bf84c143942d672b49dea1` |
+| [GIL](https://github.com/boostorg/gil) | `9f4045a3cd8925cb66079cb38ef56584927ad1e2` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -5359,9 +5362,15 @@ as in C106. Compare reuse against constructing fresh factors.
 
 ### C108 · Tridiagonal systems
 
-The uBLAS `numeric/ublas/lu.hpp` comparison on nonsingular
-diagonally dominant inputs remains pending. Index-specific
-no-pivot failure requires a separate native check.
+Compare with pivoted uBLAS `lu_factorize` and `lu_substitute` in
+`numeric/ublas/lu.hpp` on a dense copy, with type checks off
+and index checks on. For n=1…65 and v=0…3, set diagonal i to
+4+(i+v) mod 3 and bᵢ to (17i+5v) mod 23 − 9. Use lower −1.25
+for odd v and 1 otherwise, upper 0.5 for v<2 and −1 otherwise.
+Compare all solution entries with tolerance 10⁻¹³ times
+max(1,|LU|) and require each absolute native residual below 10⁻¹³.
+The row dominance margin is at least 1.75. Index-specific no-pivot
+failure requires a separate native check.
 
 The [native driver](linear-systems.md#c108--tridiagonal-elimination)
 uses diagonal 4, adjacent diagonals −1 and a right-hand side

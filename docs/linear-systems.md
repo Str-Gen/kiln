@@ -145,8 +145,10 @@ formed dense pivoted LU and explicit residuals. The absolute
 coefficients and solutions. Check singular leading blocks, shape,
 nonfinite input, overflow and failure rollback. The AMD component,
 example, separate package consumer and [full wave](horizon.md#full-native-checks)
-passed. The [external comparison](references.md#c108--tridiagonal-systems)
-is pending.
+passed. The Intel [external comparison](references.md#c108--tridiagonal-systems)
+covered 260 systems and 8,580 solution entries. The largest absolute
+and scaled differences from pivoted uBLAS LU were 8.89 × 10⁻¹⁶ and
+4.09 × 10⁻¹⁶ rounded up. This comparison remains pending on AMD.
 
 | Rows | Solve, including copies |
 |---:|---:|
