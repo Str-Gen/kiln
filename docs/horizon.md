@@ -314,7 +314,7 @@ No TestSuite cases failed or were skipped.
 | 18 | 83 | 80 / 642 | 83 | 80 / 642 |
 | 19 | 84 | 81 / 650 | 84 | 81 / 650 |
 | 20 | 85 | 82 / 659 | 85 | 82 / 659 |
-| 21 | Pending | CPU lock | 86 | 83 / 667 |
+| 21 | 86 | 83 / 667 | 86 | 83 / 667 |
 | 22 | Pending | CPU lock | 87 | 84 / 675 |
 | 23 | Pending | CPU lock | 88 | 85 / 684 |
 | 24 | Pending | CPU lock | 89 | 86 / 692 |

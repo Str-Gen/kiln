@@ -40,15 +40,16 @@ values under six periodic equivalences. No Boost Z-array match
 is identified.
 
 For n=4097, repeated symbols make many literal scans long.
-Across five sizes the Z algorithm beat literal scans in
+Across five sizes on AMD the Z algorithm beat literal scans in
 7/15 groups. It lost all five four-symbol groups, where most
-literal scans end quickly. Intel verification is pending.
+literal scans end quickly. On Intel it won 9/15, including the
+four-symbol singleton, and lost on all three length-17 inputs.
 
-| Fixture | AMD native | AMD literal |
-|---|---:|---:|
-| Four symbols | 4.26e+03 (2.1) | 2.85e+03 (9.4) |
-| Equal | 7.32e+03 (5) | 1.69e+06 (4.4e+02) |
-| Period five | 4.42e+03 (5) | 3.44e+05 (3.8e+02) |
+| Fixture | AMD native | AMD literal | Intel native | Intel literal |
+|---|---:|---:|---:|---:|
+| Four symbols | 4.26e+03 (2.1) | 2.85e+03 (9.4) | 5.72e+03 (64) | 2.92e+03 (18) |
+| Equal | 7.32e+03 (5) | 1.69e+06 (4.4e+02) | 1.01e+04 (24) | 1.76e+06 (1.4e+03) |
+| Period five | 4.42e+03 (5) | 3.44e+05 (3.8e+02) | 3.61e+03 (6) | 3.49e+05 (3.3e+02) |
 
 ## C82 · All matching rotations
 
@@ -72,18 +73,17 @@ Test all 21,845 equal-length binary pairs through seven with
 pinned `Deque.rotate(-1)`, unequal lengths, strings and a
 65,536-symbol case under modular equivalence. Compare all
 87,381 pairs through eight by [physical Boost.Range rotations](references.md#c82--rotation-offsets).
-All 90,968 AMD count and offset rows matched.
+All 90,968 count and offset rows matched on each CPU.
 
-At n=4095 direct scans win for four symbols where mismatches
+On both CPUs at n=4095 direct scans win for four symbols where mismatches
 are frequent. This held at all five sizes. The linear algorithm
 won 8/15 groups overall, all on the two repetitive inputs.
-Intel verification is pending.
 
-| Fixture | AMD native | AMD literal |
-|---|---:|---:|
-| Four symbols | 1.94e+04 (26) | 6.08e+03 (1.3) |
-| Equal | 3.04e+04 (96) | 1.24e+07 (2.5e+03) |
-| Period five | 1.99e+04 (15) | 2.49e+06 (1.2e+03) |
+| Fixture | AMD native | AMD literal | Intel native | Intel literal |
+|---|---:|---:|---:|---:|
+| Four symbols | 1.94e+04 (26) | 6.08e+03 (1.3) | 2.02e+04 (1.3e+02) | 8.76e+03 (2.2e+02) |
+| Equal | 3.04e+04 (96) | 1.24e+07 (2.5e+03) | 3.52e+04 (6.9e+02) | 2.3e+07 (4e+06) |
+| Period five | 1.99e+04 (15) | 2.49e+06 (1.2e+03) | 3.76e+04 (8.6e+02) | 8.41e+06 (2.4e+03) |
 
 ## C83 · Reusable wildcard patterns
 
@@ -121,15 +121,15 @@ Include combining marks, NUL, source replacement and 65,539
 adjacent stars. No matched external implementation was found.
 
 At n=17 the patterns retain 16, 528 and 8 token bytes
-respectively. Reuse won 14/15 groups. The exception at 65,539
-scalars with the escaped question mark had a 61 ns difference
-within the MAD of either measurement. Intel is pending.
+respectively. Reuse won 14/15 groups on each CPU. On AMD the
+exception at 65,539 scalars with the escaped question mark had a 61 ns difference
+within the MAD of either measurement. Intel had the same exception.
 
-| Fixture | AMD fresh | AMD reuse |
-|---|---:|---:|
-| Escaped | 129 (0.16) | 110 (0.065) |
-| Repeated star and a | 1.25e+03 (0.25) | 590 (0.17) |
-| Star run | 1.37e+03 (0.13) | 85.4 (0.036) |
+| Fixture | AMD fresh | AMD reuse | Intel fresh | Intel reuse |
+|---|---:|---:|---:|---:|
+| Escaped | 129 (0.16) | 110 (0.065) | 197 (1.8) | 174 (1.6) |
+| Repeated star and a | 1.25e+03 (0.25) | 590 (0.17) | 1.97e+03 (39) | 781 (19) |
+| Star run | 1.37e+03 (0.13) | 85.4 (0.036) | 1.92e+03 (83) | 219 (0.89) |
 
 ## C84 · Original-offset edits
 
@@ -163,17 +163,17 @@ Check pairs of ranges through length eight against reverse-order
 splicing with exact and one-byte-short budgets. Check Unicode,
 NUL, repeated insertion, invalid ordering and pinned `replace`
 for equal literal replacements. [Boost.Algorithm](references.md#c84--range-replacements)
-matched all 114,114 AMD length and byte rows over nonempty
+matched all 114,114 length and byte rows on each CPU over nonempty
 replacement ranges. Zero-length ranges and validation rely
 on native tests.
 
 For 4,097 input bytes the table includes building the output.
-One forward build won 13/15 groups. Reverse splices were faster
-on one-byte replacement and deletion. The full AMD suite passed
-667 cases and the three extra runners. Intel is pending.
+One forward build won 13/15 groups on each CPU. Reverse splices were faster
+on one-byte replacement and deletion. Each full suite passed
+667 cases and the three extra runners.
 
-| Fixture | AMD native | AMD reverse splices |
-|---|---:|---:|
-| Replace | 4.05e+03 (9.5) | 6.18e+04 (2.2e+02) |
-| Insert twice | 7.03e+03 (20) | 1.34e+05 (2.9e+02) |
-| Delete | 4.57e+03 (1.4e+02) | 4.52e+04 (2.2e+02) |
+| Fixture | AMD native | AMD reverse splices | Intel native | Intel reverse splices |
+|---|---:|---:|---:|---:|
+| Replace | 4.05e+03 (9.5) | 6.18e+04 (2.2e+02) | 7.92e+03 (15) | 1.37e+05 (4.5e+02) |
+| Insert twice | 7.03e+03 (20) | 1.34e+05 (2.9e+02) | 1.4e+04 (1.7e+02) | 3.21e+05 (1.4e+03) |
+| Delete | 4.57e+03 (1.4e+02) | 4.52e+04 (2.2e+02) | 6.31e+03 (48) | 1.06e+05 (9.9e+02) |
