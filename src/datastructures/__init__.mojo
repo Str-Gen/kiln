@@ -102,6 +102,12 @@ from .numerical_stability import (
     CompensatedSum,
     NumericError,
 )
+from .batch_processing import (
+    ExternalRuns,
+    ExternalSortReport,
+    external_sort_slot_bytes,
+    external_stable_sort,
+)
 from .image_analysis import (
     squared_distance_transform,
     NoSeeds,

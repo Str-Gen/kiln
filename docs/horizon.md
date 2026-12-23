@@ -282,6 +282,7 @@ Boost comparisons remain relevant to the next solver work.
 | 29 | C113–C116 | [Signal processing](signals.md) |
 | 30 | C117–C120 | [Raster operations](raster.md) |
 | 31 | C121–C124 | [Image analysis](image-analysis.md) |
+| 32 | C125–C128 | [Batch processing](batch-processing.md) |
 
 ### Full native checks
 

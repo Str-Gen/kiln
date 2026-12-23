@@ -5956,3 +5956,38 @@ every value by direct distance, separable nearest grid coordinates
 or parity. Include checked view construction and consume length
 plus both endpoints with max(2,min(512,⌊131072/(16n)⌋)) calls
 per batch.
+
+### C125 · External stable sort
+
+Boost.Range `range/algorithm/stable_sort.hpp` supplies
+`boost::stable_sort` with a comparator on a contiguous vector.
+Check n=0,1,2,7,32,257,4097 at budgets of 2,3,7,32 head slots.
+Tags are i=0…n−1 split into runs of that many records with the
+last clipped. Sort on (37i+⌊i/11⌋+3) mod 19, zero, or n−1−i.
+Compare every resulting key and original position in 84 cases.
+This checks stable order only. The wrapper delegates to a full
+in-memory sort and lacks the streaming and byte budget contract.
+
+[Time](batch-processing.md#c125--external-stable-sort) n=31,
+1025,16385 with runs and budgets of 2,8,64 records. For alternating
+v=0,1 use (37i+⌊i/11⌋+3v) mod 19. Prepare the input bank before
+timing and reuse the store. Verify every output against pinned
+stable sorting before timing. Include work buffer setup, resets,
+merges and output materialization in memory. Keep the output and
+consume length plus first and last tags. Repeat max(2,min(512,
+⌊16384/n⌋)) sorts per batch. Count comparisons on v=0 in a
+separate instrumented run.
+
+For the separate native file trial use three private files and
+4-byte little-endian records, one seek and read per input record
+and sequential writes after resetting the destination cursor.
+Use n=16,385 with B=4 and n=65,539 with B=16. Initially split
+the descending tags n−1,…,0 into consecutive B-sized runs.
+The last run can be short. Its extent follows from n and the
+pass width. Multiply the run width by B each merge pass to
+avoid a directory of run offsets. Sort by tag mod 19, checking
+the result against descending progressions in each residue
+class, re-read bank 0 and verify its original order, and check
+the peak of cumulative reads minus writes. Exclude the two
+validation scans from pass I/O counts. This experiment supplies
+no disk throughput estimate.
