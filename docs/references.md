@@ -3173,6 +3173,7 @@ the module's `include/boost/` directory.
 | [Sort](https://github.com/boostorg/sort) | `efabef7d89b81f6ce6bf84c143942d672b49dea1` |
 | [GIL](https://github.com/boostorg/gil) | `9f4045a3cd8925cb66079cb38ef56584927ad1e2` |
 | [STLInterfaces](https://github.com/boostorg/stl_interfaces) | `48375e95648bed776a2f6d34148185daf2cdce96` |
+| [Regex](https://github.com/boostorg/regex) | `a640597d6e118bf76ca2067b629fa1336f58409a` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -4999,7 +5000,18 @@ and consume scalar and sample counts.
 
 ### C80 · Line boundaries
 
-Defer the external comparison. For the [native driver](stream-text.md#c80--lossless-line-reader)
+Use Boost.Regex `regex.hpp` and an `sregex_iterator` with
+the ordered alternatives CRLF, CR, LF on the complete byte
+sequence. Append the EOF record even after a terminator. Use
+every length 0…7 and ascending base-four words with digits
+(low first) indexing bytes 0,255,13,10. Feed Kiln one byte
+at a time with an empty feed after every byte. Compare all
+record starts, terminators (0=LF, 1=CR, 2=CRLF, 3=EOF),
+lengths and payloads, packing the latter big-endian into up
+to 56 bits. This comparison checks the boundaries and data.
+No matching streaming API or external timing is implied.
+
+For the [native driver](stream-text.md#c80--lossless-line-reader)
 let n count bytes. At each position i take k=(i+v) mod 17.
 Use ASCII A+k for long lines. For mixed replace k=0,6 with CR
 and k=1,13 with LF. For empty lines use CR on even k and LF

@@ -191,8 +191,11 @@ words through length seven over {a,CR,LF} and binary data.
 Also split multibyte text bytewise against pinned `splitlines`.
 Its other Unicode separators and omission of a trailing empty
 line differ from this contract. Test pending copies, source
-mutation, reset, offset rollback and closed calls. No matched
-Boost implementation was identified.
+mutation, reset, offset rollback and closed calls. On Intel
+[Boost.Regex](references.md#c80--line-boundaries) agreed on
+all 86,926 records from 21,845 binary inputs, including the
+EOF convention. This complete-input comparison is pending
+on AMD. It does not check incremental state.
 
 At 65,539 bytes the table includes the work of the synchronous
 consumer. On AMD whole feeds beat 31-byte chunks in 14/15 groups
