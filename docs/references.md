@@ -5681,3 +5681,9 @@ normalized inputs, exact row-product accumulation and QVM finite-domain comparis
 
 E016 uses [short-arc quaternion interpolation](e-series/slerp.md), with
 sign-aligned QVM `slerp180` comparisons on the matched domain.
+
+## Boost.Random: local random engines
+
+E017 uses [parameterized congruential engines](e-series/lcg.md), comparing
+explicitly seeded integer streams and independent copied states with the
+pinned Boost.Random module.
