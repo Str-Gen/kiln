@@ -103,6 +103,8 @@ from .numerical_stability import (
     NumericError,
 )
 from .image_analysis import (
+    squared_distance_transform,
+    NoSeeds,
     gray_erosion,
     gray_dilation,
     ImageError,

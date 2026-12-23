@@ -1,6 +1,7 @@
 """Byte analysis on padded grayscale images."""
 
 from datastructures import (
+    squared_distance_transform,
     gray_erosion,
     gray_dilation,
     otsu_threshold,
@@ -21,3 +22,9 @@ def main() raises:
 
     print("Local minima", gray_erosion(image, 3, 1))
     print("Local maxima", gray_dilation(image, 1, 3))
+
+    var mask: List[UInt8] = [0, 255, 0, 0, 0, 0]
+    print(
+        "Squared distances",
+        squared_distance_transform(GrayView(Span(mask), 3, 2)),
+    )

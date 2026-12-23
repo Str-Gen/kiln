@@ -4,6 +4,8 @@ from std.sys import simd_width_of
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    squared_distance_transform,
+    NoSeeds,
     gray_erosion,
     gray_dilation,
     ImageError,
@@ -309,6 +311,110 @@ def test_morphology_complements_and_limits() raises:
             _ = gray_dilation(src, k, 1)
     var empty = GrayView(Span(values), 0, Int.max)
     assert_equal(len(gray_erosion(empty, 1, 1)), 0)
+
+
+def test_distance_exhaustive_masks() raises:
+    for w in range(1, 5):
+        for h in range(1, 4):
+            var pitch = w + 3
+            var start = 1 + (h - 1) * pitch
+            for code in range(1 << (w * h)):
+                var bytes = List[UInt8](length=3 + pitch * h, fill=255)
+                for i in range(w * h):
+                    bytes[start - (i // w) * pitch + i % w] = UInt8(
+                        (code >> i) & 1
+                    )
+                var saved = bytes.copy()
+                var src = GrayView(
+                    Span(bytes), w, h, offset=start, stride=-pitch
+                )
+                var dist = squared_distance_transform(
+                    src, empty=NoSeeds.infinity
+                )
+                assert_equal(len(dist), w * h)
+                for y in range(h):
+                    for x in range(w):
+                        var expected = Int.max
+                        for j in range(h):
+                            for i in range(w):
+                                if (code >> (j * w + i)) & 1:
+                                    var d = (x - i) * (x - i) + (y - j) * (
+                                        y - j
+                                    )
+                                    expected = min(expected, d)
+                        assert_equal(dist[y * w + x], expected)
+                assert_equal(bytes, saved)
+
+
+def test_distance_empty_ties_and_wide_coordinates() raises:
+    var data = List[UInt8](length=35, fill=0)
+    var src = GrayView(Span(data), 7, 5)
+    with assert_raises(error=ImageError.no_seeds()):
+        _ = squared_distance_transform(src)
+    src[0, 0] = 255
+    src[6, 0] = 255
+    src[3, 3] = 1
+    var d = squared_distance_transform(src)
+    assert_equal(d[3], 9)
+    assert_equal(d[31], 1)
+    assert_equal(d[34], 10)
+    var empty = GrayView(Span(data), Int.max, 0)
+    assert_equal(len(squared_distance_transform(empty)), 0)
+    var long = List[UInt8](length=65539, fill=0)
+    long[0] = 255
+    for vertical in [False, True]:
+        var view = GrayView(
+            Span(long),
+            1 if vertical else len(long),
+            len(long) if vertical else 1,
+        )
+        var actual = squared_distance_transform(view)
+        for i in range(len(long)):
+            assert_equal(actual[i], i * i)
+
+
+def test_distance_sparse_and_dense_rectangles() raises:
+    for density in [1, 2, 7, 37, 97]:
+        var w = 31
+        var h = 13
+        var data = List[UInt8]()
+        for i in range(w * h):
+            data.append(
+                UInt8(255 if ((83 * i + 17) % 401) % density == 0 else 0)
+            )
+        var result = squared_distance_transform(GrayView(ImmSpan(data), w, h))
+        for i in range(w * h):
+            var expected = Int.max
+            for j in range(w * h):
+                if data[j] != 0:
+                    var x = i % w - j % w
+                    var y = i // w - j // w
+                    expected = min(expected, x * x + y * y)
+            assert_equal(result[i], expected)
+
+
+def test_distance_wide_intersections_and_transpose() raises:
+    # The last horizontal intercept and some vertical costs exceed 2^32.
+    # A distant seed can start far past the short axis for one row and
+    # remove all earlier sites in another.
+    var n = 65539
+    var a = List[UInt8](length=3 * n, fill=0)
+    var b = List[UInt8](length=3 * n, fill=0)
+    var seeds = [0, n - 1, n // 3]
+    for j in range(3):
+        a[j * n + seeds[j]] = 1
+        b[3 * seeds[j] + j] = 255
+    var wide = squared_distance_transform(GrayView(ImmSpan(a), n, 3))
+    var tall = squared_distance_transform(GrayView(ImmSpan(b), 3, n))
+    for i in range(n):
+        for j in range(3):
+            var expected = Int.max
+            for k in range(3):
+                var dx = i - seeds[k]
+                var dy = j - k
+                expected = min(expected, dx * dx + dy * dy)
+            assert_equal(wide[j * n + i], expected)
+            assert_equal(tall[3 * i + j], expected)
 
 
 def main() raises:

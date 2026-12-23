@@ -5927,3 +5927,32 @@ fresh output, scratch and GIL's source and intermediate copies.
 Check all output bytes against direct clipped neighborhoods,
 consume the C121 score and use max(2,min(512,⌊32768/(16n)⌋))
 calls per batch.
+
+### C124 · Squared Euclidean distance
+
+Use Boost.GIL `gil/image_processing/distance_transform.hpp`
+with `distance_from::on_pixels`, `distance_type::precise_euclidean`
+and `mask_size::not_applicable`. Process all 5,050 binary masks
+of dimensions 1…4 by 1…3, bit i for pixel i in row order.
+Also use 31×13 masks with value 255 when ((83i+17) mod 401)
+mod k is zero for k=1,2,7,37,97, otherwise zero. Compare all
+58,785 results. Require GIL's gray32f output squared in double
+to lie within 0.001 of an integer before comparing that integer
+to the exact Kiln distance. The largest possible squared
+distance here is 1,044. The bound allows several binary32
+rounding units, well below a half. For seedless masks verify
+the GIL sentinel 10⁹ and the Kiln sentinel Int.max separately
+and emit −1 on each side. Larger grids, exact integer arithmetic
+and rejection rely on native tests. Float distances and squared
+integer distances have different output contracts, so there is
+no matched timing.
+
+[Time](image-analysis.md#c124--squared-euclidean-distance) n×16
+masks at C121 sizes. With v alternating between 0 and 1 choose
+one seed at (v(n−1),15v), a grid where x mod 7 and (y+v) mod 5
+both vanish, or checkerboard seeds at even x+y+v. Use padding
+0,31,257 respectively, reversing the checkerboard rows. Verify
+every value by direct distance, separable nearest grid coordinates
+or parity. Include checked view construction and consume length
+plus both endpoints with max(2,min(512,⌊131072/(16n)⌋)) calls
+per batch.

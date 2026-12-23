@@ -45,6 +45,8 @@ union ImageError(Equatable, ImplicitlyCopyable, Writable):
     """Invalid byte-image analysis input."""
 
     case invalid_histogram()
+    case no_seeds()
+    case distance_overflow()
     case invalid_window()
     case output_too_large()
 
@@ -285,3 +287,98 @@ def gray_dilation(
     index scratch. O(N+1) total work and space independent of kernel size.
     """
     return _rect_extreme[True](image, width, height)
+
+
+enum NoSeeds(Equatable, ImplicitlyCopyable, Writable):
+    """Policy for a nonempty mask whose pixels are all zero."""
+
+    case reject
+    case infinity
+
+
+@fieldwise_init
+struct _Parabola(ImplicitlyCopyable):
+    var at: Int
+    var cost: Int
+    var first: Int
+
+
+def _distance_row(
+    mut data: List[Int], base: Int, w: Int, mut sites: List[_Parabola]
+):
+    # Keep the lower envelope of f[q]+(x-q)^2, storing the first
+    # integer x at which each new site beats the preceding one.
+    sites.clear()
+    for q in range(w):
+        var value = data[base + q]
+        if value == Int.max:
+            continue
+        var intercept = value + q * q
+        var first = 0
+        while len(sites):
+            var p = sites[len(sites) - 1]
+            var diff = intercept - (p.cost + p.at * p.at)
+            first = 0 if diff < 0 else 1 + diff // (2 * (q - p.at))
+            if first > p.first:
+                break
+            _ = sites.pop()
+        if not len(sites):
+            first = 0
+        if first < w:
+            sites.append(_Parabola(q, value, first))
+    var active = 0
+    for x in range(w):
+        if active + 1 < len(sites) and sites[active + 1].first <= x:
+            active += 1
+        var p = sites[active]
+        var dx = x - p.at
+        data[base + x] = p.cost + dx * dx
+
+
+def squared_distance_transform(
+    mask: GrayView[_], *, empty: NoSeeds = NoSeeds.reject
+) raises ImageError -> List[Int]:
+    """Return exact squared distances to the nearest nonzero byte.
+
+    Borrow a w×h mask unchanged. Empty axes yield no output. Reject a
+    seedless nonempty mask or return Int.max throughout on request.
+    Require sizes to fit and squared diagonal below Int.max. O(1+wh)
+    time, O(w) scratch plus wh owned Int results in row order.
+    """
+    var w = mask.width()
+    var h = mask.height()
+    if not w or not h:
+        return List[Int]()
+    var dx = _Magnitude(w - 1)
+    var dy = _Magnitude(h - 1)
+    if dx * dx + dy * dy >= _Magnitude(Int.max):
+        raise ImageError.distance_overflow()
+    if w * h > Int.max // size_of[Int]() or w > Int.max // size_of[_Parabola]():
+        raise ImageError.output_too_large()
+    var costs = List[Int](length=w * h, fill=Int.max)
+    var found = False
+    for x in range(w):
+        var previous = -1
+        for y in range(h):
+            if mask._row(y)[x] != 0:
+                previous = y
+                found = True
+            if previous >= 0:
+                var gap = y - previous
+                costs[y * w + x] = gap * gap
+        var following = h
+        for y in range(h - 1, -1, -1):
+            var i = y * w + x
+            if costs[i] == 0:
+                following = y
+            elif following < h:
+                var gap = following - y
+                costs[i] = min(costs[i], gap * gap)
+    if not found:
+        if empty == NoSeeds.reject:
+            raise ImageError.no_seeds()
+        return costs^
+    var sites = List[_Parabola](capacity=w)
+    for y in range(h):
+        _distance_row(costs, y * w, w, sites)
+    return costs^

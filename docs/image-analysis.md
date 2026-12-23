@@ -264,3 +264,82 @@ are needed per line in the reversed fixture.
 | Dilate 3×3 | 16384 | 2.39e+06 (1.6e+04) | 5.01e+06 (9.8e+03) |
 | Erode 7×7 | 16384 | 2.33e+06 (1.3e+04) | 2.49e+07 (2.4e+04) |
 | Dilate 7×7 | 16384 | 5.09e+06 (1.3e+04) | 2.37e+07 (2e+04) |
+
+## C124 · Squared Euclidean distance
+
+`squared_distance_transform(mask)` treats zero as background
+and every nonzero byte as a seed. This accepts both 0/1 grids
+and C122 masks. Return a new packed List of Int values, the
+minimum of (x−i)²+(y−j)² over all seeds (i,j). A seed has
+distance zero. Equidistant seeds give the same distance.
+
+Empty axes give an empty result. For a nonempty grid with no
+seeds raise `ImageError.no_seeds()`, or select
+`empty=NoSeeds.infinity` to fill with Int.max. Reject dimensions
+whose longest squared diagonal could reach the sentinel, or whose
+temporary or result byte counts cannot be represented. Keep the
+input unchanged on all paths.
+
+### Integral lower envelope
+
+Sweep each column from both ends. The smaller squared gap to
+the preceding and following seed is the least vertical cost
+f(q) for column q. A column with no seeds stays at infinity.
+If any seed exists, every row now has at least one finite site.
+The remaining problem on each row is to minimize f(q)+(x−q)²
+over those sites. This minimizes over all seeds by separating
+the two squared coordinate differences.
+
+Process sites from left to right. For q>p the new site wins
+strictly when 2(q−p)x exceeds f(q)+q²−f(p)−p². Use zero for
+a negative difference and one plus the floor of the quotient
+otherwise. This gives the first winning integer, retaining the
+earlier site on ties. Pop the old site when the new one wins
+by its own start. It no longer owns any part of the envelope.
+Discard a new site whose start lies beyond the row. The surviving
+starts increase strictly. Move a single cursor as x increases.
+Store each site's vertical cost before overwriting the row.
+
+Compute the bound (w−1)²+(h−1)² in UInt128. If accepted, all
+intercepts, final distances and signed differences fit Int.
+The denominator and the one-past crossing also fit because
+q−p≤√Int.max and the denominator is at least two. Never add
+to the sentinel. Every site is pushed at most once and popped
+at most once. With N pixels the total work is O(N+1) including
+at most N site insertions. The output doubles as a vertical
+cost buffer of 8N bytes. One reusable list takes at most 24w
+payload bytes for w sites, independent of seed density.
+
+Exhaust every binary mask at widths 1…4 and heights 1…3,
+checking every pixel against all seeds. Reverse rows, pad
+with active bytes and inspect all guards. Include a three-way
+tie, mixed 1 and 255 seeds, empty masks and 31×13 fixtures
+at five densities. A single endpoint seed on each orientation
+of a 65,539-pixel line checks distances above 32-bit range.
+Also transpose a 65,539×3 grid with one seed per row at
+columns 0, 65,538 and 21,846. Compare both orientations to
+all three candidates at every location. This forces horizontal
+intercepts and vertical costs above 2³² and tests intersections
+far outside the short axis.
+
+On Intel [GIL](references.md#c124--squared-euclidean-distance)
+agreed on all 58,785 results after conversion from floating
+distances and separate validation of the seedless sentinels.
+This covers 5,050 small masks and the five larger grids.
+The difference in output types rules out a direct timing
+comparison.
+
+For 16 rows of width 16,384, the packed distance list uses
+2,097,152 bytes. The envelope reserves 393,216 bytes at that
+width even with just one finite site per row. An all-seed
+mask attains the upper bound of one site per column. The
+density and stride vary together in the timings, so the
+difference between columns cannot isolate either effect.
+
+| Width | One seed | Grid | Checkerboard |
+|---:|---:|---:|---:|
+| 1 | 101 (0.24) | 102 (0.25) | 102 (0.29) |
+| 16 | 813 (1.3) | 915 (0.42) | 1.61e+03 (24) |
+| 128 | 6.68e+03 (6.9) | 7.33e+03 (8.2) | 1.2e+04 (6.3) |
+| 1024 | 5.83e+04 (1.4e+02) | 6.35e+04 (1.7e+02) | 1.01e+05 (1.7e+02) |
+| 16384 | 2.35e+06 (1.9e+03) | 2.49e+06 (2.1e+03) | 3.88e+06 (9.8e+02) |

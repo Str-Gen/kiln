@@ -5,6 +5,7 @@ from std.benchmark import keep
 from std.testing import assert_equal
 from std.time import perf_counter_ns
 from datastructures import (
+    squared_distance_transform,
     gray_erosion,
     gray_dilation,
     otsu_threshold,
@@ -180,6 +181,53 @@ def _morph(
     _measure(high_label, n, "scalar", turns, dilate)
 
 
+def _distance(n: Int, pad: Int, sign: Int, kind: Int, label: StringSpan) raises:
+    var pitch = (n + pad) * sign
+    var offset = 3 + (15 * (n + pad) if sign < 0 else 0)
+    var inputs = List[List[UInt8]]()
+    for v in range(2):
+        var bytes = List[UInt8](length=7 + 16 * (n + pad), fill=255)
+        for y in range(16):
+            for x in range(n):
+                var seed = x == v * (n - 1) and y == 15 * v
+                if kind == 1:
+                    seed = x % 7 == 0 and (y + v) % 5 == 0
+                elif kind == 2:
+                    seed = (x + y + v) % 2 == 0
+                bytes[offset + y * pitch + x] = UInt8(255 if seed else 0)
+        var img = GrayView(Span(bytes), n, 16, offset=offset, stride=pitch)
+        var dist = squared_distance_transform(img)
+        assert_equal(len(dist), 16 * n)
+        for y in range(16):
+            for x in range(n):
+                var a = x - v * (n - 1)
+                var b = y - 15 * v
+                var expected = a * a + b * b
+                if kind == 1:
+                    # Each axis contains a seed coordinate within one period.
+                    var nearest = Int.max
+                    for i in range(max(0, x - 6), min(n, x + 7)):
+                        if i % 7 == 0:
+                            nearest = min(nearest, (x - i) * (x - i))
+                    var vertical = Int.max
+                    for j in range(16):
+                        if (j + v) % 5 == 0:
+                            vertical = min(vertical, (y - j) * (y - j))
+                    expected = nearest + vertical
+                elif kind == 2:
+                    expected = (x + y + v) % 2
+                assert_equal(dist[y * n + x], expected)
+        inputs.append(bytes^)
+
+    def apply(v: Int) raises {inputs, offset, pitch, n} -> Int:
+        var src = GrayView(Span(inputs[v]), n, 16, stride=pitch, offset=offset)
+        var dist = squared_distance_transform(src)
+        keep(dist)
+        return len(dist) + dist[0] + dist[len(dist) - 1]
+
+    _measure(label, n, "scalar", max(2, min(512, 131072 // (16 * n))), apply)
+
+
 def main() raises:
     header()
     for n in [1, 16, 128, 1024, 16384]:
@@ -198,3 +246,6 @@ def main() raises:
         _morph(n, 0, 1, 3, 3, "morph-low3", "morph-high3")
         _morph(n, 31, 1, 7, 7, "morph-low7", "morph-high7")
         _morph(n, 257, -1, 31, 3, "morph-row-min", "morph-row-max")
+        _distance(n, 0, 1, 0, "distance-single")
+        _distance(n, 31, 1, 1, "distance-grid")
+        _distance(n, 257, -1, 2, "distance-checker")
