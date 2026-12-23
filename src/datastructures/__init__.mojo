@@ -694,5 +694,6 @@ from .random_engines import (
     SubtractWithCarryEngine,
     DiscardBlockEngine,
     IndependentBitsEngine,
+    ShuffleOrderEngine,
     random_bits,
 )

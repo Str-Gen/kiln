@@ -412,3 +412,57 @@ struct IndependentBitsEngine[
     def base(self) -> ref[self._base] Self.E:
         """Borrow immutable base state."""
         return self._base
+
+
+struct ShuffleOrderEngine[
+    E: RandomWordEngine & Copyable & Deinitable, capacity: Int
+](Copyable, Movable, RandomWordEngine):
+    """Shuffle one base stream through a fixed-size table."""
+
+    comptime min_word = Self.E.min_word
+    comptime max_word = Self.E.max_word
+    comptime _cardinality = _Wide(Self.max_word) - _Wide(Self.min_word) + 1
+    var _base: Self.E
+    var _table: Array[UInt64, Self.capacity]
+    var _selector: UInt64
+
+    def __init__(out self, var base: Self.E):
+        """Take ownership, consuming capacity+1 base draws."""
+        comptime assert Self.capacity > 0
+        comptime assert Self.min_word <= Self.max_word
+        self._base = base^
+        self._table = Array[UInt64, Self.capacity](fill=0)
+        self._selector = 0
+        for i in range(Self.capacity):
+            self._table[i] = self._base.next_word()
+        self._selector = self._base.next_word()
+
+    def next_word(mut self) -> UInt64:
+        """Draw one replacement and return the selected old word; O(1)."""
+        var offset = self._selector - Self.min_word
+        var index = 0
+        comptime if Self.capacity == 1:
+            pass
+        elif Self._cardinality <= _Wide(UInt64.max) and (
+            Self._cardinality - 1
+        ) <= _Wide(UInt64.max) // _Wide(Self.capacity):
+            index = Int(
+                offset * UInt64(Self.capacity) // UInt64(Self._cardinality)
+            )
+        else:
+            index = Int(
+                _Wide(offset) * _Wide(Self.capacity) // Self._cardinality
+            )
+        self._selector = self._table[index]
+        self._table[index] = self._base.next_word()
+        return self._selector
+
+    def discard(mut self, var count: UInt64):
+        """Skip count output steps in O(count) time and constant scratch."""
+        while count != 0:
+            _ = self.next_word()
+            count -= 1
+
+    def base(self) -> ref[self._base] Self.E:
+        """Borrow immutable base state."""
+        return self._base

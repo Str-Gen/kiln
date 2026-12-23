@@ -5704,3 +5704,6 @@ with exact draw-count contracts and copied-base Boost.Random comparisons.
 
 E022 uses [unbiased bit packing](e-series/independent-bits.md), with borrowed
 and owned engine entry points, exact chunk rejection and Boost.Random streams.
+
+E023 uses [shuffle table engines](e-series/shuffle-order.md), with exact
+selection arithmetic and a documented full-width Boost divergence.
