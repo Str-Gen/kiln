@@ -339,3 +339,56 @@ def separable_convolution(
                 raise RasterError.arithmetic_failure()
             result.append(total)
     return result^
+
+
+comptime _Coordinate = SIMD[DType.int128, 1]
+
+
+def _bracket(i: Int, src: Int, dst: Int) -> Tuple[Int, Int, _Coordinate]:
+    # Center mapped to source coordinates in units of 1/(2*dst).
+    var numerator = (2 * _Coordinate(i) + 1) * _Coordinate(src) - _Coordinate(
+        dst
+    )
+    if numerator <= 0:
+        return (0, 0, _Coordinate(0))
+    var scale = 2 * _Coordinate(dst)
+    var left = Int(numerator // scale)
+    if left >= src - 1:
+        return (src - 1, src - 1, _Coordinate(0))
+    return (left, left + 1, numerator % scale)
+
+
+def bilinear_resize(
+    image: GrayView[_], width: Int, height: Int
+) raises RasterError -> List[UInt8]:
+    """Map pixel centers, clamp at endpoints, then round halves upward.
+
+    Return a fresh packed rectangle. Require nonnegative dimensions and
+    a representable byte count. Empty output needs no source pixels.
+    Nonempty output requires both source extents positive. Borrow the
+    image unchanged. O(1+width*height) time, O(1) scratch beyond output.
+    """
+    var count = _raster_count(width, height, 1)
+    if not count:
+        return List[UInt8]()
+    if image.width() == 0 or image.height() == 0:
+        raise RasterError.invalid_shape()
+    var result = List[UInt8](capacity=count)
+    var dx = 2 * _Coordinate(width)
+    var dy = 2 * _Coordinate(height)
+    var denominator = dx * dy
+    for y in range(height):
+        var (y0, y1, b) = _bracket(y, image.height(), height)
+        var upper = image._row(y0)
+        var lower = image._row(y1)
+        for x in range(width):
+            var (x0, x1, a) = _bracket(x, image.width(), width)
+            var top = (
+                _Coordinate(upper[x0]) * (dx - a) + _Coordinate(upper[x1]) * a
+            )
+            var bottom = (
+                _Coordinate(lower[x0]) * (dx - a) + _Coordinate(lower[x1]) * a
+            )
+            var total = top * (dy - b) + bottom * b
+            result.append(UInt8((total + denominator // 2) // denominator))
+    return result^

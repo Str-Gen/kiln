@@ -1,6 +1,7 @@
 """Padded row-major grayscale data and borrowed windows."""
 
 from datastructures import (
+    bilinear_resize,
     EdgeMode,
     separable_convolution,
     SummedAreaTable,
@@ -24,3 +25,5 @@ def main() raises:
         "Smoothed",
         separable_convolution(image, smooth, smooth, edge=EdgeMode.clamp),
     )
+
+    print("Resize", bilinear_resize(image, 2, 3))

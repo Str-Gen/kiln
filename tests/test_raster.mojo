@@ -3,7 +3,9 @@
 from std.math import nan
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
+from datastructures.interpolation import BilinearGrid
 from datastructures import (
+    bilinear_resize,
     EdgeMode,
     separable_convolution,
     SummedAreaTable,
@@ -295,6 +297,101 @@ def test_separable_rejects_bad_kernels() raises:
     with assert_raises(error=RasterError.invalid_kernel()):
         _ = separable_convolution(view, unit, bad)
     assert_equal(data[0], UInt8(255))
+
+
+def _tent_weight(i: Int, src: Int, dst: Int, p: Int) -> Int:
+    # Linear basis evaluated at the clamped point, in units of 1/(2*dst).
+    var pos = min((src - 1) * 2 * dst, max(0, (2 * i + 1) * src - dst))
+    return max(0, 2 * dst - abs(pos - 2 * p * dst))
+
+
+def test_resize_direct_tents() raises:
+    for w in range(1, 6):
+        for h in range(1, 5):
+            var pitch = w + 7
+            var data = _bytes(3 + pitch * h)
+            var saved = data.copy()
+            var start = 1 + (h - 1) * pitch
+            var src = GrayView(Span(data), w, h, offset=start, stride=-pitch)
+            for dx in range(1, 9):
+                for dy in range(1, 8):
+                    var dst = bilinear_resize(src, dx, dy)
+                    assert_equal(len(dst), dx * dy)
+                    for y in range(dy):
+                        for x in range(dx):
+                            var total = 0
+                            var weights = 0
+                            for row in range(h):
+                                for col in range(w):
+                                    var value = Int(
+                                        saved[start + col - row * pitch]
+                                    )
+                                    var weight = _tent_weight(
+                                        x, w, dx, col
+                                    ) * _tent_weight(y, h, dy, row)
+                                    total += weight * value
+                                    weights += weight
+                            assert_equal(weights, 4 * dx * dy)
+                            assert_equal(
+                                dst[y * dx + x],
+                                UInt8((total + weights // 2) // weights),
+                            )
+            assert_equal(data, saved)
+
+
+def test_resize_ramp_and_grid() raises:
+    var pixels = List[UInt8]()
+    var values = List[Float64]()
+    for row in range(3):
+        for col in range(4):
+            pixels.append(UInt8(7 + 3 * col + 11 * row))
+            values.append(Float64(7 + 3 * col + 11 * row))
+    var grid = BilinearGrid(values, 3, 4)
+    var image = GrayView(ImmSpan(pixels), 4, 3)
+    for w in [1, 2, 4, 8, 16]:
+        for h in [1, 2, 4, 8]:
+            var y = bilinear_resize(image, w, h)
+            for i in range(w):
+                for j in range(h):
+                    var a = min(
+                        Float64(3),
+                        max(
+                            Float64(0),
+                            (Float64(i) + 0.5) * 4 / Float64(w) - 0.5,
+                        ),
+                    )
+                    var b = min(
+                        Float64(2),
+                        max(
+                            Float64(0),
+                            (Float64(j) + 0.5) * 3 / Float64(h) - 0.5,
+                        ),
+                    )
+                    var value = Float64(7) + 3 * a + 11 * b
+                    assert_equal(grid.value(a, b), value)
+                    assert_equal(y[i + j * w], UInt8(Int(value + 0.5)))
+    var tie: List[UInt8] = [0, 255]
+    var line = GrayView(ImmSpan(tie), 2, 1)
+    var result: List[UInt8] = [0, 64, 191, 255]
+    assert_equal(bilinear_resize(line, 4, 1), result)
+    assert_equal(bilinear_resize(line, 1, 1)[0], UInt8(128))
+    var corner: List[UInt8] = [0, 1, 0, 0]
+    var small = GrayView(ImmSpan(corner), 2, 2)
+    assert_equal(bilinear_resize(small, 1, 1)[0], UInt8(0))
+
+
+def test_resize_rejections_and_empty() raises:
+    var data = _bytes(1)
+    var src = GrayView(Span(data), 1, 1)
+    var none = GrayView(Span(data), 0, 1)
+    with assert_raises(error=RasterError.invalid_shape()):
+        _ = bilinear_resize(src, -1, 0)
+    with assert_raises(error=RasterError.invalid_shape()):
+        _ = bilinear_resize(none, 1, 2)
+    with assert_raises(error=RasterError.output_too_large()):
+        _ = bilinear_resize(src, Int.max, 2)
+    assert_equal(len(bilinear_resize(src, Int.max, 0)), 0)
+    assert_equal(len(bilinear_resize(none, 0, Int.max)), 0)
 
 
 def main() raises:

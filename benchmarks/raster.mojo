@@ -4,6 +4,7 @@ from std.testing import assert_equal
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from datastructures import (
+    bilinear_resize,
     EdgeMode,
     separable_convolution,
     SummedAreaTable,
@@ -164,6 +165,53 @@ def _conv(
     _measure(label, n, "scalar", max(2, min(4096, 65536 // (17 * n))), apply)
 
 
+def _resize(
+    n: Int, w: Int, h: Int, pad: Int, sign: Int, label: StringSpan
+) raises:
+    var pitch = (w + 1 + pad) * sign
+    var offset = 3 + ((h - 1) * (w + 1 + pad) if sign < 0 else 0)
+    var data = _pixels(7 + h * (w + 1 + pad))
+    var src = GrayView(Span(data), w + 1, h, stride=pitch, offset=offset)
+    for v in range(2):
+        var dst = bilinear_resize(src.window(v, 0, w, h), n, 16)
+        assert_equal(len(dst), 16 * n)
+        for y in range(16):
+            var sy = min(
+                Float64(h - 1),
+                max(Float64(0), (Float64(y) + 0.5) * Float64(h) / 16 - 0.5),
+            )
+            var y0 = Int(sy)
+            var y1 = min(h - 1, y0 + 1)
+            var b = sy - Float64(y0)
+            for x in range(n):
+                var sx = min(
+                    Float64(w - 1),
+                    max(
+                        Float64(0),
+                        (Float64(x) + 0.5) * Float64(w) / Float64(n) - 0.5,
+                    ),
+                )
+                var x0 = Int(sx)
+                var x1 = min(w - 1, x0 + 1)
+                var a = sx - Float64(x0)
+                var p = offset + v + y0 * pitch
+                var q = offset + v + y1 * pitch
+                var value = (
+                    (1 - b) * (1 - a) * Float64(data[p + x0])
+                    + (1 - b) * a * Float64(data[p + x1])
+                    + b * (1 - a) * Float64(data[q + x0])
+                    + b * a * Float64(data[q + x1])
+                )
+                assert_equal(dst[y * n + x], UInt8(Int(value + 0.5)))
+
+    def apply(v: Int) raises {src, w, h, n} -> Int:
+        var dst = bilinear_resize(src.window(v, 0, w, h), n, 16)
+        keep(dst)
+        return len(dst) + Int(dst[0]) + Int(dst[len(dst) - 1])
+
+    _measure(label, n, "scalar", max(2, min(4096, 65536 // (16 * n))), apply)
+
+
 def main() raises:
     header()
     for n in [1, 31, 257, 4097, 65539]:
@@ -178,3 +226,7 @@ def main() raises:
         _conv(n, 31, 1, EdgeMode.clamp, "conv-clamp")
         _conv(n, 257, -1, EdgeMode.zero, "conv-reverse")
         _conv(n, 31, 1, EdgeMode.reflect, "conv-reflect")
+    for n in [1, 8, 64, 1024, 16384]:
+        _resize(n, n // 2 + 1, 7, 0, 1, "resize-up")
+        _resize(n, 2 * n + 1, 33, 31, 1, "resize-down")
+        _resize(n, n, 16, 257, -1, "resize-reverse")

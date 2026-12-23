@@ -215,3 +215,69 @@ comparison was identified.
 | Zero | 65539 | 5.9e+06 (4.5e+03) | 5.95e+06 (4.6e+04) |
 | Clamp | 65539 | 6.41e+06 (1.5e+04) | 6.71e+06 (7.7e+04) |
 | Zero, reversed | 65539 | 5.85e+06 (3.1e+04) | 6.77e+06 (1.2e+05) |
+
+## C120 · Pixel-center bilinear resize
+
+`bilinear_resize(image,width,height)` returns a new packed UInt8
+image without retaining the source. Map destination column i to
+source coordinate (i+½)·source_width/width−½. Apply the same
+mapping vertically. Clamp both coordinates to the nearest source
+center on that axis when outside. A singleton source axis is
+constant. A singleton destination axis samples the source midpoint.
+Interpolate before rounding, then round once to the nearest byte,
+taking exact halves toward the larger value.
+
+Reject negative dimensions and unrepresentable output sizes.
+An empty destination returns an empty list even on an empty
+source. A nonempty destination requires a nonempty source.
+This is point sampling without a low-pass filter. Downsampling
+can alias high-frequency detail.
+
+### Exact rounding
+
+Use the bilinear interpolation law from [C37](interpolation.md#c37--bilinear-grid).
+The owned Float64 grid requires at least two knots per axis.
+Here the input is borrowed, singleton axes are valid, and
+byte ties need exact comparisons. Write a source coordinate as
+((2i+1)S−D)/(2D), where S and D are positive source and target
+extents. Clamp at the endpoints. Else use the quotient and its
+successor as indices and the remainder as the right weight in
+units of 1/(2D). These complementary weights sum to one per axis.
+Compute both horizontal numerators, combine them vertically,
+add half the final denominator and divide once. The result is
+in [0,255] because the four weights are nonnegative and sum to
+one. There is no intermediate channel rounding.
+
+For signed 64-bit dimensions (2i+1)S<2¹²⁷. The final denominator
+is four times the checked output area and is below 2⁶⁵. Even
+after multiplying by 255 and adding the rounding bias the total
+fits signed 128-bit arithmetic. Use constant extra space and
+O(1+N) work for N output bytes. At most four samples per pixel
+are read, including at the clamped edges.
+
+Compare 1,120 size combinations against direct tent weights
+over every source pixel in reversed, guarded layouts. Independently
+check affine ramps against C37 on dyadic coordinates, exact
+midpoints, corner extension, a two-dimensional case where early
+rounding changes the answer, empty outputs and overflow.
+
+On Intel [GIL](references.md#c120--bilinear-resize) matched
+all 178,560 bytes on dyadic grids. The timing checksums matched
+in all 15 groups and earlier C119 groups repeated. GIL had
+lower medians throughout. Kiln uses exact integer arithmetic
+for all target widths. The largest destination has 262,144
+output bytes. GIL's floating intermediate uses an additional
+2,097,152 bytes for this comparison. The reversed layout
+preserves the source dimensions.
+
+| Layout | Width | Kiln | Boost.GIL |
+|---|---:|---:|---:|
+| Up | 1 | 439 (3.7) | 82.8 (0.1) |
+| Down | 1 | 526 (2.9) | 95.3 (0.16) |
+| Reversed | 1 | 197 (1.2) | 82.8 (0.02) |
+| Up | 64 | 1.06e+04 (2.7e+02) | 4.4e+03 (4.1) |
+| Down | 64 | 1.03e+04 (1.3e+02) | 4.31e+03 (3.9) |
+| Reversed | 64 | 1.02e+04 (14) | 4.39e+03 (2.5) |
+| Up | 16384 | 2.62e+06 (6.4e+03) | 1.09e+06 (2.3e+03) |
+| Down | 16384 | 2.62e+06 (6.1e+03) | 1.12e+06 (3.5e+03) |
+| Reversed | 16384 | 2.64e+06 (1.9e+03) | 1.09e+06 (1.9e+03) |

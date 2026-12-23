@@ -5657,3 +5657,31 @@ uses a padded row buffer for each pass. Compare every output
 with direct 2D summation before timing. Retain the output, consume
 its length plus 32 times the sum of its endpoints, and use
 max(2,min(4096,⌊65536/(17n)⌋)) calls per batch.
+
+### C120 · Bilinear resize
+
+Use Boost.GIL `gil/extension/numeric/resample.hpp` and
+`gil/extension/numeric/sampler.hpp`. Call `resample_pixels` with
+`bilinear_sampler` and the C120 clamped center transform on each
+axis. The standard resize transform aligns endpoints differently.
+Since the sampler casts its average back to the source pixel type,
+use a lazy double-valued gray view of the bytes via
+`color_converted_view` in `gil/image_view_factory.hpp`. Copy the
+value with no intensity scaling. Store double results and add ½
+before conversion to UInt8. Use C119 source layouts and both
+windows. Sweep destination widths 1,2,4,8,16 and heights 1,2,4,8.
+Compare all 178,560 output bytes exactly. The dyadic coordinates
+and weights in this comparison are representable. Independent
+integer tents cover non-dyadic destinations.
+
+[Time](raster.md#c120--pixel-center-bilinear-resize) resizing
+to n×16 at n=1,8,64,1024,16384. Alternate x=0,1 windows
+from a one-column-wider parent using the C119 byte pattern.
+Source extents and layouts are (1+⌊n/2⌋)×7 without padding,
+(2n+1)×33 with padding 31, and n×16 reversed with padding 257.
+Check complete outputs before timing using direct dyadic blends
+in Mojo and integer arithmetic for the Boost harness. Include
+the subview, allocation and rounding. The Boost path additionally
+uses 8N temporary bytes to preserve fractions for matched rounding.
+Consume the length and two endpoint bytes, retaining the output,
+over max(2,min(4096,⌊65536/(16n)⌋)) calls per batch.
