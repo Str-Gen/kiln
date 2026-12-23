@@ -644,4 +644,8 @@ from .integer_factors import (
     BezoutCertificate,
     extended_gcd,
 )
-from .integer_bounds import checked_integer_log2, power_of_two_bounds
+from .integer_bounds import (
+    checked_integer_log2,
+    power_of_two_bounds,
+    bit_field_mask,
+)

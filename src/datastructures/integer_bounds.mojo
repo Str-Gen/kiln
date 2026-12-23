@@ -32,3 +32,26 @@ def power_of_two_bounds[
     if exponent == top:
         raise Error("upper power of two does not fit the input type")
     return lower, lower << Scalar[dtype](1)
+
+
+def bit_field_mask[dtype: DType, offset: Int, width: Int]() -> Scalar[dtype]:
+    """Return a contiguous field of ones in an unsigned integer scalar.
+
+    Offsets start at the least significant bit. The empty field is zero even
+    at the end of the word. Require 0 <= offset <= bits and
+    0 <= width <= bits-offset at compile time. No allocation or mutation.
+    O(1) time and space, all values known at compile time.
+    """
+    comptime bits = bit_width_of[dtype]()
+    comptime assert (
+        dtype.is_integral() and not dtype.is_signed() and 8 <= bits <= 64
+    )
+    comptime assert 0 <= offset <= bits
+    comptime assert 0 <= width <= bits - offset
+    comptime if width == 0:
+        return 0
+    elif width == bits:
+        return Scalar[dtype].max
+    else:
+        comptime low = (Scalar[dtype](1) << Scalar[dtype](width)) - 1
+        return low << Scalar[dtype](offset)

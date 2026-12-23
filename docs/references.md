@@ -5640,3 +5640,6 @@ and compares positive inputs against Boost's extended Euclidean operation.
 
 E003 uses [checked integer power bounds](e-series/integer-bounds.md) and
 compares the positive-input logarithm against Boost.Integer.
+
+E004 uses [compile-time bit field masks](e-series/bit-field-masks.md) and
+compares their values with the pinned Boost.Integer mask templates.
