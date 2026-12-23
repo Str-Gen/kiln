@@ -79,7 +79,10 @@ An unpivoted diagnostic can miss ill conditioning. Check every
 basis vector through 32 rows for orthogonality within 5×10⁻¹⁴
 and reconstruction within 2×10⁻¹² on bounded inputs. Check zero,
 near-dependent and repeated columns and scales 10⁻²⁵⁰ and 10²⁵⁰.
-[Boost comparison](references.md#c106--compact-qr) deferred.
+On Intel [Boost.uBLAS](references.md#c106--compact-qr) agreed
+on 35,460 thin-factor entries and applications within 7.55 × 10⁻¹⁵
+absolute error after normalizing signs. This comparison uses
+known dyadic factors, excludes rank loss and is pending on AMD.
 
 Applying previously stored reflectors won all four groups.
 

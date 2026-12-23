@@ -5469,7 +5469,30 @@ use max(2,min(4096,⌊32768/n²⌋)) calls per batch.
 
 ### C106 · Compact QR
 
-No matching compact unpivoted Boost interface identified.
+Although no matching compact unpivoted QR was identified, check
+the thin factors and both applications with Boost.uBLAS
+`numeric/ublas/matrix.hpp`, `numeric/ublas/matrix_expression.hpp`
+and `numeric/ublas/operation.hpp`. Let d be 2,4,8 and m=d².
+Take n=1,m−1,m and v=0,1. Start with the first n columns of
+the m×m Walsh matrix U. Its entry (i,j) is (−1) raised to the
+number of ones in the bitwise AND of i and j, divided by d.
+Negate rows with (i+v) mod 3=0. Distinct columns are orthogonal
+by pairing rows differing in a bit on which the columns disagree.
+
+Use an upper triangle R with diagonal (2+i mod 4)/2 and
+strict upper entries (((5i+3j+v) mod 7)−3)/64. Native code
+forms A=UR by direct sums. The adapter uses `prod` for UR,
+UᵀA, Uy and Uᵀx, with yⱼ=((31j+v) mod 13)−6 and
+xᵢ=((17i+3v) mod 11)−5. All reference sums are exact dyadics.
+Normalize each native Q column and corresponding R row by the
+sign of its diagonal to select the unique positive-diagonal
+thin QR. Compare the m×n thin Q by applying Q to basis vectors,
+all of R, Qy with trailing zeros in y and the first n entries
+of Qᵀx, adjusting signs consistently. Require 2×10⁻¹² absolute
+agreement for up to 64 reflections of these bounded vectors.
+This comparison excludes the choice of orthogonal complement
+and rank-deficient inputs.
+
 [Time applying Qᵀ](linear-systems.md#c106--compact-householder-qr)
 to ones, with or without rebuilding. Use C105 batches through
 n=64. For m=2n set Aᵢⱼ=((17i+31j+ij) mod 23−11)/128 plus two
