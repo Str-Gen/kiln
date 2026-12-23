@@ -158,8 +158,12 @@ Tests enumerate all parenthesizations for the 508 dimension
 vectors over {1,3} with 1…7 operands. Replay every product on live
 ranges. Also check the CLRS example (15,125), the exact signed
 limit, overflowing alternatives, zero dimensions and a 65-way
-chain of equal squares. [External comparison](references.md#c71--matrix-chain-costs)
-is deferred. Time 2,7,32,129 matrices for max(2,min(4096,⌊1048576/n³⌋))
+chain of equal squares. On Intel [Boost.Graph paths over
+boundary subsets](references.md#c71--matrix-chain-costs) agreed
+with replayed costs on 9,837 dimension vectors including zeros.
+That comparison is pending on AMD.
+
+Time 2,7,32,129 matrices for max(2,min(4096,⌊1048576/n³⌋))
 calls. A separate memoized top-down model checks costs outside
 timing. For variants v=0,1 take the high six bits plus one from
 C69's generator for each successive dimension, or set every

@@ -4851,8 +4851,17 @@ schedule as C69.
 
 ### C71 · Matrix-chain costs
 
-External comparison deferred. No matching Boost parenthesization
-solver was identified. Check [native costs and product order](planning.md#c71--matrix-chain-parenthesization)
+For n=1…7 take all n+1 dimensions in {0,1,3}, low ternary
+digit first. Use [Boost.Graph](#c66--longest-common-subsequence)
+to find the shortest path on subsets of the n−1 remaining
+interior boundaries. Removing boundary j multiplies adjacent
+blocks bounded by the nearest remaining i<j<k, permanently
+retaining 0 and n. The edge weight is dᵢdⱼdₖ. Every valid
+product order is a path from the full set to the empty set
+and each path is executable. Compare optimal cost and replay
+the native postorder by deleting matching boundaries. The
+exponential graph is a small-case oracle with no timing or
+overflow comparison. Check [native costs and product order](planning.md#c71--matrix-chain-parenthesization)
 by exhaustive enumeration and replay.
 
 ### C72 · Grid distances
