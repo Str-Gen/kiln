@@ -5377,3 +5377,36 @@ uses diagonal 4, adjacent diagonals −1 and a right-hand side
 for the all-ones solution. Check each element within 10⁻¹⁴.
 Use C101 sizes and batch counts and consume 100 times the sum
 of endpoint values rounded to an integer. No timing claim.
+
+### C109 · Conjugate gradient
+
+The uBLAS sparse matrix-vector primitive is `axpy_prod` in
+`numeric/ublas/operation.hpp`. The roadmap's `operation_sparse.hpp`
+handles matrix-matrix products. Use row-major zero-based
+`compressed_matrix<double>` from `matrix_sparse.hpp`, with type
+checks off, index checks on and finite input and output checks in
+the adapter. Independently solve the dense conversion by pivoted
+`lu_factorize` and `lu_substitute` from `lu.hpp`. No matching full
+CG iteration, residual history or breakdown policy was identified.
+
+Use orders 1…64. Set diagonal 4 and the adjacent diagonals −1.
+For v in 0,1 set xᵢ=(17i+5v) mod 13 − 6 and form b=Ax. Compare
+every product bit and every solution component with absolute
+error at most 10⁻¹¹ using the known x and scaled difference at most
+10⁻¹¹ against LU, scaling by max(1,|LU|). Run from zero with
+absolute tolerance 10⁻¹¹, zero relative tolerance and at most
+80 steps. The smallest eigenvalue is at least 2, so the residual
+target allows half this absolute solution error in exact arithmetic.
+
+[Measure](iterative-solvers.md#c109--sparse-conjugate-gradient) the
+same products at orders 1, 17, 257, 4,097 and 65,539. Prepare both x
+vectors, matrix and direct right-hand sides outside timing. Alternate
+vectors and retain results. Consume the sum of output endpoints.
+Compare only those product calls against uBLAS. Use
+max(2,min(8192,⌊262144/n⌋)) calls per sample. For native construction,
+CG solves and exact initial guesses use the same formula with
+(4096,65536), (2048,32768), (4096,65536) respectively. Use relative
+tolerance 10⁻¹⁰ and cap 64. Check every answer against x to 10⁻⁷
+absolute error (allowing for the larger RHS norm), including the
+zero-step path. Consume nonzero counts or 1024 times the step count
+plus the rounded sum of endpoints scaled by 32.

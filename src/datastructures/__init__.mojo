@@ -102,6 +102,13 @@ from .numerical_stability import (
     CompensatedSum,
     NumericError,
 )
+from .iterative_solvers import (
+    IterationError,
+    IterationStatus,
+    IterationResult,
+    csr_matvec,
+    conjugate_gradient,
+)
 from .linear_systems import (
     tridiagonal_solve,
     QRFactorization,
