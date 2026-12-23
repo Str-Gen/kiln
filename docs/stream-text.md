@@ -48,21 +48,22 @@ Check all one- and two-byte inputs against pinned
 Split at every offset, including in longer sequences near the
 lead-byte limits and long ASCII runs. Check absolute failures,
 EOF, reset and overflow separately. The complete-input
-Boost.Locale comparison agreed on 196,894 AMD rows. It covers
+Boost.Locale comparison agreed on 196,894 rows per CPU. It covers
 validity, count on success and valid prefix on failure. Native
 tests establish the precise offending byte and stream lifecycle.
 
-At n=65539 the whole-buffer path lost to Boost for all three
+On AMD at n=65539 the whole-buffer path lost to Boost for all three
 shapes, as it did at the four smaller sizes. Whole native calls
 beat each chunked variant in all 15 groups and the pinned path in
 5/15. Prefer the pinned implementation for large contiguous
-inputs on this AMD host. Intel remains pending on the CPU lock.
+inputs on this AMD host. On Intel the native whole call also lost
+to Boost in all 15 pairs and beat the pinned path in six.
 
-| Fixture | AMD native | AMD Boost |
-|---|---:|---:|
-| ASCII | 4.85e+04 (5) | 2.42e+04 (10) |
-| Mixed | 1.05e+05 (9.3e+02) | 6.54e+04 (60) |
-| Malformed | 1.04e+05 (1e+02) | 6.58e+04 (5.2e+02) |
+| Fixture | AMD native | AMD Boost | Intel native | Intel Boost |
+|---|---:|---:|---:|---:|
+| ASCII | 4.85e+04 (5) | 2.42e+04 (10) | 2.32e+04 (22) | 1.29e+04 (14) |
+| Mixed | 1.05e+05 (9.3e+02) | 6.54e+04 (60) | 1.03e+05 (64) | 6.61e+04 (1.8e+02) |
+| Malformed | 1.04e+05 (1e+02) | 6.58e+04 (5.2e+02) | 1.03e+05 (90) | 6.7e+04 (2.6e+02) |
 
 ## C78 · Bounded UTF transcoding
 
@@ -98,21 +99,21 @@ for every scalar. Guard both ends and retry after every capacity
 of a mixed string. Include malformed tails, replacement boundaries
 and zero space. [Boost.Locale](references.md#c78--utf-transcoding)
 matched all 1,112,064 scalar encodings in both directions and
-all 2,048 isolated surrogate failures on AMD. Replacement and
+all 2,048 isolated surrogate failures on both CPUs. Replacement and
 sink exhaustion rely on native tests.
 
 Fresh output (n=65539) includes the different allocation and
-initialization costs. Boost won all 20 such pairs. Native whole
+initialization costs. Boost won all 20 such pairs on each CPU. On AMD native whole
 buffer reuse beat fresh allocation and five-unit pages in all
 20 groups. For mixed UTF-16 to UTF-8 at this size, reuse took
-about 131 µs and paging 227 µs. Intel is pending.
+about 131 µs and paging 227 µs.
 
-| Fixture | AMD native | AMD Boost |
-|---|---:|---:|
-| ASCII → UTF-16 | 8.53e+04 (15) | 3.06e+04 (1.4e+02) |
-| ASCII → UTF-8 | 8.62e+04 (35) | 4.07e+04 (1e+03) |
-| Mixed → UTF-16 | 1.83e+05 (70) | 9.7e+04 (20) |
-| Mixed → UTF-8 | 1.51e+05 (1.8e+04) | 8.93e+04 (8.8e+02) |
+| Fixture | AMD native | AMD Boost | Intel native | Intel Boost |
+|---|---:|---:|---:|---:|
+| ASCII → UTF-16 | 8.53e+04 (15) | 3.06e+04 (1.4e+02) | 8.01e+04 (4.2e+02) | 3.09e+04 (1.1e+02) |
+| ASCII → UTF-8 | 8.62e+04 (35) | 4.07e+04 (1e+03) | 8.28e+04 (1.4e+02) | 2.94e+04 (75) |
+| Mixed → UTF-16 | 1.83e+05 (70) | 9.7e+04 (20) | 1.63e+05 (3.6e+02) | 7.43e+04 (3.1e+02) |
+| Mixed → UTF-8 | 1.51e+05 (1.8e+04) | 8.93e+04 (8.8e+02) | 1.19e+05 (2.4e+02) | 7.97e+04 (1.6e+02) |
 
 ## C79 · Sampled UTF-8 positions
 
@@ -139,22 +140,22 @@ iterator and codepoint slices at seven strides through Int.max.
 Mix NUL, combining marks, U+10FFFF and a deterministic sample
 (seed 20261222). Clear the source, copy the index, try truncated
 and illegal bytes. [Boost.Locale](references.md#c79--scalar-boundaries)
-agreed on all 279,664 AMD position and end rows. This checks
+agreed on all 279,664 position and end rows per CPU. This checks
 boundaries and values only.
 
 At n=65539 the default stores 2,049 offsets (16,392 bytes)
 versus 65,539 (524,312 bytes) at stride one. Construction of
-the default took 75,013 (50) ns for ASCII and 249,857 (231) ns
+the default on AMD took 75,013 (50) ns for ASCII and 249,857 (231) ns
 for mixed. The default won 8/10 lookup groups against pinned
 codepoint slices, losing on both singletons. It won only those
 two against stride one and all ten against stride 256. The
 table shows lookups at n=65539, excluding construction.
-Intel is pending.
+Intel had the same win counts for the three comparisons.
 
-| Fixture | AMD stride 32 | AMD stride 1 |
-|---|---:|---:|
-| ASCII | 9.69 (0.28) | 5.66 (0.28) |
-| Mixed | 15.3 (0.28) | 7.5 (0.34) |
+| Fixture | AMD stride 32 | AMD stride 1 | Intel stride 32 | Intel stride 1 |
+|---|---:|---:|---:|---:|
+| ASCII | 9.69 (0.28) | 5.66 (0.28) | 9.41 (0.16) | 4.91 (0.25) |
+| Mixed | 15.3 (0.28) | 7.5 (0.34) | 18.8 (1) | 6.94 (0.47) |
 
 ## C80 · Lossless line reader
 
@@ -194,13 +195,14 @@ mutation, reset, offset rollback and closed calls. No matched
 Boost implementation was identified.
 
 At 65,539 bytes the table includes the work of the synchronous
-consumer. Whole feeds beat 31-byte chunks in 14/15 groups
+consumer. On AMD whole feeds beat 31-byte chunks in 14/15 groups
 (losing on 17 unbroken bytes) and beat single bytes in 15/15.
-The full AMD suite passed 659 cases and the three additional
-runners. The Intel CPU lock was busy.
+On Intel whole feeds beat chunks in 7/15 groups and single bytes
+in 14/15. Each full suite passed 659 cases and the three additional
+runners.
 
-| Fixture | AMD whole | AMD 31 bytes |
-|---|---:|---:|
-| Unbroken | 4.99e+04 (10) | 6.49e+04 (5.5) |
-| Mixed | 5.07e+04 (35) | 9.19e+04 (1.4e+02) |
-| Empty lines | 4.86e+04 (15) | 6.97e+04 (34) |
+| Fixture | AMD whole | AMD 31 bytes | Intel whole | Intel 31 bytes |
+|---|---:|---:|---:|---:|
+| Unbroken | 4.99e+04 (10) | 6.49e+04 (5.5) | 3.63e+04 (4.5e+02) | 5.81e+04 (1e+03) |
+| Mixed | 5.07e+04 (35) | 9.19e+04 (1.4e+02) | 8.43e+04 (1.2e+03) | 9.25e+04 (1.4e+03) |
+| Empty lines | 4.86e+04 (15) | 6.97e+04 (34) | 7.13e+04 (6.9e+02) | 4.56e+04 (1.1e+02) |
