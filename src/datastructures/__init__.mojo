@@ -680,4 +680,9 @@ from .small_determinant import (
     small_determinant,
 )
 from .small_inverse import small_inverse
-from .quaternion import Quaternion, rotation_quaternion, rotate_vector
+from .quaternion import (
+    Quaternion,
+    rotation_quaternion,
+    rotate_vector,
+    slerp_shortest,
+)

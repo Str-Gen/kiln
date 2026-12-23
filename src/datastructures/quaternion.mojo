@@ -1,6 +1,6 @@
 """Finite binary64 quaternion values and checked Hamilton arithmetic."""
 
-from std.math import isfinite, sqrt, frexp, ldexp, floor, sin, cos
+from std.math import isfinite, sqrt, frexp, ldexp, floor, sin, cos, asin
 from .fixed_vector import VectorRead
 from ._exact_products import _Bins, _Factor, _add_product, _round_products
 
@@ -276,3 +276,72 @@ def rotate_vector[
     if not (isfinite(x) and isfinite(y) and isfinite(z)):
         raise Error("rotation result overflow")
     return [x, y, z]
+
+
+def _rotation_sinc(x: Float64) -> Float64:
+    if abs(x) < 1e-4:
+        var square = x * x
+        return 1 - square / 6 + square * square / 120
+    return sin(x) / x
+
+
+def slerp_shortest(
+    a: Quaternion, b: Quaternion, t: Float64
+) raises -> Quaternion:
+    """Interpolate normalized rotations along the shortest quaternion arc.
+
+    Require nonzero finite quaternions and finite t in [0,1]. Return the
+    sign-adjusted second orientation when t=1. A zero dot product keeps the
+    supplied second sign. O(1) work and fixed storage, no mutation.
+    """
+    if not isfinite(t) or t < 0 or t > 1:
+        raise Error("rotation interpolation parameter outside [0,1]")
+    var q = a.normalized()
+    var r = b.normalized()
+    # For normalized inputs every component has magnitude at most one.
+    # Four product roundings and three additions have absolute error below
+    # 2^-48, so only near-orthogonal cases require the exact sign oracle.
+    var dot = q.w * r.w + q.x * r.x + q.y * r.y + q.z * r.z
+    if abs(dot) <= 3.552713678800501e-15:
+        dot = _four_products[1, 1, 1, 1](
+            _Factor(q.w),
+            _Factor(r.w),
+            _Factor(q.x),
+            _Factor(r.x),
+            _Factor(q.y),
+            _Factor(r.y),
+            _Factor(q.z),
+            _Factor(r.z),
+        )
+    if dot < 0:
+        r = Quaternion(-r.w, -r.x, -r.y, -r.z)
+    if t == 0:
+        return q
+    if t == 1:
+        return r
+    var dw = q.w - r.w
+    var dx = q.x - r.x
+    var dy = q.y - r.y
+    var dz = q.z - r.z
+    var scale = max(max(abs(dw), abs(dx)), max(abs(dy), abs(dz)))
+    if scale == 0:
+        return q
+    dw /= scale
+    dx /= scale
+    dy /= scale
+    dz /= scale
+    var theta = 2 * asin(
+        min(
+            Float64(1),
+            scale * sqrt(dw * dw + dx * dx + dy * dy + dz * dz) * 0.5,
+        )
+    )
+    var base = _rotation_sinc(theta)
+    var left = (1 - t) * _rotation_sinc((1 - t) * theta) / base
+    var right = t * _rotation_sinc(t * theta) / base
+    return Quaternion(
+        left * q.w + right * r.w,
+        left * q.x + right * r.x,
+        left * q.y + right * r.y,
+        left * q.z + right * r.z,
+    ).normalized()

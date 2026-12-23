@@ -5678,3 +5678,6 @@ normalization and QVM `rot_quat` comparison on matched finite inputs.
 
 E015 uses [quaternion vector rotations](e-series/rotate-vector.md), with
 normalized inputs, exact row-product accumulation and QVM finite-domain comparisons.
+
+E016 uses [short-arc quaternion interpolation](e-series/slerp.md), with
+sign-aligned QVM `slerp180` comparisons on the matched domain.
