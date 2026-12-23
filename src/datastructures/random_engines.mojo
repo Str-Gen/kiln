@@ -1,5 +1,6 @@
 """Local reproducible integer random engines."""
 
+from std.collections import MutSpan
 from .integer_factors import _gcd_unsigned
 from .integer_bounds import bit_field_mask
 
@@ -129,37 +130,102 @@ struct MT19937(Copyable, Movable, RandomWordEngine):
         self._index = 624
 
     @staticmethod
-    def _twist_word(current: UInt32, next: UInt32, distant: UInt32) -> UInt32:
+    @inline(.always)
+    def _twist_word[
+        width: Int
+    ](
+        current: SIMD[.uint32, width],
+        next: SIMD[.uint32, width],
+        distant: SIMD[.uint32, width],
+    ) -> SIMD[.uint32, width]:
         var low = (current & UInt32(0x80000000)) | (next & UInt32(0x7FFFFFFF))
-        var mask = UInt32(0) - (low & UInt32(1))
+        var mask = SIMD[.uint32, width](0) - (low & UInt32(1))
         return distant ^ (low >> 1) ^ (mask & UInt32(0x9908B0DF))
 
-    def _twist(mut self):
-        for i in range(227):
-            self._state[i] = Self._twist_word(
-                self._state[i], self._state[i + 1], self._state[i + 397]
+    @inline(.always)
+    def _twist_range[first: Int, end: Int, offset: Int, width: Int](mut self):
+        comptime assert first >= 0 and end <= 623
+        comptime assert first + offset >= 0 and end + offset <= 624
+        comptime assert width <= abs(offset)
+        comptime stop = end - (end - first) % width if width > 1 else first
+        comptime if width > 1:
+            var state = self._state.unsafe_ptr()
+            for i in range(first, stop, width):
+                # SAFETY: for each full group i+width <= end. The next
+                # window ends at most at 623, the distant one inside state.
+                # All reads precede the store. A negative offset refers
+                # only to previously refreshed words, never to this group.
+                var words = Self._twist_word[width](
+                    state.unsafe_load[width=width](i),
+                    state.unsafe_load[width=width](i + 1),
+                    state.unsafe_load[width=width](i + offset),
+                )
+                state.unsafe_store[width=width](i, words)
+        for i in range(stop, end):
+            self._state[i] = Self._twist_word[1](
+                self._state[i], self._state[i + 1], self._state[i + offset]
             )
-        for i in range(227, 623):
-            self._state[i] = Self._twist_word(
-                self._state[i], self._state[i + 1], self._state[i - 227]
-            )
-        self._state[623] = Self._twist_word(
+
+    def _twist[width: Int = 1](mut self):
+        # The largest power of two below the 227-word dependency distance.
+        comptime lanes = min(width, 128)
+        self._twist_range[0, 227, 397, lanes]()
+        self._twist_range[227, 623, -227, lanes]()
+        self._state[623] = Self._twist_word[1](
             self._state[623], self._state[0], self._state[396]
         )
         self._index = 0
 
+    @staticmethod
+    @inline(.always)
+    def _temper[
+        width: Int
+    ](var y: SIMD[.uint32, width]) -> SIMD[.uint32, width]:
+        y ^= y >> 11
+        y ^= (y << 7) & UInt32(0x9D2C5680)
+        y ^= (y << 15) & UInt32(0xEFC60000)
+        return y ^ (y >> 18)
+
     def next_word(mut self) -> UInt64:
-        """Return the next tempered word; O(1) amortized, O(624) block refresh.
+        """Return the next tempered word in O(1) amortized, O(624) on refresh.
         """
         if self._index == 624:
             self._twist()
         var y = self._state[self._index]
         self._index += 1
-        y ^= y >> 11
-        y ^= (y << 7) & UInt32(0x9D2C5680)
-        y ^= (y << 15) & UInt32(0xEFC60000)
-        y ^= y >> 18
-        return UInt64(y)
+        return UInt64(Self._temper[1](y))
+
+    def fill[width: Int = 1](mut self, output: MutSpan[UInt32, _]):
+        """Write the next n UInt32 words, advancing exactly n draws.
+
+        Borrow the destination exclusively. Empty output leaves the engine
+        unchanged. Width one is the scalar path. The destination needs only
+        scalar alignment. O(n+624) worst-case work and O(width) scratch.
+        """
+        comptime assert (
+            width > 0 and (width & (width - 1)) == 0
+        ), "MT19937 fill width must be a positive power of two"
+        var offset = 0
+        while offset < len(output):
+            if self._index == 624:
+                self._twist[width]()
+            var count = min(624 - self._index, len(output) - offset)
+            var blocks = count - count % width
+            var src = self._state.unsafe_ptr()
+            var dst = output.unsafe_ptr()
+            for i in range(0, blocks, width):
+                # SAFETY: i + width <= count in this state block and the
+                # output span. Use scalar alignment on both pointers.
+                var words = src.unsafe_load[width=width](self._index + i)
+                dst.unsafe_store[width=width](
+                    offset + i, Self._temper[width](words)
+                )
+            for i in range(blocks, count):
+                output[offset + i] = Self._temper[1](
+                    self._state[self._index + i]
+                )
+            self._index += count
+            offset += count
 
     def discard(mut self, var count: UInt64):
         """Skip count outputs without tempering; O(count+624) worst-case work.

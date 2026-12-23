@@ -908,6 +908,96 @@ Boost group probing, erasure metadata, load management, iterators/references,
 capacity, and layout are not equivalent to this scalar table. This result is
 semantic evidence only; no timing, memory-use comparison, or speedup is claimed.
 
+## Hash and bulk data panels
+
+F001–F004 use the
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+The local [inventory checkout](#boost-module-inventory) has the same
+gitlinks for all used modules. Only Context changed among its 159 library
+gitlinks. Check the gitlinks and clean include directories before building.
+Use the [1.3 protocol](#kiln-comparison-protocol-on-mojo-13) for separate
+optimized processes. C++ includes come from the pinned modules. Audit the
+compiler dependency output with `-MD -MF` to exclude system Boost headers.
+
+Mojo 1.3.0 source inspection used [the matching Modular checkout](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+under Apache 2.0 with LLVM exceptions. Inspect `collections/dict.mojo`,
+`collections/set.mojo`, `collections/_swisstable.mojo`, `collections/list.mojo`,
+`collections/optional.mojo`, `collections/span.mojo`, `memory/pointer.mojo`,
+`bit/bit.mojo` and `random/random.mojo`. The native suite exercises the
+common Dict and Set operations, including Dict.setdefault and Dict of
+Lists. No matching CRC or MT19937 stream was identified in the pinned
+stdlib. Independent bitwise and recurrence models cover those algorithms.
+
+### Recreate the discrete comparisons
+
+All indices start at zero. Use UInt64 state s initialized to 20261223.
+Each advance computes 6364136223846793005s + 1442695040888963407 modulo
+2⁶⁴. Use decimal output with single spaces between fields and one LF per
+record. The [wave report](f-series/review-wave01.md) gives record counts
+and measurement settings.
+
+1. [Grouped tables](hash-probing.md) target
+   [Boost.Unordered](https://github.com/boostorg/unordered/tree/636164f1357cf217374313820a457c31b50fcfc7/include/boost/unordered),
+   specifically `unordered_flat_map.hpp`, `unordered_flat_set.hpp` and the
+   group layout in `detail/foa/core.hpp`. Repeat independently at widths
+   1, 8, 16, 32 and 64. Use unsigned keys and values with hash
+   ((k mod 7) << 32) OR 0xffffffff. Declare it avalanching to disable Boost post-mixing for this stress case. For i in 0 through 8191 advance s,
+   let k = (s >> 32) mod 257 and op = (s >> 17) mod 16. Clear both
+   structures every 1021 steps including step zero. Otherwise every 251
+   steps erase entries for which (k XOR value) mod 4 is zero, including
+   the corresponding set keys. Otherwise op below 8 inserts or assigns s
+   and inserts the key into the set, 8–11 erases both and 12 reserves 4k.
+   Other operations only query. Emit width, i, k, change count, map size,
+   set presence as 0 or 1 and mapped value or zero. Count only new inserts,
+   successful erases or entries removed by retention. Clear and reserve
+   report zero. Finish by querying every key 0 through 256 at i = 8192+k.
+2. [Grouped values](hash-multimap.md) use the same generator, keys, widths
+   and hash with `boost::unordered_multimap` from
+   [unordered_map.hpp](https://github.com/boostorg/unordered/blob/636164f1357cf217374313820a457c31b50fcfc7/include/boost/unordered/unordered_map.hpp).
+   Clear every 2053 steps including zero. Otherwise op below 11 inserts
+   (k, (s >> 40) mod 9), 11–13 erase the entire group and 14–15 query.
+   Op 13 transfers out the values in Kiln and reports their length.
+   Emit width, i, k, total size, group count, removed count and nine
+   multiplicities for values 0 through 8. Count over equal_range to avoid
+   relying on a particular order. Finish with all 257 keys at i = 8192.
+3. [MT19937](mt19937-bulk.md) uses [Boost.Random mersenne_twister.hpp](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/mersenne_twister.hpp)
+   and [detail/seed_impl.hpp](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/detail/seed_impl.hpp).
+   Iterate seeds 0, 1, 5489, 4294967295, then widths 1, 2, 4, 8, 16,
+   then skips 0, 1, 226, 227, 396, 397, 622, 623, 624, 625, 1247, 6241.
+   Reseed and discard for each triple. On that same engine fill chunks
+   of 0, 1, 33, 615, 624, 625, 1271 UInt32 words at offset one. Print
+   each word and one additional scalar draw after each chunk. Call
+   `mt19937.generate` only for positive lengths. Its pinned helper checks
+   the end after writing. For zero length perform no Boost draws before
+   the additional scalar draw. Kiln accepts the empty span directly.
+4. [CRC](crc.md) targets [Boost.CRC crc.hpp](https://github.com/boostorg/crc/blob/d547322aa734b37901fa79e7b5e71040d698ce69/include/boost/crc.hpp).
+   Advance s 4098 times and use the highest byte each time. Skip the first
+   byte. In the model order below check every prefix of lengths 0 to 4097
+   with both crc_basic and crc_optimal. Emit model index, prefix length,
+   interim remainder and checksum. Then split the 4097 bytes into records
+   at sizes 1, 3, 7, 31, 64, 127, 512, 1025, 4096, 4097 and 4098.
+   For each size and each lane count 1, 2, 4, 8, 16 use a fresh crc_optimal
+   per record, including the final partial record. Emit model index,
+   record size, lane count, record index and checksum.
+
+The following parameters use hexadecimal numbers except for the bit count.
+The last two columns give input and output reflection.
+
+| Bits | Polynomial | Initial | Final XOR | In | Out |
+|---:|---|---|---|---|---|
+| 8 | 07 | 0 | 0 | No | No |
+| 13 | 1CF5 | 159A | 11B | Yes | No |
+| 16 | 1021 | FFFF | 0 | No | No |
+| 16 | 8005 | 0 | 0 | Yes | Yes |
+| 16 | 1021 | 7 | 63 | No | Yes |
+| 32 | 04C11DB7 | FFFFFFFF | FFFFFFFF | Yes | Yes |
+| 32 | 1EDC6F41 | FFFFFFFF | FFFFFFFF | Yes | Yes |
+| 40 | 0004820009 | A010000100 | 67240 | No | No |
+| 64 | 42F0E1EBA9EA3693 | 0 | 0 | No | No |
+| 64 | 42F0E1EBA9EA3693 | FFFFFFFFFFFFFFFF | 0 | Yes | Yes |
+
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

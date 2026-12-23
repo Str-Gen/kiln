@@ -1,5 +1,7 @@
-"""Owning scalar linear-probing containers; see docs/scalar-hash-containers.md."""
-from std.sys import size_of
+"""Owning linear probing with optional SIMD control bytes."""
+from std.bit import count_trailing_zeros
+from std.memory import pack_bits
+from std.sys import Endian, size_of
 
 
 def _default_hash[K: Hashable](key: K) -> UInt64:
@@ -16,23 +18,29 @@ struct HashEntry[K: Copyable & Deinitable, V: Copyable & Deinitable](
     var value: Self.V
 
 
-struct _Slot[K: Copyable & Deinitable, V: Copyable & Deinitable](
-    Copyable, Movable
-):
+struct _Slot[
+    K: Copyable & Deinitable, V: Copyable & Deinitable, grouped: Bool = False
+](Copyable, Movable):
     var entry: Optional[HashEntry[Self.K, Self.V]]
-    var used: Bool
+    # The grouped layout records the used state in a separate byte.
+    var used: Array[Bool, Int(not Self.grouped)]
 
     def __init__(out self):
         self.entry = None
-        self.used = False
+        self.used = Array[Bool, Int(not Self.grouped)](fill=False)
 
 
 struct HashMap[
     K: Copyable & Deinitable & Hashable & Equatable,
     V: Copyable & Deinitable,
     hash_key: def(K) thin -> UInt64 = _default_hash[K],
+    probe_width: Int = 1,
 ](Copyable, Movable, Sized):
     """Own unique keys and values; equality must imply identical stable hashes.
+
+    Probe one slot by default. Width 8, 16, 32 or 64 enables SIMD
+    fingerprint checks on little-endian targets, even in a short table.
+    Each positive match is verified by key equality. See docs/hash-probing.md.
 
     Linear probing, live load <= 1/2, occupied load <= 3/4. Snapshot independence
     follows element copy semantics. A value borrow depends on the map's storage.
@@ -42,13 +50,29 @@ struct HashMap[
     All operation bounds exclude nonconstant element/hash/equality costs.
     """
 
-    var _slots: List[_Slot[Self.K, Self.V]]
+    comptime _grouped = Self.probe_width > 1 and Endian.native() == Endian.little
+
+    comptime _Storage = _Slot[Self.K, Self.V, Self._grouped]
+
+    var _slots: List[Self._Storage]
+    # Zero elements for scalar tables. A grouped table owns one byte list.
+    var _controls: Array[List[UInt8], Int(Self._grouped)]
     var _size: Int
     var _occupied: Int
 
     def __init__(out self):
         """Construct a lazy empty map in O(1)."""
-        self._slots = List[_Slot[Self.K, Self.V]]()
+        comptime assert (
+            Self.probe_width == 1
+            or Self.probe_width == 8
+            or Self.probe_width == 16
+            or Self.probe_width == 32
+            or Self.probe_width == 64
+        ), "probe width must be 1, 8, 16, 32 or 64"
+        self._slots = List[Self._Storage]()
+        self._controls = Array[List[UInt8], Int(Self._grouped)](
+            fill=List[UInt8]()
+        )
         self._size = 0
         self._occupied = 0
 
@@ -64,20 +88,99 @@ struct HashMap[
         """Return deleted slot count in O(1); occupied = len + tombstones."""
         return self._occupied - self._size
 
+    @staticmethod
+    def _tag(digest: UInt64) -> UInt8:
+        # Keep the original low bits for the home slot. Multiply modulo
+        # 2^64 before taking seven upper bits so small identity hashes
+        # also yield a spread of tags. 0 means never used, 1 means erased.
+        return UInt8((digest * UInt64(0x9E3779B97F4A7C15)) >> 57) | 0x80
+
+    @inline(.always)
+    def _used(self, index: Int) -> Bool:
+        comptime if Self._grouped:
+            return self._controls[0][index] != 0
+        else:
+            return self._slots[index].used[0]
+
+    @inline(.always)
+    def _mark(mut self, index: Int, cap: Int, value: UInt8):
+        comptime if Self._grouped:
+            self._controls[0][index] = value
+            if index < Self.probe_width - 1:
+                self._controls[0][cap + index] = value
+
+    def _probe_blocks[
+        insert: Bool
+    ](self, key: Self.K, digest: UInt64) -> Tuple[Bool, Int]:
+        comptime width = Self.probe_width
+        var cap = self.capacity()
+        var start = Int(digest & UInt64(cap - 1))
+        var tag = Self._tag(digest)
+        var deleted = -1
+        var controls = self._controls[0].unsafe_ptr()
+        for _ in range(max(1, cap // width)):
+            # SAFETY: start <= cap-1, with width-1 extra initialized bytes.
+            # The suffix mirrors up to one whole table. In short tables
+            # an empty slot is guaranteed within the first cap lanes, so
+            # no later lane can be selected. Loads use byte alignment.
+            var group = controls.unsafe_load[width=width](start)
+            var empty = UInt64(pack_bits(group.eq(0)))
+            # The low one-bit identifies the first empty slot. Unsigned
+            # subtraction also gives an all-ones prefix when none is empty.
+            var before = (empty & (UInt64(0) - empty)) - 1
+            var candidates = UInt64(pack_bits(group.eq(tag))) & before
+            while candidates != 0:
+                var index = (start + Int(count_trailing_zeros(candidates))) & (
+                    cap - 1
+                )
+                if self._slots[index].entry.value().key == key:
+                    return True, index
+                candidates &= candidates - 1
+            comptime if insert:
+                # A tombstone is only a provisional insertion position.
+                # A matching live key later in the chain takes precedence.
+                if deleted < 0 and self._occupied != self._size:
+                    var holes = UInt64(pack_bits(group.eq(1))) & before
+                    if holes != 0:
+                        deleted = (start + Int(count_trailing_zeros(holes))) & (
+                            cap - 1
+                        )
+            if empty != 0:
+                comptime if insert:
+                    if deleted < 0:
+                        deleted = (start + Int(count_trailing_zeros(empty))) & (
+                            cap - 1
+                        )
+                return False, deleted
+            start = (start + width) & (cap - 1)
+        return False, deleted
+
     def _probe(self, key: Self.K) -> Tuple[Bool, Int]:
+        if not self.capacity():
+            return False, -1
+        return self._probe_hashed[False](key, Self.hash_key(key))
+
+    def _probe_hashed[
+        insert: Bool
+    ](self, key: Self.K, digest: UInt64) -> Tuple[Bool, Int]:
         var cap = self.capacity()
         if cap == 0:
             return False, -1
-        var index = Int(Self.hash_key(key) & UInt64(cap - 1))
+        comptime if Self._grouped:
+            if not __is_run_in_comptime_interpreter:
+                return self._probe_blocks[insert](key, digest)
+        var index = Int(digest & UInt64(cap - 1))
         var deleted = -1
         for _ in range(cap):
-            if not self._slots[index].used:
+            if not self._used(index):
                 return False, deleted if deleted >= 0 else index
             if self._slots[index].entry:
                 if self._slots[index].entry.value().key == key:
                     return True, index
-            elif deleted < 0:
-                deleted = index
+            else:
+                comptime if insert:
+                    if deleted < 0:
+                        deleted = index
             index = (index + 1) & (cap - 1)
         # Bounded even if metadata is corrupt; valid tables always have empties.
         return False, deleted
@@ -124,7 +227,7 @@ struct HashMap[
         if requested < 0:
             raise Error("negative hash container reserve")
         comptime MAX_INT = ((1 << (size_of[Int]() * 8 - 2)) - 1) * 2 + 1
-        comptime MAX_SLOTS = MAX_INT // max(1, size_of[_Slot[Self.K, Self.V]]())
+        comptime MAX_SLOTS = MAX_INT // max(1, size_of[Self._Storage]())
         var cap = 8
         if cap > MAX_SLOTS:
             raise Error("hash container allocation is too large")
@@ -140,17 +243,24 @@ struct HashMap[
     def _rehash_prefix(mut self, cap: Int, end: Int):
         # All live entries are before end. The old probe chains are
         # irrelevant because this pass reads only occupied optionals.
-        var fresh = List[_Slot[Self.K, Self.V]](
-            length=cap, fill=_Slot[Self.K, Self.V]()
-        )
+        var fresh = List[Self._Storage](length=cap, fill=Self._Storage())
+        comptime if Self._grouped:
+            var count = cap + Self.probe_width - 1 if cap else 0
+            self._controls[0] = List[UInt8](length=count, fill=0)
         for i in range(end):
             if self._slots[i].entry:
                 var entry = self._slots[i].entry.take()
-                var index = Int(Self.hash_key(entry.key) & UInt64(cap - 1))
-                while fresh[index].used:
-                    index = (index + 1) & (cap - 1)
+                var digest = Self.hash_key(entry.key)
+                var index = Int(digest & UInt64(cap - 1))
+                comptime if Self._grouped:
+                    while self._controls[0][index] != 0:
+                        index = (index + 1) & (cap - 1)
+                    self._mark(index, cap, Self._tag(digest))
+                else:
+                    while fresh[index].used[0]:
+                        index = (index + 1) & (cap - 1)
+                    fresh[index].used[0] = True
                 fresh[index].entry = entry^
-                fresh[index].used = True
         self._slots = fresh^
         self._occupied = self._size
 
@@ -179,28 +289,49 @@ struct HashMap[
         """
         return self._insert[True](key^, value^)
 
+    def setdefault(
+        mut self, var key: Self.K, var default: Self.V
+    ) raises -> ref[self._slots[0].entry.value().value] Self.V:
+        """Insert only if absent, then borrow the mapped value mutably.
+
+        Consume both arguments. On a hit preserve the existing key and
+        value, discarding the arguments. Empty inserts the pair. End this
+        borrow before another access to the map. Costs and errors as insert.
+        """
+        var _, index = self._place[False](key^, default^)
+        return self._slots[index].entry.value().value
+
     def _insert[
         replace: Bool
     ](mut self, var key: Self.K, var value: Self.V) raises -> Bool:
+        return self._place[replace](key^, value^)[0]
+
+    def _place[
+        replace: Bool
+    ](mut self, var key: Self.K, var value: Self.V) raises -> Tuple[Bool, Int]:
         # A unique index can reject a conflict in this same probe, before
         # growth or replacement. Public insert retains assign-on-hit semantics.
-        var found, index = self._probe(key)
+        var digest = Self.hash_key(key)
+        var found, index = self._probe_hashed[True](key, digest)
         if found:
             comptime if replace:
                 self._slots[index].entry.value().value = value^
-            return False
+            return False, index
         if self._size + 1 > self.capacity() // 2:
             self.reserve(self._size + 1)
-            _, index = self._probe(key)
+            _, index = self._probe_hashed[True](key, digest)
         elif self._occupied + 1 > self.capacity() - self.capacity() // 4:
             self._rehash(self.capacity())
-            _, index = self._probe(key)
-        if not self._slots[index].used:
+            _, index = self._probe_hashed[True](key, digest)
+        if not self._used(index):
             self._occupied += 1
         self._slots[index].entry = HashEntry[Self.K, Self.V](key^, value^)
-        self._slots[index].used = True
+        comptime if Self._grouped:
+            self._mark(index, self.capacity(), Self._tag(digest))
+        else:
+            self._slots[index].used[0] = True
         self._size += 1
-        return True
+        return True, index
 
     def _update_existing(mut self, key: Self.K, var value: Self.V):
         # The owner of a secondary index has already proved membership.
@@ -222,9 +353,17 @@ struct HashMap[
         """
         var found, index = self._probe(key)
         if found:
-            self._slots[index].entry = None
-            self._size -= 1
+            _ = self._take_at(index)
         return found
+
+    def _take_at(mut self, index: Int) -> HashEntry[Self.K, Self.V]:
+        # Caller holds an index from the last successful probe. An
+        # occupied slot stays occupied after its entry has been moved out.
+        var entry = self._slots[index].entry.take()
+        comptime if Self._grouped:
+            self._mark(index, self.capacity(), 1)
+        self._size -= 1
+        return entry^
 
     def retain(mut self, keep: Some[def(Self.K, Self.V) -> Bool]) -> Int:
         """Return the number removed and rebuild with no tombstones.
@@ -264,7 +403,10 @@ struct HashMap[
         Previously returned copies/snapshots remain valid. Empty is allowed.
         """
         for i in range(self.capacity()):
-            self._slots[i] = _Slot[Self.K, Self.V]()
+            self._slots[i] = Self._Storage()
+        comptime if Self._grouped:
+            for i in range(len(self._controls[0])):
+                self._controls[0][i] = 0
         self._size = 0
         self._occupied = 0
 

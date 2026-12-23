@@ -12,7 +12,8 @@ For the current package, see the [Boost comparison](../README.md#boost-and-kiln-
 [remaining work](roadmap.md#remaining-work) and [public exports](../src/datastructures/__init__.mojo).
 The table groups selected [source files](../src/datastructures) by proposed
 home. See the [C-series](horizon.md#components), [B-series](blue1/audit.md),
-[D-series](blue1/horizon.md) and [E-series](../prompts/e-series.md) for
+[D-series](blue1/horizon.md), [E-series](../prompts/e-series.md) and
+[F-series](../prompts/f-series.md) for
 the wider scope. Names are file stems. The initializer remains the
 compatibility layer.
 
@@ -26,10 +27,10 @@ compatibility layer.
 | statistics | statistics, sample_statistics, distributions, rolling, resampling | Streaming summaries, probability and resampling |
 | numerics | _compensated, _exact_products, numerical_stability, interpolation, quadrature, dense_matrix, sparse_matrix, linear_systems, iterative_solvers, time_stepping, signals, raster, image_analysis | Numerical kernels, solvers, signal and image processing |
 | text | text_operations, stream_text, search_replace, decimal, records, record_formats, uuid, calendar, url, uri, json, json_fields, json_pointer, json_serializer, json_tree, telemetry | Text, record formats and incremental parsing |
-| containers | bounded_queue, circular_buffer, static_vector, small_vector, multi_index, bimap, flat_map, flat_set, hash_map, hash_set, ordered_map, ordered_multiset, byte_trie | Sequence, key and prefix access |
+| containers | bounded_queue, circular_buffer, static_vector, small_vector, multi_index, bimap, flat_map, flat_set, hash_map, hash_set, hash_multimap, ordered_map, ordered_multiset, byte_trie | Sequence, key and prefix access |
 | trees | binary_search_tree, red_black_tree, avl_tree, b_tree, splay_tree, scapegoat_tree, treap, order_statistic_tree | Tree balancing, rank and selection |
 | heap | heaps, priority_queue, indexed_priority_queue | Value queues and indexed updates |
-| bits | dynamic_bitset, roaring_bitmap, endian | Dense and compressed membership and binary fields |
+| bits | dynamic_bitset, roaring_bitmap, endian, crc | Dense and compressed membership, binary fields and checksums |
 | ranges | fenwick_tree, segment_tree, lazy_segment_tree, sparse_table, interval_map, interval_set, interval_overlap_tree | Aggregate queries, updates and interval algebra |
 | spatial | ball_tree, r_tree, _box_distance | Point distances and bounding boxes |
 | graph | graph, graph_algorithms, disjoint_set, rollback_disjoint_set, strongly_connected_components, two_sat, weighted_graph_algorithms, astar, floyd_warshall, maximum_flow, minimum_cost_flow, bipartite_matching, tree_queries | Traversal, connectivity, paths, flows, matching and rooted forests |

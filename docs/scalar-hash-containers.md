@@ -3,8 +3,10 @@
 Native CPU-only Mojo, based on CLRS,
 *Introduction to Algorithms*, **fourth edition, Chapter 11**, especially §11.4
 (open addressing, linear probing, and deletion markers). This is an original
-implementation of those algorithms using Mojo ownership primitives. SIMD,
-concurrent access, stable addresses, and stable iteration order are deferred.
+implementation of those algorithms using Mojo ownership primitives. See
+[optional SIMD probing](hash-probing.md) for the separate control layout
+and the additional setdefault operation. Concurrent access, stable
+addresses and stable iteration order remain outside the contract.
 No performance or layout equivalence to another implementation is claimed.
 
 The original scalar implementation started from main commit `07e302c` and
@@ -143,9 +145,9 @@ entry and leaves None; then move that entry into exactly one new empty Optional.
 No key/value copy occurs. The remaining old array contains only empty Optionals,
 so its destruction cannot destroy a moved payload. New live Optionals own those
 payloads and destroy them exactly once on removal, replacement, clear, or final
-destruction. All moves are compiler-checked; library code uses no unsafe pointer,
-manual initialization, or manual destructor call. Removing a live entry assigns
-None, destroying both fields. Replacing only its value destroys only the old
+destruction. All moves are compiler-checked. The scalar path uses no unsafe
+pointer, manual initialization or manual destructor call. Removing a live
+entry takes its optional, leaving None and destroying both fields. Replacing only its value destroys only the old
 value; the unused owned incoming key is automatically destroyed. Copy uses
 List/Optional/entry element copies, leaving the source intact. Lifecycle tests
 count constructed/copied/destroyed objects and verify balance after scope exit.

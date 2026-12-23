@@ -12,7 +12,7 @@ and independent comparisons. Building and using Kiln requires no Boost installat
 
 The [pinned Boost tree](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs)
 has **159 modules** under `libs/`. Kiln implements selected operations from
-**30**, has related APIs for **7**, and has no dedicated counterpart for **122**.
+**31**, has related APIs for **7**, and has no dedicated counterpart for **121**.
 These counts describe the [public API](src/datastructures/__init__.mojo).
 A module can appear here for one operation. Follow the links for contracts,
 [comparison scope](docs/references.md) and [how to check the inventory](docs/references.md#boost-module-inventory).
@@ -23,7 +23,7 @@ A module can appear here for one operation. Follow the links for contracts,
 |---|---|---|
 | `container` | [Static](docs/static-vector.md), [small](docs/small-vector.md) and [stable](docs/blue1/stable_vector.md) vectors, [DeVector](docs/blue1/devector.md), [flat](docs/flat-containers.md) and [ordered](docs/ordered-map-multiset.md) collections, [FlatMultiMap](docs/blue1/flat_multimap.md) | Singly linked list, allocator policies |
 | `circular_buffer`, `static_string` | [CircularBuffer](docs/circular-buffer.md) with eviction and borrowed spans, [BoundedString](docs/blue1/bounded_string.md) for bytes | Space-optimized ring, generic character types |
-| `unordered` | [HashMap and HashSet](docs/scalar-hash-containers.md), [HashMultiSet](docs/blue1/hash_multiset.md) with counts | Hash multimap, concurrent maps and sets |
+| `unordered` | [HashMap and HashSet](docs/scalar-hash-containers.md) with [optional SIMD](docs/hash-probing.md), [HashMultiSet](docs/blue1/hash_multiset.md), [HashMultiMap](docs/hash-multimap.md) | Concurrent maps and sets |
 | `bimap`, `multi_index` | [BiMap](docs/bimap.md), [ManyToOne](docs/blue1/many_to_one.md), [MultiIndex](docs/multi-index.md), [RankedMultiMap](docs/blue1/ranked_multimap.md), [RandomAccessIndex](docs/blue1/random_access_index.md) | Arbitrary combinations of indices on one collection |
 | `heap` | [D-ary, binomial, Fibonacci, pairing and skew heaps](docs/heaps.md), [mutable d-ary handles](docs/blue1/handle_heap.md) | Addressable Fibonacci decrease-key and cascading cuts |
 | `icl` | [Joining sets and maps](docs/interval-algebra.md), [split sets](docs/blue1/split_interval_set.md) and [split maps](docs/blue1/split_interval_map.md) | General open and closed endpoint policies |
@@ -39,6 +39,7 @@ A module can appear here for one operation. Follow the links for contracts,
 | `random` | [MT19937](docs/e-series/mt19937.md), [engine adapters](docs/e-series/independent-bits.md), [Sobol](docs/e-series/sobol.md), [Faure](docs/e-series/faure.md), [Niederreiter](docs/e-series/niederreiter.md), [triangle](docs/e-series/triangle-sampler.md), [piecewise constant](docs/e-series/piecewise-constant.md), [piecewise linear](docs/e-series/piecewise-linear.md) and [sphere](docs/e-series/sphere.md) sampling | Gamma, beta and Poisson generators |
 | `qvm` | [Fixed vectors](docs/e-series/fixed-vector.md), [matrix views](docs/e-series/static-matrix.md), [small inverses](docs/e-series/small-inverse.md), [quaternions](docs/e-series/quaternion.md) and [SLERP](docs/e-series/slerp.md) | General fixed-size matrix algebra |
 | `numeric/ublas`, `numeric/odeint` | [Dense](docs/dense-matrix.md) and [sparse](docs/sparse-matrix.md) matrices, [solvers](docs/linear-systems.md), [Dopri5 and velocity Verlet](docs/time-stepping.md) | General sparse matrix products, stiff ODE steppers |
+| `crc` | [Streaming CRC and batches of records](docs/crc.md), 8–64 bits | Bit-at-a-time input and narrower checksums |
 | `endian`, `charconv` | [Checked binary fields](docs/endian.md), [transactional records](docs/records.md), [finite Float64 decimal conversion](docs/decimal.md) | Arbitrary-base integer text conversion |
 | `uuid`, `date_time` | [UUID text and bytes](docs/records.md), [Gregorian and ISO week dates](docs/calendar.md) | UUID generators, time zones |
 | `url`, `json` | [URI views, paths, query pairs and escapes](docs/url.md), [incremental JSON, document access, pointers and serialization](docs/json.md) | Mutable URL builder, arbitrary edits to a JSON tree |
@@ -60,13 +61,13 @@ Some modules cover C++ language facilities or functions already in Mojo's
 standard library. Absence here does not imply a plan to port them.
 
 <details>
-<summary>All 122 remaining Boost modules, grouped by area</summary>
+<summary>All 121 remaining Boost modules, grouped by area</summary>
 
 | Area | Module paths under <code>libs/</code> |
 |---|---|
 | Concurrency and distributed graphs | `atomic`, `context`, `coroutine`, `coroutine2`, `fiber`, `graph_parallel`, `interprocess`, `lockfree`, `mpi`, `property_map_parallel`, `thread` |
 | Math and number types | `decimal`, `int128`, `logic`, `multi_array`, `multiprecision`, `numeric/conversion`, `numeric/interval`, `ratio`, `rational`, `safe_numerics`, `units` |
-| Text and parsing | `conversion`, `convert`, `crc`, `format`, `lexical_cast`, `nowide`, `parser`, `serialization`, `spirit`, `tokenizer`, `xpressive` |
+| Text and parsing | `conversion`, `convert`, `format`, `lexical_cast`, `nowide`, `parser`, `serialization`, `spirit`, `tokenizer`, `xpressive` |
 | Networking and services | `asio`, `beast`, `cobalt`, `mqtt5`, `mysql`, `redis` |
 | System and application support | `chrono`, `dll`, `filesystem`, `io`, `iostreams`, `log`, `process`, `program_options`, `signals2`, `stacktrace`, `system`, `timer`, `winapi` |
 | Storage and access | `align`, `any`, `array`, `assign`, `container_hash`, `hash2`, `iterator`, `optional`, `poly_collection`, `property_map`, `ptr_container`, `smart_ptr`, `tuple`, `variant`, `variant2` |
@@ -168,6 +169,10 @@ Run `pixi run example-horspool` for binary and UTF-8 searches.
 
 [Checked binary fields](docs/endian.md) support both byte orders and 24-bit values.
 Run `pixi run example-endian` to update a length-prefixed record.
+[Streaming CRC](docs/crc.md) supports incremental bytes and independent
+records. Run `pixi run example-crc`. [Bulk MT19937](docs/mt19937-bulk.md)
+fills a span with the same stream as consecutive scalar draws.
+Run `pixi run example-mt19937-bulk`.
 
 [`RegularHistogram`](docs/histogram.md) counts Float64 readings with checked
 UInt64 bins, explicit flows and scalar or SIMD bulk fills. Run
@@ -206,12 +211,15 @@ preserve the original representative; queries return owned copies. See the
 [contract and validation](docs/flat-containers.md), and run
 `pixi run example-flat-containers` or `pixi run test-flat-containers`.
 
-`HashMap[K,V]` and `HashSet[K]` provide owning scalar linear-probing
+`HashMap[K,V]` and `HashSet[K]` provide owning linear-probing
 containers with replacement, lookup, deletion, reserve, independent copies, and
 owned snapshots. Expected O(1) lookup/removal and amortized insertion require
 well-distributed hashing; tombstones and adversarial worst cases are detailed
 in the [contract and validation](docs/scalar-hash-containers.md). Run
-`pixi run example-hash-containers`.
+`pixi run example-hash-containers`. Choose an optional compile-time width
+for [SIMD probing](docs/hash-probing.md) with `pixi run example-hash-probing`.
+[HashMultiMap](docs/hash-multimap.md) preserves the order of every value
+for a key, including duplicates. Run `pixi run example-hash-multimap`.
 
 [`MultiIndex[Job]`](docs/multi-index.md) owns records once, finds them by
 unique ID and walks half-open priority ranges in order. Change either key

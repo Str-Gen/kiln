@@ -30,10 +30,15 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 ## Blue0 after Horizon
 
 The [F-series roadmap](../prompts/f-series.md) orders 40 targets in ten
-groups. The first group addresses hash table lookup, duplicate-key payloads,
-batch simulation and record checksums. Wire conversion, text search and
-stable sequence operations follow. These are plans until linked to a tested
-implementation. The E-series owns numerical methods and probability.
+groups. The first four are available in the package. Each review separates
+local checks from outstanding verification on other hardware.
+
+| IDs | Scope | Validation |
+|---|---|---|
+| F001–F004 | [SIMD hash probes](hash-probing.md), [grouped values](hash-multimap.md), [bulk MT19937](mt19937-bulk.md), [streaming and record CRC](crc.md) | [Wave 1](f-series/review-wave01.md) |
+
+Next are [wire conversion and text](../prompts/f-series.md#wave-2--wire-text).
+The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
 
 ## CPU algorithms on Mojo 1.3.0
@@ -155,14 +160,15 @@ Boolean-model tests establish semantics; no performance advantage is claimed.
 ### Scalar hash containers (implemented)
 
 `HashMap[K,V,hash_key]` and `HashSet[K,hash_key]` establish the CLRS fourth-edition
-Chapter 11 scalar baseline before SIMD work. Linear probing bounds live load to
+Chapter 11 scalar baseline. Linear probing bounds live load to
 1/2 and occupied load to 3/4, with tombstones and same-capacity cleanup. Expected
 O(1) lookup/removal and amortized insertion depend on hash distribution; worst
 probe cost is O(n+d+1), and adversarial rehash can be quadratic. See the
 [contract and proofs](scalar-hash-containers.md) and pinned
 [Boost.Unordered flat-container semantic comparison](references.md#scalar-hash-containers).
-Mojo 1.1.0 Dict/Set already cover associative collections with SwissTable group
-probing; this scalar implementation makes no speed or capability-gap claim.
+The optional [grouped control array](hash-probing.md) preserves scalar probe
+order. It also supports [multimap groups](hash-multimap.md). Mojo 1.3.0
+Dict and Set provide SwissTable-based associative collections.
 
 [MultiIndex](multi-index.md) adds two consistent views over one payload.
 A unique hash key gives expected O(1) lookup. Ordered duplicates share a
@@ -454,7 +460,7 @@ SIMD usually accelerates a contiguous kernel or metadata layout; it does not aut
 | Order | Candidate | Vectorization opportunity and limits | Comparison target |
 |---|---|---|---|
 | 1 | Dynamic-bitset Boolean operations, cardinality and fused intersection count (implemented) | Scalar default and explicit SIMD widths; scalar small-input path and word tails. Still O(ceil(U/w)) work at fixed width. [Contract and measured limits](dynamic-bitset-simd.md) | [Boost dynamic bitset](https://github.com/boostorg/dynamic_bitset/blob/develop/include/boost/dynamic_bitset/dynamic_bitset.hpp) |
-| 2 | Flat hash map/set | Investigate metadata and group probing; expected O(1) lookup with suitable hashing/load, worst-case O(n), amortized resizing. Inspect SIMD paths before making claims | [Boost.Unordered](https://www.boost.org/doc/libs/latest/libs/unordered/doc/html/unordered/intro.html), [source](https://github.com/boostorg/unordered) |
+| 2 | Flat hash map/set | [Grouped probing](hash-probing.md) implemented. Check the [measurements](f-series/review-wave01.md) before choosing a width. Scalar remains the default | [Boost.Unordered](https://www.boost.org/doc/libs/latest/libs/unordered/doc/html/unordered/intro.html), [source](https://github.com/boostorg/unordered) |
 
 Stdlib Dict/Set overlap does not block a new hash table. Inspect their implementations as useful context and document differences. Compare memory use, distributions, and operation mixes against Boost. Additional SIMD structures await a suitable Boost reference.
 

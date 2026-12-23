@@ -19,8 +19,8 @@ def _none(k: Int, v: Int) -> Bool:
     return False
 
 
-def _exercise[hash_key: def(Int) thin -> UInt64]() raises:
-    comptime M = HashMap[Int, Int, hash_key]
+def _exercise[hash_key: def(Int) thin -> UInt64, width: Int]() raises:
+    comptime M = HashMap[Int, Int, hash_key, width]
     var expected = Dict[Int, Int]()
     var m = M()
     assert_equal(m.retain(_all), 0)
@@ -70,15 +70,17 @@ def _exercise[hash_key: def(Int) thin -> UInt64]() raises:
         assert_equal(m.capacity(), cap)
         assert_equal(m.tombstones(), 0)
         var live = 0
-        for slot in m._slots:
-            assert_equal(slot.used, Bool(slot.entry))
-            live += Int(slot.used)
+        for i in range(cap):
+            assert_equal(m._used(i), Bool(m._slots[i].entry))
+            live += Int(m._used(i))
         assert_equal(live, len(expected))
 
 
 def test_wrapped_and_normal_probes() raises:
-    _exercise[_collide]()
-    _exercise[_normal]()
+    _exercise[_collide, 1]()
+    _exercise[_normal, 1]()
+    _exercise[_collide, 16]()
+    _exercise[_normal, 16]()
 
 
 def test_compact_when_everything_passes() raises:
@@ -120,11 +122,11 @@ def _even(k: Int, v: _Owner) -> Bool:
     return k == v.id and k % 2 == 0
 
 
-def test_retained_identity_and_destruction() raises:
+def _retained_identity_and_destruction[width: Int]() raises:
     var copies = ArcPointer(0)
     var dead = ArcPointer(List[Int](length=127, fill=0))
     var refs = List[ArcPointer[Int]]()
-    var m = HashMap[Int, _Owner, _collide]()
+    var m = HashMap[Int, _Owner, _collide, width]()
     for k in range(127):
         refs.append(ArcPointer(k))
         _ = m.insert(k, _Owner(k, refs[k], copies, dead))
@@ -138,6 +140,11 @@ def test_retained_identity_and_destruction() raises:
     m.clear()
     assert_equal(copies[], 0)
     assert_equal(dead[], List[Int](length=127, fill=1))
+
+
+def test_retained_identity_and_destruction() raises:
+    _retained_identity_and_destruction[1]()
+    _retained_identity_and_destruction[16]()
 
 
 def main() raises:

@@ -261,6 +261,7 @@ from .order_statistic_tree import OrderStatisticTree
 
 from .hash_map import HashMap, HashEntry
 from .hash_set import HashSet
+from .hash_multimap import HashMultiMap
 from .multi_index import IndexedRecord, MultiIndex
 from .bimap import BiMap, BiMapInsert
 
@@ -432,6 +433,7 @@ from .bayesian_optimization import (
 
 from .horspool import HorspoolPattern
 from .decimal import DecimalError, parse_decimal, format_decimal
+from .crc import CRC, CRCSpec, CRCModel, CRCError, CRC32, CRC32C, CRC64ECMA
 from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant

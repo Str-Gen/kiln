@@ -1,23 +1,24 @@
-"""Owning set using exactly the HashMap scalar table logic."""
+"""Owning set using exactly the HashMap table logic."""
 from .hash_map import HashMap, _default_hash
 
 
 struct HashSet[
     K: Copyable & Deinitable & Hashable & Equatable,
     hash_key: def(K) thin -> UInt64 = _default_hash[K],
+    probe_width: Int = 1,
 ](Copyable, Movable, Sized):
-    """Unique owning keys backed by HashMap[K, Bool, hash_key].
+    """Unique owning keys backed by HashMap[K, Bool, hash_key, probe_width].
 
     Hash/equality, copy semantics, bounds, loads, and invalidation are identical
     to HashMap. Bool is an internal dummy value, not a second table algorithm.
     No stable addresses or iteration order; no concurrent access support.
     """
 
-    var _map: HashMap[Self.K, Bool, Self.hash_key]
+    var _map: HashMap[Self.K, Bool, Self.hash_key, Self.probe_width]
 
     def __init__(out self):
         """Construct a lazy empty set in O(1)."""
-        self._map = HashMap[Self.K, Bool, Self.hash_key]()
+        self._map = HashMap[Self.K, Bool, Self.hash_key, Self.probe_width]()
 
     def __len__(self) -> Int:
         """Return unique key count in O(1)."""
