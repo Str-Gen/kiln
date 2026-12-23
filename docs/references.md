@@ -5651,3 +5651,6 @@ std::array trait comparisons at the pinned QVM revision.
 
 E006 uses [alias-safe vector permutations](e-series/vector-swizzle.md), with
 Boost.QVM swizzle proxies assigned through an independent snapshot.
+
+E007 uses [signed cross products](e-series/cross-product.md), with exact wide
+integer and checked floating arithmetic policies compared on small inputs.

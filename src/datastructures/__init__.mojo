@@ -656,3 +656,9 @@ from .fixed_vector import (
     swizzle,
     assign_swizzle,
 )
+from .cross_product import (
+    CrossProductPolicy,
+    ExactInt64Cross,
+    CheckedFloat64Cross,
+    cross_product,
+)
