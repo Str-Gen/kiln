@@ -1,6 +1,7 @@
 """Chunked signal processing with explicit boundary samples."""
 
 from datastructures import (
+    short_time_features,
     normalized_cross_correlation,
     FIRFilter,
 )
@@ -17,3 +18,7 @@ def main() raises:
     var echo: List[Float64] = [0, 0, 1, 0, 0]
     var pulse: List[Float64] = [1, 0]
     print("Valid lags", normalized_cross_correlation(echo, pulse))
+
+    var audio: List[Float64] = [1, 0, 0, -1, 1]
+    for frame in short_time_features(audio, 4, 3):
+        print("Frame", frame.start, frame.energy, frame.zero_crossing_rate)

@@ -1,8 +1,10 @@
 """Direct signal models independent of chunk size and internal storage."""
 
+from std.math import inf, ldexp, nan, sqrt
+from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
-from std.math import inf, nan, sqrt
 from datastructures import (
+    short_time_features,
     ZeroEnergy,
     normalized_cross_correlation,
     FIRFilter,
@@ -219,6 +221,80 @@ def test_correlation_scaled_inputs() raises:
         shifted_again, ramp, centered=True, zero_energy=ZeroEnergy.reject
     )
     assert_true(abs(small[0] - 1) < 1e-13)
+
+
+def test_frame_exhaustive_sign_sequences() raises:
+    for code in range(729):
+        var x = List[Float64]()
+        var digits = code
+        for _ in range(6):
+            x.append(Float64(digits % 3 - 1))
+            digits //= 3
+        for width in [1, 2, 4, 6, 7]:
+            for hop in [1, 3, 7]:
+                for clip in [False, True]:
+                    var frames = short_time_features(
+                        x, width, hop, include_partial=clip
+                    )
+                    var k = 0
+                    for first in range(0, len(x), hop):
+                        var stop = min(len(x), first + width)
+                        if stop - first < width and not clip:
+                            break
+                        assert_true(k < len(frames))
+                        var frame = frames[k]
+                        assert_equal(frame.start, first)
+                        assert_equal(frame.length, stop - first)
+                        var energy = Float64(0)
+                        var crossings = 0
+                        for i in range(first, stop):
+                            energy += x[i] * x[i]
+                            if x[i]:
+                                var j = i - 1
+                                while j >= first and x[j] == 0:
+                                    j -= 1
+                                if j >= first and x[i] * x[j] < 0:
+                                    crossings += 1
+                        assert_equal(frame.energy, energy)
+                        assert_equal(frame.zero_crossings, crossings)
+                        assert_equal(
+                            frame.zero_crossing_rate,
+                            Float64(crossings)
+                            / Float64(max(stop - first - 1, 1)),
+                        )
+                        k += 1
+                    assert_equal(len(frames), k)
+
+
+def test_frame_plateaus_and_numeric_limits() raises:
+    var x: List[Float64] = [1, -0.0, 0, -1, 0, 1, -1, 1]
+    var frames = short_time_features(x, Int.max, Int.max)
+    assert_equal(len(frames), 1)
+    assert_equal(frames[0].energy, Float64(5))
+    assert_equal(frames[0].zero_crossings, 4)
+    assert_equal(frames[0].zero_crossing_rate, Float64(4) / 7)
+    assert_equal(len(short_time_features(x[:0], 3, 1)), 0)
+    assert_equal(len(short_time_features(x, 3, Int.max)), 1)
+    assert_equal(
+        len(short_time_features(x, Int.max, 3, include_partial=False)), 0
+    )
+    for size in [-1, 0]:
+        with assert_raises(error=SignalError.invalid_frame()):
+            _ = short_time_features(x, size, 1)
+        with assert_raises(error=SignalError.invalid_frame()):
+            _ = short_time_features(x, 2, size)
+    # Each separate square rounds to zero. Together they round to one subnormal.
+    var tiny = ldexp(Float64(1), -538)
+    var small = List[Float64](length=4, fill=tiny)
+    assert_equal(
+        short_time_features(small, 4, 4)[0].energy, bitcast[.float64](UInt64(1))
+    )
+    x[7] = 1e300
+    with assert_raises(error=SignalError.arithmetic_failure()):
+        _ = short_time_features(x, 2, 2)
+    x[7] = inf[.float64]()
+    with assert_raises(error=SignalError.nonfinite_input()):
+        _ = short_time_features(x, 1, 16)
 
 
 def main() raises:

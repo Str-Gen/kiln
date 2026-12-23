@@ -103,6 +103,8 @@ from .numerical_stability import (
     NumericError,
 )
 from .signals import (
+    SignalFrame,
+    short_time_features,
     ZeroEnergy,
     normalized_cross_correlation,
     FIRFilter,

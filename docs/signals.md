@@ -133,3 +133,74 @@ just one valid lag. Centering cost more in all nonempty cases.
 | 257 | 3.27e+03 (65) | 4.99e+03 (3.1) | 3.11e+04 (10) | 3.52e+04 (24) |
 | 4097 | 4.75e+04 (77) | 7.43e+04 (1.6e+02) | 5.22e+05 (2.7e+02) | 6.29e+05 (7e+02) |
 | 65539 | 7.6e+05 (1.3e+03) | 1.19e+06 (2.4e+03) | 1.86e+07 (5.9e+03) | 2.25e+07 (1.3e+03) |
+
+## C115 · Short-time energy and zero-crossing rate
+
+`short_time_features(x, width, hop)` borrows a finite signal and
+returns owned frames beginning at 0, hop, 2 hop, … strictly before
+the end. Width and hop must be positive. Empty input yields no
+frames. Clip each remaining short frame at the end by default.
+With `include_partial=False` stop at the first incomplete frame.
+Validate the full signal even for nonoverlapping frames with gaps.
+
+Each `SignalFrame` stores its start, actual length, sum of squares,
+crossing count and rate. Within that frame ignore signed zeros and
+count sign changes between successive nonzero samples. A zero
+plateau between opposite signs counts once. Leading and trailing
+zeros add no crossings. Divide by the number of adjacent sample
+pairs in the original frame including zeros, returning zero for a
+singleton. No frame inherits a sign from an earlier frame.
+
+### Work and numeric range
+
+With n samples, put b=n−1 for partial frames or b=n−width
+otherwise. The count is zero for negative b, else 1+⌊b/hop⌋.
+Reject byte-count overflow before allocation. Start k·hop is at
+most b, and taking the lesser of width and remaining length before
+adding it avoids signed overflow even with Int.max arguments.
+
+Each frame starts with no previous sign. Remembering only the
+last nonzero sign counts a transition once, regardless of plateau
+length. For energy reuse Kiln's exact binary64 product accumulator.
+Each nonzero square adds three digits in radix 2⁶⁰ at most.
+A bin accumulates less than 2¹²³ before carries for fewer than
+2⁶³ samples. The 72 signed 128-bit bins cover 4,320 bits, enough
+for a square of at most 4,196 bits in units of 2⁻²¹⁴⁸ plus
+the count exponent. Round the sum once to nearest, ties to even.
+Return zero for sufficiently small energy. Reject an infinite
+rounded result without publishing earlier frames.
+
+Worst-case time is O(1+n+s) for s sample visits. At hop one,
+s can be quadratic when width grows with n. Each frame has a
+40-byte payload on x86-64. The working accumulator takes
+1,152 bytes independent of width, plus scalar temporaries.
+
+Enumerate every length-six ternary word (729), five widths,
+three hops and both tail conventions. The oracle searches
+backwards past zeros and sums small exact integer squares.
+Check signed zero, empty and skipped samples, overflow and
+four squares that individually round to zero but add to one
+minimum subnormal.
+
+One failing trial exposed an oracle problem. On this pinned x86-64
+build `ldexp(Float64(1),-1074)` returned −1.59667 × 10²⁹³.
+The scalar stdlib path assembles an exponent field directly and
+cannot construct this subnormal that way. Check the expected
+minimum subnormal by its UInt64 encoding 1. The input 2⁻⁵³⁸
+has a normal exponent.
+
+On Intel [the external energy checks](references.md#c115--short-time-signal-features)
+covered 11,064 frames. The largest absolute difference was
+1.78 × 10⁻¹⁵, and the largest scaled difference was below
+2.22 × 10⁻¹⁶. All C114 checksums repeated. Columns below
+show width/hop with clipped tails in ns per complete call (MAD).
+With n=65,539 the dense schedule returns 65,539 frames
+(2,621,560 bytes) and visits 4,192,480 samples.
+
+| n | 16/16 | 64/16 | 64/1 |
+|---:|---:|---:|---:|
+| 1 | 111 (0.39) | 111 (0.095) | 111 (0.06) |
+| 31 | 379 (0.065) | 475 (0.28) | 5.61e+03 (1.9) |
+| 257 | 3.04e+03 (2.6) | 7.29e+03 (1.1) | 2.47e+05 (34) |
+| 4097 | 1.04e+05 (1.2e+02) | 2.75e+05 (1.2e+02) | 1.98e+06 (1e+04) |
+| 65539 | 1.67e+06 (1.2e+03) | 4.41e+06 (1.7e+03) | 7.01e+07 (1.7e+04) |

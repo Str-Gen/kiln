@@ -5538,3 +5538,22 @@ signal sizes with two inputs v+3 for v=0,1 and patterns v=1
 of 3 and 31 taps. Compare every output with bounded raw moments
 before timing. Use max(2,min(4096,⌊65536/(nm)⌋)) calls per batch.
 Consume the C113 score for each result, zero when empty.
+
+### C115 · Short-time signal features
+
+In Boost.Math `math/tools/norms.hpp` square the `l2_norm` of each
+clipped nonempty frame independently. Use C114 samples with v=2,
+n=1…64, widths 1,3,7,16 and hops 1,4,19. Compare 11,064 energies
+at tolerance 10⁻¹⁴ times max(1,|reference|), allowing rounding in
+the square root and re-squaring of small dyadic sums. Inspect
+`math/statistics/signal_statistics.hpp`. No matching plateau,
+frame schedule or exact product accumulation was identified.
+These remain native checks.
+
+[Time](signals.md#c115--short-time-energy-and-zero-crossing-rate)
+width and hop (16,16), (64,16) and (64,1) with partial frames
+on C113 lengths and C114 input variants. Validate every field
+using direct sums and a sequence of nonzero signs. Retain all
+records and consume the frame count plus first crossing count
+and 64 times last energy. Run max(2,min(4096,⌊65536/n⌋)) calls
+per batch.

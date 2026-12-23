@@ -5,6 +5,7 @@ from std.testing import assert_equal, assert_true
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from datastructures import (
+    short_time_features,
     normalized_cross_correlation,
     FIRFilter,
 )
@@ -153,6 +154,46 @@ def _correlation(n: Int, width: Int, label: StringSpan) raises:
     _measure(label, n, "centered", turns, pearson)
 
 
+def _frames(n: Int, width: Int, hop: Int, label: StringSpan) raises:
+    var inputs = List[List[Float64]]()
+    for v in range(2):
+        inputs.append(_samples(n, 3 + v))
+        var frames = short_time_features(inputs[v], width, hop)
+        assert_equal(len(frames), 1 + (n - 1) // hop)
+        for k in range(len(frames)):
+            var first = k * hop
+            var stop = min(n, first + width)
+            var energy = Float64(0)
+            var signs = List[Bool]()
+            for i in range(first, stop):
+                var x = inputs[v][i]
+                energy += x * x
+                if x:
+                    signs.append(x < 0)
+            var changes = 0
+            for i in range(1, len(signs)):
+                changes += Int(signs[i] != signs[i - 1])
+            assert_equal(frames[k].start, first)
+            assert_equal(frames[k].length, stop - first)
+            assert_equal(frames[k].energy, energy)
+            assert_equal(frames[k].zero_crossings, changes)
+            assert_equal(
+                frames[k].zero_crossing_rate,
+                Float64(changes) / Float64(max(1, stop - first - 1)),
+            )
+
+    def compute(v: Int) raises {inputs, width, hop} -> Int:
+        var frames = short_time_features(inputs[v], width, hop)
+        keep(frames)
+        return (
+            len(frames)
+            + frames[0].zero_crossings
+            + Int(64 * frames[len(frames) - 1].energy)
+        )
+
+    _measure(label, n, "clip", max(2, min(4096, 65536 // n)), compute)
+
+
 def main() raises:
     header()
     for taps in [0, 3, 17, 65]:
@@ -164,3 +205,6 @@ def main() raises:
         _fir(n, 65, "fir-long")
         _correlation(n, 3, "xcorr-short")
         _correlation(n, 31, "xcorr-long")
+        _frames(n, 16, 16, "frames-disjoint")
+        _frames(n, 64, 16, "frames-overlap")
+        _frames(n, 64, 1, "frames-dense")

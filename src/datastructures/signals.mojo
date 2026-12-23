@@ -2,13 +2,17 @@
 
 from std.collections import ImmSpan
 from std.math import isfinite, sqrt
+from std.sys import size_of
 from ._compensated import _Compensated
+from ._exact_products import _Bins, _Factor, _add_product, _round_products
 
 
 union SignalError(Equatable, ImplicitlyCopyable, Writable):
     """Invalid samples, filter state or arithmetic outside finite Float64."""
 
     case invalid_history()
+    case invalid_frame()
+    case output_too_large()
     case empty_template()
     case zero_energy(Int)
     case nonfinite_input()
@@ -221,3 +225,62 @@ def normalized_cross_correlation(
         var score = dot.value() / sqrt(energy * local_energy)
         result.append(max(Float64(-1), min(Float64(1), score)))
     return result^
+
+
+@fieldwise_init
+struct SignalFrame(Equatable, ImplicitlyCopyable):
+    """Owned frame indices and scalar features. No samples are retained."""
+
+    var start: Int
+    var length: Int
+    var energy: Float64
+    var zero_crossings: Int
+    var zero_crossing_rate: Float64
+
+
+def short_time_features(
+    samples: ImmSpan[Float64, _],
+    width: Int,
+    hop: Int,
+    *,
+    include_partial: Bool = True,
+) raises SignalError -> List[SignalFrame]:
+    """Return one owned record per hop, with checked sum of squares.
+
+    Require finite input and positive width and hop. Keep all nonempty
+    clipped frames by default. Omit incomplete frames when requested.
+    Ignore signed zeros in counting sign changes. Divide by length-1
+    or return zero for a singleton. Empty input yields no frames.
+    Reject size or energy overflow without exposing partial output.
+    For n inputs and s visits, use O(1+n+s) time and O(1) scratch.
+    """
+    if width <= 0 or hop <= 0:
+        raise SignalError.invalid_frame()
+    _validate(samples)
+    var last = len(samples) - (1 if include_partial else width)
+    if last < 0:
+        return List[SignalFrame]()
+    var count = 1 + last // hop
+    if count > Int.max // size_of[SignalFrame]():
+        raise SignalError.output_too_large()
+    var frames = List[SignalFrame](capacity=count)
+    for k in range(count):
+        var first = k * hop
+        var length = min(width, len(samples) - first)
+        var bins = _Bins(fill=0)
+        var crossings = 0
+        var previous = Float64(0)
+        for i in range(first, first + length):
+            var x = samples[i]
+            if x != 0:
+                if previous != 0 and (x < 0) != (previous < 0):
+                    crossings += 1
+                previous = x
+                var factor = _Factor(x)
+                _add_product(bins, factor, factor, 1)
+        var energy = _round_products(bins)
+        if not isfinite(energy):
+            raise SignalError.arithmetic_failure()
+        var rate = Float64(crossings) / Float64(max(length - 1, 1))
+        frames.append(SignalFrame(first, length, energy, crossings, rate))
+    return frames^
