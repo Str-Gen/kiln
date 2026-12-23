@@ -5061,7 +5061,7 @@ five failures with 0…32 CRLF comment lines. Compare line numbers
 for a duplicate key, repeated populated section, missing equals,
 empty key and missing closing bracket.
 
-[Time](record-formats.md#c87--bounded-ini) n=1,17,257,1025 entries
+[Time](record-formats.md#c87--bounded-ini-sections) n=1,17,257,1025 entries
 with max(2,min(512,⌊2048/n⌋)) parses per batch. Start with a
 semicolon comment. Use tab-prefixed k followed by i=0…n−1,
 space-equals-space then v followed by i+variant, equals-x and
