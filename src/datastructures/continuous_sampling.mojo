@@ -130,6 +130,11 @@ def _normalized_masses(parts: List[_MassPart]) raises -> List[Float64]:
         var mass = Float64(0)
         if part.coefficient > 0:
             var power = part.exponent - exponent + 1
+            # Below this exponent a normalized coefficient is less than
+            # half a subnormal unit. Reject before ldexp's exponent
+            # argument could leave its normal range.
+            if power < -1074:
+                raise Error("positive relative interval mass underflows")
             if power < -1022:
                 mass = ldexp(
                     ldexp(part.coefficient, Int32(power + 1022)), Int32(-1022)
@@ -204,7 +209,11 @@ struct _PiecewiseMass(Copyable, Movable):
             return self._knots[i]
         if fraction == 1:
             return self._knots[i + 1]
-        return self._knots[i] + (self._knots[i + 1] - self._knots[i]) * fraction
+        var left = self._knots[i]
+        var right = self._knots[i + 1]
+        if fraction <= 0.5:
+            return left + (right - left) * fraction
+        return right - (right - left) * (1 - fraction)
 
 
 struct PiecewiseConstantSampler(Copyable, Movable):

@@ -99,5 +99,37 @@ def test_first_interval_subnormal_mass() raises:
     assert_equal(law.from_unit(tiny), 0.25)
 
 
+def test_unrepresentable_mass_exponent() raises:
+    # Products span 2500 binary exponents, beyond two normal ldexp steps.
+    var lo = ldexp(Float64(1), Int32(-625))
+    var hi = ldexp(Float64(1), Int32(625))
+    var knots: Array[Float64, 3] = [0, lo, hi]
+    var weights: Array[Float64, 2] = [lo, hi]
+    with assert_raises():
+        _ = PiecewiseConstantSampler(Span(knots), Span(weights))
+
+
+def test_half_subnormal_boundary() raises:
+    # With a largest mass of one, the smaller interval's scaled exponent
+    # is -1074 in both cases. Rounding decides whether it remains positive.
+    var tiny = bitcast[.float64](UInt64(1))
+    var weights: Array[Float64, 2] = [tiny, 1]
+    var knots: Array[Float64, 3] = [0, 0.5, 1.5]
+    with assert_raises():
+        _ = PiecewiseConstantSampler(Span(knots), Span(weights))
+    knots = [0.0, 0.75, 1.75]
+    var law = PiecewiseConstantSampler(Span(knots), Span(weights))
+    assert_equal(law.from_unit(0), 0.0)
+    assert_equal(law.from_unit(tiny), 0.75)
+
+
+def test_upper_endpoint_interpolation() raises:
+    var knots: Array[Float64, 2] = [-1e300, 0]
+    var weights: Array[Float64, 1] = [1]
+    var law = PiecewiseConstantSampler(Span(knots), Span(weights))
+    var last = 1 - ldexp(Float64(1), Int32(-53))
+    assert_equal(law.from_unit(last), -(1 - last) * 1e300)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
