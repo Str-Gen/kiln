@@ -5999,6 +5999,82 @@ decimal output for floating checks. The sphere driver also times dimensions
 Boost uses its ordinary sampler at every dimension. See the
 [wave review](e-series/review-wave08.md) for results.
 
+### Polynomial panels
+
+[Owned polynomials](e-series/polynomial.md), [division](e-series/polynomial-divmod.md),
+[monic GCD](e-series/polynomial-gcd.md) and [Estrin evaluation](e-series/estrin.md)
+use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+The external reference is [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10`, with Boost Software
+License 1.0. The comparison checkout uses
+[Boost 0a88d6c](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c).
+The [2026-12-23 HEAD](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+points to the same Math and
+[Integer](https://github.com/boostorg/integer/tree/875463847808ac12696ea9f5d879b1c5b5d20918)
+revisions. Only the unrelated Context gitlink differs between those
+two sets of library revisions. Use the same include roots and dependency audit as the
+sampling panels. On Intel add `-march=x86-64-v3` to the GCC flags.
+For packaged runs, replace `-I src` with `-I build`.
+
+All indices below start at zero. Use increasing powers. Print leading
+zeros beyond the degree to preserve each fixed row shape. For E033–E035
+iterate s from 0 through 255. Print s and coefficient index k followed
+by the specified results. Compare the integer records byte for byte.
+
+* **E033** uses [polynomial.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/polynomial.hpp)
+  with signed 64-bit integers. Take seven aᵢ = (17s+3i) mod 11 − 5
+  and five bᵢ = (5s+7i) mod 13 − 6. Emit the sum, difference and
+  product at k = 0 through 10, then the three evaluations at x = 2
+  with k = −1. All intermediates here fit on both sides.
+* **E034** calls `quotient_remainder` in the same header. Supply an
+  external residue type with canonical values 0 through 100, operations
+  modulo 101 and division by multiplication with b⁹⁹ modulo 101 for
+  nonzero b. Use the non-integer field path. For seven aᵢ = (17s+3i)
+  mod 101 and four bᵢ = (5s+7i) mod 101, set b₃ = (s mod 100)+1.
+  Emit quotient and remainder coefficients for k = 0 through 6.
+* **E035** uses [polynomial_gcd.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/polynomial_gcd.hpp).
+  Multiply the common factor [s+1, 2s+1, 1] by [1,1] and [2,1] separately
+  over the same field. Call `boost::integer::gcd_detail::Euclid_gcd`
+  and divide the result by its leading coefficient. Print the monic
+  coefficients at k = 0 through 3. This compares the internal Euclidean
+  routine. The public overloads select integer-content or floating-point
+  domains and exclude this exact bounded field.
+* **E036** calls `evaluate_polynomial_estrin` on a fixed double array
+  in [estrin.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/estrin.hpp).
+  For n in [1,3,16,33,128], s in [0,31] and j in [0,128], use n
+  coefficients ((17s+3i) mod 31 − 15)/16 and x = (j−64)/64.
+  Emit length index, s, j and the value. Match keys, require finite
+  values and bound absolute error by 10⁻¹² + 10⁻¹² × |Boost|.
+
+#### Polynomial timings
+
+Use the linked Mojo drivers and separate C++ programs. The machine,
+affinity and timing protocol follow the [sampling review](e-series/review-wave08.md#measurements).
+Exclude input setup. Keep the same input array and query order. Each
+program accumulates a checksum and prints it with nanoseconds per operation.
+Require exact checksums for E033–E035. E036 uses finite checksums within
+10⁻⁸ + 10⁻¹² × |Boost|.
+
+* E033 multiplies arrays of length n = 4, 16 or 64 with coefficients
+  (i mod 7)−3 and (i mod 11)−5 and both leading entries set to one.
+  E035 uses a common factor of length n with (17+3i) mod 101 and
+  leading one, then the same two linear multipliers as above. Use
+  floor(65,536/n²) calls. Consume coefficient i mod (2n−1) of each
+  product or i mod n of the monic GCD.
+* E034 uses (n,m) = (8,4), (32,16), (64,32), the s = 1 formulas above,
+  and leading coefficients one and three. Use floor(65,536/(nm)) calls.
+  Consume quotient coefficient i mod (n−m+1) and remainder coefficient
+  i mod m. The arithmetic, division and GCD panels include result
+  construction and destruction.
+* E036 uses the same five lengths, s = 1, and cycles through the 129
+  evaluation points. Time 16,384 single calls. Separately time batches
+  of m = 1, 17 or 4,099 points, repeated floor(16,384/m) times. Start
+  each point span one double into storage. Allocate a fresh initialized
+  output list or vector per batch. Consume all results in index order.
+  Compare each width with the same scalar Boost loop. Fixed-size
+  polynomial scratch is local to the evaluator on both sides.
+
+
 ## Horizon continuation
 
 

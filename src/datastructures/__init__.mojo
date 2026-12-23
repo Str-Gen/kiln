@@ -766,3 +766,14 @@ from .continuous_sampling import (
     PiecewiseLinearSampler,
     sample_unit_sphere,
 )
+from .polynomial import (
+    PolynomialRing,
+    CheckedIntPolynomialRing,
+    FloatPolynomialRing,
+    Polynomial,
+    PolynomialField,
+    PrimePolynomialField,
+    polynomial_divmod,
+    polynomial_gcd,
+)
+from .estrin import estrin_evaluate, estrin_evaluate_many

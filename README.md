@@ -35,7 +35,7 @@ A module can appear here for one operation. Follow the links for contracts,
 | `geometry`, `polygon` | [RTree](docs/r-tree.md) with [bulk packing](docs/blue1/packed_r_tree.md), [hulls](docs/blue1/convex_hull.md), [convex intersections](docs/blue1/convex_intersection.md), rectangle union [area](docs/blue1/rectangle_union.md) and [perimeter](docs/blue1/rectangle_perimeter.md) | Geographic strategies, general polygon overlays |
 | `histogram` | [Regular](docs/histogram.md), [variable](docs/blue1/variable_histogram.md), [category](docs/blue1/category_histogram.md), [weighted](docs/blue1/weighted_histogram.md), [dense](docs/blue1/dense_histogram_2d.md) and [sparse](docs/blue1/sparse_histogram_2d.md) 2D bins | Arbitrary-dimensional axes |
 | `accumulators` | [RunningStats](docs/statistics.md), [window statistics](docs/rolling.md) and [profiles](docs/blue1/profile_histogram.md) | Streaming quantile estimators, composable feature sets |
-| `math` | [Statistics](docs/sample-statistics.md), [distributions](docs/distributions.md), [interpolation](docs/interpolation.md), [quadrature](docs/quadrature.md), [differentiation](docs/numerical-stability.md), [differential evolution](docs/differential-evolution.md) | Polynomial arithmetic, root solvers and most special functions |
+| `math` | [Statistics](docs/sample-statistics.md), [distributions](docs/distributions.md), [interpolation](docs/interpolation.md), [quadrature](docs/quadrature.md), [differentiation](docs/numerical-stability.md), [differential evolution](docs/differential-evolution.md), [polynomials](docs/e-series/polynomial.md), [division](docs/e-series/polynomial-divmod.md), [GCD](docs/e-series/polynomial-gcd.md), [Estrin evaluation](docs/e-series/estrin.md) | Root solvers and most special functions |
 | `random` | [MT19937](docs/e-series/mt19937.md), [engine adapters](docs/e-series/independent-bits.md), [Sobol](docs/e-series/sobol.md), [Faure](docs/e-series/faure.md), [Niederreiter](docs/e-series/niederreiter.md), [triangle](docs/e-series/triangle-sampler.md), [piecewise constant](docs/e-series/piecewise-constant.md), [piecewise linear](docs/e-series/piecewise-linear.md) and [sphere](docs/e-series/sphere.md) sampling | Gamma, beta and Poisson generators |
 | `qvm` | [Fixed vectors](docs/e-series/fixed-vector.md), [matrix views](docs/e-series/static-matrix.md), [small inverses](docs/e-series/small-inverse.md), [quaternions](docs/e-series/quaternion.md) and [SLERP](docs/e-series/slerp.md) | General fixed-size matrix algebra |
 | `numeric/ublas`, `numeric/odeint` | [Dense](docs/dense-matrix.md) and [sparse](docs/sparse-matrix.md) matrices, [solvers](docs/linear-systems.md), [Dopri5 and velocity Verlet](docs/time-stepping.md) | General sparse matrix products, stiff ODE steppers |
@@ -87,9 +87,9 @@ also ship in the same package.
 
 **Roadmap** · The [C01–C128](docs/horizon.md#components) and
 [D01–D128](docs/blue1/horizon_status.md) implementations are integrated.
-The [E-series](prompts/e-series.md) has reached E032 of 144.
-Next up are [polynomial arithmetic](prompts/e-series.md#wave-9--polynomials)
-and [root finding](prompts/e-series.md#wave-10--root-finding).
+The [E-series](prompts/e-series.md) has reached E036 of 144.
+Next up are [root finding](prompts/e-series.md#wave-10--root-finding)
+and [series and fractions](prompts/e-series.md#wave-11--series-and-fractions).
 See [remaining work](docs/roadmap.md#remaining-work) for the distinction
 between implemented features and platform verification.
 

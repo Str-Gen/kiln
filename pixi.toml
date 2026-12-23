@@ -39,6 +39,10 @@ example-e-series = { depends-on = [
     "example-piecewise-constant",
     "example-piecewise-linear",
     "example-sphere",
+    "example-polynomial",
+    "example-polynomial-divmod",
+    "example-polynomial-gcd",
+    "example-estrin",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -73,7 +77,19 @@ test-e-series = { depends-on = [
     "test-piecewise-constant",
     "test-piecewise-linear",
     "test-sphere",
+    "test-polynomial",
+    "test-polynomial-divmod",
+    "test-polynomial-gcd",
+    "test-estrin",
 ] }
+test-polynomial = "mojo run --fp-mode contract=off -I src tests/test_polynomial.mojo"
+example-polynomial = "mojo run --fp-mode contract=off -I src examples/polynomial.mojo"
+test-polynomial-divmod = "mojo run -I src tests/test_polynomial_divmod.mojo"
+example-polynomial-divmod = "mojo run -I src examples/polynomial_divmod.mojo"
+test-polynomial-gcd = "mojo run -I src tests/test_polynomial_gcd.mojo"
+example-polynomial-gcd = "mojo run -I src examples/polynomial_gcd.mojo"
+test-estrin = "mojo run --fp-mode contract=off -I src tests/test_estrin.mojo"
+example-estrin = "mojo run --fp-mode contract=off -I src examples/estrin.mojo"
 test-sphere = "mojo run --fp-mode contract=off -I src tests/test_sphere.mojo"
 example-sphere = "mojo run --fp-mode contract=off -I src examples/sphere.mojo"
 test-piecewise-linear = "mojo run --fp-mode contract=off -I src tests/test_piecewise_linear.mojo"
