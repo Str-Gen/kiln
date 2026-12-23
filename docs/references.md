@@ -5466,3 +5466,30 @@ Time max(2,min(1024,⌊32768/n⌋)) solves per batch and eight times
 as many builds and applications separately. Retain the constructed
 preconditioner and consume n. For application consume the sum of
 the returned endpoints. No external timing for the solver.
+
+
+### C112 · Power iteration
+
+Use uBLAS `prod` in `numeric/ublas/matrix_expression.hpp` and
+`inner_prod` in `numeric/ublas/vector_expression.hpp`. Form
+A=2I+(t−2)uuᵀ/n for orders 1, 2, 4, 8, 16, 32, 64. For v=0…7
+set t to −8 for odd v, +8 otherwise. Set uᵢ to −1 if bit ⌊v/2⌋
+of i is set, +1 otherwise. Compare all 1,016 entries of Au
+bitwise. Compare the estimate starting from the first coordinate
+axis with uᵀAu/uᵀu at tolerance 10⁻¹¹ times max(1,|t|).
+Require vector components within 10⁻¹⁰ of u/√n up to a global
+sign. Use 64 steps and relative tolerance 10⁻¹². The other
+eigenvalues are 2, so the gap of at least 6 gives ample margin.
+No matching external stopping or multiplicity diagnostic was found.
+
+[Time](iterative-solvers.md#c112--power-iteration) diagonal matrices
+at the C109 sizes with one top value and n−1 equal remaining values.
+Use (1, 0.5), (−1, 0.5), (1, 1023/1024) and (−1, 1). The two starts
+use −1 where (17i+5v) mod 7 < 3 and +1 elsewhere, v=0,1. Check
+the full final vector, quotient, status and every residual against
+the two-eigenspace formula. With cap 48 and relative tolerance
+10⁻⁹, consume 4096 times the step count plus the quotient times
+1024 rounded to the nearest integer and the positive-first-entry
+indicator. Retain the whole result. Use max(2,min(512,⌊16384/n⌋))
+calls per batch. Solve timing includes validation and allocation,
+excludes CSR construction and has no matched Boost iteration.

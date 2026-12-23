@@ -1,6 +1,7 @@
 """Sparse solves with explicit stopping diagnostics."""
 
 from datastructures import (
+    power_iteration,
     JacobiPreconditioner,
     gmres,
     CSRMatrix,
@@ -53,3 +54,7 @@ def main() raises:
         preconditioner=pre,
     )
     print("Jacobi", cg.iterations(), gm.iterations())
+
+    var modes = [SparseEntry(0, 0, -5), SparseEntry(1, 1, 1)]
+    var eig = power_iteration(CSRMatrix(2, 2, modes), rhs, max_iterations=40)
+    print("Power", eig.status, eig.eigenvalue, eig.evidence)

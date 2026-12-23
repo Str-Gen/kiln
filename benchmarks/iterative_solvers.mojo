@@ -2,9 +2,11 @@
 
 from std.testing import assert_equal, assert_true
 from std.benchmark import keep
-from std.math import round
+from std.math import round, sqrt
 from std.time import perf_counter_ns
 from datastructures import (
+    power_iteration,
+    PowerEvidence,
     JacobiPreconditioner,
     gmres,
     CSRMatrix,
@@ -274,6 +276,66 @@ def _jacobi(n: Int) raises:
     _measure("jacobi-gmres", n, "scaled", turns, gm_pre)
 
 
+def _power(n: Int, top: Float64, other: Float64, variant: StringSpan) raises:
+    var entries = List[SparseEntry]()
+    var starts = List[List[Float64]]()
+    for i in range(n):
+        entries.append(SparseEntry(i, i, top if i == 0 else other))
+    for v in range(2):
+        var x = List[Float64](capacity=n)
+        for i in range(n):
+            x.append(-1.0 if (17 * i + 5 * v) % 7 < 3 else 1.0)
+        starts.append(x^)
+    var a = CSRMatrix(n, n, entries)
+    for v in range(2):
+        var est = power_iteration(
+            a, starts[v], max_iterations=48, relative_tolerance=1e-9
+        )
+        if n > 1 and top == -other:
+            assert_equal(est.status, IterationStatus.ambiguous)
+            assert_equal(est.evidence, PowerEvidence.tied_diagonal)
+            assert_equal(est.iterations(), 2)
+        elif n > 1 and other > 0.99:
+            assert_equal(est.status, IterationStatus.iteration_limit)
+            assert_equal(est.iterations(), 48)
+        else:
+            assert_equal(est.status, IterationStatus.converged)
+            assert_equal(est.evidence, PowerEvidence.unique_diagonal)
+        # Exact two-eigenspace model. The relative coordinate scale at
+        # step k is (other/top)^k, independent of normalization.
+        var ratio = Float64(1)
+        var norm = Float64(1)
+        for k in range(est.iterations() + 1):
+            var tail = Float64(n - 1) * ratio * ratio
+            norm = sqrt(1 + tail)
+            var q = (top + other * tail) / (1 + tail)
+            var residual = abs(top - other) * sqrt(tail) / (1 + tail)
+            assert_true(abs(est.residuals[k] - residual) < 1e-9)
+            if k == est.iterations():
+                assert_true(abs(q - est.eigenvalue) < 1e-9)
+                break
+            ratio *= other / top
+        var sign = Float64(-1 if top < 0 and est.iterations() % 2 == 1 else 1)
+        for j in range(n):
+            var expected = (
+                sign * starts[v][j] * (1.0 if j == 0 else ratio) / norm
+            )
+            assert_true(abs(est.vector[j] - expected) < 1e-11)
+
+    def estimate(v: Int) raises {a, starts} -> Int:
+        var eig = power_iteration(
+            a, starts[v], max_iterations=48, relative_tolerance=1e-9
+        )
+        keep(eig)
+        return (
+            4096 * eig.iterations()
+            + Int(round(1024 * eig.eigenvalue))
+            + Int(eig.vector[0] > 0)
+        )
+
+    _measure("power", n, variant, max(2, min(512, 16384 // n)), estimate)
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
@@ -282,3 +344,7 @@ def main() raises:
         _gmres(n, 4, "restart4")
         _gmres(n, 16, "restart16")
         _jacobi(n)
+        _power(n, 1, 0.5, "gap")
+        _power(n, -1, 0.5, "negative")
+        _power(n, 1, 1023.0 / 1024, "slow")
+        _power(n, -1, 1, "tied")

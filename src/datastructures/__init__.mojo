@@ -103,6 +103,9 @@ from .numerical_stability import (
     NumericError,
 )
 from .iterative_solvers import (
+    power_iteration,
+    PowerEvidence,
+    PowerEstimate,
     JacobiPreconditioner,
     gmres,
     IterationError,

@@ -17,16 +17,20 @@ union IterationError(Equatable, ImplicitlyCopyable, Writable):
     case arithmetic_failure()
     case zero_diagonal(Int)
     case nonpositive_diagonal(Int)
+    case zero_initial()
 
 
 enum IterationStatus(Equatable, ImplicitlyCopyable, Writable):
-    """Reason the iteration stopped. Only converged certifies tolerance."""
+    """Reason the iteration stopped. For power estimates also check the evidence.
+    """
 
     case converged
     case iteration_limit
     case nonpositive_curvature
     case breakdown
     case stagnated
+    case ambiguous
+    case non_dominant
 
 
 @fieldwise_init
@@ -106,6 +110,15 @@ def _norm(x: ImmSpan[Float64, _]) raises IterationError -> Float64:
         raise IterationError.arithmetic_failure()
 
 
+def _check_limits(
+    limit: Int, atol: Float64, rtol: Float64
+) raises IterationError:
+    if limit < 0 or limit >= Int.max // 8:
+        raise IterationError.invalid_budget()
+    if not isfinite(atol) or not isfinite(rtol) or atol < 0 or rtol < 0:
+        raise IterationError.invalid_tolerance()
+
+
 def _check_system(
     a: CSRMatrix,
     rhs: ImmSpan[Float64, _],
@@ -117,10 +130,7 @@ def _check_system(
     var n = a.rows()
     if a.cols() != n or len(rhs) != n or len(initial) != n:
         raise IterationError.invalid_shape()
-    if limit < 0 or limit >= Int.max // 8:
-        raise IterationError.invalid_budget()
-    if not isfinite(atol) or not isfinite(rtol) or atol < 0 or rtol < 0:
-        raise IterationError.invalid_tolerance()
+    _check_limits(limit, atol, rtol)
     _finite(initial)
     _finite(rhs)
     if rtol == 0:
@@ -489,3 +499,163 @@ def gmres(
         if count == cycle and x == ws.start:
             return IterationResult(x^, history^, IterationStatus.stagnated)
     return IterationResult(x^, history^, IterationStatus.iteration_limit)
+
+
+enum PowerEvidence(Equatable, ImplicitlyCopyable, Writable):
+    """What is known about the largest eigenvalue magnitude.
+
+    Only diagonal inputs yield an exact multiplicity classification.
+    A possible cycle is a numerical observation, never a proof of a tie.
+    """
+
+    case unverified
+    case unique_diagonal
+    case tied_diagonal
+    case possible_cycle
+
+
+@fieldwise_init
+struct PowerEstimate(Copyable, Movable):
+    """Rayleigh quotient, unit vector, residual norms and stop diagnostics.
+
+    Copies own independent lists. Convergence tests the eigenpair residual
+    only. Check evidence separately before interpreting dominance.
+    """
+
+    var eigenvalue: Float64
+    var vector: List[Float64]
+    var residuals: List[Float64]
+    var status: IterationStatus
+    var evidence: PowerEvidence
+
+    def iterations(self) -> Int:
+        """Return the number of completed updates in O(1)."""
+        return len(self.residuals) - 1
+
+
+def _diagonal_peak(a: CSRMatrix) -> Tuple[PowerEvidence, Float64]:
+    var offsets = a.row_offsets()
+    var cols = a.column_indices()
+    var values = a.values()
+    var peak = Float64(0)
+    var count = 0
+    for i in range(a.rows()):
+        var d = Float64(0)
+        for k in range(offsets[i], offsets[i + 1]):
+            if cols[k] != i:
+                return (PowerEvidence.unverified, Float64(0))
+            d = abs(values[k])
+        if d > peak:
+            peak = d
+            count = 1
+        elif d == peak:
+            count += 1
+    if count > 1:
+        return (PowerEvidence.tied_diagonal, peak)
+    return (PowerEvidence.unique_diagonal, peak)
+
+
+def _missed_peak(a: CSRMatrix, v: List[Float64], peak: Float64) -> Bool:
+    # Called only for a diagonal matrix of positive spectral radius.
+    var indices = a.column_indices()
+    var values = a.values()
+    for k in range(len(values)):
+        if abs(values[k]) == peak and v[indices[k]] != 0:
+            return False
+    return True
+
+
+def _unit(mut v: List[Float64]) raises IterationError -> Bool:
+    # Scale before computing the length. This also handles a start whose
+    # mathematical norm exceeds Float64.max or is subnormal.
+    var peak = Float64(0)
+    for x in v:
+        peak = max(peak, abs(x))
+    if peak == 0:
+        return False
+    for i in range(len(v)):
+        v[i] /= peak
+    var length = _norm(v)
+    for i in range(len(v)):
+        v[i] /= length
+    return True
+
+
+def _same_direction(x: List[Float64], y: List[Float64]) -> Bool:
+    # Test the two global signs separately. Componentwise absolute values
+    # would identify two different vectors of a mixed-sign cycle.
+    var plus = Float64(0)
+    var minus = Float64(0)
+    for i in range(len(x)):
+        plus = max(plus, abs(x[i] + y[i]))
+        minus = max(minus, abs(x[i] - y[i]))
+    return min(plus, minus) <= 32 * Float64(2.220446049250313e-16)
+
+
+def power_iteration(
+    a: CSRMatrix,
+    initial: ImmSpan[Float64, _],
+    *,
+    max_iterations: Int,
+    absolute_tolerance: Float64 = 0,
+    relative_tolerance: Float64 = 1e-8,
+) raises IterationError -> PowerEstimate:
+    """Estimate a real eigenpair from one finite nonzero n-vector.
+
+    Require nonempty square A, nonnegative finite tolerances and room for
+    cap+1 norms. Borrow unchanged. Test norm(Av-λv) against the larger of
+    atol and rtol*norm(Av), even for a zero cap. Reject nonfinite arithmetic.
+    Convergence alone cannot certify dominance. A two-step return up to
+    sign above tolerance is ambiguous. With k updates use O((k+1)(n+nnz))
+    time, O(n) scratch and n+k+1 owned vector and history entries.
+    """
+    var n = a.rows()
+    if n == 0 or n != a.cols() or len(initial) != n:
+        raise IterationError.invalid_shape()
+    _check_limits(max_iterations, absolute_tolerance, relative_tolerance)
+    _finite(initial)
+    var v = _owned(initial)
+    if not _unit(v):
+        raise IterationError.zero_initial()
+    var (evidence, peak) = _diagonal_peak(a)
+    var previous = List[Float64](length=n, fill=0)
+    var action = List[Float64](length=n, fill=0)
+    var error = List[Float64](length=n, fill=0)
+    var history = List[Float64]()
+    var status = IterationStatus.iteration_limit
+    var estimate = Float64(0)
+    var returned = False
+    for step in range(max_iterations + 1):
+        _multiply(a, v, action)
+        estimate = _dot(v, action) / _dot(v, v)
+        if not isfinite(estimate):
+            raise IterationError.arithmetic_failure()
+        for i in range(n):
+            error[i] = (-estimate).fma(v[i], action[i])
+        var residual = _norm(error)
+        history.append(residual)
+        var threshold = absolute_tolerance
+        if relative_tolerance != 0:
+            var relative = relative_tolerance * _norm(action)
+            if not isfinite(relative):
+                raise IterationError.arithmetic_failure()
+            threshold = max(threshold, relative)
+        if residual <= threshold:
+            status = IterationStatus.converged
+            if peak > 0 and _missed_peak(a, v, peak):
+                status = IterationStatus.non_dominant
+            break
+        if returned:
+            status = IterationStatus.ambiguous
+            if evidence == PowerEvidence.unverified:
+                evidence = PowerEvidence.possible_cycle
+            break
+        if step == max_iterations:
+            break
+        if not _unit(action):
+            status = IterationStatus.breakdown
+            break
+        returned = step >= 1 and _same_direction(previous, action)
+        swap(previous, v)
+        swap(v, action)
+    return PowerEstimate(estimate, v^, history^, status, evidence)

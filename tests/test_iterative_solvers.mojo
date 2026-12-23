@@ -3,6 +3,8 @@
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from std.math import nan, inf, sqrt
 from datastructures import (
+    power_iteration,
+    PowerEvidence,
     JacobiPreconditioner,
     gmres,
     LUFactorization,
@@ -546,6 +548,161 @@ def test_jacobi_changes_iteration_counts() raises:
         for i in range(n):
             assert_equal(pcg.solution[i], Float64(1))
             assert_true(abs(pgm.solution[i] - 1) < 1e-13)
+
+
+def test_power_rotated_dominant_and_sign() raises:
+    for top in [Float64(7), Float64(-7)]:
+        for second in [Float64(0), Float64(2), Float64(-2)]:
+            # u=(3,4)/5, A=second I + (top-second) uu^T.
+            var gap = top - second
+            var data: List[Float64] = [
+                second + gap * 9 / 25,
+                gap * 12 / 25,
+                gap * 12 / 25,
+                second + gap * 16 / 25,
+            ]
+            var a = _sparse(data, 2, 2)
+            var guess: List[Float64] = [1, 0]
+            var result = power_iteration(
+                a, guess, max_iterations=60, relative_tolerance=1e-12
+            )
+            assert_equal(result.status, IterationStatus.converged)
+            assert_equal(result.evidence, PowerEvidence.unverified)
+            assert_true(abs(result.eigenvalue - top) < 1e-11)
+            assert_true(
+                abs(abs(3 * result.vector[0] + 4 * result.vector[1]) - 5)
+                < 1e-12
+            )
+            for k in range(result.iterations() + 1):
+                var part = power_iteration(
+                    a, guess, max_iterations=k, relative_tolerance=1e-12
+                )
+                assert_equal(part.iterations(), k)
+                var action = _dense_product(data, 2, part.vector)
+                var r0 = action[0] - part.eigenvalue * part.vector[0]
+                var r1 = action[1] - part.eigenvalue * part.vector[1]
+                var norm = sqrt(r0 * r0 + r1 * r1)
+                assert_true(abs(result.residuals[k] - norm) < 1e-13)
+                assert_true(
+                    abs(
+                        part.vector[0] * part.vector[0]
+                        + part.vector[1] * part.vector[1]
+                        - 1
+                    )
+                    < 1e-14
+                )
+            assert_equal(guess[0], Float64(1))
+            assert_true(result.residuals[result.iterations()] <= 8e-12)
+
+
+def test_power_diagonal_and_ties() raises:
+    var data: List[Float64] = [-8, 0, 0, 2]
+    var g: List[Float64] = [1, 1]
+    var a = _sparse(data, 2, 2)
+    var result = power_iteration(
+        a, g, max_iterations=64, relative_tolerance=1e-12
+    )
+    assert_equal(result.status, IterationStatus.converged)
+    assert_true(abs(result.eigenvalue + 8) < 1e-11)
+    assert_equal(result.evidence, PowerEvidence.unique_diagonal)
+    g[1] = 0
+    var exact = power_iteration(a, g, max_iterations=0)
+    assert_equal(exact.status, IterationStatus.converged)
+    assert_equal(exact.iterations(), 0)
+    g[0] = 0
+    g[1] = 1
+    var missed = power_iteration(a, g, max_iterations=5)
+    assert_equal(missed.status, IterationStatus.non_dominant)
+    data[3] = -8
+    var repeated = power_iteration(_sparse(data, 2, 2), g, max_iterations=2)
+    assert_equal(repeated.evidence, PowerEvidence.tied_diagonal)
+    data[3] = 8
+    g[0] = 1
+    var tie = power_iteration(_sparse(data, 2, 2), g, max_iterations=8)
+    assert_equal(tie.evidence, PowerEvidence.tied_diagonal)
+    assert_equal(tie.status, IterationStatus.ambiguous)
+    var reflected: List[Float64] = [-4, -3, -3, 4]
+    var cycle = power_iteration(_sparse(reflected, 2, 2), g, max_iterations=8)
+    assert_equal(cycle.evidence, PowerEvidence.possible_cycle)
+    assert_equal(cycle.status, IterationStatus.ambiguous)
+    assert_true(cycle.residuals[cycle.iterations()] > 1)
+    var close: List[Float64] = [1, 0, 0, 0.99999]
+    var limited = power_iteration(
+        _sparse(close, 2, 2), g, max_iterations=3, relative_tolerance=1e-12
+    )
+    assert_equal(limited.status, IterationStatus.iteration_limit)
+    assert_equal(limited.iterations(), 3)
+    var zero = power_iteration(CSRMatrix(2, 2), g, max_iterations=3)
+    assert_equal(zero.evidence, PowerEvidence.tied_diagonal)
+    assert_equal(zero.eigenvalue, Float64(0))
+
+
+def test_power_extreme_start_and_rejections() raises:
+    var single: List[Float64] = [-3]
+    var a = _sparse(single, 1, 1)
+    for value in [Float64(-1e-310), Float64(1e300)]:
+        var g: List[Float64] = [value]
+        var result = power_iteration(a, g, max_iterations=1)
+        assert_equal(result.eigenvalue, Float64(-3))
+        assert_equal(abs(result.vector[0]), Float64(1))
+    var v: List[Float64] = [0]
+    with assert_raises(error=IterationError.zero_initial()):
+        _ = power_iteration(a, v, max_iterations=3)
+    var empty = CSRMatrix(0, 0)
+    with assert_raises(error=IterationError.invalid_shape()):
+        _ = power_iteration(empty, v[:0], max_iterations=3)
+    var rectangle = CSRMatrix(2, 1)
+    with assert_raises(error=IterationError.invalid_shape()):
+        _ = power_iteration(rectangle, v, max_iterations=3)
+    v[0] = 1
+    with assert_raises(error=IterationError.invalid_budget()):
+        _ = power_iteration(a, v, max_iterations=-1)
+    with assert_raises(error=IterationError.invalid_tolerance()):
+        _ = power_iteration(a, v, max_iterations=3, relative_tolerance=-1)
+    v[0] = nan[.float64]()
+    with assert_raises(error=IterationError.nonfinite_input()):
+        _ = power_iteration(a, v, max_iterations=3)
+
+
+def test_power_extreme_norm_cycles_and_ownership() raises:
+    var two: List[Float64] = [1, 0, 0, 1]
+    var a = _sparse(two, 2, 2)
+    var huge: List[Float64] = [1.6e308, -1.6e308]
+    var tiny: List[Float64] = [1e-320, -1e-320]
+    var wide = power_iteration(a, huge, max_iterations=1)
+    var narrow = power_iteration(a, tiny, max_iterations=1)
+    assert_equal(wide.status, IterationStatus.converged)
+    assert_equal(wide.vector, narrow.vector)
+    assert_true(abs(wide.vector[0] - sqrt(Float64(0.5))) < 1e-15)
+    var copied = wide.copy()
+    copied.vector[0] = 0
+    copied.residuals[0] = 100
+    assert_true(wide.vector[0] > 0)
+    assert_true(wide.residuals[0] < 1e-15)
+    assert_equal(huge[0], Float64(1.6e308))
+    var rot: List[Float64] = [0, -1, 1, 0]
+    var quarter = power_iteration(_sparse(rot, 2, 2), huge, max_iterations=3)
+    assert_equal(quarter.status, IterationStatus.ambiguous)
+    assert_equal(quarter.evidence, PowerEvidence.possible_cycle)
+    assert_equal(quarter.iterations(), 2)
+    # An explicitly loose tolerance can accept the initial direction.
+    var accepted = power_iteration(
+        _sparse(rot, 2, 2), huge, max_iterations=0, absolute_tolerance=2
+    )
+    assert_equal(accepted.status, IterationStatus.converged)
+    assert_equal(accepted.iterations(), 0)
+    var wide_op: List[Float64] = [1.6e308, -1.6e308, 0, 0]
+    var large = _sparse(wide_op, 2, 2)
+    with assert_raises(error=IterationError.arithmetic_failure()):
+        _ = power_iteration(large, huge, max_iterations=2)
+    with assert_raises(error=IterationError.invalid_tolerance()):
+        _ = power_iteration(
+            a, huge, max_iterations=2, absolute_tolerance=inf[.float64]()
+        )
+    with assert_raises(error=IterationError.invalid_budget()):
+        _ = power_iteration(a, huge, max_iterations=Int.max)
+    with assert_raises(error=IterationError.invalid_shape()):
+        _ = power_iteration(a, huge[:1], max_iterations=3)
 
 
 def main() raises:

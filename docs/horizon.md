@@ -290,7 +290,11 @@ AMD wave 27 dispatched all 91 dependencies of the test task in the
 same clean offline archive, up to 12 at once. The BallTree dependency
 expands to two runners. The other waves used the full command.
 Every run includes the three custom runners from the audit.
-No TestSuite cases failed or were skipped.
+No TestSuite cases failed or were skipped. Intel catch-up runs
+use the saved source trees for the corresponding wave. After
+the AMD reimage, “Access” means that a verified login and
+allocation check are still required for that run. Timing tables
+with Intel results alone make no claim for the other CPU.
 
 | Wave | Intel tasks | Intel suites / cases | AMD tasks | AMD suites / cases |
 |---|---:|---:|---:|---:|
@@ -321,3 +325,4 @@ No TestSuite cases failed or were skipped.
 | 25 | Pending | CPU lock | 90 | 87 / 700 |
 | 26 | Pending | CPU lock | 91 | 88 / 708 |
 | 27 | Pending | CPU lock | 92 | 89 / 716 |
+| 28 | 93 | 90 / 733 | Pending | Access |

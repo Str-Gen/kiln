@@ -252,3 +252,107 @@ systems make Jacobi an exact inverse. Build time is separate.
 | 257 | 442 (1.6) | 696 (3.3) | 2.92e+04 (72) | 1e+04 (11) | 5.75e+04 (47) | 1.6e+04 (15) |
 | 4097 | 6.45e+03 (33) | 1.04e+04 (24) | 5.53e+05 (1.4e+03) | 1.62e+05 (2e+02) | 9.4e+05 (5.2e+03) | 2.6e+05 (1.5e+03) |
 | 65539 | 1.1e+05 (1.7e+03) | 1.79e+05 (2.9e+02) | 9.46e+06 (1.8e+04) | 2.78e+06 (1.2e+04) | 1.61e+07 (5.4e+04) | 1.97e+06 (6.9e+03) |
+
+## C112 · Power iteration
+
+`power_iteration` estimates a dominant real eigenpair of a
+nonempty square CSR matrix from a nonzero, finite initial vector.
+Each normalized iterate v has a Rayleigh quotient λ and residual
+‖Av−λv‖₂. Stop when that norm is at most max(atol,rtol ‖Av‖₂).
+The test is unchanged by reversing the sign of v, including when
+a negative eigenvalue reverses it on every step. Test the initial
+vector before spending any of the update budget.
+
+Inspect diagonal matrices for tied magnitudes and subdominant
+solutions. Flag a return to the same direction up to sign after
+two steps above tolerance as a possible cycle. A single start
+cannot certify dominance or multiplicity for a general matrix.
+An eigenvector orthogonal to the start in a symmetric problem can
+remain invisible. A small residual alone does not establish a gap.
+
+### Direction, convergence and failure
+
+Divide a nonzero start by its largest absolute coordinate and
+then by its [C103 length](numerical-stability.md#c103--scaled-vector-norms).
+This also handles starts with subnormal entries or a norm too large
+to represent. In exact arithmetic direction k is proportional to
+Aᵏv₀, by induction on multiplying and rescaling. For a diagonalizable
+real matrix with a unique largest magnitude, a nonzero coefficient
+on its eigenvector and a nonzero leading eigenvalue, other modes
+shrink relative to it by powers of their eigenvalue ratios.
+Ill-conditioned eigenvectors can delay convergence. The quotient
+vᵀAv/vᵀv minimizes the residual for fixed v by scalar projection.
+
+Return an owned unit direction and residual history with the
+quotient, status and evidence. The two tolerances must be finite
+and nonnegative. Reject negative caps or caps without room for all
+Float64 norms. Inputs are unchanged. Report nonfinite products,
+norms, quotient or threshold as arithmetic failures. Tiny components
+can underflow, including in an action rounded entirely to zero.
+A zero action has zero measured residual. Treat such a result with
+care on a nonzero operator.
+
+Inspect the diagonal once, counting omitted entries as zeros.
+`unique_diagonal` and `tied_diagonal` describe the largest absolute
+diagonal value. At a small residual return `non_dominant` if every
+coordinate on the largest magnitude is exactly zero in the returned
+vector and the peak is positive. Other small residuals give
+`converged`. Even a diagonal matrix can have close enough modes to
+pass a loose tolerance before separating them.
+
+For a general matrix start with `unverified`. Stop as `ambiguous`
+if a direction recurs after two updates with residual still above
+tolerance. Mark `possible_cycle` on a general matrix. Compare both
+global signs in infinity norm within 32 binary64 epsilons. This is
+a heuristic for a few rounding errors in two normalizations.
+It can miss a long or noisy cycle, or flag an almost stationary
+iterate. Complex eigenpairs need not produce a two-cycle.
+Otherwise report the iteration limit after the last residual check.
+
+Keep v, the preceding direction, Av and a residual work vector.
+Swap buffers after each complete update. The active vector and
+history payload totals 8(4n+k+1) bytes after k updates, excluding
+spare capacity. Each of k+1 iterations takes O(n+z) time for z
+stored entries, including the scalar sparse product.
+
+### Independent checks
+
+Rotate two eigenvectors using the unit direction (3,4)/5 with
+leading eigenvalue ±7 and second eigenvalue 0 or ±2. Replay every
+prefix, comparing dense residuals to 10⁻¹³ and the sign-invariant
+projection to 10⁻¹². The gap of at least five and relative stopping
+target of 10⁻¹² support a quotient tolerance of 10⁻¹¹. Include
+a missed eigenspace, a repeated eigenvalue, opposite signs of
+equal magnitude, a quarter-turn, a reflection, an exhausted cap,
+a zero matrix, nonfinite inputs and rejected overflow.
+
+On the [timing fixtures](references.md#c112--power-iteration)
+with leading t, remaining d and unit-magnitude starting entries,
+put r=(d/t)ᵏ and s=(n−1)r². Normalize the signed coordinates
+(1,r,…,r) by √(1+s), accounting for initial signs and sign(t)ᵏ.
+The quotient is (t+ds)/(1+s), residual |t−d|√s/(1+s).
+Allow 10⁻¹¹ vector error for 48 normalizations and 10⁻⁹ absolute
+quotient and residual error for scalar dot products of up to
+65,539 terms. These tolerances exceed n times machine epsilon
+for the inner products and remain well below the slow fixture's
+gap of 1/1024.
+
+On Intel all 1,016 uBLAS product entries matched bitwise and
+the 56 estimates differed from the reference quotients by at
+most 1.78 × 10⁻¹⁵. The C111 trace and earlier timing checksums
+were unchanged. At n=65,539 the positive and negative modes
+took 37 and 39 updates. The small gap exhausted all 48 steps.
+The opposite-sign tie stopped as ambiguous after two updates.
+All singleton cases converged immediately. These median ns
+(MAD) measure distinct stopping outcomes on Intel.
+
+| n | Positive | Negative | Small gap | Opposite signs tied |
+|---:|---:|---:|---:|---:|
+| 1 | 109 (8.6) | 99.9 (0.43) | 99.3 (0.072) | 99.4 (0.21) |
+| 17 | 2.07e+04 (12) | 2.2e+04 (16) | 3.17e+04 (1.1e+02) | 2.04e+03 (1.3) |
+| 257 | 3.41e+05 (1.1e+03) | 3.57e+05 (1.2e+03) | 4.9e+05 (5.7e+02) | 2.91e+04 (38) |
+| 4097 | 5.93e+06 (4.3e+03) | 6.31e+06 (5.1e+04) | 8.09e+06 (2.2e+04) | 4.75e+05 (3.1e+03) |
+| 65539 | 1.02e+08 (1.2e+05) | 1.07e+08 (1.2e+05) | 1.32e+08 (1e+05) | 7.81e+06 (1.7e+04) |
+
+The clean wave 28 suite passed all 733 cases and three custom
+runners on Intel. The reimaged AMD host remains unverified.
