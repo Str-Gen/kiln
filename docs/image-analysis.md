@@ -198,3 +198,69 @@ The SIMD column covers the fixed cut only.
 | Constant | 16384 | 5.64e+04 (1.9e+02) | 7.2e+03 (4.5e+02) | 9.7e+03 (1.4e+02) |
 | Four levels, reversed | 16384 | 5.6e+04 (95) | 7.24e+03 (2.6e+02) | 7.57e+03 (91) |
 | Otsu and mask | 16384 | 2.51e+05 (1.3e+03) | — | 2.65e+05 (1.1e+03) |
+
+## C123 · Rectangular erosion and dilation
+
+`gray_erosion(image,width,height)` and
+`gray_dilation(image,width,height)` return packed images of
+the same logical size, using respectively the minimum and maximum
+inside the clipped window. Require positive window dimensions even
+for empty inputs. Along either axis the offsets for size k are
+−⌊k/2⌋ through k−1−⌊k/2⌋. Both operations take the extra sample
+on the lower-coordinate side for even k. Ignore exterior samples.
+Every nonempty output window therefore contains its center.
+Reject an unrepresentable temporary size. Preserve the source.
+
+### Work and storage
+
+Use the [C93 deque invariant](rolling.md#c93--earliest-extrema)
+once per axis. The clipped endpoints only move forward. Expire
+indices left of the current start. Insert each new position after
+discarding strictly worse candidates at the tail. A discarded
+value can never improve an answer since its replacement is better
+and expires no sooner. Keep ties in order. The head therefore
+gives the earliest active optimum. Row extrema followed by column
+extrema give the extremum of the Cartesian product of both ranges.
+
+Use indices into borrowed samples or the packed temporary instead
+of copying stream points. Reuse an index buffer for both passes.
+Clip each side length before adding to a coordinate. This also
+handles Int.max windows. A line of m entries performs m insertions,
+at most m removals and fewer than 2m value comparisons. One step
+may see the whole line. Both passes together use O(N+1) work and
+fewer than 4N comparisons on nonempty images. At most min(k,m)
+candidates are live per line. Each result owns N bytes. Scratch
+takes N bytes for the intermediate and 8·max(w,h) bytes for the
+index array on 64-bit machines, or zero for empty axes.
+
+Compare all 56 window dimensions from 1×1 to 8×7 on 42 small
+padded, reversed layouts against explicit neighborhoods. Check
+complement duality on a 65×33 plateau image for 30 size pairs,
+including even windows and axes larger than the image. Include
+the identity, full-image extent, negative sizes and empty axes.
+
+On Intel [GIL](references.md#c123--rectangular-extrema) agreed
+on all 72,576 output bytes and all 20 square workload checksums.
+Kiln had a lower median on each. At width 16,384, dilation with
+a 7×7 window took more than twice as long as 7×7 erosion in
+this run. The separate reversed 31×3 case took 4.81e+06
+(4.4e+04) ns for erosion and 5.02e+06 (8.4e+03) for dilation.
+At that size each call uses 262,144 output bytes, the same
+again for the intermediate and 131,072 bytes of index storage.
+At most 31 horizontal candidates and three vertical candidates
+are needed per line in the reversed fixture.
+
+| Operation | Width | Kiln | Boost.GIL |
+|---|---:|---:|---:|
+| Erode 3×3 | 1 | 132 (0.79) | 501 (0.72) |
+| Dilate 3×3 | 1 | 138 (1.7) | 503 (3) |
+| Erode 7×7 | 1 | 126 (0.85) | 1.33e+03 (2.1) |
+| Dilate 7×7 | 1 | 145 (0.86) | 1.32e+03 (2.2) |
+| Erode 3×3 | 128 | 7.46e+03 (15) | 3.85e+04 (1.2e+02) |
+| Dilate 3×3 | 128 | 8.35e+03 (20) | 3.7e+04 (2.3e+02) |
+| Erode 7×7 | 128 | 8.29e+03 (20) | 1.93e+05 (2.2e+02) |
+| Dilate 7×7 | 128 | 7.85e+03 (15) | 1.88e+05 (2e+03) |
+| Erode 3×3 | 16384 | 2.27e+06 (2.2e+04) | 5.2e+06 (1.3e+04) |
+| Dilate 3×3 | 16384 | 2.39e+06 (1.6e+04) | 5.01e+06 (9.8e+03) |
+| Erode 7×7 | 16384 | 2.33e+06 (1.3e+04) | 2.49e+07 (2.4e+04) |
+| Dilate 7×7 | 16384 | 5.09e+06 (1.3e+04) | 2.37e+07 (2e+04) |

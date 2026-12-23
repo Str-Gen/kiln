@@ -5855,3 +5855,24 @@ lane count, the same pair of fixtures and a scalar tail. Include
 the additional fixed-cut widths 31,32,33,63,64,65,257,4097 in
 all layouts for scalar, vector and GIL. Compare complete masks
 before timing and each repetition checksum after.
+
+### C123 · Rectangular extrema
+
+Use Boost.GIL `gil/image_processing/morphology.hpp`, `erode`
+and `dilate` with one iteration and an all-ones square
+`detail::kernel_2d<int>` from `gil/image_processing/kernel.hpp`.
+Pass the total coefficient count to its iterator constructor.
+Use centered side lengths 1,3,5,9 and clipped neighborhoods.
+Compare every resulting byte for w=1…8, h=1…6, both
+x windows, three patterns and both row directions from C121
+with padding 3 (72,576 output bytes). Nonsquare and even
+windows are native checks.
+
+[Time](image-analysis.md#c123--rectangular-erosion-and-dilation)
+the C121 sizes at k=0 with padding 0 for 3×3 and padding 31
+for 7×7. Also measure 31×3 with reversed rows and 257 padding
+bytes in Mojo. Build the GIL kernel outside timing. Include
+fresh output, scratch and GIL's source and intermediate copies.
+Check all output bytes against direct clipped neighborhoods,
+consume the C121 score and use max(2,min(512,⌊32768/(16n)⌋))
+calls per batch.

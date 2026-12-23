@@ -5,6 +5,8 @@ from std.benchmark import keep
 from std.testing import assert_equal
 from std.time import perf_counter_ns
 from datastructures import (
+    gray_erosion,
+    gray_dilation,
     otsu_threshold,
     binary_threshold,
     GrayView,
@@ -134,6 +136,50 @@ def _automatic(n: Int) raises:
     _measure("otsu-two", n, "scalar", turns, complete)
 
 
+def _morph(
+    n: Int,
+    pad: Int,
+    sign: Int,
+    kw: Int,
+    kh: Int,
+    low_label: StringSpan,
+    high_label: StringSpan,
+) raises:
+    var pitch = (n + 1 + pad) * sign
+    var offset = 3 + (15 * (n + 1 + pad) if sign < 0 else 0)
+    var data = _bytes(7 + 16 * (n + 1 + pad), 0)
+    var src = GrayView(Span(data), n + 1, 16, stride=pitch, offset=offset)
+    for v in range(2):
+        var img = src.window(v, 0, n, 16)
+        var low = gray_erosion(img, kw, kh)
+        var high = gray_dilation(img, kw, kh)
+        assert_equal(len(low), 16 * n)
+        assert_equal(len(high), 16 * n)
+        for y in range(16):
+            for x in range(n):
+                var a = UInt8(255)
+                var b = UInt8(0)
+                for j in range(max(0, y - kh // 2), min(16, y - kh // 2 + kh)):
+                    for i in range(
+                        max(0, x - kw // 2), min(n, x - kw // 2 + kw)
+                    ):
+                        var p = data[offset + j * pitch + v + i]
+                        a = min(a, p)
+                        b = max(b, p)
+                assert_equal(low[y * n + x], a)
+                assert_equal(high[y * n + x], b)
+
+    def erode(v: Int) raises {src, n, kw, kh} -> Int:
+        return _score(gray_erosion(src.window(v, 0, n, 16), kw, kh))
+
+    def dilate(v: Int) raises {src, n, kw, kh} -> Int:
+        return _score(gray_dilation(src.window(v, 0, n, 16), kw, kh))
+
+    var turns = max(2, min(512, 32768 // (16 * n)))
+    _measure(low_label, n, "scalar", turns, erode)
+    _measure(high_label, n, "scalar", turns, dilate)
+
+
 def main() raises:
     header()
     for n in [1, 16, 128, 1024, 16384]:
@@ -148,3 +194,7 @@ def main() raises:
         _masks(n, 0, 1, 0, "mask-ramp")
         _masks(n, 31, 1, 1, "mask-flat")
         _masks(n, 257, -1, 2, "mask-four")
+    for n in [1, 16, 128, 1024, 16384]:
+        _morph(n, 0, 1, 3, 3, "morph-low3", "morph-high3")
+        _morph(n, 31, 1, 7, 7, "morph-low7", "morph-high7")
+        _morph(n, 257, -1, 31, 3, "morph-row-min", "morph-row-max")

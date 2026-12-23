@@ -1,6 +1,7 @@
 """Grayscale analysis. See docs/image-analysis.md."""
 
-from std.collections import Array, ImmSpan
+from std.collections import Array, ImmSpan, MutSpan
+from std.sys import size_of
 from .raster import GrayView
 
 
@@ -44,6 +45,8 @@ union ImageError(Equatable, ImplicitlyCopyable, Writable):
     """Invalid byte-image analysis input."""
 
     case invalid_histogram()
+    case invalid_window()
+    case output_too_large()
 
 
 def _moment(
@@ -196,3 +199,89 @@ def binary_threshold[
             result[base + i] = UInt8(255 if row[i] > cut else 0)
         base += len(row)
     return result^
+
+
+def _extreme_line[
+    maximum: Bool
+](
+    src: ImmSpan[UInt8, _],
+    dst: MutSpan[UInt8, _],
+    n: Int,
+    step: Int,
+    width: Int,
+    mut queue: List[Int],
+):
+    # Reuse the same n index slots across lines. Both clipped boundaries
+    # move only forward. Each input enters the active queue at most once.
+    var before = width // 2
+    var after = width - 1 - before
+    var head = 0
+    var end = 0
+    var unseen = 0
+    for i in range(n):
+        var first = i - min(before, i)
+        var last = i + min(after, n - 1 - i)
+        while head < end and queue[head] < first:
+            head += 1
+        while unseen <= last:
+            var x = src[unseen * step]
+            while head < end:
+                var other = src[queue[end - 1] * step]
+                comptime if maximum:
+                    if other >= x:
+                        break
+                else:
+                    if other <= x:
+                        break
+                end -= 1
+            queue[end] = unseen
+            end += 1
+            unseen += 1
+        dst[i * step] = src[queue[head] * step]
+
+
+def _rect_extreme[
+    maximum: Bool
+](image: GrayView[_], width: Int, height: Int) raises ImageError -> List[UInt8]:
+    if width <= 0 or height <= 0:
+        raise ImageError.invalid_window()
+    var w = image.width()
+    var h = image.height()
+    if not w or not h:
+        return List[UInt8]()
+    if max(w, h) > Int.max // size_of[Int]():
+        raise ImageError.output_too_large()
+    var indices = List[Int](length=max(w, h), fill=0)
+    var temp = List[UInt8](length=w * h, fill=0)
+    var result = List[UInt8](length=w * h, fill=0)
+    for y in range(h):
+        _extreme_line[maximum](
+            image._row(y), temp[y * w : (y + 1) * w], w, 1, width, indices
+        )
+    for x in range(w):
+        _extreme_line[maximum](temp[x:], result[x:], h, w, height, indices)
+    return result^
+
+
+def gray_erosion(
+    image: GrayView[_], width: Int, height: Int
+) raises ImageError -> List[UInt8]:
+    """Return clipped minima in a fresh packed rectangle, empty axes allowed.
+
+    Use positive window sizes k extending k//2 left or up and the rest
+    right or down. Borrow unchanged. For N pixels require representable
+    index scratch. O(N+1) total work and space independent of kernel size.
+    """
+    return _rect_extreme[False](image, width, height)
+
+
+def gray_dilation(
+    image: GrayView[_], width: Int, height: Int
+) raises ImageError -> List[UInt8]:
+    """Return clipped maxima in a fresh packed rectangle, empty axes allowed.
+
+    Use positive window sizes k extending k//2 left or up and the rest
+    right or down. Borrow unchanged. For N pixels require representable
+    index scratch. O(N+1) total work and space independent of kernel size.
+    """
+    return _rect_extreme[True](image, width, height)

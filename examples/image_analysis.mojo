@@ -1,6 +1,8 @@
 """Byte analysis on padded grayscale images."""
 
 from datastructures import (
+    gray_erosion,
+    gray_dilation,
     otsu_threshold,
     binary_threshold,
     GrayView,
@@ -16,3 +18,6 @@ def main() raises:
     var cut = otsu_threshold(image)
     if cut:
         print("Threshold", cut.value(), binary_threshold(image, cut.value()))
+
+    print("Local minima", gray_erosion(image, 3, 1))
+    print("Local maxima", gray_dilation(image, 1, 3))

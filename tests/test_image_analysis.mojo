@@ -4,6 +4,8 @@ from std.sys import simd_width_of
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    gray_erosion,
+    gray_dilation,
     ImageError,
     otsu_threshold,
     otsu_from_histogram,
@@ -240,6 +242,73 @@ def test_otsu_rescaling_to_near_int_max() raises:
             assert_equal(Bool(found), exact >= 0)
             if found:
                 assert_equal(Int(found.value()), exact)
+
+
+def test_morphology_naive_neighborhoods() raises:
+    for w in range(7):
+        for h in range(6):
+            var pitch = w + 3
+            var data = _image_bytes(5 + h * pitch)
+            var saved = data.copy()
+            var start = 1 + pitch * max(0, h - 1)
+            var src = GrayView(Span(data), w, h, offset=start, stride=-pitch)
+            for a in range(1, 9):
+                for b in range(1, 8):
+                    var low = gray_erosion(src, a, b)
+                    var high = gray_dilation(src, a, b)
+                    assert_equal(len(low), w * h)
+                    assert_equal(len(high), w * h)
+                    for y in range(h):
+                        for x in range(w):
+                            var lo = UInt8(255)
+                            var hi = UInt8(0)
+                            for dy in range(b):
+                                var yy = y + dy - b // 2
+                                for dx in range(a):
+                                    var xx = x + dx - a // 2
+                                    if (
+                                        yy >= 0
+                                        and yy < h
+                                        and xx >= 0
+                                        and xx < w
+                                    ):
+                                        var value = saved[
+                                            start - yy * pitch + xx
+                                        ]
+                                        lo = min(lo, value)
+                                        hi = max(hi, value)
+                            assert_equal(low[y * w + x], lo)
+                            assert_equal(high[y * w + x], hi)
+            assert_equal(data, saved)
+
+
+def test_morphology_complements_and_limits() raises:
+    var values = List[UInt8]()
+    var inverse = List[UInt8]()
+    for i in range(65 * 33):
+        var x = UInt8((i // 21) % 4 * 85)
+        values.append(x)
+        inverse.append(255 - x)
+    var src = GrayView(ImmSpan(values), 65, 33)
+    var complement = GrayView(ImmSpan(inverse), 65, 33)
+    for a in [1, 2, 17, 65, 66, Int.max]:
+        for b in [1, 3, 16, 33, Int.max]:
+            var low = gray_erosion(src, a, b)
+            var high = gray_dilation(complement, a, b)
+            for i in range(len(values)):
+                assert_equal(low[i], 255 - high[i])
+    assert_equal(gray_erosion(src, 1, 1), values)
+    assert_equal(
+        gray_dilation(src, Int.max, Int.max),
+        List[UInt8](length=len(values), fill=255),
+    )
+    for k in [0, -1, Int.min]:
+        with assert_raises(error=ImageError.invalid_window()):
+            _ = gray_erosion(src, 1, k)
+        with assert_raises(error=ImageError.invalid_window()):
+            _ = gray_dilation(src, k, 1)
+    var empty = GrayView(Span(values), 0, Int.max)
+    assert_equal(len(gray_erosion(empty, 1, 1)), 0)
 
 
 def main() raises:

@@ -103,6 +103,8 @@ from .numerical_stability import (
     NumericError,
 )
 from .image_analysis import (
+    gray_erosion,
+    gray_dilation,
     ImageError,
     otsu_threshold,
     otsu_from_histogram,
