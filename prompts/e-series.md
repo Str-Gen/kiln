@@ -98,9 +98,13 @@ Check published prefixes, dimension boundaries and restart equivalence.
 
 Integrate exact masses, verify zero weights and fixed-seed frequencies.
 
+E029 replaces the original categorical weighted sampler because Kiln already
+ships `AliasSampler` with exact integer mass and caller-injected column/ticket
+draws. Triangular continuous sampling is a distinct Boost.Random capability.
+
 | ID | Deliverable | Boost reference |
 |---|---|---|
-| E029 | Categorical weighted sampler | [random/discrete_distribution.hpp](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/discrete_distribution.hpp) |
+| E029 | Triangular continuous sampler | [random/triangle_distribution.hpp](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/triangle_distribution.hpp) |
 | E030 | Piecewise constant sampler | [random/piecewise_constant_distribution.hpp](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/piecewise_constant_distribution.hpp) |
 | E031 | Piecewise linear sampler | [random/piecewise_linear_distribution.hpp](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/piecewise_linear_distribution.hpp) |
 | E032 | Isotropic sphere sampler | [random/uniform_on_sphere.hpp](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/uniform_on_sphere.hpp) |

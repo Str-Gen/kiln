@@ -5724,3 +5724,7 @@ predeclared floating-point budget.
 E028 uses [Niederreiter base-two points](e-series/niederreiter.md), generating
 irreducible binary polynomials and matching Boost.Random coordinates without
 shipping upstream direction tables.
+
+E029 uses [triangular continuous sampling](e-series/triangle-sampler.md),
+replacing categorical AliasSampler overlap. Matched inverse transforms and
+independent fixed-seed frequency panels compare the Boost.Random law.
