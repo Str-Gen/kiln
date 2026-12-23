@@ -5648,3 +5648,6 @@ compares their values with the pinned Boost.Integer mask templates.
 
 E005 uses [borrowed fixed vector adaptation](e-series/fixed-vector.md), with
 std::array trait comparisons at the pinned QVM revision.
+
+E006 uses [alias-safe vector permutations](e-series/vector-swizzle.md), with
+Boost.QVM swizzle proxies assigned through an independent snapshot.

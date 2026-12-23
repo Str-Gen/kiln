@@ -649,4 +649,10 @@ from .integer_bounds import (
     power_of_two_bounds,
     bit_field_mask,
 )
-from .fixed_vector import FixedVectorView, VectorRead, vector_array
+from .fixed_vector import (
+    FixedVectorView,
+    VectorRead,
+    vector_array,
+    swizzle,
+    assign_swizzle,
+)

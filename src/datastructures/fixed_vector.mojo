@@ -69,3 +69,62 @@ def vector_array[
     return Array[V.Element, V.dimension](
         fill_with=lambda (i: Int) raises {imm view}: view.read(i)
     )
+
+
+def swizzle[
+    V: VectorRead, //, *indices: Int
+](source: V,) raises -> Array[V.Element, len(indices)]:
+    """Copy coordinates in the requested compile-time order into an array.
+
+    Repeated indices are allowed. Require a positive result dimension and
+    indices in [0, V.dimension). O(k) reads/copies and storage for k indices.
+    Propagate source errors without modifying the source.
+    """
+    comptime assert len(indices) > 0
+    comptime for i in range(len(indices)):
+        comptime assert 0 <= indices[i] < V.dimension
+    return Array[V.Element, len(indices)](
+        fill_with=lambda (i: Int) raises {imm source}: source.read(indices[i])
+    )
+
+
+def assign_swizzle[
+    T: Copyable & Deinitable,
+    n: Int,
+    origin: Origin[mut=True],
+    V: VectorRead,
+    //,
+    *indices: Int,
+](destination: FixedVectorView[T, n, origin], source: V) raises:
+    """Replace a mutable vector from a distinct source permutation.
+
+    Require matching element types and exactly n valid source indices.
+    Materialize all source coordinates before writing to any destination
+    cell. Use the single-argument overload for in-place permutations.
+    O(n) reads/copies and replacements, O(n) temporary storage.
+    A read failure leaves the destination unchanged.
+    """
+    comptime assert len(indices) == n
+    comptime assert V.Element == T
+    var selected = swizzle[*indices](source)
+    for i in range(n):
+        destination[i] = rebind[T](selected[i]).copy()
+
+
+def assign_swizzle[
+    T: Copyable & Deinitable,
+    n: Int,
+    origin: Origin[mut=True],
+    //,
+    *indices: Int,
+](destination: FixedVectorView[T, n, origin]) raises:
+    """Permute a vector in place, including repeated source coordinates.
+
+    Materialize all n selected coordinates before writing. O(n) reads/copies
+    and replacements, O(n) temporary storage. Invalid indices or a mismatched
+    selection length fail compilation.
+    """
+    comptime assert len(indices) == n
+    var selected = swizzle[*indices](destination)
+    for i in range(n):
+        destination[i] = selected[i].copy()
