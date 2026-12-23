@@ -352,3 +352,48 @@ difference between columns cannot isolate either effect.
 | 128 | 6.68e+03 (6.9) | 7.33e+03 (8.2) | 1.2e+04 (6.3) |
 | 1024 | 5.83e+04 (1.4e+02) | 6.35e+04 (1.7e+02) | 1.01e+05 (1.7e+02) |
 | 16384 | 2.35e+06 (1.9e+03) | 2.49e+06 (2.1e+03) | 3.88e+06 (9.8e+02) |
+
+## Transformed rasters and masks
+
+A second check of the [raster operations](raster.md) and this
+chapter uses the final package on Intel with and without
+AddressSanitizer. Test every combination of horizontal flip,
+vertical flip and transpose, in that order. Use two physical
+layouts per transformation. Surround the image with a one-pixel
+border. Leave three additional bytes at each end of the buffer.
+Use either three padding bytes and forward rows or 257 padding
+bytes and backward rows. Set all guards to 239.
+
+| Source | Destination | Exact Otsu cut | Foreground cells |
+|---|---|---:|---:|
+| 1×65 | 191×1 | None | 0 |
+| 64×1 | 1×127 | None | 0 |
+| 17×16 | 31×33 | 83 | 4 |
+| 63×65 | 128×64 | 72 | 32 |
+| 127×129 | 193×191 | 63 | 157 |
+
+In original coordinates use 255 if 29 divides x and 17 divides
+y. Otherwise use (5x+13y+7xy) mod 16. In a borrowed window
+check horizontal [2,−3,1] and vertical [3,0,−1,2,−2] convolution
+against all 15 direct products with reflected neighbors. Flip
+and transpose the filters with the image. Compare the resized
+window against integer tent weights, including copies of the
+endpoints at virtual index −1 and one past the last index.
+Check the input and guards before clearing the source.
+
+Compare every destination pixel in original coordinates.
+Count values ≤ each byte for the global equalization map.
+At each cut, let a be the count of pixels at or below it
+and t their sum. For N pixels with sum S, maximize
+(Nt−aS)²/(a(N−a)) over nonempty splits by cross multiplication.
+The products are bounded by 255²N⁶, below 2¹²⁷ for these sizes.
+Use 127 when there is no split. Compare scalar and width-64
+masks, enumerate distances to all seeds, and require `Int.max`
+with the infinity policy on seedless images. Scan every clipped
+3×5 neighborhood to verify sums, erosion and dilation, swapping
+the dimensions on transpose.
+
+Both builds agreed on all 80 layouts. Each checked 334,064
+convolution values and 742,336 resized pixels. The exhaustive
+distance model used 6,053,727 pixel and seed pairs across the
+five original images and reused those answers for all layouts.
