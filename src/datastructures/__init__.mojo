@@ -638,4 +638,9 @@ from .rectangle_intersections import (
     rectangle_intersections,
 )
 
-from .integer_factors import gcd_magnitude, checked_lcm
+from .integer_factors import (
+    gcd_magnitude,
+    checked_lcm,
+    BezoutCertificate,
+    extended_gcd,
+)

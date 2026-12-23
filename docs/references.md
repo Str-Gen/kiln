@@ -5634,3 +5634,6 @@ The [Horizon appendix](blue1/horizon.md) records D-series contracts, matched ope
 
 E001 uses the [common factor contract and comparison procedure](e-series/integer-factors.md)
 with the pinned Boost.Integer module and the native signed-domain extension.
+
+E002 extends this module with [signed Bézout certificates](e-series/bezout.md)
+and compares positive inputs against Boost's extended Euclidean operation.
