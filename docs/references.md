@@ -5907,6 +5907,33 @@ the additional fixed-cut widths 31,32,33,63,64,65,257,4097 in
 all layouts for scalar, vector and GIL. Compare complete masks
 before timing and each repetition checksum after.
 
+### C122 · Exact histogram scores
+
+For a separate check use Boost.Multiprecision
+`multiprecision/cpp_int.hpp` and signed `cpp_int` throughout
+the score calculation. At every threshold with nonempty
+classes, let a and s be the count and sum on the lower side,
+N and S the whole count and sum. Maximize
+(Ns−aS)²/(a(N−a)) by arbitrary-precision cross-products,
+keeping the earliest tie. Compare the selected integer cut
+to [Kiln](image-analysis.md#c122--automatic-binary-threshold)
+without rounding either score.
+
+For first bin 0,1,127,239,253 and spacing 1,8,63,127,
+keep triples whose last bin is at most 255. Set the middle
+count b to 1,2,7,65537,⌊Int.max/3⌋ and both outer counts
+to ⌊(Int.max−b)/2⌋. Subtract one from the first outer
+count, neither or the last in turn (210 cases).
+
+For v=0…2047 set N=Int.max−v. Start at state v+1. For
+j=0…1+(v mod 255), replace state by (48271·state) mod
+2147483647. Give bin (137j+v) mod 256 weight 1+(state mod
+131071). All other bins have weight zero. If W is total
+weight, multiply each weight by ⌊N/W⌋ and add N mod W
+to bin v mod 256. Compare every cut returned for these
+2,048 histograms as well. This check covers the mathematical
+criterion independently of GIL's truncated means.
+
 ### C123 · Rectangular extrema
 
 Use Boost.GIL `gil/image_processing/morphology.hpp`, `erode`

@@ -122,6 +122,15 @@ and counts summing to Int.max. With three equally spaced levels
 the cheapest merge includes the lighter outer bin. A one-count
 difference at roughly 3×10¹⁸ exercises the exact fraction logic.
 
+An [exact integer comparison](references.md#c122--exact-histogram-scores)
+on Intel also agreed on 2,258 large histograms. For equally
+spaced levels and counts a,b,c the two within-class costs,
+in units of the squared spacing, are bc/(b+c) and ab/(a+b).
+Their difference is b²(c−a)/((b+c)(a+b)). With b=1 and
+outer counts near 2⁶² differing by one, the cost gap can be
+as small as about 2⁻¹²⁴. Include both directions and ties.
+The arbitrary-precision reference check remains pending on AMD.
+
 ### Optional SIMD mask
 
 Keep the scalar call as the default. `binary_threshold[w]` also
