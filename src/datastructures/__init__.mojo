@@ -637,3 +637,5 @@ from .rectangle_intersections import (
     RectangleIntersections,
     rectangle_intersections,
 )
+
+from .integer_factors import gcd_magnitude, checked_lcm

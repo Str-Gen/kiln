@@ -5629,3 +5629,8 @@ The [expansion appendix](blue1/references.md) records the original Boost
 comparisons. The [entry audit](blue1/audit.md) and
 [full-output replay](blue1/references.md#horizon-audit-replay) revisit B01–B32.
 The [Horizon appendix](blue1/horizon.md) records D-series contracts, matched operations, replay procedures and comparison gaps.
+
+## Boost.Integer: extended-range integer factors
+
+E001 uses the [common factor contract and comparison procedure](e-series/integer-factors.md)
+with the pinned Boost.Integer module and the native signed-domain extension.
