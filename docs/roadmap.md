@@ -4,10 +4,28 @@ The CPU-first library uses the exact Mojo release pinned in [pixi.toml](../pixi.
 See the [Kiln project map](kiln.md) for current coverage, proposed module
 boundaries and priorities against Boost HEAD.
 
-The [Horizon queue](../prompts/blue0.md) covers C01 through C128 on blue0.
-See the [audit and verification procedure](horizon.md). The earlier
-[Boost expansion plan](../prompts/expansion/README.md) remains available
-as a design reference.
+## Remaining work
+
+Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
+for the public API and gaps by module. The [E-series](../prompts/e-series.md)
+has **114 planned items remaining** after E030. The counts below refer to
+assignments with implementations in the package. Consult the linked evidence
+for tests on each CPU and the domain of each Boost comparison.
+
+| Work | Implemented | Open |
+|---|---|---|
+| [Original assignments](../prompts/README.md#original-independent-queues) | All 15, including integer sorting and streaming statistics | Further optimization depends on workload measurements |
+| [Structures expansion](blue1/audit.md) | B01–B32 | The [separate A list](../prompts/expansion/blue0.md) is a design reference. Check for overlap with C and E before selecting an item. |
+| [Algorithms and numerics](horizon.md#components) | C01–C128 | [Verification limits](horizon.md#verification-scope-and-integration) |
+| [Structures and graphs](blue1/horizon.md) | D01–D128 | [Per-CPU checks and known discrepancies](blue1/horizon_status.md) |
+| [Integers, fixed geometry and sampling](../prompts/e-series.md) | E001–E030, through [piecewise constant sampling](../examples/piecewise_constant.mojo) | E031–E032 complete the sampling group with piecewise linear densities and uniform sphere points |
+| [Numerical methods](../prompts/e-series.md#wave-9--polynomials) | Existing [interpolation](interpolation.md), [quadrature](quadrature.md) and [central differences](numerical-stability.md) are starting points | E033–E060 cover polynomials, roots, series, derivatives, curves and integration |
+| [Statistics and functions](../prompts/e-series.md#wave-16--inference) | Existing [sample statistics](sample-statistics.md) and [resampling](resampling.md) | E061–E100 cover inference, special functions and spectral tools |
+| [Probability](../prompts/e-series.md#wave-26--positive-continuous-laws) | [Normal tails, binomial, Poisson and empirical CDFs](distributions.md) | E101–E132 add distribution functions. E133–E144 add generators. A CDF alone does not supply a sampler. |
+
+Other useful work includes [container gaps](#boost-family-coverage-after-integration),
+[SIMD probing](#track-b-cpu-simd-opportunities) and the proposed
+[package split](kiln.md#split-order). Keep current imports working.
 
 ## CPU algorithms on Mojo 1.3.0
 
@@ -171,7 +189,8 @@ BinaryHeap directly for payloads without mutable IDs.
 erase, sorted prefix enumeration and longest-prefix lengths. Sorted sparse
 sibling chains have at most 256 children: lookup/erase are O(L+1), insertion
 is amortized O(L+1) with arena growth accounted separately. See the
-[contract, invariants and tests](byte-trie.md). Compression remains deferred.
+[contract, invariants and tests](byte-trie.md). A separate
+[RadixMap](blue1/radix_map.md) compresses paths.
 No suitable Boost trie counterpart is identified; external comparison is
 deferred, with an independent native linear model checking semantics.
 
@@ -250,9 +269,9 @@ storage; the inspected Mojo 1.1.0 collection exports do not list a ball tree.
 IDs, generic payloads, quadratic splitting, same-level reinsertion on deletion,
 intersection and [nearest-box queries](r-tree.md#nearest-closed-boxes).
 See [contract, bounds, and validation](r-tree.md).
-It passes a pinned Boost.Geometry comparison. This complements BallTree's
-static point/distance API; neither replaces the other. Bulk packing
-and additional Boost R-tree policies remain follow-ups.
+It passes a pinned Boost.Geometry comparison. The bulk builders support
+[one-axis](blue1/packed_r_tree.md) and [two-axis packing](blue1/tiled_r_tree.md).
+Alternative dynamic split policies remain open.
 
 ### Search-tree variants
 
@@ -299,8 +318,7 @@ Boost.Graph comparison. BFS, iterative DFS and topological ordering are now
 implemented through a shared `DirectedGraph` interface; see their
 [contracts and validation](graph-algorithms.md). Dijkstra and Kruskal now accept
 weighted edge lists with checked Int64 arithmetic; see their
-[contracts and validation](weighted-graph-algorithms.md). Remaining rows are
-planned. Bounds assume the documented constant-time graph accessors.
+[contracts and validation](weighted-graph-algorithms.md). Bounds assume the documented constant-time graph accessors.
 
 | Algorithms | Target contract | C++ comparison source |
 |---|---|---|
@@ -313,7 +331,7 @@ planned. Bounds assume the documented constant-time graph accessors.
 | Bipartite matching (implemented) | Hopcroft–Karp matching pairs, mutual mate arrays and minimum vertex cover; O((V+E) sqrt(V)+1) time, O(V+E+1) storage. [Contract](bipartite-matching.md) | [Pinned Boost.Graph cardinality comparison](references.md#boostgraph-bipartite-matching) |
 | Minimum-cost flow (implemented) | Nonnegative Int64 costs/capacities; successive shortest paths with potentials and optional flow limit, checked output arithmetic. O(V+E+(A+1)(V+E) log(V+1)) time, O(V+E+1) space for A augmentations. [Contract](minimum-cost-flow.md) | [Pinned Boost.Graph comparison](references.md#boostgraph-minimum-cost-flow) |
 | Strongly connected components, 2-SAT (implemented) | Iterative SCC with a deduplicated condensation DAG in O(V+E+1); signed-literal 2-SAT assignments or explicit UNSAT in O(N+C+1). [Contract](scc-two-sat.md) | [Pinned Boost.Graph SCC comparison](references.md#boostgraph-scc-and-2-sat); direct Boost 2-SAT counterpart not identified |
-| Z algorithm, then suffix array/LCP | Z and LCP construction O(n); suffix-array cost depends on overload/alphabet: don't generalize bounded-integer linear construction to arbitrary comparable symbols | Deferred: suitable Boost counterpart not yet identified |
+| Z algorithm, suffix array and LCP (implemented) | [Z array](search-replace.md#c81--z-array) and [adjacent LCP](blue1/adjacent_lcp.md) take O(n+1) time. [Byte suffix array](blue1/suffix_array.md) construction takes O(1+n log(n+1)) time. | [Boost.Range mismatch oracle for Z](references.md#c81--z-array), native suffix models |
 
 Later, demand-driven additions: modular arithmetic and convolution. Avoid starting with the entire Boost surface. The goal is a coherent library for frequent problems, with demonstrated contracts for each addition.
 
@@ -398,28 +416,27 @@ remain future work; no performance advantage is claimed.
 
 ## Boost family coverage after integration
 
-This is the same scoped inventory of 26 previously missing families, compared
-with Boost 1.85.0 and counting Mojo stdlib coverage. Map/set variants are grouped;
-algorithms, allocators, numerical matrices, specialized graph representations,
-and ownership/API variants are excluded. It is not an exhaustive Boost census.
+This historical checklist counts 26 container families originally missing
+against Boost 1.85.0, including stdlib coverage and grouping map/set variants.
+One representative covers a family here. The [module inventory](../README.md#boost-and-kiln-at-a-glance)
+uses a different unit and counts only Kiln's own APIs.
 
-| Category | Previously absent | Still absent | Remaining families |
+| Category | Originally absent | Still absent | Coverage and gaps |
 |---|---:|---:|---|
-| Sequence and flat containers | 6 | 3 | Stable vector, devector, singly linked list |
-| Associative capabilities | 4 | 2 | Ordered multimap, hash multimap/multiset |
-| Heap variants | 5 | 0 | All five have value-queue APIs; important capability gaps below |
+| Sequence and flat containers | 6 | 1 | [StableVector](blue1/stable_vector.md) and [DeVector](blue1/devector.md) shipped. A singly linked list is open. |
+| Associative capabilities | 4 | 0 | [FlatMultiMap](blue1/flat_multimap.md), [RankedMultiMap](blue1/ranked_multimap.md) and [HashMultiSet](blue1/hash_multiset.md) cover both remaining groups. A hash multimap with distinct payloads is still missing. |
+| Heap variants | 5 | 0 | All five have value-queue APIs |
 | Search-tree variants | 4 | 0 | AVL, splay, scapegoat and treap are implemented |
-| Interval algebra | 2 | 0 | Joining interval sets/maps implemented for half-open bounds |
-| Spatial indexing | 1 | 0 | Dynamic quadratic R-tree implemented |
+| Interval algebra | 2 | 0 | Joining and [split sets](blue1/split_interval_set.md) and [maps](blue1/split_interval_map.md) with half-open bounds |
+| Spatial indexing | 1 | 0 | Dynamic quadratic R-tree and bulk packing |
 | Concurrent containers | 4 | 4 | Lock-free stack, queue, SPSC queue, concurrent hash map/set |
-| **Total** | **26** | **9** | **17 families now represented** |
+| **Total** | **26** | **5** | **21 families represented** |
 
-Presence is not Boost API/performance parity. Fibonacci supports lazy insertion
-and extract-min consolidation but not addressable decrease-key or cascading
-cuts; node-heap public merge includes donor arena transfer. R-tree
-bulk packing and alternate splitting policies remain absent. Interval algebra
-currently covers joining, identity-absorbing half-open ranges; its flat storage
-has linear single-range updates. Contracts above specify these limitations.
+Fibonacci supports lazy insertion and extract-min consolidation. Addressable
+decrease-key and cascading cuts remain open. The [mutable d-ary heap](blue1/handle_heap.md)
+supports handle updates. Node-heap public merge includes donor arena transfer.
+R-tree dynamic splits use a quadratic policy. Flat interval storage has
+linear single-range updates.
 
 ## Track B: CPU SIMD opportunities
 

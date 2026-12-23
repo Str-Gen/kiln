@@ -1,18 +1,147 @@
 # Kiln (mojo-datastructures)
 
-A CPU-first, pure Mojo **1.3.0** library of data structures and algorithms that
-supplement the standard library. Inspired by Boost, with two tracks: dependable
-common structures with documented complexity, and measured SIMD implementations.
-CLRS guides the algorithmic foundation; Boost C++ is the sole external
-implementation design and comparison target for now.
+Kiln is a CPU-first library of data structures and algorithms written in pure
+**Mojo 1.3.0**. Import `datastructures`. Boost C++ supplies design references
+and independent comparisons. Building and using Kiln requires no Boost installation.
 
-See the [Kiln project map](docs/kiln.md) for the proposed module split and
-priorities against Boost HEAD. The [two-session launch guide](prompts/README.md)
-covers the original Astra worktrees. The Horizon indexes cover
-[blue0 algorithms and numerics](docs/horizon.md#components) and
-[blue1 structures and graph algorithms](docs/blue1/horizon.md). See the
-[blue1 verification table](docs/blue1/horizon_status.md) for CPU coverage.
-Existing imports use `datastructures`.
+[Quick start](#quick-start) · [Examples by topic](#examples-by-topic) ·
+[Roadmap](docs/roadmap.md) · [CPU measurements](docs/algorithm-benchmarks.md) ·
+[Public exports](src/datastructures/__init__.mojo)
+
+## Boost and Kiln at a glance
+
+The [pinned Boost tree](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs)
+has **159 modules** under `libs/`. Kiln implements selected operations from
+**30**, has related APIs for **7**, and has no dedicated counterpart for **122**.
+These counts describe the [public API](src/datastructures/__init__.mojo).
+A module can appear here for one operation. Follow the links for contracts,
+[comparison scope](docs/references.md) and [how to check the inventory](docs/references.md#boost-module-inventory).
+
+### Implemented subsets
+
+| Boost module | Available in Kiln | Examples of gaps |
+|---|---|---|
+| `container` | [Static](docs/static-vector.md), [small](docs/small-vector.md) and [stable](docs/blue1/stable_vector.md) vectors, [DeVector](docs/blue1/devector.md), [flat](docs/flat-containers.md) and [ordered](docs/ordered-map-multiset.md) collections, [FlatMultiMap](docs/blue1/flat_multimap.md) | Singly linked list, allocator policies |
+| `circular_buffer`, `static_string` | [CircularBuffer](docs/circular-buffer.md) with eviction and borrowed spans, [BoundedString](docs/blue1/bounded_string.md) for bytes | Space-optimized ring, generic character types |
+| `unordered` | [HashMap and HashSet](docs/scalar-hash-containers.md), [HashMultiSet](docs/blue1/hash_multiset.md) with counts | Hash multimap, concurrent maps and sets |
+| `bimap`, `multi_index` | [BiMap](docs/bimap.md), [ManyToOne](docs/blue1/many_to_one.md), [MultiIndex](docs/multi-index.md), [RankedMultiMap](docs/blue1/ranked_multimap.md), [RandomAccessIndex](docs/blue1/random_access_index.md) | Arbitrary combinations of indices on one collection |
+| `heap` | [D-ary, binomial, Fibonacci, pairing and skew heaps](docs/heaps.md), [mutable d-ary handles](docs/blue1/handle_heap.md) | Addressable Fibonacci decrease-key and cascading cuts |
+| `icl` | [Joining sets and maps](docs/interval-algebra.md), [split sets](docs/blue1/split_interval_set.md) and [split maps](docs/blue1/split_interval_map.md) | General open and closed endpoint policies |
+| `dynamic_bitset`, `bloom` | [DynamicBitSet](docs/dynamic-bitset.md), [block import/export](docs/blue1/bit_blocks.md), [rank and select](docs/blue1/bit_select.md), [BloomFilter](docs/blue1/bloom_filter.md) | Configurable block types, generic Bloom keys |
+| `algorithm`, `range` | [Scans](docs/scan.md), [bounds](docs/bounds.md), [selection](docs/selection.md), [set operations](docs/sorted-sets.md), [permutations](docs/range-operations.md), [KMP](docs/kmp.md) and [Horspool](docs/horspool.md) | Full Boyer–Moore, lazy range adaptors |
+| `sort` | [Stable integer sort](docs/integer-sort.md), [signed radix scratch](docs/ordering.md), [external runs and merging](docs/batch-processing.md) | String and floating-point spreadsort |
+| `integer` | [GCD and checked LCM](docs/e-series/integer-factors.md), [Bézout coefficients](docs/e-series/bezout.md), [power bounds](docs/e-series/integer-bounds.md), [field masks](docs/e-series/bit-field-masks.md) | General integer type selection |
+| `graph` | [Storage](docs/graph-storage.md), [traversal](docs/graph-algorithms.md), [paths and spanning trees](docs/weighted-graph-algorithms.md), [flow](docs/maximum-flow.md), [matching](docs/blue1/weighted_matching.md), [planarity](docs/blue1/planarity.md), [PageRank](docs/blue1/page_rank.md) | GraphML and Graphviz I/O, generic property maps |
+| `geometry`, `polygon` | [RTree](docs/r-tree.md) with [bulk packing](docs/blue1/packed_r_tree.md), [hulls](docs/blue1/convex_hull.md), [convex intersections](docs/blue1/convex_intersection.md), rectangle union [area](docs/blue1/rectangle_union.md) and [perimeter](docs/blue1/rectangle_perimeter.md) | Geographic strategies, general polygon overlays |
+| `histogram` | [Regular](docs/histogram.md), [variable](docs/blue1/variable_histogram.md), [category](docs/blue1/category_histogram.md), [weighted](docs/blue1/weighted_histogram.md), [dense](docs/blue1/dense_histogram_2d.md) and [sparse](docs/blue1/sparse_histogram_2d.md) 2D bins | Arbitrary-dimensional axes |
+| `accumulators` | [RunningStats](docs/statistics.md), [window statistics](docs/rolling.md) and [profiles](docs/blue1/profile_histogram.md) | Streaming quantile estimators, composable feature sets |
+| `math` | [Statistics](docs/sample-statistics.md), [distributions](docs/distributions.md), [interpolation](docs/interpolation.md), [quadrature](docs/quadrature.md), [differentiation](docs/numerical-stability.md), [differential evolution](docs/differential-evolution.md) | Polynomial arithmetic, root solvers and most special functions |
+| `random` | [MT19937](docs/e-series/mt19937.md), [engine adapters](docs/e-series/independent-bits.md), [Sobol](docs/e-series/sobol.md), [Faure](docs/e-series/faure.md), [Niederreiter](docs/e-series/niederreiter.md), [triangle](docs/e-series/triangle-sampler.md) and [piecewise constant](examples/piecewise_constant.mojo) sampling | Piecewise linear and sphere sampling, many distribution generators |
+| `qvm` | [Fixed vectors](docs/e-series/fixed-vector.md), [matrix views](docs/e-series/static-matrix.md), [small inverses](docs/e-series/small-inverse.md), [quaternions](docs/e-series/quaternion.md) and [SLERP](docs/e-series/slerp.md) | General fixed-size matrix algebra |
+| `numeric/ublas`, `numeric/odeint` | [Dense](docs/dense-matrix.md) and [sparse](docs/sparse-matrix.md) matrices, [solvers](docs/linear-systems.md), [Dopri5 and velocity Verlet](docs/time-stepping.md) | General sparse matrix products, stiff ODE steppers |
+| `endian`, `charconv` | [Checked binary fields](docs/endian.md), [transactional records](docs/records.md), [finite Float64 decimal conversion](docs/decimal.md) | Arbitrary-base integer text conversion |
+| `uuid`, `date_time` | [UUID text and bytes](docs/records.md), [Gregorian and ISO week dates](docs/calendar.md) | UUID generators, time zones |
+| `url`, `json` | [URI views, paths, query pairs and escapes](docs/url.md), [incremental JSON, document access, pointers and serialization](docs/json.md) | Mutable URL builder, arbitrary edits to a JSON tree |
+
+### Related operations
+
+| Boost module | Kiln alternative | Boundary |
+|---|---|---|
+| `intrusive` | [Red-black](docs/red-black-tree.md), [AVL](docs/avl-tree.md), [splay](docs/splay-tree.md), [scapegoat](docs/scapegoat-tree.md) and [treap](docs/treap.md) sets | Kiln owns the nodes. There are no embedded hooks. |
+| `flyweight`, `pool` | [StringPool](docs/blue1/string_pool.md), [SlotArena](docs/blue1/slot_arena.md) | Local string IDs and generational slots, with no generic interning or allocation framework |
+| `locale`, `regex` | [UTF validation and transcoding](docs/stream-text.md), [wildcard matching](docs/search-replace.md) | No locale services or regular expression engine |
+| `property_tree`, `gil` | [INI parsing](docs/record-formats.md), [grayscale rasters](docs/raster.md) and [image analysis](docs/image-analysis.md) | No general property tree, color model or image file codecs |
+
+### No dedicated Kiln API
+
+Major gaps include lock-free queues and stacks, distributed graphs, arbitrary
+precision arithmetic, interval arithmetic, networking and serialization.
+Some modules cover C++ language facilities or functions already in Mojo's
+standard library. Absence here does not imply a plan to port them.
+
+<details>
+<summary>All 122 remaining Boost modules, grouped by area</summary>
+
+| Area | Module paths under <code>libs/</code> |
+|---|---|
+| Concurrency and distributed graphs | `atomic`, `context`, `coroutine`, `coroutine2`, `fiber`, `graph_parallel`, `interprocess`, `lockfree`, `mpi`, `property_map_parallel`, `thread` |
+| Math and number types | `decimal`, `int128`, `logic`, `multi_array`, `multiprecision`, `numeric/conversion`, `numeric/interval`, `ratio`, `rational`, `safe_numerics`, `units` |
+| Text and parsing | `conversion`, `convert`, `crc`, `format`, `lexical_cast`, `nowide`, `parser`, `serialization`, `spirit`, `tokenizer`, `xpressive` |
+| Networking and services | `asio`, `beast`, `cobalt`, `mqtt5`, `mysql`, `redis` |
+| System and application support | `chrono`, `dll`, `filesystem`, `io`, `iostreams`, `log`, `process`, `program_options`, `signals2`, `stacktrace`, `system`, `timer`, `winapi` |
+| Storage and access | `align`, `any`, `array`, `assign`, `container_hash`, `hash2`, `iterator`, `optional`, `poly_collection`, `property_map`, `ptr_container`, `smart_ptr`, `tuple`, `variant`, `variant2` |
+| Functions and expressions | `bind`, `function`, `function_types`, `functional`, `hof`, `lambda`, `lambda2`, `local_function`, `openmethod`, `phoenix`, `proto`, `type_erasure`, `yap` |
+| Generic programming | `callable_traits`, `concept_check`, `describe`, `foreach`, `fusion`, `hana`, `metaparse`, `move`, `mp11`, `mpl`, `parameter`, `pfr`, `preprocessor`, `static_assert`, `tti`, `type_index`, `type_traits`, `typeof`, `vmd` |
+| Libraries and language support | `assert`, `compat`, `config`, `contract`, `core`, `detail`, `exception`, `headers`, `leaf`, `msm`, `outcome`, `predef`, `scope`, `scope_exit`, `statechart`, `stl_interfaces`, `test`, `throw_exception`, `utility`, `wave` |
+| Accelerators and bindings | `compute`, `parameter_python`, `python` |
+
+</details>
+
+**Beyond the Boost mapping** · [Fenwick](docs/fenwick-tree.md) and
+[segment trees](docs/iterative-segment-tree.md), [wavelet matrices](docs/blue1/wavelet_matrix.md),
+[compressed bitmaps](docs/roaring-bitmap.md), [radix maps](docs/blue1/radix_map.md),
+[suffix arrays](docs/blue1/suffix_array.md), [2-SAT](docs/scc-two-sat.md),
+[sequence alignment](docs/sequences.md), [planning](docs/planning.md),
+[iterative solvers](docs/iterative-solvers.md) and [evolutionary search](docs/map-elites.md)
+also ship in the same package.
+
+**Roadmap** · The [C01–C128](docs/horizon.md#components) and
+[D01–D128](docs/blue1/horizon_status.md) implementations are integrated.
+The [E-series](prompts/e-series.md) has reached E030 of 144. Next up are
+piecewise linear and sphere sampling, then polynomial arithmetic and roots.
+See [remaining work](docs/roadmap.md#remaining-work) for the distinction
+between implemented features and platform verification.
+
+## Quick start
+
+```sh
+pixi install --locked
+pixi run example-dsu
+pixi run test-dsu
+```
+
+```mojo
+from datastructures import DisjointSet
+
+def main() raises:
+    var sets = DisjointSet(5)
+    _ = sets.merge(0, 4)
+    print(sets.same(0, 4))
+```
+
+Run a local file with `pixi run mojo run -I src your_program.mojo`.
+Use `pixi run build` to precompile `build/datastructures.mojoc` and
+`-I build` to consume it. `pixi run test` runs the full native suite and
+`pixi run example` runs every registered example. The committed Pixi lock
+targets Linux x86-64. [Intel and AMD](docs/cross-cpu.md) and
+[Apple arm64](docs/e-series/review-wave04.md) results cover the revisions
+and workloads listed in those reports.
+
+### Choosing a SIMD width
+
+```mojo
+from std.sys import simd_width_of
+from datastructures import DynamicBitSet
+
+def main() raises:
+    var flags = DynamicBitSet(130, True)
+    comptime width = simd_width_of[UInt64]()
+    print(flags.count[1](), flags.count[width]())  # 130 130
+```
+
+`pixi run example-dynamic-bitset` shows the same choice for an intersection.
+A width is a lane count. The compiler specializes each call for its target.
+[Timing by width](docs/dynamic-bitset-simd.md) depends on operation and input size.
+Check each numerical contract for floating-point options such as
+`--fp-mode contract=off`.
+
+## Examples by topic
+
+The [examples directory](examples) contains runnable clients.
+[API contracts](docs) give ownership rules, bounds and comparison limits.
+
+<details>
+<summary>Searching, sorting and statistics</summary>
 
 [Inclusive and exclusive scans](docs/scan.md) share the range-query monoid
 policies. Run `pixi run example-scan` to turn batch lengths into offsets.
@@ -42,45 +171,14 @@ Run `pixi run example-endian` to update a length-prefixed record.
 UInt64 bins, explicit flows and scalar or SIMD bulk fills. Run
 `pixi run example-histogram` to convert frequencies into group offsets.
 
-`cma_es` adds seeded, unconstrained full-covariance continuous minimization,
-with adaptive step size, strict evaluation budgets and owned best results.
-See the [contract](docs/cma-es.md) and run `pixi run example-cma-es`.
+`KMPPattern[T]` and `KMPStringPattern` provide reusable compiled sequence/UTF-8
+matching, including overlapping matches and explicit empty-pattern semantics.
+See the [KMP contract](docs/kmp.md); run `pixi run example-kmp`.
 
-`ByteTrie[T]` adds uncompressed byte-keyed storage, exact lookup, erase,
-lexicographic prefix enumeration and longest-prefix matching. See the
-[contract](docs/byte-trie.md), `pixi run example-byte-trie` and
-`pixi run test-byte-trie`.
+</details>
 
-`RoaringBitmap` adds compressed UInt32 membership with sparse array and dense
-bitmap containers, insertion/removal, union, intersection, and sorted snapshots.
-See the [contract](docs/roaring-bitmap.md) and run
-`pixi run example-roaring-bitmap` or `pixi run test-roaring-bitmap`.
-
-`lbfgs` adds unconstrained gradient-based minimization with limited-memory
-updates, a strong-Wolfe line search and explicit failure statuses. Supply a
-value and gradient through `DifferentiableObjective`; see the
-[contract](docs/lbfgs.md) and run `pixi run example-lbfgs`.
-
-`differential_evolution` adds seeded, bounded continuous minimization with
-classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
-objective types, and owned results. See the [contract](docs/differential-evolution.md)
-and run `pixi run example-differential-evolution` for parameter fitting.
-
-`bayesian_optimization` adds budgeted expensive-objective minimization using a
-small dense Gaussian process, fixed kernel parameters, expected improvement,
-and DE acquisition search. The GP and EI are also reusable independently. See
-the [contract](docs/bayesian-optimization.md) and run
-`pixi run example-bayesian-optimization`.
-
-`binary_genetic_algorithm` adds seeded subset optimization over DynamicBitSet
-with tournament selection, crossover, mutation and elitism. See the
-[contract](docs/binary-genetic-algorithm.md) and run
-`pixi run example-subset-selection`.
-
-`simulated_annealing` adds seeded minimization over generic candidates and
-user-defined neighborhoods, with geometric cooling and a strict evaluation
-budget. See the [contract](docs/simulated-annealing.md) and run
-`pixi run example-simulated-annealing` for a job-permutation example.
+<details>
+<summary>Queues, vectors and associative containers</summary>
 
 `PriorityQueue[T,before]` adds custom priority ordering over stdlib `BinaryHeap`;
 `BoundedQueue[T]` adds fixed-capacity, rejecting FIFO semantics over stdlib
@@ -92,11 +190,13 @@ bounded deques. Run `pixi run example-queue-adapters`.
 Append from either end to recover an evicted value, or borrow the history
 as two ordered spans. Run `pixi run example-circular-buffer`.
 
-`LazySegmentTree[A]` supports composable range updates and ordered range queries
-in O(log(n+1)); `IntAffineSum` supplies addition, assignment, and scaling.
-`SparseTable[M]` provides O(1) static range queries for idempotent monoids, with
-O(n log(n+1)) preprocessing/storage. See [contracts](docs/range-queries.md),
-`pixi run example-range-updates`, and `pixi run example-static-ranges`.
+[`StaticVector[T,N]`](docs/static-vector.md) keeps a fixed inline capacity,
+supports insertion and indexed removal, and returns a rejected value from
+`try_append`. Run `pixi run example-static-vector`.
+
+`SmallVector[T,N]` provides owning inline storage with heap spill, checked
+indexing, amortized append, and move-only element support. See the
+[contract](docs/small-vector.md), or run `pixi run example-small-vector`.
 
 `FlatSet[T]` and `FlatMap[K,V]` provide sorted owning flat collections with
 O(log(n+1)) lookup and O(n+1) worst-case insertion/removal. Duplicate keys
@@ -104,10 +204,52 @@ preserve the original representative; queries return owned copies. See the
 [contract and validation](docs/flat-containers.md), and run
 `pixi run example-flat-containers` or `pixi run test-flat-containers`.
 
-This is an initial foundation, not a complete Boost equivalent. The first
-implementation is `DisjointSet`: union by size with iterative path compression,
-O(n) storage, and O(α(n)) amortized merge/connectivity/size operations. Invalid
-IDs raise errors; connectivity queries mutate storage to compress paths.
+`HashMap[K,V]` and `HashSet[K]` provide owning scalar linear-probing
+containers with replacement, lookup, deletion, reserve, independent copies, and
+owned snapshots. Expected O(1) lookup/removal and amortized insertion require
+well-distributed hashing; tombstones and adversarial worst cases are detailed
+in the [contract and validation](docs/scalar-hash-containers.md). Run
+`pixi run example-hash-containers`.
+
+[`MultiIndex[Job]`](docs/multi-index.md) owns records once, finds them by
+unique ID and walks half-open priority ranges in order. Change either key
+with checked replacement. Run `pixi run example-multi-index`.
+
+[`BiMap[L,R]`](docs/bimap.md) gives each key one partner and rejects
+conflicting insertions or renames. Run
+`pixi run example-bimap` to look up names and IDs.
+
+`DAryHeap`, `BinomialHeap`, `FibonacciHeap`, `PairingHeap`, and `SkewHeap`
+provide scalar owning priority queues with compile-time ordering, independent
+copies, and donor-emptying merge. Fibonacci exposes the non-addressable subset;
+node-heap arena transfer makes public merge linear in donor retained storage,
+plus algorithm and growth costs. See [heap contracts](docs/heaps.md).
+Run `pixi run test-heaps` or `pixi run example-heaps`.
+
+`IndexedPriorityQueue[T]` supports dense IDs, priority changes,
+removal, and deterministic minimum extraction. See [the contract](docs/indexed-priority-queue.md)
+and run `pixi run example-indexed-priority-queue`.
+
+</details>
+
+<details>
+<summary>Trees, ranges, bitsets and spatial queries</summary>
+
+`ByteTrie[T]` adds uncompressed byte-keyed storage, exact lookup, erase,
+lexicographic prefix enumeration and longest-prefix matching. See the
+[contract](docs/byte-trie.md), `pixi run example-byte-trie` and
+`pixi run test-byte-trie`.
+
+`RoaringBitmap` adds compressed UInt32 membership with sparse array and dense
+bitmap containers, insertion/removal, union, intersection, and sorted snapshots.
+See the [contract](docs/roaring-bitmap.md) and run
+`pixi run example-roaring-bitmap` or `pixi run test-roaring-bitmap`.
+
+`LazySegmentTree[A]` supports composable range updates and ordered range queries
+in O(log(n+1)); `IntAffineSum` supplies addition, assignment, and scaling.
+`SparseTable[M]` provides O(1) static range queries for idempotent monoids, with
+O(n log(n+1)) preprocessing/storage. See [contracts](docs/range-queries.md),
+`pixi run example-range-updates`, and `pixi run example-static-ranges`.
 
 `BinarySearchTree[T]` provides a generic, unbalanced ordered set: insert, remove,
 membership, extrema, and sorted snapshots. Queries/removal take O(h), which can
@@ -155,22 +297,9 @@ O(1 + log_t(n+1)) nodes and use O(t(1 + log_t(n+1))) comparisons/shifts; allocat
 and key-copy costs are accounted for separately. See its
 [contract and validation](docs/b-tree.md).
 
-`BallTree[D, leaf_capacity]` owns a static Float64 point snapshot and provides
-nearest, k-nearest, and radius queries with stable input IDs. Its explicitly
-[documented upper-distance contract](docs/ball-tree.md) determines radius
-boundaries; returned distances are outward-rounded, not correctly rounded norms.
-Queries can visit every point. Compile consumers with `--fp-mode contract=off`.
-
-`RTree[T,D,capacity=16]` owns dynamic closed boxes and generic payloads, with
-stable IDs, quadratic splits, deletion, intersection and exact nearest-box
-queries. Run `pixi run example-rtree-nearest` for `nearest` and `knn`. It passes
-native model/invariant tests and a pinned Boost.Geometry comparison. See its
-[contract and limits](docs/r-tree.md); run `pixi run example-r-tree`.
-
 `AVLTree[T]` provides owning ordered keys, worst-case logarithmic updates,
 nonmutating lookup, and lower/upper bounds. See its [contract](docs/avl-tree.md)
-and run `pixi run example-avl-tree`. Splay and scapegoat are also implemented;
-treap remains planned.
+and run `pixi run example-avl-tree`.
 
 `FenwickTree[dtype]` provides fixed-size prefix sums and dense frequency tables
 with signed integer arithmetic. Build, copy, reset and snapshots take O(n);
@@ -197,6 +326,51 @@ widths: e.g. `count[4]()` and `bit_and[4](other)`. Defaults retain scalar paths.
 See [the SIMD benchmark and its limits](docs/dynamic-bitset-simd.md); build the
 native driver with `pixi run benchmark-dynamic-bitset-build`.
 
+`IntervalSet[T]` joins half-open coverage and supports union, intersection,
+difference, and symmetric difference. `IntervalMap[T,P]` combines overlapping
+values, splits on assignment/erasure, and joins equal neighbors; its default
+policy sums integer contributions and removes zero-valued segments. Both use
+sorted scalar storage with O(log(s+1)) point lookup and O(s+1) range mutation.
+See [interval algebra](docs/interval-algebra.md) and run
+`pixi run example-interval-algebra`.
+
+`IntervalOverlapTree[T]` preserves duplicate records
+and supports removal by stable ID. See [the contract](docs/interval-overlap-tree.md)
+and run `pixi run example-interval-overlap-tree`.
+
+`BallTree[D, leaf_capacity]` owns a static Float64 point snapshot and provides
+nearest, k-nearest, and radius queries with stable input IDs. Its explicitly
+[documented upper-distance contract](docs/ball-tree.md) determines radius
+boundaries; returned distances are outward-rounded, not correctly rounded norms.
+Queries can visit every point. Compile consumers with `--fp-mode contract=off`.
+
+`RTree[T,D,capacity=16]` owns dynamic closed boxes and generic payloads, with
+stable IDs, quadratic splits, deletion, intersection and exact nearest-box
+queries. Run `pixi run example-rtree-nearest` for `nearest` and `knn`. It passes
+native model/invariant tests and a pinned Boost.Geometry comparison. See its
+[contract and limits](docs/r-tree.md); run `pixi run example-r-tree`.
+
+Run the BST example alone with `pixi run example-bst` and its tests with
+`pixi run test-bst`.
+For the B-tree, use `pixi run example-btree`, `pixi run test-btree`, and
+`pixi run test-btree-owned`.
+For the balanced tree, use `pixi run example-rbtree` and `pixi run test-rbtree`.
+For prefix sums, use `pixi run example-fenwick-tree` and `pixi run test-fenwick-tree`.
+For spatial queries, use `pixi run example-ball-tree` and `pixi run test-ball-tree`.
+
+</details>
+
+<details>
+<summary>Graphs and connectivity</summary>
+
+`DisjointSet` uses union by size with iterative path compression,
+O(n) storage, and O(α(n)) amortized merge/connectivity/size operations. Invalid
+IDs raise errors; connectivity queries mutate storage to compress paths.
+
+`RollbackDisjointSet` adds reversible connectivity with union by size,
+read-only queries, snapshots and rollback. See [the contract](docs/rollback-disjoint-set.md)
+and run `pixi run example-rollback-dsu` or `pixi run test-rollback-dsu`.
+
 `AdjacencyListGraph` provides fixed-vertex directed multigraph storage with
 amortized O(1) insertion and nonallocating neighbor views. `CSRGraph` owns an
 immutable O(V+E) snapshot that preserves outgoing insertion order. See the
@@ -209,81 +383,6 @@ order and cycle detection. `topological_order` returns a deterministic DAG
 ordering or raises on a cycle. All support both graph types in O(V+E+1) time
 and O(V+1) output/auxiliary storage. See [contracts](docs/graph-algorithms.md);
 run `pixi run test-graph-algorithms` or `pixi run example-graph-traversal`.
-
-`HashMap[K,V]` and `HashSet[K]` provide owning scalar linear-probing
-containers with replacement, lookup, deletion, reserve, independent copies, and
-owned snapshots. Expected O(1) lookup/removal and amortized insertion require
-well-distributed hashing; tombstones and adversarial worst cases are detailed
-in the [contract and validation](docs/scalar-hash-containers.md). Run
-`pixi run example-hash-containers`.
-
-[`MultiIndex[Job]`](docs/multi-index.md) owns records once, finds them by
-unique ID and walks half-open priority ranges in order. Change either key
-with checked replacement. Run `pixi run example-multi-index`.
-
-[`BiMap[L,R]`](docs/bimap.md) gives each key one partner and rejects
-conflicting insertions or renames. Run
-`pixi run example-bimap` to look up names and IDs.
-
-`IntervalSet[T]` joins half-open coverage and supports union, intersection,
-difference, and symmetric difference. `IntervalMap[T,P]` combines overlapping
-values, splits on assignment/erasure, and joins equal neighbors; its default
-policy sums integer contributions and removes zero-valued segments. Both use
-sorted scalar storage with O(log(s+1)) point lookup and O(s+1) range mutation.
-See [interval algebra](docs/interval-algebra.md) and run
-`pixi run example-interval-algebra`.
-
-`DAryHeap`, `BinomialHeap`, `FibonacciHeap`, `PairingHeap`, and `SkewHeap`
-provide scalar owning priority queues with compile-time ordering, independent
-copies, and donor-emptying merge. Fibonacci exposes the non-addressable subset;
-node-heap arena transfer makes public merge linear in donor retained storage,
-plus algorithm and growth costs. See [heap contracts](docs/heaps.md).
-Run `pixi run test-heaps` or `pixi run example-heaps`.
-
-```sh
-pixi install --locked
-pixi run test
-pixi run example
-pixi run build
-```
-
-Run the BST example alone with `pixi run example-bst` and its tests with
-`pixi run test-bst`.
-For the B-tree, use `pixi run example-btree`, `pixi run test-btree`, and
-`pixi run test-btree-owned`.
-For the balanced tree, use `pixi run example-rbtree` and `pixi run test-rbtree`.
-For prefix sums, use `pixi run example-fenwick-tree` and `pixi run test-fenwick-tree`.
-For spatial queries, use `pixi run example-ball-tree` and `pixi run test-ball-tree`.
-
-```mojo
-from datastructures import DisjointSet
-
-def main() raises:
-    var sets = DisjointSet(5)
-    _ = sets.merge(0, 4)
-    print(sets.same(0, 4))
-```
-
-Run consumers with `pixi run mojo run -I src your_program.mojo`. The build task
-precompiles `build/datastructures.mojoc` for this compiler version. The initial
-Pixi environment targets Linux x86-64; other platforms have not been validated.
-
-See the [research and roadmap](docs/roadmap.md) for stdlib gaps, common structures,
-SIMD candidates, and complexity targets; [references](docs/references.md) for
-pinned comparison sources; and [AGENTS.md](AGENTS.md) for development rules.
-
-Upstream sources live in `sources/`, scratch work in `experiments/`, and profiling
-outputs in `profiling/`. These directories are gitignored and unnecessary for
-building or testing the library. The library has no Python, C++, or Rust runtime
-dependency. Pixi manages the compiler/toolchain.
-
-Indexed scheduling: `IndexedPriorityQueue[T]` supports dense IDs, priority changes,
-removal, and deterministic minimum extraction. See [the contract](docs/indexed-priority-queue.md)
-and run `pixi run example-indexed-priority-queue`.
-
-Closed interval scheduling: `IntervalOverlapTree[T]` preserves duplicate records
-and supports removal by stable ID. See [the contract](docs/interval-overlap-tree.md)
-and run `pixi run example-interval-overlap-tree`.
 
 `dijkstra(V, edges, source)` computes directed shortest paths with nonnegative
 Int64 weights. `kruskal(V, edges)` returns an undirected minimum spanning forest,
@@ -319,6 +418,58 @@ It returns owned per-edge flows and paired residual arcs, using successive
 shortest paths with potentials and checked result arithmetic. See the
 [contract](docs/minimum-cost-flow.md), `pixi run example-minimum-cost-flow`,
 and `pixi run test-minimum-cost-flow`.
+
+`hopcroft_karp(left_count, right_count, edges)` returns maximum bipartite
+matching pairs, mate arrays and a minimum vertex cover using separate dense
+partition IDs. Worst-case O((V+E) sqrt(V)+1) time and O(V+E+1) storage. See the
+[contract](docs/bipartite-matching.md), `pixi run test-bipartite-matching`,
+and `pixi run example-job-assignment`.
+
+`floyd_warshall` builds all-pairs signed distance tables with separate reachability,
+path reconstruction and explicit global negative-cycle behavior. See the
+[contract](docs/floyd-warshall.md); run `pixi run test-floyd-warshall` or
+`pixi run example-floyd-warshall`.
+
+`BinaryLiftingLCA` and `HeavyLightDecomposition` add validated static forest
+queries. `HeavyLightTree[M]` supports ordered path/subtree aggregates and point
+assignment using SegmentTree; decomposition ranges also work with FenwickTree.
+See the [contract](docs/tree-queries.md), `pixi run test-tree-queries`, and
+`pixi run example-tree-paths`.
+
+</details>
+
+<details>
+<summary>Optimization and search</summary>
+
+`cma_es` adds seeded, unconstrained full-covariance continuous minimization,
+with adaptive step size, strict evaluation budgets and owned best results.
+See the [contract](docs/cma-es.md) and run `pixi run example-cma-es`.
+
+`lbfgs` adds unconstrained gradient-based minimization with limited-memory
+updates, a strong-Wolfe line search and explicit failure statuses. Supply a
+value and gradient through `DifferentiableObjective`; see the
+[contract](docs/lbfgs.md) and run `pixi run example-lbfgs`.
+
+`differential_evolution` adds seeded, bounded continuous minimization with
+classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
+objective types, and owned results. See the [contract](docs/differential-evolution.md)
+and run `pixi run example-differential-evolution` for parameter fitting.
+
+`bayesian_optimization` adds budgeted expensive-objective minimization using a
+small dense Gaussian process, fixed kernel parameters, expected improvement,
+and DE acquisition search. The GP and EI are also reusable independently. See
+the [contract](docs/bayesian-optimization.md) and run
+`pixi run example-bayesian-optimization`.
+
+`binary_genetic_algorithm` adds seeded subset optimization over DynamicBitSet
+with tournament selection, crossover, mutation and elitism. See the
+[contract](docs/binary-genetic-algorithm.md) and run
+`pixi run example-subset-selection`.
+
+`simulated_annealing` adds seeded minimization over generic candidates and
+user-defined neighborhoods, with geometric cooling and a strict evaluation
+budget. See the [contract](docs/simulated-annealing.md) and run
+`pixi run example-simulated-annealing` for a job-permutation example.
 
 `nsga_iii` adds scalar fixed-reference many-objective selection using the
 `NSGAProblem` genome/variation interface. `nsga_iii_select` exposes survivor
@@ -362,35 +513,13 @@ planning and two-player games, with generic state/action types and max/min turns
 See the [contract](docs/monte-carlo-tree-search.md); run `pixi run test-mcts`
 and `pixi run example-take-away` for a game-search example.
 
-`KMPPattern[T]` and `KMPStringPattern` provide reusable compiled sequence/UTF-8
-matching, including overlapping matches and explicit empty-pattern semantics.
-See the [KMP contract](docs/kmp.md); run `pixi run example-kmp`.
+</details>
 
-`BinaryLiftingLCA` and `HeavyLightDecomposition` add validated static forest
-queries. `HeavyLightTree[M]` supports ordered path/subtree aggregates and point
-assignment using SegmentTree; decomposition ranges also work with FenwickTree.
-See the [contract](docs/tree-queries.md), `pixi run test-tree-queries`, and
-`pixi run example-tree-paths`.
+## Development
 
-`RollbackDisjointSet` adds reversible connectivity with union by size,
-read-only queries, snapshots and rollback. See [the contract](docs/rollback-disjoint-set.md)
-and run `pixi run example-rollback-dsu` or `pixi run test-rollback-dsu`.
-
-`hopcroft_karp(left_count, right_count, edges)` returns maximum bipartite
-matching pairs, mate arrays and a minimum vertex cover using separate dense
-partition IDs. Worst-case O((V+E) sqrt(V)+1) time and O(V+E+1) storage. See the
-[contract](docs/bipartite-matching.md), `pixi run test-bipartite-matching`,
-and `pixi run example-job-assignment`.
-
-`floyd_warshall` builds all-pairs signed distance tables with separate reachability,
-path reconstruction and explicit global negative-cycle behavior. See the
-[contract](docs/floyd-warshall.md); run `pixi run test-floyd-warshall` or
-`pixi run example-floyd-warshall`.
-
-`SmallVector[T,N]` provides owning inline storage with heap spill, checked
-indexing, amortized append, and move-only element support. See the
-[contract](docs/small-vector.md), or run `pixi run example-small-vector`.
-
-[`StaticVector[T,N]`](docs/static-vector.md) keeps a fixed inline capacity,
-supports insertion and indexed removal, and returns a rejected value from
-`try_append`. Run `pixi run example-static-vector`.
+See the [project map](docs/kiln.md), [development rules](AGENTS.md),
+[original session guide](prompts/README.md) and [comparison references](docs/references.md).
+CLRS supplies the algorithmic foundation. Kiln has no Python, C++ or Rust
+runtime dependency. Reference sources in `sources/`, scratch work in
+`experiments/` and raw measurements in `profiling/` are ignored by Git and
+unnecessary for native builds and tests.

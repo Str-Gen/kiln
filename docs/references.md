@@ -11,6 +11,44 @@ suitable Boost counterpart is identified, record the gap and defer comparison.
 Reference sources and harnesses live in gitignored `sources/` and are never
 runtime dependencies of the Mojo library.
 
+## Boost module inventory
+
+The [README tables](../README.md#boost-and-kiln-at-a-glance) use the
+[Boost superproject](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs)
+at `0a88d6c4156283adb7e9333321bae8c9824a443c` under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/0a88d6c4156283adb7e9333321bae8c9824a443c/LICENSE_1_0.txt).
+Count one Git submodule under `libs/` per entry, including each nested
+`numeric/*` module and infrastructure such as `headers`. The entries name
+repository paths, so the total can differ from a count of published libraries.
+
+An implemented subset has a public Kiln API for an operation central to
+that module. A related API solves a narrower problem or has a different
+ownership model. For example, an owning AVL set cannot act as an intrusive
+index over the caller's nodes. A comparison helper, a private implementation
+detail or a Mojo standard library facility alone earns no entry in either
+group. Decimal conversion here corresponds to Charconv. Kiln has no public
+decimal floating-point type. Likewise, ICL-style interval sets differ from
+interval arithmetic.
+
+From the project root, check the paths against a local copy of that tree.
+Keep duplicates in the comparison so a repeated entry also fails the check.
+Each table uses inline code for module paths. No Boost build is needed.
+
+```bash
+export LC_ALL=C
+rev=0a88d6c4156283adb7e9333321bae8c9824a443c
+diff -u \
+  <(git -C sources/boost ls-tree -r "$rev" libs |
+    awk '$1 == "160000" {sub(/^libs\//, "", $4); print $4}' | sort) \
+  <(sed -n '/^### Implemented subsets$/,/^<\/details>$/p' README.md |
+    grep '^|' | grep -oE '`[a-z0-9_/]+`' | tr -d '`' | sort)
+```
+
+This checks names and multiplicities only. Review each row against
+[exports](../src/datastructures/__init__.mojo), examples and the linked
+contracts when adding an API. The comparison notes below identify the
+revisions actually tested, including older releases.
+
 ## Boost.Container: flat ordered containers
 
 - Repository: https://github.com/boostorg/container

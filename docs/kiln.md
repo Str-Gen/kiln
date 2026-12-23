@@ -8,15 +8,20 @@ publishing. No registry name has been reserved.
 
 ## Source inventory on Mojo 1.3.0
 
-The table groups modules from [src/datastructures](../src/datastructures)
-by proposed home. For the extended inventory see the [blue0](horizon.md#components)
-and [blue1](blue1/horizon.md) Horizon indexes. Names are file stems. The initializer remains the
-compatibility layer. The groups describe existing code, including features
-with no direct Boost equivalent.
+For the current package, see the [Boost comparison](../README.md#boost-and-kiln-at-a-glance),
+[remaining work](roadmap.md#remaining-work) and [public exports](../src/datastructures/__init__.mojo).
+The table groups selected [source files](../src/datastructures) by proposed
+home. See the [C-series](horizon.md#components), [B-series](blue1/audit.md),
+[D-series](blue1/horizon.md) and [E-series](../prompts/e-series.md) for
+the wider scope. Names are file stems. The initializer remains the
+compatibility layer.
 
 | Proposed module | Existing files | Reason to group them |
 |---|---|---|
 | core | monoid | Shared laws, identities and associated types |
+| integer | integer_factors, integer_bounds | Checked magnitude arithmetic, bounds and masks |
+| geometry | fixed_vector, cross_product, vector_matrix, static_matrix, minor_matrix, small_determinant, small_inverse, quaternion | Fixed shapes, coordinate policies and rotations |
+| random | random_engines, seed_sequence, digital_net, faure, continuous_sampling | Engine state, quasi-random points and sampling |
 | algorithm | scan, histogram, integer_sort, bounds, selection, _integer_partition, sorted_sets, kmp, horspool, range_operations, sorted_operations, ordering, sequences, planning, partitions, streaming, batch_processing | Prefix operations, sorting, selection, ordered ranges and sequence search |
 | statistics | statistics, sample_statistics, distributions, rolling, resampling | Streaming summaries, probability and resampling |
 | numerics | _compensated, _exact_products, numerical_stability, interpolation, quadrature, dense_matrix, sparse_matrix, linear_systems, iterative_solvers, time_stepping, signals, raster, image_analysis | Numerical kernels, solvers, signal and image processing |
@@ -56,13 +61,13 @@ dependencies together when integrating the modules.
    also need bits. Split distributions only when independent release cycles
    justify separate version pins.
 
-## What to build next
+## Original priorities
 
-The [15 Astra assignments](../prompts/README.md) expand the first six
-priorities below. The next nine cover ordered search, bounded history,
+The [15 original assignments](../prompts/README.md) are implemented.
+After the six priorities below came ordered search, bounded history,
 selection, bidirectional indexing, sorted set operations, A*, byte search,
-nearest-box queries and binary interchange. The schedule pairs independent
-work on the two hosts. It does not imply implementation status.
+nearest-box queries and binary interchange. The [roadmap](roadmap.md#remaining-work)
+tracks subsequent work.
 
 Ranked by reuse across current modules, gaps in the pinned standard library
 and the cost of testing a precise contract. The first three form a path from
@@ -73,9 +78,9 @@ without throughput claims.
 |---|---|---|
 | 1 · delivered | [Algorithm](references.md#boostalgorithm-prefix-scans) inclusive and exclusive scans for offsets, batch boundaries and prefix aggregates | Every ternary input through length seven against two Boost revisions, plus native noncommutative tests |
 | 2 · delivered | [Regular histogram](histogram.md) with checked UInt64 counts and explicit underflow and overflow bins. Feed counts into exclusive scan for bucket offsets. | [Boost.Histogram](references.md#boosthistogram-regular-axis) edge and storage comparisons, independent counts and merge equivalence |
-| 3 | [Sort](https://github.com/boostorg/sort/blob/efabef7d89b81f6ce6bf84c143942d672b49dea1/include/boost/sort/spreadsort/integer_sort.hpp) integer sorting by projected key. Start with UInt32 keys and payloads, then signed keys. | Compare sorted keys and payload permutation on duplicates, sorted, reverse and skewed inputs. Check stability separately if promised. |
+| 3 · delivered | [Stable integer sort](integer-sort.md) by projected UInt32 and Int32 keys | Compare sorted keys and payload permutation on duplicates, sorted, reverse and skewed inputs. Check stability separately. |
 | 4 · delivered | [StaticVector](static-vector.md) with compile-time capacity and checked insertion. SmallVector reuses it before spilling to the heap. | [Boost.Container comparison](references.md#boostcontainer-static-vector), move-only values, borrow invalidation and exactly-once destruction |
-| 5 | [Accumulators](https://github.com/boostorg/accumulators/blob/6bd97b3843f3488af28c18aa9d0f06275b6c6c75/include/boost/accumulators/statistics/variance.hpp) streaming count, mean and variance for solver traces | Specify population versus sample, empty and singleton behavior. Compare split and merged streams within explicit error bounds. |
+| 5 · delivered | [RunningStats](statistics.md) for streaming count, mean and variance | Specify population versus sample, empty and singleton behavior. Compare split and merged streams within explicit error bounds. |
 | 6 · delivered | [MultiIndex](multi-index.md) with a unique hash index and an ordered nonunique index | [Boost.MultiIndex traces](references.md#boostmultiindex-two-views) and independent native models after every update, including collision rollback |
 
 Mojo 1.3 already provides [stable and unstable comparison sorting](https://github.com/modular/modular/blob/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/builtin/sort.mojo),
