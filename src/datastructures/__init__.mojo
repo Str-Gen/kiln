@@ -700,3 +700,8 @@ from .random_engines import (
 )
 
 from .seed_sequence import SeedSequence
+from .digital_net import (
+    SobolSequence,
+    SobolDirectionPolicy,
+    SobolSmallDirections,
+)

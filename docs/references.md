@@ -5713,3 +5713,6 @@ emitted words with Boost.Random and documenting conservative shifted bounds.
 
 E025 uses [seed material expansion](e-series/seed-sequence.md), comparing the
 word mixing recurrence across size thresholds with pinned Boost.Random.
+
+E026 uses [Sobol digital-net points](e-series/sobol.md), with configurable
+native direction policies and exact Boost.Random matched integer coordinates.
