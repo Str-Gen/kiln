@@ -4802,8 +4802,12 @@ linear scratch. No graph timings are compared.
 
 ### C67 · Levenshtein cutoff
 
-External comparison deferred. No matching Boost cutoff operation
-was identified. [Native checks](sequences.md#c67--banded-levenshtein-distance)
+Use the [C66 grid](#c66--longest-common-subsequence), adding
+a diagonal of cost one for unequal symbols. Path cost now
+counts unit edits. Compare the full distance, then each cutoff
+k=0…7, expecting the distance if at most k and −1 otherwise.
+This checks every result without a banded external algorithm.
+[Native checks](sequences.md#c67--banded-levenshtein-distance)
 include a full shortest-path model and narrow bands.
 
 ### C68 · Edit script

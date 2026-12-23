@@ -174,8 +174,9 @@ iterations at large n and are particularly sensitive to noise.
 On both CPUs the band lost on all four n=7 groups and won on the other
 twelve. A random or disjoint pair can stop after a few rows. The
 near pair requires traversal of the whole length and uses two
-seven-integer buffers once n≥7. [External comparison](references.md#c67--levenshtein-cutoff)
-is deferred.
+seven-integer buffers once n≥7. On Intel [Boost.Graph](references.md#c67--levenshtein-cutoff)
+matched all 16,129 distances and 129,032 cutoff decisions or
+values. The graph comparison is pending on AMD.
 
 | Fixture | AMD exact then filter | AMD band | Intel exact then filter | Intel band |
 |---|---:|---:|---:|---:|
