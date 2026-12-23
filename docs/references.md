@@ -5023,7 +5023,15 @@ first byte when present and terminator byte sum.
 
 ### C81 · Z array
 
-External comparison deferred. [Native driver](search-replace.md#c81--z-array)
+Use Boost.Range `range/iterator_range.hpp` and
+`range/algorithm/mismatch.hpp`. For each n=0…9 enumerate all
+ternary words low digit first. Compare the length and every
+Z value to the position of the first mismatch between a suffix
+and an equally long prefix. A complete match gives the suffix
+length. This oracle can take quadratic work on repeated symbols.
+No matching linear Z-array implementation was identified.
+
+[Native driver](search-replace.md#c81--z-array)
 uses n=1,17,257,1025,4097. Four-symbol inputs take the top two
 bits after each C79 generator step seeded with 20261222+17v,
 v=0,1. Equal and periodic inputs take v+(i+v) mod p at p=1,5,

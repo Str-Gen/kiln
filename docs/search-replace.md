@@ -36,8 +36,11 @@ scratch besides the owned result, assuming O(1) equivalence.
 Compare all 29,524 ternary words through length nine with literal
 scans. Check String symbols, pinned `startswith` on ASCII slices,
 independent result ownership and comparison counts for 65,539
-values under six periodic equivalences. No Boost Z-array match
-is identified.
+values under six periodic equivalences. On Intel the
+[Boost.Range mismatch oracle](references.md#c81--z-array)
+agreed on every Z value for the 29,524 ternary words. This
+comparison is pending on AMD. The oracle can take quadratic
+time.
 
 For n=4097, repeated symbols make many literal scans long.
 Across five sizes on AMD the Z algorithm beat literal scans in
