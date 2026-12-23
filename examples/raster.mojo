@@ -1,6 +1,9 @@
 """Padded row-major grayscale data and borrowed windows."""
 
-from datastructures import GrayView
+from datastructures import (
+    SummedAreaTable,
+    GrayView,
+)
 
 
 def main() raises:
@@ -10,3 +13,6 @@ def main() raises:
     for row in inset.rows():
         row[0] += 1
     print("Padded image", pixels)
+
+    var sums = SummedAreaTable(inset)
+    print("Window total", sums.rectangle_sum(0, 0, 2, 2))

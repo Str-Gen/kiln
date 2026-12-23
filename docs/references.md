@@ -5599,3 +5599,25 @@ index arithmetic before timing. Consume the sum over max(2,
 min(8192,⌊1048576/(17n)⌋)) calls per batch. Boost has unchecked
 subviews. Kiln retains the window check. No validation timing
 claim follows from the scan. Use the [Horizon protocol](horizon.md#verification-method).
+
+### C118 · Summed-area table
+
+Use Boost.GIL `box_filter` in `gil/image_processing/filter.hpp`
+without normalization, with a centered anchor, zero extension
+and raw float grayscale output. At each center this sums a square
+clipped to the image. Use the C117 data and dimensions with both
+stride signs, padding 0 and 7 and side lengths 1,3,5,9.
+Compare all 12,096 sums exactly. Every partial sum is a
+nonnegative integer at most 12,000, exact in binary32. Arbitrary
+rectangles, checked overflow, precomputation and query costs are
+outside this comparison. Use direct native rectangle sums and
+a second model accumulating columns before rows.
+
+[Time](raster.md#c118--summed-area-table) n×17 images at C117
+sizes and storage pattern, adding 0 or 31 bytes per row or
+reversing rows with 257 padding bytes. Alternate full queries
+and rectangles from (⌊n/2⌋,7) to the lower right. Check every
+inclusive prefix before timing. A build retains the complete
+UInt64 table and consumes one query, repeated max(2,min(4096,
+⌊524288/(17n)⌋)) times. Separately time 16,384 checked queries
+per batch on an existing table and consume each result.

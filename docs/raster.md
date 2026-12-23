@@ -87,3 +87,59 @@ sizes include the variable n=31 results.
 | p=1 | 65539 | 2.23e+05 (1.4e+03) | 7.36e+04 (11) |
 | p=31 | 65539 | 2.24e+05 (4.8e+03) | 7.36e+04 (14) |
 | p=257 reversed | 65539 | 2.19e+05 (4.7e+02) | 7.36e+04 (4) |
+
+## C118 · Summed-area table
+
+`SummedAreaTable(view)` snapshots a checked window into an owned
+table of inclusive prefix sums. The default accumulator is UInt64.
+Specify `.uint8`, `.uint16` or `.uint32` when the total fits.
+Report the first overflowing cell in row order as (x,y). Reject
+unrepresentable allocation sizes before computing them. No
+failure changes pixels. Copies own independent storage and the
+source can be released immediately.
+
+`rectangle_sum(x,y,width,height)` requires a rectangle inside the
+original window, with both axes checked even for zero area. Return
+zero for an empty rectangle. Each query uses O(1) time and space.
+
+Accumulate the running sum of each row. At (x,y) add its current
+prefix to the value immediately above, or zero in row zero.
+The two disjoint pieces cover precisely the inclusive top-left
+rectangle. Guard additions with a comparison against the unsigned
+limit minus the current row prefix. All
+terms are nonnegative, so a failed row prefix also proves that
+the inclusive prefix is too large.
+
+A query subtracts left prefixes from right prefixes up to the
+bottom edge and just before the top edge. Subtract the second
+strip from the first. Each difference is nonnegative, even at
+the accumulator limit. This order avoids adding two large prefix
+values. One check and at most four table reads suffice. Construction
+takes O(1+N) time and Nb payload bytes for N pixels and b bytes
+per accumulator. Reject N>⌊Int.max/b⌋ and skip all loops on empty
+axes. Working space beyond the table is constant.
+
+Check all rectangles in 56 small reversed, padded views against
+direct summation. Clear the source before querying. Use UInt16,
+UInt32 and UInt64 on the same fixtures, UInt8 at the exact limit,
+overflow in each addition and the UInt16 transition from 257 to
+258 white pixels. Exercise invalid coordinates, empty queries
+and independent copies.
+
+The [GIL box-filter comparison](references.md#c118--summed-area-table)
+matched 12,096 clipped square sums on Intel. The compiler rejected
+a signed accumulator as intended. All C117 timing checksums repeated.
+Below each width has 17 rows. The reversed view has 257 padding
+bytes. At the largest width the table contains 8,913,304 bytes of
+UInt64 payload. Construction includes one checked query and
+teardown. Query timing alternates between two rectangles in a
+reused table. It measures hot lookups and does not characterize
+unpredictable access to a large table.
+
+| Width | Build p0 | Query p0 | Build p31 | Query p31 | Build reversed | Query reversed |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 99.7 (1.1) | 5.08 (0.22) | 61.3 (0.32) | 3.14 (0.025) | 48.2 (3.2) | 2.59 (0.018) |
+| 31 | 239 (1.3) | 2.45 (0.0068) | 239 (0.63) | 2.45 (0.0099) | 239 (0.63) | 2.78 (0.11) |
+| 257 | 1.83e+03 (6.2) | 2.64 (0.19) | 1.83e+03 (2.4) | 2.98 (0.0065) | 1.85e+03 (4.5) | 2.45 (0.0071) |
+| 4097 | 2.84e+04 (50) | 2.7 (0.14) | 2.84e+04 (63) | 2.57 (0.083) | 2.84e+04 (58) | 2.64 (0.0048) |
+| 65539 | 4.58e+05 (6.6e+02) | 2.77 (0.14) | 4.69e+05 (5.2e+03) | 2.69 (0.16) | 4.59e+05 (5.4e+02) | 2.77 (0.061) |

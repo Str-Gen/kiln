@@ -2,7 +2,11 @@
 
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
-from datastructures import GrayView, RasterError
+from datastructures import (
+    SummedAreaTable,
+    GrayView,
+    RasterError,
+)
 
 
 def _bytes(n: Int) -> List[UInt8]:
@@ -133,6 +137,80 @@ def test_gray_view_bounds_and_empty_axes() raises:
     var wide = GrayView(span, Int.max, 0, offset=9)
     assert_equal(len(wide.rows()), 0)
     assert_equal(data, saved)
+
+
+def test_summed_area_all_rectangles() raises:
+    for w in range(8):
+        for h in range(7):
+            var pitch = w + 3
+            var data = _bytes(2 + h * pitch)
+            var original = data.copy()
+            var start = 1 + max(h - 1, 0) * pitch
+            var view = GrayView(Span(data), w, h, offset=start, stride=-pitch)
+            var sums = SummedAreaTable(view)
+            var small = SummedAreaTable[.uint16](view)
+            var medium = SummedAreaTable[.uint32](view)
+            assert_equal(sums.width(), w)
+            assert_equal(sums.height(), h)
+            assert_equal(data, original)
+            data.clear()
+            for x in range(w + 1):
+                for y in range(h + 1):
+                    for width in range(w - x + 1):
+                        for height in range(h - y + 1):
+                            var expected = 0
+                            for row in range(y, y + height):
+                                for col in range(x, x + width):
+                                    expected += Int(
+                                        original[start - pitch * row + col]
+                                    )
+                            assert_equal(
+                                sums.rectangle_sum(x, y, width, height),
+                                UInt64(expected),
+                            )
+                            assert_equal(
+                                small.rectangle_sum(x, y, width, height),
+                                UInt16(expected),
+                            )
+                            assert_equal(
+                                medium.rectangle_sum(x, y, width, height),
+                                UInt32(expected),
+                            )
+            assert_equal(
+                sums.copy().rectangle_sum(0, 0, w, h),
+                sums.rectangle_sum(0, 0, w, h),
+            )
+
+
+def test_summed_area_limits_and_overflow() raises:
+    var bytes: List[UInt8] = [250, 2, 1, 2]
+    var image = GrayView(Span(bytes), 2, 2)
+    var exact = SummedAreaTable[.uint8](image)
+    assert_equal(exact.rectangle_sum(0, 0, 2, 2), UInt8(255))
+    assert_equal(exact.rectangle_sum(1, 1, 1, 1), UInt8(2))
+    image[1, 1] = 3
+    with assert_raises(error=RasterError.accumulation_overflow(1, 1)):
+        _ = SummedAreaTable[.uint8](image)
+    image[1, 0] = 6
+    with assert_raises(error=RasterError.accumulation_overflow(1, 0)):
+        _ = SummedAreaTable[.uint8](image)
+    assert_equal(exact.rectangle_sum(0, 0, 2, 2), UInt8(255))
+    var column = List[UInt8](length=258, fill=255)
+    var vertical = GrayView(Span(column), 1, 258)
+    with assert_raises(error=RasterError.accumulation_overflow(0, 257)):
+        _ = SummedAreaTable[.uint16](vertical)
+    assert_equal(
+        SummedAreaTable(vertical).rectangle_sum(0, 0, 1, 258), UInt64(65790)
+    )
+    with assert_raises(error=RasterError.invalid_shape()):
+        _ = exact.rectangle_sum(0, 0, 1, -1)
+    for x in [-1, 2, Int.max]:
+        with assert_raises(error=RasterError.out_of_bounds()):
+            _ = exact.rectangle_sum(x, 0, 1, 1)
+    with assert_raises(error=RasterError.out_of_bounds()):
+        _ = exact.rectangle_sum(0, 1, 0, Int.max)
+    var empty = SummedAreaTable(GrayView(Span(bytes), 0, Int.max))
+    assert_equal(empty.rectangle_sum(0, 0, 0, Int.max), UInt64(0))
 
 
 def main() raises:

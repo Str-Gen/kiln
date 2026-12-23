@@ -103,6 +103,7 @@ from .numerical_stability import (
     NumericError,
 )
 from .raster import (
+    SummedAreaTable,
     GrayView,
     GrayRows,
     RasterError,

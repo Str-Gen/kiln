@@ -3,7 +3,10 @@
 from std.testing import assert_equal
 from std.benchmark import keep
 from std.time import perf_counter_ns
-from datastructures import GrayView
+from datastructures import (
+    SummedAreaTable,
+    GrayView,
+)
 from timing import header, report
 
 
@@ -58,6 +61,56 @@ def _rows(n: Int, pad: Int, sign: Int, label: StringSpan) raises:
     _measure(label, n, "scalar", max(2, min(8192, 1048576 // (17 * n))), scan)
 
 
+def _area(n: Int, pad: Int, sign: Int, label: StringSpan) raises:
+    var pitch = (n + pad) * sign
+    var offset = 3 + (16 * (n + pad) if sign < 0 else 0)
+    var data = _pixels(7 + 17 * (n + pad))
+    var src = GrayView(Span(data), n, 17, stride=pitch, offset=offset)
+    var table = SummedAreaTable(src)
+    var totals = List[Int]()
+    for v in range(2):
+        var x0 = v * (n // 2)
+        var y0 = v * 7
+        var total = 0
+        for y in range(y0, 17):
+            for x in range(x0, n):
+                total += Int(data[offset + y * pitch + x])
+        totals.append(total)
+        assert_equal(
+            table.rectangle_sum(x0, y0, n - x0, 17 - y0), UInt64(total)
+        )
+    # Check every inclusive prefix against an independent column sweep.
+    var sums = List[UInt64](length=n, fill=0)
+    for y in range(17):
+        var running = UInt64(0)
+        for x in range(n):
+            sums[x] += UInt64(data[offset + y * pitch + x])
+            running += sums[x]
+            assert_equal(table.rectangle_sum(0, 0, x + 1, y + 1), running)
+
+    def construct(v: Int) raises {src, n} -> Int:
+        keep(src)
+        var built = SummedAreaTable(src)
+        keep(built)
+        var x0 = v * (n // 2)
+        return Int(built.rectangle_sum(x0, 7 * v, n - x0, 17 - 7 * v))
+
+    def query(v: Int) raises {table, n} -> Int:
+        keep(table)
+        var x0 = v * (n // 2)
+        var total = Int(table.rectangle_sum(x0, 7 * v, n - x0, 17 - 7 * v))
+        keep(total)
+        return total
+
+    for v in range(2):
+        assert_equal(construct(v), totals[v])
+        assert_equal(query(v), totals[v])
+    _measure(
+        label, n, "build", max(2, min(4096, 524288 // (17 * n))), construct
+    )
+    _measure(label, n, "query", 16384, query)
+
+
 def main() raises:
     header()
     for n in [1, 31, 257, 4097, 65539]:
@@ -65,3 +118,6 @@ def main() raises:
         _rows(n, 1, 1, "rows-one")
         _rows(n, 31, 1, "rows-pad")
         _rows(n, 257, -1, "rows-reverse")
+        _area(n, 0, 1, "area-tight")
+        _area(n, 31, 1, "area-pad")
+        _area(n, 257, -1, "area-reverse")

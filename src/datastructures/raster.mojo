@@ -1,5 +1,6 @@
 """Borrowed grayscale raster windows. See docs/raster.md."""
 
+from std.sys import size_of
 from .dense_matrix import _fits
 
 
@@ -7,6 +8,8 @@ union RasterError(Equatable, ImplicitlyCopyable, Writable):
     """Invalid raster shape, coordinates or underlying storage."""
 
     case invalid_shape()
+    case output_too_large()
+    case accumulation_overflow(Int, Int)
     case storage_bounds()
     case overlapping_rows()
     case out_of_bounds()
@@ -163,3 +166,90 @@ struct GrayRows[mut: Bool, //, origin: Origin[mut=mut]](
         var i = self._index
         self._index += 1
         return self._image._row(i)
+
+
+def _raster_count(
+    width: Int, height: Int, item_size: Int
+) raises RasterError -> Int:
+    if width < 0 or height < 0:
+        raise RasterError.invalid_shape()
+    if height and width > Int.max // item_size // height:
+        raise RasterError.output_too_large()
+    return width * height
+
+
+struct SummedAreaTable[dtype: DType = DType.uint64](Copyable, Movable):
+    """Owned row-major inclusive prefix sums. Copies are independent."""
+
+    comptime Value = SIMD[Self.dtype, 1]
+    var _width: Int
+    var _height: Int
+    var _table: List[Self.Value]
+
+    def __init__(out self, image: GrayView[_]) raises RasterError:
+        """Snapshot N pixels in O(1+N) time and storage, O(1) scratch.
+
+        Require an unsigned 8, 16, 32 or 64 bit accumulator. Check size
+        and every addition. Empty axes require no cells. Report the first
+        failed prefix in row order. Never mutate or retain the image.
+        """
+        comptime assert Self.dtype in (
+            DType.uint8,
+            DType.uint16,
+            DType.uint32,
+            DType.uint64,
+        ), "unsigned 8, 16, 32 or 64 bit accumulator required"
+        var w = image.width()
+        var h = image.height()
+        var count = _raster_count(w, h, size_of[Self.Value]())
+        var data = List[Self.Value](capacity=count)
+        if count:
+            var largest = ~Self.Value(0)
+            for y in range(h):
+                var row = image._row(y)
+                var partial = Self.Value(0)
+                for x in range(w):
+                    var value = row[x].cast[Self.dtype]()
+                    if value > largest - partial:
+                        raise RasterError.accumulation_overflow(x, y)
+                    partial += value
+                    var above = Self.Value(0)
+                    if y:
+                        above = data[len(data) - w]
+                    if above > largest - partial:
+                        raise RasterError.accumulation_overflow(x, y)
+                    data.append(above + partial)
+        self._width = w
+        self._height = h
+        self._table = data^
+
+    def width(self) -> Int:
+        """Return the original number of columns in O(1)."""
+        return self._width
+
+    def height(self) -> Int:
+        """Return the original number of rows in O(1)."""
+        return self._height
+
+    def _strip(self, x: Int, end: Int, row: Int) -> Self.Value:
+        # Sum of columns [x,end) from the top through the indicated row.
+        var base = self._width * row
+        var total = self._table[base + end - 1]
+        if x:
+            total -= self._table[base + x - 1]
+        return total
+
+    def rectangle_sum(
+        self, x: Int, y: Int, width: Int, height: Int
+    ) raises RasterError -> Self.Value:
+        """Return a contained rectangle's exact sum, zero for empty.
+
+        Check both axes. Preserve the table. O(1) time and scratch.
+        """
+        _rectangle(self._width, self._height, x, y, width, height)
+        if width == 0 or height == 0:
+            return 0
+        var result = self._strip(x, x + width, y + height - 1)
+        if y:
+            result -= self._strip(x, x + width, y - 1)
+        return result
