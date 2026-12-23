@@ -5669,3 +5669,6 @@ checked arithmetic and QVM comparison on representable 2x2–4x4 matrices.
 
 E012 uses [checked small inverses](e-series/small-inverse.md), with fixed
 matrix reconstruction and tolerance-checked QVM inverse comparisons.
+
+E013 uses [quaternion Hamilton arithmetic](e-series/quaternion.md), comparing
+moderate finite products and scaled inverses against Boost.QVM.

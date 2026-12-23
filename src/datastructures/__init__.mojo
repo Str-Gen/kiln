@@ -680,3 +680,4 @@ from .small_determinant import (
     small_determinant,
 )
 from .small_inverse import small_inverse
+from .quaternion import Quaternion
