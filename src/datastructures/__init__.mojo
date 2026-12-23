@@ -671,3 +671,4 @@ from .vector_matrix import (
     matrix_vector_product,
     vector_matrix_product,
 )
+from .static_matrix import StaticMatrixView
