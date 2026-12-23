@@ -5687,3 +5687,6 @@ sign-aligned QVM `slerp180` comparisons on the matched domain.
 E017 uses [parameterized congruential engines](e-series/lcg.md), comparing
 explicitly seeded integer streams and independent copied states with the
 pinned Boost.Random module.
+
+E018 uses [MT19937](e-series/mt19937.md), comparing the scalar-seeded stream
+and block-boundary copy/skip behavior with Boost.Random.

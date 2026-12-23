@@ -97,3 +97,75 @@ struct LinearCongruentialEngine[
             a = Self._affine(a, a, 0)
             count >>= 1
         self._state = Self._affine(acc_a, self._state, acc_c)
+
+
+struct MT19937(Copyable, Movable, RandomWordEngine):
+    """32-bit MT19937 stream, local 624-word state and independent copies.
+
+    Scalar seeding follows the standard 32-bit recurrence. This engine is
+    intended for reproducible simulation, not cryptographic security.
+    """
+
+    comptime min_word = UInt64(0)
+    comptime max_word = UInt64(UInt32.max)
+    var _state: Array[UInt32, 624]
+    var _index: Int
+
+    def __init__(out self, seed: UInt32 = 5489):
+        """Seed in O(624) word operations with fixed state storage."""
+        self._state = Array[UInt32, 624](fill=0)
+        self._index = 624
+        self.seed(seed)
+
+    def seed(mut self, value: UInt32 = 5489):
+        """Reset to the deterministic scalar-seeded stream."""
+        self._state[0] = value
+        for i in range(1, 624):
+            var last = self._state[i - 1]
+            self._state[i] = UInt32(1812433253) * (
+                last ^ (last >> 30)
+            ) + UInt32(i)
+        self._index = 624
+
+    @staticmethod
+    def _twist_word(current: UInt32, next: UInt32, distant: UInt32) -> UInt32:
+        var low = (current & UInt32(0x80000000)) | (next & UInt32(0x7FFFFFFF))
+        var mask = UInt32(0) - (low & UInt32(1))
+        return distant ^ (low >> 1) ^ (mask & UInt32(0x9908B0DF))
+
+    def _twist(mut self):
+        for i in range(227):
+            self._state[i] = Self._twist_word(
+                self._state[i], self._state[i + 1], self._state[i + 397]
+            )
+        for i in range(227, 623):
+            self._state[i] = Self._twist_word(
+                self._state[i], self._state[i + 1], self._state[i - 227]
+            )
+        self._state[623] = Self._twist_word(
+            self._state[623], self._state[0], self._state[396]
+        )
+        self._index = 0
+
+    def next_word(mut self) -> UInt64:
+        """Return the next tempered word; O(1) amortized, O(624) block refresh.
+        """
+        if self._index == 624:
+            self._twist()
+        var y = self._state[self._index]
+        self._index += 1
+        y ^= y >> 11
+        y ^= (y << 7) & UInt32(0x9D2C5680)
+        y ^= (y << 15) & UInt32(0xEFC60000)
+        y ^= y >> 18
+        return UInt64(y)
+
+    def discard(mut self, var count: UInt64):
+        """Skip count outputs without tempering; O(count+624) worst-case work.
+        """
+        while count != 0:
+            if self._index == 624:
+                self._twist()
+            var advance = min(count, UInt64(624 - self._index))
+            self._index += Int(advance)
+            count -= advance
