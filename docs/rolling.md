@@ -7,10 +7,11 @@
 
 Run `pixi run test-rolling` and `pixi run example-rolling`.
 Follow the [verification protocol](horizon.md#verification-method).
-Tables give median nanoseconds per call (MAD) on AMD CPU 3,
+Tables give median nanoseconds per call (MAD) on CPU 3 of each host,
 seven batches after two warmups. Prepare fixtures and validate
 results outside timing. Byte counts exclude allocator overhead.
-Intel verification is pending under the shared lock.
+The lower-median method agreed across CPUs in every group.
+Counts of wins below apply separately to each CPU.
 
 All count windows start empty, require positive width w and
 include the new value and up to w−1 preceding values. Reset
@@ -38,17 +39,17 @@ that bound.
 
 Test every width against direct scans, including 4,097 equal samples,
 expiration, reset and owned Strings. [Range](references.md#c93--earliest-extrema)
-matched all 65,600 rows on AMD.
+matched all 65,600 rows on each CPU.
 
 The online version was faster in 9 of 20 groups. Scans won
 at width one and both smallest sizes. Selected n=65,539 results follow.
 
-| Fixture | AMD online | AMD scan |
-|---|---:|---:|
-| Random, w=1 | 8.98e+05 (3.2e+02) | 4.85e+04 (5) |
-| Ties, w=31 | 1.3e+06 (9.3e+02) | 1.89e+06 (3.4e+03) |
-| Random, w=255 | 1.12e+06 (2e+03) | 9.61e+06 (1.1e+04) |
-| Sorted, w=255 | 9.22e+05 (2.2e+02) | 6.82e+06 (8.4e+03) |
+| Fixture | AMD online | AMD scan | Intel online | Intel scan |
+|---|---:|---:|---:|---:|
+| Random, w=1 | 8.98e+05 (3.2e+02) | 4.85e+04 (5) | 9.93e+05 (4.1e+02) | 5.36e+04 (1.7e+03) |
+| Ties, w=31 | 1.3e+06 (9.3e+02) | 1.89e+06 (3.4e+03) | 1.28e+06 (1.1e+04) | 1.98e+06 (1.2e+04) |
+| Random, w=255 | 1.12e+06 (2e+03) | 9.61e+06 (1.1e+04) | 1.19e+06 (1.6e+04) | 1.01e+07 (1.1e+04) |
+| Sorted, w=255 | 9.22e+05 (2.2e+02) | 6.82e+06 (8.4e+03) | 2.18e+06 (5.8e+03) | 1.54e+07 (3.4e+03) |
 
 ## C94 · Exact central pair
 
@@ -71,17 +72,17 @@ ring capacity.
 
 Check each pair against pinned sorting, including Strings, duplicate
 expiration and alternating signed limits. The [Boost.Math check](references.md#c94--central-pairs)
-matched 65,600 doubled medians on bounded integers on AMD.
+matched 65,600 doubled medians on bounded integers on each CPU.
 
 The tree won 6 of 16 groups and lost all width-one groups.
 At n=4,097 the three wider windows benefited from incremental updates.
 
-| Fixture | AMD online | AMD sort |
-|---|---:|---:|
-| Random, w=1 | 6.22e+04 (15) | 8.33e+03 (5) |
-| Ties, w=31 | 3.44e+05 (1.2e+03) | 9.99e+05 (1e+03) |
-| Random, w=256 | 4.97e+05 (1.3e+03) | 1.58e+07 (2e+04) |
-| Sorted, w=256 | 2.07e+05 (1.1e+03) | 1.33e+06 (1.4e+03) |
+| Fixture | AMD online | AMD sort | Intel online | Intel sort |
+|---|---:|---:|---:|---:|
+| Random, w=1 | 6.22e+04 (15) | 8.33e+03 (5) | 6.14e+04 (1.2e+03) | 7.71e+03 (11) |
+| Ties, w=31 | 3.44e+05 (1.2e+03) | 9.99e+05 (1e+03) | 3.96e+05 (1.6e+03) | 9.8e+05 (2.9e+03) |
+| Random, w=256 | 4.97e+05 (1.3e+03) | 1.58e+07 (2e+04) | 5.36e+05 (2.2e+03) | 1.71e+07 (3.2e+04) |
+| Sorted, w=256 | 2.07e+05 (1.1e+03) | 1.33e+06 (1.4e+03) | 4.26e+05 (7.7e+03) | 2.44e+06 (5.5e+03) |
 
 ## C95 · Distinct counts
 
@@ -104,17 +105,17 @@ during replacement. Reset keeps capacity.
 Check against fresh pinned Sets and direct counts, including
 65,539 distinct insertions with bounded capacity and vanished keys.
 [Boost.Unordered](references.md#c95--frequencies) agreed on 65,600
-AMD pairs of distinct count and latest key frequency.
+pairs of distinct count and latest key frequency per CPU.
 
 The bounded table won 13 of 16 groups. All three losses were
 one-item streams with wider reservations. Selected n=4,097 results follow.
 
-| Fixture | AMD online | AMD rebuild |
-|---|---:|---:|
-| Random, w=1 | 7.54e+04 (1.4e+02) | 1.76e+05 (1.7e+03) |
-| Ties, w=31 | 4.82e+04 (15) | 8.85e+05 (1.2e+03) |
-| Random, w=256 | 1.79e+05 (2.5e+03) | 1.6e+07 (8.5e+03) |
-| Sorted, w=256 | 1.26e+05 (1.8e+04) | 1.59e+07 (1.3e+04) |
+| Fixture | AMD online | AMD rebuild | Intel online | Intel rebuild |
+|---|---:|---:|---:|---:|
+| Random, w=1 | 7.54e+04 (1.4e+02) | 1.76e+05 (1.7e+03) | 2.17e+05 (5e+03) | 3.56e+05 (7.8e+02) |
+| Ties, w=31 | 4.82e+04 (15) | 8.85e+05 (1.2e+03) | 1.37e+05 (1e+02) | 2.17e+06 (9.3e+03) |
+| Random, w=256 | 1.79e+05 (2.5e+03) | 1.6e+07 (8.5e+03) | 5.14e+05 (4.5e+03) | 4.38e+07 (8.7e+04) |
+| Sorted, w=256 | 1.26e+05 (1.8e+04) | 1.59e+07 (1.3e+04) | 4.97e+05 (3.1e+03) | 4.38e+07 (2e+04) |
 
 ## C96 · Inclusive time windows
 
@@ -140,10 +141,11 @@ large gaps and rollback after a typed late-event error.
 [External comparison](references.md#c96--time-windows) remains open.
 
 The online sum won 8 of 15 groups and lost all duration-zero
-groups. Results for n=65,539 follow.
+groups. Both full suites passed 692 cases plus three custom runners.
+Results for n=65,539 follow.
 
-| Duration | AMD online | AMD scan |
-|---|---:|---:|
-| Zero | 1.79e+05 (1.3e+02) | 1.36e+05 (1.4e+02) |
-| 17 | 1.96e+05 (1.8e+02) | 2.13e+06 (2e+03) |
-| 100 | 1.92e+05 (1e+02) | 5.79e+06 (3.1e+03) |
+| Duration | AMD online | AMD scan | Intel online | Intel scan |
+|---|---:|---:|---:|---:|
+| Zero | 1.79e+05 (1.3e+02) | 1.36e+05 (1.4e+02) | 3.74e+05 (30) | 3.7e+05 (1.3e+02) |
+| 17 | 1.96e+05 (1.8e+02) | 2.13e+06 (2e+03) | 3.96e+05 (1e+02) | 5.15e+06 (1.7e+03) |
+| 100 | 1.92e+05 (1e+02) | 5.79e+06 (3.1e+03) | 3.9e+05 (7.6e+02) | 1.36e+07 (3.9e+03) |
