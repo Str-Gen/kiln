@@ -211,3 +211,68 @@ def rotation_quaternion[
     var half = angle * 0.5
     var s = sin(half)
     return Quaternion(cos(half), s * (x / norm), s * (y / norm), s * (z / norm))
+
+
+def rotate_vector[
+    V: VectorRead
+](rotation: Quaternion, vector: V) raises -> Array[Float64, 3]:
+    """Apply the right-handed rotation represented by a nonzero quaternion.
+
+    Normalize using scaled arithmetic. Require a three-coordinate Float64
+    vector, finite coordinates, and finite result. Evaluate each row of
+    the rotation matrix with exact binary64 product accumulation.
+    O(1) reads and work, fixed scratch, no input mutation or retained refs.
+    """
+    comptime assert V.dimension == 3 and V.Element == Float64
+    var q = rotation.normalized()
+    var a = rebind[Float64](vector.read(0))
+    var b = rebind[Float64](vector.read(1))
+    var c = rebind[Float64](vector.read(2))
+    if not (isfinite(a) and isfinite(b) and isfinite(c)):
+        raise Error("nonfinite rotated vector coordinate")
+    var xx = q.x * q.x
+    var yy = q.y * q.y
+    var zz = q.z * q.z
+    var xy = q.x * q.y
+    var xz = q.x * q.z
+    var yz = q.y * q.z
+    var wx = q.w * q.x
+    var wy = q.w * q.y
+    var wz = q.w * q.z
+    var u = _Factor(a)
+    var v = _Factor(b)
+    var w = _Factor(c)
+    var zero = _Factor(0)
+    var x = _four_products[1, 1, 1, 1](
+        _Factor(1 - 2 * (yy + zz)),
+        u,
+        _Factor(2 * (xy - wz)),
+        v,
+        _Factor(2 * (xz + wy)),
+        w,
+        zero,
+        zero,
+    )
+    var y = _four_products[1, 1, 1, 1](
+        _Factor(2 * (xy + wz)),
+        u,
+        _Factor(1 - 2 * (xx + zz)),
+        v,
+        _Factor(2 * (yz - wx)),
+        w,
+        zero,
+        zero,
+    )
+    var z = _four_products[1, 1, 1, 1](
+        _Factor(2 * (xz - wy)),
+        u,
+        _Factor(2 * (yz + wx)),
+        v,
+        _Factor(1 - 2 * (xx + yy)),
+        w,
+        zero,
+        zero,
+    )
+    if not (isfinite(x) and isfinite(y) and isfinite(z)):
+        raise Error("rotation result overflow")
+    return [x, y, z]

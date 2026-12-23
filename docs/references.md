@@ -5675,3 +5675,6 @@ moderate finite products and scaled inverses against Boost.QVM.
 
 E014 uses [axis-angle rotations](e-series/axis-angle.md) with scaled axis
 normalization and QVM `rot_quat` comparison on matched finite inputs.
+
+E015 uses [quaternion vector rotations](e-series/rotate-vector.md), with
+normalized inputs, exact row-product accumulation and QVM finite-domain comparisons.
