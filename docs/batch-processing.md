@@ -246,3 +246,85 @@ At a pause before replay, groups of 1, 16, 17, 1,025 and
 and 131,072 slots of 16 bytes. The last reserves 2,097,152
 bytes, excluding any temporary overlap of old and new storage
 during growth. Capacity dropped to zero on completion.
+
+## C127 · Grouped reductions
+
+`GroupedReduction[K,M]` consumes successive borrowed batches
+of `MapEntry[K,M.Value]` in nondecreasing key order. Equality
+agrees with order equivalence. Use a Kiln [monoid](../src/datastructures/monoid.mojo)
+with pure ordered combine, independent copies and representable
+intermediates. The operation may be noncommutative. Keys must
+retain their value across copies. As with all owning map
+entries, sharing mutable storage in a custom copy initializer
+can defeat snapshot independence.
+
+`feed` returns the completed groups in stream order. Only seeing a
+strictly larger key completes the preceding group. A batch that
+begins with a larger key emits the old carry first. Empty batches
+neither emit nor forget anything. Reject the first descending row
+at its zero-based index in this batch (including zero at a bad
+boundary), or a result too large for a list, before changing the
+carry. Keep at most one unfinished group between calls. `finish`
+takes this group if present and starts a fresh stream. Repeated
+finish yields None. No input references escape and all results
+are owned independently of later batches.
+
+### Invariant and work
+
+After any prefix the carry owns that prefix's last key and its
+left fold, and all prior keys are complete. A matching row
+extends the fold. A larger key makes further contributions to the
+old key impossible, so emit it and begin again with a copy of the
+new row. This is the ordered fold behind C57's segmented scan,
+with only the group totals exposed. Seed the fold with the first
+value, equivalent to combining it with the identity. Validate the
+whole batch and count transitions before allocating any results.
+
+For n rows and g outputs, use O(1+n) work, g output records and
+constant extra space at unit copy and combine costs. Copy one
+record per newly encountered group and combine once for each
+remaining row. Finish moves the carry out. Costs internal to
+values are additional. For example, repeatedly concatenating
+growing strings can copy a quadratic number of bytes.
+
+Test empty and singleton inputs and every partition into batches
+of three length-ten streams (one key, ten keys and uneven runs).
+Insert empty calls and check the number of groups due after each
+boundary. Compare sums with pinned Dict, check string concatenation
+order and independent ownership, and retry after both within-batch
+and cross-batch order violations.
+
+Also compose affine functions modulo 17 across 43 uneven groups
+and five batch sizes. Apply each result to all 17 arguments and
+compare with applying the input functions in order. This checks
+a fixed-size noncommutative operation without relying on the
+composition routine for expected values.
+
+### Intel checks and measurements
+
+[Boost.Algorithm](references.md#c127--grouped-reductions)
+matched 24,528 completed keys and sums over 112 inputs
+with known group boundaries. It does not carry a key between
+batches. Timings use the native stream. Consumption checksums
+matched across all three batch sizes. Feeding one record per
+call had the highest median in all nine cases. For 31 records
+a limit of 64 and the whole input give the same partition.
+
+| Input | Records | Batch 1 | Batch 64 | Whole |
+|---|---:|---:|---:|---:|
+| Unique | 31 | 543 (0.64) | 51.7 (0.34) | 51.5 (0.063) |
+| Groups of 17 | 31 | 249 (1.6) | 35 (0.084) | 34.9 (0.096) |
+| One group | 31 | 236 (0.14) | 21.7 (0.028) | 21.6 (0.03) |
+| Unique | 4097 | 7.19e+04 (2.4e+02) | 6.25e+03 (22) | 4.57e+03 (17) |
+| Groups of 17 | 4097 | 3.37e+04 (2.4e+02) | 3.4e+03 (9.3) | 2.53e+03 (1.6) |
+| One group | 4097 | 3.1e+04 (1.1e+02) | 3.2e+03 (4.9) | 2.44e+03 (2.1) |
+| Unique | 65539 | 1.16e+06 (1.1e+04) | 9.22e+04 (8.5e+02) | 7.54e+04 (3.4e+02) |
+| Groups of 17 | 65539 | 5.67e+05 (1.6e+04) | 5.46e+04 (2.1e+02) | 4.57e+04 (62) |
+| One group | 65539 | 4.93e+05 (7.5e+02) | 5.1e+04 (1e+02) | 4.56e+04 (21) |
+
+On this host the Int sum state uses 24 bytes. Each result
+entry uses 16 bytes. With 65,539 distinct keys, peak output
+capacities were 1, 64 and 65,538 entries respectively, up to
+1,048,608 bytes. The last group moves out through `finish`.
+For groups of 17 the peaks were 1, 4 and 3,855. For a single
+group every feed returned a list of zero capacity.

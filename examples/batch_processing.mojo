@@ -1,6 +1,8 @@
 """Caller-managed runs, ordered joins and incremental records."""
 
 from datastructures import (
+    GroupedReduction,
+    IntSum,
     MergeJoin,
     MapEntry,
     ExternalRuns,
@@ -105,3 +107,14 @@ def main() raises:
         remaining = 2
         credits = 4
     print("Largest matching group on right", join.peak_right())
+
+    comptime Sale = MapEntry[Int, Int]
+    var sales: List[Sale] = [Sale(1, 12), Sale(1, 8), Sale(3, 5)]
+    var totals = GroupedReduction[Int, IntSum]()
+    for row in totals.feed(sales[:1]):
+        print("Total", row.key, row.value)
+    for row in totals.feed(sales[1:]):
+        print("Total", row.key, row.value)
+    var last = totals.finish()
+    if last:
+        print("Total", last.value().key, last.value().value)

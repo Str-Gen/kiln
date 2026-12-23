@@ -3,6 +3,10 @@
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from std.memory import ArcPointer
 from datastructures import (
+    GroupedReduction,
+    GroupingError,
+    Monoid,
+    IntSum,
     MergeJoin,
     MapEntry,
     ExternalRuns,
@@ -503,6 +507,151 @@ def test_join_moves_and_releases_owned_replay_rows() raises:
         var read = _release_join(limit, copies, drops)
         assert_equal(copies[], 0)
         assert_equal(drops[], read)
+
+
+comptime _SumRow = MapEntry[Int, Int]
+
+
+def _aggregate_every_cut(keys: List[Int]) raises:
+    var rows = List[_SumRow]()
+    var sums = Dict[Int, Int]()
+    var ends = List[Int]()
+    for i in range(len(keys)):
+        var v = (i * 17 + 2) % 13 - 6
+        var k = keys[i]
+        rows.append(_SumRow(k, v))
+        sums[k] = sums.get(k, 0) + v
+        if i + 1 == len(keys) or k != keys[i + 1]:
+            ends.append(i)
+    for mask in range(1 << max(0, len(keys) - 1)):
+        var state = GroupedReduction[Int, IntSum]()
+        var start = 0
+        var groups = 0
+        for stop in range(1, len(rows) + 1):
+            if stop < len(rows) and ((mask >> (stop - 1)) & 1) == 0:
+                continue
+            assert_equal(len(state.feed(rows[start:start])), 0)
+            var found = state.feed(rows[start:stop])
+            var index = 0
+            while groups < len(ends) and ends[groups] + 1 < stop:
+                var k = keys[ends[groups]]
+                assert_true(index < len(found))
+                assert_equal(found[index].key, k)
+                assert_equal(found[index].value, sums[k])
+                groups += 1
+                index += 1
+            assert_equal(len(found), index)
+            start = stop
+        assert_equal(len(state.feed(rows[:0])), 0)
+        var tail = state.finish()
+        assert_equal(Bool(tail), Bool(rows))
+        if tail:
+            var k = keys[len(keys) - 1]
+            assert_equal(tail.value().key, k)
+            assert_equal(tail.value().value, sums[k])
+            groups += 1
+        assert_equal(groups, len(sums))
+        assert_true(not state.finish())
+
+
+def test_reductions_all_chunk_boundaries() raises:
+    _aggregate_every_cut([])
+    _aggregate_every_cut([-1])
+    _aggregate_every_cut(List[Int](length=10, fill=1))
+    _aggregate_every_cut([Int.min, -9, -8, -7, 0, 1, 7, 9, 10, Int.max])
+    _aggregate_every_cut([-2, -2, -2, 0, 1, 1, 1, 3, 8, 8])
+
+
+struct _Concat(Monoid):
+    comptime Value = String
+
+    @staticmethod
+    def identity() -> String:
+        return String()
+
+    @staticmethod
+    def combine(a: String, b: String) -> String:
+        return a + b
+
+
+def test_reductions_owned_carry_rollback_and_order() raises:
+    comptime Entry = MapEntry[String, String]
+    var rows: List[Entry] = [
+        Entry("b", "first"),
+        Entry("b", " second"),
+        Entry("c", "third"),
+        Entry("a", "last"),
+    ]
+    var state = GroupedReduction[String, _Concat]()
+    assert_equal(len(state.feed(rows[:1])), 0)
+    var snapshot = state.copy()
+    rows[0].value = "changed"
+    rows[0].key = "z"
+    with assert_raises(error=GroupingError.unsorted(2)):
+        _ = state.feed(rows[1:])
+    with assert_raises(error=GroupingError.unsorted(0)):
+        _ = state.feed(rows[3:])
+    var complete = state.feed(rows[1:3])
+    assert_equal(len(complete), 1)
+    assert_equal(complete[0].key, "b")
+    assert_equal(complete[0].value, "first second")
+    assert_equal(snapshot.finish().value().value, "first")
+    rows[2].value = "mutated"
+    assert_equal(state.finish().value().value, "third")
+    assert_equal(len(state.feed(rows[3:])), 0)
+    assert_equal(state.finish().value().key, "a")
+
+
+@fieldwise_init
+struct _Affine(ImplicitlyCopyable):
+    var scale: Int
+    var offset: Int
+
+
+struct _Compose(Monoid):
+    comptime Value = _Affine
+
+    @staticmethod
+    def identity() -> _Affine:
+        return _Affine(1, 0)
+
+    @staticmethod
+    def combine(a: _Affine, b: _Affine) -> _Affine:
+        # Apply the first transformation before the second.
+        return _Affine(
+            b.scale * a.scale % 17, (b.scale * a.offset + b.offset) % 17
+        )
+
+
+def test_grouped_composition_matches_direct_action() raises:
+    comptime Entry = MapEntry[Int, _Affine]
+    var rows = List[Entry]()
+    for group in range(43):
+        for j in range(1 + (group * 11) % 23):
+            rows.append(
+                Entry(group, _Affine((j + 3) % 17, (group * 7 + j) % 17))
+            )
+    for size in [1, 2, 7, 31, 1024]:
+        var state = GroupedReduction[Int, _Compose]()
+        var result = List[Entry]()
+        for start in range(0, len(rows), size):
+            var batch = state.feed(rows[start : min(start + size, len(rows))])
+            result.extend(batch^)
+        var tail = state.finish()
+        result.append(tail.take())
+        assert_equal(len(result), 43)
+        for x in range(17):
+            var i = 0
+            for group in range(43):
+                var y = x
+                while i < len(rows) and rows[i].key == group:
+                    ref f = rows[i].value
+                    y = (y * f.scale + f.offset) % 17
+                    i += 1
+                assert_equal(result[group].key, group)
+                ref total = result[group].value
+                assert_equal((x * total.scale + total.offset) % 17, y)
+            assert_equal(i, len(rows))
 
 
 def main() raises:

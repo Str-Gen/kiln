@@ -1,6 +1,8 @@
 """Bounded processing of ordered records. See docs/batch-processing.md."""
 
+from std.collections import ImmSpan
 from std.sys import size_of
+from .monoid import Monoid
 from .ordered_map import MapEntry
 from .ordering import _sift_stream
 
@@ -356,3 +358,64 @@ struct MergeJoin[
         self._right = None
         self._group = List[MapEntry[Self.K, Self.R]]()
         return True
+
+
+union GroupingError(Equatable, ImplicitlyCopyable, Writable):
+    """First out-of-order row in this batch or oversized result."""
+
+    case unsorted(Int)
+    case result_too_large()
+
+
+struct GroupedReduction[K: Copyable & Deinitable & Comparable, M: Monoid](
+    Copyable, Movable
+):
+    """Keep the one unfinished key between batches. Copies are independent."""
+
+    var _pending: Optional[MapEntry[Self.K, Self.M.Value]]
+
+    def __init__(out self):
+        """Start empty. O(1) time and space."""
+        self._pending = None
+
+    def feed(
+        mut self, rows: ImmSpan[MapEntry[Self.K, Self.M.Value], _]
+    ) raises GroupingError -> List[MapEntry[Self.K, Self.M.Value]]:
+        """Emit completed groups in order and retain the final group.
+
+        Require nondecreasing keys across batches and representable
+        ordered monoid combinations. Equality must agree with ordering.
+        Borrow n rows without mutation or escaping references. Own all
+        results. Reject descending keys or size overflow without changing
+        the carry. Empty input emits nothing. Take O(1+n) time for fixed
+        cost copies and combines, O(1) scratch beyond g output records.
+        """
+        comptime Entry = MapEntry[Self.K, Self.M.Value]
+        var groups = 0
+        if len(rows) > 0 and Bool(self._pending):
+            if rows[0].key < self._pending.value().key:
+                raise GroupingError.unsorted(0)
+            groups += Int(rows[0].key != self._pending.value().key)
+        for i in range(1, len(rows)):
+            if rows[i].key < rows[i - 1].key:
+                raise GroupingError.unsorted(i)
+            groups += Int(rows[i].key != rows[i - 1].key)
+        if groups > Int.max // max(1, size_of[Entry]()):
+            raise GroupingError.result_too_large()
+        var results = List[Entry](capacity=groups)
+        for row in rows:
+            if Bool(self._pending) and self._pending.value().key == row.key:
+                self._pending.value().value = Self.M.combine(
+                    self._pending.value().value, row.value
+                )
+            else:
+                if self._pending:
+                    results.append(self._pending.take())
+                self._pending = row.copy()
+        return results^
+
+    def finish(mut self) -> Optional[MapEntry[Self.K, Self.M.Value]]:
+        """Move out the last group or return None. Reset in O(1) work."""
+        if self._pending:
+            return self._pending.take()
+        return None

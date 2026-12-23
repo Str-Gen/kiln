@@ -4,6 +4,8 @@ from std.benchmark import keep
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
 from datastructures import (
+    GroupedReduction,
+    IntSum,
     MergeJoin,
     MapEntry,
     ExternalRuns,
@@ -170,6 +172,65 @@ def _join_work(n: Int, width: Int, gap: Int, variant: StringSpan) raises:
     _measure("merge-join", n, variant, max(2, min(4096, 32768 // n)), compute)
 
 
+def _reduce_rows[
+    check: Bool
+](data: List[_Row], expected: Dict[Int, Int], batch: Int) raises -> Int:
+    var state = GroupedReduction[Int, IntSum]()
+    var count = 0
+    var score = 0
+    for start in range(0, len(data), batch):
+        var found = state.feed(data[start : min(len(data), start + batch)])
+        keep(found)
+        for row in found:
+            comptime if check:
+                assert_equal(row.key, count)
+                assert_equal(row.value, expected[row.key])
+                count += 1
+            score += 3 * row.key + row.value
+    var last = state.finish()
+    if last:
+        ref row = last.value()
+        comptime if check:
+            assert_equal(row.key, count)
+            assert_equal(row.value, expected[row.key])
+            count += 1
+        score += 3 * row.key + row.value
+    comptime if check:
+        assert_equal(count, len(expected))
+    return score
+
+
+def _reductions(n: Int, width: Int, label: StringSpan) raises:
+    var inputs = List[List[_Row]]()
+    var sums = List[Dict[Int, Int]]()
+    for v in range(2):
+        var fixture = List[_Row]()
+        var expected = Dict[Int, Int]()
+        for i in range(n):
+            var key = i // width
+            var value = _key(i, v) - 9
+            expected[key] = expected.get(key, 0) + value
+            fixture.append(_Row(key, value))
+        inputs.append(fixture^)
+        sums.append(expected^)
+    for batch in [1, 64, n]:
+
+        def compute(v: Int) raises {inputs, sums, batch} -> Int:
+            return _reduce_rows[False](inputs[v], sums[v], batch)
+
+        for v in range(2):
+            assert_equal(
+                compute(v), _reduce_rows[True](inputs[v], sums[v], batch)
+            )
+        var turns = max(2, min(4096, 65536 // n))
+        if batch == 1:
+            _measure(label, n, "one", turns, compute)
+        elif batch == 64:
+            _measure(label, n, "64", turns, compute)
+        else:
+            _measure(label, n, "whole", turns, compute)
+
+
 def main() raises:
     header()
     for n in [31, 1025, 16385]:
@@ -180,3 +241,7 @@ def main() raises:
         _join_work(n, 1, 1, "disjoint")
         _join_work(n, 1, 0, "unique")
         _join_work(n, 16, 0, "duplicates")
+    for n in [31, 4097, 65539]:
+        _reductions(n, 1, "reduce-unique")
+        _reductions(n, 17, "reduce-groups")
+        _reductions(n, 65539, "reduce-single")

@@ -6062,3 +6062,27 @@ keys and List[Int] values. Capture a mutable ImmSpan of an
 outer List. Try assigning ImmSpan(right) to that span inside
 the receiver. Require the diagnostic about unequal origins
 when compiling against the package.
+
+### C127 · Grouped reductions
+
+For the C125 lengths, use keys ⌊i/w⌋−3 with w=1,3,17,8192 and
+values (37i+⌊i/11⌋+3) mod 19 minus 9. Use Boost.Algorithm
+`algorithm/cxx17/reduce.hpp` to apply `boost::algorithm::reduce`
+to each known range of 64-bit integers, starting with zero.
+Compare all keys and totals for batches of 1,7,64,8192 records.
+Grouping, boundary timing and rejection behavior are native checks.
+
+[Time](batch-processing.md#c127--grouped-reductions) n=31,4097,
+65539 and w=1,17,65539. Use keys ⌊i/w⌋ and the C125 alternating
+values minus 9. Check each group against a Dict built before
+timing. Time creation, feed, completion and result destruction
+with batches of 1,64,n. Keep the results and consume the sum of
+3 times each group key plus the group total. Use max(2,min(4096,
+⌊65536/n⌋)) reductions per batch.
+
+Measure capacity separately on 65,539 rows of value one at
+the same three widths and batch sizes. At a stop offset s>0,
+there must be ⌊(s−1)/w⌋ completed groups in total. Check
+each batch against the increment of that count, including
+the capacity of its output. Check the last carry separately.
+Record the sizes of the state and a result entry.
