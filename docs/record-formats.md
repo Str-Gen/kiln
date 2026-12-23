@@ -90,8 +90,10 @@ or destination borrow is retained. Test all 256 individual
 bytes plus golden rows with empty ends, CRLF, Unicode, binary
 data, consecutive quotes and spaces. Use all sink widths from
 one to one beyond the result, interleave zero-width attempts,
-check guard bytes and replay through C85. External comparison
-remains deferred.
+check guard bytes and replay through C85. On Intel the
+[Boost.Regex and Boost.Algorithm adapter](references.md#c86--bounded-csv-writer)
+matched every byte for 1,000 triples at three sink widths.
+This checks complete encodings and remains pending on AMD.
 
 On AMD at all five sizes, whole
 destinations won each of the three workloads. On Intel they won

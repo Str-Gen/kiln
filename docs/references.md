@@ -5128,7 +5128,16 @@ setup and teardown.
 
 ### C86 · Bounded CSV writer
 
-External comparison deferred. [Native driver](record-formats.md#c86--bounded-csv-output)
+For ordered triples of empty, a, space, `a,b`, `x"y`, CR, LF,
+CRLF, two double quotes and backslash followed by a, use
+Boost.Regex `regex.hpp` to detect the four special bytes by
+`regex_search`. For a match, double quotes by `regex_replace`
+and enclose in quotes. Join via Boost.Algorithm
+`algorithm/string/join.hpp` and append CRLF. Compare lengths
+and complete bytes to Kiln at sink widths 1,3,7. This checks
+encoding only. No bounded writer or streaming timing is assumed.
+
+[Native driver](record-formats.md#c86--bounded-csv-output)
 uses C77 sizes and batch counts. Surround an n-byte field of
 A or B with two empty fields. Leave intact, replace the last
 byte with comma or CR, or replace even positions with quotes.
