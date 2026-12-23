@@ -325,3 +325,90 @@ struct DiscardBlockEngine[
     def base(self) -> ref[self._base] Self.E:
         """Borrow immutable base state; valid for the duration of the borrow."""
         return self._base
+
+
+def _bit_chunks[bits: Int, cardinality: _Wide]() -> Int:
+    var r = cardinality
+    var m = 0
+    while r > 1:
+        r >>= 1
+        m += 1
+    var n = (bits + m - 1) // m
+    var width = bits // n
+    var unit = _Wide(1) << _Wide(width)
+    var accepted = (cardinality // unit) * unit
+    if cardinality - accepted > accepted // _Wide(n):
+        n += 1
+    return n
+
+
+def _random_chunk[E: RandomWordEngine, //, width: Int](mut source: E) -> UInt64:
+    comptime cardinality = _Wide(E.max_word) - _Wide(E.min_word) + 1
+    comptime unit = _Wide(1) << _Wide(width)
+    comptime accepted = (cardinality // unit) * unit
+    comptime mask = bit_field_mask[.uint64, 0, width]()
+    comptime if accepted == cardinality:
+        return (source.next_word() - E.min_word) & mask
+    else:
+        while True:
+            var value = source.next_word() - E.min_word
+            if value < UInt64(accepted):
+                return value & mask
+
+
+def random_bits[E: RandomWordEngine, //, bits: Int](mut source: E) -> UInt64:
+    """Consume independent uniform source words to pack bits unbiasedly.
+
+    Require 1<=bits<=64 and a source with at least two possible words.
+    Rejection balances chunk sizes. Expected at most twice the chunk count
+    draws; no finite worst case for arbitrary source streams. O(1) scratch,
+    mutates only source. Uniformity depends on independent uniform source.
+    """
+    comptime assert E.min_word < E.max_word
+    comptime assert 1 <= bits <= 64
+    comptime cardinality = _Wide(E.max_word) - _Wide(E.min_word) + 1
+    comptime n = _bit_chunks[bits, cardinality]()
+    comptime w = bits // n
+    comptime n0 = n - bits % n
+    comptime if n == 1:
+        return _random_chunk[bits](source)
+    else:
+        var result = UInt64(0)
+        for _ in range(n0):
+            result = (result << UInt64(w)) | _random_chunk[w](source)
+        comptime if n0 < n:
+            for _ in range(n - n0):
+                result = (result << UInt64(w + 1)) | _random_chunk[w + 1](
+                    source
+                )
+        return result
+
+
+struct IndependentBitsEngine[
+    E: RandomWordEngine & Copyable & Deinitable, bits: Int
+](Copyable, Movable, RandomWordEngine):
+    """Pack unbiased chunks from an owned independent uniform source."""
+
+    comptime min_word = UInt64(0)
+    comptime max_word = bit_field_mask[.uint64, 0, Self.bits]()
+    var _base: Self.E
+
+    def __init__(out self, var base: Self.E):
+        """Take ownership without drawing; require a nonconstant source."""
+        comptime assert Self.E.min_word < Self.E.max_word
+        comptime assert 1 <= Self.bits <= 64
+        self._base = base^
+
+    def next_word(mut self) -> UInt64:
+        """Draw uniform bits; expected at most twice the chunk count draws."""
+        return random_bits[Self.bits](self._base)
+
+    def discard(mut self, var count: UInt64):
+        """Advance count output steps; random draw count, constant scratch."""
+        while count != 0:
+            _ = self.next_word()
+            count -= 1
+
+    def base(self) -> ref[self._base] Self.E:
+        """Borrow immutable base state."""
+        return self._base

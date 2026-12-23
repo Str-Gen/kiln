@@ -693,4 +693,6 @@ from .random_engines import (
     LaggedFibonacciEngine,
     SubtractWithCarryEngine,
     DiscardBlockEngine,
+    IndependentBitsEngine,
+    random_bits,
 )

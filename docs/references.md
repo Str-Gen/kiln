@@ -5701,3 +5701,6 @@ full-width borrow by an independent widened model.
 
 E021 uses [block-decimating engine adapters](e-series/discard-block.md),
 with exact draw-count contracts and copied-base Boost.Random comparisons.
+
+E022 uses [unbiased bit packing](e-series/independent-bits.md), with borrowed
+and owned engine entry points, exact chunk rejection and Boost.Random streams.
