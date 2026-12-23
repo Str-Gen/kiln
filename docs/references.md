@@ -3172,6 +3172,7 @@ the module's `include/boost/` directory.
 | [Random](https://github.com/boostorg/random) | `edf1d832230b608ab633d9e0756469a309430b68` |
 | [Sort](https://github.com/boostorg/sort) | `efabef7d89b81f6ce6bf84c143942d672b49dea1` |
 | [GIL](https://github.com/boostorg/gil) | `9f4045a3cd8925cb66079cb38ef56584927ad1e2` |
+| [STLInterfaces](https://github.com/boostorg/stl_interfaces) | `48375e95648bed776a2f6d34148185daf2cdce96` |
 
 For each ID use a separate executable in ignored comparison space. Rebuild
 the native trace against a [clean package](horizon.md#verification-method)
@@ -5493,3 +5494,28 @@ the two-eigenspace formula. With cap 48 and relative tolerance
 indicator. Retain the whole result. Use max(2,min(512,⌊16384/n⌋))
 calls per batch. Solve timing includes validation and allocation,
 excludes CSR construction and has no matched Boost iteration.
+
+### C113 · Direct FIR filtering
+
+Use Boost.GIL `gil/image_processing/convolve.hpp` in place of
+the deprecated numeric extension header. Construct a one-row
+gray image of double-valued channels and a `kernel_1d<double>`
+with origin zero. Use `convolve_rows` with double accumulation
+and zero extension. For n=1…64, m=1…16 and v=0,1,2 define
+s(i,v)=(((17i+5v) mod 19)−9)/8. Use taps s(i,v+1), prepend
+m−1 samples s(i,v+2) to input s(i,v+3), discard the first m−1
+outputs. Compare all 99,840 outputs multiplied by 64 as exact
+integers with a native split after (17n+5m+v) mod (n+1) samples.
+The bound 16·9² fits easily. Streaming, empty taps and rollback
+are outside this comparison. No matching streaming timing.
+
+[Time](signals.md#c113--direct-fir-filtering) construction
+separately at 0,3,17,65 taps, 4,096 calls per batch. Consume tap
+count and retain the filter. With these m use n=1,31,257,4097,
+65539, taps at v=1, history at v=2 and two input variants at
+v=3,4. Compare the entire output with native scatter convolution
+before timing. Include reset for both whole calls and 31-sample
+chunks, including concatenation for chunks. Use max(2,min(4096,
+⌊262144/(n·max(1,m))⌋)) calls per batch. Retain the output and
+consume length plus 64 times the sum of its endpoints converted
+to Int. All signal timings use the [Horizon protocol](horizon.md#verification-method).

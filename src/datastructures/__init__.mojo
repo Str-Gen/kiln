@@ -102,6 +102,10 @@ from .numerical_stability import (
     CompensatedSum,
     NumericError,
 )
+from .signals import (
+    FIRFilter,
+    SignalError,
+)
 from .iterative_solvers import (
     power_iteration,
     PowerEvidence,

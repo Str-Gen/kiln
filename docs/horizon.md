@@ -279,6 +279,7 @@ Boost comparisons remain relevant to the next solver work.
 | 26 | C101–C104 | [Numerical stability](numerical-stability.md) |
 | 27 | C105–C108 | [Direct linear systems](linear-systems.md) |
 | 28 | C109–C112 | [Iterative solvers](iterative-solvers.md) |
+| 29 | C113–C116 | [Signal processing](signals.md) |
 
 ### Full native checks
 
