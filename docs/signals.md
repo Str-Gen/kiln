@@ -258,8 +258,13 @@ Compare every value exactly on small dyadic impulses and signed
 signals. Exercise ragged rows, copied state, empty chunks, Int.max
 decimation, mutation of sources and rollback on a late overflow.
 
-The 9,450 split cases passed on Intel. The [external comparison](references.md#c116--rational-rate-conversion)
-remains open. Each of the four batch schedules gave the same
+The 9,450 native split cases passed on Intel. A separate
+[GIL convolution check](references.md#c116--rational-resampling)
+matched all 74,484 selected samples exactly across 3,150
+configurations. Streaming state and arbitrary phase banks remain
+outside the Boost check. The new comparison is pending on AMD.
+
+Each of the four batch schedules gave the same
 timing checksum in every group, and C115 checksums repeated.
 Singleton calls cost more than all three larger schedules at
 each size. At n=65,539 and 5/2 the 31-sample schedule was the

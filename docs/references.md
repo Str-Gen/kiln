@@ -5562,9 +5562,19 @@ per batch.
 
 No corresponding causal, stateful polyphase converter with
 caller-supplied rows was identified in Boost.Math or Boost.GIL.
-The GIL resize operations have different sampling semantics.
-Defer the external comparison and use an explicit native
-zero-insertion model.
+Use C113's GIL row convolution for a partial comparison.
+Choose n=1,2,7,31,64, L=1…5, M=1…7 and m=1,2,3,7,16,31
+with all three sample variants. Use C113 taps, inputs and
+the first d=⌊(m−1)/L⌋ history samples. In the adapter prepend
+history, insert L−1 zeros after every value, convolve and take
+every Mth output starting at dL. Use all phases without reducing
+L/M. In Mojo split taps into phases, feed the first
+(17n+5m+v+LM) mod (n+1) samples then singletons. Check
+cumulative output counts, next offsets and all 74,484 values
+multiplied by 64 as exact integers. The tested magnitudes are
+bounded by 31·9² in those units. Filter construction, scheduling
+and failure handling are independent native checks. No external
+streaming timing is claimed.
 
 [Time](signals.md#c116--rational-rate-conversion) C113 signals
 of lengths 257, 4097, 65539, 31 taps and rates 2/3, 5/2, 4/6.
