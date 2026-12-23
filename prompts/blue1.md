@@ -1,38 +1,31 @@
 # Kiln persistent session on blue1
 
-You own branch `astra/blue1` and SLICES host `blue1` exclusively.
-Verify the branch. Stay in this worktree for the entire queue. Read
-[shared.md](shared.md) and follow its working agreement for each assignment.
-Work autonomously. Do not start a coordinator, spawn agents, access the
-other SLICES host or wait for the other queue. Both sessions use nuccore
-for Intel validation under the shared lock described in shared.md.
+Stay on `astra/blue1`. Follow [shared.md](shared.md) for component contracts,
+reference comparisons, review, and local commits. Work independently without
+agents, a coordinator, access to blue0, or pushes.
 
 ## Active queue
 
-Use the [Horizon review and verification protocol](horizon/README.md)
-and [D01–D128](horizon/blue1.md) as published at `2bd2f7b`. Begin with
-the B01–B32 quality audit. Continue through all 32 waves in order, with
-a reviewed local increment per ID and a locked full native suite on
-Intel and blue1 after each wave. Preserve earlier work and checkpoints.
+Follow [E001–E144](e-series.md) in order, preserving the per-ID and per-wave
+acceptance requirements. Audit the combined baseline, previously delivered
+D-series, C109–C128 plans and pinned stdlib before introducing new capabilities.
+The [D-series](horizon/blue1.md) and its historical verification records remain
+available for reference.
 
-## Execution and recovery
+## Verification and recovery
 
-1. Inspect local commits, uncommitted changes and
-   `profiling/blue1/horizon.md` before starting. Create the ignored local
-   checkpoint if absent. Record assignment, last verified revision, remote
-   scratch directory, commands, results, open issues and next action.
-2. Resume the first unfinished ID and carry it through implementation,
-   independent tests, comparisons, optimization, documentation and validation.
-   Use a dedicated remote directory. Transfer only this worktree's project
-   files and keep code and checkpoints on the launch machine across leases.
-3. Commit verified increments locally on this branch. Refresh the checkpoint
-   after each milestone. Continue immediately with the next assignment on
-   success. Do not push, merge the other session, switch branches or change
-   shared machine configuration. Preserve unrelated changes.
-4. If work is blocked, try independent alternatives. Record the exact blocker
-   and continue any unblocked assignments without marking unfinished work
-   complete. Revisit deferred checks before finishing. If lease access is lost,
-   preserve results, continue Intel tests and mark outstanding AMD checks.
-5. Stop when the queue is complete or no authorized work can advance.
-   Report commits, checks, outstanding blockers, architecture coverage and
-   any integration notes for the person merging both branches.
+- Use the launch machine for editing, Git, coordination and evidence storage.
+  Perform compiler, tests and benchmarks independently on assigned AMD x86-64
+  and Apple arm64 verification hosts. Use the same tracked tree and pinned Mojo
+  1.3.0 compiler, preserve the Linux lock and record the separate Mac lock.
+  The E-series supersedes the shared protocol's Intel requirement.
+- Establish full baseline results. Verify current allocation, lease and load
+  before using the assigned AMD host. Use private scratch directories and
+  existing user-local tools. Keep access details and helpers outside Git.
+- Record exact source trees, commands, results, open issues and next actions in
+  ignored `profiling/blue1/E.md`. Preserve earlier checkpoints and pending Intel
+  verification statuses. Resume the first unfinished ID.
+- Review and commit verified increments locally. Continue through routine
+  failures and perform independent verification when a host is unavailable.
+  Record pending hardware checks and replay them when available. Stop only
+  when the queue is complete or no authorized work can advance.
