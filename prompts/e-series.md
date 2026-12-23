@@ -407,5 +407,3 @@ Check fixed-seed quantile bins, endpoints and invalid parameters.
 | E142 | weibull distribution sampler | [random/weibull_distribution.hpp](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/weibull_distribution.hpp) |
 | E143 | inverse gaussian distribution sampler | [random/inverse_gaussian_distribution.hpp](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/inverse_gaussian_distribution.hpp) |
 | E144 | extreme value distribution sampler | [random/extreme_value_distribution.hpp](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/extreme_value_distribution.hpp) |
-
-
