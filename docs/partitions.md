@@ -69,8 +69,10 @@ since the sum contains a factor m and m divides 420. Require
 the exact optimum for each k and cost within 2×10⁻¹⁴ for these
 small residuals. Also test a 2⁵⁰ translation, extreme inputs,
 a 10⁻³⁰⁰ difference, tie choice, nonfinite values and 65,539
-singletons. [External comparison](references.md#c73--squared-error-segmentation)
-is deferred.
+singletons. On Intel the [Boost.Graph comparison](references.md#c73--squared-error-segmentation)
+matched all 21,324 exact scaled costs from the returned cuts.
+All corresponding Float64 errors were within the same bound.
+The graph check is pending on AMD.
 
 Time n=7,32,129,513 and k=1,4,n−2. For v=0,1 take the high
 five bits from C29's recurrence at seed 20261222+17v, step once

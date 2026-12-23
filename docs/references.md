@@ -4887,8 +4887,18 @@ n=3,16,65,257 with max(2,min(4096,⌊131072/(n(n+3))⌋)) native calls.
 
 ### C73 · Squared-error segmentation
 
-No matching Boost optimizer was identified. External comparison
-is deferred. Use [exhaustive cuts, integer numerators and a two-pass model](partitions.md#c73--constant-segments-by-squared-error).
+For every length n=1…7 and every ternary word (low digit
+first, mapped to −1,0,1), use [Boost.Graph](#c66--longest-common-subsequence)
+on states (number of segments, prefix length). An edge from
+(k,i) to (k+1,j) consumes [i,j), m=j−i>0, with integer cost
+(420/m)·(mΣx²−(Σx)²). Each length divides 420. Find minimum
+costs from (0,0) to (k,n) for all 1≤k≤n. Check the returned
+native cuts by summing squared differences over unordered pairs
+in each block, multiplied by 420/m. Require exact agreement of
+these scaled costs and absolute error at most 2×10⁻¹⁴ in the
+unscaled Float64 value, as in the [native enumeration](partitions.md#c73--constant-segments-by-squared-error).
+This checks objectives, without constraining a choice among
+equal-cost partitions. No graph timings are compared.
 
 ### C74 · Palindromic slices
 
