@@ -49,7 +49,10 @@ by lookahead. Check every split of 3,906 words over a, quote,
 comma, CR and LF through length five, plus malformed and
 multiline fixtures, comparing exact payloads, starts, breaks
 and errors. Compare plain fields with pinned `split(",")`.
-No matching Boost streaming reader was identified.
+On Intel the [Boost.Regex adapter](references.md#c85--incremental-csv)
+agreed on 4,000 valid rows and all 12,000 decoded fields.
+The comparison covers complete records only and is pending
+on AMD.
 
 On both CPUs at 4,097 rows, whole feeds had lower medians for all three
 shapes. They won 10/12 groups overall. Seven-byte chunks won

@@ -5100,7 +5100,23 @@ first byte if present.
 
 ### C85 · Incremental CSV
 
-External comparison deferred. [Native driver](record-formats.md#c85--quoted-csv-input)
+Compare valid rows with Boost.Regex `regex.hpp`. For each
+ordered triple of fields join the wire tokens with commas.
+The unquoted choices are empty and a. The quoted choices
+encode empty, b, `a,b`, `a"b`, CR, LF, CRLF and one
+double quote (ASCII 34). Use unquoted empty, quoted empty,
+unquoted a and the remaining quoted choices in order.
+Try LF, CR, CRLF and no final terminator. Feed one byte at a
+time in Mojo. In the adapter use `regex_search` with
+`match_continuous` on each complete field, matching a quoted
+sequence of nonquotes or doubled quotes, or a run of nonspecial
+bytes. Verify the delimiters. Strip enclosing quotes and use
+`regex_replace` to undo quote doubling. Compare record starts,
+[C80 ending codes](#c80--line-boundaries), field counts and
+all original field starts, lengths and packed bytes. Malformed
+input and incremental delivery have no corresponding check here.
+
+[Native driver](record-formats.md#c85--quoted-csv-input)
 repeats a CRLF row n=1,17,257,4097 times. Plain fields are a
 (or b), empty, c. Quoted fields are a,b (or a,c), x followed
 by quote then y, and u followed by CRLF then v. Empty rows
