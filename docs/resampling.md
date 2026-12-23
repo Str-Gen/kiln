@@ -154,11 +154,19 @@ Recompute sums and squares in integers after subtracting known
 offsets. Include constants, opposite limits and an isolated
 10¹⁰⁰ outlier. The [Boost.Math comparison](references.md#c100--omission-estimates)
 found 97 of 5,548 results beyond the initial absolute 10⁻¹¹
-target. All were shifted means differing by one Float64 step
-(1/256 at 2⁴⁴). Keep those discrepancies. Extended the integer
-model through n=1,025 and checked the shifted means within one
-step. Largest unshifted mean and variance differences against
-Boost were 1.16×10⁻¹⁴ and 1.71×10⁻¹³ respectively, rounded up.
+target. All were shifted means at n=1,025 differing by one
+Float64 step (1/256 at 2⁴⁴). Largest unshifted mean and variance
+differences against Boost were 1.16×10⁻¹⁴ and 1.71×10⁻¹³
+respectively, rounded up.
+
+An exact integer check of both CPUs' saved outputs located every
+disagreement at a midpoint between adjacent representable means.
+For all 1,387 shifted cases each implementation returned a nearest
+value. Of 220 exact ties, Kiln chose the odd neighbor in 91 cases
+and Boost in 54, including 24 where both did. Rounding the exact
+mean once to nearest with ties to even would choose the other
+neighbor in those cases. The running summaries accumulate rounding
+error before the final shift. Do not rely on exact tie handling.
 
 On each CPU the linear procedure had lower medians in 6 of 8 groups.
 Both two-item cases favored reconstruction.

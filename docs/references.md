@@ -5384,6 +5384,17 @@ Restore the shift for rounding, then compare both means relative
 to that origin and both population variances. See the
 [measured discrepancies](resampling.md#c100--leave-one-out-mean-and-variance).
 
+For an independent rounding check on the shifted means, sum the
+unshifted integers except the omitted observation to obtain t.
+Let d=n−1. Adjacent binary64 values have spacing 1/s on this
+fixture, with s=256 above 2⁴⁴ and 512 below. For each recorded
+centered mean u verify that su is integral and 2|d(su)−ts| ≤ d
+using integer arithmetic. Equality means a tie. The shift in
+grid units is even, so use the parity of su for ties to even.
+For the variances compare with (dq−t²)/d² where q is the sum
+of squares of the retained unshifted integers. These numerators
+and denominators fit exactly in binary64 before division.
+
 Time both shifts at n=2,17,257,1025 against n separate native
 RunningStats passes. Check every omission and consume a rounded
 checksum of first centered mean and last variance. Include output
