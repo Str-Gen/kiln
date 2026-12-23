@@ -1,5 +1,7 @@
 """Borrowed grayscale raster windows. See docs/raster.md."""
 
+from std.collections import ImmSpan
+from std.math import isfinite
 from std.sys import size_of
 from .dense_matrix import _fits
 
@@ -8,6 +10,8 @@ union RasterError(Equatable, ImplicitlyCopyable, Writable):
     """Invalid raster shape, coordinates or underlying storage."""
 
     case invalid_shape()
+    case invalid_kernel()
+    case arithmetic_failure()
     case output_too_large()
     case accumulation_overflow(Int, Int)
     case storage_bounds()
@@ -253,3 +257,85 @@ struct SummedAreaTable[dtype: DType = DType.uint64](Copyable, Movable):
         if y:
             result -= self._strip(x, x + width, y - 1)
         return result
+
+
+enum EdgeMode(Equatable, ImplicitlyCopyable, Writable):
+    """Outside samples are zero, repeated endpoints or reflected neighbors."""
+
+    case zero
+    case clamp
+    case reflect
+
+
+def _check_kernel(taps: ImmSpan[Float64, _]) raises RasterError:
+    if len(taps) == 0:
+        raise RasterError.invalid_kernel()
+    for value in taps:
+        if not isfinite(value):
+            raise RasterError.invalid_kernel()
+
+
+def _neighbor(at: Int, delta: Int, n: Int, edge: EdgeMode) -> Int:
+    # Form the sum only when in bounds. For reflection count traversals
+    # of the distance between endpoints, without doubling n-1.
+    if delta >= -at and delta < n - at:
+        return at + delta
+    if edge == EdgeMode.zero:
+        return -1
+    var left = delta < 0
+    if n == 1 or edge == EdgeMode.clamp:
+        return 0 if left else n - 1
+    var distance = -(at + delta) if left else delta - (n - 1 - at)
+    var turns = distance // (n - 1)
+    var phase = distance % (n - 1)
+    if (turns % 2 == 0) == left:
+        return phase
+    return n - 1 - phase
+
+
+def separable_convolution(
+    image: GrayView[_],
+    horizontal: ImmSpan[Float64, _],
+    vertical: ImmSpan[Float64, _],
+    *,
+    edge: EdgeMode = EdgeMode.zero,
+) raises RasterError -> List[Float64]:
+    """Convolve rows then columns. Return packed, unrounded samples.
+
+    Require finite nonempty kernels of lengths a,b. Tap j samples at
+    displacement floor(length/2)-j. Use increasing tap order with FMA.
+    Borrow without mutation. Empty axes yield no output. Reject size
+    overflow and nonfinite sums. For N pixels use O((1+N)(a+b)) work
+    and N temporary values beyond N owned results.
+    """
+    _check_kernel(horizontal)
+    _check_kernel(vertical)
+    var w = image.width()
+    var h = image.height()
+    var count = _raster_count(w, h, size_of[Float64]())
+    if not count:
+        return List[Float64]()
+    var temp = List[Float64](capacity=count)
+    for y in range(h):
+        var row = image._row(y)
+        for x in range(w):
+            var total = Float64(0)
+            for i in range(len(horizontal)):
+                var sx = _neighbor(x, len(horizontal) // 2 - i, w, edge)
+                if sx >= 0:
+                    total = horizontal[i].fma(Float64(row[sx]), total)
+            if not isfinite(total):
+                raise RasterError.arithmetic_failure()
+            temp.append(total)
+    var result = List[Float64](capacity=count)
+    for y in range(h):
+        for x in range(w):
+            var total = Float64(0)
+            for j in range(len(vertical)):
+                var sy = _neighbor(y, len(vertical) // 2 - j, h, edge)
+                if sy >= 0:
+                    total = vertical[j].fma(temp[sy * w + x], total)
+            if not isfinite(total):
+                raise RasterError.arithmetic_failure()
+            result.append(total)
+    return result^

@@ -103,6 +103,8 @@ from .numerical_stability import (
     NumericError,
 )
 from .raster import (
+    EdgeMode,
+    separable_convolution,
     SummedAreaTable,
     GrayView,
     GrayRows,

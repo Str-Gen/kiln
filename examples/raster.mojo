@@ -1,6 +1,8 @@
 """Padded row-major grayscale data and borrowed windows."""
 
 from datastructures import (
+    EdgeMode,
+    separable_convolution,
     SummedAreaTable,
     GrayView,
 )
@@ -16,3 +18,9 @@ def main() raises:
 
     var sums = SummedAreaTable(inset)
     print("Window total", sums.rectangle_sum(0, 0, 2, 2))
+
+    var smooth: List[Float64] = [0.25, 0.5, 0.25]
+    print(
+        "Smoothed",
+        separable_convolution(image, smooth, smooth, edge=EdgeMode.clamp),
+    )

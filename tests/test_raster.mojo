@@ -1,8 +1,11 @@
 """Raster models, guarded storage and checked index arithmetic."""
 
+from std.math import nan
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
 from datastructures import (
+    EdgeMode,
+    separable_convolution,
     SummedAreaTable,
     GrayView,
     RasterError,
@@ -211,6 +214,87 @@ def test_summed_area_limits_and_overflow() raises:
         _ = exact.rectangle_sum(0, 1, 0, Int.max)
     var empty = SummedAreaTable(GrayView(Span(bytes), 0, Int.max))
     assert_equal(empty.rectangle_sum(0, 0, 0, Int.max), UInt64(0))
+
+
+def _model_index(index: Int, n: Int, edge: EdgeMode) -> Int:
+    if 0 <= index and index < n:
+        return index
+    if edge == EdgeMode.zero:
+        return -1
+    if edge == EdgeMode.clamp or n == 1:
+        return min(max(index, 0), n - 1)
+    var i = index
+    while i < 0 or i >= n:
+        if i < 0:
+            i = -i
+        else:
+            i = 2 * (n - 1) - i
+    return i
+
+
+def test_separable_against_full_kernel() raises:
+    for w in range(6):
+        for h in range(5):
+            var data = _bytes(3 + (w + 3) * h)
+            var saved = data.copy()
+            var start = 1 + (w + 3) * max(0, h - 1)
+            var view = GrayView(Span(data), w, h, offset=start, stride=-w - 3)
+            for kx in [1, 2, 3, 7]:
+                for ky in [1, 2, 5]:
+                    var hx = List[Float64]()
+                    var hy = List[Float64]()
+                    for i in range(kx):
+                        hx.append(Float64(2 * i - 1) / 8)
+                    for i in range(ky):
+                        hy.append(Float64(3 - i) / 4)
+                    for mode in [
+                        EdgeMode.zero,
+                        EdgeMode.clamp,
+                        EdgeMode.reflect,
+                    ]:
+                        var out_values = separable_convolution(
+                            view, hx, hy, edge=mode
+                        )
+                        assert_equal(len(out_values), w * h)
+                        for y in range(h):
+                            for x in range(w):
+                                var expected = Float64(0)
+                                for j in range(ky):
+                                    var sy = _model_index(
+                                        y + ky // 2 - j, h, mode
+                                    )
+                                    for i in range(kx):
+                                        var sx = _model_index(
+                                            x + kx // 2 - i, w, mode
+                                        )
+                                        if sy >= 0 and sx >= 0:
+                                            var sample = saved[
+                                                start - sy * (w + 3) + sx
+                                            ]
+                                            expected += (
+                                                Float64(sample) * hx[i] * hy[j]
+                                            )
+                                assert_equal(out_values[y * w + x], expected)
+            assert_equal(data, saved)
+
+
+def test_separable_rejects_bad_kernels() raises:
+    var data: List[UInt8] = [255, 17, 0]
+    var view = GrayView(ImmSpan(data), 3, 1)
+    var unit: List[Float64] = [1]
+    var bad: List[Float64] = [1e308]
+    with assert_raises(error=RasterError.invalid_kernel()):
+        _ = separable_convolution(view, unit[:0], unit)
+    with assert_raises(error=RasterError.invalid_kernel()):
+        _ = separable_convolution(view, unit, unit[:0])
+    with assert_raises(error=RasterError.arithmetic_failure()):
+        _ = separable_convolution(view, bad, unit)
+    with assert_raises(error=RasterError.arithmetic_failure()):
+        _ = separable_convolution(view, unit, bad)
+    bad[0] = nan[.float64]()
+    with assert_raises(error=RasterError.invalid_kernel()):
+        _ = separable_convolution(view, unit, bad)
+    assert_equal(data[0], UInt8(255))
 
 
 def main() raises:

@@ -143,3 +143,75 @@ unpredictable access to a large table.
 | 257 | 1.83e+03 (6.2) | 2.64 (0.19) | 1.83e+03 (2.4) | 2.98 (0.0065) | 1.85e+03 (4.5) | 2.45 (0.0071) |
 | 4097 | 2.84e+04 (50) | 2.7 (0.14) | 2.84e+04 (63) | 2.57 (0.083) | 2.84e+04 (58) | 2.64 (0.0048) |
 | 65539 | 4.58e+05 (6.6e+02) | 2.77 (0.14) | 4.69e+05 (5.2e+03) | 2.69 (0.16) | 4.59e+05 (5.4e+02) | 2.77 (0.061) |
+
+## C119 · Separable convolution
+
+`separable_convolution(image,horizontal,vertical)` returns a
+fresh packed row-major Float64 image of the same dimensions,
+including empty axes. Require two nonempty finite kernels.
+Coefficient j samples at displacement ⌊length/2⌋−j, including for
+even lengths. Accumulate in increasing coefficient order using
+fused multiply-add. First convolve rows, then columns. Reject
+nonfinite intermediate or output values. Preserve all inputs.
+
+Choose `EdgeMode.zero` by default, `clamp` to repeat the nearest
+boundary, or `reflect` to mirror around the endpoint sample without
+repeating it. A singleton reflects to itself at every offset.
+No rounding, clipping or kernel normalization is applied.
+
+### Scalar baseline
+
+Expanding the two sums yields the outer product of the kernels.
+For clamp and reflection, extending a temporary row index
+selects exactly the row whose horizontal convolution is needed.
+For zero extension, the missing row would convolve to zeros.
+Thus the two passes give the full two-dimensional convolution
+in exact arithmetic. Floating-point evaluation fixes this order
+and may lose relative accuracy through cancellation. Subnormal
+terms may underflow. Invalid coefficients are rejected even for
+an empty image. A failed second pass publishes no partial result.
+
+Resolve in-range offsets by checking −position≤δ<n−position.
+Only then form the coordinate sum. For reflection divide distance
+beyond the crossed edge by n−1. Every completed traversal flips
+the direction. The remainder is the distance from that endpoint.
+This handles kernels wider than the image in constant time
+without forming twice the image extent.
+
+Let N be the image area and a,b the kernel lengths. After O(a+b)
+validation, each output position needs a horizontal and vertical
+sweep. Work is O((1+N)(a+b)), including at most N(a+b) fused
+operations. Two packed buffers total 16N bytes, half returned.
+The direct comparison model visits Nab coefficient pairs. Test
+all 30 sizes with width 0…5 and height 0…4, four horizontal and
+three vertical lengths and each extension. Fold out-of-range
+coordinates by repeated reflection in the oracle. The dyadic
+coefficients and small integers give exact comparisons even
+across the different summation orders. Test nonfinite kernels
+and overflow in both passes separately.
+
+On Intel [GIL](references.md#c119--separable-convolution)
+matched all 145,152 outputs for the two common edge policies.
+All timing checksums matched over 15 paired groups, and earlier
+C118 groups repeated. Kiln had lower medians at widths 1, 4097
+and 65,539. GIL had lower medians at 31 and 257. At 65,539
+with forward rows and zero extension the difference is close
+to one GIL MAD. Reflection took 6.72 × 10⁶ ns (MAD 2.06 × 10⁴)
+at that width. The largest timed case has 1,114,163 pixels
+and 17,826,608 bytes of buffer payload. No matching reflection
+comparison was identified.
+
+| Extension | Width | Kiln | Boost.GIL |
+|---|---:|---:|---:|
+| Zero | 1 | 132 (0.28) | 242 (1.5) |
+| Clamp | 1 | 163 (1.2) | 222 (2.9) |
+| Zero, reversed | 1 | 132 (0.23) | 238 (0.29) |
+| Zero | 257 | 2.18e+04 (28) | 1.6e+04 (61) |
+| Clamp | 257 | 2.38e+04 (1.1e+02) | 1.58e+04 (2.1) |
+| Zero, reversed | 257 | 2.18e+04 (15) | 1.6e+04 (57) |
+| Zero | 4097 | 3.68e+05 (2.5e+03) | 5.73e+05 (2.6e+03) |
+| Clamp | 4097 | 3.9e+05 (1.7e+03) | 5.75e+05 (2.5e+03) |
+| Zero, reversed | 4097 | 3.62e+05 (7.5e+02) | 5.83e+05 (9.2e+03) |
+| Zero | 65539 | 5.9e+06 (4.5e+03) | 5.95e+06 (4.6e+04) |
+| Clamp | 65539 | 6.41e+06 (1.5e+04) | 6.71e+06 (7.7e+04) |
+| Zero, reversed | 65539 | 5.85e+06 (3.1e+04) | 6.77e+06 (1.2e+05) |

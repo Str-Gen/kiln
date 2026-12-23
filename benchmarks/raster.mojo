@@ -4,6 +4,8 @@ from std.testing import assert_equal
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from datastructures import (
+    EdgeMode,
+    separable_convolution,
     SummedAreaTable,
     GrayView,
 )
@@ -111,6 +113,57 @@ def _area(n: Int, pad: Int, sign: Int, label: StringSpan) raises:
     _measure(label, n, "query", 16384, query)
 
 
+def _conv_index(i: Int, n: Int, edge: EdgeMode) -> Int:
+    if i >= 0 and i < n:
+        return i
+    if edge == EdgeMode.zero:
+        return -1
+    if n == 1 or edge == EdgeMode.clamp:
+        return min(max(i, 0), n - 1)
+    var pos = i
+    while pos < 0 or pos >= n:
+        pos = -pos if pos < 0 else 2 * n - 2 - pos
+    return pos
+
+
+def _conv(
+    n: Int, pad: Int, sign: Int, edge: EdgeMode, label: StringSpan
+) raises:
+    var hx: List[Float64] = [-0.125, 0.125, 0.375, 0.625, 0.875]
+    var hy: List[Float64] = [0.75, 0.5, 0.25]
+    var pitch = (n + 1 + pad) * sign
+    var offset = 3 + (16 * (n + 1 + pad) if sign < 0 else 0)
+    var data = _pixels(7 + 17 * (n + 1 + pad))
+    var src = GrayView(Span(data), n + 1, 17, stride=pitch, offset=offset)
+    for v in range(2):
+        var img = src.window(v, 0, n, 17)
+        var dst = separable_convolution(img, hx, hy, edge=edge)
+        assert_equal(len(dst), 17 * n)
+        for y in range(17):
+            for x in range(n):
+                var value = Float64(0)
+                for j in range(3):
+                    var sy = _conv_index(y + 1 - j, 17, edge)
+                    for i in range(5):
+                        var sx = _conv_index(x + 2 - i, n, edge)
+                        if sx >= 0 and sy >= 0:
+                            value += (
+                                Float64(data[offset + sy * pitch + v + sx])
+                                * hx[i]
+                                * hy[j]
+                            )
+                assert_equal(dst[y * n + x], value)
+
+    def apply(v: Int) raises {src, n, hx, hy, edge} -> Int:
+        var dst = separable_convolution(
+            src.window(v, 0, n, 17), hx, hy, edge=edge
+        )
+        keep(dst)
+        return len(dst) + Int(32 * (dst[0] + dst[len(dst) - 1]))
+
+    _measure(label, n, "scalar", max(2, min(4096, 65536 // (17 * n))), apply)
+
+
 def main() raises:
     header()
     for n in [1, 31, 257, 4097, 65539]:
@@ -121,3 +174,7 @@ def main() raises:
         _area(n, 0, 1, "area-tight")
         _area(n, 31, 1, "area-pad")
         _area(n, 257, -1, "area-reverse")
+        _conv(n, 0, 1, EdgeMode.zero, "conv-zero")
+        _conv(n, 31, 1, EdgeMode.clamp, "conv-clamp")
+        _conv(n, 257, -1, EdgeMode.zero, "conv-reverse")
+        _conv(n, 31, 1, EdgeMode.reflect, "conv-reflect")

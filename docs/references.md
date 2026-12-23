@@ -5631,3 +5631,29 @@ inclusive prefix before timing. A build retains the complete
 UInt64 table and consumes one query, repeated max(2,min(4096,
 ⌊524288/(17n)⌋)) times. Separately time 16,384 checked queries
 per batch on an existing table and consume each result.
+
+### C119 · Separable convolution
+
+Use Boost.GIL `gil/image_processing/convolve.hpp` and
+`gil/image_processing/kernel.hpp`. Pass `gray8_pixel_t` through
+`convolve_rows` with double-channel accumulation and a double
+temporary, followed by `convolve_cols` into double output.
+Choose `kernel_1d<double>` center ⌊length/2⌋ on both axes with
+horizontal coefficient (2i−1)/8 and vertical coefficient (3−j)/4.
+Match `extend_zero` and `extend_constant`. No matching reflected
+edge mode was identified. Use a parent width w+1 in the C117
+byte formula for w=1…8, h=1…6, padding 0 and 7, both row signs.
+Take a w-wide window at x=0,1. Sweep horizontal lengths 1,2,3,7
+and vertical lengths 1,2,5. Compare all 145,152 outputs scaled
+by 32 as integers. Exact dyadic products and bounded sums make
+the opposite tap traversal orders equivalent on these inputs.
+
+[Time](raster.md#c119--separable-convolution) 5×3 kernels over
+the two C117 windows for each n, padding 0 for zero extension,
+31 for clamping and 257 reversed for zero extension. Measure
+reflection with 31 bytes of padding in Mojo only. Include subview,
+two passes and allocations. GIL also reverses each kernel and
+uses a padded row buffer for each pass. Compare every output
+with direct 2D summation before timing. Retain the output, consume
+its length plus 32 times the sum of its endpoints, and use
+max(2,min(4096,⌊65536/(17n)⌋)) calls per batch.
