@@ -698,3 +698,5 @@ from .random_engines import (
     XorCombineEngine,
     random_bits,
 )
+
+from .seed_sequence import SeedSequence

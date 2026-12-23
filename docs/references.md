@@ -5710,3 +5710,6 @@ selection arithmetic and a documented full-width Boost divergence.
 
 E024 uses [shifted XOR engine composition](e-series/xor-combine.md), comparing
 emitted words with Boost.Random and documenting conservative shifted bounds.
+
+E025 uses [seed material expansion](e-series/seed-sequence.md), comparing the
+word mixing recurrence across size thresholds with pinned Boost.Random.
