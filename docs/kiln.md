@@ -16,9 +16,9 @@ with no direct Boost equivalent.
 | Proposed module | Existing files | Reason to group them |
 |---|---|---|
 | core | monoid | Shared laws, identities and associated types |
-| algorithm | scan, integer_sort, bounds, selection, _integer_partition, sorted_sets, kmp, horspool, range_operations, sorted_operations, ordering, sequences, planning, partitions, streaming | Prefix operations, sorting, selection, ordered ranges and sequence search |
+| algorithm | scan, integer_sort, bounds, selection, _integer_partition, sorted_sets, kmp, horspool, range_operations, sorted_operations, ordering, sequences, planning, partitions, streaming, batch_processing | Prefix operations, sorting, selection, ordered ranges and sequence search |
 | statistics | statistics, sample_statistics, distributions, rolling, resampling | Streaming summaries, probability and resampling |
-| numerics | _compensated, _exact_products, numerical_stability, interpolation, quadrature, dense_matrix, sparse_matrix, linear_systems, time_stepping | Numerical kernels and reusable solvers |
+| numerics | _compensated, _exact_products, numerical_stability, interpolation, quadrature, dense_matrix, sparse_matrix, linear_systems, iterative_solvers, time_stepping, signals, raster, image_analysis | Numerical kernels, solvers, signal and image processing |
 | text | text_operations, stream_text, search_replace, decimal, records, record_formats, uuid, calendar, url, uri, json, json_fields, json_pointer, json_serializer, json_tree, telemetry | Text, record formats and incremental parsing |
 | containers | bounded_queue, small_vector, flat_map, flat_set, hash_map, hash_set, ordered_map, ordered_multiset, byte_trie | Sequence, key and prefix access |
 | trees | binary_search_tree, red_black_tree, avl_tree, b_tree, splay_tree, scapegoat_tree, treap, order_statistic_tree | Tree balancing, rank and selection |
@@ -28,6 +28,15 @@ with no direct Boost equivalent.
 | spatial | ball_tree, r_tree | Point distances and bounding boxes |
 | graph | graph, graph_algorithms, disjoint_set, rollback_disjoint_set, strongly_connected_components, two_sat, weighted_graph_algorithms, floyd_warshall, maximum_flow, minimum_cost_flow, bipartite_matching, tree_queries | Traversal, connectivity, paths, flows, matching and rooted forests |
 | optimize | _optimization_random, differential_evolution, binary_genetic_algorithm, compact_genetic_algorithm, simulated_annealing, cma_es, lbfgs, bayesian_optimization, genetic_programming, map_elites, moea_d, monte_carlo_tree_search, neat, nsga_ii, nsga_iii | Objective protocols, seeded search, ranking and solver results |
+
+The last five [Horizon waves](horizon.md#components) reuse
+the existing package. Iterative solvers use CSR storage and
+scaled norms. Signal processing shares compensated sums and
+exact product accumulation. Image analysis uses the raster
+view, whose bounds check shares the dense matrix stride helper.
+Batch processing uses the heap sift from ordering, map entries
+from the ordered map and the existing monoid trait. Keep those
+dependencies together when integrating the modules.
 
 ### Split order
 

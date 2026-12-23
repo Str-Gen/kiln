@@ -247,6 +247,75 @@ produced the table below. General cancellation, sensitivity to
 conditioning, finite sample budgets and the limited domain of the
 Boost comparisons remain relevant to the next solver work.
 
+## Wave 32 integration checks
+
+Build two separate Mojo programs on Intel against the C128 package.
+Use `-O3 --fp-mode contract=off -I build`, pin to CPU 3, then repeat
+with `--sanitize address`. Compare the output streams. Both programs
+use only the public package and the standard library.
+
+### Signals, masks and snapshots
+
+For each width w in 3, 15, 16, 17, 63, 64, 65 and height h
+in 1, 7, 23, use row padding 0, 5 and 257. Use three guard bytes
+before and after the padded buffer, fill all guard and padding
+bytes with 255 and reverse row order on odd frames. For frame
+t=0…6 and row y take a foreground length of (3y+2t) mod (w+1),
+except use zero when y+t is divisible by four. Always use one
+for row zero. Set the sample to 203 when (x+5y+t) mod w is
+below this length and 4 otherwise.
+
+Require the Otsu cut to be 4. Compare scalar and width-16 masks,
+check the original bytes with guards, then clear the source.
+A pixel in the 3×3 dilation is active exactly when its squared
+distance to the foreground is at most two. Compare these masks
+and recover row counts from a summed-area table, direct counting
+and grouped reduction of distance-zero pixels. Use batch sizes and change
+limits 1, 5, 64 and 1,024. Replay changes in the nonempty
+rows, checking the key order, old values and complete new counts.
+
+Apply FIR taps [1,−1] to each updated count vector, splitting
+at t mod (h+1) with zero history. Compare the direct differences.
+Use them as the right-hand side of a symmetric tridiagonal system
+with diagonal 4 and off-diagonals −1. Compare Jacobi-scaled
+conjugate gradient (relative tolerance 10⁻¹³ and cap 2h) with
+direct elimination. Strict diagonal dominance gives an inverse
+infinity norm at most 1/2. With entries bounded by 65 and at most
+23 rows the right-hand side has Euclidean norm at most 65√23.
+The stopping rule then bounds the largest absolute solution
+error by 65√23 × 10⁻¹³/2 < 1.6×10⁻¹¹ in exact arithmetic.
+Allow 10⁻¹⁰ including rounding.
+
+Both runs agreed on 1,512 transitions with 3,588 inserts,
+3,816 removals and 6,216 updates. The largest absolute difference
+between the two solvers was below 2.23×10⁻¹².
+
+### All four batch operations
+
+Use n=0, 1, 13, 257, 4,097 and 65,539. Split serials 0…n−1
+into consecutive runs of at most B records, for B=2, 7, 64.
+Give the sort a budget of B slots. Start with an empty mapping
+and visit phases p=0, 0, 1, 2. Let g=⌊n/7⌋+1. Assign serial i
+the key (37i+⌊i/9⌋+7p) mod (g+2) minus one and quantity
+1+((11i+p) mod 29). Check stable key order and input preservation.
+For each k in [0,g) with k mod 7 different from p, join all
+its records to the rates 1…m where m=1+(k mod 4).
+
+Aggregate the products of quantity and rate by key. Pause before
+accepting more than L products or after a poll budget of
+11+(prior pauses mod 13). Feed each accumulated batch, including
+empty batches. Use L=1, 31, 513 for both the receiver capacity
+and the subsequent differ's key limit. Independently build a
+dictionary from unsorted input by multiplying the quantity by
+m(m+1)/2 for each matched key. Check every group, the total pair
+count and a replay peak of at most four right records. Apply
+changes to the previous snapshot, checking both values and the
+full mapping. Repeating phase zero must emit no events.
+
+Both runs agreed across 216 transitions. The join delivered
+5,390,496 pairs and resumed after 2,106,861 pauses. Applying
+all 255,735 changes reproduced the expected snapshots.
+
 ## Components
 
 | Wave | IDs | Invariants, costs and verification |
