@@ -1,6 +1,7 @@
 """Sparse solves with explicit stopping diagnostics."""
 
 from datastructures import (
+    gmres,
     CSRMatrix,
     SparseEntry,
     IterationStatus,
@@ -27,3 +28,10 @@ def main() raises:
             "residual",
             result.residuals[len(result.residuals) - 1],
         )
+
+    # A two-step cycle solves this quarter-turn. A single direction stalls.
+    var rotation = [SparseEntry(0, 1, -1), SparseEntry(1, 0, 1)]
+    var turn = CSRMatrix(2, 2, rotation)
+    var unit: List[Float64] = [1, 0]
+    var answer = gmres(turn, unit, initial, restart=2, max_iterations=4)
+    print("GMRES", answer.status, answer.solution, answer.residuals)

@@ -3,6 +3,9 @@
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from std.math import nan, inf, sqrt
 from datastructures import (
+    gmres,
+    LUFactorization,
+    QRFactorization,
     CSRMatrix,
     SparseEntry,
     IterationStatus,
@@ -244,6 +247,135 @@ def test_cg_rejections_and_rollback() raises:
         _ = conjugate_gradient(a, g, b, max_iterations=3)
     assert_equal(g[0], Float64(0))
     assert_equal(b[1], Float64(2))
+
+
+def test_gmres_nonsymmetric_systems() raises:
+    for n in [0, 1, 2, 5, 11, 23]:
+        var data = List[Float64](length=n * n, fill=0)
+        var x = List[Float64]()
+        var guess = List[Float64]()
+        for i in range(n):
+            data[i * n + i] = Float64(4 + i % 3)
+            if i:
+                data[i * n + i - 1] = 1
+                data[(i - 1) * n + i] = -0.5
+            if i >= 3:
+                data[(i - 3) * n + i] = 0.25
+            x.append(Float64((17 * i + 5) % 13 - 6))
+            guess.append(Float64(i % 2))
+        var b = _dense_product(data, n, x)
+        var a = _sparse(data, n, n)
+        var expected = LUFactorization(MatrixView(Span(data), n, n)).solve(b)
+        var saved_b = b.copy()
+        var saved_guess = guess.copy()
+        for cycle in [1, 2, 5, Int.max]:
+            var exact = gmres(a, b, x, restart=cycle, max_iterations=0)
+            assert_equal(exact.status, IterationStatus.converged)
+            assert_equal(exact.iterations(), 0)
+            assert_equal(exact.solution, x)
+            var solved = gmres(
+                a,
+                b,
+                guess,
+                restart=cycle,
+                max_iterations=80,
+                absolute_tolerance=1e-11,
+                relative_tolerance=0,
+            )
+            assert_equal(solved.status, IterationStatus.converged)
+            assert_true(solved.iterations() <= 80)
+            assert_equal(len(solved.solution), n)
+            for i in range(n):
+                assert_true(abs(solved.solution[i] - expected[i]) < 1e-11)
+            for k in range(solved.iterations() + 1):
+                var prefix = gmres(
+                    a,
+                    b,
+                    guess,
+                    restart=cycle,
+                    max_iterations=k,
+                    absolute_tolerance=1e-11,
+                    relative_tolerance=0,
+                )
+                assert_equal(prefix.iterations(), k)
+                if k < solved.iterations():
+                    assert_equal(prefix.status, IterationStatus.iteration_limit)
+                var residual = _residual(data, b, prefix.solution)
+                assert_true(abs(solved.residuals[k] - residual) < 1e-12)
+                if k:
+                    assert_true(residual <= solved.residuals[k - 1] + 1e-12)
+            assert_true(solved.residuals[solved.iterations()] <= 1e-11)
+        assert_equal(b, saved_b)
+        assert_equal(guess, saved_guess)
+
+
+def test_gmres_krylov_minimum_by_qr() raises:
+    # Compare one cycle with projection on explicit powers of A.
+    var data: List[Float64] = [2, 0, 0, 0, 1, 2, 0, 0, 0, 1, 2, 0, 0, 0, 1, 2]
+    var a = _sparse(data, 4, 4)
+    var b: List[Float64] = [1, 0, 0, 0]
+    var zero = List[Float64](length=4, fill=0)
+    var powers = List[List[Float64]]()
+    powers.append(b.copy())
+    for k in range(1, 5):
+        var next_power = _dense_product(data, 4, powers[k - 1])
+        powers.append(next_power^)
+        var columns = List[Float64]()
+        for i in range(4):
+            for j in range(k):
+                columns.append(powers[j + 1][i])
+        var y = QRFactorization(MatrixView(Span(columns), 4, k)).least_squares(
+            b
+        )
+        var result = gmres(a, b, zero, restart=4, max_iterations=k)
+        assert_equal(result.iterations(), k)
+        for i in range(4):
+            var expected = Float64(0)
+            for j in range(k):
+                expected += powers[j][i] * y[j]
+            assert_true(abs(result.solution[i] - expected) < 1e-12)
+
+
+def test_gmres_breakdown_and_stagnation() raises:
+    var rot: List[Float64] = [0, -1, 1, 0]
+    var a = _sparse(rot, 2, 2)
+    var b: List[Float64] = [1, 0]
+    var g: List[Float64] = [0, 0]
+    var stalled = gmres(a, b, g, restart=1, max_iterations=4)
+    assert_equal(stalled.status, IterationStatus.stagnated)
+    assert_equal(stalled.solution, g)
+    assert_equal(stalled.iterations(), 1)
+    var partial = gmres(a, b, g, restart=2, max_iterations=1)
+    assert_equal(partial.status, IterationStatus.iteration_limit)
+    assert_equal(partial.iterations(), 1)
+    assert_equal(partial.residuals[1], Float64(1))
+    var solved = gmres(a, b, g, restart=2, max_iterations=2)
+    assert_equal(solved.status, IterationStatus.converged)
+    assert_equal(solved.solution[0], Float64(0))
+    assert_equal(solved.solution[1], Float64(-1))
+    var failed = gmres(CSRMatrix(2, 2), b, g, restart=2, max_iterations=3)
+    assert_equal(failed.status, IterationStatus.breakdown)
+    assert_equal(failed.iterations(), 0)
+    assert_equal(failed.solution, g)
+    for restart in [-1, 0]:
+        with assert_raises(error=IterationError.invalid_budget()):
+            _ = gmres(a, b, b, restart=restart, max_iterations=0)
+    with assert_raises(error=IterationError.invalid_budget()):
+        _ = gmres(a, b, g, restart=1, max_iterations=-1)
+    with assert_raises(error=IterationError.invalid_shape()):
+        _ = gmres(a, b[:1], g, restart=1, max_iterations=3)
+    with assert_raises(error=IterationError.invalid_tolerance()):
+        _ = gmres(
+            a,
+            b,
+            g,
+            restart=2,
+            max_iterations=2,
+            relative_tolerance=nan[.float64](),
+        )
+    g[1] = inf[.float64]()
+    with assert_raises(error=IterationError.nonfinite_input()):
+        _ = gmres(a, b, g, restart=2, max_iterations=2)
 
 
 def main() raises:

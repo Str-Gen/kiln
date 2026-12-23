@@ -1,7 +1,7 @@
 """Checked scalar sparse iterations. See docs/iterative-solvers.md."""
 
 from std.collections import ImmSpan
-from std.math import isfinite
+from std.math import isfinite, hypot
 from .sparse_matrix import CSRMatrix
 from .numerical_stability import scaled_norm
 
@@ -231,3 +231,166 @@ def conjugate_gradient(
                 raise IterationError.arithmetic_failure()
         rr = next_rr
     return IterationResult(x^, history^, status)
+
+
+enum _Column(Equatable, ImplicitlyCopyable):
+    case extend
+    case closed
+    case singular
+
+
+struct _GMRESWorkspace(Movable):
+    """Reusable Arnoldi basis and incremental QR of the Hessenberg matrix."""
+
+    var basis: List[Float64]
+    var start: List[Float64]
+    var work: List[Float64]
+    var upper: List[Float64]
+    var cosine: List[Float64]
+    var sine: List[Float64]
+    var projected: List[Float64]
+    var weights: List[Float64]
+
+    def __init__(out self, n: Int, m: Int) raises IterationError:
+        # 0 < m <= n, so the same guard covers the square QR storage.
+        if m > (Int.max // 8) // n:
+            raise IterationError.invalid_budget()
+        self.basis = List[Float64](length=m * n, fill=0)
+        self.start = List[Float64](length=n, fill=0)
+        self.work = List[Float64](length=n, fill=0)
+        self.upper = List[Float64](length=m * m, fill=0)
+        self.cosine = List[Float64](length=m, fill=0)
+        self.sine = List[Float64](length=m, fill=0)
+        self.projected = List[Float64](length=m + 1, fill=0)
+        self.weights = List[Float64](length=m, fill=0)
+
+    def begin(
+        mut self, x: ImmSpan[Float64, _], r: ImmSpan[Float64, _], beta: Float64
+    ):
+        for i in range(len(x)):
+            self.start[i] = x[i]
+            self.basis[i] = r[i] / beta
+        # The remaining projected entries are set one at a time by rotations.
+        self.projected[0] = beta
+
+    def advance(
+        mut self, a: CSRMatrix, j: Int
+    ) raises IterationError -> _Column:
+        var n = a.rows()
+        var m = len(self.weights)
+        var col = j * m
+        _multiply(a, self.basis[j * n : (j + 1) * n], self.work)
+        var scale = _norm(self.work)
+        if scale == 0:
+            return _Column.singular
+        for i in range(j + 1):
+            self.upper[col + i] = 0
+        # Two modified Gram-Schmidt passes. Retain both projections.
+        for _ in range(2):
+            for i in range(j + 1):
+                var v = self.basis[i * n : (i + 1) * n]
+                var d = _dot(v, self.work)
+                self.upper[col + i] += d
+                for k in range(n):
+                    self.work[k] = (-d).fma(v[k], self.work[k])
+        var tail = _norm(self.work)
+        # Apply the previous rotations in order to this column only.
+        for i in range(j):
+            var x = self.upper[col + i]
+            var y = self.upper[col + i + 1]
+            self.upper[col + i] = self.cosine[i].fma(x, self.sine[i] * y)
+            self.upper[col + i + 1] = (-self.sine[i]).fma(x, self.cosine[i] * y)
+        var last = self.upper[col + j]
+        var pivot = hypot(last, tail)
+        var floor = Float64(32) * Float64(2.220446049250313e-16) * scale
+        if not isfinite(pivot) or pivot <= floor:
+            return _Column.singular
+        self.cosine[j] = last / pivot
+        self.sine[j] = tail / pivot
+        self.upper[col + j] = pivot
+        self.projected[j + 1] = -self.sine[j] * self.projected[j]
+        self.projected[j] *= self.cosine[j]
+        # The active upper triangle is column-major.
+        for i in range(j, -1, -1):
+            var t = self.projected[i]
+            for k in range(i + 1, j + 1):
+                t = (-self.upper[k * m + i]).fma(self.weights[k], t)
+            var q = t / self.upper[i * m + i]
+            if not isfinite(q) or (q == 0 and t != 0):
+                return _Column.singular
+            self.weights[i] = q
+        if tail <= floor:
+            return _Column.closed
+        if j + 1 < m:
+            for i in range(n):
+                self.basis[(j + 1) * n + i] = self.work[i] / tail
+        return _Column.extend
+
+    def update(self, j: Int, mut x: List[Float64]) raises IterationError:
+        # Always apply the whole correction to the same cycle origin.
+        var n = len(x)
+        for i in range(n):
+            var value = self.start[i]
+            for k in range(j + 1):
+                value = self.weights[k].fma(self.basis[k * n + i], value)
+            if not isfinite(value):
+                raise IterationError.arithmetic_failure()
+            x[i] = value
+
+
+def gmres(
+    a: CSRMatrix,
+    rhs: ImmSpan[Float64, _],
+    initial: ImmSpan[Float64, _],
+    *,
+    restart: Int,
+    max_iterations: Int,
+    absolute_tolerance: Float64 = 0,
+    relative_tolerance: Float64 = 1e-8,
+) raises IterationError -> IterationResult:
+    """Restarted GMRES on a finite square system, including order zero.
+
+    Borrow matching vectors and require positive restart, nonnegative
+    cap and finite nonnegative tolerances. Test the initial solution and
+    each completed update against max(atol,rtol*norm(rhs)). Empty
+    converges immediately. Return owned solution and explicit residuals.
+    Let m=min(n,restart,cap). With k steps use O(n*m+m²+n) scratch,
+    O(n+k+1) output and O(1+n+nnz+n*m+k*(nnz+n*m+m²)) time.
+    Reject workspace size overflow. Preserve inputs on every exit.
+    """
+    var tolerance = _check_system(
+        a, rhs, initial, max_iterations, absolute_tolerance, relative_tolerance
+    )
+    if restart <= 0:
+        raise IterationError.invalid_budget()
+    var n = a.rows()
+    var x = _owned(initial)
+    var r = List[Float64](length=n, fill=0)
+    var history = List[Float64]()
+    var beta = _residual(a, rhs, x, r)
+    history.append(beta)
+    if beta <= tolerance:
+        return IterationResult(x^, history^, IterationStatus.converged)
+    if max_iterations == 0:
+        return IterationResult(x^, history^, IterationStatus.iteration_limit)
+    var cycle = min(restart, n)
+    var ws = _GMRESWorkspace(n, min(cycle, max_iterations))
+    var steps = 0
+    while steps < max_iterations:
+        ws.begin(x, r, beta)
+        var count = min(cycle, max_iterations - steps)
+        for j in range(count):
+            var phase = ws.advance(a, j)
+            if phase == _Column.singular:
+                return IterationResult(x^, history^, IterationStatus.breakdown)
+            ws.update(j, x)
+            beta = _residual(a, rhs, x, r)
+            history.append(beta)
+            steps += 1
+            if beta <= tolerance:
+                return IterationResult(x^, history^, IterationStatus.converged)
+            if phase == _Column.closed:
+                return IterationResult(x^, history^, IterationStatus.breakdown)
+        if count == cycle and x == ws.start:
+            return IterationResult(x^, history^, IterationStatus.stagnated)
+    return IterationResult(x^, history^, IterationStatus.iteration_limit)

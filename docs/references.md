@@ -5410,3 +5410,29 @@ tolerance 10⁻¹⁰ and cap 64. Check every answer against x to 10⁻⁷
 absolute error (allowing for the larger RHS norm), including the
 zero-step path. Consume nonzero counts or 1024 times the step count
 plus the rounded sum of endpoints scaled by 32.
+
+### C110 · Restarted GMRES
+
+Use the C109 uBLAS adapter, sizes, two vectors, product checks,
+LU comparison, tolerances and cap. Set lower 1 and upper −0.5
+and restart every eight steps. The row dominance margin is at
+least 2.5. Replay C109's full trace separately. There is no
+identified external restart or residual history equivalent.
+
+For the additional native stress test use initial state 20261223.
+Update s = 6364136223846793005s + 1442695040888963407 modulo
+2⁶⁴ before each draw. At orders 1 to 24 use eight cases v=0…7.
+On each row set diagonal 4, then fill the first min(4,n−1) cyclic
+superdiagonals with (high nibble − 8)/32 in order. Continue the
+same stream across all cases. Set xᵢ=(17i+5v) mod 19 − 9, start
+at 1+i mod 2 and solve Ax=b with restart 1, 3 and n for at most
+96 updates. Check absolute solution error 10⁻¹¹, explicit residual
+target 10⁻¹¹ and dense norm agreement to 10⁻¹². The row dominance
+margin is at least 3. See the [projection checks](iterative-solvers.md#c110--restarted-gmres).
+
+Use the C109 timing sizes and solution vectors on this nonsymmetric
+matrix. Time complete solves from zero with relative tolerance
+10⁻¹⁰, cap 64 and restart 1, 4 and 16. Use
+max(2,min(1024,⌊8192/n⌋)) calls per sample. Check each answer to
+10⁻⁷ before timing and consume as in C109. The three budgets can
+give different step counts and therefore different checksums.

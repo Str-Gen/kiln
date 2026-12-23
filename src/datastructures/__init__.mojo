@@ -103,6 +103,7 @@ from .numerical_stability import (
     NumericError,
 )
 from .iterative_solvers import (
+    gmres,
     IterationError,
     IterationStatus,
     IterationResult,

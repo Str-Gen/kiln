@@ -5,6 +5,7 @@ from std.benchmark import keep
 from std.math import round
 from std.time import perf_counter_ns
 from datastructures import (
+    gmres,
     CSRMatrix,
     SparseEntry,
     IterationStatus,
@@ -133,7 +134,46 @@ def _cg(n: Int) raises:
     _measure("cg", n, "exact", max(2, min(4096, 65536 // n)), initial)
 
 
+def _gmres(n: Int, restart: Int, variant: StringSpan) raises:
+    var entries = _tridiagonal(n, 1, -0.5)
+    var a = CSRMatrix(n, n, entries)
+    var xs = _vectors(n)
+    var bs = List[List[Float64]]()
+    var g = List[Float64](length=n, fill=0)
+    for v in range(2):
+        bs.append(_rhs(n, xs[v], 1, -0.5))
+        assert_equal(csr_matvec(a, xs[v]), bs[v])
+        var checked = gmres(
+            a,
+            bs[v],
+            g,
+            restart=restart,
+            max_iterations=64,
+            relative_tolerance=1e-10,
+        )
+        assert_equal(checked.status, IterationStatus.converged)
+        for i in range(n):
+            assert_true(abs(checked.solution[i] - xs[v][i]) < 1e-7)
+
+    def solve(v: Int) raises {a, bs, g, restart} -> Int:
+        return _score(
+            gmres(
+                a,
+                bs[v],
+                g,
+                restart=restart,
+                max_iterations=64,
+                relative_tolerance=1e-10,
+            )
+        )
+
+    _measure("gmres", n, variant, max(2, min(1024, 8192 // n)), solve)
+
+
 def main() raises:
     header()
     for n in [1, 17, 257, 4097, 65539]:
         _cg(n)
+        _gmres(n, 1, "restart1")
+        _gmres(n, 4, "restart4")
+        _gmres(n, 16, "restart16")
