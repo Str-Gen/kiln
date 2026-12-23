@@ -1,5 +1,9 @@
 # Kiln persistent session on blue1
 
+For a single session handling both worktrees, start with the
+[paired guide](paired.md). Its host mapping takes precedence in that mode.
+The following instructions cover blue1 alone.
+
 Stay on `astra/blue1`. Follow [shared.md](shared.md) for component contracts,
 reference comparisons, review, and local commits. Work independently without
 agents, a coordinator, access to blue0, or pushes.
@@ -27,5 +31,6 @@ available for reference.
   verification statuses. Resume the first unfinished ID.
 - Review and commit verified increments locally. Continue through routine
   failures and perform independent verification when a host is unavailable.
-  Record pending hardware checks and replay them when available. Stop only
-  when the queue is complete or no authorized work can advance.
+  Record pending hardware checks and replay them when available. On
+  exhaustion, audit new Boost operations and extend the roadmap when
+  requested. Check for overlap with the [F-series](f-series.md) first.

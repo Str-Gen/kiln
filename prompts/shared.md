@@ -18,7 +18,9 @@ Run the pinned Pixi toolchain and verify Mojo 1.3.0. Preserve other work.
   measured hot paths and rerun the contracts. Fix regressions before expanding
   scope. Continue through routine failures. Stop on completion or a concrete
   blocker after exhausting independent work. Leave unrelated tasks alone.
-- Use one feature branch and one isolated working directory per session.
+- Use one feature branch and one isolated working directory per queue.
+  For one session on both queues, use the [paired guide](paired.md).
+  A standalone session stays within its own worktree and assigned hosts.
   Build and test on the shared Intel launch machine and on your assigned
   AMD SLICES host. From ~/slices on the launch machine, honor SLICES_PROJECT_ID
   and SLICES_EXPERIMENT if set. Otherwise use ./s raw project list and

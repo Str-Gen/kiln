@@ -27,6 +27,15 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed
 [package split](kiln.md#split-order). Keep current imports working.
 
+## Blue0 after Horizon
+
+The [F-series roadmap](../prompts/f-series.md) orders 40 targets in ten
+groups. The first group addresses hash table lookup, duplicate-key payloads,
+batch simulation and record checksums. Wire conversion, text search and
+stable sequence operations follow. These are plans until linked to a tested
+implementation. The E-series owns numerical methods and probability.
+For a single persistent session use the [two-worktree guide](../prompts/paired.md).
+
 ## CPU algorithms on Mojo 1.3.0
 
 | Need | Public API and contract |
