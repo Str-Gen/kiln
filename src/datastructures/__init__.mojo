@@ -102,6 +102,11 @@ from .numerical_stability import (
     CompensatedSum,
     NumericError,
 )
+from .raster import (
+    GrayView,
+    GrayRows,
+    RasterError,
+)
 from .signals import (
     RationalResampler,
     SignalFrame,

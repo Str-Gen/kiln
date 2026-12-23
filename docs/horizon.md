@@ -280,6 +280,7 @@ Boost comparisons remain relevant to the next solver work.
 | 27 | C105–C108 | [Direct linear systems](linear-systems.md) |
 | 28 | C109–C112 | [Iterative solvers](iterative-solvers.md) |
 | 29 | C113–C116 | [Signal processing](signals.md) |
+| 30 | C117–C120 | [Raster operations](raster.md) |
 
 ### Full native checks
 

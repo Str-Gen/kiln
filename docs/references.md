@@ -5575,3 +5575,27 @@ history and next offset before timing. Use max(2,min(4096,
 allocation and concatenation. Consume the C113 score plus final
 offset. The driver additionally retains 8k bytes for concatenation
 and at most one chunk of returned output at a time.
+
+### C117 · Checked grayscale views
+
+Use Boost.GIL `gil/image_view.hpp`, `gil/image_view_factory.hpp`
+and `gil/typedefs.hpp` with `gray8_pixel_t` (one byte), an
+`interleaved_view`, nested `subimage_view` and row iterators.
+Use w=1…8, h=1…6, p=0,1,7 and both stride signs. Fill
+7+h(w+p) bytes with (17i+5) mod 251. Begin at offset 3,
+adding (h−1)(w+p) when reversed. Compare every nonempty
+contained rectangle in x,y,width,height order, then write 255
+on the first column of the bottom-right window beginning at
+(⌊w/2⌋,⌊h/2⌋). Compare all 258,720 emitted bytes including
+the complete mutated buffers. Native tests cover invalid inputs,
+lifetime restrictions and empty rectangles.
+
+[Time](raster.md#c117--strided-grayscale-views) selecting an n×17
+window of a prevalidated (n+1)×17 view and summing every byte,
+alternating x starts 0,1. Use n=1,31,257,4097,65539, positive
+steps n+1+p with p=0,1,31 and a negative step with p=257.
+Use the same storage generator. Check both sums against direct
+index arithmetic before timing. Consume the sum over max(2,
+min(8192,⌊1048576/(17n)⌋)) calls per batch. Boost has unchecked
+subviews. Kiln retains the window check. No validation timing
+claim follows from the scan. Use the [Horizon protocol](horizon.md#verification-method).
