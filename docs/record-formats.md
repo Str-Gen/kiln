@@ -51,15 +51,15 @@ multiline fixtures, comparing exact payloads, starts, breaks
 and errors. Compare plain fields with pinned `split(",")`.
 No matching Boost streaming reader was identified.
 
-At 4,097 rows, whole feeds had lower medians for all three
+On both CPUs at 4,097 rows, whole feeds had lower medians for all three
 shapes. They won 10/12 groups overall. Seven-byte chunks won
-on one plain row and one row of empty fields. Intel is pending.
+on one plain row and one row of empty fields.
 
-| Fixture | AMD whole | AMD seven bytes |
-|---|---:|---:|
-| Plain | 1.6e+05 (5e+02) | 1.91e+05 (3.5e+02) |
-| Multiline | 6.08e+05 (3.9e+02) | 6.57e+05 (8.1e+02) |
-| Empty fields | 8.8e+04 (5.8e+02) | 1.04e+05 (1.8e+02) |
+| Fixture | AMD whole | AMD seven bytes | Intel whole | Intel seven bytes |
+|---|---:|---:|---:|---:|
+| Plain | 1.6e+05 (5e+02) | 1.91e+05 (3.5e+02) | 1.62e+05 (4.8e+03) | 1.68e+05 (4e+02) |
+| Multiline | 6.08e+05 (3.9e+02) | 6.57e+05 (8.1e+02) | 5.89e+05 (4.9e+03) | 6.21e+05 (3.8e+03) |
+| Empty fields | 8.8e+04 (5.8e+02) | 1.04e+05 (1.8e+02) | 8.16e+04 (4e+03) | 1.07e+05 (3.2e+02) |
 
 ## C86 · Bounded CSV output
 
@@ -90,14 +90,17 @@ one to one beyond the result, interleave zero-width attempts,
 check guard bytes and replay through C85. External comparison
 remains deferred.
 
-At 65,539 payload bytes, as at all four smaller sizes, whole
-destinations won each of the three workloads. Intel is pending.
+On AMD at all five sizes, whole
+destinations won each of the three workloads. On Intel they won
+12/15 groups. Five-byte destinations had lower medians on 17
+quote-heavy bytes and on 257 and 65,539 bytes with a special
+last byte. The 257-byte difference was under one nanosecond.
 
-| Fixture | AMD whole | AMD five bytes |
-|---|---:|---:|
-| Ordinary | 1.24e+05 (8.2e+02) | 1.6e+05 (1.2e+02) |
-| Special last byte | 1.23e+05 (1.2e+02) | 1.6e+05 (75) |
-| Many quotes | 1.17e+05 (30) | 1.73e+05 (50) |
+| Fixture | AMD whole | AMD five bytes | Intel whole | Intel five bytes |
+|---|---:|---:|---:|---:|
+| Ordinary | 1.24e+05 (8.2e+02) | 1.6e+05 (1.2e+02) | 1.25e+05 (59) | 1.38e+05 (60) |
+| Special last byte | 1.23e+05 (1.2e+02) | 1.6e+05 (75) | 1.39e+05 (70) | 1.38e+05 (92) |
+| Many quotes | 1.17e+05 (30) | 1.73e+05 (50) | 1.38e+05 (1.2e+03) | 1.41e+05 (21) |
 
 ## C87 · Bounded INI sections
 
@@ -133,20 +136,20 @@ Compare nested dictionaries generated for zero to 16 sections
 with independently constructed keys and values. Cover bounded
 counts, whitespace, case, malformed headers, root conflicts,
 Unicode and physical line numbers. [Boost.PropertyTree](references.md#c87--bounded-ini)
-matched 5,381 AMD output and diagnostic rows on the common
+matched 5,381 output and diagnostic rows per CPU on the common
 dialect. Its parser can discard empty sections, accept trailing
 header text and trim other whitespace.
 
-For one entry Boost was faster in both layouts. The native
+For one entry on both CPUs Boost was faster in both layouts. The native
 parser won the other six groups. Input and output construction
-costs differ as described in the appendix. Intel is pending.
+costs differ as described in the appendix.
 
-| Fixture | AMD native | AMD Boost |
-|---|---:|---:|
-| Flat, one | 281 (0.94) | 195 (0.16) |
-| Grouped, one | 352 (1.6) | 307 (1.3) |
-| Flat, 1,025 | 8.7e+04 (2.4e+02) | 2.35e+05 (6e+02) |
-| Grouped, 1,025 | 9.27e+04 (1.2e+02) | 1.89e+05 (1.4e+03) |
+| Fixture | AMD native | AMD Boost | Intel native | Intel Boost |
+|---|---:|---:|---:|---:|
+| Flat, one | 281 (0.94) | 195 (0.16) | 275 (2.1) | 203 (0.18) |
+| Grouped, one | 352 (1.6) | 307 (1.3) | 349 (1.7) | 304 (2.9) |
+| Flat, 1,025 | 8.7e+04 (2.4e+02) | 2.35e+05 (6e+02) | 9.11e+04 (1.6e+03) | 2.79e+05 (1.1e+03) |
+| Grouped, 1,025 | 9.27e+04 (1.2e+02) | 1.89e+05 (1.4e+03) | 9.26e+04 (5.2e+02) | 2.14e+05 (6.4e+02) |
 
 ## C88 · JSON Lines
 
@@ -185,14 +188,15 @@ per-record parse. Include BOM, bad UTF-8, duplicate names, depth,
 consecutive failures, lone CR and a missing final LF. Check all
 sink widths and guards against a literal compact record. The
 [Boost.JSON adapter](references.md#c88--json-lines) agreed on
-57,310 AMD metadata and byte rows over the common dialect.
+57,310 metadata and byte rows per CPU over the common dialect.
 
 For 1,025 records whole feeds plus the larger sink won both
-workloads. This held across all eight groups. The full AMD
-suite passed 675 tests plus three additional runners. Intel
-is pending.
+workloads on each CPU. They won all eight AMD groups and
+seven Intel groups. On one valid record the Intel medians
+differed by less than two ns. Both full suites passed 675
+tests plus three additional runners.
 
-| Fixture | AMD whole | AMD chunked |
-|---|---:|---:|
-| Valid | 3.12e+05 (1.9e+03) | 3.3e+05 (6.3e+02) |
-| Mixed | 2.47e+05 (5.4e+02) | 2.64e+05 (5.7e+02) |
+| Fixture | AMD whole | AMD chunked | Intel whole | Intel chunked |
+|---|---:|---:|---:|---:|
+| Valid | 3.12e+05 (1.9e+03) | 3.3e+05 (6.3e+02) | 3.26e+05 (5.2e+02) | 3.42e+05 (2.8e+03) |
+| Mixed | 2.47e+05 (5.4e+02) | 2.64e+05 (5.7e+02) | 2.57e+05 (1.1e+03) | 2.69e+05 (1e+03) |
