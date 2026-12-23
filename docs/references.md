@@ -5637,3 +5637,6 @@ with the pinned Boost.Integer module and the native signed-domain extension.
 
 E002 extends this module with [signed Bézout certificates](e-series/bezout.md)
 and compares positive inputs against Boost's extended Euclidean operation.
+
+E003 uses [checked integer power bounds](e-series/integer-bounds.md) and
+compares the positive-input logarithm against Boost.Integer.
