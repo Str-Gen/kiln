@@ -102,6 +102,59 @@ from .numerical_stability import (
     CompensatedSum,
     NumericError,
 )
+from .batch_processing import (
+    RecordDiffer,
+    RecordChange,
+    ChangeKind,
+    GroupedReduction,
+    GroupingError,
+    MergeJoin,
+    ExternalRuns,
+    ExternalSortReport,
+    external_sort_slot_bytes,
+    external_stable_sort,
+)
+from .image_analysis import (
+    squared_distance_transform,
+    NoSeeds,
+    gray_erosion,
+    gray_dilation,
+    ImageError,
+    otsu_threshold,
+    otsu_from_histogram,
+    binary_threshold,
+    equalize_histogram,
+)
+from .raster import (
+    bilinear_resize,
+    EdgeMode,
+    separable_convolution,
+    SummedAreaTable,
+    GrayView,
+    GrayRows,
+    RasterError,
+)
+from .signals import (
+    RationalResampler,
+    SignalFrame,
+    short_time_features,
+    ZeroEnergy,
+    normalized_cross_correlation,
+    FIRFilter,
+    SignalError,
+)
+from .iterative_solvers import (
+    power_iteration,
+    PowerEvidence,
+    PowerEstimate,
+    JacobiPreconditioner,
+    gmres,
+    IterationError,
+    IterationStatus,
+    IterationResult,
+    csr_matvec,
+    conjugate_gradient,
+)
 from .linear_systems import (
     tridiagonal_solve,
     QRFactorization,
@@ -637,3 +690,74 @@ from .rectangle_intersections import (
     RectangleIntersections,
     rectangle_intersections,
 )
+
+from .integer_factors import (
+    gcd_magnitude,
+    checked_lcm,
+    BezoutCertificate,
+    extended_gcd,
+)
+from .integer_bounds import (
+    checked_integer_log2,
+    power_of_two_bounds,
+    bit_field_mask,
+)
+from .fixed_vector import (
+    FixedVectorView,
+    VectorRead,
+    vector_array,
+    swizzle,
+    assign_swizzle,
+)
+from .cross_product import (
+    CrossProductPolicy,
+    ExactInt64Cross,
+    CheckedFloat64Cross,
+    cross_product,
+)
+from .vector_matrix import (
+    MatrixRead,
+    ArrayMatrixView,
+    DotProductPolicy,
+    ExactInt64Dot,
+    CheckedFloat64Dot,
+    matrix_vector_product,
+    vector_matrix_product,
+)
+from .static_matrix import StaticMatrixView
+from .minor_matrix import MinorMatrixView
+from .small_determinant import (
+    DeterminantPolicy,
+    ExactInt64Determinant,
+    CheckedFloat64Determinant,
+    small_determinant,
+)
+from .small_inverse import small_inverse
+from .quaternion import (
+    Quaternion,
+    rotation_quaternion,
+    rotate_vector,
+    slerp_shortest,
+)
+from .random_engines import (
+    RandomWordEngine,
+    LinearCongruentialEngine,
+    MT19937,
+    LaggedFibonacciEngine,
+    SubtractWithCarryEngine,
+    DiscardBlockEngine,
+    IndependentBitsEngine,
+    ShuffleOrderEngine,
+    XorCombineEngine,
+    random_bits,
+)
+
+from .seed_sequence import SeedSequence
+from .digital_net import (
+    SobolSequence,
+    SobolDirectionPolicy,
+    SobolSmallDirections,
+    NiederreiterSequence,
+)
+from .faure import FaureSequence
+from .continuous_sampling import TriangleSampler, PiecewiseConstantSampler

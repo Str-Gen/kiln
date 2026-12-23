@@ -7,10 +7,10 @@
 
 Run `pixi run test-numerical-stability` and `pixi run example-numerical-stability`.
 Follow the [verification protocol](horizon.md#verification-method).
-Tables give median nanoseconds per call (MAD) on AMD CPU 3,
+Tables give median nanoseconds per call (MAD) on CPU 3 of each host,
 seven batches after two warmups. Prepare fixtures and validate
 results outside timing. Byte counts exclude allocator overhead.
-Intel verification is pending under the shared lock.
+Native workload checksums agreed across CPUs.
 
 Use Float64 round-to-nearest, gradual underflow and no
 reassociation. The test, example and optimized driver disable
@@ -41,18 +41,21 @@ The integer model gave zero absolute error for complete triples
 at all tested sizes and chunk widths 1,2,3,7,32,127. For example
 adding 1 between 10¹⁰⁰ and −10¹⁰⁰ recovers 1 even when merging
 the first two terms as a partial sum. The [Boost.Math adapter](references.md#c101--summation)
-matched all 419,466 prefix bit patterns on AMD.
+matched all 419,466 prefix bit patterns on each CPU.
 
-Serial accumulation had lower medians than the external adapter
-and native 32-term chunks in all ten groups. At n=65,539 with
-cancellation the chunked path took 1,090,000 (460) ns.
-The two implementations perform different residual arithmetic.
+Serial accumulation had lower medians than 32-term chunks in
+all ten groups per CPU. Against Boost the corresponding counts
+were ten on AMD and six on Intel. The four Intel groups of
+lengths 1 and 17 favored Boost. At n=65,539 with cancellation
+the chunked path took 1,090,000 (460) ns on AMD and 232,411
+(12.5) on Intel. The two implementations perform different
+residual arithmetic.
 
-| Fixture | AMD native | AMD Boost |
-|---|---:|---:|
-| Small 17 | 42.1 (0.016) | 57 (0.031) |
-| Cancellation 257 | 639 (0.16) | 875 (0.16) |
-| Cancellation 65,539 | 1.63e+05 (76) | 2.23e+05 (1e+02) |
+| Fixture | AMD native | AMD Boost | Intel native | Intel Boost |
+|---|---:|---:|---:|---:|
+| Small 17 | 42.1 (0.016) | 57 (0.031) | 67.7 (0.03) | 47.3 (0.011) |
+| Cancellation 257 | 639 (0.16) | 875 (0.16) | 715 (0.22) | 721 (0.11) |
+| Cancellation 65,539 | 1.63e+05 (76) | 2.23e+05 (1e+02) | 1.82e+05 (3.7e+02) | 1.84e+05 (1.2e+02) |
 
 ## C102 · Stable exponential weights
 
@@ -77,17 +80,20 @@ of owned output for softmax.
 
 Check against pinned exp and log at moderate scores, translations
 by 10,000, equal scores, opposite finite extremes, the tiny tail,
-infinities and NaNs. [External comparison](references.md#c102--normalization)
-is deferred.
+infinities and NaNs. On Intel [Boost.Math](references.md#c102--normalization)
+agreed on 1,542 log masses within 1.78 × 10⁻¹⁵ absolute error.
+This comparison is pending on AMD. The softmax policy has no
+matching reference.
 
-Direct normalization had the lower median in all ten groups.
+Direct normalization had the lower median in all ten groups
+on AMD and nine on Intel. The exception was unshifted n=1.
 The alternative evaluates the shifted exponential twice on most entries.
 
-| Fixture | AMD direct | AMD via log |
-|---|---:|---:|
-| Base 17 | 113 (0.31) | 165 (0.23) |
-| Base 65,539 | 3.68e+05 (4e+02) | 4.94e+05 (2.1e+02) |
-| Shifted 65,539 | 3.68e+05 (2e+02) | 4.94e+05 (2.8e+02) |
+| Fixture | AMD direct | AMD via log | Intel direct | Intel via log |
+|---|---:|---:|---:|---:|
+| Base 17 | 113 (0.31) | 165 (0.23) | 109 (0.1) | 162 (2.1) |
+| Base 65,539 | 3.68e+05 (4e+02) | 4.94e+05 (2.1e+02) | 3.72e+05 (4.1e+02) | 5.03e+05 (4.5e+02) |
+| Shifted 65,539 | 3.68e+05 (2e+02) | 4.94e+05 (2.8e+02) | 3.71e+05 (81) | 5.03e+05 (2.1e+02) |
 
 ## C103 · Scaled vector norms
 
@@ -103,22 +109,26 @@ may round to zero relative to a much larger component.
 
 Check 3-4-5 triples from subnormal scales to 10³⁰⁰, integer
 sums and squares, pinned hypot folds, subspans, signed zero,
-nonfinite input and final overflow. On AMD the [Boost.Math check](references.md#c103--norms)
+nonfinite input and final overflow. On each CPU the [Boost.Math check](references.md#c103--norms)
 had **1,028 direct L2 discrepancies** at scale 10⁻²⁰⁰. Squaring
 first yielded zero and never triggered the overflow recovery
 path. Native results remained positive. All 8,224 other checks,
 including the separately rescaled reference, met 2×10⁻¹³ relative
 tolerance with maximum scaled difference 8.81×10⁻¹⁶ rounded up.
 
-The scaled path beat repeated hypot in all 15 groups. Boost
-won nine of ten comparable groups. At n=65,539 for tiny inputs
-native took 128,000 (70) ns versus 830,000 (410) for hypot.
+Compared with repeated hypot, the scaled path had lower medians
+in all 15 groups on AMD and 12 on Intel. All three singleton
+groups favored hypot on Intel. Boost had lower medians in nine
+of ten comparable groups on AMD and all ten on Intel. For tiny
+inputs at n=65,539 the scaled and hypot medians were 128,000
+(70) and 830,000 (410) ns on AMD and 211,611 (3,595) and
+688,023 (171) ns on Intel.
 
-| Fixture | AMD native | AMD Boost |
-|---|---:|---:|
-| Large 1 | 3.27 (0.0051) | 4.41 (0.0049) |
-| Base 65,539 | 1.28e+05 (65) | 4.27e+04 (25) |
-| Large 65,539 | 1.28e+05 (50) | 8.93e+04 (5.6e+02) |
+| Fixture | AMD native | AMD Boost | Intel native | Intel Boost |
+|---|---:|---:|---:|---:|
+| Large 1 | 3.27 (0.0051) | 4.41 (0.0049) | 4.46 (0.0076) | 4.12 (0.0078) |
+| Base 65,539 | 1.28e+05 (65) | 4.27e+04 (25) | 2.07e+05 (2.3e+02) | 3.07e+04 (2.2e+02) |
+| Large 65,539 | 1.28e+05 (50) | 8.93e+04 (5.6e+02) | 2.08e+05 (1.1e+03) | 1.27e+05 (32) |
 
 ## C104 · Central differences
 
@@ -144,15 +154,15 @@ Check analytic cubic and exponential slopes, the factor of 16
 error reduction on quartering a dyadic step, cancellation
 against 10¹², the square-root boundary and callback counts.
 [Boost.Math](references.md#c104--central-differences) agreed
-within 2×10⁻⁸ scaled error on 16,386 derivatives. The maximum
+within 2×10⁻⁸ scaled error on 16,386 derivatives per CPU. The maximum
 was 9.75×10⁻¹¹ rounded up. The threshold allows cancellation
 and different automatic steps on this bounded smooth corpus.
 
 The two step policies had similar medians. Keep automatic
 selection for convenience, with explicit steps near boundaries.
 
-| Points | AMD automatic | AMD fixed |
-|---|---:|---:|
-| 1 | 7.99 (0.027) | 7.97 (0.024) |
-| 257 | 1.91e+03 (1.1) | 1.93e+03 (2.4) |
-| 65,539 | 4.88e+05 (9.4e+02) | 4.9e+05 (7.8e+02) |
+| Points | AMD automatic | AMD fixed | Intel automatic | Intel fixed |
+|---|---:|---:|---:|---:|
+| 1 | 7.99 (0.027) | 7.97 (0.024) | 16.2 (0.011) | 16.3 (0.039) |
+| 257 | 1.91e+03 (1.1) | 1.93e+03 (2.4) | 2.25e+03 (0.43) | 2.25e+03 (0.44) |
+| 65,539 | 4.88e+05 (9.4e+02) | 4.9e+05 (7.8e+02) | 5.69e+05 (4.8e+03) | 5.74e+05 (66) |
