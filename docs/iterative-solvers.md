@@ -356,3 +356,77 @@ All singleton cases converged immediately. These median ns
 
 The clean wave 28 suite passed all 733 cases and three custom
 runners on Intel. The reimaged AMD host remains unverified.
+
+## Larger systems with known answers
+
+A separate native consumer checks the [C128 package](horizon.md#wave-32-integration-checks)
+on Intel. The optimized and AddressSanitizer runs gave the same
+outputs. These checks use exact input data and closed-form
+solutions, independent of the sparse matrix and solver code.
+
+### Scaled grids
+
+Take square grids of width w=1, 7, 17, 33 and 65. Number the
+cells i=yw+x starting at zero. Set the diagonal of D to
+`2^(((3x+5y) mod 9)−4)`.
+Use two vectors z, a center impulse and ((37i+3y) mod 17)−8.
+Treat absent neighbors as zero. In both tests, compute the
+right-hand side directly from the grid before solving.
+Assemble sparse rows in reverse order, splitting every diagonal
+into contributions of one quarter and three quarters.
+
+* For conjugate gradient, A has diagonal 65/16 and four neighbor
+  coefficients of −1. Solve DAD x = DAz. The answer is D⁻¹z.
+  The symmetric A has positive diagonal and is strictly diagonally
+  dominant, so it is positive definite, as is DAD by congruence.
+* For GMRES, B has diagonal 5, horizontal coefficients −3/2 on
+  the left and −1/2 on the right, and vertical coefficients −1.
+  Solve DB x = DBz with restarts 2, 7 and 31. The answer is z.
+
+Check that multiplying the exact answer by the assembled matrix
+reproduces the right-hand side exactly. Start at zero, apply
+Jacobi scaling and allow 256 updates at relative tolerance 10⁻¹².
+Recompute the original residual on the grid, grouping neighbors
+before subtracting them from the diagonal term. Accumulate its
+Euclidean norm by folding `hypot`. Allow a difference of 2×10⁻¹⁴
+times the norm of the right-hand side from the last reported
+residual, a two-percent check on the stopping threshold for
+these fixtures.
+
+Also check solution errors directly. Divide the residual
+by D entrywise and use Dx for the first grid and x for the
+second. Take the row of maximum absolute error. Diagonal dominance
+bounds that error by the maximum absolute residual divided by
+the minimum row margin, 1/16 for A or 1 for B. Allow 64 binary64
+epsilons times the largest absolute computed grid value for
+rounding in the residual, covering a handful of operations on
+terms with total absolute coefficient at most nine. For DAD,
+undoing the final scale costs at most another factor of 16.
+
+All 10 conjugate gradient solves and 30 GMRES solves converged
+within 111 and 67 steps respectively. Maximum relative residuals
+were below 9.33×10⁻¹³ and 9.96×10⁻¹³. Maximum absolute solution
+errors were below 3.75×10⁻⁹ and 6.38×10⁻¹¹. The difference in
+scales illustrates why a residual alone is insufficient to
+bound forward error without conditioning information.
+
+### Signed stars
+
+For n=2, 7, 31, 257 and 4,097 use a star graph with hub ⌊n/2⌋
+and one edge to each other vertex. Multiply the graph Laplacian
+by either sign. From a hub impulse, the first multiplication
+gives that sign times the vector with hub entry n−1 and all
+others −1. Its eigenvalue is the same sign times n. Vectors
+vanishing at the hub and summing to zero have eigenvalue ±1,
+and the constant vector is in the nullspace.
+
+At relative tolerance 10⁻¹² all ten runs stopped after one
+update. Check the eigenvalue to the same relative tolerance
+and each component to 10⁻¹⁴ absolute, allowing rounding in
+normalization. The largest component error against the signed
+unit vector was below 2.8×10⁻¹⁷. The library correctly left
+dominance unverified. Pair each matrix with its negative as
+a second diagonal block and start both hubs at one. The two
+dominant components then have equal weight and eigenvalues
+of opposite sign.
+All ten such runs reported a possible cycle after three updates.
