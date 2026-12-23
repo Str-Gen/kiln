@@ -5663,3 +5663,6 @@ with a custom QVM affine-layout trait compared against native fixed layouts.
 
 E010 uses [writable row/column deletion views](e-series/minor-matrix.md),
 compared with QVM's fixed matrix deletion mappings.
+
+E011 uses [small fixed determinants](e-series/small-determinant.md), with
+checked arithmetic and QVM comparison on representable 2x2–4x4 matrices.

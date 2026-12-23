@@ -673,3 +673,9 @@ from .vector_matrix import (
 )
 from .static_matrix import StaticMatrixView
 from .minor_matrix import MinorMatrixView
+from .small_determinant import (
+    DeterminantPolicy,
+    ExactInt64Determinant,
+    CheckedFloat64Determinant,
+    small_determinant,
+)
