@@ -4,7 +4,8 @@ The [active list](../prompts/blue0.md) covers C01 through C128. Implementations
 stay in `datastructures`. Tests, examples and maintained measurement drivers
 are native Mojo. The [reference appendix](references.md) describes separate
 Boost comparisons. Input equivalence, correctness and timing are separate
-checks.
+checks. See the [verification scope and integration notes](#verification-scope-and-integration)
+for the final package results and outstanding platform checks.
 
 ## Preliminary audit
 
@@ -316,6 +317,108 @@ Both runs agreed across 216 transitions. The join delivered
 5,390,496 pairs and resumed after 2,106,861 pauses. Applying
 all 255,735 changes reproduced the expected snapshots.
 
+## Verification scope and integration
+
+C01–C128 have native implementations, default tests, runnable
+examples and measurement coverage. Keep the single
+`datastructures` package and its existing imports. When combining
+the branches, preserve both sets of exports in
+`src/datastructures/__init__.mojo`, both sets of Pixi tasks and
+both dependency lists for `test` and `example`. Combine the
+[source inventory](kiln.md#source-inventory-on-mojo-130) and
+[reference procedures](references.md) as well. The Mojo pin and
+Pixi lockfile are unchanged.
+
+All 32 full suites passed on Intel. The first 27 passed on AMD
+through C108. The assigned host remained inaccessible after the
+reimage. C109–C128 still need AMD component tests, examples,
+package builds and consumers, measurements, comparisons and
+five full suites.
+Additional comparisons for C66–C68, C71, C73, C80–C81, C83,
+C85–C86, C96, C102 and C106–C108 also need AMD runs. Their
+original native checks passed on both hosts. ARM64 Linux and
+Apple Silicon remain unverified.
+
+### Final package checks on Intel
+
+Use the C128 build inputs for these checks. All 350 Mojo files,
+the manifest and the lock matched the clean archive. The only
+imports were from the Mojo standard library and local modules.
+Under the [verification protocol](#verification-method), the
+clients, drivers and native fixture programs listed only the
+Mojo compiler runtime, libc and libm as direct shared libraries.
+The instrumented tests additionally listed libasan.
+
+* Run `pixi run --offline --locked example`. Copy only the 95
+  examples and `build/datastructures.mojoc` to a separate directory.
+  Rebuild each with `mojo build -O3 -I build` and the task's
+  floating-point mode. All 95 clients reproduced the nonempty
+  output lines of the source examples.
+* Repeat with only the tests and package. Add `--sanitize address`,
+  preserving the two explicit `-O0` settings. All 97 runners
+  passed again. The 778 case names matched within their 94
+  suites. All three custom runners reproduced their results.
+  Another 17 programs failed compilation with the intended
+  diagnostics for invalid borrows, aliasing, types and widths.
+* Recompile a native consumer for each of the 128 comparison
+  fixtures. Use the revised C35 and C44 fixtures. The package
+  reproduced all 20,017,079 lines of saved native results byte
+  for byte. The supplemental large-histogram trace matched
+  separately. Run the [grid and star](iterative-solvers.md#larger-systems-with-known-answers),
+  [signal](signals.md#streaming-checks-across-all-four-operations),
+  [image](image-analysis.md#transformed-rasters-and-masks)
+  and [batch](#wave-32-integration-checks) checks in optimized
+  and AddressSanitizer builds. Their outputs matched.
+* Rebuild all 45 maintained drivers. The 6,248 workload and
+  variant combinations, with seven samples each, reproduced
+  their iteration counts and checksums. Compare the 43,736
+  rows excluding elapsed times. The published timing tables
+  retain the original measurements.
+
+Across the 108 IDs with both hosts, all native workload checksums
+matched. The 93 IDs with comparison outputs on both hosts had
+byte-identical native traces. The separate Boost builds produced
+identical traces for 91 of those IDs.
+
+### Limits of the comparisons
+
+Some traces cover only part of an operation. A reference that
+loads all records into memory cannot verify how many rows a
+stream retains, when it reads or how it recovers from failure.
+Scalar and SIMD timings apply only to the hosts and fixtures
+in each chapter. Keep the scalar defaults where sizes or
+processors disagree.
+
+* The [binomial](distributions.md#c34--bounded-binomial-counts) and
+  [Poisson](distributions.md#measurements-and-comparison-gaps) traces
+  differed slightly between the two Boost builds. Both comparisons
+  met the stated rules. The external Poisson check uses separate
+  quadrature where the direct distribution failed or lost accuracy.
+* For [semi-infinite integration](quadrature.md#c44--semi-infinite-integration),
+  67 of 3,072 pairs on each host exceeded the fixed comparison
+  threshold at a requested tolerance of 10⁻⁶. Both methods met
+  that tolerance. An isolated peak can still escape sampling.
+  Check the stopping status and choose intervals or scales
+  that resolve known features.
+* In [omission estimates](resampling.md#c100--leave-one-out-mean-and-variance),
+  97 shifted means differed by one binary64 step, exceeding
+  the original absolute error target. All 97 were exact ties.
+  Neither method always chose the even neighbor.
+  For [scaled norms](numerical-stability.md#c103--scaled-vector-norms),
+  direct L2 evaluation underflowed in 1,028 reference results per
+  CPU. The independently rescaled comparison passed.
+* The [least-squares comparison](linear-systems.md#c107--least-squares-with-reusable-qr)
+  covers one predictor with intercept. A25 is absent here.
+  General QR and rank checks rely on native tests.
+* [Power iteration](iterative-solvers.md#c112--power-iteration)
+  can certify a small residual without establishing dominance.
+  Check the evidence and solver status before using an estimate.
+* [Otsu masks](image-analysis.md#comparison-and-rounding-differences)
+  differed in 2,130 of 12,276 cases with Boost.GIL's truncated
+  class means. Keep the exact criterion. An independent integer
+  comparison agreed on 2,258 large histograms. All 65,536 fixed
+  byte and cut pairs agreed with GIL.
+
 ## Components
 
 | Wave | IDs | Invariants, costs and verification |
@@ -357,6 +460,8 @@ all 255,735 changes reproduced the expected snapshots.
 
 Wave 9 passed 509 cases initially and 510 after adding the
 [subnormal tail regression](distributions.md#final-rounding-of-distant-poisson-tails).
+Wave 12 passed 559 initially and 560 after adding the
+[missed peak regression](quadrature.md#all-zero-samples-on-a-nonempty-domain).
 
 Counts cover the full suite, excluding separate component invocations.
 AMD wave 27 dispatched all 91 dependencies of the test task in the
