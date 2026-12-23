@@ -5643,3 +5643,8 @@ compares the positive-input logarithm against Boost.Integer.
 
 E004 uses [compile-time bit field masks](e-series/bit-field-masks.md) and
 compares their values with the pinned Boost.Integer mask templates.
+
+## Boost.QVM: fixed vector and matrix policies
+
+E005 uses [borrowed fixed vector adaptation](e-series/fixed-vector.md), with
+std::array trait comparisons at the pinned QVM revision.
