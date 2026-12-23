@@ -288,3 +288,40 @@ struct SubtractWithCarryEngine[bits: Int, long_lag: Int, short_lag: Int](
         while count != 0:
             _ = self.next_word()
             count -= 1
+
+
+struct DiscardBlockEngine[
+    E: RandomWordEngine & Copyable & Deinitable, total: Int, used: Int
+](Copyable, Movable, RandomWordEngine):
+    """Return the leading used draws of each block of total base draws."""
+
+    comptime min_word = Self.E.min_word
+    comptime max_word = Self.E.max_word
+    var _base: Self.E
+    var _phase: Int
+
+    def __init__(out self, var base: Self.E):
+        """Take ownership of base with no draws; start at a block boundary."""
+        comptime assert 0 < Self.used <= Self.total
+        self._base = base^
+        self._phase = 0
+
+    def next_word(mut self) -> UInt64:
+        """Draw once, or total-used+1 times at a block transition."""
+        comptime if Self.total != Self.used:
+            if self._phase == Self.used:
+                for _ in range(Self.total - Self.used):
+                    _ = self._base.next_word()
+                self._phase = 0
+            self._phase += 1
+        return self._base.next_word()
+
+    def discard(mut self, var count: UInt64):
+        """Advance count output steps with constant additional space."""
+        while count != 0:
+            _ = self.next_word()
+            count -= 1
+
+    def base(self) -> ref[self._base] Self.E:
+        """Borrow immutable base state; valid for the duration of the borrow."""
+        return self._base

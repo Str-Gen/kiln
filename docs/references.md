@@ -5698,3 +5698,6 @@ Boost.Random block recurrence.
 E020 uses [integer subtract-with-carry engines](e-series/subtract-with-carry.md),
 comparing native ring updates and scalar seeds with Boost.Random and testing
 full-width borrow by an independent widened model.
+
+E021 uses [block-decimating engine adapters](e-series/discard-block.md),
+with exact draw-count contracts and copied-base Boost.Random comparisons.

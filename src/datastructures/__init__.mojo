@@ -692,4 +692,5 @@ from .random_engines import (
     MT19937,
     LaggedFibonacciEngine,
     SubtractWithCarryEngine,
+    DiscardBlockEngine,
 )
