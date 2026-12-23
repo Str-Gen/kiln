@@ -662,3 +662,12 @@ from .cross_product import (
     CheckedFloat64Cross,
     cross_product,
 )
+from .vector_matrix import (
+    MatrixRead,
+    ArrayMatrixView,
+    DotProductPolicy,
+    ExactInt64Dot,
+    CheckedFloat64Dot,
+    matrix_vector_product,
+    vector_matrix_product,
+)

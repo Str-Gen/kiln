@@ -5654,3 +5654,6 @@ Boost.QVM swizzle proxies assigned through an independent snapshot.
 
 E007 uses [signed cross products](e-series/cross-product.md), with exact wide
 integer and checked floating arithmetic policies compared on small inputs.
+
+E008 uses [fixed-shape row and column vector transformations](e-series/vector-matrix.md)
+with QVM fixed rectangular matrices and matched native coordinate policies.
