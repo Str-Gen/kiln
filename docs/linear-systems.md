@@ -110,8 +110,10 @@ For integer predictors compute the independent intercept and slope
 from exact integer sums, allowing 10⁻¹² absolute error. Check
 residual sum and predictor dot product below 10⁻¹⁰ and 10⁻⁸
 respectively to account for the longer weighted reduction.
-A25 is absent from this branch. [External comparison](references.md#c107--least-squares)
-remains open.
+A25 is absent from this branch. On Intel [Boost.Math](references.md#c107--least-squares)
+agreed on intercept and slope for 512 one-predictor fits within
+3.60 × 10⁻¹³ absolute error. This comparison is pending on AMD
+and does not cover the general multi-column solve.
 
 Factor reuse had lower medians in all four groups.
 

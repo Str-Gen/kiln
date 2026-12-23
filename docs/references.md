@@ -5500,8 +5500,20 @@ on the diagonal. Consume length and 1,000 times the endpoint sum.
 
 ### C107 · Least squares
 
-No matching Boost QR solve identified. A25 is also unavailable
-for a direct one-predictor check. [Time native least squares](linear-systems.md#c107--least-squares-with-reusable-qr)
+Compare the one-predictor case with Boost.Math
+`math/statistics/linear_regression.hpp` and
+`statistics::simple_ordinary_least_squares`. For n=2…129 use
+the four predictors xᵢ=i−⌊n/2⌋, (i mod 5)−2, 2(i mod 2)−1
+and n−1−i. Index these choices by v=0…3. Set yᵢ=3xᵢ−9+
+((11i+v) mod 5). Compare intercept and slope for all 512 fits,
+also checking against independent integer normal-equation sums
+on this bounded full-rank domain. Require absolute coefficient
+differences at most 10⁻¹², allowing for rounding during reduction,
+reflection and substitution. The Boost routine uses covariance,
+so it does not check the QR representation, rank threshold or
+general multi-column solve. A25 is absent from this branch.
+
+[Time native least squares](linear-systems.md#c107--least-squares-with-reusable-qr)
 using the C106 matrices and batches with right-hand side A times
 ones. Check each coefficient within 10⁻¹² and consume results
 as in C106. Compare reuse against constructing fresh factors.
