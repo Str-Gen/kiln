@@ -760,4 +760,4 @@ from .digital_net import (
     NiederreiterSequence,
 )
 from .faure import FaureSequence
-from .continuous_sampling import TriangleSampler
+from .continuous_sampling import TriangleSampler, PiecewiseConstantSampler
