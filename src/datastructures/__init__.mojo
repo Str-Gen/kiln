@@ -679,3 +679,4 @@ from .small_determinant import (
     CheckedFloat64Determinant,
     small_determinant,
 )
+from .small_inverse import small_inverse
