@@ -62,18 +62,20 @@ optimality with a linear scan partition into nonincreasing piles
 or the known sorted solution. Each strict chain uses at most
 one member per pile.
 
-On AMD the search ranks and tail counts matched all 21,664
-external pairs. The length-only call had a lower median on all
-16 groups. The reverse fixture keeps a single tail, but witness
-construction still stores one parent per input.
+On both CPUs search ranks and tail counts matched all 21,664
+external pairs. The length-only call had a lower median in
+all 16 groups on AMD and 14 on Intel. The witness call had
+lower medians on the sorted Intel fixtures at 7 and 1,025.
+The reverse fixture keeps a single tail, but witness construction
+still stores one parent per input.
 
-| Fixture | AMD length | AMD witness |
-|---|---:|---:|
-| Random, 7 | 38.3 (0.088) | 59.2 (1.3) |
-| Random, 65,539 | 2.66e+06 (1.9e+04) | 2.71e+06 (6.8e+03) |
-| Sorted, 65,539 | 2.84e+06 (1.6e+03) | 3e+06 (1.1e+04) |
-| Reverse, 65,539 | 5.75e+04 (4.4e+03) | 1.1e+05 (2e+02) |
-| Ties, 65,539 | 5.03e+05 (1.6e+03) | 5.59e+05 (1.4e+03) |
+| Fixture | AMD length | AMD witness | Intel length | Intel witness |
+|---|---:|---:|---:|---:|
+| Random, 7 | 38.3 (0.088) | 59.2 (1.3) | 117 (1.4) | 170 (1.7) |
+| Random, 65,539 | 2.66e+06 (1.9e+04) | 2.71e+06 (6.8e+03) | 2.66e+06 (1.3e+04) | 2.77e+06 (7.1e+03) |
+| Sorted, 65,539 | 2.84e+06 (1.6e+03) | 3e+06 (1.1e+04) | 2.57e+06 (2.5e+04) | 2.98e+06 (2.9e+04) |
+| Reverse, 65,539 | 5.75e+04 (4.4e+03) | 1.1e+05 (2e+02) | 4.51e+04 (4) | 1.04e+05 (1.1e+02) |
+| Ties, 65,539 | 5.03e+05 (1.6e+03) | 5.59e+05 (1.4e+03) | 5.49e+05 (9.8e+02) | 6.84e+05 (2.3e+03) |
 
 ## C66 · Longest common subsequence
 
@@ -113,17 +115,17 @@ symbols for the second operand. Disjoint adds four to each symbol
 of the second. For second length b time max(2,min(4096,⌊262144/(nb)⌋))
 calls. Independently validate lengths with a full suffix table.
 
-On AMD the length call had the lower median across all 16
+On each CPU the length call had the lower median across all 16
 groups. At 1,025 by 1,025 the two live split rows use 16,400
 bytes. At 1,025 by 7 they need 112 bytes. [External comparison](references.md#c66--longest-common-subsequence)
 is deferred.
 
-| Fixture | AMD length | AMD witness |
-|---|---:|---:|
-| Random, 7 | 41.8 (0.0049) | 253 (0.25) |
-| Random, 1025 | 7.74e+05 (2.6e+02) | 1.56e+06 (2.7e+02) |
-| Skew, 1025 | 3.53e+03 (0.56) | 7.57e+03 (10) |
-| Disjoint, 1025 | 7.75e+05 (4.1e+02) | 1.56e+06 (4.8e+02) |
+| Fixture | AMD length | AMD witness | Intel length | Intel witness |
+|---|---:|---:|---:|---:|
+| Random, 7 | 41.8 (0.0049) | 253 (0.25) | 40.4 (0.056) | 214 (0.82) |
+| Random, 1025 | 7.74e+05 (2.6e+02) | 1.56e+06 (2.7e+02) | 6.16e+05 (1.3e+03) | 1.25e+06 (3.9e+03) |
+| Skew, 1025 | 3.53e+03 (0.56) | 7.57e+03 (10) | 2.9e+03 (26) | 6.28e+03 (10) |
+| Disjoint, 1025 | 7.75e+05 (4.1e+02) | 1.56e+06 (4.8e+02) | 6.56e+05 (6.8e+03) | 2.75e+06 (2.2e+03) |
 
 ## C67 · Banded Levenshtein distance
 
