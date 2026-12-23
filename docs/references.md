@@ -5720,3 +5720,7 @@ native direction policies and exact Boost.Random matched integer coordinates.
 E027 uses [Faure prime-base points](e-series/faure.md), comparing the native
 Pascal transform and radical inverse with pinned Boost.Random under a
 predeclared floating-point budget.
+
+E028 uses [Niederreiter base-two points](e-series/niederreiter.md), generating
+irreducible binary polynomials and matching Boost.Random coordinates without
+shipping upstream direction tables.

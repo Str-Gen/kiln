@@ -704,5 +704,6 @@ from .digital_net import (
     SobolSequence,
     SobolDirectionPolicy,
     SobolSmallDirections,
+    NiederreiterSequence,
 )
 from .faure import FaureSequence
