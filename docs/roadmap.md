@@ -30,7 +30,7 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 ## Blue0 after Horizon
 
 The [F-series roadmap](../prompts/f-series.md) orders 40 targets in ten
-groups. The first 36 are available in the package. Each review separates
+groups. All 40 are available in the package. Each review separates
 local checks from outstanding verification on other hardware.
 
 | IDs | Scope | Validation |
@@ -44,8 +44,8 @@ local checks from outstanding verification on other hardware.
 | F025–F028 | [Rational and checked arithmetic](checked-values.md), [three-valued logic and blocked Bloom filters](packed-masks.md) | [Wave 7](f-series/review-wave07.md) |
 | F029–F032 | [Multidimensional arrays and slices](multi-array.md), [sparse matrix products](sparse-products.md) | [Wave 8](f-series/review-wave08.md) |
 | F033–F036 | [Vertex properties, bandwidth, pseudo-peripheral seeds and wavefront](graph-layout.md) | [Wave 9](f-series/review-wave09.md) |
+| F037–F040 | [Strided views, filters, transforms, zipped inputs and iterator scans](lazy-ranges.md) | [Wave 10](f-series/review-wave10.md) |
 
-Next is [lazy range composition](../prompts/f-series.md#wave-10--lazy-range-composition).
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
 

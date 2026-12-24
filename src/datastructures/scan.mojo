@@ -1,7 +1,8 @@
-"""Ordered prefix scans over borrowed spans."""
+"""Ordered prefix scans over borrowed spans or finite iterators."""
 
 from std.bit import log2_floor
 from std.collections import ImmSpan
+from std.iter import Iterator, StopIteration
 from std.memory import bitcast
 from .monoid import IntSum, Monoid
 
@@ -89,3 +90,49 @@ def exclusive_scan[
     combine. O(n+1) time and output, O(1) scratch for constant-cost values.
     """
     return _scan[M, False, width](values, initial.copy())
+
+
+def _consume_scan[
+    M: Monoid, inclusive: Bool, I: Iterator
+](mut source: I, var acc: M.Value) -> List[M.Value] where I.Element == M.Value:
+    var result = List[M.Value]()
+    while True:
+        try:
+            var x = rebind_var[M.Value](next(source))
+            var following = M.combine(acc, x)
+            comptime if inclusive:
+                result.append(following.copy())
+            else:
+                result.append(acc^)
+            acc = following^
+        except StopIteration:
+            break
+    return result^
+
+
+def inclusive_scan[
+    I: Iterator, //, M: Monoid
+](mut source: I, initial: M.Value = M.identity()) -> List[M.Value] where (
+    I.Element == M.Value
+):
+    """Consume a finite iterator in order, returning prefixes through each item.
+
+    Pull through the first StopIteration. No retained borrow or input
+    buffer. Empty gives an empty list. Require a representable output
+    and intermediate values. O(1+n) total work and output with O(1)
+    extra storage for constant-time pulls and value operations.
+    """
+    return _consume_scan[M, True](source, initial.copy())
+
+
+def exclusive_scan[
+    I: Iterator, //, M: Monoid
+](mut source: I, initial: M.Value = M.identity()) -> List[M.Value] where (
+    I.Element == M.Value
+):
+    """Consume a finite iterator, returning prefixes before each item.
+
+    Same costs, requirements and exhaustion as the inclusive overload.
+    Compute the final combine even though it has no output position.
+    """
+    return _consume_scan[M, False](source, initial.copy())

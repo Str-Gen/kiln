@@ -11,11 +11,24 @@ var starts = exclusive_scan[IntSum](Span(counts))  # [0, 3, 3, 5]
 var ends = inclusive_scan[IntSum](Span(counts))    # [3, 3, 5, 9]
 ```
 
-Both functions borrow a read-only span, accept an optional starting value
+Both span overloads borrow a read-only span, accept an optional starting value
 as their second argument (default `M.identity()`), and return an independent
 `List[M.Value]` of the same length. Empty input yields an empty list.
 A subspan works without copying the source. There is no terminal sentinel.
 For CSR offsets append the total, including zero for an empty graph.
+
+## Iterator input
+
+Pass a finite mutable iterator of `M.Value` to consume it in order through
+its first `StopIteration`. The [lazy range example](lazy-ranges.md) scans
+a transformed filter without materializing either intermediate list.
+Both scans use the same initial value and combine each input once,
+including the final input to an exclusive scan. Empty yields an empty
+list. No source borrow is kept by the scan. The result must fit in a list.
+With constant-time pulls and value operations this takes O(1+n) time
+including amortized appends, O(1+n) output and O(1) additional state
+apart from list growth. Iterator scans use scalar order. The width
+parameter below applies to spans.
 
 ## Contract and proof
 

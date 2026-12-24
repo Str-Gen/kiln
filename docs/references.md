@@ -1548,6 +1548,52 @@ The [graph layout contracts](graph-layout.md) and
 [wave review](f-series/review-wave09.md) describe independent
 models, timing adaptations and verification limits.
 
+## Lazy range panels
+
+F037–F040 use [Boost HEAD on 2026-12-24](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use the build flags, dependency checks and ignored locations of the
+[array protocol](#array-and-matrix-panels), including the matching
+[Functional headers](https://github.com/boostorg/functional/tree/3c468dd0246577c20c3d6f88b2d42be92adaafa6/include).
+The [native input generator](../benchmarks/view_inputs.mojo) and the
+C++17 adapter generate signed 64-bit values independently.
+
+Use n = 0…66, 127, 128, 129, 255, 257, 1027, 4099 in order and j = 0…7
+within each n. For side d = 0 (left) or 1 (right), start at physical
+index b = 1 + (n+j+d) mod 3. Use steps (1,1,1,1,2,3,7,17) on the left
+and (1,1,1,1,3,2,5,7) on the right, indexed by j. The left has n logical
+values. The right has n, n+3 or n−⌊n/4⌋ for j modulo 3 equal to 0, 1
+or 2 respectively. For k logical values allocate b cells if k is zero,
+otherwise b + (k−1)step + 1. Start s = 13457 + 37n + 527d and for each
+physical cell update s = 6364136223846793005s + 1442695040888963407
+modulo 2⁶⁴. Use ⌊s/2³²⌋ mod 257 − 128.
+
+Emit CSV without a header. Begin each panel with n,j,−1,result-length.
+For each result in order emit n,j,i followed by the fields below, with
+zero-based output index i. Compare all fields exactly. Use Boost.Range
+[stride](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/strided.hpp)
+over the suffix beginning at b throughout.
+
+- **F037** writes physical index, original value and value after subtracting
+  i mod 7 through the borrowed position. Start fresh for each adapter.
+- **F038** uses [filtered](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/filtered.hpp)
+  and [filter_iterator](https://github.com/boostorg/iterator/blob/9340e6ebdf17e487faf990b9d2ec7abd6cbac180/include/boost/iterator/filter_iterator.hpp).
+  Write each x ≥ threshold. Thresholds for j = 1, 2, 3 are 125, −128,
+  129, otherwise zero. Compare selected values. The Boost iterator may
+  seek a match at construction. Kiln tests delayed pulls separately.
+- **F039** uses [transformed](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/transformed.hpp)
+  and [transform_iterator](https://github.com/boostorg/iterator/blob/9340e6ebdf17e487faf990b9d2ec7abd6cbac180/include/boost/iterator/transform_iterator.hpp).
+  Write 3x+j and the sum before and after adding that value, starting
+  at 7. Use a scalar running sum over Boost and both iterator scans
+  over Kiln.
+- **F040** uses [zip_iterator](https://github.com/boostorg/iterator/blob/9340e6ebdf17e487faf990b9d2ec7abd6cbac180/include/boost/iterator/zip_iterator.hpp).
+  Advance both end iterators from their starts by the smaller logical
+  length. Write x, y and (j+1)x−y. Kiln's checked equal-length policy,
+  move-only positions, origin checks and exhaustion are native contracts.
+
+The [review](f-series/review-wave10.md) describes the separate timing
+panels. No reference implementation ships with the library.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

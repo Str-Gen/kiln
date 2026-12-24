@@ -12,7 +12,7 @@ and independent comparisons. Building and using Kiln requires no Boost installat
 
 The [pinned Boost tree](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs)
 has **159 modules** under `libs/`. Kiln implements selected operations from
-**37**, has related APIs for **7**, and has no dedicated counterpart for **115**.
+**38**, has related APIs for **7**, and has no dedicated counterpart for **114**.
 These counts describe the [public API](src/datastructures/__init__.mojo).
 A module can appear here for one operation. Follow the links for contracts,
 [comparison scope](docs/references.md) and [how to check the inventory](docs/references.md#boost-module-inventory).
@@ -33,7 +33,8 @@ weighted and simultaneous multi-probability estimates.
 | `icl` | [Joining sets and maps](docs/interval-algebra.md), [split sets](docs/blue1/split_interval_set.md) and [split maps](docs/blue1/split_interval_map.md) | General open and closed endpoint policies |
 | `dynamic_bitset`, `bloom` | [DynamicBitSet](docs/dynamic-bitset.md), [block import/export](docs/blue1/bit_blocks.md), [rank and select](docs/blue1/bit_select.md), [BloomFilter](docs/blue1/bloom_filter.md), [blocked Bloom keys and packed queries](docs/packed-masks.md#blocked-bloom-membership) | Multiple blocks per key and custom block types |
 | `rational`, `safe_numerics`, `logic` | [Reduced fractions and checked integers](docs/checked-values.md), [three-valued logic](docs/packed-masks.md) | Arbitrary-precision fractions and user-defined promotion policies |
-| `algorithm`, `range` | [Scans](docs/scan.md), [bounds](docs/bounds.md), [selection](docs/selection.md), [single-pass top k](docs/single-pass-selection.md), [set operations](docs/sorted-sets.md), [lexicographic permutations](docs/range-operations.md), [permutation plans, stable partition, merge and run counts](docs/sequence-rearrangement.md), [KMP](docs/kmp.md), [Horspool](docs/horspool.md), [hex bytes](docs/hex-codec.md), [ASCII trimming](docs/ascii-trim.md), [splitting](docs/byte-splitting.md), [Boyer–Moore and replacement](docs/byte-search.md) | Lazy range adaptors |
+| `algorithm`, `range` | [Scans](docs/scan.md), [bounds](docs/bounds.md), [selection](docs/selection.md), [single-pass top k](docs/single-pass-selection.md), [set operations](docs/sorted-sets.md), [lexicographic permutations](docs/range-operations.md), [permutation plans, stable partition, merge and run counts](docs/sequence-rearrangement.md), [KMP](docs/kmp.md), [Horspool](docs/horspool.md), [hex bytes](docs/hex-codec.md), [ASCII trimming](docs/ascii-trim.md), [splitting](docs/byte-splitting.md), [Boyer–Moore and replacement](docs/byte-search.md), [stride, filter and transform](docs/lazy-ranges.md) | Reversal and lazy substitution |
+| `iterator` | [Common-prefix zip](docs/lazy-ranges.md#borrowed-positions) and [unary and paired transforms](docs/lazy-ranges.md#independent-simd-lanes) | Generator and indirect iterators |
 | `tokenizer` | [Escaped lists](docs/byte-splitting.md#escaped-lists) with separate or packed fields | Offset separators and lazy token iteration |
 | `sort` | [Stable integer sort](docs/integer-sort.md), [signed radix scratch](docs/ordering.md), [byte string and floating-point radix order](docs/radix-ordering.md), [external runs and merging](docs/batch-processing.md) | Parallel sample sort |
 | `integer` | [GCD and checked LCM](docs/e-series/integer-factors.md), [Bézout coefficients](docs/e-series/bezout.md), [power bounds](docs/e-series/integer-bounds.md), [field masks](docs/e-series/bit-field-masks.md) | General integer type selection |
@@ -69,7 +70,7 @@ Some modules cover C++ language facilities or functions already in Mojo's
 standard library. Absence here does not imply a plan to port them.
 
 <details>
-<summary>All 115 remaining Boost modules, grouped by area</summary>
+<summary>All 114 remaining Boost modules, grouped by area</summary>
 
 | Area | Module paths under <code>libs/</code> |
 |---|---|
@@ -78,7 +79,7 @@ standard library. Absence here does not imply a plan to port them.
 | Text and parsing | `conversion`, `convert`, `format`, `lexical_cast`, `nowide`, `parser`, `serialization`, `spirit`, `xpressive` |
 | Networking and services | `asio`, `beast`, `cobalt`, `mqtt5`, `mysql`, `redis` |
 | System and application support | `chrono`, `dll`, `filesystem`, `io`, `iostreams`, `log`, `process`, `program_options`, `signals2`, `stacktrace`, `system`, `timer`, `winapi` |
-| Storage and access | `align`, `any`, `array`, `assign`, `container_hash`, `hash2`, `iterator`, `optional`, `poly_collection`, `ptr_container`, `smart_ptr`, `tuple`, `variant`, `variant2` |
+| Storage and access | `align`, `any`, `array`, `assign`, `container_hash`, `hash2`, `optional`, `poly_collection`, `ptr_container`, `smart_ptr`, `tuple`, `variant`, `variant2` |
 | Functions and expressions | `bind`, `function`, `function_types`, `functional`, `hof`, `lambda`, `lambda2`, `local_function`, `openmethod`, `phoenix`, `proto`, `type_erasure`, `yap` |
 | Generic programming | `callable_traits`, `concept_check`, `describe`, `foreach`, `fusion`, `hana`, `metaparse`, `move`, `mp11`, `mpl`, `parameter`, `pfr`, `preprocessor`, `static_assert`, `tti`, `type_index`, `type_traits`, `typeof`, `vmd` |
 | Libraries and language support | `assert`, `compat`, `config`, `contract`, `core`, `detail`, `exception`, `headers`, `leaf`, `msm`, `outcome`, `predef`, `scope`, `scope_exit`, `statechart`, `stl_interfaces`, `test`, `throw_exception`, `utility`, `wave` |
@@ -156,6 +157,8 @@ The [examples directory](examples) contains runnable clients.
 
 [Inclusive and exclusive scans](docs/scan.md) share the range-query monoid
 policies. Run `pixi run example-scan` to turn batch lengths into offsets.
+Use [lazy ranges](docs/lazy-ranges.md) to feed a filtered transform straight
+into a scan. Try `pixi run example-transformed` or `pixi run example-zip-view`.
 
 [Stable integer sorting](docs/integer-sort.md) handles UInt32 and Int32 keys.
 Run `pixi run example-integer-sort` for a projected record example.

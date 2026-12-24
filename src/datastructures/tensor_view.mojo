@@ -1,7 +1,7 @@
 """Origin-tracked slices and permutations of fixed-rank arrays."""
 
 from std.collections import Array, Span
-from std.math import iota
+from .strided_view import _copy_steps
 from ._array_layout import ArrayError, _ArrayLayout, _element_limit
 from .dense_matrix import MatrixError, MatrixView
 
@@ -210,37 +210,13 @@ def pack_tensor[
     # SAFETY: n is the product of the checked extents. Every row
     # initializes run consecutive fresh scalar cells with no early exit.
     var result = List[Scalar[dtype]](unsafe_uninit_length=n)
-    var src = view._data.as_imm().unsafe_ptr()
+    var src = view._data.as_imm()
     var dst = result.unsafe_ptr()
     var point = Array[Int, rank](fill=0)
     var pos = layout.base
     var written = 0
     while written < n:
-        var j = 0
-        comptime if width > 1:
-            if stride == 1:
-                while j <= run - width:
-                    # SAFETY: a full contiguous group in a live row.
-                    dst.unsafe_store[width=width](
-                        written + j, src.unsafe_load[width=width](pos + j)
-                    )
-                    j += width
-            elif run >= width:
-                var lanes = iota[.int, width](Int(0)) * stride
-                while j <= run - width:
-                    # SAFETY: all lanes are valid logical coordinates,
-                    # so the strided addresses stay inside the span.
-                    dst.unsafe_store[width=width](
-                        written + j,
-                        src.unsafe_gather[width=width](
-                            lanes + (pos + j * stride)
-                        ),
-                    )
-                    j += width
-        while j < run:
-            # SAFETY: a live source and an uninitialized scalar slot.
-            dst.unsafe_store(written + j, view._data[pos + j * stride])
-            j += 1
+        _copy_steps[width](src, pos, stride, run, dst, written)
         written += run
         if written < n:
             for i in range(last - 1, -1, -1):

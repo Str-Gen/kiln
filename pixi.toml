@@ -43,6 +43,10 @@ test-f-series = { depends-on = [
     "test-graph-bandwidth",
     "test-pseudo-peripheral",
     "test-graph-wavefront",
+    "test-strided-view",
+    "test-filtered",
+    "test-transformed",
+    "test-zip-view",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -81,6 +85,10 @@ example-f-series = { depends-on = [
     "example-graph-bandwidth",
     "example-pseudo-peripheral",
     "example-graph-wavefront",
+    "example-strided-view",
+    "example-filtered",
+    "example-transformed",
+    "example-zip-view",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -154,6 +162,14 @@ test-pseudo-peripheral = "mojo run -I src tests/test_pseudo_peripheral.mojo"
 example-pseudo-peripheral = "mojo run -I src examples/pseudo_peripheral.mojo"
 test-graph-wavefront = "mojo run -I src tests/test_graph_wavefront.mojo"
 example-graph-wavefront = "mojo run -I src examples/graph_wavefront.mojo"
+test-strided-view = "mojo run -I src tests/test_strided_view.mojo"
+example-strided-view = "mojo run -I src examples/strided_view.mojo"
+test-filtered = "mojo run -I src tests/test_filtered.mojo"
+example-filtered = "mojo run -I src examples/filtered.mojo"
+test-transformed = "mojo run -I src tests/test_transformed.mojo"
+example-transformed = "mojo run -I src examples/transformed.mojo"
+test-zip-view = "mojo run -I src tests/test_zip_view.mojo"
+example-zip-view = "mojo run -I src examples/zip_view.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

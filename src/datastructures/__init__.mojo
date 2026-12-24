@@ -216,6 +216,10 @@ from .vertex_property import (
 from .graph_bandwidth import graph_bandwidth, BandwidthProfile
 from .pseudo_peripheral import pseudo_peripheral_starts, auto_cuthill_mckee
 from .graph_wavefront import Wavefront, graph_wavefront
+from .zip_view import ZipView, zip_view, ZipPolicy, LanePairTransform, zip_lanes
+from .transformed import transformed, LaneTransform, transform_lanes
+from .filtered import filtered, filter_lanes
+from .strided_view import StridedView, ViewError, pack_strided
 from .sparse_matrix import BandedMatrix, CSRMatrix, SparseEntry
 from .dense_matrix import (
     LUFactorization,
