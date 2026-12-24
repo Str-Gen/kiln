@@ -205,6 +205,17 @@ from .multi_array import ArrayError, MultiArray
 from .tensor_view import TensorView, pack_tensor
 from .csr_matmul import csr_matmul
 from .csr_dense import DenseRows, csr_dense
+from .vertex_property import (
+    ReadableVertexMap,
+    WritableVertexMap,
+    DenseVertexMap,
+    SparseVertexMap,
+    gather_vertex_properties,
+    scatter_vertex_properties,
+)
+from .graph_bandwidth import graph_bandwidth, BandwidthProfile
+from .pseudo_peripheral import pseudo_peripheral_starts, auto_cuthill_mckee
+from .graph_wavefront import Wavefront, graph_wavefront
 from .sparse_matrix import BandedMatrix, CSRMatrix, SparseEntry
 from .dense_matrix import (
     LUFactorization,

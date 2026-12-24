@@ -12,7 +12,7 @@ and independent comparisons. Building and using Kiln requires no Boost installat
 
 The [pinned Boost tree](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs)
 has **159 modules** under `libs/`. Kiln implements selected operations from
-**36**, has related APIs for **7**, and has no dedicated counterpart for **116**.
+**37**, has related APIs for **7**, and has no dedicated counterpart for **115**.
 These counts describe the [public API](src/datastructures/__init__.mojo).
 A module can appear here for one operation. Follow the links for contracts,
 [comparison scope](docs/references.md) and [how to check the inventory](docs/references.md#boost-module-inventory).
@@ -37,7 +37,8 @@ weighted and simultaneous multi-probability estimates.
 | `tokenizer` | [Escaped lists](docs/byte-splitting.md#escaped-lists) with separate or packed fields | Offset separators and lazy token iteration |
 | `sort` | [Stable integer sort](docs/integer-sort.md), [signed radix scratch](docs/ordering.md), [byte string and floating-point radix order](docs/radix-ordering.md), [external runs and merging](docs/batch-processing.md) | Parallel sample sort |
 | `integer` | [GCD and checked LCM](docs/e-series/integer-factors.md), [Bézout coefficients](docs/e-series/bezout.md), [power bounds](docs/e-series/integer-bounds.md), [field masks](docs/e-series/bit-field-masks.md) | General integer type selection |
-| `graph` | [Storage](docs/graph-storage.md), [traversal](docs/graph-algorithms.md), [paths and spanning trees](docs/weighted-graph-algorithms.md), [flow](docs/maximum-flow.md), [matching](docs/blue1/weighted_matching.md), [planarity](docs/blue1/planarity.md), [PageRank](docs/blue1/page_rank.md) | GraphML and Graphviz I/O, generic property maps |
+| `graph` | [Storage](docs/graph-storage.md), [traversal](docs/graph-algorithms.md), [paths and spanning trees](docs/weighted-graph-algorithms.md), [flow](docs/maximum-flow.md), [matching](docs/blue1/weighted_matching.md), [planarity](docs/blue1/planarity.md), [PageRank](docs/blue1/page_rank.md), [bandwidth, automatic ordering and wavefront](docs/graph-layout.md) | GraphML and Graphviz I/O |
+| `property_map` | [Readable and writable vertex maps](docs/graph-layout.md#f033--vertex-properties) with dense or sparse storage | Arbitrary key types and edge property maps |
 | `geometry`, `polygon` | [RTree](docs/r-tree.md) with [bulk packing](docs/blue1/packed_r_tree.md), [hulls](docs/blue1/convex_hull.md), [convex intersections](docs/blue1/convex_intersection.md), rectangle union [area](docs/blue1/rectangle_union.md) and [perimeter](docs/blue1/rectangle_perimeter.md) | Geographic strategies, general polygon overlays |
 | `histogram` | [Regular](docs/histogram.md), [variable](docs/blue1/variable_histogram.md), [category](docs/blue1/category_histogram.md), [weighted](docs/blue1/weighted_histogram.md), [dense](docs/blue1/dense_histogram_2d.md) and [sparse](docs/blue1/sparse_histogram_2d.md) 2D bins | Arbitrary-dimensional axes |
 | `accumulators` | [RunningStats](docs/statistics.md), [window statistics](docs/rolling.md) and [profiles](docs/blue1/profile_histogram.md) | Streaming quantile estimators, composable feature sets |
@@ -68,7 +69,7 @@ Some modules cover C++ language facilities or functions already in Mojo's
 standard library. Absence here does not imply a plan to port them.
 
 <details>
-<summary>All 116 remaining Boost modules, grouped by area</summary>
+<summary>All 115 remaining Boost modules, grouped by area</summary>
 
 | Area | Module paths under <code>libs/</code> |
 |---|---|
@@ -77,7 +78,7 @@ standard library. Absence here does not imply a plan to port them.
 | Text and parsing | `conversion`, `convert`, `format`, `lexical_cast`, `nowide`, `parser`, `serialization`, `spirit`, `xpressive` |
 | Networking and services | `asio`, `beast`, `cobalt`, `mqtt5`, `mysql`, `redis` |
 | System and application support | `chrono`, `dll`, `filesystem`, `io`, `iostreams`, `log`, `process`, `program_options`, `signals2`, `stacktrace`, `system`, `timer`, `winapi` |
-| Storage and access | `align`, `any`, `array`, `assign`, `container_hash`, `hash2`, `iterator`, `optional`, `poly_collection`, `property_map`, `ptr_container`, `smart_ptr`, `tuple`, `variant`, `variant2` |
+| Storage and access | `align`, `any`, `array`, `assign`, `container_hash`, `hash2`, `iterator`, `optional`, `poly_collection`, `ptr_container`, `smart_ptr`, `tuple`, `variant`, `variant2` |
 | Functions and expressions | `bind`, `function`, `function_types`, `functional`, `hof`, `lambda`, `lambda2`, `local_function`, `openmethod`, `phoenix`, `proto`, `type_erasure`, `yap` |
 | Generic programming | `callable_traits`, `concept_check`, `describe`, `foreach`, `fusion`, `hana`, `metaparse`, `move`, `mp11`, `mpl`, `parameter`, `pfr`, `preprocessor`, `static_assert`, `tti`, `type_index`, `type_traits`, `typeof`, `vmd` |
 | Libraries and language support | `assert`, `compat`, `config`, `contract`, `core`, `detail`, `exception`, `headers`, `leaf`, `msm`, `outcome`, `predef`, `scope`, `scope_exit`, `statechart`, `stl_interfaces`, `test`, `throw_exception`, `utility`, `wave` |
@@ -410,6 +411,12 @@ order and cycle detection. `topological_order` returns a deterministic DAG
 ordering or raises on a cycle. All support both graph types in O(V+E+1) time
 and O(V+1) output/auxiliary storage. See [contracts](docs/graph-algorithms.md);
 run `pixi run test-graph-algorithms` or `pixi run example-graph-traversal`.
+
+Use [vertex maps](docs/graph-layout.md) to keep application data separate
+from graph storage. For a simple undirected graph, `auto_cuthill_mckee`
+chooses a start per component and returns an ordering. Measure any
+ordering with `graph_bandwidth` or `graph_wavefront`. Try
+`pixi run example-graph-wavefront` to compare two choices on a star.
 
 `dijkstra(V, edges, source)` computes directed shortest paths with nonnegative
 Int64 weights. `kruskal(V, edges)` returns an undirected minimum spanning forest,

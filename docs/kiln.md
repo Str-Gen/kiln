@@ -33,12 +33,13 @@ compatibility layer.
 | bits | dynamic_bitset, roaring_bitmap, endian, crc | Dense and compressed membership, binary fields and checksums |
 | bytes | _ascii_digits, _lane_mask, hex_codec, integer_text, ascii_trim, byte_split, escaped_list, byte_replace, boyer_moore | ASCII conversion, splitting, decoding and byte search |
 | checked arithmetic | _wide_integer, rational, checked_integer | [Canonical fractions, scalar and lane faults, first-error batches](checked-values.md) |
-| packed masks | tribool, blocked_bloom | [Nullable Boolean columns and word-local membership](packed-masks.md) |
+| packed masks | tribool, blocked_bloom, _fold_hash | [Nullable Boolean columns and word-local membership](packed-masks.md) |
 | arrays | _array_layout, multi_array, tensor_view | [Row-major ownership, borrowed transforms and packing](multi-array.md) |
 | sparse products | csr_matmul, csr_dense | [Compressed rows times sparse or dense matrices](sparse-products.md) |
 | streaming statistics | paired_stats, weighted_stats, rolling_variance, p_square_quantile | [Centered moments, bounded windows and five-marker quantiles](streaming-summaries.md) |
 | ranges | fenwick_tree, segment_tree, lazy_segment_tree, sparse_table, interval_map, interval_set, interval_overlap_tree | Aggregate queries, updates and interval algebra |
 | spatial | ball_tree, r_tree, _box_distance | Point distances and bounding boxes |
+| graph layout | vertex_property, graph_bandwidth, pseudo_peripheral, cuthill_mckee, graph_wavefront | [Property overlays and sparse ordering](graph-layout.md) |
 | graph | graph, graph_algorithms, disjoint_set, rollback_disjoint_set, strongly_connected_components, two_sat, weighted_graph_algorithms, astar, floyd_warshall, maximum_flow, minimum_cost_flow, bipartite_matching, tree_queries | Traversal, connectivity, paths, flows, matching and rooted forests |
 | optimize | _optimization_random, differential_evolution, binary_genetic_algorithm, compact_genetic_algorithm, simulated_annealing, cma_es, lbfgs, bayesian_optimization, genetic_programming, map_elites, moea_d, monte_carlo_tree_search, neat, nsga_ii, nsga_iii | Objective protocols, seeded search, ranking and solver results |
 

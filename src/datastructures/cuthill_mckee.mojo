@@ -1,6 +1,7 @@
 """Explicit-start ordering. See docs/blue1/cuthill_mckee.md."""
 
 from .simple_undirected_graph import SimpleUndirectedGraph
+from .graph_bandwidth import _vertex_bandwidth
 
 
 @fieldwise_init
@@ -63,6 +64,5 @@ def cuthill_mckee(
         inverse[order[i]] = i
     var width = 0
     for u in range(n):
-        for v in g.neighbors(u):
-            width = max(width, abs(inverse[u] - inverse[v]))
+        width = max(width, _vertex_bandwidth[1](g, u, inverse))
     return CuthillMcKeeOrder(order^, inverse^, original, width)

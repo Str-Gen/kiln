@@ -7,6 +7,7 @@ from .dynamic_bitset import (
     _combine_words,
     _WordOperation,
 )
+from ._fold_hash import _fold_hash
 from ._lane_mask import _lane_mask
 
 
@@ -64,26 +65,14 @@ def _layout[
 ]:
     comptime U = SIMD[.uint64, width]
     comptime W = SIMD[.uint128, width]
-    var x = digest ^ seed
-    var h: U
+    var h = _fold_hash[width](digest ^ seed) | 1
     var index: U
     comptime if width == 1:
-        var p = x.cast[.uint128]() * W(0x9E3779B97F4A7C15)
-        h = ((p >> 64).cast[.uint64]() ^ p.cast[.uint64]()) | 1
         index = ((h.cast[.uint128]() * W(Scalar[.uint128](blocks))) >> 64).cast[
             .uint64
         ]()
     else:
-        # Use packed 32x32 -> 64 products. In base B = 2^32 each
-        # partial sum fits: (B - 1)^2 + (B - 1) < B^2.
         var digit = U(0xFFFFFFFF)
-        var a = x & digit
-        var b = x >> 32
-        var lo = a * U(0x7F4A7C15)
-        var carry = b * U(0x7F4A7C15) + (lo >> 32)
-        var middle = a * U(0x9E3779B9) + (carry & digit)
-        var hi = b * U(0x9E3779B9) + (carry >> 32) + (middle >> 32)
-        h = (hi ^ (lo & digit) ^ (middle << 32)) | 1
         # The upper half of h*blocks lies in [0,blocks). For
         # tables up to 2^32-1 words just two products suffice.
         if blocks <= 0xFFFFFFFF:

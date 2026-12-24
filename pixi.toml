@@ -39,6 +39,10 @@ test-f-series = { depends-on = [
     "test-tensor-view",
     "test-csr-matmul",
     "test-csr-dense",
+    "test-vertex-property",
+    "test-graph-bandwidth",
+    "test-pseudo-peripheral",
+    "test-graph-wavefront",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -73,6 +77,10 @@ example-f-series = { depends-on = [
     "example-tensor-view",
     "example-csr-matmul",
     "example-csr-dense",
+    "example-vertex-property",
+    "example-graph-bandwidth",
+    "example-pseudo-peripheral",
+    "example-graph-wavefront",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -138,6 +146,14 @@ test-csr-matmul = "mojo run --fp-mode contract=off -I src tests/test_csr_matmul.
 example-csr-matmul = "mojo run --fp-mode contract=off -I src examples/csr_matmul.mojo"
 test-csr-dense = "mojo run --fp-mode contract=off -I src tests/test_csr_dense.mojo"
 example-csr-dense = "mojo run --fp-mode contract=off -I src examples/csr_dense.mojo"
+test-vertex-property = "mojo run -I src tests/test_vertex_property.mojo"
+example-vertex-property = "mojo run -I src examples/vertex_property.mojo"
+test-graph-bandwidth = "mojo run -I src tests/test_graph_bandwidth.mojo"
+example-graph-bandwidth = "mojo run -I src examples/graph_bandwidth.mojo"
+test-pseudo-peripheral = "mojo run -I src tests/test_pseudo_peripheral.mojo"
+example-pseudo-peripheral = "mojo run -I src examples/pseudo_peripheral.mojo"
+test-graph-wavefront = "mojo run -I src tests/test_graph_wavefront.mojo"
+example-graph-wavefront = "mojo run -I src examples/graph_wavefront.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

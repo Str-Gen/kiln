@@ -1471,6 +1471,83 @@ results. Fractional, nonfinite and rounding cases use native tests.
 See [wave eight](f-series/review-wave08.md) for digests and the timing
 procedure.
 
+## Graph layout panels
+
+F033–F036 use [Boost HEAD on 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+The three module revisions linked here also match the inventory tree.
+Use the C++17 and Mojo builds, flags, dependency checks and ignored
+directories of the [array protocol](#array-and-matrix-panels). Generate
+[these inputs](../benchmarks/layout_inputs.mojo) independently on each
+side. Start indices at zero. Emit space-separated fields, no header,
+one line per record. Require equal key order, field count and integer
+values. Use binary64 round-trip precision for means and RMS with a
+limit of 10⁻¹³(1+|reference|) on absolute differences.
+
+### F033 · Vertex maps
+
+Use [property_map.hpp](https://github.com/boostorg/property_map/blob/e50f16089854fe0a987f8b10d65c19e69021ff78/include/boost/property_map/property_map.hpp)
+and [unordered_flat_map.hpp](https://github.com/boostorg/unordered/blob/636164f1357cf217374313820a457c31b50fcfc7/include/boost/unordered/unordered_flat_map.hpp).
+For n = 1…257, build an iterator property map over n signed 64-bit
+values initialized to −505 and an associative property map over an
+empty flat map of the same key and value type. Use initial state
+329+n. Before each draw update s = 6364136223846793005s +
+1442695040888963407 modulo 2⁶⁴ and take r = ⌊s/2²⁹⌋. Generate n+3
+requests with vertex r mod n. Write (37i+19) mod 1009 − 504 at
+request i into both maps. Keep the last value on duplicates.
+
+1. For each vertex v output n, 0, v, dense value, sparse presence
+   (0 or 1) and sparse value, using −505 for a hole. Check presence
+   before calling the Boost read operation so a hole stays absent.
+2. In request order output n, 1, i, dense value, ID and sparse value.
+   Check the dense gather at widths 1, 2, 4, 8, 16 and the sparse
+   table at probe widths 1, 8, 16, 32, 64. Also check groups of eight
+   requests for each wider probe policy.
+
+### F034–F036 · Orders and active rows
+
+Use Boost.Graph at `fca983ec9ddb07bfc89c8da391757e09ca95bdfd` and
+[adjacency_list.hpp](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/adjacency_list.hpp) with `vecS` adjacency and vertices,
+`undirectedS`, and all n vertices present before inserting edges.
+Match the order of edge insertion. Use n = 0…48, then 63, 64, 65,
+127, 129, 257 and 513. For each n run the following modes in order.
+
+| Mode | Edges in encounter order |
+|---|---|
+| 0 | Form a path through 0, n−1, 1, n−2, …, stopping after n IDs |
+| 1 | Join zero to n−1 down to 1 |
+| 2 | For each consecutive block of 18, take its first 17 vertices or the remaining prefix. In lexicographic i < j order join consecutive IDs or those with (i+j) mod 3 ≠ 0 |
+| 3 | For each i ascending, take j from min(n−1,i+64) down to i+1. Join consecutive IDs or those with (3i+5j) mod 7 < 2 |
+
+For F034 and F036 start with the identity order. Use the same draw
+as F033 from initial state 329+mode. For each i ascending swap i
+with r mod (i+1). Supply the inverse as an iterator property map.
+Compare native widths 2, 4, 8, 16 to scalar before emitting rows.
+Prefix each row with n and mode.
+
+- **F034** uses [bandwidth.hpp](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/bandwidth.hpp) and [profile.hpp](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/profile.hpp).
+  Emit −1, bandwidth and profile. Then for each vertex v emit v,
+  `ith_bandwidth` at v and its position.
+- **F035** uses [connected_components.hpp](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/connected_components.hpp),
+  [detail/sparse_ordering.hpp](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/detail/sparse_ordering.hpp) and
+  [cuthill_mckee_ordering.hpp](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/cuthill_mckee_ordering.hpp). Visit the least vertex in
+  each component in increasing ID order, using `find_starting_node`
+  with ordinary degree. Give that deque of starts to the explicit
+  ordering overload with a reverse output iterator. Only for sorting
+  children use degree × (n+1) + ID to break ties. Emit −1, start
+  count, identity bandwidth and result bandwidth. For each i emit i,
+  start i or −1 if unavailable, order at i and inverse at i. Empty
+  uses the empty result without a BFS.
+- **F036** uses [wavefront.hpp](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/wavefront.hpp). Skip the empty case where
+  the reference average is undefined. Emit −1, `max_wavefront`,
+  `aver_wavefront` and `rms_wavefront`. For each i emit i and
+  `ith_wavefront` of the vertex at position i. In native tests check
+  empty results separately.
+
+The [graph layout contracts](graph-layout.md) and
+[wave review](f-series/review-wave09.md) describe independent
+models, timing adaptations and verification limits.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

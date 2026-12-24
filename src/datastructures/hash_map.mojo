@@ -1,7 +1,7 @@
 """Owning linear probing with optional SIMD control bytes."""
 from std.bit import count_trailing_zeros
 from std.memory import pack_bits
-from std.sys import Endian, size_of
+from std.sys import Endian, prefetch, size_of
 
 
 def _default_hash[K: Hashable](key: K) -> UInt64:
@@ -201,7 +201,25 @@ struct HashMap[
 
         Borrow key, no mutation; expected O(1), worst O(n+d+1), plus copying.
         """
-        var found, index = self._probe(key)
+        if not self.capacity():
+            return None
+        return self._get_hashed(key, Self.hash_key(key))
+
+    def _prefetch_home(self, digest: UInt64):
+        var cap = self.capacity()
+        if cap:
+            # SAFETY: cap is a nonzero power of two. This address is
+            # within the live slot array and prefetch reads no payload.
+            var index = Int(digest & UInt64(cap - 1))
+            prefetch(
+                self._slots.unsafe_ptr()
+                .unsafe_offset(index)
+                .unsafe_bitcast[UInt8]()
+            )
+
+    def _get_hashed(self, key: Self.K, digest: UInt64) -> Optional[Self.V]:
+        """Get a copy given the exact digest from this table's policy."""
+        var found, index = self._probe_hashed[False](key, digest)
         if found:
             return Optional[Self.V](
                 self._slots[index].entry.value().value.copy()

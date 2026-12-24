@@ -19,6 +19,10 @@ two are maximum absolute endpoint differences before and
 after reordering, zero for an edgeless graph. There is no
 guarantee that the heuristic improves bandwidth.
 
+Use [automatic ordering](../graph-layout.md#f035--pseudo-peripheral-starts)
+to choose the starts and reverse by default. The same layout API
+measures bandwidth, profile and wavefront for a supplied order.
+
 ## Review
 
 The output doubles as a FIFO with a moving head. Mark at
