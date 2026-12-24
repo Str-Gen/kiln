@@ -87,6 +87,10 @@ example-e-series = { depends-on = [
     "example-exponential-integral",
     "example-riemann-zeta",
     "example-cardinal-sine",
+    "example-associated-legendre",
+    "example-laguerre",
+    "example-hermite",
+    "example-gegenbauer",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -169,7 +173,19 @@ test-e-series = { depends-on = [
     "test-exponential-integral",
     "test-riemann-zeta",
     "test-cardinal-sine",
+    "test-associated-legendre",
+    "test-laguerre",
+    "test-hermite",
+    "test-gegenbauer",
 ] }
+test-gegenbauer = "mojo run --fp-mode contract=off -I src tests/test_gegenbauer.mojo"
+example-gegenbauer = "mojo run --fp-mode contract=off -I src examples/gegenbauer.mojo"
+test-hermite = "mojo run --fp-mode contract=off -I src tests/test_hermite.mojo"
+example-hermite = "mojo run --fp-mode contract=off -I src examples/hermite.mojo"
+test-laguerre = "mojo run --fp-mode contract=off -I src tests/test_laguerre.mojo"
+example-laguerre = "mojo run --fp-mode contract=off -I src examples/laguerre.mojo"
+test-associated-legendre = "mojo run --fp-mode contract=off -I src tests/test_associated_legendre.mojo"
+example-associated-legendre = "mojo run --fp-mode contract=off -I src examples/associated_legendre.mojo"
 test-cardinal-sine = "mojo run --fp-mode contract=off -I src tests/test_cardinal_sine.mojo"
 example-cardinal-sine = "mojo run --fp-mode contract=off -I src examples/cardinal_sine.mojo"
 test-riemann-zeta = "mojo run --fp-mode contract=off -I src tests/test_riemann_zeta.mojo"

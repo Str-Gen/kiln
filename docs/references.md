@@ -6777,6 +6777,60 @@ independently. The shared reduction also requires replaying the
 [QVM interpolation panel](e-series/slerp.md), the [cardinal series](cardinal-interpolation.md)
 and the [inverse normal integrals](#incomplete-integrals-and-normal-tails).
 
+### Orthogonal basis panels
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13)
+and [inference flags](#inference-panels). The
+[Boost HEAD](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and inventory have the [same two gitlinks](#incomplete-integrals-and-normal-tails)
+for Boost.Math `4786dccb6968cc60996879e6eefd19bcc8ad0f10` and
+Boost.Multiprecision `a585504efa59a27ab9c1a2d4f1daca6b152f6588`.
+Both use the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Keep comparison sources under ignored `sources/E081` through `sources/E084`.
+
+Use the [degree and coordinate generators](../benchmarks/orthogonal_inputs.mojo)
+in Mojo and generate the same dyadic inputs independently in C++.
+For group j = 0…7 use degree n = 0, 1, 7, 16, 31, 64, 127 and 192
+respectively. For i = 0…1026 put h = (421i+13+73j) mod 1027. The
+first three h values give u = −1, 0, 1. At h = 3…42 use
+abs(u) = 1−2^(−34−⌊(h−3)/2⌋) with positive sign for odd h.
+Otherwise use u = (2h−1069)/1024.
+
+| ID | Input x | Modes 0, 1, 2, 3 in order |
+|---|---|---|
+| E081 | u | [legendre.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/legendre.hpp) ordinary `legendre_p`, then orders min(n,3), −min(n,3), ⌊n/2⌋ |
+| E082 | 32(u+1) | [laguerre.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/laguerre.hpp) ordinary `laguerre`, associated order 4, second derivative at α = 2 using order 4 and degree n−2, then α = −1/2 by the Hermite identity |
+| E083 | 4u | [hermite.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/hermite.hpp) physicists' `hermite`, probabilists' value, second derivative of H, first derivative of He |
+| E084 | u | [gegenbauer.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/gegenbauer.hpp) `gegenbauer` with λ = 1/2, −1/4, 9/4, then `gegenbauer_derivative` with λ = 3/2 and order 2 |
+
+For E082 mode 3, Boost's associated Laguerre uses an unsigned order.
+Compute (−1)ⁿH₂ₙ(√x)/(4ⁿ n!) by dividing successively by −4k,
+k = 1…n. Use `long double` for this adapter in the default pass
+to accommodate H₃₈₄. For E083 use Heₙ(x) = 2^(−n/2)Hₙ(x/√2),
+H″ₙ(x) = 4n(n−1)Hₙ₋₂(x) and He′ₙ(x) = n Heₙ₋₁(x).
+Derivatives above degree give zero.
+
+Record i, j, native width if applicable, x and the four returned
+values in round-trip binary64 text. In each reference stream append
+the same four outputs at degree n−1, holding order, shape and
+derivative fixed. Use zero for invalid predecessor degree or order.
+Keep Boost double separate from the
+[113-bit reference](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp),
+which promotes the exact binary64 inputs and rounds each result to
+binary64. Start the Mojo span one element into the allocation and
+use widths 1, 2, 4 and 8. Require unique keys, identical coordinates
+and agreement across native widths.
+
+For a finite reference y and its predecessor p use
+S = max(abs(y),abs(p)), setting S = 1 when both are zero. The
+preset bound on the absolute difference from y is
+2·10⁻¹² abs(y) + 6·10⁻¹⁴ S + 2·2⁻¹⁰⁷⁴. This allows for the
+neighboring scale near a zero. Retain the original streams on
+a mismatch. For E081 discrepancies also evaluate Rodrigues'
+finite polynomial expansion using exact factorials and 256
+decimal digits at the exact binary inputs. See the [wave review](e-series/review-wave21.md)
+for independent tests, endpoint fixtures and the timing procedure.
+
 ## Horizon continuation
 
 

@@ -909,3 +909,8 @@ from .cardinal_sine import (
     sinc_radians,
     sinc_radians_many,
 )
+from .three_term import ThreeTermRecurrence, RecurrenceStep, RecurrencePlan
+from .associated_legendre import legendre_p, legendre_p_many
+from .laguerre import laguerre, laguerre_many
+from .hermite import hermite, hermite_many
+from .gegenbauer import gegenbauer, gegenbauer_many

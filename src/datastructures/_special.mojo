@@ -56,6 +56,27 @@ def _special_values[
     ],
 ) raises SpecialFunctionError -> List[Float64]:
     _special_width[w]()
+    return _special_blocks[w](xs, kernel)
+
+
+def _special_blocks[
+    w: Int
+](
+    xs: ImmSpan[Float64, _],
+    kernel: Some[
+        def(
+            SIMD[.float64, w], Int
+        ) raises SpecialFunctionError -> SIMD[.float64, w]
+    ],
+) raises SpecialFunctionError -> List[Float64]:
+    # Callers validate the public width before optional unrolling.
+    comptime assert w in (
+        1,
+        2,
+        4,
+        8,
+        16,
+    ), "invalid special function width after unrolling"
     var result = List[Float64](length=len(xs), fill=0)
     var src = xs.unsafe_ptr()
     var dst = result.unsafe_ptr()
