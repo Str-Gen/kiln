@@ -13,10 +13,17 @@ base throughout a record. Retrying with a longer span at that base is
 safe after truncation. Offsets and all lengths count bytes.
 
 * `read[dtype, order](bytes)` uses [checked integer fields](endian.md)
-  including optional 24-bit values in 32-bit scalars. Loads are
-  independent scalars. Only successful reads advance the cursor.
+  including 24-bit values in 32-bit scalars and 40-, 48- or 56-bit
+  values in 64-bit scalars. Loads are independent scalars. Only
+  successful reads advance the cursor.
+* `read_many[dtype, order, width](bytes, count)` decodes count fields
+  into an owned list with the [batch format](endian.md#consecutive-integer-fields).
+  Specify `bits=` for packed fields. Zero fields fit at the end.
+  Reject negative counts, incomplete input or unrepresentable output
+  size with `out_of_bounds` before updating the cursor. Use O(count+1)
+  time, O(width) temporary values and O(count) output space.
 * `read_payload[order, bits=32](bytes)` consumes an unsigned 16-, 24-,
-  32- or 64-bit length and a complete payload. It returns an immutable
+  32-, 40-, 48-, 56- or 64-bit length and a complete payload. It returns an immutable
   view with the input lifetime. A zero length advances by just the
   prefix. Neither kind of read allocates. Each costs O(1) even for a
   long payload. Use List.extend on the view for an owned copy.
@@ -33,10 +40,17 @@ safe after truncation. Offsets and all lengths count bytes.
   the end. On success copy the staged bytes into the destination and
   advance. Destination storage stays fixed, and all bytes outside the
   record are preserved. No callback or source borrow is retained.
+* `writer.write_many[dtype, order, width](values)` stages the fields
+  of an immutable span in order. Specify the same optional `bits=` as
+  on a read. Empty is a no-op. Check room and every value before
+  growing the staging area. A rejected append leaves all earlier
+  bytes intact. For k fields this uses O(k+1) amortized time,
+  O(k+b+1) on growth after b bytes, and O(width) temporary values
+  beyond the staging allocation.
 
 Negative or past-end offsets and unavailable bytes raise
-`EndianError.out_of_bounds` before any range check. Invalid 24-bit
-integers and payload sizes exceeding their wire width raise
+`EndianError.out_of_bounds` before any range check. Unrepresentable
+packed integers and payload sizes exceeding their wire width raise
 `out_of_range`. A decoder or encoder may reject a field with
 `partial_field`. Do not replace the supplied trial cursor or writer.
 Caller side effects inside callbacks, including mutations of unrelated

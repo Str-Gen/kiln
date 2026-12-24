@@ -216,6 +216,28 @@ from .vertex_property import (
 from .graph_bandwidth import graph_bandwidth, BandwidthProfile
 from .pseudo_peripheral import pseudo_peripheral_starts, auto_cuthill_mckee
 from .graph_wavefront import Wavefront, graph_wavefront
+from .numeric_cast import (
+    NumericConversionError,
+    CastLanes,
+    checked_cast,
+    checked_cast_many,
+    cast_lanes,
+)
+from .integer_rounding import (
+    IntegerRounding,
+    Truncate,
+    RoundEven,
+    RoundDown,
+    RoundUp,
+)
+from .clamp_range import (
+    ClampError,
+    clamp_range,
+    clamped_range,
+    first_unclamped,
+    is_clamped,
+)
+from .endian_batch import load_integers, store_integers
 from .zip_view import ZipView, zip_view, ZipPolicy, LanePairTransform, zip_lanes
 from .transformed import transformed, LaneTransform, transform_lanes
 from .filtered import filtered, filter_lanes

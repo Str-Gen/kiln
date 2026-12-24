@@ -40,6 +40,7 @@ compatibility layer.
 | ranges | fenwick_tree, segment_tree, lazy_segment_tree, sparse_table, interval_map, interval_set, interval_overlap_tree | Aggregate queries, updates and interval algebra |
 | spatial | ball_tree, r_tree, _box_distance | Point distances and bounding boxes |
 | lazy ranges | strided_view, filtered, transformed, zip_view | [Borrowed positions, single-pass adapters and SIMD lanes](lazy-ranges.md) |
+| conversion | numeric_cast, integer_rounding, clamp_range, endian_batch, _wire_groups | [Checked conversion and clipping](numeric-conversion.md), [packed fields](endian.md) |
 | graph layout | vertex_property, graph_bandwidth, pseudo_peripheral, cuthill_mckee, graph_wavefront | [Property overlays and sparse ordering](graph-layout.md) |
 | graph | graph, graph_algorithms, disjoint_set, rollback_disjoint_set, strongly_connected_components, two_sat, weighted_graph_algorithms, astar, floyd_warshall, maximum_flow, minimum_cost_flow, bipartite_matching, tree_queries | Traversal, connectivity, paths, flows, matching and rooted forests |
 | optimize | _optimization_random, differential_evolution, binary_genetic_algorithm, compact_genetic_algorithm, simulated_annealing, cma_es, lbfgs, bayesian_optimization, genetic_programming, map_elites, moea_d, monte_carlo_tree_search, neat, nsga_ii, nsga_iii | Objective protocols, seeded search, ranking and solver results |

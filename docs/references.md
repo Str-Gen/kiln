@@ -1594,6 +1594,78 @@ over the suffix beginning at b throughout.
 The [review](f-series/review-wave10.md) describes the separate timing
 panels. No reference implementation ships with the library.
 
+## Conversion and wire panels
+
+F041–F044 use [Boost HEAD on 2026-12-24](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Apply the [array protocol](#array-and-matrix-panels) for C++17 flags,
+include roots and dependency checks. Keep the independent C++ and
+Mojo emitters in ignored work areas. For each F identifier preserve
+`boost.raw` and `mojo.raw` under `profiling/F0NN/intel/` or the
+assigned machine's directory. Emit decimal integers separated by spaces,
+one row per line. Require exact agreement on values, statuses and input
+identity. Preserve discrepancies with a separate exact model. See the
+[review](f-series/review-wave11.md) for results and timing drivers.
+
+Use width 8 for native groups. Start with state 437 unless specified
+and advance once per input before use, even for overwritten fixtures.
+The [generator](../benchmarks/value_inputs.mojo) multiplies the state by
+6364136223846793005 then adds 1442695040888963407 modulo 2⁶⁴.
+Number integer types 0 through 7 in order of increasing bits 8, 16,
+32, 64 with signed before unsigned. In both conversion panels write
+integer values modulo 2⁶⁴, zero on failure. Status 1 denotes negative
+overflow, 2 positive overflow and 0 success.
+
+- **F041** uses [numeric_cast](https://github.com/boostorg/numeric_conversion/blob/d1b479f7a4aa54d8ffb93d8dc4ee0c24670210d8/include/boost/numeric/conversion/cast.hpp).
+  Reset for each source and target pair. Generate q = 0…4095. Use q for
+  q < 256 and 255−q for 256…511. For 512…639 form four groups of 32
+  around target minimum, target maximum, source minimum and source
+  maximum in order. Add (q mod 32)−16. Otherwise take the current state.
+  Reduce all patterns to the source width, interpreting signed patterns
+  in two's complement. Catch the two Boost overflow exceptions. Emit
+  source ID, target ID, q, input, status and output. Independently
+  compare sign-extended mathematical integers to exact target bounds.
+- **F042** uses [converter](https://github.com/boostorg/numeric_conversion/blob/d1b479f7a4aa54d8ffb93d8dc4ee0c24670210d8/include/boost/numeric/conversion/converter.hpp),
+  [rounding policies](https://github.com/boostorg/numeric_conversion/blob/d1b479f7a4aa54d8ffb93d8dc4ee0c24670210d8/include/boost/numeric/conversion/converter_policies.hpp) and
+  [range checks](https://github.com/boostorg/numeric_conversion/blob/d1b479f7a4aa54d8ffb93d8dc4ee0c24670210d8/include/boost/numeric/conversion/detail/converter.hpp). Number Float32 and
+  Float64 as 0 and 1. For each integer destination and policy Trunc,
+  Floor, Ceil and RoundEven (0…3), start with q = 0…4095 and
+  x = (q−2048)/8. Add q = 4096…4223 with g = ⌊(q−4096)/8⌋.
+  Write L and U for the exact inclusive lower and exclusive upper
+  bounds. For g = 0…3 start at L+(g−2)/2, for 4…7 at U+(g−7)/2,
+  for 8…11 at (g−10)/2, otherwise at 2^(62+g−12). Round to the
+  source type and step (q mod 8)−4 times with `nextafter` toward
+  larger values for positive steps and smaller values for negative
+  steps. Emit source ID, target ID, policy ID, q, x widened to Float64
+  and bitcast to UInt64, status and output. Keep Boost's `out_of_range`
+  status. Call `convert` only when that status is zero **and** the
+  policy's `nearbyint` lies in [L,U). Emit a zero placeholder otherwise.
+  Decode the binary significand and exponent as an exact integer
+  fraction. Divide with remainder, resolve sign and ties under the
+  stated policy and check the rounded integer against [L,U).
+- **F043** uses [clamp_range](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/clamp.hpp)
+  and [is_clamped](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/is_clamped.hpp). For k = 0…1023 use
+  n = k mod 137 and state 437+k. Let l = (37k+9) mod 2048−1024
+  and h = l+(29k mod 512). With u the upper 32 state bits, use
+  x = (u mod 4096)−2048. Replace x by l or h when (i+k) mod 7
+  is 0 or 1. Finally, if k is divisible by four and i < n−1 use
+  l+u mod (h−l+1), taking the remainder before adding l.
+  Compare natural order and greater-than with reversed bounds. Emit
+  k,n,l,h and both first outside indices (n for none), then one row
+  per i with index, x, membership, clipped copy, in-place value and
+  reversed-order copy. Check against two independent strict comparisons.
+- **F044** uses [endian_load](https://github.com/boostorg/endian/blob/4bffdf3defc2836409e72622066a40d8396088ae/include/boost/endian/detail/endian_load.hpp)
+  and [endian_store](https://github.com/boostorg/endian/blob/4bffdf3defc2836409e72622066a40d8396088ae/include/boost/endian/detail/endian_store.hpp). For n = 2…8 bytes,
+  unsigned then signed, big then little, reset the state. Pack 4,099n
+  successive high bytes after one guard byte. Decode an n-byte field
+  using the smallest compatible type. Complement its low 8n bits and
+  encode at the same width, with sign extension for signed values.
+  Encode the original value in the other byte order to check in-place
+  reversal. Emit n, signed flag, little flag, index, input bytes,
+  decoded integer, changed bytes and reversed bytes. Interpret each
+  byte string as a big-endian unsigned number for reporting. Check
+  independently by positional arithmetic and byte reversal.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

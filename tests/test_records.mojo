@@ -179,7 +179,7 @@ def _payload[order: Endian, bits: Int](n: Int) raises:
 
 def test_record_cursor_payload_widths_and_endianness() raises:
     comptime for order in [Endian.little, Endian.big]:
-        comptime for bits in [16, 24, 32, 64]:
+        comptime for bits in [16, 24, 32, 40, 48, 56, 64]:
             for n in [0, 1, 255, 256, 65535, 65536]:
                 _payload[order, bits](n)
 

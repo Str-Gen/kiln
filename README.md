@@ -12,7 +12,7 @@ and independent comparisons. Building and using Kiln requires no Boost installat
 
 The [pinned Boost tree](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs)
 has **159 modules** under `libs/`. Kiln implements selected operations from
-**38**, has related APIs for **7**, and has no dedicated counterpart for **114**.
+**39**, has related APIs for **7**, and has no dedicated counterpart for **113**.
 These counts describe the [public API](src/datastructures/__init__.mojo).
 A module can appear here for one operation. Follow the links for contracts,
 [comparison scope](docs/references.md) and [how to check the inventory](docs/references.md#boost-module-inventory).
@@ -33,7 +33,7 @@ weighted and simultaneous multi-probability estimates.
 | `icl` | [Joining sets and maps](docs/interval-algebra.md), [split sets](docs/blue1/split_interval_set.md) and [split maps](docs/blue1/split_interval_map.md) | General open and closed endpoint policies |
 | `dynamic_bitset`, `bloom` | [DynamicBitSet](docs/dynamic-bitset.md), [block import/export](docs/blue1/bit_blocks.md), [rank and select](docs/blue1/bit_select.md), [BloomFilter](docs/blue1/bloom_filter.md), [blocked Bloom keys and packed queries](docs/packed-masks.md#blocked-bloom-membership) | Multiple blocks per key and custom block types |
 | `rational`, `safe_numerics`, `logic` | [Reduced fractions and checked integers](docs/checked-values.md), [three-valued logic](docs/packed-masks.md) | Arbitrary-precision fractions and user-defined promotion policies |
-| `algorithm`, `range` | [Scans](docs/scan.md), [bounds](docs/bounds.md), [selection](docs/selection.md), [single-pass top k](docs/single-pass-selection.md), [set operations](docs/sorted-sets.md), [lexicographic permutations](docs/range-operations.md), [permutation plans, stable partition, merge and run counts](docs/sequence-rearrangement.md), [KMP](docs/kmp.md), [Horspool](docs/horspool.md), [hex bytes](docs/hex-codec.md), [ASCII trimming](docs/ascii-trim.md), [splitting](docs/byte-splitting.md), [Boyer–Moore and replacement](docs/byte-search.md), [stride, filter and transform](docs/lazy-ranges.md) | Reversal and lazy substitution |
+| `algorithm`, `range` | [Scans](docs/scan.md), [bounds](docs/bounds.md), [selection](docs/selection.md), [single-pass top k](docs/single-pass-selection.md), [set operations](docs/sorted-sets.md), [lexicographic permutations](docs/range-operations.md), [permutation plans, stable partition, merge and run counts](docs/sequence-rearrangement.md), [KMP](docs/kmp.md), [Horspool](docs/horspool.md), [hex bytes](docs/hex-codec.md), [ASCII trimming](docs/ascii-trim.md), [clipping](docs/numeric-conversion.md#clip-to-an-interval), [splitting](docs/byte-splitting.md), [Boyer–Moore and replacement](docs/byte-search.md), [stride, filter and transform](docs/lazy-ranges.md) | Reversal and lazy substitution |
 | `iterator` | [Common-prefix zip](docs/lazy-ranges.md#borrowed-positions) and [unary and paired transforms](docs/lazy-ranges.md#independent-simd-lanes) | Generator and indirect iterators |
 | `tokenizer` | [Escaped lists](docs/byte-splitting.md#escaped-lists) with separate or packed fields | Offset separators and lazy token iteration |
 | `sort` | [Stable integer sort](docs/integer-sort.md), [signed radix scratch](docs/ordering.md), [byte string and floating-point radix order](docs/radix-ordering.md), [external runs and merging](docs/batch-processing.md) | Parallel sample sort |
@@ -47,9 +47,10 @@ weighted and simultaneous multi-probability estimates.
 | `random` | [MT19937](docs/e-series/mt19937.md), [engine adapters](docs/e-series/independent-bits.md), [Sobol](docs/e-series/sobol.md), [Faure](docs/e-series/faure.md), [Niederreiter](docs/e-series/niederreiter.md), [triangle](docs/e-series/triangle-sampler.md), [piecewise constant](docs/e-series/piecewise-constant.md), [piecewise linear](docs/e-series/piecewise-linear.md) and [sphere](docs/e-series/sphere.md) sampling | Gamma, beta and Poisson generators |
 | `qvm` | [Fixed vectors](docs/e-series/fixed-vector.md), [matrix views](docs/e-series/static-matrix.md), [small inverses](docs/e-series/small-inverse.md), [quaternions](docs/e-series/quaternion.md) and [SLERP](docs/e-series/slerp.md) | General fixed-size matrix algebra |
 | `multi_array` | [Fixed-rank arrays, borrowed slices and permutations](docs/multi-array.md) | Negative strides at arbitrary rank, nonzero index bases |
+| `numeric/conversion` | [Checked integer casts, rounding policies and lane errors](docs/numeric-conversion.md) | Floating destinations and user-defined numeric types |
 | `numeric/ublas`, `numeric/odeint` | [Dense](docs/dense-matrix.md) and [sparse](docs/sparse-matrix.md) matrices, [sparse products](docs/sparse-products.md), [solvers](docs/linear-systems.md), [Dopri5 and velocity Verlet](docs/time-stepping.md) | Complex sparse products, stiff ODE steppers |
 | `crc` | [Streaming CRC and batches of records](docs/crc.md), 8–64 bits | Bit-at-a-time input and narrower checksums |
-| `endian`, `charconv` | [Checked binary fields](docs/endian.md), [transactional records](docs/records.md), [finite Float64 decimal conversion](docs/decimal.md), [integer text in bases 2–36](docs/integer-text.md) | Other floating formats and hexadecimal floats |
+| `endian`, `charconv` | [Checked scalar and packed SIMD fields](docs/endian.md), [transactional records](docs/records.md), [finite Float64 decimal conversion](docs/decimal.md), [integer text in bases 2–36](docs/integer-text.md) | Other floating formats and hexadecimal floats |
 | `uuid`, `date_time` | [UUID text and bytes](docs/records.md), [Gregorian and ISO week dates](docs/calendar.md) | UUID generators, time zones |
 | `url`, `json` | [URI views, paths, query pairs and escapes](docs/url.md), [incremental JSON, document access, pointers and serialization](docs/json.md) | Mutable URL builder, arbitrary edits to a JSON tree |
 
@@ -70,12 +71,12 @@ Some modules cover C++ language facilities or functions already in Mojo's
 standard library. Absence here does not imply a plan to port them.
 
 <details>
-<summary>All 114 remaining Boost modules, grouped by area</summary>
+<summary>All 113 remaining Boost modules, grouped by area</summary>
 
 | Area | Module paths under <code>libs/</code> |
 |---|---|
 | Concurrency and distributed graphs | `atomic`, `context`, `coroutine`, `coroutine2`, `fiber`, `graph_parallel`, `interprocess`, `lockfree`, `mpi`, `property_map_parallel`, `thread` |
-| Math and number types | `decimal`, `int128`, `multiprecision`, `numeric/conversion`, `numeric/interval`, `ratio`, `units` |
+| Math and number types | `decimal`, `int128`, `multiprecision`, `numeric/interval`, `ratio`, `units` |
 | Text and parsing | `conversion`, `convert`, `format`, `lexical_cast`, `nowide`, `parser`, `serialization`, `spirit`, `xpressive` |
 | Networking and services | `asio`, `beast`, `cobalt`, `mqtt5`, `mysql`, `redis` |
 | System and application support | `chrono`, `dll`, `filesystem`, `io`, `iostreams`, `log`, `process`, `program_options`, `signals2`, `stacktrace`, `system`, `timer`, `winapi` |
@@ -182,7 +183,8 @@ Run `pixi run example-sorted-sets` for postings and event reconciliation.
 [Horspool byte search](docs/horspool.md) falls back to KMP on long near misses.
 Run `pixi run example-horspool` for binary and UTF-8 searches.
 
-[Checked binary fields](docs/endian.md) support both byte orders and 24-bit values.
+[Checked binary fields](docs/endian.md) support either byte order at every
+whole-byte width from 16 through 64 bits.
 Run `pixi run example-endian` to update a length-prefixed record.
 [Integer prefixes](docs/integer-text.md) report where the next field begins.
 Use `pixi run example-integer-parse` to read a number and

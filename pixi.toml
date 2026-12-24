@@ -47,6 +47,10 @@ test-f-series = { depends-on = [
     "test-filtered",
     "test-transformed",
     "test-zip-view",
+    "test-numeric-cast",
+    "test-integer-rounding",
+    "test-clamp-range",
+    "test-endian-batch",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -89,6 +93,10 @@ example-f-series = { depends-on = [
     "example-filtered",
     "example-transformed",
     "example-zip-view",
+    "example-numeric-cast",
+    "example-integer-rounding",
+    "example-clamp-range",
+    "example-endian-batch",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -170,6 +178,14 @@ test-transformed = "mojo run -I src tests/test_transformed.mojo"
 example-transformed = "mojo run -I src examples/transformed.mojo"
 test-zip-view = "mojo run -I src tests/test_zip_view.mojo"
 example-zip-view = "mojo run -I src examples/zip_view.mojo"
+test-numeric-cast = "mojo run -I src tests/test_numeric_cast.mojo"
+example-numeric-cast = "mojo run -I src examples/numeric_cast.mojo"
+test-integer-rounding = "mojo run -I src tests/test_integer_rounding.mojo"
+example-integer-rounding = "mojo run -I src examples/integer_rounding.mojo"
+test-clamp-range = "mojo run -I src tests/test_clamp_range.mojo"
+example-clamp-range = "mojo run -I src examples/clamp_range.mojo"
+test-endian-batch = "mojo run -I src tests/test_endian_batch.mojo"
+example-endian-batch = "mojo run -I src examples/endian_batch.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

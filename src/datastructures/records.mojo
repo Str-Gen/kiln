@@ -3,6 +3,7 @@
 from std.collections import Array, ImmSpan, MutSpan
 from std.sys import Endian, bit_width_of
 from .endian import EndianError, load_integer, store_integer
+from .endian_batch import _validate_fields, _store_fields, load_integers
 
 
 comptime _Length[bits: Int] = DType.uint16 if bits == 16 else (
@@ -35,9 +36,9 @@ struct RecordWriter(Movable, Sized):
     def write[
         dtype: DType, order: Endian, *, bits: Int = bit_width_of[dtype]()
     ](mut self, value: Scalar[dtype]) raises EndianError:
-        """Append one 16/24/32/64-bit field with store_integer semantics.
+        """Append one 16 to 64 bit field with store_integer semantics.
 
-        Require space before testing the 24-bit range. O(1) amortized,
+        Require space before testing the field range. O(1) amortized,
         O(b+1) worst case on growth. No change on error.
         """
         comptime width = bits // 8
@@ -47,6 +48,24 @@ struct RecordWriter(Movable, Sized):
         store_integer[dtype, order, bits=bits](Span(field), value)
         self._bytes.extend(Span(field))
 
+    def write_many[
+        dtype: DType,
+        order: Endian,
+        width: Int = 1,
+        *,
+        bits: Int = bit_width_of[dtype](),
+    ](mut self, values: ImmSpan[Scalar[dtype], _]) raises EndianError:
+        """Stage n consecutive fields using store_integers formats and checks.
+
+        Check room before any field ranges. No changes on failure or
+        empty input. No retained borrow. O(n+1) amortized, O(n+b+1)
+        on growth with b previous bytes, O(width) temporary values.
+        """
+        var start = len(self)
+        _validate_fields[dtype, bits, width](values, self._limit - start)
+        self._bytes.resize(start + len(values) * (bits // 8), fill=0)
+        _store_fields[dtype, order, bits, width](self._bytes, values, start)
+
     def write_payload[
         order: Endian, *, bits: Int = 32
     ](mut self, payload: ImmSpan[UInt8, _]) raises EndianError:
@@ -55,7 +74,7 @@ struct RecordWriter(Movable, Sized):
         Empty writes only the prefix. Check total space before length range.
         No change on error. O(n+1) amortized, O(n+b+1) on buffer growth.
         """
-        comptime assert bits == 16 or bits == 24 or bits == 32 or bits == 64
+        comptime assert bits in (16, 24, 32, 40, 48, 56, 64)
         if len(payload) > self._limit - len(self) - bits // 8:
             raise EndianError.out_of_bounds
         comptime if bits < 64:
@@ -104,6 +123,32 @@ struct RecordCursor(Copyable, Movable):
         self._offset += bits // 8
         return result
 
+    def read_many[
+        dtype: DType,
+        order: Endian,
+        width: Int = 1,
+        *,
+        bits: Int = bit_width_of[dtype](),
+    ](mut self, data: ImmSpan[UInt8, _], count: Int) raises EndianError -> List[
+        Scalar[dtype]
+    ]:
+        """Read count fields with load_integers formats and costs.
+
+        Reject negative counts, missing bytes and size overflow with
+        out_of_bounds. Zero fields fit at the end. Advance only after
+        success. Return owned values without retaining data.
+        """
+        comptime n = bits // 8
+        var room = len(data) - self._offset
+        if room < 0 or count < 0 or count > room // n:
+            raise EndianError.out_of_bounds
+        var end = self._offset + count * n
+        var result = load_integers[dtype, order, width, bits=bits](
+            data[self._offset : end]
+        )
+        self._offset = end
+        return result^
+
     def read_payload[
         order: Endian, *, bits: Int = 32
     ](mut self, data: ImmSpan[UInt8, _]) raises EndianError -> ImmSpan[
@@ -115,7 +160,7 @@ struct RecordCursor(Copyable, Movable):
         payload raises out_of_bounds without advancing. The read-only view
         has the input's lifetime and remains valid across cursor movement.
         """
-        comptime assert bits == 16 or bits == 24 or bits == 32 or bits == 64
+        comptime assert bits in (16, 24, 32, 40, 48, 56, 64)
         var n = load_integer[_Length[bits], order, bits=bits](
             data, self._offset
         )

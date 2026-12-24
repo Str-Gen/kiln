@@ -30,8 +30,9 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 ## Blue0 after Horizon
 
 The [first 40 targets](../prompts/f-series.md) are available in the
-package. The [next 40](../prompts/f-continuation.md) start with numeric
-conversions and binary records. Each review separates local checks from
+package. The [next 40](../prompts/f-continuation.md) have reached F044.
+Next are [early exits on sequences](../prompts/f-continuation.md#wave-12--early-exits-on-sequences).
+Each review separates local checks from
 outstanding verification on other hardware.
 
 | IDs | Scope | Validation |
@@ -46,6 +47,7 @@ outstanding verification on other hardware.
 | F029–F032 | [Multidimensional arrays and slices](multi-array.md), [sparse matrix products](sparse-products.md) | [Wave 8](f-series/review-wave08.md) |
 | F033–F036 | [Vertex properties, bandwidth, pseudo-peripheral seeds and wavefront](graph-layout.md) | [Wave 9](f-series/review-wave09.md) |
 | F037–F040 | [Strided views, filters, transforms, zipped inputs and iterator scans](lazy-ranges.md) | [Wave 10](f-series/review-wave10.md) |
+| F041–F044 | [Checked conversions, rounding and clipping](numeric-conversion.md), [packed SIMD fields](endian.md#consecutive-integer-fields) and [transactional batches](records.md) | [Wave 11](f-series/review-wave11.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
