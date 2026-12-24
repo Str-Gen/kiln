@@ -19,9 +19,10 @@ error below 2^-48. For computed |dot| above this conservative threshold,
 the sign is therefore correct; otherwise use the exact product accumulator
 from E013. This preserves the sign decision near orthogonality while avoiding
 constant-bin work on ordinary inputs. The chord norm is evaluated with
-max-component scaling. `sinc` uses 1-x²/6+x⁴/120 for |x|<1e-4 (next term
-bounded by |x|^6/5040), and sin(x)/x elsewhere. It avoids tiny-denominator
-cancellation. Weighted interpolation output is normalized. Validation disables
+max-component scaling. The weights now use the shared
+[radian sine ratio](../transcendentals.md#cardinal-sine), evaluated by
+a polynomial through x²² at |x| ≤ π/4 and sin(x)/x elsewhere. Weighted
+interpolation output is normalized. Validation disables
 contraction. The pinned stdlib supplies trig primitives, without a matching
 quaternion interpolation operation.
 

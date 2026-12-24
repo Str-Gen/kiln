@@ -83,6 +83,10 @@ example-e-series = { depends-on = [
     "example-incomplete-beta",
     "example-inverse-error",
     "example-owens-t",
+    "example-lambert-w",
+    "example-exponential-integral",
+    "example-riemann-zeta",
+    "example-cardinal-sine",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -161,7 +165,19 @@ test-e-series = { depends-on = [
     "test-incomplete-beta",
     "test-inverse-error",
     "test-owens-t",
+    "test-lambert-w",
+    "test-exponential-integral",
+    "test-riemann-zeta",
+    "test-cardinal-sine",
 ] }
+test-cardinal-sine = "mojo run --fp-mode contract=off -I src tests/test_cardinal_sine.mojo"
+example-cardinal-sine = "mojo run --fp-mode contract=off -I src examples/cardinal_sine.mojo"
+test-riemann-zeta = "mojo run --fp-mode contract=off -I src tests/test_riemann_zeta.mojo"
+example-riemann-zeta = "mojo run --fp-mode contract=off -I src examples/riemann_zeta.mojo"
+test-exponential-integral = "mojo run --fp-mode contract=off -I src tests/test_exponential_integral.mojo"
+example-exponential-integral = "mojo run --fp-mode contract=off -I src examples/exponential_integral.mojo"
+test-lambert-w = "mojo run --fp-mode contract=off -I src tests/test_lambert_w.mojo"
+example-lambert-w = "mojo run --fp-mode contract=off -I src examples/lambert_w.mojo"
 test-owens-t = "mojo run --fp-mode contract=off -I src tests/test_owens_t.mojo"
 example-owens-t = "mojo run --fp-mode contract=off -I src examples/owens_t.mojo"
 test-inverse-error = "mojo run --fp-mode contract=off -I src tests/test_inverse_error.mojo"

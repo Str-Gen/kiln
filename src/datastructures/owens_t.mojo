@@ -91,8 +91,17 @@ def _owens[
     # After u=h*t, 1/(1+(u/h)^2) decreases. The fraction beyond
     # h*a is bounded by the half-normal probability mass there.
     var saturated = v.ge(8.5)
-    var need = alive & ~one & ~saturated
+    # For 0<=t<=a, the relative integrand loss from the origin
+    # is bounded by t^2+(ht)^2/2. Integrating divides this by three.
+    var tiny = alive & a.le(1e-8) & v.le(1e-8)
+    var need = alive & ~one & ~saturated & ~tiny
     var area = V(0)
+    var direct = V(0)
+    if tiny.reduce_or():
+        var z0 = tiny.select(h, V(0))
+        direct = _scaled_density[w](z0, V(Float64(0.15915494309189533577)), a)
+        if tiny.reduce_and():
+            return copysign(direct, slope)
     if need.reduce_or():
         z = need.select(z, V(0))
         b = need.select(b, V(0))
@@ -109,7 +118,7 @@ def _owens[
             area = swap.select(reflected, area)
         area = one.select(0.5 * (p * (V(1) - p)), area)
         area = saturated.select(0.5 * p, area)
-    return copysign(alive.select(area, result), slope)
+    return copysign(alive.select(tiny.select(direct, area), result), slope)
 
 
 def owens_t(h: Float64, a: Float64) raises SpecialFunctionError -> Float64:

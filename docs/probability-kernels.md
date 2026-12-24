@@ -154,9 +154,18 @@ caps the batches use O(n+1) time, O(n) output and O(width) scratch.
 
 ## Normal integrals
 
-The inverse erf uses three Halley steps for |p| ≤ 1/2 and the linear
-term p√π/2 for |p| below 10⁻⁸. For the other inputs solve for a positive
-normal coordinate z in log erfc(z/√2), then restore the sign. Form
+For |p| ≤ 1/2 write y = erf⁻¹(p) = Σ aₖ p²ᵏ⁺¹. Since y′ = c exp(y²)
+with c = √π/2, differentiating 1/y′ gives −2y. Integrate and multiply
+by y′ to obtain a₀ = c and, for k ≥ 1,
+
+    a[k] = c/(2k+1) Σ (2r+1) a[j] a[r] / (j+1),   j+r = k−1.
+
+Compute 28 coefficients at compile time. They are positive, so the
+tail at 1/2 is bounded by erf⁻¹(0.99)·(0.5/0.99)⁵⁷ < 3·10⁻¹⁷.
+Use just cp for a group entirely below 10⁻⁸ in magnitude. Otherwise
+use [four independent Horner chains](transcendentals.md#polynomial-evaluation)
+on p². For the remaining inputs solve for a positive normal coordinate z
+in log erfc(z/√2), then restore the sign. Form
 log(q)−log(2) directly. Even the smallest positive q remains available.
 For z ≥ 8 compute the normal Mills ratio Φ(−z)/φ(z) by a 20-level
 continued fraction. The pinned standard library supplies `erf` and
@@ -171,7 +180,11 @@ At ha ≥ 8.5 use this limit. Under u = ht the multiplier
 1/(1+(u/h)²) decreases with u. Thus the fraction of the full
 integral beyond ha is at most 2Φ(−ha). Heights ≥ 39 round to zero.
 
-For the remaining reduced wedge, a ≤ 1. Factor out exp(−h²/2)
+For a and ha both at most 10⁻⁸, use a exp(−h²/2)/(2π).
+Relative to its value at zero the integrand loses at most
+t² + (ht)²/2. Integration bounds the relative loss from this shortcut
+by (a²+(ha)²/2)/3. For the remaining reduced wedge, a ≤ 1.
+Factor out exp(−h²/2)
 and integrate on [0,1] with compensated Gauss–Legendre sums. Use 16
 points when every active reduced ha ≤ 4 and 32 otherwise. A mixed
 batch can consequently differ slightly from width one. The test

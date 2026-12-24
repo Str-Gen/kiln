@@ -1,6 +1,6 @@
 """Shared checked lanes and Euler–Maclaurin coefficients."""
 
-from std.collections import ImmSpan
+from std.collections import Array, ImmSpan
 from std.math import exp, floor, isfinite
 
 
@@ -8,7 +8,7 @@ union SpecialFunctionError(Equatable, ImplicitlyCopyable, Writable):
     """Report unequal shapes or the first failing input position.
 
     Index from zero within a borrowed batch. A scalar uses zero.
-    A pole is a nonpositive integer. Domain denotes a finite input
+    A pole is a singular argument. Domain denotes a finite input
     outside an operation's other restrictions. Overflow includes
     unrepresentable finite arguments formed by a requested offset.
     """
@@ -75,6 +75,27 @@ def _special_values[
         for j in range(len(xs) - i):
             result[i + j] = y[j]
     return result^
+
+
+@inline(.always)
+def _four_way[
+    n: Int, table: Array[Float64, n], w: Int
+](x: SIMD[.float64, w]) -> SIMD[.float64, w]:
+    # Horner in x^4 with independent chains for degrees 4j+k.
+    # This leaves only two dependent FMAs after the four chains.
+    comptime assert n >= 4 and n % 4 == 0
+    comptime V = SIMD[.float64, w]
+    var u = x * x
+    var z = u * u
+    var c = Array[V, 4](fill=0)
+    comptime for j in range(4):
+        comptime last = table[n - 4 + j]
+        var total = V(last)
+        comptime for k in range(n // 4 - 2, -1, -1):
+            comptime f = table[4 * k + j]
+            total = total.fma(z, V(f))
+        c[j] = total
+    return c[3].fma(x, c[2]).fma(u, c[1].fma(x, c[0]))
 
 
 def _bernoulli[k: Int]() -> Float64:

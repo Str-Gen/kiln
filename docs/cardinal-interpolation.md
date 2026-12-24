@@ -107,8 +107,9 @@ sin(πz)/(πz), continued at z = 0 by 1. Its derivative in x is
 Reduce x to the nearest integer and signed remainder r in a half-cell.
 Every sample then shares the same sine and cosine up to parity. Handle
 the nearest sample separately so that the other reciprocals have
-magnitude at most two. Close to zero, use the odd Taylor polynomial for
-the derivative through r¹¹ to avoid subtracting two nearly equal values.
+magnitude at most two. For |r| ≤ 1/4, the shared
+[cardinal sine](transcendentals.md#cardinal-sine) kernel evaluates the
+odd derivative polynomial through r²³ to avoid cancellation.
 At an integer sample address, the other derivative terms have weight
 (−1)ᵏ/k for nonzero integer offset k. Sum in input order and rescale to
 physical time.

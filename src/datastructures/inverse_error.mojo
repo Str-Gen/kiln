@@ -1,25 +1,32 @@
 """Inverse error functions from central and complementary probabilities."""
 
-from std.collections import ImmSpan
-from std.math import abs, copysign, erf, erfc, exp, inf, isfinite, log
+from std.collections import Array, ImmSpan
+from std.math import abs, copysign, erfc, exp, inf, isfinite, log
 from ._probability import _mills, _normal_log_seed
-from ._special import SpecialFunctionError, _special_values
+from ._special import SpecialFunctionError, _four_way, _special_values
+
+
+def _inverse_coefficients() -> Array[Float64, 28]:
+    # y = erf_inv(p) satisfies y' = c exp(y^2), c=sqrt(pi)/2.
+    # Integrate (1/y')'=-2y. Equate powers of p in
+    # y'*(1/c - 2*integral_0^p y(t) dt) = 1.
+    var a = Array[Float64, 28](fill=0)
+    a[0] = Float64(0.88622692545275801365)
+    for k in range(1, 28):
+        var total = Float64(0)
+        for j in range(k):
+            var r = k - 1 - j
+            total += a[j] * a[r] * Float64(2 * r + 1) / Float64(j + 1)
+        a[k] = a[0] * total / Float64(2 * k + 1)
+    return a^
 
 
 def _central[w: Int](p: SIMD[.float64, w]) -> SIMD[.float64, w]:
-    # Halley's method for erf(x)-p. Near zero the first term
-    # already gives full relative accuracy, including subnormals.
-    comptime V = SIMD[.float64, w]
-    var c = V(Float64(0.88622692545275801365))
-    var start = c * p
-    var linear = p.lt(1e-8)
-    if linear.reduce_and():
-        return start
-    var x = start
-    for _ in range(3):
-        var step = (erf(x) - p) * (c * exp(x * x))
-        x -= step / x.fma(step, V(1))
-    return linear.select(start, x)
+    comptime table = _inverse_coefficients()
+    comptime c0 = table[0]
+    if p.lt(1e-8).reduce_and():
+        return p * c0
+    return p * _four_way[28, table, w](p * p)
 
 
 def _small_erfc[w: Int](q: SIMD[.float64, w]) -> SIMD[.float64, w]:

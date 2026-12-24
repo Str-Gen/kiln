@@ -1,6 +1,7 @@
 """Finite binary64 quaternion values and checked Hamilton arithmetic."""
 
 from std.math import isfinite, sqrt, frexp, ldexp, floor, sin, cos, asin
+from ._pi_reduce import _radian_ratio
 from .fixed_vector import VectorRead
 from ._exact_products import _Bins, _Factor, _add_product, _round_products
 
@@ -278,13 +279,6 @@ def rotate_vector[
     return [x, y, z]
 
 
-def _rotation_sinc(x: Float64) -> Float64:
-    if abs(x) < 1e-4:
-        var square = x * x
-        return 1 - square / 6 + square * square / 120
-    return sin(x) / x
-
-
 def slerp_shortest(
     a: Quaternion, b: Quaternion, t: Float64
 ) raises -> Quaternion:
@@ -336,9 +330,9 @@ def slerp_shortest(
             scale * sqrt(dw * dw + dx * dx + dy * dy + dz * dz) * 0.5,
         )
     )
-    var base = _rotation_sinc(theta)
-    var left = (1 - t) * _rotation_sinc((1 - t) * theta) / base
-    var right = t * _rotation_sinc(t * theta) / base
+    var base = _radian_ratio[1](theta)
+    var left = (1 - t) * _radian_ratio[1]((1 - t) * theta) / base
+    var right = t * _radian_ratio[1](t * theta) / base
     return Quaternion(
         left * q.w + right * r.w,
         left * q.x + right * r.x,

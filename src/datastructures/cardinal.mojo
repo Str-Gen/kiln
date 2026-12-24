@@ -1,8 +1,9 @@
 """Periodic trigonometric interpolation and finite sinc reconstruction."""
 
 from std.collections import ImmSpan
-from std.math import pi, tau, cos, sin, isfinite, remainder, round, frexp, ldexp
+from std.math import pi, tau, cos, sin, isfinite, remainder, frexp, ldexp
 from std.sys import simd_width_of
+from ._pi_reduce import _pi_part, _half_cell, _cardinal
 from .interpolation import (
     InterpolationError,
     _UniformAxis,
@@ -342,31 +343,6 @@ struct CardinalTrigonometric[fft_width: Int = simd_width_of[Float64]()](
         return _batch[width](queries, run)
 
 
-@inline(.always)
-def _central_sinc[
-    w: SIMDLength, //, prime: Bool
-](r: SIMD[.float64, w], s: SIMD[.float64, w], c: SIMD[.float64, w]) -> SIMD[
-    .float64, w
-]:
-    # The nearest sample uses the removable singularity at r=0.
-    # Near zero the derivative (cos(pi*r) - sinc(r))/r loses digits.
-    comptime V = SIMD[.float64, w]
-    var z = r.eq(0).select(V(1), r)
-    var y = s / z
-    comptime if prime:
-        var a = Float64(pi) * r
-        var q = a * a
-        var p = V(Float64(1.0 / 518918400))
-        p = q.fma(p, V(Float64(-1.0 / 3991680)))
-        p = q.fma(p, V(Float64(1.0 / 45360)))
-        p = q.fma(p, V(Float64(-1.0 / 840)))
-        p = q.fma(p, V(Float64(1.0 / 30)))
-        p = q.fma(p, V(Float64(-1.0 / 3)))
-        return abs(r).lt(0.0625).select(Float64(pi) * a * p, (c - y) / z)
-    else:
-        return r.eq(0).select(V(1), y)
-
-
 struct WhittakerShannon[Accumulator: SeriesAccumulator = CompensatedSeries](
     Copyable, Movable, Sized
 ):
@@ -428,14 +404,12 @@ struct WhittakerShannon[Accumulator: SeriesAccumulator = CompensatedSeries](
                 return self._grid.at_knots(knots)
         # Reduce the phase once per query to a signed half-cell. A
         # floating half-integer test gives parity without an Int cast.
-        var center = round(x)
-        var r = x - center
-        var half = center / 2
-        var odd = half.ne(round(half))
-        var angle = Float64(pi) * r
-        var s = sin(angle) / Float64(pi)
-        var c = abs(r).eq(0.5).select(V(0), cos(angle))
-        var local = _central_sinc[prime](r, s, c)
+        var (r, sign) = _pi_part[w](x)
+        var center = x - r
+        var odd = sign.lt(0)
+        var (sine, c, ratio) = _half_cell[w](r)
+        var s = sine / Float64(pi)
+        var local = _cardinal[w, prime](r, s, c, ratio)
         var total = V(0)
         var carry = V(0)
         for i in range(len(self)):

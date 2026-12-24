@@ -1,6 +1,17 @@
 """Inverse error functions, symmetry, extreme probabilities and typed errors."""
 
-from std.math import abs, erf, erfc, inf, isfinite, ldexp, nan, pi, sqrt
+from std.math import (
+    abs,
+    erf,
+    erfc,
+    inf,
+    isfinite,
+    ldexp,
+    nan,
+    nextafter,
+    pi,
+    sqrt,
+)
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
@@ -126,6 +137,22 @@ def test_error_index() raises:
         assert_equal(e, SpecialFunctionError.nonfinite_argument(6))
         caught += 1
     assert_equal(caught, 2)
+
+
+def test_central_series_switches() raises:
+    for x in [Float64(1e-8), Float64(0.5)]:
+        var a = nextafter(x, Float64(0))
+        var b = nextafter(x, Float64(1))
+        var p: List[Float64] = [a, x, b, -a, -x, -b, 0.125, 5e-324, 0.5]
+        comptime for w in [1, 2, 4, 8]:
+            var y = erf_inv_many[w](p)
+            for i in range(len(p)):
+                _relative(erf(y[i]), p[i], 9e-16)
+                _relative(y[i], erf_inv(p[i]), 9e-16)
+            assert_true(y[0] <= y[1] and y[1] <= y[2])
+    for i in range(1, 4097):
+        var p = Float64(i) / 8192
+        _relative(erf(erf_inv(p)), p, 9e-16)
 
 
 def main() raises:

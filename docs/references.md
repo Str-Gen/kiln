@@ -6722,6 +6722,61 @@ review](e-series/review-wave19.md) for both discrepancies and stress
 cases. The [API guide](probability-kernels.md) specifies endpoint
 limits covered by native tests.
 
+### Real special function panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13),
+[inference build flags](#inference-panels) and the [pinned Boost.Math
+and Boost.Multiprecision revisions](#incomplete-integrals-and-normal-tails)
+from the same HEAD and inventory gitlinks. Both are under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Keep comparison sources under ignored `sources/E077` through `sources/E080`.
+
+Use the [argument generators](../benchmarks/transcendental_inputs.mojo)
+directly on the native side. Reproduce the integer permutations, binary
+scaling and adjacent bit patterns independently on the C++ side. For
+each group j = 0…6 evaluate i = 0…1026. In Mojo, start one slot into
+a list and run widths 1, 2, 4 and 8. Emit i, j, native width if
+applicable, inputs and outputs in the order below. Use round-trip
+binary64 text. Require exact agreement on keys and inputs and a full
+set of 7,189 points per operation and width.
+
+| ID | Input function | Output order and external calls |
+|---|---|---|
+| E077 | `lambert_point` | W₀ of the first input, W₋₁ of the second, from [lambert_w.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/lambert_w.hpp) |
+| E078 | `integral_point` | `expint(x)` on the first input, then `expint(m,y)` on the second at orders 0, 1, 3 and 37, from [expint.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/expint.hpp) |
+| E079 | `zeta_point` | Compensated and plain zeta, both compared with `zeta(x)` from [zeta.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/zeta.hpp) |
+| E080 | `sine_point` | Normalized value, normalized derivative and radian value, using [sinc.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/sinc.hpp), [sin_pi.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/sin_pi.hpp) and [cos_pi.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/cos_pi.hpp) |
+
+For E080 the direct Boost `sinc_pi(x)` takes radians. To normalize,
+use `sinc_pi<T>(T(πx))` for |x| < 1/4 and `(sin_pi(x)/π)/x` elsewhere.
+For the derivative, use (cos_pi(x) − normalized value)/x except near
+zero. Put z = πx. For |x| < 0.001 use
+−πz(1 − z²/10 + z⁴/280 − z⁶/15120)/3. This derivative is an adapter
+composed from Boost primitives. Preserve its original results. For a
+second double replay and the timings, extend that cutoff to 1/64.
+
+Run double and a separate
+[`cpp_bin_float_quad`](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+pass with 113 significand bits. Promote the actual binary64 inputs
+and round each result once to binary64. For the direct radian comparison
+retain Boost double in both passes. Record reference exceptions as
+missing answers and include them in the discrepancy count. Reject any
+nonfinite answer in the matched pass.
+
+| Output | Acceptance before rounding allowance |
+|---|---|
+| E077 | 2·10⁻¹³ relative |
+| E078 | 3·10⁻¹³ relative, except 8·10⁻¹⁶ absolute for abs(Ei) < 1/8 |
+| E079 | 10⁻¹² relative |
+| E080 | 4·10⁻¹⁴/(1+abs(x)) absolute |
+
+Add two minimum subnormals to each allowance. Preserve the double,
+higher-precision and native streams separately. Check the
+[defining equations and thresholds](e-series/review-wave20.md)
+independently. The shared reduction also requires replaying the
+[QVM interpolation panel](e-series/slerp.md), the [cardinal series](cardinal-interpolation.md)
+and the [inverse normal integrals](#incomplete-integrals-and-normal-tails).
+
 ## Horizon continuation
 
 

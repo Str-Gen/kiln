@@ -1,5 +1,16 @@
 """Owen's T by a transformed integral, closed forms and symmetry."""
-from std.math import abs, atan, exp, inf, isfinite, nan, pi, sqrt, tan
+from std.math import (
+    abs,
+    atan,
+    exp,
+    inf,
+    isfinite,
+    nan,
+    nextafter,
+    pi,
+    sqrt,
+    tan,
+)
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
@@ -135,6 +146,33 @@ def test_failures() raises:
         assert_equal(e, SpecialFunctionError.nonfinite_argument(5))
         caught = True
     assert_true(caught)
+
+
+def test_small_slope_switch_and_mixed_lanes() raises:
+    for h in [Float64(0.125), Float64(1), Float64(7), Float64(35)]:
+        var b = Float64(1e-8) / max(h, Float64(1))
+        var a: List[Float64] = [
+            nextafter(b, Float64(0)),
+            b,
+            nextafter(b, Float64(1)),
+            -b,
+            1,
+            0.25,
+            b,
+            5e-324,
+            b * 0.125,
+        ]
+        var heights = List[Float64](length=len(a), fill=h)
+        comptime for w in [1, 2, 4, 8]:
+            var z = owens_t_many[w](heights, a)
+            for i in range(len(a)):
+                if abs(a[i]) <= b * 2:
+                    _relative(
+                        z[i],
+                        exp(-0.5 * h * h) * (a[i] / (2 * Float64(pi))),
+                        2e-15,
+                    )
+                _relative(z[i], owens_t(h, a[i]), 2e-15)
 
 
 def main() raises:

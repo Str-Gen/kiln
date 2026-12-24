@@ -888,3 +888,24 @@ from .incomplete_beta import (
 )
 from .inverse_error import erf_inv, erfc_inv, erf_inv_many, erfc_inv_many
 from .owens_t import owens_t, owens_t_many
+from .lambert_w import (
+    lambert_w0,
+    lambert_wm1,
+    lambert_w0_many,
+    lambert_wm1_many,
+)
+from .exponential_integral import (
+    expint_ei,
+    expint_ei_many,
+    expint_n,
+    expint_n_many,
+)
+from .riemann_zeta import riemann_zeta, riemann_zeta_many
+from .cardinal_sine import (
+    sinc,
+    sinc_many,
+    sinc_derivative,
+    sinc_derivative_many,
+    sinc_radians,
+    sinc_radians_many,
+)
