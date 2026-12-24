@@ -91,6 +91,10 @@ example-e-series = { depends-on = [
     "example-laguerre",
     "example-hermite",
     "example-gegenbauer",
+    "example-chebyshev",
+    "example-chebyshev-transform",
+    "example-jacobi",
+    "example-spherical-harmonic",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -177,7 +181,19 @@ test-e-series = { depends-on = [
     "test-laguerre",
     "test-hermite",
     "test-gegenbauer",
+    "test-chebyshev",
+    "test-chebyshev-transform",
+    "test-jacobi",
+    "test-spherical-harmonic",
 ] }
+test-spherical-harmonic = "mojo run --fp-mode contract=off -I src tests/test_spherical_harmonic.mojo"
+example-spherical-harmonic = "mojo run --fp-mode contract=off -I src examples/spherical_harmonic.mojo"
+test-jacobi = "mojo run --fp-mode contract=off -I src tests/test_jacobi.mojo"
+example-jacobi = "mojo run --fp-mode contract=off -I src examples/jacobi.mojo"
+test-chebyshev-transform = "mojo run --fp-mode contract=off -I src tests/test_chebyshev_transform.mojo"
+example-chebyshev-transform = "mojo run --fp-mode contract=off -I src examples/chebyshev_transform.mojo"
+test-chebyshev = "mojo run --fp-mode contract=off -I src tests/test_chebyshev.mojo"
+example-chebyshev = "mojo run --fp-mode contract=off -I src examples/chebyshev.mojo"
 test-gegenbauer = "mojo run --fp-mode contract=off -I src tests/test_gegenbauer.mojo"
 example-gegenbauer = "mojo run --fp-mode contract=off -I src examples/gegenbauer.mojo"
 test-hermite = "mojo run --fp-mode contract=off -I src tests/test_hermite.mojo"

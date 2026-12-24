@@ -914,3 +914,16 @@ from .associated_legendre import legendre_p, legendre_p_many
 from .laguerre import laguerre, laguerre_many
 from .hermite import hermite, hermite_many
 from .gegenbauer import gegenbauer, gegenbauer_many
+from .chebyshev import (
+    ChebyshevSeries,
+    chebyshev_t,
+    chebyshev_u,
+    chebyshev_t_prime,
+    chebyshev_t_many,
+    chebyshev_u_many,
+    chebyshev_t_prime_many,
+)
+from ._real_samples import SIMDRealFunction
+from .chebyshev_transform import chebyshev_interpolate, chebyshev_approximate
+from .jacobi import jacobi, jacobi_many
+from .spherical_harmonic import spherical_harmonic, spherical_harmonic_many

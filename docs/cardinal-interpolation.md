@@ -58,10 +58,23 @@ uses O(n log(1+n)) time and O(n) scratch. Retained coefficients and
 samples occupy O(n) space. A constant sequence has no nonzero harmonics.
 Remove the compensated mean before transforming other sequences.
 
-For a power of two, permute into bit-reversed order and combine pairs of
+For power-of-two lengths n ≥ 4, pack each pair as
+`z[j] = v[2j] + i v[2j+1]`. One half-length FFT gives Z. Let
+h=n/2. For 0<k<h/2 recover the even and odd spectra E and O as
+the half sum and the difference divided by 2i of Z[k] and the
+conjugate of Z[h−k]. Combine them with `W = exp(−πik/h)`.
+The required outputs at k and h−k are E+WO and the conjugate of
+E−WO. The real and imaginary parts of Z[0] give the DC and
+Nyquist terms by sum and difference. At h/2 use the conjugate
+of Z[h/2]. Lengths one and two use the direct complex transform.
+
+For each power-of-two complex transform, permute into
+bit-reversed order and combine pairs of
 half transforms into successively doubled lengths. The h-th half length
 uses the h roots of unity exp(−πij/h), stored contiguously by stage.
-Apply each root to the right half and write the sum and difference to
+Generate the first quadrant of the largest stage, rotate it by
+π/2 for the next quadrant and take every other root for each
+earlier stage. Apply each root to the right half and write the sum and difference to
 disjoint outputs. Full groups of butterflies operate in SIMD. Smaller
 stages use the scalar path. The transform recurrence follows CLRS,
 *Introduction to Algorithms*, fourth edition, Chapter 30.
@@ -69,10 +82,11 @@ stages use the scalar path. The transform recurrence follows CLRS,
 For other lengths use Bluestein's identity 2jk = j² + k² − (j−k)².
 Modulate sample j by exp(−πij²/n), convolve with exp(πij²/n) over
 positive and negative lags, then apply the first modulation to output k.
-The next power of two m ≥ 2n−1 permits the two lag ranges to coexist
-without overlap. Two forward transforms and one inverse transform with
+For 0 ≤ k ≤ ⌊n/2⌋ and 0 ≤ j < n, the lag k−j runs from 1−n to
+⌊n/2⌋. Choose the next power of two m ≥ n+⌊n/2⌋. The two lag
+ranges occupy distinct residues modulo m. Two forward transforms and one inverse transform with
 a final division by m yield the convolution. Compute j² modulo 2n with
-successive odd differences to keep the phase bounded. Since m < 4n,
+successive odd differences to keep the phase bounded. Since m < 3n,
 the same time and space bounds apply.
 
 Write the interpolant at phase θ = 2π(t−a)/T as the mean plus the real

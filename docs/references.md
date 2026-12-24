@@ -6831,6 +6831,75 @@ finite polynomial expansion using exact factorials and 256
 decimal digits at the exact binary inputs. See the [wave review](e-series/review-wave21.md)
 for independent tests, endpoint fixtures and the timing procedure.
 
+### Spectral panels
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13)
+and the [inference flags](#inference-panels). Use the same
+[Boost HEAD](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+gitlinks as the [orthogonal panels](#orthogonal-basis-panels),
+Boost.Math `4786dccb6968cc60996879e6eefd19bcc8ad0f10` and
+Boost.Multiprecision `a585504efa59a27ab9c1a2d4f1daca6b152f6588`,
+both under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Keep C++ inputs and harnesses in `sources/E085` through `sources/E088`.
+Generate inputs independently using the [dyadic grid](../benchmarks/orthogonal_inputs.mojo)
+and [spectral parameters](../benchmarks/spectral_inputs.mojo).
+
+For E085, E087 and E088 use the same i, group g, coordinate u
+and degree n as the orthogonal panels. Record i, g, native width
+when applicable, all coordinates and the four results in order,
+splitting complex outputs into real then imaginary parts. For
+E085 and E087 also record the four results at degree n−1 in the
+reference files. Use zero below degree zero and keep the same
+coefficient list for the Clenshaw column. Start native spans at
+element one. Use widths 1, 2, 4 and 8. Require unique keys, exact
+input agreement and round-trip binary64 text.
+
+| ID | Input | Modes 0 through 3 in order |
+|---|---|---|
+| E085 | u | [chebyshev.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/chebyshev.hpp) `chebyshev_t`, `chebyshev_u`, `chebyshev_t_prime` and `chebyshev_clenshaw_recurrence` on [−1,1] with coefficients ((17j+5) mod 23 − 11)/(j+1) for j=0…n rounded to binary64 first |
+| E087 | u | [jacobi.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/jacobi.hpp) `jacobi` with (α,β) = (0,0), (−3/4,5/4), (5/2,−1/2), then `jacobi_derivative` with (1,2) and order three |
+| E088 | θ = 1−abs(u) for abs(u)>0.999 and 5u otherwise, φ = ((337i+41g) mod 653 − 326)/16 | [spherical_harmonic.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/spherical_harmonic.hpp) `spherical_harmonic` with order 0, min(n,3), −min(n,3), n |
+
+Keep separate double and [113-bit](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+streams. Promote the actual binary inputs and round each reference
+result once to binary64. For E087 and E088 also run `long double`
+on x86-64. Mark a rejected Boost invocation as nonfinite. For
+finite reference y use the [orthogonal tolerance](#orthogonal-basis-panels)
+with predecessor scale for the individual real polynomials. For
+E085 mode 3 replace that scale by Σ abs(c[j]). For both E088
+components use √((2n+1)/(4π)). Retain disagreements for analysis
+with independent exact and high-precision expansions.
+
+E086 uses [chebyshev_transform.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/chebyshev_transform.hpp), including the
+[FFT implementation](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/fft.hpp)
+and [cos_pi.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/cos_pi.hpp). Compare these eight functions on [−1,1]
+in order, numbered 0 through 7.
+
+| Modes | Functions |
+|---|---|
+| 0, 1, 2, 3 | 1+2x, x², exp(x), 1/(1+25x²) |
+| 4, 5, 6, 7 | sin(32x), cos(313x), cos(611x), sin(1000x) |
+
+For g=0…7 use n=1, 7, 16, 31, 64, 127, 256, 1,027. Give
+`detail::dct_ii<double>(n)` the samples f(cos_pi((2j+1)/(2n)))/n
+at j=0…n−1. Use `execute` in place. For g=8 construct
+`chebyshev_transform<double>` on [−1,1] with relative tolerance
+10⁻¹² and four grids. Collect `coefficients()`. Record g, mode,
+native width when applicable, coefficient count and all coefficients
+in ascending order. In the reference files insert a peak sample
+magnitude after the count, using zero as the placeholder in the
+ordinary Boost stream.
+
+For the independent 113-bit calculation evaluate T_k at the exact
+angle grid rounded to 113 bits and sum each column against 2f/n,
+without an FFT. For g=8 repeat at n=256, 512, 1,024 and 2,048
+until the trailing ten coefficients are strictly below the same
+relative threshold. Discard the full small tail. Require equal
+counts. The coefficient tolerance is 2·10⁻¹² times the maximum
+absolute sample on the accepted grid plus 2·2⁻¹⁰⁷⁴. Use all
+four native widths. The [wave review](e-series/review-wave22.md)
+gives the independent checks and timing workloads.
+
 ## Horizon continuation
 
 

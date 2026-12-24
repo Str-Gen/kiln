@@ -60,28 +60,45 @@ struct _Twiddles[width: Int](Movable):
 
     def __init__(out self, n: Int):
         self._roots = _ComplexBuffer(n)
-        var h = 1
-        while h < n:
-            var step = Float64(pi) / Float64(h)
-            var j = 0
-            comptime if Self.width > 1:
-                comptime w = Self.width
-                var re = self._roots.real.unsafe_ptr()
-                var im = self._roots.imag.unsafe_ptr()
-                while h - j >= w:
-                    # SAFETY: [h+j,h+j+w) lies in [h,2h), 2h<=n.
-                    var a = iota[.float64, w](Float64(j)) * step
-                    re.unsafe_store[width=w](h + j, cos(a))
-                    im.unsafe_store[width=w](h + j, sin(a))
-                    j += w
-            while j < h:
-                self._roots.real[h + j] = cos(Float64(j) * step)
-                self._roots.imag[h + j] = sin(Float64(j) * step)
-                j += 1
-            if h >= 2:
-                self._roots.real[h + h // 2] = 0
-                self._roots.imag[h + h // 2] = 1
-            h *= 2
+        if n < 2:
+            return
+        self._roots.real[1] = 1
+        if n == 2:
+            return
+        # The second quadrant is the first rotated by pi/2.
+        # Earlier stages use every other point of the following
+        # stage. Only n/4 sine and cosine arguments are needed.
+        var h = n // 2
+        var mid = h // 2
+        var step = Float64(pi) / Float64(h)
+        var j = 0
+        comptime if Self.width > 1:
+            comptime w = Self.width
+            var re = self._roots.real.unsafe_ptr()
+            var im = self._roots.imag.unsafe_ptr()
+            while mid - j >= w:
+                # SAFETY: both full groups are in [h,n) and disjoint.
+                var a = iota[.float64, w](Float64(j)) * step
+                var c = cos(a)
+                var s = sin(a)
+                re.unsafe_store[width=w](h + j, c)
+                im.unsafe_store[width=w](h + j, s)
+                re.unsafe_store[width=w](h + j + mid, -s)
+                im.unsafe_store[width=w](h + j + mid, c)
+                j += w
+        while j < mid:
+            var c = cos(Float64(j) * step)
+            var s = sin(Float64(j) * step)
+            self._roots.real[h + j] = c
+            self._roots.imag[h + j] = s
+            self._roots.real[h + j + mid] = -s
+            self._roots.imag[h + j + mid] = c
+            j += 1
+        while h > 2:
+            h //= 2
+            for k in range(h, 2 * h):
+                self._roots.real[k] = self._roots.real[2 * k]
+                self._roots.imag[k] = self._roots.imag[2 * k]
 
     def _stage[w: Int, inverse: Bool](self, mut data: _ComplexBuffer, h: Int):
         var x = data.real.unsafe_ptr()
@@ -122,6 +139,72 @@ struct _Twiddles[width: Int](Movable):
             h *= 2
 
 
+@inline(.always)
+def _separate[
+    w: Int
+](
+    mut result: _ComplexBuffer,
+    z: _ComplexBuffer,
+    roots: _ComplexBuffer,
+    h: Int,
+    k: Int,
+):
+    # SAFETY: [k,k+w) and its reflection lie strictly between
+    # zero and h, on opposite sides of the midpoint. The roots
+    # for the last stage occupy [h,2h).
+    comptime V = SIMD[.float64, w]
+    var a = z.real.unsafe_ptr().unsafe_load[width=w](k)
+    var b = z.imag.unsafe_ptr().unsafe_load[width=w](k)
+    var c = V(0)
+    var d = V(0)
+    comptime for j in range(w):
+        c[j] = z.real[h - k - j]
+        d[j] = z.imag[h - k - j]
+    var cosine = roots.real.unsafe_ptr().unsafe_load[width=w](h + k)
+    var sine = roots.imag.unsafe_ptr().unsafe_load[width=w](h + k)
+    # Twice the transforms of even and odd samples, followed by
+    # the final butterfly. F[h-k] is the conjugate of the difference.
+    var er = a + c
+    var ei = b - d
+    var r = cosine.fma(b + d, sine * (c - a))
+    var s = cosine.fma(c - a, -sine * (b + d))
+    var a0 = (er + r) * 0.5
+    var b0 = (ei + s) * 0.5
+    var a1 = (er - r) * 0.5
+    var b1 = (s - ei) * 0.5
+    result.real.unsafe_ptr().unsafe_store[width=w](k, a0)
+    result.imag.unsafe_ptr().unsafe_store[width=w](k, b0)
+    comptime for j in range(w):
+        result.real[h - k - j] = a1[j]
+        result.imag[h - k - j] = b1[j]
+
+
+def _paired_fft[w: Int](v: ImmSpan[Float64, _]) -> _ComplexBuffer:
+    # For power-of-two n>=4 transform z_j = v_(2j) + i*v_(2j+1).
+    # Hermitian symmetry recovers both transforms from each mirror pair.
+    var half = len(v) // 2
+    var z = _ComplexBuffer(half)
+    for i in range(half):
+        z.real[i] = v[2 * i]
+        z.imag[i] = v[2 * i + 1]
+    var roots = _Twiddles[w](len(v))
+    roots.transform[False](z)
+    var result = _ComplexBuffer(half + 1)
+    result.real[0] = z.real[0] + z.imag[0]
+    result.real[half] = z.real[0] - z.imag[0]
+    result.real[half // 2] = z.real[half // 2]
+    result.imag[half // 2] = -z.imag[half // 2]
+    var k = 1
+    comptime if w > 1:
+        while k <= half // 2 - w:
+            _separate[w](result, z, roots._roots, half, k)
+            k += w
+    while k < half // 2:
+        _separate[1](result, z, roots._roots, half, k)
+        k += 1
+    return result^
+
+
 def _real_fft[w: Int](v: ImmSpan[Float64, _]) -> _ComplexBuffer:
     """Return frequencies 0 through floor(n/2), without normalization.
 
@@ -131,6 +214,8 @@ def _real_fft[w: Int](v: ImmSpan[Float64, _]) -> _ComplexBuffer:
     comptime assert w in (1, 2, 4, 8), "invalid FFT width"
     var n = len(v)
     if n & (n - 1) == 0:
+        if n >= 4:
+            return _paired_fft[w](v)
         var data = _ComplexBuffer(n)
         for i in range(n):
             data.real[i] = v[i]
@@ -139,7 +224,10 @@ def _real_fft[w: Int](v: ImmSpan[Float64, _]) -> _ComplexBuffer:
     # Bluestein's identity 2jk = j² + k² - (j-k)² turns the transform
     # into a convolution. Pad to keep both signed lag ranges disjoint.
     var m = 1
-    while m < 2 * n - 1:
+    # Only frequencies k=0..floor(n/2) are needed. Their lags
+    # k-j range from 1-n to floor(n/2). Store these distinct lags
+    # modulo m, cutting the padding at many transform lengths.
+    while m < n + n // 2:
         m *= 2
     var a = _ComplexBuffer(m)
     var b = _ComplexBuffer(m)
@@ -158,8 +246,9 @@ def _real_fft[w: Int](v: ImmSpan[Float64, _]) -> _ComplexBuffer:
             c = 0
         a.real[j] = v[j] * c
         a.imag[j] = -v[j] * s
-        b.real[j] = c
-        b.imag[j] = s
+        if j <= n // 2:
+            b.real[j] = c
+            b.imag[j] = s
         if j:
             b.real[m - j] = c
             b.imag[m - j] = s

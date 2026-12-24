@@ -48,19 +48,35 @@ trait _EndpointRecurrence(ThreeTermRecurrence):
 
     comptime symmetric: Bool
 
+    def refine[w: Int](self, t: SIMD[.float64, w]) -> SIMD[.bool, w]:
+        """Select offsets needing endpoint correction."""
+        return abs(t).le(0.0009765625 if Self.symmetric else 0.5)
+
     def endpoint(self, k: Int) -> Tuple[Float64, Float64, Float64]:
         """Return the coefficients a,g,d for the first-difference form."""
+        ...
+
+
+trait _ReflectedRecurrence(Deinitable, _EndpointRecurrence):
+    """The negative endpoint uses the same law with reflected parameters."""
+
+    def reflected(self) -> Self:
         ...
 
 
 @inline(.never)
 def _at_endpoint[
     B: _EndpointRecurrence, //, w: Int
-](b: B, n: Int, t: SIMD[.float64, w]) -> SIMD[.float64, w]:
+](
+    b: B,
+    n: Int,
+    t: SIMD[.float64, w],
+    initial: SIMD[.float64, w] = SIMD[.float64, w](1),
+) -> SIMD[.float64, w]:
     # Let delta[k] = p[k] - (g[k]/d[k])*p[k-1].
     # Substitution in the original recurrence cancels p[k-2].
     # At t=0 every delta is zero, even when p is small.
-    var p = SIMD[.float64, w](1)
+    var p = initial
     var delta = SIMD[.float64, w](0)
     var carry = SIMD[.float64, w](0)
     for k in range(1, n + 1):
@@ -196,13 +212,26 @@ def _evaluate[
         p = y
     comptime if conforms_to(B, _EndpointRecurrence):
         var t = abs(x) - 1 if B.symmetric else x
-        var close = abs(t).le(0.0009765625 if B.symmetric else 0.5)
+        var close = b.refine[w](t)
         if close.reduce_or():
             var argument = close.select(t, V(0))
             comptime for pos in range(0, w, group):
                 if close.slice[group, offset=pos]().reduce_or():
                     var a = argument.slice[group, offset=pos]()
-                    var endpoint = _at_endpoint[group](b, n, a)
+                    var endpoint: SIMD[.float64, group]
+                    comptime if conforms_to(B, _ReflectedRecurrence):
+                        var left = x.slice[group, offset=pos]().lt(0)
+                        if left.reduce_and():
+                            endpoint = _at_endpoint[group](b.reflected(), n, a)
+                        else:
+                            endpoint = _at_endpoint[group](b, n, a)
+                            if left.reduce_or():
+                                endpoint = left.select(
+                                    _at_endpoint[group](b.reflected(), n, a),
+                                    endpoint,
+                                )
+                    else:
+                        endpoint = _at_endpoint[group](b, n, a)
                     comptime if B.symmetric:
                         if n % 2:
                             endpoint = (
