@@ -6141,6 +6141,83 @@ large scale differences, subnormals, midpoint ties and leading zeros.
 The Boost quartic implementation treats a sufficiently small leading
 coefficient as a degree reduction. Kiln removes only exact zeros.
 
+### Fraction and series panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the [inventory](#boost-module-inventory) use the same
+[Boost.Math revision](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Compile against those local headers and check generated dependencies
+for other installations. The
+[pinned stdlib](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+has `math.gcd`, elementary functions and `SIMD.reduce_add`. Use these
+on the common rational, closed-form and exactly additive dyadic
+fixtures. The indexed stopping rules, checked histories and Cohen
+transform require independent models.
+
+Use zero-based indices. Require identical metadata, generator call
+counts and integer records. For binary64 estimates require finiteness
+and absolute deviation at most 10⁻¹² + 10⁻¹² × |reference|. Compare
+widths directly. For accumulated timing checksums use
+10⁻⁸ + 10⁻¹¹ × |reference|, exact integers and counts. Keep typed
+failure cases, unsupported domains and convergence policies with
+different stopping criteria in the native tests.
+
+**E041.** For [fraction.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/fraction.hpp)
+compare `continued_fraction_b` and `continued_fraction_a` with finite
+positive truncations of 2, 7, 12 and 18 terms. For each seed s from
+0 to 1,023 generate
+
+    aᵢ = 1 + ((s + 17i) mod 251) / 512
+    bᵢ = 1 + ((11s + 23i) mod 127) / 256
+
+Use both tolerances zero in Mojo and pass Boost a zero factor and n−1
+remaining steps after its initial sample. Count generator calls directly.
+The Boost method updates a multiplicative correction. It can stop early
+if this rounds to one. Require exactly n invocations on this panel.
+Evaluate the same finite nested expressions from the inside in rational
+arithmetic and round once. Test widths one and two. The native recurrence
+can cross a pole without substituting a small value for a zero denominator.
+
+**E042.** For [simple_continued_fraction.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/simple_continued_fraction.hpp)
+take (d+i)/d for d in 1, 8, 64, 256 and i from 0 to 4,095.
+These are exactly representable. Read `partial_denominators()` from
+`simple_continued_fraction<double, std::int64_t>`, reconstruct
+convergent numerators and denominators from adjacent pairs and compare
+every triple at widths one and two. Kiln takes exact integers with a
+budget of 128. Check the canonical quotients with Euclidean division
+and the final fraction by reduction. The Boost coefficient finder
+starts from a floating value and applies its own termination heuristic.
+No claim extends to arbitrary rational inputs rounded to binary64.
+
+**E043.** For [series.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/series.hpp)
+make 64 rows and 3, 67 or 1,031 columns. Start one Float64 into storage.
+At row r and column j, take
+
+    x = (1 + ((131j + 17r) mod 1024) / 1024) × 2^(−(1 + j mod 3)r)
+
+Negate x when both indices are odd. Use initial value 0.25, absolute
+tolerance zero and relative tolerance zero or 10⁻¹². No term vanishes.
+Compare `sum_series` and `PlainSeries` with one qualifying term,
+counting calls separately because the Boost counter changes after
+the stop test. Also compare `CompensatedSeries` with the correctly
+rounded exact dyadic sum of each consumed prefix. Run the callback
+and every column width 1, 2, 4 and 8. Later values in inactive lanes
+are outside the mathematical sum.
+
+**E044.** For [cohen_acceleration.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/cohen_acceleration.hpp)
+supply identical nonnegative magnitudes
+1 / (1 + (1 + s mod 5)i + s/64) at lengths 8, 16, 22, 32 and 40,
+seeds 0 through 1,023. Pass the count explicitly. Boost builds
+floating coefficients at runtime. Kiln generates integer coefficients
+at compile time. Compare single spans and a transposed table, each
+at offset one, with widths 1, 2, 4 and 8. Independently reconstruct
+the [binomial weights](series-summation.md#cohen-acceleration)
+and apply them exactly to the binary64 inputs before rounding.
+
+See [wave 11](e-series/review-wave11.md) for measurements and scope.
+
 ## Horizon continuation
 
 

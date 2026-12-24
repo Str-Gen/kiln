@@ -47,6 +47,10 @@ example-e-series = { depends-on = [
     "example-safeguarded-newton",
     "example-cubic-roots",
     "example-quartic-roots",
+    "example-continued-fraction",
+    "example-convergents",
+    "example-series-sum",
+    "example-cohen-acceleration",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -89,7 +93,19 @@ test-e-series = { depends-on = [
     "test-safeguarded-newton",
     "test-cubic-roots",
     "test-quartic-roots",
+    "test-continued-fraction",
+    "test-convergents",
+    "test-series-sum",
+    "test-cohen-acceleration",
 ] }
+test-cohen-acceleration = "mojo run --fp-mode contract=off -I src tests/test_cohen_acceleration.mojo"
+example-cohen-acceleration = "mojo run --fp-mode contract=off -I src examples/cohen_acceleration.mojo"
+test-series-sum = "mojo run --fp-mode contract=off -I src tests/test_series_sum.mojo"
+example-series-sum = "mojo run --fp-mode contract=off -I src examples/series_sum.mojo"
+test-convergents = "mojo run --fp-mode contract=off -I src tests/test_convergents.mojo"
+example-convergents = "mojo run --fp-mode contract=off -I src examples/convergents.mojo"
+test-continued-fraction = "mojo run --fp-mode contract=off -I src tests/test_continued_fraction.mojo"
+example-continued-fraction = "mojo run --fp-mode contract=off -I src examples/continued_fraction.mojo"
 test-quartic-roots = "mojo run --fp-mode contract=off -I src tests/test_quartic_roots.mojo"
 example-quartic-roots = "mojo run --fp-mode contract=off -I src examples/quartic_roots.mojo"
 test-cubic-roots = "mojo run --fp-mode contract=off -I src tests/test_cubic_roots.mojo"

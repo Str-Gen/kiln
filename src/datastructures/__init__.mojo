@@ -789,3 +789,24 @@ from .root_finding import (
     safeguarded_newton,
 )
 from .real_roots import PolynomialRootError, cubic_roots, quartic_roots
+from .series import (
+    SeriesError,
+    SeriesStatus,
+    SeriesResult,
+    continued_fraction_b,
+    continued_fraction_a,
+)
+from .convergents import (
+    ConvergentError,
+    Convergent,
+    ConvergentBuilder,
+    simple_convergents,
+)
+from .series_sum import (
+    SeriesAccumulator,
+    PlainSeries,
+    CompensatedSeries,
+    sum_series,
+    sum_series_columns,
+)
+from .cohen_acceleration import cohen_acceleration, cohen_acceleration_columns
