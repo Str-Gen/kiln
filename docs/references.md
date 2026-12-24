@@ -6485,6 +6485,88 @@ both programs. Adaptive policies, stopping estimates and work need
 not coincide. See [integration contracts](integration.md) and
 [wave 15 results](e-series/review-wave15.md).
 
+### Inference panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the inventory revision `0a88d6c4156283adb7e9333321bae8c9824a443c`
+select the same [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use [univariate_statistics.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/univariate_statistics.hpp) for the reference
+mean, sample variance and median. Tail and continued-fraction references
+include [beta.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/beta.hpp), [gamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/gamma.hpp),
+[normal.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/normal.hpp), [students_t.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/students_t.hpp)
+and [chi_squared.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/chi_squared.hpp). Use the locked Mojo
+build with `-O3 --fp-mode contract=off -I build -I benchmarks` and
+C++17 with `-O3 -march=x86-64-v3 -DNDEBUG -ffp-contract=off` on Intel.
+Inspect compile dependencies for stray system Boost headers.
+
+Generate both streams separately as in [inference_inputs](../benchmarks/inference_inputs.mojo).
+Use n in [5,8,17,31,64,127,263,513], j from 0 to 127, and m = n+j mod 5
+with the remainder taken before addition. Left and right have n and m
+entries and initial UInt64 states j+17 and j+371. Advance before each
+zero-based i by s ← 6364136223846793005s + 1442695040888963407 modulo
+2⁶⁴. Set v = ((s >> 32) mod 33)−16. If j mod 3 = 1 set every i mod 3
+= 1 to zero. If j mod 3 = 2 add 3((i mod 9)−4). Finally fix the first
+three values to [−5,0,9] on the left and [−3,7,−4] on the right.
+Divide by 8 on both sides, multiplying the right by 2^(j mod 4).
+Use µ = ((j mod 13)−6)/16.
+
+Emit one row per (n,j,mode) for Boost double and one per key and width
+1, 2, 4 and 8 for Mojo. Preserve the signed statistic, two-sided
+probability (upper for E064), degrees of freedom or exact count key
+and raw reference probability where different. Compare statistics
+and degrees within 3×10⁻¹²(1+|reference|), probabilities within
+3×10⁻¹² absolute, and all discrete outputs exactly. Require finite
+values and the same bounds against width one.
+
+- **E061** uses [t_test.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/t_test.hpp). In order compare
+  `one_sample_t_test` with null µ, `paired_samples_t_test` on n pairs,
+  `two_sample_t_test` on n and m with adaptive pooling, then the
+  `detail` Welch and pooled implementations on those group summaries.
+  Recompute degrees from the sample variances, using Welch when one
+  sample standard deviation exceeds twice the other in adaptive mode.
+- **E062** uses [z_test.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/z_test.hpp) with population
+  variances v = (1+j mod 17)/4 and u = 2+j mod 7. The public one-sample
+  summary takes the square root of v in its second slot, because it
+  divides that input by √n directly. Supply µ as the null. The
+  two-group `detail::two_sample_z_test_impl` takes both variances
+  without transformation. Keep the two returned scores and raw
+  probabilities. These constructors set the reference normal location
+  to d = n−1 or n+m−1. Check that behavior separately against
+  erfc((|z|+d)/√2). Compare Kiln's p to twice the Boost **standard**
+  normal upper tail at |z|. A minimal diagnostic has mean equal to
+  the null, n = 5, variance one and score zero. The raw code evaluates
+  2Φ(−4) where the standard law gives one.
+- **E063** uses [runs_test.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/runs_test.hpp). Test above and below
+  zero, µ and the sample median in that order. Drop ties. Count runs
+  independently and encode 10⁶ × above + 10³ × below + runs. All
+  three fields are below 1,000. For fewer than two surviving rows the
+  native contract raises. Those cases go in the separate model suite.
+- **E064** uses [ljung_box.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/ljung_box.hpp). Compare 1, default,
+  min(8,n−1) and min(31,n−1) lags. Subtract j mod 4 degrees in the last
+  two cases. Keep raw 1−CDF results and compare to the direct Boost
+  complement at the same score. Count positive tails rounded to zero
+  by subtraction.
+
+For a separate **probability grid** use Boost long-double complement
+functions, double arguments and double output. Take absolute Student
+statistics i/16 for i = 0…768 and powers of two at exponents −1074,
+−1022, −600, −100, −50, −25, −10, 10, 20, 30, 40, 50, 100, 200,
+300, 400, 500, 550, 600, 700, 800, 900, 1000 and 1023. Set the
+smallest positive Float64 explicitly. Test df = 1, 1.00001, 1.25,
+1.5, 2, 2.1, 3, 7, 9.25, 15.75, 31, 32, 63.99, 64, 64.0001, 128,
+1000, 65535, 10⁶, 10¹⁰, 10¹⁵, 10¹⁸. Test normal scores i/128 for
+i = 0…5040. Compare twice the smaller tail for both laws. For
+chi-square degrees d in [1,2,3,4,5,6,7,8,11,22,32,63,64,65,123,128,
+511,1024,32767,65536,1000000] take nonnegative d+i√(2d)/10 for i
+from −400 through 400, followed by i²/4 for i from 0 through 100.
+
+With U = 2⁻¹⁰⁷⁴ and p the reference, allow normal absolute error
+10⁻¹²p+4U. For Student and chi-square use 4×10⁻¹¹p at p ≥ 10⁻³⁰⁰
+and 5×10⁻¹⁰p+64U below that. See [wave 16](e-series/review-wave16.md)
+for rejection details and the same-process timing controls.
+
 ## Horizon continuation
 
 

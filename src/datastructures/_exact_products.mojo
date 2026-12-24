@@ -49,10 +49,8 @@ def _carry(mut bins: _Bins):
         bins[i] &= _Signed(_MASK)
 
 
-def _round_products[halve: Bool = False](mut bins: _Bins) -> Float64:
-    # Units of 2**-2148, or 2**-2149 for half the sum. Overflow returns
-    # infinity so that each caller can report its own arithmetic error.
-    comptime cut = 1074 + Int(halve)
+def _magnitude(mut bins: _Bins) -> Tuple[Bool, Int]:
+    # Carry the signed base-2^60 digits, returning sign and top index.
     _carry(bins)
     var negative = bins[71] < 0
     if negative:
@@ -62,6 +60,26 @@ def _round_products[halve: Bool = False](mut bins: _Bins) -> Float64:
     var top = 71
     while top > 0 and not bins[top]:
         top -= 1
+    return negative, top
+
+
+def _scaled_products(mut bins: _Bins) -> Tuple[Float64, Int]:
+    # Keep the leading two digits for a later division. Leave the
+    # exponent separate since the unscaled sum can exceed Float64.
+    var (negative, top) = _magnitude(bins)
+    var head = Float64(UInt64(bins[top]))
+    if top:
+        head += Float64(UInt64(bins[top - 1])) / Float64(1 << 60)
+    if negative:
+        head = -head
+    return head, 60 * top - 2148
+
+
+def _round_products[halve: Bool = False](mut bins: _Bins) -> Float64:
+    # Units of 2**-2148, or 2**-2149 for half the sum. Overflow returns
+    # infinity so that each caller can report its own arithmetic error.
+    comptime cut = 1074 + Int(halve)
+    var (negative, top) = _magnitude(bins)
     if not bins[top]:
         return 0
     var last = 60 * top + 63 - Int(count_leading_zeros(UInt64(bins[top])))

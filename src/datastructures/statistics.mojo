@@ -13,6 +13,10 @@ enum StatisticsError(Equatable, ImplicitlyCopyable, Writable):
     case count_overflow
     case arithmetic_overflow
     case invalid_state
+    case invalid_variance
+    case invalid_rule
+    case invalid_fit
+    case convergence_failure
     case constant_sample
     case invalid_lag
     case length_mismatch

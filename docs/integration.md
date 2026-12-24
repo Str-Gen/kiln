@@ -119,7 +119,11 @@ nonzero proxy at the outer boundary signals an unresolved tail.
 Require at least four complete grids, two consecutive changes
 within target, and tail and roundoff indicators within target.
 The coefficient table through level eight stores 1,537 positive-side
-and central pairs by symmetry, 24,592 bytes. Finer grids evaluate
+and central pairs by symmetry, 24,592 bytes. On complete SIMD groups,
+gather absolute grid positions and weights at twice the absolute node
+index scaled to level eight. Restore signs lane by lane. Incomplete
+groups read only their live entries. See the [lookup comparison](e-series/review-wave16.md#whole-line-grid-lookup).
+Finer grids evaluate
 hyperbolic functions in SIMD groups. Work is linear in points visited
 plus O(1), with O(width) temporary storage.
 

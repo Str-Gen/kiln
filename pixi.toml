@@ -67,6 +67,10 @@ example-e-series = { depends-on = [
     "example-gauss-hermite",
     "example-sinh-sinh",
     "example-ooura-fourier",
+    "example-student-test",
+    "example-mean-z-test",
+    "example-runs-test",
+    "example-ljung-box",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -129,7 +133,19 @@ test-e-series = { depends-on = [
     "test-gauss-hermite",
     "test-sinh-sinh",
     "test-ooura-fourier",
+    "test-student-test",
+    "test-mean-z-test",
+    "test-runs-test",
+    "test-ljung-box",
 ] }
+test-ljung-box = "mojo run --fp-mode contract=off -I src tests/test_ljung_box.mojo"
+example-ljung-box = "mojo run --fp-mode contract=off -I src examples/ljung_box.mojo"
+test-runs-test = "mojo run --fp-mode contract=off -I src tests/test_runs_test.mojo"
+example-runs-test = "mojo run --fp-mode contract=off -I src examples/runs_test.mojo"
+test-mean-z-test = "mojo run --fp-mode contract=off -I src tests/test_mean_z_test.mojo"
+example-mean-z-test = "mojo run --fp-mode contract=off -I src examples/mean_z_test.mojo"
+test-student-test = "mojo run --fp-mode contract=off -I src tests/test_student_test.mojo"
+example-student-test = "mojo run --fp-mode contract=off -I src examples/student_test.mojo"
 test-ooura-fourier = "mojo run --fp-mode contract=off -I src tests/test_ooura_fourier.mojo"
 example-ooura-fourier = "mojo run --fp-mode contract=off -I src examples/ooura_fourier.mojo"
 test-sinh-sinh = "mojo run --fp-mode contract=off -I src tests/test_sinh_sinh.mojo"

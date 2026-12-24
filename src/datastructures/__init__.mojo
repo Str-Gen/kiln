@@ -832,3 +832,17 @@ from .gauss_kronrod import KronrodResult, gauss_kronrod
 from .gauss_hermite import gauss_hermite
 from .sinh_sinh import sinh_sinh
 from .ooura_fourier import OouraFourier, OouraSine, OouraCosine
+from ._inference import Alternative, MeanTestResult
+from .student_test import (
+    StudentResult,
+    SampleVarianceRule,
+    WelchVariance,
+    PooledVariance,
+    AdaptiveVariance,
+    one_sample_t_test,
+    two_sample_t_test,
+    paired_t_test,
+)
+from .mean_z_test import one_sample_z_test, two_sample_z_test
+from .runs_test import RunsResult, runs_test, median_runs_test
+from .ljung_box import LjungBoxResult, ljung_box

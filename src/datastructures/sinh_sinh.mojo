@@ -51,6 +51,17 @@ def _nodes[
         ref a = global_constant[table]()
         var delta = SIMD[.float64, width](0)
         var weights = SIMD[.float64, width](0)
+        comptime if width > 1:
+            if count == width:
+                var stride = 1 if level == 0 else 2
+                var j = iota[.int, width](Int(0)) * stride + k
+                var key = abs(j) << (_CACHE_LEVEL + 1 - level)
+                # SAFETY: every lane is a live grid point. Thus
+                # |j| <= 6 << level and key+1 < 2 * _PAIRS.
+                var ptr = a.unsafe_ptr()
+                var x = ptr.unsafe_gather[width=width](key)
+                var w = ptr.unsafe_gather[width=width](key + 1)
+                return j.lt(0).select(-x, x), w
         for i in range(count):
             var j = k + (i if level == 0 else 2 * i)
             var key = abs(j) << (_CACHE_LEVEL + 1 - level)

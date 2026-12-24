@@ -170,9 +170,13 @@ the input, with no deviation buffer. This direct method prioritizes
 short lag prefixes. Computing all lags can be faster asymptotically
 via convolution, with different numerical and scratch requirements.
 
-Width one compensates each product accumulation. An optional positive
-power-of-two width w reduces at most 32 products per lane between
-compensated updates. Each full load starts at i or i+h and ends by
+Width one compensates each product accumulation. The [inference
+work](inference.md) extends SIMD to the extrema scan, compensated
+scaled mean and stored deviations. At a positive power-of-two width
+w > 1, each lane compensates the mean independently. Fold sums and
+corrections in lane order and include the scalar tail. Both the
+denominator and nonzero lags then reduce at most 32 products per
+lane between compensated updates. Each full load starts at i or i+h and ends by
 i+w+h ≤ n, using only scalar alignment. The loop advances by at least
 w and a scalar tail covers the remainder. Lane storage is O(w).
 Rounding varies with width. Force 1, 2, 4, 8, 16 and the compilation
@@ -183,7 +187,10 @@ pairs using exact centered integers n xᵢ−Σx. Exercise alternating
 signals, every impulse location through n = 33, invalid lags, extreme
 scales and 1,024 seeded shifted inputs.
 
-For [measurements](references.md#c31--lagged-autocorrelation) check
+The original table below predates the SIMD centering pass. For its
+effect on [Ljung–Box tests](e-series/review-wave16.md#lag-preparation)
+see the paired measurements. For the original
+[measurements](references.md#c31--lagged-autocorrelation) check
 all output positions against a direct two-pass model. Time centering,
 allocation, evaluation and release. Keep the output and sum a scaled
 combination of lags 1 and k. The table gives median **µs** (MAD)

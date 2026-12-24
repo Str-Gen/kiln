@@ -4,7 +4,7 @@ from std.bit import count_leading_zeros
 from std.collections import Array, ImmSpan
 from std.math import isfinite, sqrt
 from std.memory import bitcast
-from ._compensated import _Compensated
+from ._compensated import _Compensated, _compensated_add
 from .selection import nth_element
 from .statistics import StatisticsError
 
@@ -213,26 +213,81 @@ struct _Center(ImplicitlyCopyable):
         return (x - self.anchor) / self.radius - self.mean
 
 
-def _center(data: ImmSpan[Float64, _]) raises StatisticsError -> _Center:
+def _scaled_sum[
+    width: Int, square: Bool
+](
+    data: ImmSpan[Float64, _], anchor: Float64, radius: Float64, mean: Float64
+) -> Float64:
+    # Positive radius. Sum normalized offsets, or their centered squares.
+    var total = _Compensated()
+    var i = 0
+    comptime if width > 1:
+        var ptr = data.unsafe_ptr()
+        var sums = SIMD[.float64, width](0)
+        var carry = SIMD[.float64, width](0)
+        while i <= len(data) - width:
+            # SAFETY: a full group is present, with Float64 alignment.
+            var x = ptr.unsafe_load[width=width, alignment=8](i)
+            var v = (x - anchor) / radius
+            comptime if square:
+                v -= mean
+                v *= v
+            sums, carry = _compensated_add[width](sums, carry, v)
+            i += width
+        for lane in range(width):
+            total.add(sums[lane])
+            total.add(carry[lane])
+    while i < len(data):
+        var v = (data[i] - anchor) / radius
+        comptime if square:
+            v -= mean
+            v *= v
+        total.add(v)
+        i += 1
+    return total.value()
+
+
+def _center[
+    width: Int = 1, allow_constant: Bool = False
+](data: ImmSpan[Float64, _]) raises StatisticsError -> _Center:
     if not len(data):
         raise StatisticsError.insufficient_samples
     var low = data[0]
     var high = data[0]
-    for x in data:
+    var i = 0
+    comptime if width > 1:
+        var ptr = data.unsafe_ptr()
+        var lo = SIMD[.float64, width](low)
+        var hi = lo
+        while i <= len(data) - width:
+            # SAFETY: only complete groups within the borrowed span.
+            var v = ptr.unsafe_load[width=width, alignment=8](i)
+            if not isfinite(v).reduce_and():
+                raise StatisticsError.nonfinite_input
+            lo = v.lt(lo).select(v, lo)
+            hi = v.gt(hi).select(v, hi)
+            i += width
+        low = lo.reduce_min()
+        high = hi.reduce_max()
+    while i < len(data):
+        var x = data[i]
         if not isfinite(x):
             raise StatisticsError.nonfinite_input
         low = min(low, x)
         high = max(high, x)
+        i += 1
     if low == high:
-        raise StatisticsError.constant_sample
+        comptime if allow_constant:
+            # Only consumers that handle zero radius before dividing.
+            return _Center(low, 0, 0)
+        else:
+            raise StatisticsError.constant_sample
     # Subtract before dividing so a large offset doesn't erase the
     # variation. Do not form a potentially infinite inverse radius.
     var anchor = _midpoint(low, high)
     var radius = max(high - anchor, anchor - low)
-    var total = _Compensated()
-    for x in data:
-        total.add((x - anchor) / radius)
-    return _Center(anchor, radius, total.value() / Float64(len(data)))
+    var total = _scaled_sum[width, False](data, anchor, radius, 0)
+    return _Center(anchor, radius, total / Float64(len(data)))
 
 
 def population_shape(
@@ -333,18 +388,37 @@ def autocorrelation[
         raise StatisticsError.insufficient_samples
     if max_lag < 0 or max_lag >= n:
         raise StatisticsError.invalid_lag
-    var center = _center(data)
+    var center = _center[width](data)
     var result = List[Float64](capacity=max_lag + 1)
     result.append(1)
     if max_lag == 0:
         return result^
-    var deviations = List[Float64](capacity=n)
-    var squared = _Compensated()
-    for x in data:
-        var d = center.deviation(x)
-        deviations.append(d)
-        squared.add(d * d)
-    var denominator = squared.value()
+    var deviations: List[Float64]
+    var denominator: Float64
+    comptime if width == 1:
+        deviations = List[Float64](capacity=n)
+        var squared = _Compensated()
+        for x in data:
+            var d = center.deviation(x)
+            deviations.append(d)
+            squared.add(d * d)
+        denominator = squared.value()
+    else:
+        deviations = List[Float64](length=n, fill=0)
+        var src = data.unsafe_ptr()
+        var dest = deviations.unsafe_ptr()
+        var i = 0
+        while i <= n - width:
+            # SAFETY: n initialized entries on both sides, whole
+            # groups only. Neither buffer changes size inside the loop.
+            var x = src.unsafe_load[width=width, alignment=8](i)
+            var d = (x - center.anchor) / center.radius - center.mean
+            dest.unsafe_store[width=width, alignment=8](i, d)
+            i += width
+        while i < n:
+            deviations[i] = center.deviation(data[i])
+            i += 1
+        denominator = _lag_product[width](deviations, 0)
     for lag in range(1, max_lag + 1):
         var product = _lag_product[width](deviations, lag)
         result.append(_correlation_limit(product / denominator))
