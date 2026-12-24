@@ -1,5 +1,8 @@
 # Numerical integration
 
+For adaptive finite intervals, Gaussian weights, whole-line grids and
+oscillatory half-line transforms see the [additional rules](integration.md).
+
 See [the native module](../src/datastructures/quadrature.mojo),
 [examples](../examples/quadrature.mojo) and [independent tests](../tests/test_quadrature.mojo).
 Run `pixi run example-quadrature` and `pixi run test-quadrature`.

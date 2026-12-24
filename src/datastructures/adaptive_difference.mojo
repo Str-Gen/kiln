@@ -1,6 +1,7 @@
 """Adaptive centered and one-sided finite differences on uniform local grids."""
 from std.collections import Array, ImmSpan
 from std.math import isfinite, pow
+from ._real_samples import SIMDRealFunction as DifferenceFunction, _fill_samples
 
 
 enum DifferenceStatus(Equatable, ImplicitlyCopyable, Writable):
@@ -33,20 +34,6 @@ struct AdaptiveDifference(ImplicitlyCopyable):
     var step: Float64
     var evaluations: Int
     var status: DifferenceStatus
-
-
-trait DifferenceFunction:
-    """Evaluate independent points without side effects.
-
-    Implement width one for scalar tails. All lanes must follow the
-    same scalar function. A group can repeat a live point to fill an
-    inactive lane. No value from another lane may affect the result.
-    """
-
-    def evaluate[
-        width: Int
-    ](self, x: SIMD[.float64, width]) -> SIMD[.float64, width]:
-        ...
 
 
 def _weight(n: Int, i: Int, central: Bool) -> Float64:
@@ -299,25 +286,8 @@ def adaptive_difference[
     ), "difference width must be 1, 2, 4 or 8"
 
     def fill(mut a: Array[Float64, order + 2]) raises DifferenceError {f}:
-        var i = 0
-        comptime if width > 1 and width <= order + 2:
-            var ptr = a.unsafe_ptr()
-            while i <= order + 2 - width:
-                # SAFETY: this full group fits the fixed array. Read
-                # all its points before replacing them by the results.
-                var y = f.evaluate[width](
-                    ptr.unsafe_load[width=width, alignment=8](i)
-                )
-                if not isfinite(y).reduce_and():
-                    raise DifferenceError.nonfinite_sample
-                ptr.unsafe_store[width=width, alignment=8](i, y)
-                i += width
-        while i < order + 2:
-            var y = f.evaluate[1](a[i])
-            if not isfinite(y):
-                raise DifferenceError.nonfinite_sample
-            a[i] = y
-            i += 1
+        if not _fill_samples[width, order + 2](f, a, order + 2):
+            raise DifferenceError.nonfinite_sample
 
     _options[order, side](step, abs_tol, rel_tol, max_evaluations)
     var result = _refine[order, side, 1](

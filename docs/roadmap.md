@@ -8,7 +8,7 @@ boundaries and priorities against Boost HEAD.
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
 for the public API and gaps by module. The [E-series](../prompts/e-series.md)
-has **88 planned items remaining** after E056. The counts below refer to
+has **84 planned items remaining** after E060. The counts below refer to
 assignments with implementations in the package. Consult the linked evidence
 for tests on each CPU and the domain of each Boost comparison.
 
@@ -19,7 +19,7 @@ for tests on each CPU and the domain of each Boost comparison.
 | [Algorithms and numerics](horizon.md#components) | C01–C128 | [Verification limits](horizon.md#verification-scope-and-integration) |
 | [Structures and graphs](blue1/horizon.md) | D01–D128 | [Per-CPU checks and known discrepancies](blue1/horizon_status.md) |
 | [Integers, fixed geometry and sampling](../prompts/e-series.md) | E001–E032, through [piecewise linear sampling](e-series/piecewise-linear.md) and [uniform sphere points](e-series/sphere.md) | [Wave 8 verification and limits](e-series/review-wave08.md) |
-| [Numerical methods](../prompts/e-series.md#wave-9--polynomials) | E033–E056, [polynomials](e-series/review-wave09.md), [root solvers](e-series/review-wave10.md), [series](e-series/review-wave11.md), [derivatives](e-series/review-wave12.md), [Hermite interpolation](e-series/review-wave13.md) and [paths and sampled data](e-series/review-wave14.md), plus earlier [interpolation](interpolation.md), [quadrature](quadrature.md) and [central differences](numerical-stability.md) | E057–E060 cover integration |
+| [Numerical methods](../prompts/e-series.md#wave-9--polynomials) | E033–E060, [polynomials](e-series/review-wave09.md), [root solvers](e-series/review-wave10.md), [series](e-series/review-wave11.md), [derivatives](e-series/review-wave12.md), [Hermite interpolation](e-series/review-wave13.md), [paths and sampled data](e-series/review-wave14.md) and [integration](e-series/review-wave15.md), plus earlier [interpolation](interpolation.md), [quadrature](quadrature.md) and [central differences](numerical-stability.md) | [Domain and convergence limits](integration.md) |
 | [Statistics and functions](../prompts/e-series.md#wave-16--inference) | Existing [sample statistics](sample-statistics.md) and [resampling](resampling.md) | E061–E100 cover inference, special functions and spectral tools |
 | [Probability](../prompts/e-series.md#wave-26--positive-continuous-laws) | [Normal tails, binomial, Poisson and empirical CDFs](distributions.md) | E101–E132 add distribution functions. E133–E144 add generators. A CDF alone does not supply a sampler. |
 

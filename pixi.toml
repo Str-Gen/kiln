@@ -63,6 +63,10 @@ example-e-series = { depends-on = [
     "example-catmull-rom",
     "example-cardinal-trigonometric",
     "example-whittaker-shannon",
+    "example-gauss-kronrod",
+    "example-gauss-hermite",
+    "example-sinh-sinh",
+    "example-ooura-fourier",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -121,7 +125,19 @@ test-e-series = { depends-on = [
     "test-catmull-rom",
     "test-cardinal-trigonometric",
     "test-whittaker-shannon",
+    "test-gauss-kronrod",
+    "test-gauss-hermite",
+    "test-sinh-sinh",
+    "test-ooura-fourier",
 ] }
+test-ooura-fourier = "mojo run --fp-mode contract=off -I src tests/test_ooura_fourier.mojo"
+example-ooura-fourier = "mojo run --fp-mode contract=off -I src examples/ooura_fourier.mojo"
+test-sinh-sinh = "mojo run --fp-mode contract=off -I src tests/test_sinh_sinh.mojo"
+example-sinh-sinh = "mojo run --fp-mode contract=off -I src examples/sinh_sinh.mojo"
+test-gauss-hermite = "mojo run --fp-mode contract=off -I src tests/test_gauss_hermite.mojo"
+example-gauss-hermite = "mojo run --fp-mode contract=off -I src examples/gauss_hermite.mojo"
+test-gauss-kronrod = "mojo run --fp-mode contract=off -I src tests/test_gauss_kronrod.mojo"
+example-gauss-kronrod = "mojo run --fp-mode contract=off -I src examples/gauss_kronrod.mojo"
 test-whittaker-shannon = "mojo run --fp-mode contract=off -I src tests/test_whittaker_shannon.mojo"
 example-whittaker-shannon = "mojo run --fp-mode contract=off -I src examples/whittaker_shannon.mojo"
 test-cardinal-trigonometric = "mojo run --fp-mode contract=off -I src tests/test_cardinal_trigonometric.mojo"

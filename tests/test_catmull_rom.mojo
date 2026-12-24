@@ -219,5 +219,30 @@ def test_unit_square_exact_midpoint() raises:
             assert_equal(dp[1], t - 0.5)
 
 
+def test_complete_and_partial_groups_at_knots() raises:
+    var p: List[P] = [[-0.0, 0], [1, 1], [1, -2], [2, 2], [4, 1]]
+    for closed in [False, True]:
+        var path = CatmullRom[2](p, closed=closed)
+        var times = List[Float64]()
+        for j in range(19):
+            if j == 13:
+                times.append(path.parameter(1) * 0.25)
+            elif j % 5 == 1:
+                times.append(path.max_parameter())
+            else:
+                times.append(path.parameter((3 * j) % 5))
+        comptime for w in [1, 2, 4, 8]:
+            var y = path.values[w](times)
+            var d = path.tangents[w](times)
+            for i in range(len(times)):
+                var a = path.value(times[i])
+                var b = path.tangent(times[i])
+                for k in range(2):
+                    assert_equal(y[i][k], a[k])
+                    assert_equal(d[i][k], b[k])
+                    if i != 13 and i % 5 != 1:
+                        assert_equal(a[k], p[(3 * i) % 5][k])
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

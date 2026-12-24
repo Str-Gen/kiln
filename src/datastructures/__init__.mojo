@@ -818,6 +818,7 @@ from .cohen_acceleration import cohen_acceleration, cohen_acceleration_columns
 from ._differentiation import DifferentiationError
 from .taylor_jet import TaylorJet, JetFunction, jet_derivatives
 from .gradient_tape import GradientTape, UnaryDerivative
+from ._real_samples import SIMDRealFunction as SIMDIntegrand
 from .adaptive_difference import (
     adaptive_difference,
     adaptive_differences,
@@ -827,3 +828,7 @@ from .adaptive_difference import (
     DifferenceStatus,
 )
 from .lanczos_derivative import LanczosDerivative, LanczosError
+from .gauss_kronrod import KronrodResult, gauss_kronrod
+from .gauss_hermite import gauss_hermite
+from .sinh_sinh import sinh_sinh
+from .ooura_fourier import OouraFourier, OouraSine, OouraCosine

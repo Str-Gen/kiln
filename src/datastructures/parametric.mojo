@@ -458,9 +458,17 @@ struct CatmullRom[dimension: Int](Copyable, Movable, Sized):
         var db = b - q
         var forward = da.le(db)
         var d = forward.select(da, db)
+        var knot = d.eq(0)
+        if knot.reduce_and():
+            var exact = forward.select(ids, ids + 1)
+            for k in range(Self.dimension):
+                comptime if prime:
+                    out[k] = _read(self._dy[k], exact)
+                else:
+                    out[k] = _read(self._y[k], exact)
+            return out^
         var t = d / h
         var u = 1 - t
-        var knot = d.eq(0)
         for k in range(Self.dimension):
             var left = _read(self._y[k], ids)
             var right = _read(self._y[k], ids + 1)

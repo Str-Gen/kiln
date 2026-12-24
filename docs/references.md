@@ -6423,6 +6423,68 @@ exact query times.
 See [uniform sample conventions](cardinal-interpolation.md) and
 the [wave 14 review](e-series/review-wave14.md) for measurements.
 
+### Integration panels
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+selects [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+This is also the Math gitlink in the local inventory at
+`0a88d6c4156283adb7e9333321bae8c9824a443c`. Use double and Float64
+with contraction off. Compile separate C++17 programs with these
+Boost include directories and check the emitted dependency files.
+The [pinned stdlib](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+has `collections/binary_heap.mojo`, SIMD and elementary math. It does
+not supply the four quadrature algorithms.
+
+Recreate [the integrands](../benchmarks/integration_inputs.mojo)
+in both languages. In each loop let i run from 0 to 127, β = (i+1)/16
+and s = (−1)ⁱ. Set nominal tolerance 10⁻¹², using both absolute and
+relative targets in Mojo. Retain the C++ driver and comparison CSVs
+under `sources/E0NN/` and `profiling/E0NN/intel/` respectively.
+Emit round-trip numbers in loop order. The first column N is the
+order for E057 and E058, zero for E059 and the cosine flag for E060.
+Follow it with the adaptive flag, mode, i, result, point count and
+reported error (zero for E058). Native rows insert the evaluation
+width after i (0 for a scalar callable, then 1, 2, 4 and 8) and
+append the panel or level count and status (1 and `fixed` for E058).
+
+- **E057** uses [gauss_kronrod.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/gauss_kronrod.hpp),
+  [gauss.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/gauss.hpp) and [legendre_stieltjes.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/legendre_stieltjes.hpp).
+  For N = 15, 21, 31 run one panel, then adaptive, over [−s,s].
+  Compare `gauss_kronrod<double,N>::integrate` at depths 0 and 15
+  against budgets N and 24,577 respectively. Modes 0–2 are
+  exp(β(x−1)), cos(4βx) and k/(1+(k(x−p))²), with
+  k = 4+3(i mod 64) and p = ((i mod 17)−8)/16. Check adaptive
+  solutions against exponential, sine and arctangent primitives.
+- **E058** uses [gauss_hermite.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/gauss_hermite.hpp).
+  Compare `gauss_hermite<double,N>::integrate` for N = 7, 10, 15, 32, 63.
+  Modes 3–5 are exp(βx/4), cos(βx) and 1/(1+βx²). The weight exp(−x²)
+  is implicit. Match the fixed rule even when its discretization
+  error is large. Check polynomial exactness separately.
+- **E059** uses [sinh_sinh.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/sinh_sinh.hpp) and
+  [detail/sinh_sinh_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/detail/sinh_sinh_detail.hpp). Reuse a default
+  `sinh_sinh<double>` with `integrate(f,1e-12)`. Native calls use
+  center zero and unit scale. Modes 6–8 are exp(−(βx)²),
+  β/(1+(βx)²) and β/(1+(βx)²)², with integrals √π/β, π and π/2.
+- **E060** uses [ooura_fourier_integrals.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/ooura_fourier_integrals.hpp) and
+  [detail/ooura_fourier_integrals_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/detail/ooura_fourier_integrals_detail.hpp). Reuse
+  `ooura_fourier_sin<double>` then `ooura_fourier_cos<double>`
+  with eight initial levels at ω = sβ. Both use modes 9 and 10,
+  exp(−x) and 1/√x. The respective sine results are ω/(1+ω²) and
+  s√(π/(2β)). Cosine gives 1/(1+ω²) and √(π/(2β)). Finish sine
+  with mode 11, 1/x giving sπ/2, and cosine with mode 12,
+  1/(1+x²) giving π exp(−β)/2.
+
+Match all keys and reject nonfinite estimates. Bound absolute
+difference divided by max(1, |reference|) by 5×10⁻¹² against Boost,
+the scalar callable and each available analytic target. Demand a
+converged status and an error indicator within target on the native
+adaptive panel. For fixed rules require exactly N evaluations in
+both programs. Adaptive policies, stopping estimates and work need
+not coincide. See [integration contracts](integration.md) and
+[wave 15 results](e-series/review-wave15.md).
+
 ## Horizon continuation
 
 
