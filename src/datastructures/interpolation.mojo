@@ -24,10 +24,18 @@ enum InterpolationError(Equatable, ImplicitlyCopyable, Writable):
 def _observations(
     values: ImmSpan[Float64, _]
 ) raises InterpolationError -> List[Float64]:
+    var tiny = False
+    return _observations(values, tiny)
+
+
+def _observations(
+    values: ImmSpan[Float64, _], mut tiny: Bool
+) raises InterpolationError -> List[Float64]:
     var result = List[Float64](capacity=len(values))
     for value in values:
         if not isfinite(value):
             raise InterpolationError.nonfinite_data
+        tiny |= (value != 0) & (abs(value) < 1e-180)
         result.append(value)
     return result^
 
@@ -248,6 +256,21 @@ def _hermite[
         )
 
 
+trait CubicSlopeRule:
+    """Supply derivatives for a nonuniform cubic on validated samples."""
+
+    def slopes(
+        self, x: ImmSpan[Float64, _], values: ImmSpan[Float64, _]
+    ) raises InterpolationError -> List[Float64]:
+        """Return one finite dy/dx per knot in a fresh list.
+
+        The inputs have equal length >= 2. Values and knots are
+        finite, with strictly positive finite adjacent spacing.
+        Leave inputs unchanged and do not retain references.
+        """
+        ...
+
+
 struct CubicHermite(Copyable, Movable):
     """Piecewise cubic through finite values and derivatives on increasing knots.
 
@@ -276,6 +299,32 @@ struct CubicHermite(Copyable, Movable):
         self._x = _abscissas(x)
         self._y = _observations(values)
         self._slopes = _observations(slopes)
+
+    def __init__(
+        out self,
+        x: ImmSpan[Float64, _],
+        values: ImmSpan[Float64, _],
+        *,
+        rule: Some[CubicSlopeRule],
+    ) raises InterpolationError:
+        """Check and copy the samples, then derive slopes using the rule.
+
+        Require equal lengths >= 2 and the same finite knots and data
+        as explicit slopes. Propagate rule errors, reject a length
+        mismatch or nonfinite derivative and retain no input borrows.
+        O(n) work and owned space in addition to the rule's cost.
+        """
+        if len(x) < 2 or len(values) != len(x):
+            raise InterpolationError.invalid_shape
+        self._x = _abscissas(x)
+        self._y = _observations(values)
+        var estimated = rule.slopes(self._x, self._y)
+        if len(estimated) != len(x):
+            raise InterpolationError.invalid_shape
+        for slope in estimated:
+            if not isfinite(slope):
+                raise InterpolationError.nonfinite_data
+        self._slopes = estimated^
 
     def _segment[
         prime: Bool

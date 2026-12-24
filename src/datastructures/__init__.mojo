@@ -220,9 +220,12 @@ from .interpolation import (
     BarycentricRational,
     UniformCubicSpline,
     CubicHermite,
+    CubicSlopeRule,
     BilinearGrid,
     InterpolationError,
 )
+from .shape_cubic import pchip, makima
+from .higher_hermite import QuinticHermite, SepticHermite
 from .distributions import (
     DistributionError,
     NormalDistribution,

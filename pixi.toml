@@ -55,6 +55,10 @@ example-e-series = { depends-on = [
     "example-gradient-tape",
     "example-adaptive-difference",
     "example-lanczos-derivative",
+    "example-pchip",
+    "example-makima",
+    "example-quintic-hermite",
+    "example-septic-hermite",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -105,7 +109,19 @@ test-e-series = { depends-on = [
     "test-gradient-tape",
     "test-adaptive-difference",
     "test-lanczos-derivative",
+    "test-pchip",
+    "test-makima",
+    "test-quintic-hermite",
+    "test-septic-hermite",
 ] }
+test-septic-hermite = "mojo run --fp-mode contract=off -I src tests/test_septic_hermite.mojo"
+example-septic-hermite = "mojo run --fp-mode contract=off -I src examples/septic_hermite.mojo"
+test-quintic-hermite = "mojo run --fp-mode contract=off -I src tests/test_quintic_hermite.mojo"
+example-quintic-hermite = "mojo run --fp-mode contract=off -I src examples/quintic_hermite.mojo"
+test-makima = "mojo run --fp-mode contract=off -I src tests/test_makima.mojo"
+example-makima = "mojo run --fp-mode contract=off -I src examples/makima.mojo"
+test-pchip = "mojo run --fp-mode contract=off -I src tests/test_pchip.mojo"
+example-pchip = "mojo run --fp-mode contract=off -I src examples/pchip.mojo"
 test-lanczos-derivative = "mojo run --fp-mode contract=off -I src tests/test_lanczos_derivative.mojo"
 example-lanczos-derivative = "mojo run --fp-mode contract=off -I src examples/lanczos_derivative.mojo"
 test-adaptive-difference = "mojo run --fp-mode contract=off -I src tests/test_adaptive_difference.mojo"

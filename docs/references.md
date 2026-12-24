@@ -6289,6 +6289,68 @@ independent five-point calculation in the native suite.
 
 See the [wave 12 review](e-series/review-wave12.md) for measurements.
 
+### Shape interpolation panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+selects [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Audit dependency files against the pinned checkout. The Mojo
+[math](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/math)
+and [algorithm](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/algorithm)
+modules supply elementary functions and iteration. They have no
+equivalent curve constructors or query API. Use independent polynomials
+and the existing [cubic interpolation](interpolation.md#c38--cubic-hermite-curves)
+where operations overlap. All coordinates and outputs are Float64 or
+C++ double with contraction disabled. Emit round-trip decimal CSV in
+order of n, mode, endpoint option, query index, x and increasing
+derivative order starting at zero. Require exact agreement on indices
+and coordinates. Reject nonfinite results on the shared domain.
+
+For n in 4, 5, 8, 9, 17, 33, 65 and 257 set x₀ = −3 and
+hᵢ = (2 + (37i + 3) mod 9)/8. Add each hᵢ to obtain xᵢ₊₁.
+Use queries xᵢ + jhᵢ/8 with j = 0…7 in each interval followed by
+the final knot. Require the supplied knot data exactly in Kiln.
+Check point and batch calls at widths 1, 2, 4 and 8 against scalar
+results, including offset query spans for the higher orders.
+
+**E049 and E050** use [pchip.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/pchip.hpp),
+[makima.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/makima.hpp) and [detail/cubic_hermite_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/cubic_hermite_detail.hpp).
+Use constant 2, x/4−3, floor(i/4), i mod 2, sin(x) and J(i,0)
+where J(i,j) = (((179i + 54 + 71j) mod 101) − 50)/16. For each
+mode compare default slopes and then overrides −0.5 and 1.25. Check
+values and first derivatives within 2e−11 × (1 + |reference|).
+Verify the default PCHIP results stay between neighboring values and
+the local slope has the interval's direction within roundoff. The
+native extensions for two and three knots use independent tests.
+
+**E051 and E052** use [quintic_hermite.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/quintic_hermite.hpp),
+[detail/quintic_hermite_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/quintic_hermite_detail.hpp),
+[septic_hermite.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/septic_hermite.hpp) and [detail/septic_hermite_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/septic_hermite_detail.hpp).
+Use nonuniform constructors with moved vectors. Begin with sin(x) and
+then (x/256)³ − x/512 + 1 and their physical derivatives. Use a third
+fixture with columns i mod 2, i mod 3 − 1, (i mod 5 − 2)/2 and
+(i mod 7 − 3)/4. Finish with J(i,j) for column j. Retain the first
+three columns for quintic and all four for septic. Compare through
+second order for quintic. The nonuniform Boost septic implementation
+returns NaN for `double_prime` on this pin and exposes no third
+derivative. Confirm that limitation separately, then compare the
+shared value and first derivative. Use 8e−10 + 2e−10 |reference|
+for all higher-order comparisons.
+
+Independently treat the binary64 inputs as rationals. For cubics,
+derive slopes with the [local formulas](shape-interpolation.md#cubic-slope-rules)
+directly, including the two extrapolated slopes on each side for
+modified Akima. For every degree 2k + 1 fit on [0,1] with monomial
+coefficients. The first k+1 coefficients are the left derivatives
+times hʲ/j!. Subtract their derivatives at 1 from the rescaled right
+observations and solve the remaining k+1 equations with rational
+elimination. Differentiate the resulting polynomial and divide
+derivative d by hᵈ. Check all native orders, including septic orders
+two and three, against this model with the same budgets.
+
+See the [wave 13 review](e-series/review-wave13.md) for timings.
+
 ## Horizon continuation
 
 
