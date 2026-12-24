@@ -6351,6 +6351,78 @@ two and three, against this model with the same budgets.
 
 See the [wave 13 review](e-series/review-wave13.md) for timings.
 
+### Parametric and cardinal panels
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+selects [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use this gitlink, also present in the inventory checkout at
+`0a88d6c4156283adb7e9333321bae8c9824a443c`. Build isolated C++17
+drivers and check compiler dependency files for header provenance.
+The pinned [Mojo math module](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/math)
+supplies elementary arithmetic and phase reduction. No matching
+curve, FFT interpolator or sinc reconstruction API was found.
+
+Generate [these inputs](../benchmarks/curve_inputs.mojo) independently
+in each language. Use double and Float64 with contraction off. Write
+round-trip comma-separated decimals in the following loop order. Match
+the integer fields exactly. Reject nonfinite results. For other fields
+use absolute difference divided by max(1, absolute reference), bounded
+by 2×10⁻¹² for E053, 10⁻¹¹ for E054 and 5×10⁻¹¹ for E055 and E056.
+Within each native program check scalar results against all query
+widths 1, 2, 4 and 8. Also exercise all four FFT widths.
+
+**E053 and E054** use dimension d in 2, 3. Within each point count n
+take seeds s = 0, 1, 7, 23. At point i starting at zero set coordinate
+zero to i/8 + ((3i+s) mod 7)/128. For coordinate k > 0 use
+((i²(k+3) + i(13+2s) + s(k+1)) mod 67 − 33)/16. Emit d, n, s,
+closed flag, query index, coordinate, parameter, value coordinate,
+tangent coordinate. Loop over coordinates inside queries.
+
+- For E053 use [bezier_polynomial.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/bezier_polynomial.hpp)
+  with [bezier_polynomial_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/bezier_polynomial_detail.hpp).
+  Use n = 2 through 33, closed flag zero, t = j/128 for j from 0
+  through 128 inclusive. Require exact parameters. Compare both
+  `operator()` and `prime` to [Bézier paths](parametric-curves.md#bézier-evaluation).
+- For E054 use [catmull_rom.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/catmull_rom.hpp)
+  with α = 0.5. Take n = 4, 5, 7, 11, 16, 19, 32, 63, 67, each
+  first open then closed. On each interval [a,b] take the eight
+  parameters a + (b−a)j/8 for j from 0 through 7 using each
+  implementation's own knots. Append the final parameter once.
+  Compare every parameter and position. At the closed endpoint take
+  Boost's tangent at zero. The final parameter leads to an out-of-range
+  i+2 access in this revision of `prime`. Check the native seam directly.
+  Record every raw tangent discrepancy. The reference's first interior
+  quadratic blend differs between value and derivative. Retain the
+  original budget and independently check all derivatives with the
+  [reconstruction procedure](e-series/review-wave14.md#catmullrom-tangents).
+  Direct tangent timings cover shared knot behavior only.
+
+**E055 and E056** use n = 1, 2, 3, 4, 5, 7, 8, 11, 16, 19, 32, 63,
+64, 127, 128, 257. In order use ((3i²+17i+5) mod 71 − 35)/8,
+alternating +1.5 and −1.5, a single 2 at floor(n/2) amid zeros,
+and constant 1.25. For each mode use origin −3.5 and steps 0.25, 1.5.
+For j from 0 through 256 take normalized coordinate n(j−96)/64,
+then append all original sample positions. Emit n, zero-based mode,
+step index, query index, time, value and first derivative. Require
+exact query times.
+
+- E055 uses [cardinal_trigonometric.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/cardinal_trigonometric.hpp),
+  [cardinal_trigonometric_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/cardinal_trigonometric_detail.hpp)
+  and [fft.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/fft.hpp). Append second derivative, integral,
+  squared L² norm and period, requiring exact periods. Use the same
+  cosine convention for an even Nyquist frequency. Check values,
+  derivatives and period integrals against analytic waves in Mojo.
+- E056 uses [whittaker_shannon.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/whittaker_shannon.hpp)
+  and [whittaker_shannon_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/whittaker_shannon_detail.hpp).
+  Compare the finite sum and physical derivative on the same axis.
+  Native tests add the removable singularity, tiny offsets, large
+  signed coordinates and compensated summation.
+
+See [uniform sample conventions](cardinal-interpolation.md) and
+the [wave 14 review](e-series/review-wave14.md) for measurements.
+
 ## Horizon continuation
 
 

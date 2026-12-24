@@ -3,6 +3,7 @@ from std.collections import Array, ImmSpan
 from std.math import isfinite
 from std.sys import simd_width_of
 from .bounds import upper_bound
+from ._knot_lookup import _intervals, _read
 from .interpolation import (
     InterpolationError,
     _check_domain,
@@ -63,17 +64,6 @@ def _basis[
     comptime for _ in range(order + 1 - derivative):
         a *= u
     return a / Float64(_factorial(term))
-
-
-@inline(.always)
-def _read[
-    width: SIMDLength
-](data: List[Float64], index: SIMD[.int, width]) -> SIMD[.float64, width]:
-    comptime if width == 1:
-        return data[index[0]]
-    else:
-        # SAFETY: every lane is a validated segment endpoint.
-        return data.unsafe_ptr().unsafe_gather[width=width](index)
 
 
 @inline(.always)
@@ -373,14 +363,7 @@ struct HermiteSpline[order: Int](Copyable, Movable, Sized):
                         comptime for lane in range(width):
                             ids[lane] = locate(group[lane])
                 else:
-                    # Each lane maintains x[lo] <= q <= x[hi].
-                    # A bracket of length one remains unchanged.
-                    var hi = SIMD[.int, width](n - 1)
-                    while (hi - ids).gt(1).reduce_or():
-                        var mid = ids + ((hi - ids) >> 1)
-                        var move = _read(self._x, mid).le(group)
-                        ids = move.select(mid, ids)
-                        hi = move.select(hi, mid)
+                    ids = _intervals(self._x, group)
                 dst.unsafe_store[width=width](i, self._group[d](group, ids))
                 i += width
         while i < len(queries):

@@ -59,6 +59,10 @@ example-e-series = { depends-on = [
     "example-makima",
     "example-quintic-hermite",
     "example-septic-hermite",
+    "example-bezier-curve",
+    "example-catmull-rom",
+    "example-cardinal-trigonometric",
+    "example-whittaker-shannon",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -113,7 +117,19 @@ test-e-series = { depends-on = [
     "test-makima",
     "test-quintic-hermite",
     "test-septic-hermite",
+    "test-bezier-curve",
+    "test-catmull-rom",
+    "test-cardinal-trigonometric",
+    "test-whittaker-shannon",
 ] }
+test-whittaker-shannon = "mojo run --fp-mode contract=off -I src tests/test_whittaker_shannon.mojo"
+example-whittaker-shannon = "mojo run --fp-mode contract=off -I src examples/whittaker_shannon.mojo"
+test-cardinal-trigonometric = "mojo run --fp-mode contract=off -I src tests/test_cardinal_trigonometric.mojo"
+example-cardinal-trigonometric = "mojo run --fp-mode contract=off -I src examples/cardinal_trigonometric.mojo"
+test-catmull-rom = "mojo run --fp-mode contract=off -I src tests/test_catmull_rom.mojo"
+example-catmull-rom = "mojo run --fp-mode contract=off -I src examples/catmull_rom.mojo"
+test-bezier-curve = "mojo run --fp-mode contract=off -I src tests/test_bezier_curve.mojo"
+example-bezier-curve = "mojo run --fp-mode contract=off -I src examples/bezier_curve.mojo"
 test-septic-hermite = "mojo run --fp-mode contract=off -I src tests/test_septic_hermite.mojo"
 example-septic-hermite = "mojo run --fp-mode contract=off -I src examples/septic_hermite.mojo"
 test-quintic-hermite = "mojo run --fp-mode contract=off -I src tests/test_quintic_hermite.mojo"

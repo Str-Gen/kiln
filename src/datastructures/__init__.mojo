@@ -226,6 +226,8 @@ from .interpolation import (
 )
 from .shape_cubic import pchip, makima
 from .higher_hermite import QuinticHermite, SepticHermite
+from .parametric import BezierCurve, CatmullRom, CurvePoints
+from .cardinal import CardinalTrigonometric, WhittakerShannon
 from .distributions import (
     DistributionError,
     NormalDistribution,
