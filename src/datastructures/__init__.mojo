@@ -810,3 +810,15 @@ from .series_sum import (
     sum_series_columns,
 )
 from .cohen_acceleration import cohen_acceleration, cohen_acceleration_columns
+from ._differentiation import DifferentiationError
+from .taylor_jet import TaylorJet, JetFunction, jet_derivatives
+from .gradient_tape import GradientTape, UnaryDerivative
+from .adaptive_difference import (
+    adaptive_difference,
+    adaptive_differences,
+    AdaptiveDifference,
+    DifferenceFunction,
+    DifferenceError,
+    DifferenceStatus,
+)
+from .lanczos_derivative import LanczosDerivative, LanczosError

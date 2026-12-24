@@ -6218,6 +6218,77 @@ and apply them exactly to the binary64 inputs before rounding.
 
 See [wave 11](e-series/review-wave11.md) for measurements and scope.
 
+### Derivative panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the [inventory](#boost-module-inventory) use the same
+[Boost.Math revision](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Compile against those headers and audit generated dependencies. Keep
+the C++ drivers outside the package. Check [stdlib math](https://github.com/modular/modular/blob/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/math/math.mojo)
+on the shared elementary functions. Use analytic derivatives and
+independent small least-squares calculations for propagated values.
+
+Use Float64 and C++ double, strict evaluation without contraction,
+no fast math, zero-based indices, CSV with decimal round-trip precision
+and one LF per record. Compare all values at widths 1, 2, 4 and 8. Reject
+nonfinite results. Require exact agreement on dimensions and discrete
+data for shared policies. Numerical budgets below use absolute difference.
+
+**E045** uses [autodiff.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/differentiation/autodiff.hpp).
+Take `make_fvar<double,6>(x)` at x = (j − 512)/512 for 0 ≤ j < 1,024.
+For each function in order evaluate all points and record mode, j and
+derivatives 0 through 6. Use (x²+x)(x−1), (x+1)/(x+3), exp(x)sin(x),
+log(x+2)+√(x+2) and sin²(x)+cos²(x). Prepend width to each native
+row. Compare with Boost and analytic derivatives within
+2e−11 × (1 + |reference|). Include the phase shift kπ/4 and multiplier
+2^(k/2) for derivative k of exp(x)sin(x).
+
+**E046** uses [autodiff_reverse.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/differentiation/autodiff_reverse.hpp).
+Rewind the reference tape per point. Make two `rvar<double,1>` variables
+at x = −1 + floor(j/64)/32 and y = 1 + (j modulo 64)/32, j = 0 through
+4,095. Use (xy+x)²+y, (x+y)/(y+1), sin(x)exp(y), log(y)+√y+cos(x) and
+(xy)²−xy+x. Materialize the reused terms. Emit mode, j, primal value,
+x adjoint and y adjoint from `grad`. Prepend native width. Compare
+with Boost and analytic gradients using the E045 budget. The native
+tape has explicit ownership and the reference uses a thread-local
+active tape. Compare derivatives, leaving graph storage independent.
+
+**E047** uses [finite_difference.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/differentiation/finite_difference.hpp).
+Compare one centered level of `finite_difference_derivative` with its
+error pointer enabled for p = 2, 4, 6 and 8. For each p apply z³−3z+1,
+sin(z), exp(z), 1/(2+z) and the constant 1 on the E045 grid. Record p,
+mode, j, sample count, step, derivative and estimated error. Use the
+nearest sampled displacement for the reference step. Check p+2 samples
+and step agreement within 2e−16 + 2e−15 |step|. Require slope agreement
+within 2e−10 × (1 + |reference|). Check that both error estimates are
+finite and nonnegative. They use different local error models.
+
+For a separate native check use the same five functions at j/64 with
+−64 ≤ j < 64, for each order and each side. Start at step 1/16, budget
+160 and absolute tolerance 1e−8 with zero relative tolerance. Require
+a tolerance stop, valid evaluation counts and absolute error at most
+2e−8 against analytic derivatives. On both grids compare independent
+centers in SIMD groups with scalar centers. Require equal steps, counts
+and reasons and the one-level numerical budget for values and estimates.
+
+**E048** uses [lanczos_smoothing.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/differentiation/lanczos_smoothing.hpp).
+Instantiate `discrete_lanczos_derivative<double,d>` for d = 1 and 2 at
+spacing 0.125. For r = 3, 5, 9 and 18, degrees 3, 4 and 5, and n = 2r+1,
+2r+10 and 257, use five inputs. At j let u = (j − floor(n/2))/n. Use u,
+(0.5u²−1)u, u plus noise, 1.5 and sin(3u). For noise set a UInt64 state
+to 20261224 + n, then multiply by 6364136223846793005 and add
+1442695040888963407 modulo 2⁶⁴ before each draw. Divide the high 24 bits
+by 2²⁴ and subtract 1/2. Offset native input by three doubles. Record d,
+r, degree, n, mode, j and values from both whole-signal and indexed
+operations. Check all samples including both endpoints within
+2e−9 + 2e−10 |reference|. Check plain and compensated native policies,
+both indexed and bulk. The degree-two acceleration extension has an
+independent five-point calculation in the native suite.
+
+See the [wave 12 review](e-series/review-wave12.md) for measurements.
+
 ## Horizon continuation
 
 

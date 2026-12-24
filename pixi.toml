@@ -51,6 +51,10 @@ example-e-series = { depends-on = [
     "example-convergents",
     "example-series-sum",
     "example-cohen-acceleration",
+    "example-taylor-jet",
+    "example-gradient-tape",
+    "example-adaptive-difference",
+    "example-lanczos-derivative",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -97,7 +101,19 @@ test-e-series = { depends-on = [
     "test-convergents",
     "test-series-sum",
     "test-cohen-acceleration",
+    "test-taylor-jet",
+    "test-gradient-tape",
+    "test-adaptive-difference",
+    "test-lanczos-derivative",
 ] }
+test-lanczos-derivative = "mojo run --fp-mode contract=off -I src tests/test_lanczos_derivative.mojo"
+example-lanczos-derivative = "mojo run --fp-mode contract=off -I src examples/lanczos_derivative.mojo"
+test-adaptive-difference = "mojo run --fp-mode contract=off -I src tests/test_adaptive_difference.mojo"
+example-adaptive-difference = "mojo run --fp-mode contract=off -I src examples/adaptive_difference.mojo"
+test-gradient-tape = "mojo run --fp-mode contract=off -I src tests/test_gradient_tape.mojo"
+example-gradient-tape = "mojo run --fp-mode contract=off -I src examples/gradient_tape.mojo"
+test-taylor-jet = "mojo run --fp-mode contract=off -I src tests/test_taylor_jet.mojo"
+example-taylor-jet = "mojo run --fp-mode contract=off -I src examples/taylor_jet.mojo"
 test-cohen-acceleration = "mojo run --fp-mode contract=off -I src tests/test_cohen_acceleration.mojo"
 example-cohen-acceleration = "mojo run --fp-mode contract=off -I src examples/cohen_acceleration.mojo"
 test-series-sum = "mojo run --fp-mode contract=off -I src tests/test_series_sum.mojo"
