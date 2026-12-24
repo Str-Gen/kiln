@@ -777,3 +777,15 @@ from .polynomial import (
     polynomial_gcd,
 )
 from .estrin import estrin_evaluate, estrin_evaluate_many
+from .root_finding import (
+    RootBracket,
+    RootError,
+    RootStatus,
+    RootStep,
+    NewtonStep,
+    HalleyStep,
+    toms748_solve,
+    safeguarded_root,
+    safeguarded_newton,
+)
+from .real_roots import PolynomialRootError, cubic_roots, quartic_roots

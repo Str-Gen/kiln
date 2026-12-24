@@ -6074,6 +6074,72 @@ Require exact checksums for E033–E035. E036 uses finite checksums within
   Compare each width with the same scalar Boost loop. Fixed-size
   polynomial scratch is local to the evaluator on both sides.
 
+### Real root solver panels
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+The [Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and Kiln's [inventory](#boost-module-inventory) pin the same
+[Boost.Math tree](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use local module includes and inspect compiler dependency files for
+unexpected Boost headers. The [pinned stdlib](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+has `math` square roots, `nextafter` in `utils/numerics.mojo` and SIMD
+operations, but no matching bracket or all-real-root API was identified.
+Use its square roots on the common quadratic and biquadratic fixtures.
+
+For each panel use binary64, indices i = 0 through 127 and 17 significant
+decimal digits or shortest round-trip output. Join by operation, family
+and index, retaining each native variant. Require absolute estimate
+difference ≤ 10⁻¹⁰ + 10⁻¹⁰|reference| and report exceptions. Check each
+side's residual independently. Timing uses the same families. Require
+each common checksum to agree within 10⁻⁷ + 10⁻¹⁰|reference|. See the
+[wave review](e-series/review-wave10.md) for all differences and costs.
+
+**E037–E038.** Set t = (i+1)/17. Use x²−t on [0,4], (x−t)(1+x²)
+on [−1,10] and x³−t on [0,4]. Compare against √t, t and ∛t. Require
+absolute residual ≤ 10⁻⁹ + 10⁻¹⁰|t|. Check the returned Kiln endpoint
+values, signs, call limit of 128, and width ≤ 10⁻¹² + 10⁻¹² times the
+larger endpoint magnitude. Time 4,096 calls per family cycling i, consuming
+the sum of estimates and tracking the native callback count.
+
+- E037 uses [toms748_solve.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/toms748_solve.hpp)
+  with the same width predicate, both initial values supplied and 126
+  remaining calls. Select the lower-residual endpoint on both sides.
+  The C++ driver evaluates the two final residuals again since it only
+  receives the two coordinates. Require identical intervals, evaluations
+  and estimates across native widths 1, 2 and 4.
+- E038 uses [roots.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/roots.hpp)
+  with `newton_raphson_iterate` and `halley_iterate`. Use the same
+  analytic derivatives on both sides. Boost starts at the midpoint,
+  requests 40 binary digits and allows 128 iterations. Kiln caches
+  derivative samples at the endpoints and stops on bracket width. Compare
+  numerical answers and retain thrown evaluations separately. Exclude an
+  entire family from the affected Boost timing if any of its calls throw.
+
+**E039–E040.** Set t = 1 + (i+1)/128. Use the coefficient rows in
+[cubic_roots.mojo](../benchmarks/cubic_roots.mojo) and
+[quartic_roots.mojo](../benchmarks/quartic_roots.mojo). Pass coefficients
+in descending order to Boost.Math
+[cubic_roots.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/cubic_roots.hpp)
+or [quartic_roots.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/quartic_roots.hpp).
+Discard only NaN padding and sort finite reference values. Require exact
+counts, bit-identical native widths and |P(x)| ≤ 10⁻⁹ Σ |cⱼ| |x|ʲ
+where cⱼ multiplies xʲ. Compare to the independent factorizations too.
+For timing, solve all 128 inputs once per sample. Accumulate the total
+number of roots and sum of (rank+1) times each returned value.
+
+| Family | Cubic | Quartic |
+|---|---|---|
+| Factored | (x+3)(x−t)(x−4) | (x+4)(x+2)(x−t)(x−5) |
+| Single power | x³−t | x⁴−t |
+| Mixed | (x+3)(x²−t) | (x²−9)(x²−t) |
+| Empty | — | x⁴+t |
+
+The external families have separated roots and normal leading
+coefficients. The native tests separately check exact multiplicities,
+large scale differences, subnormals, midpoint ties and leading zeros.
+The Boost quartic implementation treats a sufficiently small leading
+coefficient as a degree reduction. Kiln removes only exact zeros.
 
 ## Horizon continuation
 

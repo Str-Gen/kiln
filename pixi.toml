@@ -43,6 +43,10 @@ example-e-series = { depends-on = [
     "example-polynomial-divmod",
     "example-polynomial-gcd",
     "example-estrin",
+    "example-toms748",
+    "example-safeguarded-newton",
+    "example-cubic-roots",
+    "example-quartic-roots",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -81,7 +85,19 @@ test-e-series = { depends-on = [
     "test-polynomial-divmod",
     "test-polynomial-gcd",
     "test-estrin",
+    "test-toms748",
+    "test-safeguarded-newton",
+    "test-cubic-roots",
+    "test-quartic-roots",
 ] }
+test-quartic-roots = "mojo run --fp-mode contract=off -I src tests/test_quartic_roots.mojo"
+example-quartic-roots = "mojo run --fp-mode contract=off -I src examples/quartic_roots.mojo"
+test-cubic-roots = "mojo run --fp-mode contract=off -I src tests/test_cubic_roots.mojo"
+example-cubic-roots = "mojo run --fp-mode contract=off -I src examples/cubic_roots.mojo"
+test-safeguarded-newton = "mojo run --fp-mode contract=off -I src tests/test_safeguarded_newton.mojo"
+example-safeguarded-newton = "mojo run --fp-mode contract=off -I src examples/safeguarded_newton.mojo"
+test-toms748 = "mojo run --fp-mode contract=off -I src tests/test_toms748.mojo"
+example-toms748 = "mojo run --fp-mode contract=off -I src examples/toms748.mojo"
 test-polynomial = "mojo run --fp-mode contract=off -I src tests/test_polynomial.mojo"
 example-polynomial = "mojo run --fp-mode contract=off -I src examples/polynomial.mojo"
 test-polynomial-divmod = "mojo run -I src tests/test_polynomial_divmod.mojo"
