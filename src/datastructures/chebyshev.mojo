@@ -3,12 +3,12 @@
 from std.collections import ImmSpan
 from std.math import abs, isfinite
 from ._special import SpecialFunctionError, _special_blocks, _special_width
+from ._binary_scale import _Wide
 from .three_term import (
     _degree,
     _EndpointRecurrence,
     _evaluate,
     _many,
-    _Wide,
     RecurrenceStep,
 )
 

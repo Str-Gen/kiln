@@ -3,6 +3,7 @@
 from std.collections import ImmSpan
 from ._compensated import _compensated_add
 from ._special import SpecialFunctionError
+from ._binary_scale import _Wide
 from .three_term import (
     _EndpointRecurrence,
     RecurrenceStep,
@@ -10,7 +11,6 @@ from .three_term import (
     _evaluate,
     _many,
     _parameter,
-    _Wide,
 )
 
 

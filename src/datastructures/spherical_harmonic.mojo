@@ -4,12 +4,12 @@ from std.collections import ImmSpan
 from std.complex import ComplexFloat64, ComplexSIMD
 from std.math import abs, cos, sin, isfinite, pi, sqrt
 from ._special import SpecialFunctionError, _special_width
+from ._binary_scale import _Wide
 from .three_term import (
     _at_endpoint,
     _degree,
     _EndpointRecurrence,
     _repair,
-    _Wide,
     RecurrenceStep,
 )
 

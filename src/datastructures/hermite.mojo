@@ -2,13 +2,13 @@
 
 from std.collections import ImmSpan
 from ._special import SpecialFunctionError
+from ._binary_scale import _Wide
 from .three_term import (
     ThreeTermRecurrence,
     RecurrenceStep,
     _degree,
     _evaluate,
     _many,
-    _Wide,
 )
 
 

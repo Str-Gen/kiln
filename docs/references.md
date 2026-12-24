@@ -6900,6 +6900,98 @@ absolute sample on the accepted grid plus 2·2⁻¹⁰⁷⁴. Use all
 four native widths. The [wave review](e-series/review-wave22.md)
 gives the independent checks and timing workloads.
 
+### Wave function panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13)
+and [inference flags](#inference-panels). The
+[Boost HEAD](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+gitlinks pin [Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` and
+[Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588`.
+Both use the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Keep the C++ panels under `sources/E089` through `sources/E092`.
+The public functions are in [bessel.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/bessel.hpp),
+[bessel_prime.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/bessel_prime.hpp) and [airy.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/airy.hpp).
+The relevant implementation files include
+[detail/bessel_jy.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/bessel_jy.hpp),
+[detail/bessel_jy_asym.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/bessel_jy_asym.hpp),
+[detail/bessel_ik.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/bessel_ik.hpp) and
+[detail/bessel_derivatives_linear.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/bessel_derivatives_linear.hpp).
+
+Generate both implementations' samples from the
+[wave input specification](../benchmarks/wave_inputs.mojo).
+Use 31 cylinder groups and 10 Airy groups. For each group g and
+0 ≤ i < 513 use j = (313i + 97g + 53) mod 513. Linear grids use
+lower + (upper−lower)·(j/512). Power grids use 2 to the power
+lower + floor((upper−lower)·j/512). Run the native code on a span
+starting at offset one at widths 1, 2, 4 and 8. Require exact
+matching inputs and unique (ID,g,i,width) keys. Preserve round-trip
+binary64 text.
+
+| ID | Fields in order |
+|---|---|
+| E089 | J, Y |
+| E090 | I, K, exp(−x)·I, exp(x)·K |
+| E091 | x derivatives of J, Y, I, K |
+| E092 | Ai, Bi, Ai′, Bi′ |
+
+Retain a default Boost double panel, including failures and
+intermediate overflow in the adapter's scaling factors. For
+the accuracy reference use `cpp_bin_float<113, digit_base_2>`
+with its broad default exponent range, scaling before rounding
+once. For every field require absolute error ≤ 2·10⁻¹² times the
+following scale plus eight minimum subnormals. Start with the
+absolute reference and take maxima as applicable.
+
+- For ordinary waves with x ≥ abs(v), include
+  1/√max(1,x). For an ordinary derivative include abs(v·Fᵥ/x).
+  For negative orders include the sum of absolute contributions
+  in the reflection identity from the [API guide](wave-functions.md).
+- For negative-order I, include the sum of absolute contributions
+  of the positive-order I and K terms. Apply the same exponential
+  scaling or differentiation as for the requested function.
+- For Airy functions on x ≤ 0 include max(1,−x) to power −1/4
+  for values and +1/4 for derivatives.
+
+For tail checks take the Cartesian product of the following
+orders and positive arguments. Use 140 binary digits and compute
+derivatives from neighboring orders to avoid subtracting one from
+a tiny order. Require the exact overflow verdict at the midpoint
+(1−2⁻⁵⁴)·2¹⁰²⁴ and the same finite budgets.
+
+- Orders are `0, 0.125, -0.125, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1, 1.25, 1.5, 2, -2, 2.25, 2.75, 3, 3.5, 5.25, 9, 13, 16.125, 23.5, 51.25, 127, 192, 512, 1024, -1024, -192.125, -0.49999999999999994, -2.0000000000000004, 1e-10, -1e-10`.
+- Arguments are `5e-324, 1e-323, 1e-320, 1e-310, 1e-302, 1e-295, 1e-250, 1e-214, 1e-160, 1e-155, 1e-123, 1e-119, 1e-115, 1e-110, 1e-104, 1e-101, 1e-95, 1e-85, 1e-50, 1e-34, 1e-26, 1e-12, 0.001, 0.125, 1.5, 1.9999999999999998, 2, 2.0000000000000004, 2.125, 4, 8, 12, 23.999999999999996, 24, 24.000000000000004, 34, 88, 233, 378, 525, 650, 679, 680, 681, 709, 711, 712, 713, 714, 742, 743, 744, 745, 746, 750, 800, 1024, 1110, 4096, 9000, 50000, 300000, 600000`.
+
+For the transition panel bisect positive binary64 encodings,
+bracketing I and I′ on [695,1350], Y, K, scaled K, Y′ and K′ on
+[2⁻¹⁰⁷⁴,1200], and Bi and Bi′ on [104,110]. Where endpoint
+verdicts differ, check the first changed input and up to six
+neighbors on each side. Use orders 0, 1/8, 1/2, 1, 1.001, 1.25,
+1.5, 2, 2.25, 3, 4.75, 8, 14, 21, 32, 64, 127, 192, 255.5, 512,
+768 and 1024. Repeat the cylinder checks for i=1…128.
+
+| i | Additional order |
+|---|---|
+| 1…8 | 2^(i−9) |
+| 9…40 | 0.25 + (313i mod 16384)/1024 |
+| 41…88 | 16 + (7553i mod 28160)/256 |
+| 89…128 | 128 + (8837i mod 229376)/256 |
+
+For the extreme negative Airy reference use Multiprecision with
+560 **decimal** digits. For x = −a evaluate sin and cos at
+2a√a/3 + π/4. Multiply by a^(−1/4)/√π. For derivatives use
+negative cosine and sine with multiplier a^(1/4)/√π. Use a =
+2³⁶, 10¹⁵, 10⁵⁰, 10¹⁰⁰, 10²⁰⁰, 10²⁵⁰, 10³⁰⁰, the maximum
+finite binary64 value and, for i=8…508,
+(1 + ((73i + 109) mod 1024)/1024)·2^(36 + ((29i + 773) mod 988)).
+Round a to binary64 first, then promote exactly. This is an
+independent leading-amplitude check in a region where the first
+correction is below the preset envelope tolerance.
+
+See [wave results](e-series/review-wave23.md) for timings, precision
+differences and the independent native checks.
+
 ## Horizon continuation
 
 

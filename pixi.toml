@@ -95,6 +95,10 @@ example-e-series = { depends-on = [
     "example-chebyshev-transform",
     "example-jacobi",
     "example-spherical-harmonic",
+    "example-cyl-bessel",
+    "example-modified-bessel",
+    "example-bessel-prime",
+    "example-airy",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -185,7 +189,19 @@ test-e-series = { depends-on = [
     "test-chebyshev-transform",
     "test-jacobi",
     "test-spherical-harmonic",
+    "test-cyl-bessel",
+    "test-modified-bessel",
+    "test-bessel-prime",
+    "test-airy",
 ] }
+test-airy = "mojo run --fp-mode contract=off -I src tests/test_airy.mojo"
+example-airy = "mojo run --fp-mode contract=off -I src examples/airy.mojo"
+test-bessel-prime = "mojo run --fp-mode contract=off -I src tests/test_bessel_prime.mojo"
+example-bessel-prime = "mojo run --fp-mode contract=off -I src examples/bessel_prime.mojo"
+test-modified-bessel = "mojo run --fp-mode contract=off -I src tests/test_modified_bessel.mojo"
+example-modified-bessel = "mojo run --fp-mode contract=off -I src examples/modified_bessel.mojo"
+test-cyl-bessel = "mojo run --fp-mode contract=off -I src tests/test_cyl_bessel.mojo"
+example-cyl-bessel = "mojo run --fp-mode contract=off -I src examples/cyl_bessel.mojo"
 test-spherical-harmonic = "mojo run --fp-mode contract=off -I src tests/test_spherical_harmonic.mojo"
 example-spherical-harmonic = "mojo run --fp-mode contract=off -I src examples/spherical_harmonic.mojo"
 test-jacobi = "mojo run --fp-mode contract=off -I src tests/test_jacobi.mojo"

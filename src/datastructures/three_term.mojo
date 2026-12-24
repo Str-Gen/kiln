@@ -1,8 +1,8 @@
 """Shared checked scalar and SIMD three-term polynomial evaluation."""
 
 from std.collections import ImmSpan
-from std.math import frexp, isfinite, sqrt
-from ._binary_scale import _rescale
+from std.math import isfinite, sqrt
+from ._binary_scale import _Wide
 from ._compensated import _compensated_add
 from ._special import SpecialFunctionError, _special_width, _special_blocks
 
@@ -100,43 +100,6 @@ def _parameter(x: Float64, bound: Float64) raises SpecialFunctionError:
         raise SpecialFunctionError.nonfinite_argument(0)
     if x <= bound:
         raise SpecialFunctionError.domain(0)
-
-
-struct _Wide(ImplicitlyCopyable):
-    """Finite value with an independent binary exponent for rare repairs."""
-
-    var fraction: Float64
-    var exponent: Int
-
-    def __init__(out self, value: Float64, exponent: Int = 0):
-        var f = frexp(value)
-        self.fraction = f[0]
-        self.exponent = exponent + Int(f[1])
-
-    def value(self) -> Float64:
-        return _rescale(self.fraction, self.exponent)
-
-    def __mul__(self, other: Self) -> Self:
-        return Self(
-            self.fraction * other.fraction, self.exponent + other.exponent
-        )
-
-    def __truediv__(self, other: Self) -> Self:
-        return Self(
-            self.fraction / other.fraction, self.exponent - other.exponent
-        )
-
-    def __add__(self, other: Self) -> Self:
-        if self.fraction == 0:
-            return other
-        if other.fraction == 0:
-            return self
-        var e = max(self.exponent, other.exponent)
-        return Self(
-            _rescale(self.fraction, self.exponent - e)
-            + _rescale(other.fraction, other.exponent - e),
-            e,
-        )
 
 
 @inline(.never)

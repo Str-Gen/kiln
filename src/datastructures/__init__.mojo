@@ -927,3 +927,39 @@ from ._real_samples import SIMDRealFunction
 from .chebyshev_transform import chebyshev_interpolate, chebyshev_approximate
 from .jacobi import jacobi, jacobi_many
 from .spherical_harmonic import spherical_harmonic, spherical_harmonic_many
+
+from .cyl_bessel import (
+    cyl_bessel_j,
+    cyl_bessel_j_many,
+    cyl_neumann,
+    cyl_neumann_many,
+)
+from .modified_bessel import (
+    cyl_bessel_i,
+    cyl_bessel_i_many,
+    cyl_bessel_k,
+    cyl_bessel_k_many,
+)
+from .bessel_prime import (
+    BesselCombination,
+    cylinder,
+    cylinder_many,
+    cyl_bessel_j_prime,
+    cyl_bessel_j_prime_many,
+    cyl_neumann_prime,
+    cyl_neumann_prime_many,
+    cyl_bessel_i_prime,
+    cyl_bessel_i_prime_many,
+    cyl_bessel_k_prime,
+    cyl_bessel_k_prime_many,
+)
+from .airy import (
+    airy_ai,
+    airy_ai_many,
+    airy_bi,
+    airy_bi_many,
+    airy_ai_prime,
+    airy_ai_prime_many,
+    airy_bi_prime,
+    airy_bi_prime_many,
+)
