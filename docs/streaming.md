@@ -227,6 +227,14 @@ has a unique position. For b, use table byte b mod 32 and bit
 Thus `len` is the distinct count including zero for an empty set,
 and `b in query` tests exactly that position. Both take O(1).
 
+Use `query.matches[width](block)` to classify a UInt8 SIMD value
+without allocating or mutating. At widths 1, 8, 16, 32 or 64 each
+Boolean lane equals scalar membership. The empty set gives all
+false. This takes constant work for fixed width. The same operation
+serves [character tokenization](tokenization.md#retained-and-dropped-separators)
+and the full groups in the following search. The table is one
+32-byte SIMD value. Its two 16-byte halves require no pointer load.
+
 `query.find_first[width](data, start)` returns the first matching
 index at or after start as `Optional[Int]`. Start defaults to 0.
 Require 0≤start≤n, otherwise raise `StreamError.invalid_start()`

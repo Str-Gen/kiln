@@ -55,6 +55,10 @@ test-f-series = { depends-on = [
     "test-reverse-search",
     "test-partition-queries",
     "test-sorted-until",
+    "test-literal-search",
+    "test-char-tokens",
+    "test-offset-tokens",
+    "test-trim-runs",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -105,6 +109,10 @@ example-f-series = { depends-on = [
     "example-reverse-search",
     "example-partition-queries",
     "example-sorted-until",
+    "example-literal-search",
+    "example-char-tokens",
+    "example-offset-tokens",
+    "example-trim-runs",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -202,6 +210,14 @@ test-partition-queries = "mojo run -I src tests/test_partition_queries.mojo"
 example-partition-queries = "mojo run -I src examples/partition_queries.mojo"
 test-sorted-until = "mojo run -I src tests/test_sorted_until.mojo"
 example-sorted-until = "mojo run -I src examples/sorted_until.mojo"
+test-literal-search = "mojo run -I src tests/test_literal_search.mojo"
+example-literal-search = "mojo run -I src examples/literal_search.mojo"
+test-char-tokens = "mojo run -I src tests/test_char_tokens.mojo"
+example-char-tokens = "mojo run -I src examples/char_tokens.mojo"
+test-offset-tokens = "mojo run -I src tests/test_offset_tokens.mojo"
+example-offset-tokens = "mojo run -I src examples/offset_tokens.mojo"
+test-trim-runs = "mojo run -I src tests/test_trim_runs.mojo"
+example-trim-runs = "mojo run -I src examples/trim_runs.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

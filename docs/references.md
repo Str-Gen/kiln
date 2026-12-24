@@ -1726,6 +1726,84 @@ position and enumerating adjacent inequalities. No floating-point
 tolerances apply. The [review](f-series/review-wave12.md) specifies
 the timed subsets.
 
+## Tokenization panels
+
+F049–F052 use [Boost.Algorithm](https://github.com/boostorg/algorithm/tree/b2ce2859f938e076e39bd35b22cab10c24d9a235)
+at `b2ce2859f938e076e39bd35b22cab10c24d9a235` and
+[Boost.Tokenizer](https://github.com/boostorg/tokenizer/tree/743082f58e964e7cef353a9678edaae055691ca0)
+at `743082f58e964e7cef353a9678edaae055691ca0`.
+[Boost HEAD on 2026-12-24](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the inventory both select these revisions under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use the [array protocol](#array-and-matrix-panels) for C++17
+flags, include roots and dependency checks. Keep C++ drivers in
+`sources/F049` through `sources/F052` and raw files in
+`profiling/F0NN/<machine>`. See the [API guide](tokenization.md)
+and [wave review](f-series/review-wave13.md).
+
+Generate inputs independently following [token_inputs](../benchmarks/token_inputs.mojo).
+Use n = 0…130, 159, 191, 192, 193, 201, 255, 256, 257, 511, 512,
+513, 1,027 and 4,099 at starting offsets 0, 1 and 7 plus 65,521
+at offset 1. Keep one guard byte at the end. Use all twelve groups
+g and all modes below at every length and offset. Start state s
+at 379 for each input and advance before each byte by
+`s = 6364136223846793005*s + 1442695040888963407` modulo 2⁶⁴.
+In this table i is the zero-based byte position. Repeat strings
+cyclically and truncate at n. Unspecified bytes are `a`.
+
+| g | Input | Literal for F049 |
+|---:|---|---|
+| 0 | All `a` | Empty |
+| 1 | Commas | Comma |
+| 2 | Plus signs | `x` |
+| 3 | `"a,,++o,+ "` | `",+"` |
+| 4 | Index [255,0,97,97] by the top two bits of s | `"a\0a"` |
+| 5 | Dot at i mod 18 = 0 | Seven `a` bytes |
+| 6 | `"a::b=+c!"` | The same eight bytes |
+| 7 | `"blah:boo+"` then 214 `z` bytes | `"blah:boo+"` |
+| 8 | `"ab"` | 16 copies of `"ab"` then `a` |
+| 9 | One `b` at n−64 if n ≥ 65 | `"ab"` then 63 `a` bytes |
+| 10 | Alternate space and tab from i=0, overriding residues 66 and 67 modulo 71 with `x` and `y` | Space then tab |
+| 11 | High byte of s | 17 bytes (79j+19) mod 256 starting at j=0 |
+
+- F049 uses [first_finder](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/string/finder.hpp)
+  with [find_iterator and split_iterator](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/string/find_iterator.hpp)
+  on pointer pairs in modes 0 and 1. Use the complete byte string
+  for the pattern, including embedded zeros. Record iterator range
+  ends relative to the beginning of the span.
+- F050 uses [char_separator](https://github.com/boostorg/tokenizer/blob/743082f58e964e7cef353a9678edaae055691ca0/include/boost/token_functions.hpp)
+  with comma plus bytes 9 through 13 and 32 as dropped, `+=:`
+  as kept. Use drop and keep empty tokens in modes 0 and 1.
+  For both tokenizer panels instantiate [token_iterator](https://github.com/boostorg/tokenizer/blob/743082f58e964e7cef353a9678edaae055691ca0/include/boost/token_iterator.hpp)
+  on `const char*` with a two-pointer token whose `assign` stores
+  both iterators. This avoids copying any field contents. The
+  compared separator sets are disjoint and exclude NUL because
+  Boost's constructor receives null-terminated lists.
+- F051 uses [offset_separator](https://github.com/boostorg/tokenizer/blob/743082f58e964e7cef353a9678edaae055691ca0/include/boost/token_functions.hpp#L380-L404).
+  Use wrapping in modes 0 and 2, one pass in 1 and 3. Allow a
+  partial last field only in 0 and 1. For g mod 6 use [1], [3],
+  [0,2,3,0,1,0,5], [64,33,17,1,0,8,2,4,32], [257] or the sequence
+  (11j+3) mod 23 starting at zero, with 17 terms for g=5 and
+  129 for g=11. Keep raw Boost results. In a separate matched run
+  track the index into the schedule, rejecting any short field
+  before emitting it in strict mode. Do not send an empty schedule,
+  negative lengths or repeating all-zero lengths to Boost.
+- F052 uses [trim_all_copy_if and trim_fill_copy_if](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/string/trim_all.hpp)
+  on strings with a predicate accepting only bytes 9 through 13
+  and 32. Mode 0 retains the first byte per internal run. In modes
+  1, 2 and 3 use the empty string, `"#"` and the five bytes
+  `"::\0++"` respectively.
+
+Write one record per n, g, offset and mode. Append width for
+native results. Use 1, 8, 16, 32, 64 for bytes and 1, 2, 4, 8
+for lengths. Include the input fingerprint starting from zero and
+updating by `h = 257*h + byte` modulo 2⁶⁴. Finish with `x` and
+hexadecimal data. For F049–F051 encode each start and exclusive
+stop in order as unsigned little-endian 16-bit integers. For
+F052 encode the result bytes. Require all keys exactly once.
+Compare every byte to an independent scan and to matched Boost,
+including empty outputs. No tolerances apply.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

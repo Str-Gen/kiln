@@ -4,6 +4,7 @@ from std.collections import ImmSpan, MutSpan
 from std.bit import log2_floor, count_trailing_zeros
 from std.memory import bitcast, pack_bits
 from .monoid import IntSum, Monoid
+from ._lane_mask import _lane_mask
 
 
 union StreamError(Equatable, ImplicitlyCopyable, Writable):
@@ -222,7 +223,7 @@ struct ByteSet(Copyable, Movable, Sized):
     """Fixed membership table for a reusable set of bytes. O(1) copy and move.
     """
 
-    var _table: Array[UInt8, 32]
+    var _table: SIMD[.uint8, 32]
     var _size: Int
 
     def __init__(out self, needles: ImmSpan[UInt8, _]):
@@ -231,7 +232,7 @@ struct ByteSet(Copyable, Movable, Sized):
         Duplicates have no effect. Empty input builds the empty set.
         No mutation, allocation or retained reference.
         """
-        self._table = Array[UInt8, 32](fill=0)
+        self._table = SIMD[.uint8, 32](0)
         self._size = 0
         for b in needles:
             var i = Int(b & 31)
@@ -247,6 +248,38 @@ struct ByteSet(Copyable, Movable, Sized):
     def __contains__(self, value: UInt8) -> Bool:
         """Test one byte without mutation in O(1)."""
         return (self._table[Int(value & 31)] & (UInt8(1) << (value >> 5))) != 0
+
+    @inline(.always)
+    def matches[
+        width: Int
+    ](self, block: SIMD[.uint8, width]) -> SIMD[.bool, width]:
+        """Test all byte lanes independently without mutation or allocation.
+
+        Use width 1, 8, 16, 32 or 64. Constant work at fixed width.
+        An empty set gives an all-false mask.
+        """
+        comptime assert width in (1, 8, 16, 32, 64), "invalid byte set width"
+        comptime if width == 1:
+            return SIMD[.bool, width](fill=block[0] in self)
+        else:
+            var lower = self._table.slice[16, offset=0]()
+            var upper = self._table.slice[16, offset=16]()
+            var one_hot = SIMD[.uint8, 16](
+                1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128
+            )
+            # Both table indices fit four bits and the bit index
+            # fits three. All dynamic shuffles stay inside 16 lanes.
+            var indices = block & 15
+            var entries = (
+                (block & 16)
+                .eq(0)
+                .select(
+                    lower._dynamic_shuffle(indices),
+                    upper._dynamic_shuffle(indices),
+                )
+            )
+            var bits = one_hot._dynamic_shuffle(block >> 5)
+            return (entries & bits).ne(0)
 
     def find_first[
         width: Int = 1
@@ -269,28 +302,10 @@ struct ByteSet(Copyable, Movable, Sized):
             return None
         var cursor = start
         comptime if width > 1:
-            # SAFETY: Load both complete 16-byte halves of the inline
-            # 32-byte table. No alignment beyond UInt8 is required.
-            var lower = self._table.unsafe_ptr().unsafe_load[width=16](0)
-            var upper = self._table.unsafe_ptr().unsafe_load[width=16](16)
-            var one_hot = SIMD[.uint8, 16](
-                1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128
-            )
             while len(data) - cursor >= width:
-                # SAFETY: All lanes exist. Dynamic shuffle indices
-                # lie in 0..15 for each half and 0..7 for the bit.
+                # SAFETY: All lanes exist inside the input span.
                 var block = data.unsafe_ptr().unsafe_load[width=width](cursor)
-                var indices = block & 15
-                var entries = (
-                    (block & 16)
-                    .eq(0)
-                    .select(
-                        lower._dynamic_shuffle(indices),
-                        upper._dynamic_shuffle(indices),
-                    )
-                )
-                var bits = one_hot._dynamic_shuffle(block >> 5)
-                var hits = pack_bits((entries & bits).ne(0))
+                var hits = _lane_mask(self.matches[width](block))
                 if hits != 0:
                     return cursor + Int(count_trailing_zeros(hits))
                 cursor += width

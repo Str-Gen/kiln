@@ -1,17 +1,8 @@
 """Last matching or nonmatching positions without reversing the input."""
 
 from std.collections import ImmSpan
-from ._lane_search import _find_lane
+from ._lane_search import _Equals, _find_lane
 from .stable_partition import LanePredicate
-
-
-@fieldwise_init
-struct _Equals[d: DType](LanePredicate):
-    comptime dtype = Self.d
-    var value: Scalar[Self.d]
-
-    def matches[width: Int](self, x: SIMD[Self.d, width]) -> SIMD[.bool, width]:
-        return x.eq(self.value)
 
 
 def _reverse[

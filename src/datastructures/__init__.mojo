@@ -517,6 +517,10 @@ from .escaped_list import (
     decode_escaped_fields,
 )
 from .boyer_moore import BoyerMoorePattern
+from .literal_search import literal_matches, split_literal
+from .char_tokens import SeparatorPolicy, ByteSeparators, char_tokens
+from .offset_tokens import OffsetError, offset_tokens
+from .trim_runs import trim_runs, trim_fill
 from .byte_replace import replace_bytes
 from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .records import RecordCursor, RecordWriter

@@ -30,8 +30,8 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 ## Blue0 after Horizon
 
 The [first 40 targets](../prompts/f-series.md) are available in the
-package. The [next 40](../prompts/f-continuation.md) have reached F048.
-Next are [tokens without copying](../prompts/f-continuation.md#wave-13--tokens-without-copying).
+package. The [next 40](../prompts/f-continuation.md) have reached F052.
+Next is [range composition](../prompts/f-continuation.md#wave-14--range-composition).
 Each review separates local checks from
 outstanding verification on other hardware.
 
@@ -49,6 +49,7 @@ outstanding verification on other hardware.
 | F037–F040 | [Strided views, filters, transforms, zipped inputs and iterator scans](lazy-ranges.md) | [Wave 10](f-series/review-wave10.md) |
 | F041–F044 | [Checked conversions, rounding and clipping](numeric-conversion.md), [packed SIMD fields](endian.md#consecutive-integer-fields) and [transactional batches](records.md) | [Wave 11](f-series/review-wave11.md) |
 | F045–F048 | [Quantifiers, last matches, partition queries and sorted prefixes](sequence-queries.md) | [Wave 12](f-series/review-wave12.md) |
+| F049–F052 | [Literal, character and offset tokens, trimming and compressing runs](tokenization.md) | [Wave 13](f-series/review-wave13.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

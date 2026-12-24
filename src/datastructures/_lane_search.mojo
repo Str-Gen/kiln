@@ -6,6 +6,15 @@ from ._lane_mask import _lane_mask
 from .stable_partition import LanePredicate
 
 
+@fieldwise_init
+struct _Equals[d: DType](LanePredicate):
+    comptime dtype = Self.d
+    var value: Scalar[Self.d]
+
+    def matches[width: Int](self, x: SIMD[Self.d, width]) -> SIMD[.bool, width]:
+        return x.eq(self.value)
+
+
 @inline(.always)
 def _hit_index[
     width: Int, reverse: Bool, locate: Bool
