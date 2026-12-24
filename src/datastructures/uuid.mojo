@@ -1,6 +1,7 @@
 """Canonical UUID text and bytes. See docs/records.md."""
 
 from std.collections import Array, ImmSpan
+from ._ascii_digits import _digits
 
 
 union UUIDError(Equatable, ImplicitlyCopyable, Writable):
@@ -24,12 +25,10 @@ def _group_start(i: Int) -> Bool:
 
 
 def _digit(value: UInt8, index: Int) raises UUIDError -> UInt8:
-    if value >= 48 and value <= 57:
-        return value - 48
-    var lower = value | 32
-    if lower >= 97 and lower <= 102:
-        return lower - 87
-    raise UUIDError.invalid_character(index)
+    var digit = _digits[1](value)
+    if digit >= 16:
+        raise UUIDError.invalid_character(index)
+    return digit
 
 
 struct UUID(Copyable, Equatable, Movable, Writable):

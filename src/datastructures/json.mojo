@@ -1,6 +1,7 @@
 """Streaming JSON syntax and token offsets. See docs/json.md."""
 
 from std.collections import ImmSpan
+from ._ascii_digits import _digits
 
 
 union JSONError(Equatable, ImplicitlyCopyable, Writable):
@@ -109,12 +110,8 @@ def _digit(c: UInt8) -> Bool:
 
 
 def _hex(c: UInt8) -> Int:
-    if _digit(c):
-        return Int(c) - 48
-    var lower = c | 32
-    if 97 <= lower and lower <= 102:
-        return Int(lower) - 87
-    return -1
+    var digit = _digits[1](c)
+    return Int(digit) if digit < 16 else -1
 
 
 struct JSONValidator(Movable):

@@ -1,0 +1,90 @@
+# Integer prefixes and caller-owned output
+
+[Implementation](../src/datastructures/integer_text.mojo) ·
+[Parse example](../examples/integer_parse.mojo) ·
+[Format example](../examples/integer_format.mojo)
+
+Use `parse_integer[DType.int32, 8](field, 16)` on bytes such as
+`-7f0A;next` to obtain −32522 and the count 5. The semicolon remains for
+the enclosing grammar. Use `format_integer[8, True](value, destination, 16)`
+to write `-7F0A` into the first five positions of a mutable byte span.
+No terminator is added. Both operations accept signed and unsigned 8-,
+16-, 32- and 64-bit integers. The default radix is ten. Pass the radix
+as an ordinary argument, from 2 through 36 inclusive.
+
+## Reading
+
+The function borrows the input only for the duration of the call and
+returns an owned scalar and byte count. Accept 0–9 and A–Z or a–z
+when their values are below the radix. Only a signed destination admits
+an initial minus sign. No initial plus, whitespace, separators or
+radix markers are recognized. Thus `0xff` in base 16 consumes just the
+first zero. Trim whitespace explicitly with [trim_ascii](ascii-trim.md)
+if appropriate. An empty field or a sign alone has no numeric prefix.
+
+The first out-of-alphabet byte ends a successful number or a range
+error. Count every digit even after overflow, including leading zeros.
+A SIMD probe can inspect later bytes within the supplied span, always
+returning the same consumed count as the scalar loop.
+
+## Writing
+
+The source is a scalar value. Its type is inferred. Emit the shortest
+unsigned magnitude, preceded by a minus for a negative input. Zero emits
+one digit. By default letters are lowercase. The second compile-time
+argument selects uppercase. Validate radix and capacity before any write.
+Only the prefix of the returned length is overwritten. No invalidation
+or allocation occurs, and no borrow survives the call.
+
+| IntegerTextError case | Meaning |
+|---|---|
+| `invalid_base()` | Radix outside 2 through 36, checked before syntax or capacity |
+| `invalid_syntax()` | No complete first digit, including an invalid sign |
+| `out_of_range(n)` | A syntactically valid n-byte prefix is outside the chosen type |
+| `buffer_too_small(n)` | n bytes required including sign, destination unchanged even if empty |
+
+## Invariants and work
+
+Use the loop-invariant and radix arguments of CLRS, fourth edition,
+chapters 2 and 8. In base b the prefix with numerical value v followed
+by k valid digits of numerical value d has value vbᵏ+d. Accumulate an
+unsigned magnitude with limit equal to the type maximum, plus one if
+negative. Finish negative values by unsigned subtraction and narrowing.
+This includes the signed minimum. Once a prefix is too large, no later
+digit can bring it back into range. Counting therefore continues without
+needing a wider and wider accumulator.
+
+Width 1 selects the scalar path. Widths 8, 16 and 32 classify full byte
+groups at once. Three pairwise stages combine digits into two-, four-
+and eight-digit quantities in positional order, accounting for machine
+byte order. The maxima 36²−1, 36⁴−1 and 36⁸−1 fit UInt16, UInt32 and
+UInt64 respectively. Append the eight-digit groups in order. Each
+append computes in UInt128 since even 2⁶⁴ × 36⁸ is below 2¹⁰⁶.
+Remember overflow before narrowing. A block that includes a terminator
+is retried with complete eights, then single bytes. Only complete groups
+are loaded, using byte alignment. A 256-byte scalar table is generated
+at compile time from the common ASCII mapping. The SIMD path can use
+unsigned subtraction alone in bases through ten.
+
+For output, determine the exact count before writing. The digit positions
+are successive coefficients of the magnitude in base b. Repeated
+division yields them from least to most significant. In a power-of-two
+base, masked shifts recover independent positions. The last full block
+may overlap a preceding one. Positions use shifts relative to the original
+value, so both writes agree. The largest shift is the bit offset of the
+most significant nonzero digit, at most 63. Short outputs fall back to
+single-digit shifts. Decimal length is counted in blocks of eight, four,
+two and one. For each block of eight output digits one remainder modulo
+10⁸ gives eight positions to extract with constant divisors. Short decimal
+tails use single digits.
+
+At fixed SIMD width, parsing needs O(1 + number of consumed digits)
+work and formatting O(output length). Both use O(1) scratch with no
+dynamic allocation. A very long overflow still has linear cost because
+the API supplies the end position. The
+[parse tests](../tests/test_integer_parse.mojo) compare ordinary
+whole numbers to stdlib `atol`. The [format tests](../tests/test_integer_format.mojo)
+compare decimal strings and unprefixed `hex`. The separate
+[model](../tests/integer_text_model.mojo) uses signed 128-bit repeated
+division for all bases. See [Boost.Charconv](references.md#byte-text-panels)
+and the [wave review](f-series/review-wave02.md) for the comparison domain.

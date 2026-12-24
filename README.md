@@ -28,7 +28,7 @@ A module can appear here for one operation. Follow the links for contracts,
 | `heap` | [D-ary, binomial, Fibonacci, pairing and skew heaps](docs/heaps.md), [mutable d-ary handles](docs/blue1/handle_heap.md) | Addressable Fibonacci decrease-key and cascading cuts |
 | `icl` | [Joining sets and maps](docs/interval-algebra.md), [split sets](docs/blue1/split_interval_set.md) and [split maps](docs/blue1/split_interval_map.md) | General open and closed endpoint policies |
 | `dynamic_bitset`, `bloom` | [DynamicBitSet](docs/dynamic-bitset.md), [block import/export](docs/blue1/bit_blocks.md), [rank and select](docs/blue1/bit_select.md), [BloomFilter](docs/blue1/bloom_filter.md) | Configurable block types, generic Bloom keys |
-| `algorithm`, `range` | [Scans](docs/scan.md), [bounds](docs/bounds.md), [selection](docs/selection.md), [set operations](docs/sorted-sets.md), [permutations](docs/range-operations.md), [KMP](docs/kmp.md) and [Horspool](docs/horspool.md) | Full Boyer–Moore, lazy range adaptors |
+| `algorithm`, `range` | [Scans](docs/scan.md), [bounds](docs/bounds.md), [selection](docs/selection.md), [set operations](docs/sorted-sets.md), [permutations](docs/range-operations.md), [KMP](docs/kmp.md), [Horspool](docs/horspool.md), [hex bytes](docs/hex-codec.md), [ASCII trimming](docs/ascii-trim.md) | Full Boyer–Moore, lazy range adaptors |
 | `sort` | [Stable integer sort](docs/integer-sort.md), [signed radix scratch](docs/ordering.md), [external runs and merging](docs/batch-processing.md) | String and floating-point spreadsort |
 | `integer` | [GCD and checked LCM](docs/e-series/integer-factors.md), [Bézout coefficients](docs/e-series/bezout.md), [power bounds](docs/e-series/integer-bounds.md), [field masks](docs/e-series/bit-field-masks.md) | General integer type selection |
 | `graph` | [Storage](docs/graph-storage.md), [traversal](docs/graph-algorithms.md), [paths and spanning trees](docs/weighted-graph-algorithms.md), [flow](docs/maximum-flow.md), [matching](docs/blue1/weighted_matching.md), [planarity](docs/blue1/planarity.md), [PageRank](docs/blue1/page_rank.md) | GraphML and Graphviz I/O, generic property maps |
@@ -40,7 +40,7 @@ A module can appear here for one operation. Follow the links for contracts,
 | `qvm` | [Fixed vectors](docs/e-series/fixed-vector.md), [matrix views](docs/e-series/static-matrix.md), [small inverses](docs/e-series/small-inverse.md), [quaternions](docs/e-series/quaternion.md) and [SLERP](docs/e-series/slerp.md) | General fixed-size matrix algebra |
 | `numeric/ublas`, `numeric/odeint` | [Dense](docs/dense-matrix.md) and [sparse](docs/sparse-matrix.md) matrices, [solvers](docs/linear-systems.md), [Dopri5 and velocity Verlet](docs/time-stepping.md) | General sparse matrix products, stiff ODE steppers |
 | `crc` | [Streaming CRC and batches of records](docs/crc.md), 8–64 bits | Bit-at-a-time input and narrower checksums |
-| `endian`, `charconv` | [Checked binary fields](docs/endian.md), [transactional records](docs/records.md), [finite Float64 decimal conversion](docs/decimal.md) | Arbitrary-base integer text conversion |
+| `endian`, `charconv` | [Checked binary fields](docs/endian.md), [transactional records](docs/records.md), [finite Float64 decimal conversion](docs/decimal.md), [integer text in bases 2–36](docs/integer-text.md) | Other floating formats and hexadecimal floats |
 | `uuid`, `date_time` | [UUID text and bytes](docs/records.md), [Gregorian and ISO week dates](docs/calendar.md) | UUID generators, time zones |
 | `url`, `json` | [URI views, paths, query pairs and escapes](docs/url.md), [incremental JSON, document access, pointers and serialization](docs/json.md) | Mutable URL builder, arbitrary edits to a JSON tree |
 
@@ -169,6 +169,12 @@ Run `pixi run example-horspool` for binary and UTF-8 searches.
 
 [Checked binary fields](docs/endian.md) support both byte orders and 24-bit values.
 Run `pixi run example-endian` to update a length-prefixed record.
+[Integer prefixes](docs/integer-text.md) report where the next field begins.
+Use `pixi run example-integer-parse` to read a number and
+`pixi run example-integer-format` to write it into caller storage.
+[Hex](docs/hex-codec.md) turns bytes into ASCII pairs. A
+[trimmed span](docs/ascii-trim.md) borrows the original field.
+
 [Streaming CRC](docs/crc.md) supports incremental bytes and independent
 records. Run `pixi run example-crc`. [Bulk MT19937](docs/mt19937-bulk.md)
 fills a span with the same stream as consecutive scalar draws.

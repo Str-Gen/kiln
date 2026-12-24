@@ -11,12 +11,20 @@ test-f-series = { depends-on = [
     "test-hash-multimap",
     "test-mt19937-bulk",
     "test-crc",
+    "test-hex-codec",
+    "test-integer-parse",
+    "test-integer-format",
+    "test-ascii-trim",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
     "example-hash-multimap",
     "example-mt19937-bulk",
     "example-crc",
+    "example-hex-codec",
+    "example-integer-parse",
+    "example-integer-format",
+    "example-ascii-trim",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -26,6 +34,14 @@ test-mt19937-bulk = "mojo run -I src tests/test_mt19937_bulk.mojo"
 example-mt19937-bulk = "mojo run -I src examples/mt19937_bulk.mojo"
 test-crc = "mojo run -I src tests/test_crc.mojo"
 example-crc = "mojo run -I src examples/crc.mojo"
+test-hex-codec = "mojo run -I src tests/test_hex_codec.mojo"
+example-hex-codec = "mojo run -I src examples/hex_codec.mojo"
+test-integer-parse = "mojo run -I src tests/test_integer_parse.mojo"
+example-integer-parse = "mojo run -I src examples/integer_parse.mojo"
+test-integer-format = "mojo run -I src tests/test_integer_format.mojo"
+example-integer-format = "mojo run -I src examples/integer_format.mojo"
+test-ascii-trim = "mojo run -I src tests/test_ascii_trim.mojo"
+example-ascii-trim = "mojo run -I src examples/ascii_trim.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

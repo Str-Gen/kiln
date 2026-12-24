@@ -434,6 +434,15 @@ from .bayesian_optimization import (
 from .horspool import HorspoolPattern
 from .decimal import DecimalError, parse_decimal, format_decimal
 from .crc import CRC, CRCSpec, CRCModel, CRCError, CRC32, CRC32C, CRC64ECMA
+from .hex_codec import HexError, hex_encode, hex_decode
+from .integer_text import IntegerTextError, parse_integer, format_integer
+from .ascii_trim import (
+    BytePredicate,
+    ASCIIWhitespace,
+    trim_ascii,
+    trim_ascii_left,
+    trim_ascii_right,
+)
 from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant

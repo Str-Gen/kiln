@@ -1,6 +1,7 @@
 """URI byte components. See docs/url.md."""
 
 from std.collections import Array, ImmSpan
+from ._ascii_digits import _digits
 
 
 union URLError(Equatable, ImplicitlyCopyable, Writable):
@@ -17,12 +18,10 @@ union URLError(Equatable, ImplicitlyCopyable, Writable):
 
 
 def _hex_digit(c: UInt8, at: Int) raises URLError -> UInt8:
-    if c >= 48 and c <= 57:
-        return c - 48
-    var letter = c | 32
-    if letter >= 97 and letter <= 102:
-        return letter - 87
-    raise URLError.invalid_escape(at)
+    var digit = _digits[1](c)
+    if digit >= 16:
+        raise URLError.invalid_escape(at)
+    return digit
 
 
 def _escape(data: ImmSpan[UInt8, _], i: Int) raises URLError -> UInt8:

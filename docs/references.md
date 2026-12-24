@@ -997,6 +997,90 @@ The last two columns give input and output reflection.
 | 64 | 42F0E1EBA9EA3693 | 0 | 0 | No | No |
 | 64 | 42F0E1EBA9EA3693 | FFFFFFFFFFFFFFFF | 0 | Yes | Yes |
 
+## Byte text panels
+
+F005–F008 use [Boost HEAD](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+from 2026-12-23 under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use the same module gitlinks from the [local inventory](#boost-module-inventory)
+and the [1.3 comparison protocol](#kiln-comparison-protocol-on-mojo-13).
+Include only checked-out module headers for Boost and inspect compiler
+dependencies. Keep all C++ outside the package. Standalone Mojo test
+models compare overlapping behavior from the [pinned stdlib](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+in `builtin/format_int.mojo`, `collections/string/string.mojo` and
+`collections/string/string_span.mojo`. See the [wave review](f-series/review-wave02.md)
+for raw counts, digests and timing configurations.
+
+Use zero-based indices, one space between fields, decimal numbers and
+a single LF after each record. Where a state is used, initialize a UInt64
+to 20261223 and advance by multiplying by 6364136223846793005 and adding
+1442695040888963407 modulo 2⁶⁴. Require exact agreement on all common
+outputs, including prefix lengths and error classes.
+
+### Hexadecimal bytes
+
+F005 uses [Boost.Algorithm hex.hpp](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/hex.hpp)
+with iterator pairs, unsigned byte payloads and `hex_lower`, `hex` and
+`unhex`. For every i from 0 to 65,535, encode the two bytes of i in
+big-endian order in both cases. Decode the four digits using uppercase
+positions 1 and 2, lowercase elsewhere. Print i, both spellings in
+lowercase-first order and the reconstructed integer.
+
+Next use 134 lowercase f bytes at offset one. Set byte i to 255 for each
+i from 0 to 130 in isolation and print i and `invalid` on non-hex input.
+Use odd lengths 1 through 133 of valid f digits, printing the length and
+`odd` on insufficient input. The Boost exceptions carry no matching
+absolute offset. Require Kiln to report the injected offset or the last
+unpaired digit independently. Finally fill 4,100 bytes with the high
+eight bits after successive advances. At offset one take prefixes of
+length 0, 1, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65, 257 and 4,097.
+Print length and lowercase encoding, checking the decoded bytes as well.
+
+### Arbitrary-base integers
+
+Use [Boost.Charconv](https://github.com/boostorg/charconv/tree/cca644c37d2b1d39e347fbea0766d0e328d4a6f5/include/boost/charconv)
+with [from_chars.hpp](https://github.com/boostorg/charconv/blob/cca644c37d2b1d39e347fbea0766d0e328d4a6f5/include/boost/charconv/from_chars.hpp)
+and [to_chars.hpp](https://github.com/boostorg/charconv/blob/cca644c37d2b1d39e347fbea0766d0e328d4a6f5/include/boost/charconv/to_chars.hpp).
+The integer kernels are in `detail/from_chars_integer_impl.hpp` and
+`detail/to_chars_integer_impl.hpp`. Use signed then unsigned at each of
+8, 16, 32 and 64 bits, with tags 0 through 7 in that order. Reset the
+state at each type. For each base 2 through 36 advance it once per
+i = 0 through 255. Use the low bits interpreted in the selected type
+with two's-complement signed values. Override i = 0, 1 and 2 with the
+type minimum, maximum and zero.
+
+- F006 starts with lowercase minimal spelling from the independent
+  [Mojo model](../tests/integer_text_model.mojo) or Boost `to_chars`.
+  Uppercase on i divisible by three. For nonnegative values with
+  i mod 5 equal to one, prepend 29 zeros. Append 80 zeros on i divisible
+  by four and always append `?tail`. Then take 15 literal fields for
+  indices 256 through 270, in order. The empty string is followed by
+  `-`, `+1`, `--2`, ` 12`, `0xFF`, `0X`, `-0`, `123.45`, `-123Z`,
+  `xyz`, `_1`, `- 1`, `1 2` and `1234567890123456789012345678901234567890`.
+  Print tag, base, index, status (`ok`, `range` or `syntax`), consumed
+  bytes and, only on success, the parsed value. Syntax consumes zero.
+- F007 uses a 65-byte buffer at offset i modulo 16. Require success,
+  then repeat with one byte less than the written length. Require
+  insufficient space on both sides and print tag, base, index, length,
+  lowercase spelling and `short`. Kiln additionally checks exact space
+  needed and that a failed write preserves every byte. Never read a
+  failed Boost output as a string.
+
+### Whitespace and custom predicates
+
+F008 uses [Boost.Algorithm trim.hpp](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/string/trim.hpp)
+with [Boost.Range iterator_range.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/iterator_range.hpp).
+Pass an iterator range over const char and `std::locale::classic()` to
+`trim_left_copy`, `trim_right_copy` and `trim_copy`. Each returns a range
+of iterators. Print the input ID, three lengths and the first and last
+remaining unsigned byte of the two-sided result, or −1 twice when empty.
+
+First use 133 spaces at offset one, injecting each byte 0 through 255
+as the ID and at both field positions 33 and 97. Then for j = 0 through
+4,095 set ID to 256+j, length n to j mod 513 and offset to j mod 31.
+Generate each byte c from the high eight state bits after an advance.
+If j is divisible by five, i < j mod 127 or n−i ≤ j mod 113, replace
+odd c by 32 and even c by 9 + c mod 5. This covers full matches,
+empty fields, high bytes and small and large outside runs.
 
 ## Boost.Heap: indexed priority queue
 
