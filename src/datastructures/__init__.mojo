@@ -867,3 +867,24 @@ from .gamma_functions import (
 from .digamma import digamma, digamma_many
 from .trigamma import trigamma, trigamma_many
 from .polygamma import polygamma, polygamma_many
+from ._probability import ProbabilityTails
+from .incomplete_gamma import (
+    gamma_p,
+    gamma_q,
+    gamma_tails,
+    gamma_tails_many,
+    gamma_p_inv,
+    gamma_q_inv,
+    gamma_inverse_many,
+)
+from .incomplete_beta import (
+    ibeta,
+    ibetac,
+    beta_tails,
+    beta_tails_many,
+    ibeta_inv,
+    ibetac_inv,
+    beta_inverse_many,
+)
+from .inverse_error import erf_inv, erfc_inv, erf_inv_many, erfc_inv_many
+from .owens_t import owens_t, owens_t_many

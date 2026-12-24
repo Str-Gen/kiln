@@ -1,6 +1,7 @@
 """Direct probability tails used by Student and portmanteau tests."""
 
-from ._special import _wide_exp, _stirling_correction
+from ._special import _wide_exp
+from ._gamma_density import _gamma_power
 from std.math import atan, exp, isfinite, lgamma, log, log1p, sqrt
 from .series import continued_fraction_b, SeriesStatus
 from ._compensated import _Compensated
@@ -88,29 +89,6 @@ def _student_both(t: Float64, df: Float64) raises StatisticsError -> Float64:
     return max(Float64(0), 1 - exp(front - log(fraction)))
 
 
-def _log_gamma_power(a: Float64, x: Float64) -> Float64:
-    # log(x^a exp(-x) / Gamma(a)). Both arguments are positive.
-    if a < 32:
-        return a * log(x) - x - lgamma(a)
-    var z = 1 / a
-    var center = (
-        0.5 * log(a)
-        - Float64(0.91893853320467274178)
-        - _stirling_correction[1, 5](z)
-    )
-    var d = (x - a) / a
-    if abs(d) < 0.125:
-        # log1p(d)-d starts in degree two. Keep the small difference
-        # when a is large and x is near the mode.
-        var f = -Float64(1) / 20
-        comptime for j in range(19, 1, -1):
-            f = f.fma(d, Float64(1 if j % 2 else -1) / Float64(j))
-        return center + (a * d) * (d * f)
-    if d < -0.5:
-        return center + a * (log(x) - log(a)) - (x - a)
-    return center + a * (log1p(d) - d)
-
-
 def _chi_upper(q: Float64, df: Int) raises StatisticsError -> Float64:
     # Upper regularized gamma at (df/2, q/2), integer df >= 1.
     if q == 0:
@@ -121,7 +99,7 @@ def _chi_upper(q: Float64, df: Int) raises StatisticsError -> Float64:
     if df == 2:
         return _probability_exp(-x)
     var a = Float64(df) * 0.5
-    var power = _log_gamma_power(a, x)
+    var power = _gamma_power[1](a, x)
     var sum = _Compensated()
     var term = Float64(1)
     sum.add(term)

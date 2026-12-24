@@ -6670,6 +6670,58 @@ are equal even when the ratio with a retained offset is far from one.
 See the [public API](gamma-functions.md) and [wave 18](e-series/review-wave18.md)
 for independent precision checks, scaling limits and timings.
 
+### Incomplete integrals and normal tails
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13)
+and the [inference flags](#inference-panels). The
+[Boost HEAD inspected on 2026-12-24](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and inventory tree `0a88d6c4156283adb7e9333321bae8c9824a443c`
+select [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` and
+[Boost.Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588` under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Keep Boost and the separate C++ programs under ignored `sources/`.
+
+Generate inputs independently as in
+[probability_inputs](../benchmarks/probability_inputs.mojo), i = 0…1026,
+mode j = 0…6 except E075, which stops at 5. All inputs are binary64.
+For E073 and E074 set p = `probability(i,j)`. The two inverse
+checks use the same supplied probability on opposite sides.
+
+- **E073** emits (a,x,p) from `gamma_point` and the lower and upper
+  normalized integrals `gamma_p`, `gamma_q` followed by `gamma_p_inv`
+  and `gamma_q_inv`. See [gamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/gamma.hpp),
+  [detail/igamma_large.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/igamma_large.hpp) and [detail/igamma_inverse.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/igamma_inverse.hpp).
+- **E074** emits (a,b,x,p) from `beta_point`, then `ibeta`, `ibetac`,
+  `ibeta_inv` and `ibetac_inv`. See [beta.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/beta.hpp) and
+  [detail/ibeta_inverse.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/ibeta_inverse.hpp).
+- **E075** emits (p,q) from `error_point`, then `erf_inv(p)`
+  and `erfc_inv(q)` from [erf.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/erf.hpp) and [detail/erf_inv.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/erf_inv.hpp).
+- **E076** emits (h,a) from `owen_point` and `owens_t(h,a)` from
+  [owens_t.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/owens_t.hpp).
+
+Prefix each record with (i,j) and add width on the native side.
+Use 17 significant digits for C++ output. Under
+`profiling/E0NN/intel/` keep `boost.csv` with default policies,
+`mojo.csv` with widths 1, 2, 4 and 8 over one-element-offset spans
+and all raw discrepancies. Require every key exactly once, equal
+inputs and finite outputs. For each value v and reference r test
+|v−r| ≤ 4×10⁻¹²|r| + 2·2⁻¹⁰⁷⁴, also comparing widths against
+width one. Require probabilities in [0,1] and absolute error no
+larger than 2.23×10⁻¹⁶ for each pair's sum against 1.
+
+Retain the default-policy disagreements. For the entire E073 j = 4
+group also use [cpp_bin_float_quad](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+with the same inputs, round once to binary64 on output and check the
+two forward tails by an independent Poisson series. Keep this group
+as `quad.csv` and replace just j = 4 in a separate `reference.csv`.
+For both inverse answers in E074 j = 5 check the exact zero-rounding
+criterion and record the Boost floor separately. See the [wave 19
+review](e-series/review-wave19.md) for both discrepancies and stress
+cases. The [API guide](probability-kernels.md) specifies endpoint
+limits covered by native tests.
+
 ## Horizon continuation
 
 

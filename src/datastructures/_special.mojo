@@ -18,6 +18,7 @@ union SpecialFunctionError(Equatable, ImplicitlyCopyable, Writable):
     case pole(Int)
     case domain(Int)
     case overflow(Int)
+    case convergence_failure(Int)
 
 
 def _special_width[w: Int]():

@@ -79,6 +79,10 @@ example-e-series = { depends-on = [
     "example-digamma",
     "example-trigamma",
     "example-polygamma",
+    "example-incomplete-gamma",
+    "example-incomplete-beta",
+    "example-inverse-error",
+    "example-owens-t",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -153,7 +157,19 @@ test-e-series = { depends-on = [
     "test-digamma",
     "test-trigamma",
     "test-polygamma",
+    "test-incomplete-gamma",
+    "test-incomplete-beta",
+    "test-inverse-error",
+    "test-owens-t",
 ] }
+test-owens-t = "mojo run --fp-mode contract=off -I src tests/test_owens_t.mojo"
+example-owens-t = "mojo run --fp-mode contract=off -I src examples/owens_t.mojo"
+test-inverse-error = "mojo run --fp-mode contract=off -I src tests/test_inverse_error.mojo"
+example-inverse-error = "mojo run --fp-mode contract=off -I src examples/inverse_error.mojo"
+test-incomplete-beta = "mojo run --fp-mode contract=off -I src tests/test_incomplete_beta.mojo"
+example-incomplete-beta = "mojo run --fp-mode contract=off -I src examples/incomplete_beta.mojo"
+test-incomplete-gamma = "mojo run --fp-mode contract=off -I src tests/test_incomplete_gamma.mojo"
+example-incomplete-gamma = "mojo run --fp-mode contract=off -I src examples/incomplete_gamma.mojo"
 test-polygamma = "mojo run --fp-mode contract=off -I src tests/test_polygamma.mojo"
 example-polygamma = "mojo run --fp-mode contract=off -I src examples/polygamma.mojo"
 test-trigamma = "mojo run --fp-mode contract=off -I src tests/test_trigamma.mojo"
