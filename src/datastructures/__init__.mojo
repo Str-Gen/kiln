@@ -850,3 +850,20 @@ from .linear_regression import LinearFit, linear_regression
 from .chatterjee import chatterjee_correlation, chatterjee_correlation_mnn
 from .anderson_darling import anderson_darling_normal
 from .signal_statistics import SignalToNoise, crest_factor, oracle_snr
+from ._special import SpecialFunctionError
+from .gamma_functions import (
+    SignedLogGamma,
+    signed_log_gamma,
+    signed_log_gamma_many,
+    gamma_ratio,
+    gamma_ratio_many,
+    log_gamma_ratio,
+    log_gamma_ratio_many,
+    gamma_delta_ratio,
+    gamma_delta_ratio_many,
+    log_gamma_delta_ratio,
+    log_gamma_delta_ratio_many,
+)
+from .digamma import digamma, digamma_many
+from .trigamma import trigamma, trigamma_many
+from .polygamma import polygamma, polygamma_many

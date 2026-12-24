@@ -8,7 +8,7 @@ boundaries and priorities against Boost HEAD.
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
 for the public API and gaps by module. The [E-series](../prompts/e-series.md)
-has **76 planned items remaining** after E068. The counts below refer to
+has **72 planned items remaining** after E072. The counts below refer to
 assignments with implementations in the package. Consult the linked evidence
 for tests on each CPU and the domain of each Boost comparison.
 
@@ -20,7 +20,7 @@ for tests on each CPU and the domain of each Boost comparison.
 | [Structures and graphs](blue1/horizon.md) | D01–D128 | [Per-CPU checks and known discrepancies](blue1/horizon_status.md) |
 | [Integers, fixed geometry and sampling](../prompts/e-series.md) | E001–E032, through [piecewise linear sampling](e-series/piecewise-linear.md) and [uniform sphere points](e-series/sphere.md) | [Wave 8 verification and limits](e-series/review-wave08.md) |
 | [Numerical methods](../prompts/e-series.md#wave-9--polynomials) | E033–E060, [polynomials](e-series/review-wave09.md), [root solvers](e-series/review-wave10.md), [series](e-series/review-wave11.md), [derivatives](e-series/review-wave12.md), [Hermite interpolation](e-series/review-wave13.md), [paths and sampled data](e-series/review-wave14.md) and [integration](e-series/review-wave15.md), plus earlier [interpolation](interpolation.md), [quadrature](quadrature.md) and [central differences](numerical-stability.md) | [Domain and convergence limits](integration.md) |
-| [Statistics and functions](../prompts/e-series.md#wave-16--inference) | [Sample statistics](sample-statistics.md), [resampling](resampling.md), E061–E064 [inference](e-series/review-wave16.md) and E065–E068 [model checks](e-series/review-wave17.md) | E069–E100 cover special functions and spectral tools |
+| [Statistics and functions](../prompts/e-series.md#wave-16--inference) | [Sample statistics](sample-statistics.md), [resampling](resampling.md), E061–E064 [inference](e-series/review-wave16.md), E065–E068 [model checks](e-series/review-wave17.md) and E069–E072 [the gamma family](e-series/review-wave18.md) | E073–E100 cover probability kernels, special functions and spectral tools |
 | [Probability](../prompts/e-series.md#wave-26--positive-continuous-laws) | [Normal tails, binomial, Poisson and empirical CDFs](distributions.md) | E101–E132 add distribution functions. E133–E144 add generators. A CDF alone does not supply a sampler. |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),

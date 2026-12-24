@@ -6621,6 +6621,55 @@ coverage. Allow |native−reference| ≤ 3×10⁻¹²(1+|reference|).
 See the [model contracts](model-checks.md) and [wave 17](e-series/review-wave17.md)
 for independent checks, extreme inputs and timing variants.
 
+### Gamma family panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the inventory revision `0a88d6c4156283adb7e9333321bae8c9824a443c`
+pin [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use the [inference flags](#inference-panels), binary64 input and default
+Boost policies. Keep the upstream and C++ driver under ignored
+`sources/`. Read back 17-digit records as binary64.
+
+- **E069** uses `lgamma(x, &sign)`, `tgamma_ratio(x,y)` and
+  `tgamma_delta_ratio(x,d)` from [gamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/gamma.hpp).
+  Emit (log magnitude, sign) for mode k = 0. For k = 1, set y to
+  the rounded binary64 sum x+d. Emit the two ratios in the order
+  given and the natural logs of both results. Compare these last
+  two fields only where both ratios are positive and finite.
+- **E070** and **E071** use `digamma` and `trigamma` from
+  [digamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/digamma.hpp) and [trigamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/trigamma.hpp) at k = 0 and k = 1.
+- **E072** uses `polygamma(k,x)` for k = 2…16 in
+  [polygamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/polygamma.hpp) with [detail/polygamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/polygamma.hpp).
+
+Generate i = 0…1,026 for each input j with
+[gamma_inputs](../benchmarks/gamma_inputs.mojo). Define v = (2((109i+11)
+mod 4096)+1)/64, h = (13i+9) mod 251 + 1, e = (−1)ⁱ⁺¹ 2⁻³⁰,
+s = 1 + (i mod 16)/16 and d = (−1)ⁱ ((3i mod 8)+1)/8.
+Use the following arrays in order, with j starting at zero.
+
+| Group | Inputs |
+|---|---|
+| Unary | v, −v, e−h, 1/2−h, s·2^(1+(i mod 61)), 1/2−h+e/1024 |
+| Ratio (x, offset), j = 0 | ((i+1)/32, (((19i+3) mod 1536)+1)/32 − x) |
+| j = 1 | (s·2^(4+(i mod 49)), 4d) |
+| j = 2 | (s·2^(60+(i mod 931)), d) |
+| j = 3 | (s·2^(−20−(i mod 960)), 5/4) |
+
+Match on i, k, j and the native width in 1, 2, 4 and 8. Use a
+one-element prefix before each native span. Require complete, unique
+keys, finite outputs and exact signs for E069. Allow
+|test−reference| ≤ 3×10⁻¹²(1+|reference|). For the two positive
+ratios also require |test−reference| ≤ 3×10⁻¹²|reference| + 4·2⁻¹⁰⁷⁴.
+The second and third ratio groups distinguish separately rounded
+arguments from retained offsets. For j = 2 the rounded inputs
+are equal even when the ratio with a retained offset is far from one.
+
+See the [public API](gamma-functions.md) and [wave 18](e-series/review-wave18.md)
+for independent precision checks, scaling limits and timings.
+
 ## Horizon continuation
 
 

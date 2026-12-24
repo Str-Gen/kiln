@@ -1,5 +1,6 @@
 """Direct probability tails used by Student and portmanteau tests."""
 
+from ._special import _wide_exp, _stirling_correction
 from std.math import atan, exp, isfinite, lgamma, log, log1p, sqrt
 from .series import continued_fraction_b, SeriesStatus
 from ._compensated import _Compensated
@@ -8,14 +9,7 @@ from .statistics import StatisticsError
 
 
 def _probability_exp(x: Float64) -> Float64:
-    # The pinned exp kernel can flush a subnormal result to zero.
-    # Split the exponent so only the last multiplication can underflow.
-    if x < -700:
-        if x < -746:
-            return 0
-        var root = exp(0.5 * x)
-        return root * root
-    return exp(x)
+    return _wide_exp[1](x)
 
 
 def _log_half_ratio(x: Float64) -> Float64:
@@ -99,13 +93,11 @@ def _log_gamma_power(a: Float64, x: Float64) -> Float64:
     if a < 32:
         return a * log(x) - x - lgamma(a)
     var z = 1 / a
-    var u = z * z
-    var c = Float64(1) / 1188
-    c = c.fma(u, -Float64(1) / 1680)
-    c = c.fma(u, Float64(1) / 1260)
-    c = c.fma(u, -Float64(1) / 360)
-    c = c.fma(u, Float64(1) / 12)
-    var center = 0.5 * log(a) - Float64(0.91893853320467274178) - z * c
+    var center = (
+        0.5 * log(a)
+        - Float64(0.91893853320467274178)
+        - _stirling_correction[1, 5](z)
+    )
     var d = (x - a) / a
     if abs(d) < 0.125:
         # log1p(d)-d starts in degree two. Keep the small difference

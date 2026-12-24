@@ -75,6 +75,10 @@ example-e-series = { depends-on = [
     "example-chatterjee",
     "example-anderson-darling",
     "example-signal-statistics",
+    "example-gamma-functions",
+    "example-digamma",
+    "example-trigamma",
+    "example-polygamma",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -145,7 +149,19 @@ test-e-series = { depends-on = [
     "test-chatterjee",
     "test-anderson-darling",
     "test-signal-statistics",
+    "test-gamma-functions",
+    "test-digamma",
+    "test-trigamma",
+    "test-polygamma",
 ] }
+test-polygamma = "mojo run --fp-mode contract=off -I src tests/test_polygamma.mojo"
+example-polygamma = "mojo run --fp-mode contract=off -I src examples/polygamma.mojo"
+test-trigamma = "mojo run --fp-mode contract=off -I src tests/test_trigamma.mojo"
+example-trigamma = "mojo run --fp-mode contract=off -I src examples/trigamma.mojo"
+test-digamma = "mojo run --fp-mode contract=off -I src tests/test_digamma.mojo"
+example-digamma = "mojo run --fp-mode contract=off -I src examples/digamma.mojo"
+test-gamma-functions = "mojo run --fp-mode contract=off -I src tests/test_gamma_functions.mojo"
+example-gamma-functions = "mojo run --fp-mode contract=off -I src examples/gamma_functions.mojo"
 test-signal-statistics = "mojo run --fp-mode contract=off -I src tests/test_signal_statistics.mojo"
 example-signal-statistics = "mojo run --fp-mode contract=off -I src examples/signal_statistics.mojo"
 test-anderson-darling = "mojo run --fp-mode contract=off -I src tests/test_anderson_darling.mojo"
