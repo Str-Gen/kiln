@@ -51,6 +51,10 @@ test-f-series = { depends-on = [
     "test-integer-rounding",
     "test-clamp-range",
     "test-endian-batch",
+    "test-quantifiers",
+    "test-reverse-search",
+    "test-partition-queries",
+    "test-sorted-until",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -97,6 +101,10 @@ example-f-series = { depends-on = [
     "example-integer-rounding",
     "example-clamp-range",
     "example-endian-batch",
+    "example-quantifiers",
+    "example-reverse-search",
+    "example-partition-queries",
+    "example-sorted-until",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -186,6 +194,14 @@ test-clamp-range = "mojo run -I src tests/test_clamp_range.mojo"
 example-clamp-range = "mojo run -I src examples/clamp_range.mojo"
 test-endian-batch = "mojo run -I src tests/test_endian_batch.mojo"
 example-endian-batch = "mojo run -I src examples/endian_batch.mojo"
+test-quantifiers = "mojo run -I src tests/test_quantifiers.mojo"
+example-quantifiers = "mojo run -I src examples/quantifiers.mojo"
+test-reverse-search = "mojo run -I src tests/test_reverse_search.mojo"
+example-reverse-search = "mojo run -I src examples/reverse_search.mojo"
+test-partition-queries = "mojo run -I src tests/test_partition_queries.mojo"
+example-partition-queries = "mojo run -I src examples/partition_queries.mojo"
+test-sorted-until = "mojo run -I src tests/test_sorted_until.mojo"
+example-sorted-until = "mojo run -I src examples/sorted_until.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

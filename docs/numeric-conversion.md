@@ -104,15 +104,14 @@ desired treatment of any unordered values it accepts.
 Supply an explicit power-of-two width 1 through 64 for numeric span
 operations with natural order, e.g. `clamp_range[8](data, lo, hi)`.
 The supported element types are exactly the conversion source types.
-SIMD uses O(w) temporary values, loads only complete groups and
-handles the suffix at width one. For group sizes from two through the
-target's native width, the search checks the first group on its own,
-then tests the union of four groups' outside masks. A zero union proves
-the entire block satisfies the bounds. Revisit the first nonzero
-block in input order. The trailing-zero count of the first nonempty
-mask gives the earliest lane. This preserves prefix semantics across
-group boundaries. The remaining search and wider configurations test
-one group at a time.
+SIMD uses O(w) temporary values. Copies and updates handle the
+suffix at width one. The [shared search](sequence-queries.md#simd-and-costs)
+checks the first complete group on its own, then tests unions of four
+groups' outside masks. A zero union proves the entire block satisfies
+the bounds. Revisit a nonzero block in input order. The trailing-zero
+count of the first nonempty mask gives the earliest lane. A short
+last group can safely overlap an earlier group known to be in range.
+Search scalarly for w = 1 or n < w.
 
 ## Validation
 

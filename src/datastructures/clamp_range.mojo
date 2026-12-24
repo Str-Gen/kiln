@@ -1,9 +1,8 @@
 """Inclusive bounds over records and numeric spans."""
 
-from std.bit import count_trailing_zeros
 from std.collections import ImmSpan, MutSpan
-from std.sys import bit_width_of, simd_width_of
-from ._lane_mask import _lane_mask
+from std.sys import bit_width_of
+from ._lane_search import _group_search
 from .bounds import _ascending
 
 
@@ -248,37 +247,17 @@ def _first_outside[
 ](
     values: ImmSpan[Scalar[dtype], _], low: Scalar[dtype], high: Scalar[dtype]
 ) -> Int:
-    var p = values.unsafe_ptr()
-    var i = 0
-    comptime if 1 < group <= simd_width_of[dtype]():
+    comptime if group > 1:
         if len(values) >= group:
-            # SAFETY: the first group is complete. Inspect it alone
-            # to retain early exit when an error is near the start.
-            var head = p.unsafe_load[width=group](0)
-            var hit = head.lt(low) | head.gt(high)
-            if hit.reduce_or():
-                return Int(count_trailing_zeros(_lane_mask(hit)))
-            i = group
-        # Amortize the horizontal check over four consecutive groups.
-        # Revisit the first failing block in index order below.
-        while len(values) - i >= 4 * group:
-            var changed = SIMD[.bool, group](fill=False)
-            comptime for j in range(4):
-                # SAFETY: all four groups lie inside the input.
-                var x = p.unsafe_load[width=group](i + j * group)
-                changed |= x.lt(low) | x.gt(high)
-            if changed.reduce_or():
-                break
-            i += 4 * group
-    while len(values) - i >= group:
-        # SAFETY: at least width live elements remain starting at i.
-        var v = p.unsafe_load[width=group](i)
-        var outside = v.lt(low) | v.gt(high)
-        if outside.reduce_or():
-            return i + Int(count_trailing_zeros(_lane_mask(outside)))
-        i += group
-    while i < len(values):
+            var p = values.unsafe_ptr()
+
+            def block(k: Int) {p, low, high} -> SIMD[.bool, group]:
+                # SAFETY: _group_search calls only for complete groups.
+                var x = p.unsafe_load[width=group](k)
+                return x.lt(low) | x.gt(high)
+
+            return _group_search[group, False](len(values), block)
+    for i in range(len(values)):
         if values[i] < low or values[i] > high:
             return i
-        i += 1
     return len(values)

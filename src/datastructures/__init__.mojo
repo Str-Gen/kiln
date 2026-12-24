@@ -238,6 +238,15 @@ from .clamp_range import (
     is_clamped,
 )
 from .endian_batch import load_integers, store_integers
+from .quantifiers import all_of, any_of, none_of, one_of
+from .reverse_search import (
+    find_last,
+    find_last_not,
+    find_last_if,
+    find_last_if_not,
+)
+from .partition_queries import partition_point, partitioned_until
+from .sorted_until import sorted_until
 from .zip_view import ZipView, zip_view, ZipPolicy, LanePairTransform, zip_lanes
 from .transformed import transformed, LaneTransform, transform_lanes
 from .filtered import filtered, filter_lanes

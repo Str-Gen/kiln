@@ -1666,6 +1666,66 @@ overflow, 2 positive overflow and 0 success.
   byte string as a big-endian unsigned number for reporting. Check
   independently by positional arithmetic and byte reversal.
 
+## Early exit panels
+
+F045–F048 use [Boost.Algorithm](https://github.com/boostorg/algorithm/tree/b2ce2859f938e076e39bd35b22cab10c24d9a235)
+at `b2ce2859f938e076e39bd35b22cab10c24d9a235`, selected by
+[Boost HEAD on 2026-12-24](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the inventory revision under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use the [array protocol](#array-and-matrix-panels) for C++17 flags,
+include roots and dependency checks and the [conversion protocol](#conversion-and-wire-panels)
+for the recurrence, ignored directories and raw format.
+
+Use all n from 0 to 130, then 159, 191, 192, 193, 201, 255, 256,
+257, 511, 512, 513, 1,027, 4,099 and 65,539. For each of ten modes
+test offsets 0, 1 and 7 into allocated storage with a final guard.
+Start state 641 for every array and advance before each element.
+Generate the inputs independently in C++ following
+[sequence_inputs](../benchmarks/sequence_inputs.mojo).
+
+For F045–F047 a hit is a byte ≥ 128. Use 128 plus the high seven
+state bits for a hit and zero otherwise. The guards are 91.
+The modes are specified by hit position i as follows.
+
+| Mode | Marked indices | Mode | Marked indices |
+|---:|---|---:|---|
+| 0 | None | 5 | All except ⌊n/2⌋ |
+| 1 | All | 6 | High state bit set |
+| 2 | Last | 7 | i < ⌊2n/3⌋ |
+| 3 | First | 8 | i ≥ ⌊n/2⌋ |
+| 4 | First or last | 9 | Top ten state bits zero |
+
+For F048 start with Int32 2i plus the top bit. Negate in modes 5, 7
+and 8. Mode 6 uses the signed high 32 state bits instead. Mode 9
+uses ⌊i/5⌋. When n ≥ 2 replace index 1, ⌊n/2⌋ or n−1 with −1 in
+modes 1, 2 and 3 respectively. Tie the last two keys by copying
+the penultimate key in modes 4 and 8. Replace the last key with 1
+in mode 7. Use −57 for the guard elements.
+
+Write n, mode, offset, native width if applicable, the input
+fingerprint, then the following results in order. The fingerprint
+starts at zero and takes 257 times the previous value plus the new
+element modulo 2⁶⁴. Use width zero for the generic callback path
+and 1, 2, 4, 8, 16, 32, 64 for lane paths. Report Boolean values
+as 0 or 1. Convert iterators to distances from the span start.
+
+- F045 compares [all_of](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/cxx11/all_of.hpp), [any_of](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/cxx11/any_of.hpp),
+  [none_of](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/cxx11/none_of.hpp) and [one_of](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/cxx11/one_of.hpp) on the marked predicate.
+- F046 uses [find_backward](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/find_backward.hpp) for the last zero, nonzero,
+  marked byte and unmarked byte.
+- F047 reports [partition_point](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/cxx11/partition_point.hpp) on the maximal valid
+  prefix, followed by [is_partitioned_until](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/is_partitioned_until.hpp) on the whole
+  range. Obtain the prefix length before performing lookup.
+- F048 uses [is_sorted](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/cxx11/is_sorted.hpp) with `is_sorted_until` and
+  `less`, `greater`, `less_equal` and `greater_equal` on integers.
+  The last two test for the first failing strict step.
+
+Require each field to match Boost and a separate model counting and
+listing marked positions, locating a mark after the first missing
+position and enumerating adjacent inequalities. No floating-point
+tolerances apply. The [review](f-series/review-wave12.md) specifies
+the timed subsets.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap
