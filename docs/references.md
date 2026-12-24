@@ -1330,6 +1330,75 @@ updates, SIMD batching, native merges and an additional replay of
 [the forward-list edits](#ordering-and-index-panels) with borrowed
 successor access.
 
+## Checked values and packed mask panels
+
+F025–F028 use [Boost HEAD on 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+All five modules below have identical gitlinks in the inventory tree
+at `0a88d6c4156283adb7e9333321bae8c9824a443c`. Initialize the matching
+source submodules under `sources/` including `libs/logic`. Include only
+pinned module headers. Check compiler dependencies for system Boost
+headers. Compile the C++17 adapters with `-O3 -march=x86-64-v3 -DNDEBUG
+-ffp-contract=off` on Intel. Build the locked package and use
+`mojo build -I build -I benchmarks -O3 --fp-mode contract=off` for
+independent native traces. Keep the adapters and traces outside the package.
+
+Use [value_inputs](../benchmarks/value_inputs.mojo) and a separate C++
+implementation. For each sequence advance s before use by
+s ← 6364136223846793005s + 1442695040888963407 modulo 2⁶⁴. Index from
+zero. Number bits from the least significant. Serialize space-separated
+decimal integers with one newline per record. Compare all fields exactly
+and keep both files on a difference.
+
+- **F025** uses [Boost.Rational](https://github.com/boostorg/rational/blob/421b19c3eaa3fc8019b435faeb02666ad929493b/include/boost/rational.hpp)
+  with `int64_t`. From seed 17497 draw 65,539 words. Subtract 32768 from
+  each of bits 0–15 and 32–47 to get a and c. For b and d use one plus
+  bits 16–28 and 48–60, negated for set bits 31 and 63 respectively.
+  Emit normalized numerator-denominator pairs for x = a/b, y = c/d,
+  x+y, x−y, xy, x/y (0 0 if y is zero) and then sign(x−y). The bounds
+  keep Boost intermediates in range. Compare reduction and errors on
+  wider inputs separately using unbounded integers. Replay the existing
+  [Boost.Integer factor comparison](e-series/integer-factors.md#reference-procedure-and-status)
+  at [8754638478](https://github.com/boostorg/integer/blob/875463847808ac12696ea9f5d879b1c5b5d20918/include/boost/integer/common_factor_rt.hpp)
+  after changing the shared gcd.
+- **F026** uses [Boost.SafeNumerics](https://github.com/boostorg/safe_numerics/blob/be8f6473d3bbb5c546b0a031a9e78f9ba91579c9/include/boost/safe_numerics/checked_integer.hpp),
+  `checked_default.hpp` and `checked_result.hpp`. Use signed then unsigned
+  for widths 8, 16, 32, 64. Use both byte patterns in nested ascending
+  order for 8 bits. Otherwise use every ordered pair from [min, min+1,
+  −17, −2, −1, 0, 1, 2, 17, max−1, max] converted to that type,
+  followed by 8,192 pairs of successive words from seed 437 per type.
+  Emit signed width (negative for signed), operands, then status and
+  value for `checked::add`, `subtract`, `multiply`, `divide` and `modulus`.
+  Status 0 means success, 1 overflow and 2 zero divisor. Emit value 0
+  for errors. Compare truncating semantics and use a separate floor
+  model in native tests. At (signed minimum, signed minimum) the pinned
+  `modulus_impl_detail` returns the dividend when `checked::minus` on
+  the divisor fails. Record this specific difference at each signed
+  width. The quotient is one, so Kiln's remainder is zero.
+- **F027** uses [Boost.Logic](https://github.com/boostorg/logic/blob/9b8703a2d6623405323b892f1d126a6b17ca1651/include/boost/logic/tribool.hpp).
+  Map false, true and indeterminate to 0, 1 and 2. Draw 65,539 words
+  from seed 109. For i < 9 use (floor(i/3), i mod 3), then use
+  (s mod 3, (s >> 32) mod 3). Emit both states, logical negation of
+  the first, AND, OR, logical equality and inequality. Map equality
+  to `logical_equal` and inequality to XOR. Check packed results at
+  every index and width against the same scalar states.
+- **F028** uses [Boost.Bloom](https://github.com/boostorg/bloom/blob/0909b9955e2dc02a0356351a2dfb567d4d5af772/include/boost/bloom/filter.hpp),
+  `block.hpp`, `detail/block_base.hpp`, `detail/core.hpp` and
+  `detail/mulx64.hpp`. Use `filter<U,1,block<U,k>,0,SeedHash>` with
+  U = `uint64_t`, k in [1,4,9] and a hasher returning key XOR seed
+  without an avalanching declaration. In nested order request bits
+  [1,64,65,191,1024,3333,65537] and n in [0,1,7,65,521,4099]. Draw n
+  words from seed `0x76543210fedcba98`. Replace every index divisible
+  by seven with key 3. Draw n+127 queries by that rule from seed+7 and
+  replace each odd index below n with its corresponding inserted key.
+  Insert the data twice. Emit `h k bits n capacity`, then `w value`
+  per logical word read by copying eight bytes, then `q key hit` per
+  query. Require identical words, queries and grouped replays. Use
+  exact membership to classify false positives separately.
+
+See [wave 7](f-series/review-wave07.md) for counts, raw digests,
+throughput workloads and the checked discrepancy.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

@@ -31,6 +31,10 @@ test-f-series = { depends-on = [
     "test-weighted-stats",
     "test-rolling-variance",
     "test-p-square-quantile",
+    "test-rational",
+    "test-checked-integer",
+    "test-tribool",
+    "test-blocked-bloom",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -57,6 +61,10 @@ example-f-series = { depends-on = [
     "example-weighted-stats",
     "example-rolling-variance",
     "example-p-square-quantile",
+    "example-rational",
+    "example-checked-integer",
+    "example-tribool",
+    "example-blocked-bloom",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -106,6 +114,14 @@ test-rolling-variance = "mojo run --fp-mode contract=off -I src tests/test_rolli
 example-rolling-variance = "mojo run --fp-mode contract=off -I src examples/rolling_variance.mojo"
 test-p-square-quantile = "mojo run --fp-mode contract=off -I src tests/test_p_square_quantile.mojo"
 example-p-square-quantile = "mojo run --fp-mode contract=off -I src examples/p_square_quantile.mojo"
+test-rational = "mojo run -I src tests/test_rational.mojo"
+example-rational = "mojo run -I src examples/rational.mojo"
+test-checked-integer = "mojo run -I src tests/test_checked_integer.mojo"
+example-checked-integer = "mojo run -I src examples/checked_integer.mojo"
+test-tribool = "mojo run -I src tests/test_tribool.mojo"
+example-tribool = "mojo run -I src examples/tribool.mojo"
+test-blocked-bloom = "mojo run -I src tests/test_blocked_bloom.mojo"
+example-blocked-bloom = "mojo run -I src examples/blocked_bloom.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

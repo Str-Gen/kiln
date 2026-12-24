@@ -6,13 +6,22 @@ UInt64, including 2^63 for gcd(Int64.min,0), and zero for two zeros.
 and raises if a nonzero result exceeds UInt64.max. Both use values only and
 retain no input or mutable state.
 
-Use unsigned magnitudes (unsigned modular negation is defined even for
-Int64.min). Euclid's identity gcd(x,y)=gcd(y,x mod y) preserves the common
-factor, and two consecutive nonzero remainders reduce the larger input by at
-least half. This gives O(log(max(|a|,|b|)+1)) word operations and O(1) scratch,
-with no allocations. For nonzero operands reduce x by gcd before multiplication;
-the exact result fits iff reduced x <= UInt64.max / y. The zero case bypasses
-division. CLRS fourth edition, §31.2.
+Use unsigned magnitudes. Modular negation is defined even for Int64.min.
+The [rational arithmetic work](../checked-values.md) changed the shared
+factor kernel from Euclidean remainders to binary gcd. Both preserve the
+common factor by subtraction (CLRS fourth edition, §31.2). For nonzero
+inputs save the smaller count of trailing zeros and remove all powers of
+two from both operands. For odd x < y, the gcd of x and y equals that of
+x and the odd part of y − x. After an unequal step the sum is at most
+x + (y − x)/2 = (x+y)/2. Restore the common power of two at equality.
+All intermediate magnitudes fit UInt64. A modular difference and its
+negation have the same count of trailing zeros, so either order works.
+
+This gives O(log(max(|a|,|b|)+1)) word operations and O(1) scratch with
+no allocations. For nonzero operands reduce x by gcd before multiplication.
+The exact result fits iff reduced x <= UInt64.max / y. Zero inputs bypass
+division. A separate 12,000-pair native test checks the binary path against
+Euclidean remainders including signed minima and common powers of two.
 
 Pinned std.math.gcd and lcm operate on Int. Their result domain cannot represent
 2^63 and the LCM has no checked-result contract. Direct native comparison uses
@@ -54,7 +63,7 @@ construction. The small panel compares stdlib, native and Boost gcd and lcm
 compares the two extended-range gcd implementations. Input storage is 16n
 bytes plus container overhead and all kernels use constant scratch memory.
 
-On an Apple M2 Pro, Mojo 1.3.0 (421b1046) and Apple clang 21, all matching
+For the earlier Euclidean kernel on an Apple M2 Pro, Mojo 1.3.0 (421b1046) and Apple clang 21, all matching
 checksums agreed across 105 native and 63 reference timing rows. The wide gcd
 median at 65536 inputs was about 130 ns (129–134 ns range) versus Boost's 89 ns
 (88–91 ns range); the small gcd was about 35 ns versus Boost's 22 ns and

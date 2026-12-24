@@ -1,5 +1,7 @@
 """Full signed-64-bit integer factors with unsigned results."""
 
+from std.bit import count_trailing_zeros
+
 
 def _magnitude(value: Int64) -> UInt64:
     # Negation in the unsigned domain also handles Int64.min.
@@ -8,13 +10,22 @@ def _magnitude(value: Int64) -> UInt64:
 
 
 def _gcd_unsigned(a: UInt64, b: UInt64) -> UInt64:
-    var x = a
-    var y = b
-    while y != 0:
-        var remainder = x % y
-        x = y
-        y = remainder
-    return x
+    if a == 0 or b == 0:
+        return a | b
+    # Strip common powers of two once. For two odd values the
+    # difference is even and has the same gcd with the smaller one.
+    var shift = count_trailing_zeros(a | b)
+    var x = a >> count_trailing_zeros(a)
+    var y = b >> count_trailing_zeros(b)
+    while x != y:
+        # Trailing zero count is independent of the subtraction
+        # direction, so the shift can be computed before ordering.
+        var difference = x - y
+        var remove = count_trailing_zeros(difference)
+        var magnitude = difference if x > y else UInt64(0) - difference
+        x = min(x, y)
+        y = magnitude >> remove
+    return x << shift
 
 
 def gcd_magnitude(a: Int64, b: Int64) -> UInt64:

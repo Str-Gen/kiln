@@ -728,6 +728,22 @@ from .rectangle_intersections import (
     rectangle_intersections,
 )
 
+from .rational import Rational, FixedRational, RationalError, compare_rationals
+from .checked_integer import (
+    CheckedOp,
+    CheckedLanes,
+    checked_integer,
+    checked_integers,
+    checked_lanes,
+    IntegerArithmeticError,
+)
+from .tribool import TriBool, TriBoolColumn
+from .blocked_bloom import (
+    BloomHash,
+    BloomHashOf,
+    UInt64BloomHash,
+    BlockedBloomFilter,
+)
 from .integer_factors import (
     gcd_magnitude,
     checked_lcm,

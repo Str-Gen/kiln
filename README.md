@@ -12,7 +12,7 @@ and independent comparisons. Building and using Kiln requires no Boost installat
 
 The [pinned Boost tree](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs)
 has **159 modules** under `libs/`. Kiln implements selected operations from
-**32**, has related APIs for **7**, and has no dedicated counterpart for **120**.
+**35**, has related APIs for **7**, and has no dedicated counterpart for **117**.
 These counts describe the [public API](src/datastructures/__init__.mojo).
 A module can appear here for one operation. Follow the links for contracts,
 [comparison scope](docs/references.md) and [how to check the inventory](docs/references.md#boost-module-inventory).
@@ -31,7 +31,8 @@ weighted and simultaneous multi-probability estimates.
 | `bimap`, `multi_index` | [BiMap](docs/bimap.md), [ManyToOne](docs/blue1/many_to_one.md), [MultiIndex](docs/multi-index.md), [RankedMultiMap](docs/blue1/ranked_multimap.md), [RandomAccessIndex](docs/blue1/random_access_index.md) | Arbitrary combinations of indices on one collection |
 | `heap` | [D-ary, binomial, Fibonacci, pairing and skew heaps](docs/heaps.md), [mutable d-ary handles](docs/blue1/handle_heap.md) | Addressable Fibonacci decrease-key and cascading cuts |
 | `icl` | [Joining sets and maps](docs/interval-algebra.md), [split sets](docs/blue1/split_interval_set.md) and [split maps](docs/blue1/split_interval_map.md) | General open and closed endpoint policies |
-| `dynamic_bitset`, `bloom` | [DynamicBitSet](docs/dynamic-bitset.md), [block import/export](docs/blue1/bit_blocks.md), [rank and select](docs/blue1/bit_select.md), [BloomFilter](docs/blue1/bloom_filter.md) | Configurable block types, generic Bloom keys |
+| `dynamic_bitset`, `bloom` | [DynamicBitSet](docs/dynamic-bitset.md), [block import/export](docs/blue1/bit_blocks.md), [rank and select](docs/blue1/bit_select.md), [BloomFilter](docs/blue1/bloom_filter.md), [blocked Bloom keys and packed queries](docs/packed-masks.md#blocked-bloom-membership) | Multiple blocks per key and custom block types |
+| `rational`, `safe_numerics`, `logic` | [Reduced fractions and checked integers](docs/checked-values.md), [three-valued logic](docs/packed-masks.md) | Arbitrary-precision fractions and user-defined promotion policies |
 | `algorithm`, `range` | [Scans](docs/scan.md), [bounds](docs/bounds.md), [selection](docs/selection.md), [single-pass top k](docs/single-pass-selection.md), [set operations](docs/sorted-sets.md), [lexicographic permutations](docs/range-operations.md), [permutation plans, stable partition, merge and run counts](docs/sequence-rearrangement.md), [KMP](docs/kmp.md), [Horspool](docs/horspool.md), [hex bytes](docs/hex-codec.md), [ASCII trimming](docs/ascii-trim.md), [splitting](docs/byte-splitting.md), [Boyer–Moore and replacement](docs/byte-search.md) | Lazy range adaptors |
 | `tokenizer` | [Escaped lists](docs/byte-splitting.md#escaped-lists) with separate or packed fields | Offset separators and lazy token iteration |
 | `sort` | [Stable integer sort](docs/integer-sort.md), [signed radix scratch](docs/ordering.md), [byte string and floating-point radix order](docs/radix-ordering.md), [external runs and merging](docs/batch-processing.md) | Parallel sample sort |
@@ -66,12 +67,12 @@ Some modules cover C++ language facilities or functions already in Mojo's
 standard library. Absence here does not imply a plan to port them.
 
 <details>
-<summary>All 121 remaining Boost modules, grouped by area</summary>
+<summary>All 117 remaining Boost modules, grouped by area</summary>
 
 | Area | Module paths under <code>libs/</code> |
 |---|---|
 | Concurrency and distributed graphs | `atomic`, `context`, `coroutine`, `coroutine2`, `fiber`, `graph_parallel`, `interprocess`, `lockfree`, `mpi`, `property_map_parallel`, `thread` |
-| Math and number types | `decimal`, `int128`, `logic`, `multi_array`, `multiprecision`, `numeric/conversion`, `numeric/interval`, `ratio`, `rational`, `safe_numerics`, `units` |
+| Math and number types | `decimal`, `int128`, `multi_array`, `multiprecision`, `numeric/conversion`, `numeric/interval`, `ratio`, `units` |
 | Text and parsing | `conversion`, `convert`, `format`, `lexical_cast`, `nowide`, `parser`, `serialization`, `spirit`, `xpressive` |
 | Networking and services | `asio`, `beast`, `cobalt`, `mqtt5`, `mysql`, `redis` |
 | System and application support | `chrono`, `dll`, `filesystem`, `io`, `iostreams`, `log`, `process`, `program_options`, `signals2`, `stacktrace`, `system`, `timer`, `winapi` |

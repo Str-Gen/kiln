@@ -44,5 +44,28 @@ def test_extrema() raises:
         _ = checked_lcm(Int64.max, Int64.max - 1)
 
 
+def test_large_magnitudes_against_euclidean_remainders() raises:
+    var s = UInt64(31221)
+    for i in range(12000):
+        s = s * 6364136223846793005 + 1442695040888963407
+        var a = Int64(s)
+        s = s * 6364136223846793005 + 1442695040888963407
+        var b = Int64(s)
+        if i % 4 == 0:
+            b = Int64.min
+        elif i % 4 == 1:
+            var shift = Int64(i // 4 % 64)
+            a <<= shift
+            b <<= shift
+        var x = UInt64(abs(Scalar[.int128](a)))
+        var y = UInt64(abs(Scalar[.int128](b)))
+        while y != 0:
+            var r = x % y
+            x = y
+            y = r
+        assert_equal(gcd_magnitude(a, b), x)
+        assert_equal(gcd_magnitude(b, a), x)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
