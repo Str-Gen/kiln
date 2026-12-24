@@ -14,7 +14,8 @@ for Intel validation under the shared lock described in shared.md.
 
 The merged baseline contains all 128 C assignments. Verify this against
 [the component index](../docs/horizon.md#components) and current source.
-Continue with the first unfinished [F-series](f-series.md) item.
+Resume the first unfinished item in [F001–F040](f-series.md),
+then continue into [F041–F080](f-continuation.md).
 For an older checkout still missing C work, finish those IDs in order first.
 
 For the older work see the [Horizon audit and verification rules](horizon/README.md)

@@ -20,7 +20,7 @@ run concurrently. Do not start subagents, a coordinator or a scheduled task.
 
 | Worktree | Local branch | Verification host | Source of work | Checkpoint |
 |---|---|---|---|---|
-| kiln-blue0 | astra/blue0 | blue0 | [F-series](f-series.md) after C128 | profiling/blue0/horizon.md |
+| kiln-blue0 | astra/blue0 | blue0 | [F001–040](f-series.md), then [F041–080](f-continuation.md) | profiling/blue0/horizon.md |
 | kiln-blue1 | astra/blue1 | blue1 | [E-series](e-series.md) after D128 | profiling/blue1/E.md |
 
 In paired mode the table determines which host runs each candidate. The
@@ -63,6 +63,26 @@ by CPU. A local pass cannot close a missing run on either assigned host.
    differences and the next concrete action. Copy logs to the launch machine
    before expiry. Record inaccessible hosts as pending, continue independent
    work and retry when access changes. Never report cross-compilation as a run.
+
+## Resume after a context change
+
+Keep one compact entry per active wave in each ignored checkpoint. Use
+the following fields so the newest entry is enough to locate the evidence.
+
+| Field | Record |
+|---|---|
+| Identity | UTC time, branch, IDs, commit or candidate manifest, lock hash |
+| Execution | Host, lease end, run directory, command, status file and log |
+| Evidence | Completed checks and counts, failures, smallest reproducer |
+| Next | First unresolved check on this host and the next editable file |
+
+Start with the two current entries, Git status and actual job state.
+If a run is alive, follow its log and continue work on the other tree.
+If it stopped, check the exit code and source hashes before reusing data.
+If the source changed, retain the prior results under the old identity.
+Read only the relevant roadmap rows and review sections after the initial
+audit. Keep a pending host check attached to its original candidate even
+as work advances to the next row.
 
 ## Keep the queue useful
 

@@ -1,7 +1,8 @@
 # Kiln F-series for blue0
 
 The C and D queues are integrated through C128 and D128. Continue with the
-first unfinished row below. Blue1 owns the [E-series](e-series.md). A row
+first unfinished row below, then [F041–F080](f-continuation.md).
+Blue1 owns the [E-series](e-series.md). A row
 describes a target. The [implementation index](../docs/roadmap.md) and
 the local checkpoint record what actually shipped and where it ran.
 
@@ -139,7 +140,8 @@ in the examples and regression checks.
 
 ## After the last row
 
-Repeat the inventory against a fresh Boost HEAD. Rank concrete public gaps
+Continue with [F041–F080](f-continuation.md). At the end of that queue,
+repeat the inventory against a fresh Boost HEAD. Rank concrete public gaps
 by recurring use, reuse of tested helpers, feasibility of independent
 validation and SIMD potential. Extend the roadmap with the next groups,
 pin the exact headers and start the first eligible item in the same session.

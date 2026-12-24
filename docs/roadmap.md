@@ -29,9 +29,10 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 
 ## Blue0 after Horizon
 
-The [F-series roadmap](../prompts/f-series.md) orders 40 targets in ten
-groups. All 40 are available in the package. Each review separates
-local checks from outstanding verification on other hardware.
+The [first 40 targets](../prompts/f-series.md) are available in the
+package. The [next 40](../prompts/f-continuation.md) start with numeric
+conversions and binary records. Each review separates local checks from
+outstanding verification on other hardware.
 
 | IDs | Scope | Validation |
 |---|---|---|

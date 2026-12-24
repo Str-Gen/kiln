@@ -3,8 +3,9 @@
 ## One persistent session, two machines
 
 Use the [paired opening prompt and recovery guide](paired.md) when one
-session owns both worktrees. The [F-series](f-series.md) extends blue0
-after C128. The [E-series](e-series.md) continues blue1 after D128.
+session owns both worktrees. On blue0 follow C128 with
+[F001–F040](f-series.md) and [F041–F080](f-continuation.md).
+On blue1 follow D128 with [E001–E144](e-series.md).
 The [earlier expansion](expansion/README.md) is a source of ideas. Check
 current exports before picking up an older assignment.
 
