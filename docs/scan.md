@@ -17,6 +17,15 @@ as their second argument (default `M.identity()`), and return an independent
 A subspan works without copying the source. There is no terminal sentinel.
 For CSR offsets append the total, including zero for an empty graph.
 
+## Fused mapping
+
+Use [transform scans](range-composition.md#transform-scans) to map
+borrowed records or consumed items while building prefixes. They share
+the ordered append and integer block implementation here. A pure
+`LaneTransform` can also feed a `LaneMonoid` directly in registers.
+This supports custom noncommutative operations, minimum and maximum
+as well as addition.
+
 ## Iterator input
 
 Pass a finite mutable iterator of `M.Value` to consume it in order through

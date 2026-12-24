@@ -5,7 +5,7 @@ from std.collections import ImmSpan
 from std.sys import simd_width_of
 from std.testing import assert_equal
 from datastructures import IntSum, exclusive_scan, inclusive_scan
-from datastructures.scan import _sum_blocks
+from datastructures.scan import _Integers, _prefix_blocks
 from timing import header, measure
 
 
@@ -13,7 +13,9 @@ from timing import header, measure
 def _run[inclusive: Bool, width: Int](values: ImmSpan[Int, _]) -> List[Int]:
     comptime if width == 0:
         # Same stores as the vector kernel without any lane grouping.
-        return _sum_blocks[inclusive, 1](values, 9)
+        return _prefix_blocks[IntSum, inclusive, 1](
+            _Integers[values.origin](values), len(values), 9
+        )
     elif inclusive:
         return inclusive_scan[IntSum, width](values, 9)
     else:

@@ -1,4 +1,4 @@
-"""Origin-tracked sequences with checked positive strides."""
+"""Origin-tracked sequences with checked strides in either direction."""
 
 from std.builtin.rebind import downcast
 from std.collections import Array, ImmSpan, Span
@@ -13,6 +13,7 @@ enum ViewError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_start
     case index_out_of_bounds
     case step_overflow
+    case index_overflow
     case size_overflow
     case length_mismatch
 
@@ -67,6 +68,7 @@ struct StridedView[mut: Bool, //, T: Movable, origin: Origin[mut=mut]](
     Iterable where conforms_to(T, Copyable),
     IterableOwned where conforms_to(T, Copyable),
     Movable,
+    ReversibleRange where conforms_to(T, Copyable),
     Sized,
 ):
     """Borrow start, start+step, ... of a contiguous span.
@@ -83,6 +85,8 @@ struct StridedView[mut: Bool, //, T: Movable, origin: Origin[mut=mut]](
     comptime IteratorOwnedType: Iterator = _CopySteps[
         downcast[Self.T, Copyable], Self.origin
     ]
+
+    comptime ReversedType: Iterator = Self.IteratorOwnedType
 
     var _data: Span[Self.T, Self.origin]
     var _start: Int
@@ -108,7 +112,7 @@ struct StridedView[mut: Bool, //, T: Movable, origin: Origin[mut=mut]](
         return self._count
 
     def step(self) -> Int __accesses(none Self.origin):
-        """Return the positive spacing in original span elements."""
+        """Return signed spacing in source cells. Negative means descending."""
         return self._step
 
     def offset(
@@ -136,12 +140,33 @@ struct StridedView[mut: Bool, //, T: Movable, origin: Origin[mut=mut]](
             raise ViewError.invalid_step
         if start < 0 or start > self._count:
             raise ViewError.invalid_start
-        if step > Int.max // self._step:
+        if step > Int.max // abs(self._step):
             raise ViewError.step_overflow
-        var base = len(self._data)
-        if start < self._count:
-            base = self._start + start * self._step
-        return Self(self._data, self._step * step, start=base)
+        var result = self.copy()
+        result._step *= step
+        var n = self._count - start
+        result._count = 0 if n == 0 else 1 + (n - 1) // step
+        if n:
+            result._start += start * self._step
+        return result^
+
+    def reversed(self) -> Self:
+        """Borrow in reverse order in O(1), retaining the source mutability.
+
+        Empty stays empty. Exclude Int.min as a step in both directions
+        so even an empty or singleton view can always reverse again.
+        """
+        var result = self.copy()
+        if self._count:
+            result._start += (self._count - 1) * self._step
+        result._step = -self._step
+        return result^
+
+    def __reversed__(
+        self,
+    ) -> Self.ReversedType where conforms_to(Self.T, Copyable):
+        """Return the standard reverse iterator for copyable elements."""
+        return self.reversed().__iter__()
 
     def __iter__(
         ref self,
@@ -174,17 +199,22 @@ def _read_group[
     dtype: DType, //, width: Int
 ](data: ImmSpan[Scalar[dtype], _], base: Int, step: Int) -> SIMD[dtype, width]:
     # Internal precondition: base and the next width-1 positions
-    # at positive spacing step all belong to data.
+    # at signed spacing step all belong to data.
     var p = data.unsafe_ptr()
     if step == 1:
         # SAFETY: the complete group is contiguous and live.
         return p.unsafe_load[width=width](base)
-    if step == 2 and base <= len(data) - 2 * width:
+    if step == -1:
+        # SAFETY: base is the last required cell in this contiguous range.
+        return p.unsafe_load[width=width](base - (width - 1)).reversed()
+    var low = base - 2 * (width - 1) if step == -2 else base
+    if abs(step) == 2 and low <= len(data) - 2 * width:
         # SAFETY: the last unused odd cell must be part of the span,
         # too. Fall through to an exact gather at the physical edge.
-        var left = p.unsafe_load[width=width](base)
-        var right = p.unsafe_load[width=width](base + width)
-        return left.shuffle[mask=_even_lanes[width]()](right)
+        var left = p.unsafe_load[width=width](low)
+        var right = p.unsafe_load[width=width](low + width)
+        var evens = left.shuffle[mask=_even_lanes[width]()](right)
+        return evens if step > 0 else evens.reversed()
     # SAFETY: these are exactly the prevalidated logical positions.
     var offsets = iota[.int, width](Int(0)) * step + base
     return p.unsafe_gather[width=width](offsets)

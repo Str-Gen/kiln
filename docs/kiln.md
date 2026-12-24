@@ -40,6 +40,7 @@ compatibility layer.
 | ranges | fenwick_tree, segment_tree, lazy_segment_tree, sparse_table, interval_map, interval_set, interval_overlap_tree | Aggregate queries, updates and interval algebra |
 | spatial | ball_tree, r_tree, _box_distance | Point distances and bounding boxes |
 | lazy ranges | strided_view, filtered, transformed, zip_view | [Borrowed positions, single-pass adapters and SIMD lanes](lazy-ranges.md) |
+| range composition | transform_scan, indexed_view, adjacent_filtered, uniqued | [Fused prefixes, reversal, labels and neighbor tests](range-composition.md) |
 | byte tokenization | literal_search, char_tokens, offset_tokens, trim_runs | [Lazy literal matches and gaps, separators, field schedules and run compression](tokenization.md) |
 | sequence queries | quantifiers, reverse_search, partition_queries, sorted_until, _lane_search | [Quantifiers, backward matches, partition lookup and prefix checks](sequence-queries.md) |
 | conversion | numeric_cast, integer_rounding, clamp_range, endian_batch, _wire_groups | [Checked conversion and clipping](numeric-conversion.md), [packed fields](endian.md) |

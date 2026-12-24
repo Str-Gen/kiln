@@ -1,42 +1,97 @@
 """Ordered prefix scans over borrowed spans or finite iterators."""
 
 from std.bit import log2_floor
-from std.collections import ImmSpan
+from std.collections import Array, ImmSpan
 from std.iter import Iterator, StopIteration
-from std.memory import bitcast
-from .monoid import IntSum, Monoid
+from .monoid import IntSum, LaneMonoid, Monoid
+from .transformed import _LaneKernel
 
 
-def _sum_blocks[
-    inclusive: Bool, width: Int
-](values: ImmSpan[Int, _], initial: Int) -> List[Int]:
-    """Shift and add in UInt so unseeded intermediate groups may wrap."""
-    var end = len(values) - len(values) % width
-    var carry = SIMD[.uint, width](bitcast[.uint](initial))
-    # SAFETY: Complete blocks and the tail initialize exactly n Int slots
-    # once. No path raises or reads the output before it is initialized.
-    var result = List[Int](unsafe_uninit_length=len(values))
+@fieldwise_init
+struct _Integers[origin: ImmOrigin](_LaneKernel):
+    comptime Output = DType.int
+    var data: ImmSpan[Int, Self.origin]
+
+    @inline(.always)
+    def run[w: Int](self, i: Int) -> SIMD[.int, w]:
+        # SAFETY: _prefix_blocks only requests complete blocks.
+        return self.data.unsafe_ptr().unsafe_load[width=w](i)
+
+
+def _shift_indices[width: Int, shift: Int]() -> Array[SIMDLength, width]:
+    var indices = Array[SIMDLength, width](fill=0)
+    for i in range(width):
+        indices[i] = width - shift + i
+    return indices^
+
+
+def _prefix_blocks[
+    K: _LaneKernel, //, M: LaneMonoid, inclusive: Bool, width: Int
+](kernel: K, n: Int, initial: Scalar[M.dtype]) -> List[Scalar[M.dtype]]:
+    """Fold n values on demand. Require n live inputs and room for n outputs."""
+    comptime assert K.Output == M.dtype, "scan output dtype must match"
+    comptime assert M.Value == Scalar[M.dtype], "scan value must match dtype"
+    comptime V = SIMD[M.dtype, width]
+    var end = n - n % width if width > 1 else 0
+    var carry = V(initial)
+    var identity = V(rebind[Scalar[M.dtype]](M.identity()))
+    # SAFETY: The full stores and tail initialize each fresh slot exactly
+    # once. The transform and combines cannot raise or read this output.
+    var result = List[Scalar[M.dtype]](unsafe_uninit_length=n)
     var dst = result.unsafe_ptr()
-    var src = values.unsafe_ptr()
-    for i in range(0, end, width):
-        # SAFETY: i + width <= end, scalar alignment on both spans.
-        var block = bitcast[.uint](src.unsafe_load[width=width](i))
-        comptime for stage in range(log2_floor(width)):
-            block += block.shift_right[1 << stage]()
-        var prefixes = block
-        comptime if not inclusive:
-            prefixes = block.shift_right[1]()
-        prefixes += carry
-        carry += SIMD[.uint, width](block[width - 1])
-        # SAFETY: Store one full block in the corresponding fresh slots.
-        dst.unsafe_store[width=width](i, bitcast[.int](prefixes))
+    comptime if width > 1:
+        for i in range(0, end, width):
+            var block = rebind[V](kernel.run[width](i))
+            comptime for stage in range(log2_floor(width)):
+                comptime shift = 1 << stage
+                # The left block precedes the right block. Fill lanes
+                # with no predecessor by the identity of this monoid.
+                var prior = identity.shuffle[
+                    mask=_shift_indices[width, shift]()
+                ](block)
+                block = M.combine_lanes[width](prior, block)
+            var prefixes: V
+            comptime if M == IntSum:
+                # The carry can advance independently of the full
+                # prefix vector, using a single cheap add.
+                prefixes = block
+                comptime if not inclusive:
+                    prefixes = identity.shuffle[
+                        mask=_shift_indices[width, 1]()
+                    ](block)
+                prefixes = M.combine_lanes[width](carry, prefixes)
+                carry = M.combine_lanes[width](carry, V(block[width - 1]))
+            else:
+                # Reuse the full combine for costlier operations.
+                var complete = M.combine_lanes[width](carry, block)
+                prefixes = complete
+                comptime if not inclusive:
+                    prefixes = carry.shuffle[mask=_shift_indices[width, 1]()](
+                        complete
+                    )
+                carry = V(complete[width - 1])
+            # SAFETY: i + width <= end, scalar alignment is sufficient.
+            dst.unsafe_store[width=width](i, prefixes)
     var acc = carry[0]
-    for i in range(end, len(values)):
-        var following = acc + bitcast[.uint](values[i])
-        # SAFETY: i indexes an uninitialized slot after the complete blocks.
-        dst.unsafe_store(i, bitcast[.int](following if inclusive else acc))
+    for i in range(end, n):
+        var x = rebind[Scalar[M.dtype]](kernel.run[1](i))
+        var following = M.combine_lanes[1](acc, x)
+        # SAFETY: i addresses the next unused tail slot.
+        dst.unsafe_store(i, following if inclusive else acc)
         acc = following
     return result^
+
+
+@inline(.always)
+def _append_prefix[
+    M: Monoid, inclusive: Bool
+](mut result: List[M.Value], mut acc: M.Value, value: M.Value):
+    var following = M.combine(acc, value)
+    comptime if inclusive:
+        result.append(following.copy())
+    else:
+        result.append(acc^)
+    acc = following^
 
 
 def _scan[
@@ -46,17 +101,13 @@ def _scan[
     comptime if M == IntSum and width > 1:
         var ints = rebind[ImmSpan[Int, values.origin]](values)
         return rebind_var[List[M.Value]](
-            _sum_blocks[inclusive, width](ints, rebind[Int](acc))
+            _prefix_blocks[IntSum, inclusive, width](
+                _Integers[values.origin](ints), len(ints), rebind[Int](acc)
+            )
         )
     var result = List[M.Value](capacity=len(values))
     for value in values:
-        comptime if inclusive:
-            acc = M.combine(acc, value)
-            result.append(acc.copy())
-        else:
-            var following = M.combine(acc, value)
-            result.append(acc^)
-            acc = following^
+        _append_prefix[M, inclusive](result, acc, value)
     return result^
 
 
@@ -99,12 +150,7 @@ def _consume_scan[
     while True:
         try:
             var x = rebind_var[M.Value](next(source))
-            var following = M.combine(acc, x)
-            comptime if inclusive:
-                result.append(following.copy())
-            else:
-                result.append(acc^)
-            acc = following^
+            _append_prefix[M, inclusive](result, acc, x)
         except StopIteration:
             break
     return result^

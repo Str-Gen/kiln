@@ -9,7 +9,7 @@ from .ball_tree import BallTree
 from .fenwick_tree import FenwickTree
 from .dynamic_bitset import DynamicBitSet
 from .segment_tree import SegmentTree
-from .monoid import Monoid, IdempotentMonoid, IntSum, IntMin, IntMax
+from .monoid import Monoid, IdempotentMonoid, LaneMonoid, IntSum, IntMin, IntMax
 from .planning import (
     minimum_grid_path,
     GridPath,
@@ -250,6 +250,14 @@ from .sorted_until import sorted_until
 from .zip_view import ZipView, zip_view, ZipPolicy, LanePairTransform, zip_lanes
 from .transformed import transformed, LaneTransform, transform_lanes
 from .filtered import filtered, filter_lanes
+from .indexed_view import IndexedCell, IndexedView, indexed_view, indexed_lanes
+from .transform_scan import transform_inclusive_scan, transform_exclusive_scan
+from .adjacent_filtered import (
+    adjacent_filtered,
+    adjacent_filter_lanes,
+    LanePairPredicate,
+)
+from .uniqued import uniqued, unique_lanes
 from .strided_view import StridedView, ViewError, pack_strided
 from .sparse_matrix import BandedMatrix, CSRMatrix, SparseEntry
 from .dense_matrix import (

@@ -29,9 +29,12 @@ the count nor the last valid address needs a potentially overflowing
 round-up. Iteration adds `step` only when a successor exists.
 
 - `v[i]` borrows the original cell, writable if the span was mutable.
-  `v.step()` measures spacing in original cells. `v.every(k, start=j)`
+  `v.step()` measures signed spacing in original cells. `v.every(k, start=j)`
   applies the same checks to logical coordinates and multiplies the steps.
-  The product must fit in `Int` even on empty and singleton views.
+  The magnitude must fit in `Int` even on empty and singleton views.
+  [Reverse a view](range-composition.md#reverse-and-label) to obtain
+  a negative step. Use `indexed_view` to attach consecutive labels
+  independent of physical spacing.
 - A direct `for` loop can borrow even move-only elements. For copyable
   elements the `Iterator` interface can materialize owned values.
   `pack_strided[width](v)` returns an independent list of scalar elements.
@@ -48,12 +51,16 @@ round-up. Iteration adds `step` only when a successor exists.
 
 All indices are zero-based, with `0 <= i < len(view)`. Failures raise
 `ViewError.invalid_step`, `invalid_start`, `step_overflow`,
-`index_out_of_bounds` or `length_mismatch`. Errors leave the source
+`index_out_of_bounds`, `index_overflow` or `length_mismatch`. Errors leave the source
 unchanged. View construction, copying, length, indexing, composition
 and each iterator step cost O(1) time and space plus any element copies.
 Copies retain the same borrows. Keep backing storage alive and stable
 until all dependent views, references and iterators are dead. Moving,
 clearing or reallocating an owner invalidates the borrowed storage.
+
+See [neighbor selection](range-composition.md#neighbor-selection)
+to keep values based on the immediately preceding input or to
+produce a lazy stream of run heads.
 
 ## One-pass adapters
 
@@ -97,7 +104,9 @@ accepts a scalar `ZipView`. The dtypes must agree at compile time. Use
 width 1 (default), 2, 4, 8, 16, 32 or 64. Width one and short tails read
 individual values. Full groups load contiguous spans directly. A step
 of two permits two loads and a compile-time even-lane shuffle only when
-the extra odd position is live. Otherwise gather the exact positions.
+the extra odd position is live. Negative steps of the same magnitude
+load from the low address and reverse the lanes. Otherwise gather the
+exact positions.
 The same reader serves [tensor packing](multi-array.md).
 
 An iterator holds O(w) state without allocating. Each completed group

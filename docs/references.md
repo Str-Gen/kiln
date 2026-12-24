@@ -1804,6 +1804,84 @@ F052 encode the result bytes. Require all keys exactly once.
 Compare every byte to an independent scan and to matched Boost,
 including empty outputs. No tolerances apply.
 
+## Range composition panels
+
+F053–F056 use [Boost.Algorithm](https://github.com/boostorg/algorithm/tree/b2ce2859f938e076e39bd35b22cab10c24d9a235)
+at `b2ce2859f938e076e39bd35b22cab10c24d9a235` and
+[Boost.Range](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494)
+at `7481e429b023655a6e77799d5f2cf4788145d494`.
+[Boost HEAD on 2026-12-24](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the inventory both select these revisions under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use the [array protocol](#array-and-matrix-panels) for C++17
+flags, include roots and dependency checks. Keep C++ drivers in
+`sources/F053` through `sources/F056` and raw files in
+`profiling/F0NN/<machine>`. See the [API guide](range-composition.md)
+and [wave review](f-series/review-wave14.md).
+
+Generate unsigned byte inputs independently following
+[composition_inputs](../benchmarks/composition_inputs.mojo).
+Use the lengths and starting offsets of the [tokenization panels](#tokenization-panels).
+Fill unused bytes with 238. Use ten groups g and every mode below.
+Start s at 617 and update before each byte by
+`s = 6364136223846793005*s + 1442695040888963407` modulo 2⁶⁴.
+At zero-based index i select the entry at g in this list.
+
+| g | Input byte |
+|---:|---|
+| 0 | 7 |
+| 1 | i mod 251 |
+| 2 | 250 − (i mod 251) |
+| 3 | i mod 2 |
+| 4 | Top byte of s |
+| 5 | Top two bits of s |
+| 6 | ⌊i/8⌋ mod 19 |
+| 7 | ⌊i/65⌋ mod 3 |
+| 8 | 255 if i mod 127 = 64, otherwise 0 |
+| 9 | 0 if i mod 23 < 11, otherwise the top byte of s |
+
+Wrap a pointer pair in `make_iterator_range`. For a backwards
+sequence use [reversed](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/reversed.hpp)
+on the entire input, **then** apply [strided](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/strided.hpp)
+if a step k > 1 is specified. The physical indices are n−1−jk
+for nonnegative j while the index stays nonnegative.
+
+- F053 uses [transform_inclusive_scan](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/cxx17/transform_inclusive_scan.hpp)
+  and [transform_exclusive_scan](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/cxx17/transform_exclusive_scan.hpp).
+  Seed every scan with 19 and use signed 64-bit results. Map x to
+  3x+7 in modes 0, 1, 2 and 4. Use inclusive sum, exclusive sum,
+  exclusive maximum and inclusive sum on the backwards sequence
+  with step two, respectively. In mode 3 map x to x when
+  x mod 4 = 1, otherwise zero, and retain the rightmost nonzero
+  value in each inclusive prefix.
+- F054 reverses the input. Mode 0 uses [indexed](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/indexed.hpp)
+  from 17 and XORs each byte with the low byte of its label. Modes
+  1, 2 and 3 copy the backwards sequence with steps 1, 2 and 5.
+  In mode 4 label the backwards sequence of step two from 17 and
+  apply the XOR in place. Record the entire source in original
+  physical order after mutation. Start afresh on each invocation.
+- F055 uses [adjacent_filtered](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/adjacent_filtered.hpp)
+  with the ordered test previous < current. Mode 0 keeps the first
+  item. Mode 1 omits it. Keep raw `adjacent_filtered_excl` results,
+  then for the matched run advance this iterator once on nonempty
+  input before reading values. Mode 2 takes at most three results
+  of mode 0. Mode 3 applies mode 0 to the backwards sequence with
+  step two.
+- F056 uses [uniqued](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/uniqued.hpp)
+  under byte equality. Modes 0 and 1 return all run heads. Mode 2
+  reads at most three. Mode 3 returns all run heads of the backwards
+  sequence with step two.
+
+Write one record per n, g, offset and mode. Append width for native
+results. Use 1, 2, 4, 8 and 16 for F053–F054 and 1, 4, 8, 16, 32
+and 64 for F055–F056. Include the input fingerprint starting from
+zero and updating by `h = 257*h + byte` modulo 2⁶⁴. Finish with `x`
+and the hexadecimal result bytes. F053 values fit unsigned 32-bit
+words, encoded little-endian. Require every key exactly once.
+Compare all result bytes with an independent model and matched
+Boost, including the empty cases. No numerical tolerances apply.
+
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

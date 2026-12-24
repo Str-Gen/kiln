@@ -1,7 +1,9 @@
 """On-demand selection for callbacks and pure, lane-independent predicates."""
 
 from std.bit import count_trailing_zeros, pop_count
-from std.collections import ImmSpan
+from std.collections import Array, ImmSpan
+from std.builtin.globals import global_constant
+from std.memory import bitcast
 from std.iter import Iterable, IterableOwned, Iterator, StopIteration
 from std.sys import CompilationTarget, compressed_store, size_of
 from .stable_partition import LanePredicate
@@ -89,9 +91,77 @@ def filtered[
     return {iter(source^), predicate^, False}
 
 
+def _byte_order() -> Array[SIMD[.uint8, 8], 256]:
+    # The first popcount(mask) lanes list the selected positions in
+    # ascending order. Every padding index is valid too.
+    var table = Array[SIMD[.uint8, 8], 256](fill=SIMD[.uint8, 8](0))
+    for mask in range(256):
+        var n = 0
+        for bit in range(8):
+            if mask & (1 << bit):
+                table[mask][n] = UInt8(bit)
+                n += 1
+    return table^
+
+
+@inline(.always)
+def _pack_bytes[
+    d: DType, //, w: Int
+](mut values: List[Scalar[d]], used: Int, x: SIMD[d, w], keep: SIMD[.bool, w]):
+    comptime assert d in (DType.uint8, DType.int8) and w >= 16
+    comptime t = _byte_order()
+    ref order = global_constant[t]()
+    var mask = _lane_mask[w](keep)
+    var dst = values.unsafe_ptr()
+    var offset = used
+    comptime for j in range(w // 16):
+        var a = Int((mask >> UInt64(16 * j)) & 255)
+        var b = Int((mask >> UInt64(16 * j + 8)) & 255)
+        var lanes = order[a].join(order[b] + 8)
+        var block = bitcast[.uint8](x.slice[16, offset=16 * j]())
+        var packed = bitcast[d](block._dynamic_shuffle(lanes))
+        # SAFETY: Each half writes eight live slots. Prior halves
+        # retained at most eight each, so offset + 8 <= used + w.
+        # Overwrite only padding, then discard any remaining padding.
+        dst.unsafe_store[width=8](offset, packed.slice[8]())
+        offset += Int(pop_count(UInt(a)))
+        dst.unsafe_store[width=8](offset, packed.slice[8, offset=8]())
+        offset += Int(pop_count(UInt(b)))
+    values.shrink(offset)
+
+
+trait _GroupPredicate:
+    comptime dtype: DType
+    comptime pass_first: Bool
+
+    def mask[
+        w: Int
+    ](
+        self, source: _LaneInput[Self.dtype, _], i: Int, x: SIMD[Self.dtype, w]
+    ) -> SIMD[.bool, w]:
+        ...
+
+
+@fieldwise_init
+struct _Single[P: LanePredicate & Movable & Deinitable](
+    Movable, _GroupPredicate
+):
+    comptime dtype = Self.P.dtype
+    comptime pass_first = False
+    var predicate: Self.P
+
+    @inline(.always)
+    def mask[
+        w: Int
+    ](
+        self, source: _LaneInput[Self.dtype, _], i: Int, x: SIMD[Self.dtype, w]
+    ) -> SIMD[.bool, w]:
+        return self.predicate.matches[w](x)
+
+
 @fieldwise_init
 struct _LaneFilter[
-    width: Int, P: LanePredicate & Movable & Deinitable, origin: ImmOrigin
+    width: Int, P: _GroupPredicate & Movable & Deinitable, origin: ImmOrigin
 ](IterableOwned, Iterator, Movable):
     comptime Element = Scalar[Self.P.dtype]
     comptime IteratorOwnedType = Self
@@ -100,33 +170,42 @@ struct _LaneFilter[
     var _predicate: Self.P
     var _cursor: Int
     var _mask: UInt64
-    var _group: SIMD[Self.P.dtype, Self.width]
 
     def __iter__(var self) -> Self:
         return self^
 
     def bounds(self) -> Tuple[Int, Optional[Int]]:
         var ready = Int(pop_count(self._mask))
-        return ready, {ready + (self._source.count - self._cursor)}
+        var remaining = self._source.count - self._cursor
+        var upper = ready + remaining
+        comptime if Self.P.pass_first:
+            ready += Int(self._cursor == 0 and remaining > 0)
+        return ready, {upper}
 
     @inline(.always)
     def __next__(mut self) raises StopIteration -> Self.Element:
         comptime w = Self.width
+        comptime if Self.P.pass_first:
+            if self._cursor == 0 and self._source.count:
+                self._cursor = 1
+                return self._source.read[1](0)
         comptime if w > 1:
             while self._mask == 0 and self._cursor <= self._source.count - w:
-                self._group = self._source.read[w](self._cursor)
+                var group = self._source.read[w](self._cursor)
                 self._cursor += w
                 self._mask = _lane_mask[w](
-                    self._predicate.matches[w](self._group)
+                    self._predicate.mask[w](
+                        self._source, self._cursor - w, group
+                    )
                 )
             if self._mask:
                 var i = Int(count_trailing_zeros(self._mask))
                 self._mask &= self._mask - 1
-                return self._group[i]
+                return self._source.read[1](self._cursor - w + i)
         while self._cursor < self._source.count:
             var x = self._source.read[1](self._cursor)
             self._cursor += 1
-            if self._predicate.matches[1](x):
+            if self._predicate.mask[1](self._source, self._cursor - 1, x):
                 return x
         raise StopIteration()
 
@@ -151,12 +230,14 @@ struct _LaneFilter[
         while self._mask:
             var i = Int(count_trailing_zeros(self._mask))
             self._mask &= self._mask - 1
-            values.append(self._group[i])
+            values.append(self._source.read[1](self._cursor - w + i))
         comptime if w > 1:
             while self._cursor <= self._source.count - w:
                 var x = self._source.read[w](self._cursor)
                 self._cursor += w
-                var keep = self._predicate.matches[w](x)
+                var keep = self._predicate.mask[w](
+                    self._source, self._cursor - w, x
+                )
                 if not keep.reduce_or():
                     continue
                 var used = len(values)
@@ -172,18 +253,27 @@ struct _LaneFilter[
                 else:
                     values.extend(x)
                     if not keep.reduce_and():
-                        var dst = values.unsafe_ptr()
-                        # SAFETY: j earlier lanes contributed at most j
-                        # matches, so a speculative store fits in the new
-                        # group. The final shrink discards any excess.
-                        comptime for j in range(w):
-                            dst.unsafe_store(used, x[j])
-                            used += Int(keep[j])
-                        values.shrink(used)
+                        comptime if w >= 16 and Self.P.dtype in (
+                            DType.int8,
+                            DType.uint8,
+                        ) and (
+                            CompilationTarget.has_neon()
+                            or CompilationTarget.has_sse4()
+                        ):
+                            _pack_bytes[w](values, used, x, keep)
+                        else:
+                            var dst = values.unsafe_ptr()
+                            # SAFETY: j earlier lanes contributed at most j
+                            # matches, so a speculative store fits in the new
+                            # group. The final shrink discards any excess.
+                            comptime for j in range(w):
+                                dst.unsafe_store(used, x[j])
+                                used += Int(keep[j])
+                            values.shrink(used)
         while self._cursor < self._source.count:
             var x = self._source.read[1](self._cursor)
             self._cursor += 1
-            if self._predicate.matches[1](x):
+            if self._predicate.mask[1](self._source, self._cursor - 1, x):
                 values.append(x)
         return values^
 
@@ -191,9 +281,10 @@ struct _LaneFilter[
 def _lane_filter[
     dtype: DType,
     o: ImmOrigin,
-    P: LanePredicate & Movable & Deinitable,
+    P: _GroupPredicate & Movable & Deinitable,
     //,
     width: Int,
+    omit_first: Bool = False,
 ](source: _LaneInput[dtype, o], var predicate: P) -> _LaneFilter[width, P, o]:
     comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid filter width"
     comptime assert (
@@ -202,9 +293,8 @@ def _lane_filter[
     return {
         rebind[_LaneInput[P.dtype, o]](source),
         predicate^,
+        min(1, source.count) if omit_first else 0,
         0,
-        0,
-        SIMD[P.dtype, width](0),
     }
 
 
@@ -215,7 +305,7 @@ def filter_lanes[
     //,
     width: Int = 1,
 ](data: ImmSpan[Scalar[dtype], origin], var predicate: P) -> _LaneFilter[
-    width, P, origin
+    width, _Single[P], origin
 ]:
     """Borrow unchanged scalar data and own a pure predicate, yielding matches.
 
@@ -225,7 +315,7 @@ def filter_lanes[
     work, including lane tests. A single pull may examine all remaining
     input. Empty and exhausted iterators stop immediately.
     """
-    return _lane_filter[width](_lane_input(data), predicate^)
+    return _lane_filter[width](_lane_input(data), _Single[P](predicate^))
 
 
 def filter_lanes[
@@ -235,7 +325,7 @@ def filter_lanes[
     //,
     width: Int = 1,
 ](view: StridedView[Scalar[dtype], origin], var predicate: P) -> _LaneFilter[
-    width, P, ImmOrigin(origin)
+    width, _Single[P], ImmOrigin(origin)
 ]:
     """Borrow a strided source with filter_lanes costs and logical order."""
-    return _lane_filter[width](_lane_input(view), predicate^)
+    return _lane_filter[width](_lane_input(view), _Single[P](predicate^))

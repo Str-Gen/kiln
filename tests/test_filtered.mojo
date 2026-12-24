@@ -1,7 +1,7 @@
 """Ordered, lazy and fused selection over owned and borrowed inputs."""
 from std.collections import ImmSpan
 from std.iter import filter, Iterator, IterableOwned, StopIteration
-from std.memory import ArcPointer
+from std.memory import ArcPointer, bitcast
 from std.testing import TestSuite, assert_equal, assert_raises
 from datastructures import filtered, filter_lanes, LanePredicate, StridedView
 from lifetime_probe import LifetimeProbe
@@ -191,6 +191,34 @@ def test_partial_mask_storage() raises:
             comptime for w in [1, 4, 8, 64]:
                 var it = filter_lanes[w](x, _Near[dt](policy.ceiling))
                 assert_equal(it.collect(), expected)
+
+
+@fieldwise_init
+struct _Odd[dt: DType](Copyable, LanePredicate):
+    comptime dtype = Self.dt
+
+    def matches[w: Int](self, x: SIMD[Self.dt, w]) -> SIMD[.bool, w]:
+        return (bitcast[.uint8](x) & 1).ne(0)
+
+
+def test_all_byte_selections() raises:
+    comptime for d in [DType.uint8, DType.int8]:
+        var data = List[Scalar[d]](length=32, fill=0)
+        data[0] = 1
+        var expected = List[Scalar[d]](capacity=17)
+        for mask in range(1 << 16):
+            expected.clear()
+            expected.append(1)
+            for i in range(16):
+                # The first full group keeps just lane zero. After
+                # pulling that byte, collect encounters this exact mask.
+                var bit = (mask >> i) & 1
+                var value = bitcast[d](UInt8(16 * i + bit))
+                data[i + 16] = value
+                if bit:
+                    expected.append(value)
+            var it = filter_lanes[16](ImmSpan(data)[:32], _Odd[d]())
+            assert_equal(it.collect(), expected)
 
 
 def main() raises:
