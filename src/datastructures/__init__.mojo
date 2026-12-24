@@ -315,6 +315,15 @@ from .range_operations import (
     prev_permutation,
     rotate,
 )
+from .permutation import (
+    Permutation,
+    PermutationError,
+    apply_permutation,
+    invert_permutation,
+)
+from .stable_partition import LanePredicate, stable_partition
+from .merge_sorted import merge_sorted
+from .adjacent_runs import AdjacentRun, adjacent_runs
 from .sorted_operations import (
     gather,
     inplace_merge,

@@ -4,23 +4,8 @@ from std.bit import bit_width
 from std.collections import ImmSpan
 from std.sys import size_of
 from .flat_set import _set_before
+from .merge_sorted import merge_sorted
 from .bounds import _bound_index
-
-
-def _merge[
-    T: Copyable & Deinitable & Comparable
-](a: List[T], b: List[T]) -> List[T]:
-    var row = List[T](capacity=len(a) + len(b))
-    var i = 0
-    var j = 0
-    while i < len(a) or j < len(b):
-        if j == len(b) or (i < len(a) and not (b[j] < a[i])):
-            row.append(a[i].copy())
-            i += 1
-        else:
-            row.append(b[j].copy())
-            j += 1
-    return row^
 
 
 struct MergeSortTree[T: Copyable & Deinitable & Comparable](
@@ -61,7 +46,8 @@ struct MergeSortTree[T: Copyable & Deinitable & Comparable](
             leaf.append(x.copy())
             rows.append(leaf^)
         for i in range(n - 1, 0, -1):
-            rows[i] = _merge(rows[2 * i], rows[2 * i + 1])
+            var row = merge_sorted(rows[2 * i], rows[2 * i + 1])
+            rows[i] = row^
         self._nodes = rows^
         self._size = n
 

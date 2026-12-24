@@ -78,7 +78,7 @@ of each candidate together and intersect shifted equality masks for
 the remaining positions only if a lane survived. Every shifted load
 fits because all candidate windows are complete. A pending mask yields
 hits in order. A scalar tail checks the remaining starts. Width one
-retains both shift rules for all patterns longer than one byte.
+uses both shift rules for compiled patterns longer than one byte.
 
 ## Replacement bounds
 
@@ -97,8 +97,11 @@ Those portions are disjoint across the pass, paying for the fresh credit
 at each restart. The last unsuccessful search examines at most the
 remainder with one more m-byte allowance, and only runs when m fits.
 Total work for z output bytes is O(n + z + 1) and scratch O(1) for a
-compiled pattern. The byte-span overload adds at most O(m + 256) work
-and space. Both own O(z + 1) result storage.
+compiled pattern. The byte-span overload goes straight to the bounded
+scan for patterns up to eight bytes, even at width one. It requires O(1)
+scratch on that path. Longer patterns add O(m + 256) work and space for
+the shift tables and prefix function. Both overloads own O(z + 1) result
+storage. See the [follow-up measurement](f-series/review-wave04.md).
 
 ## Checks and alternatives
 

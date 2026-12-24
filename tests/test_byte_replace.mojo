@@ -115,5 +115,23 @@ def test_short_pattern_masks_do_not_reuse_consumed_bytes() raises:
                 assert_equal(replace_bytes[w](data, p, replacement), expected)
 
 
+def test_direct_short_matches_alias_the_input() raises:
+    for m in range(1, 10):
+        for step in [1, 2, 3, 5, 11]:
+            var raw: List[UInt8] = [255]
+            for i in range(207):
+                raw.append(UInt8((i % step) * 23))
+            var before = raw.copy()
+            var data = Span(raw)[1:]
+            var pattern = data[2 : 2 + m]
+            var replacement = data[3 : 3 + 2 * m]
+            var want = _model(data, pattern, replacement)
+            comptime for width in [1, 8, 16, 32, 64]:
+                assert_equal(
+                    replace_bytes[width](data, pattern, replacement), want
+                )
+            assert_equal(raw, before)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

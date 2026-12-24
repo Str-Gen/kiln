@@ -3,7 +3,7 @@
 from std.bit import count_leading_zeros, count_trailing_zeros
 from std.collections import ImmSpan
 from .kmp import KMPPattern
-from ._byte_mask import _byte_mask
+from ._lane_mask import _lane_mask
 
 
 @fieldwise_init
@@ -47,7 +47,7 @@ struct _ShortMatches:
                     for j in range(m - 1):
                         var x = src.unsafe_load[width=width](self.pos + j)
                         mask &= x.eq(needle[j])
-                    self.pending = _byte_mask(mask)
+                    self.pending = _lane_mask(mask)
                 self.pos += width
         self.pos = max(minimum, self.pos)
         while self.pos <= last:
@@ -134,7 +134,7 @@ struct BoyerMoorePattern(Copyable, Movable, Sized):
                     var b = self._forward._pattern.unsafe_ptr().unsafe_load[
                         width=width
                     ](begin)
-                    var diff = _byte_mask(a.ne(b))
+                    var diff = _lane_mask(a.ne(b))
                     if diff:
                         return begin + (63 - Int(count_leading_zeros(diff)))
                     end = begin

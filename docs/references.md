@@ -1146,6 +1146,71 @@ bit represents byte 0 or 255. Next for m in 8, 9, 15, 16, 19, 31, 32,
   reference search one byte after each hit through the end boundary.
   An empty pattern matches every boundary. Compare KMP as well.
 
+## Sequence rearrangement panels
+
+F013–F016 compare the [native sequence operations](sequence-rearrangement.md)
+to the [2026-12-23 Boost HEAD](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+The two submodules have the same gitlinks in the inventory checkout at
+`0a88d6c4156283adb7e9333321bae8c9824a443c`. Use the
+[Algorithm](https://github.com/boostorg/algorithm/tree/b2ce2859f938e076e39bd35b22cab10c24d9a235)
+and [Range](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494)
+headers at these revisions, including their pinned dependencies. Compile
+the separate C++17 programs against the module include directories.
+Reject installed Boost headers in compiler depfiles. See the [wave
+review](f-series/review-wave04.md) for flags, exact counts and timings.
+
+Use signed 64-bit values. S denotes the lengths 0 through 137 followed
+by 255, 256, 257, 511, 1025. Where a random word is needed, start at
+20261224 plus the indicated offset. Before each use replace the state u
+by 6364136223846793005u + 1442695040888963407 modulo 2⁶⁴. Compare
+complete output lines, ASCII with LF. Lists use square brackets and
+comma-space separators. Within each panel run loops in the stated order
+and require exact native agreement for widths 1, 2, 4, 8 and 16.
+
+- F013 uses [apply_permutation.hpp](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/apply_permutation.hpp).
+  Generate every lexicographic permutation at lengths 0 through 7.
+  Then for each positive n in S use identity, reversal, a left rotation
+  by floor(n/3)+1, even indices followed by odd indices and a shuffle.
+  Shuffle the identity by exchanging i with u modulo (i+1) for i from
+  n−1 to 1, with offset zero. On fresh copies of `3−71i` use
+  `boost::algorithm::apply_permutation` and `apply_reverse_permutation`,
+  each with a fresh order. Print the two lists separated by a space.
+  Boost consumes the order and assumes validity. Check Kiln's validation
+  errors, unchanged inputs and swap counts separately.
+- F014 uses [stable_partition.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/stable_partition.hpp).
+  Use `boost::stable_partition` on `2i + bit` with even values selected.
+  For lengths 0 through 12 enumerate masks in increasing order, taking
+  bit i at position i. Then take n in S, offset 0 through 7 and five
+  bit streams. They are all zero, all one, the low bit of the high
+  nibble of u, a nonzero high nibble and `i < floor(n/2)`. Restart the
+  stream at each case. Offset the native span by the seed offset.
+  Print the split and resulting list separated by one space.
+- F015 uses [merge.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/merge.hpp).
+  Use all pairs (n,m) with n and m independently 0 through 40, then
+  (n,1027) and (1027,n) for n in S. For each pair enumerate the six
+  keys below. For the latter pairs alternate the two shapes within each
+  key. In a span of length L and side s (0 left, 1 right), encode the
+  record as `2²⁰ key + 2i + s`. The keys, rounding down, are
+  `i/(2+s)`, `2`, `i+100000s`, `2i+s`, `(L−1−i)/(2+s)`,
+  `i(i+3s)/107`. Merge by key ascending except for the fifth case,
+  which is descending. Print all encoded records from `boost::merge`.
+  Compare numeric native merging to the projected keys, negated for
+  descending order. Use span offsets 1 and 3.
+- F016 uses [unique_copy.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/unique_copy.hpp).
+  For n from 0 to 8, enumerate codes 0 through 3ⁿ−1, taking ternary
+  digits from least significant to most significant. Follow with the
+  five bit streams for each length and offset from F014. Encode the
+  record as `4i + digit`. Pass equality modulo four to `boost::unique_copy`
+  and print the ordered representatives. Check lengths independently by
+  reconstruction. For the benchmark adapter run `unique_copy` on
+  positions from [irange.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/irange.hpp)
+  comparing indexed values. Walk the resulting starts backwards to form
+  counts by differencing and copy the original values. Check this
+  adapter on every projected input before timing. The counts come from
+  the adapter. Boost's operation alone produces representatives.
+
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

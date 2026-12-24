@@ -1,7 +1,7 @@
 """Parse a backslash-style escaped list with configurable marker bytes."""
 from std.bit import count_trailing_zeros
 from std.collections import ImmSpan
-from ._byte_mask import _byte_mask
+from ._lane_mask import _lane_mask
 
 
 union EscapedListError(Equatable, ImplicitlyCopyable, Writable):
@@ -167,7 +167,7 @@ def _decode[
         while i <= len(data) - width:
             # SAFETY: all width bytes are inside the input span.
             var group = src.unsafe_load[width=width](i)
-            var bits = _byte_mask(state.markers[width](group))
+            var bits = _lane_mask(state.markers[width](group))
             while bits:
                 state.visit(data, i + Int(count_trailing_zeros(bits)), output)
                 bits &= bits - 1

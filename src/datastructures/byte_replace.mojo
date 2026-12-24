@@ -13,6 +13,7 @@ def _replace_size(n: Int, m: Int, r: Int, k: Int) raises TextError -> Int:
     return retained + k * r
 
 
+@inline(.always)
 def _copy_input(data: ImmSpan[UInt8, _]) -> List[UInt8]:
     var out = List[UInt8](capacity=len(data))
     out.extend(data)
@@ -39,18 +40,49 @@ def _substitute[
     return out^
 
 
-@inline(.always)
-def _next[
+def _replace_matches(
+    data: ImmSpan[UInt8, _],
+    m: Int,
+    replacement: ImmSpan[UInt8, _],
+    find: Some[def(Int, mut _ShortMatches) -> Optional[Int]],
+) raises TextError -> List[UInt8]:
+    var start = 0
+    var count = 0
+    var scan = _ShortMatches(0, 0)
+    while start <= len(data) - m:
+        guard case .some(i) = find(start, scan) else:
+            break
+        count += 1
+        start = i + m
+    if not count:
+        return _copy_input(data)
+    var size = _replace_size(len(data), m, len(replacement), count)
+    var output = List[UInt8](capacity=size)
+    start = 0
+    scan = _ShortMatches(0, 0)
+    for _ in range(count):
+        # The same immutable input and pattern gave exactly count hits.
+        var i = find(start, scan).value()
+        output.extend(data[start:i])
+        output.extend(replacement)
+        start = i + m
+    output.extend(data[start:])
+    return output^
+
+
+def _replace_short[
     width: Int
 ](
     data: ImmSpan[UInt8, _],
-    pattern: BoyerMoorePattern,
-    start: Int,
-    mut scan: _ShortMatches,
-) -> Optional[Int]:
-    if _short[width](len(pattern)):
-        return scan.next[width](data, Span(pattern._forward._pattern), start)
-    return pattern.find_first[width](data, start)
+    pattern: ImmSpan[UInt8, _],
+    replacement: ImmSpan[UInt8, _],
+) raises TextError -> List[UInt8]:
+    def find(
+        start: Int, mut scan: _ShortMatches
+    ) {data, pattern} -> Optional[Int]:
+        return scan.next[width](data, pattern, start)
+
+    return _replace_matches(data, len(pattern), replacement, find)
 
 
 def replace_bytes[
@@ -76,28 +108,17 @@ def replace_bytes[
         return _substitute[width](
             data, pattern._forward._pattern[0], replacement[0]
         )
-    var start = 0
-    var count = 0
-    var scan = _ShortMatches(0, 0)
-    while start <= len(data) - m:
-        guard case .some(i) = _next[width](data, pattern, start, scan) else:
-            break
-        count += 1
-        start = i + m
-    if not count:
-        return _copy_input(data)
-    var size = _replace_size(len(data), m, len(replacement), count)
-    var output = List[UInt8](capacity=size)
-    start = 0
-    scan = _ShortMatches(0, 0)
-    for _ in range(count):
-        # The same immutable input and pattern gave exactly count hits.
-        var i = _next[width](data, pattern, start, scan).value()
-        output.extend(data[start:i])
-        output.extend(replacement)
-        start = i + m
-    output.extend(data[start:])
-    return output^
+    if _short[width](m):
+        return _replace_short[width](
+            data, Span(pattern._forward._pattern), replacement
+        )
+
+    def find(
+        start: Int, mut scan: _ShortMatches
+    ) {data, pattern} -> Optional[Int]:
+        return pattern.find_first[width](data, start)
+
+    return _replace_matches(data, m, replacement, find)
 
 
 def replace_bytes[
@@ -107,16 +128,21 @@ def replace_bytes[
     pattern: ImmSpan[UInt8, _],
     replacement: ImmSpan[UInt8, _],
 ) raises TextError -> List[UInt8]:
-    """Compile and replace using the same rules as the pattern overload.
+    """Replace directly up to eight bytes, compiling longer patterns.
 
     Empty patterns or inputs give a fresh unchanged copy. Borrow the
     possibly overlapping spans without mutation. For m pattern bytes
     use O(n+m+z+256) work and O(m+256) temporary space plus the result.
+    Patterns of at most eight bytes need O(1) scratch.
     Reject Int size overflow before allocating the output.
     """
     if not len(pattern) or len(pattern) > len(data):
         return _copy_input(data)
     if len(pattern) == 1 and len(replacement) == 1:
         return _substitute[width](data, pattern[0], replacement[0])
+    # Shift tables are unnecessary when the bounded short scan
+    # already checks every eligible start. This also covers width one.
+    if len(pattern) <= 8:
+        return _replace_short[width](data, pattern, replacement)
     var compiled = BoyerMoorePattern(pattern)
     return replace_bytes[width](data, compiled, replacement)

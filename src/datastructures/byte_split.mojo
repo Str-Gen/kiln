@@ -2,7 +2,7 @@
 from std.bit import count_trailing_zeros
 from std.collections import ImmSpan
 from .ascii_trim import ASCIIWhitespace, BytePredicate
-from ._byte_mask import _byte_mask
+from ._lane_mask import _lane_mask
 
 
 @fieldwise_init
@@ -53,7 +53,7 @@ def _split[
         while i <= len(data) - width:
             # SAFETY: [i,i+width) fits in data, with byte alignment.
             var group = src.unsafe_load[width=width](i)
-            var bits = _byte_mask(
+            var bits = _lane_mask(
                 _separators[width, custom, P](group, delimiter)
             )
             comptime if compress:

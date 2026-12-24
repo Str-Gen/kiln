@@ -19,6 +19,10 @@ test-f-series = { depends-on = [
     "test-escaped-list",
     "test-byte-replace",
     "test-boyer-moore",
+    "test-permutation",
+    "test-stable-partition",
+    "test-merge-sorted",
+    "test-adjacent-runs",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -33,6 +37,10 @@ example-f-series = { depends-on = [
     "example-escaped-list",
     "example-byte-replace",
     "example-boyer-moore",
+    "example-permutation",
+    "example-stable-partition",
+    "example-merge-sorted",
+    "example-adjacent-runs",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -58,6 +66,14 @@ test-byte-replace = "mojo run -I src tests/test_byte_replace.mojo"
 example-byte-replace = "mojo run -I src examples/byte_replace.mojo"
 test-boyer-moore = "mojo run -I src tests/test_boyer_moore.mojo"
 example-boyer-moore = "mojo run -I src examples/boyer_moore.mojo"
+test-permutation = "mojo run -I src tests/test_permutation.mojo"
+example-permutation = "mojo run -I src examples/permutation.mojo"
+test-stable-partition = "mojo run -I src tests/test_stable_partition.mojo"
+example-stable-partition = "mojo run -I src examples/stable_partition.mojo"
+test-merge-sorted = "mojo run -I src tests/test_merge_sorted.mojo"
+example-merge-sorted = "mojo run -I src examples/merge_sorted.mojo"
+test-adjacent-runs = "mojo run -I src tests/test_adjacent_runs.mojo"
+example-adjacent-runs = "mojo run -I src examples/adjacent_runs.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

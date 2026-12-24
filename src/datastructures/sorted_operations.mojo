@@ -3,6 +3,7 @@
 from std.collections import ImmSpan, MutSpan
 from .bounds import _ascending, lower_bound, upper_bound
 from .range_operations import RangeError, minmax_indices
+from .stable_partition import _group_side
 from .selection import SelectionError, nth_element, smallest_k
 
 
@@ -112,42 +113,6 @@ def sort_subrange[
     nth_element(values, start, less)
     if start + 1 < end:
         _ = smallest_k[sorted=True](values[start + 1 :], end - start - 1, less)
-
-
-def _group_side[
-    T: Movable
-](
-    values: MutSpan[T, _],
-    selected: Some[def(T) -> Bool],
-    matches_first: Bool,
-    mut destinations: List[Int],
-) -> Int:
-    """Stably partition one side and return its first group length."""
-    destinations.clear()
-    var leading = 0
-    var trailing = 0
-    for i in range(len(values)):
-        if selected(values[i]) == matches_first:
-            destinations.append(leading)
-            leading += 1
-        else:
-            # Encode the rank in the second group until its base is known.
-            destinations.append(~trailing)
-            trailing += 1
-
-    if leading and trailing:
-        for i in range(len(values)):
-            if destinations[i] < 0:
-                destinations[i] = leading + ~destinations[i]
-        for i in range(len(values)):
-            while destinations[i] != i:
-                var j = destinations[i]
-                # SAFETY: the destinations are a permutation of [0,n).
-                # The record now at j is final. Its mark follows it.
-                values.unsafe_swap_elements(i, j)
-                destinations[i] = destinations[j]
-                destinations[j] = j
-    return leading
 
 
 def gather[
