@@ -15,6 +15,9 @@ enum StatisticsError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_state
     case invalid_variance
     case invalid_rule
+    case invalid_neighbors
+    case tied_sample
+    case zero_power
     case invalid_fit
     case convergence_failure
     case constant_sample

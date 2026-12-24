@@ -6567,6 +6567,60 @@ With U = 2⁻¹⁰⁷⁴ and p the reference, allow normal absolute error
 and 5×10⁻¹⁰p+64U below that. See [wave 16](e-series/review-wave16.md)
 for rejection details and the same-process timing controls.
 
+### Model check panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the inventory revision `0a88d6c4156283adb7e9333321bae8c9824a443c`
+pin [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use the same compiler flags, widths, n and j as the
+[inference panels](#inference-panels). Generate both streams at length
+n, called x and r below. See [model_inputs](../benchmarks/model_inputs.mojo).
+Emit n, j, mode, native width if applicable and every result in
+binary64 round-trip decimal. Require finite values and full, unique
+coverage. Allow |native−reference| ≤ 3×10⁻¹²(1+|reference|).
+
+- **E065** calls `simple_ordinary_least_squares_with_R_squared` in
+  [linear_regression.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/linear_regression.hpp). It uses
+  [bivariate_statistics.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/bivariate_statistics.hpp) and
+  [univariate_statistics.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/univariate_statistics.hpp). For modes 0…3 regress
+  1.25+x/2+r/16, 2x−7, constant 3.25 and r respectively on x.
+  Emit intercept, slope and R².
+- **E066** uses [chatterjee_correlation.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/chatterjee_correlation.hpp) and
+  [detail/rank.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/detail/rank.hpp). Set xᵢ = ⌊i/(1+j mod 2)⌋. Draw
+  b = (s >> 32) mod 8191 from the left state at i, overriding with
+  i for j mod 4 = 0 or n−1−i for j mod 4 = 1. Use yᵢ = bn+i+1.
+  Mode 0 calls `chatterjee_correlation`. Modes 1…5 use
+  `chatterjee_correlation_mnn` at 1, min(n,16), min(n,17),
+  min(⌈n/2⌉,257) and min(n,1024). Emit the coefficient. Use distinct
+  responses throughout the Boost comparison. The pinned rank helper
+  removes duplicate values before writing results at their original
+  positions, so it cannot serve as a tied-response oracle.
+  The native tied case uses the mathematical definition in Sourav
+  Chatterjee, [A new coefficient of correlation, version 4, p. 2](https://arxiv.org/pdf/1909.10140v4).
+  Its [arXiv distribution terms](https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html)
+  apply to the paper. No paper text or source code is included.
+  Hold encounter order fixed for equal predictors when checking
+  direct counts.
+- **E067** sorts x in advance. Use
+  [anderson_darling.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/anderson_darling.hpp) with
+  [erf.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/erf.hpp). Call
+  `anderson_darling_normality_statistic` with omitted arguments
+  and with mean zero and SD two. Emit the unadjusted statistic.
+  Check tails beyond the reference's finite range separately.
+- **E068** uses [signal_statistics.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/signal_statistics.hpp) on x and
+  x+r/16. Emit `oracle_snr` and `oracle_snr_db` for mode 0, and
+  `mean_invariant_oracle_snr` with its dB counterpart for mode 1.
+  In mode 2 record `sup_norm` and `l2_norm` from [norms.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/norms.hpp)
+  on x. Compare crest factor with peak times √n divided by the norm.
+  No direct crest-factor implementation was identified in Boost.Math,
+  Accumulators, Histogram or uBLAS. Defer that external timing.
+
+See the [model contracts](model-checks.md) and [wave 17](e-series/review-wave17.md)
+for independent checks, extreme inputs and timing variants.
+
 ## Horizon continuation
 
 

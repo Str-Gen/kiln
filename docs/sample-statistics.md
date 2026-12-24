@@ -236,11 +236,13 @@ cancellation. Expect absolute error to be more meaningful than
 relative error near zero. Small perturbations that create or break
 ties can change the statistic discontinuously.
 
-The pinned `sort[stable=True]` forms bounded insertion runs and
-merges adjacent runs in doubling passes. Each pass touches O(n)
-elements. Two sorts plus scans take O(n log(n+1)) worst case and
-O(n) temporary storage for indices, merge scratch and two score
-arrays. See CLRS, fourth edition, §2.3. One comparison method is
+The shared [rank ordering](model-checks.md#e066--directional-rank-dependence)
+uses `sort[stable=True]` below 256 observations. Larger inputs use
+two stable [integer sorts](integer-sort.md), low word before high word.
+For fixed binary64 keys these sorts and the scans take O(n) worst-case
+time with O(n) temporary storage for indices, sorting scratch and two
+score arrays. See CLRS, fourth edition, §§2.3 and 8.3. The timings
+below used the earlier comparison sort. One comparison method is
 to sort sample copies and find each observation's lower and upper
 bounds independently, as in the maintained timing preflight.
 

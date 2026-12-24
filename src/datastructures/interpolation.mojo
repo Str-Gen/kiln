@@ -5,6 +5,7 @@ from std.math import frexp, isfinite, ldexp
 from std.memory import bitcast
 from .bounds import lower_bound, upper_bound, _gallop_index
 from ._compensated import _Compensated
+from ._binary_scale import _rescale
 
 
 enum InterpolationError(Equatable, ImplicitlyCopyable, Writable):
@@ -566,21 +567,10 @@ def _downscale(value: Float64, shift: Int) -> Float64:
 def _restore_scale(
     value: Float64, shift: Int
 ) raises InterpolationError -> Float64:
-    # The pinned ldexp forms an explicit power of two, so keep its
-    # exponent in [-1022,1023]. Round into subnormals only at the end.
-    if value == 0:
-        return value
-    var parts = frexp(value)
-    var e = Int(parts[1]) + shift
-    if e > 1024:
+    var scaled = _rescale(value, shift)
+    if not isfinite(scaled):
         raise InterpolationError.arithmetic_failure
-    if e == 1024:
-        return ldexp(parts[0] * 2, Int32(1023))
-    if e < -1074:
-        return 0
-    if e < -1022:
-        return ldexp(ldexp(parts[0], Int32(e + 1022)), Int32(-1022))
-    return ldexp(parts[0], Int32(e))
+    return scaled
 
 
 @fieldwise_init

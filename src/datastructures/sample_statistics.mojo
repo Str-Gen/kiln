@@ -4,8 +4,9 @@ from std.bit import count_leading_zeros
 from std.collections import Array, ImmSpan
 from std.math import isfinite, sqrt
 from std.memory import bitcast
-from ._compensated import _Compensated, _compensated_add
+from ._compensated import _Compensated, _LaneTotals
 from .selection import nth_element
+from .integer_sort import integer_sort
 from .statistics import StatisticsError
 
 
@@ -223,8 +224,7 @@ def _scaled_sum[
     var i = 0
     comptime if width > 1:
         var ptr = data.unsafe_ptr()
-        var sums = SIMD[.float64, width](0)
-        var carry = SIMD[.float64, width](0)
+        var lanes = _LaneTotals[width]()
         while i <= len(data) - width:
             # SAFETY: a full group is present, with Float64 alignment.
             var x = ptr.unsafe_load[width=width, alignment=8](i)
@@ -232,11 +232,9 @@ def _scaled_sum[
             comptime if square:
                 v -= mean
                 v *= v
-            sums, carry = _compensated_add[width](sums, carry, v)
+            lanes.add(v)
             i += width
-        for lane in range(width):
-            total.add(sums[lane])
-            total.add(carry[lane])
+        lanes.merge_into(total)
     while i < len(data):
         var v = (data[i] - anchor) / radius
         comptime if square:
@@ -425,15 +423,71 @@ def autocorrelation[
     return result^
 
 
+def _finite_ordered[
+    width: Int
+](data: ImmSpan[Float64, _]) raises StatisticsError -> Bool:
+    # Validate the whole span even after finding an inversion.
+    if not len(data):
+        return True
+    if not isfinite(data[0]):
+        raise StatisticsError.nonfinite_input
+    var i = 1
+    var ordered = True
+    comptime if width > 1:
+        var p = data.unsafe_ptr()
+        while i <= len(data) - width:
+            # SAFETY: i >= 1 and both shifted blocks are fully live.
+            var a = p.unsafe_load[width=width, alignment=8](i - 1)
+            var b = p.unsafe_load[width=width, alignment=8](i)
+            if not isfinite(b).reduce_and():
+                raise StatisticsError.nonfinite_input
+            ordered &= a.le(b).reduce_and()
+            i += width
+    while i < len(data):
+        if not isfinite(data[i]):
+            raise StatisticsError.nonfinite_input
+        ordered &= data[i - 1] <= data[i]
+        i += 1
+    return ordered
+
+
+@inline(.always)
+def _float_rank_key(x: Float64) -> UInt64:
+    # Inverse of the finite key mapping used to bracket exact roots.
+    # Both zeros share a position, so stability resolves their tie.
+    var sign = UInt64(1) << 63
+    var word = bitcast[.uint64](x)
+    return sign - (word ^ sign) if word >= sign else sign + word
+
+
+def _rank_order(data: ImmSpan[Float64, _], ordered: Bool = False) -> List[Int]:
+    var indices = List[Int](capacity=len(data))
+    for i in range(len(data)):
+        indices.append(i)
+    if ordered:
+        return indices^
+    # Stable radix passes on 32-bit halves, low half first. Avoid
+    # initializing bucket tables for small samples.
+    if len(data) < 256:
+        sort[stable=True](indices, lambda a, b {data}: data[a] < data[b])
+    else:
+
+        def low(i: Int) {data} -> UInt32:
+            return UInt32(_float_rank_key(data[i]))
+
+        def high(i: Int) {data} -> UInt32:
+            return UInt32(_float_rank_key(data[i]) >> 32)
+
+        integer_sort(indices, low)
+        integer_sort(indices, high)
+    return indices^
+
+
 def _rank_scores(
     data: ImmSpan[Float64, _]
 ) raises StatisticsError -> List[Float64]:
-    # Sort positions so the scores can be written back in the input order.
     var n = len(data)
-    var indices = List[Int](capacity=n)
-    for i in range(n):
-        indices.append(i)
-    sort[stable=True](indices, lambda a, b {data}: data[a] < data[b])
+    var indices = _rank_order(data)
     if data[indices[0]] == data[indices[n - 1]]:
         raise StatisticsError.constant_sample
     var scores = List[Float64](length=n, fill=0)
@@ -461,7 +515,7 @@ def spearman_correlation(
     and a constant series, in that order. Equal finite values share the
     average of their one-based ranks, including either sign of zero.
     Both spans may alias and are read without mutation or retention.
-    For n pairs, O(n log(n+1)) worst-case time and O(n) scratch.
+    For n pairs of binary64 values, O(n) worst-case time and scratch.
     """
     var n = len(x)
     if n != len(y):

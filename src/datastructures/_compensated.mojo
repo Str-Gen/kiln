@@ -30,3 +30,25 @@ struct _Compensated:
 
     def value(self) -> Float64:
         return self._sum + self._error
+
+
+struct _LaneTotals[width: Int]:
+    """Accumulate independent columns, then merge both parts into a scalar."""
+
+    var sums: SIMD[.float64, Self.width]
+    var carry: SIMD[.float64, Self.width]
+
+    def __init__(out self):
+        self.sums = SIMD[.float64, Self.width](0)
+        self.carry = SIMD[.float64, Self.width](0)
+
+    @inline(.always)
+    def add(mut self, x: SIMD[.float64, Self.width]):
+        self.sums, self.carry = _compensated_add[Self.width](
+            self.sums, self.carry, x
+        )
+
+    def merge_into(self, mut total: _Compensated):
+        for lane in range(Self.width):
+            total.add(self.sums[lane])
+            total.add(self.carry[lane])

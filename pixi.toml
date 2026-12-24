@@ -71,6 +71,10 @@ example-e-series = { depends-on = [
     "example-mean-z-test",
     "example-runs-test",
     "example-ljung-box",
+    "example-linear-regression",
+    "example-chatterjee",
+    "example-anderson-darling",
+    "example-signal-statistics",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -137,7 +141,19 @@ test-e-series = { depends-on = [
     "test-mean-z-test",
     "test-runs-test",
     "test-ljung-box",
+    "test-linear-regression",
+    "test-chatterjee",
+    "test-anderson-darling",
+    "test-signal-statistics",
 ] }
+test-signal-statistics = "mojo run --fp-mode contract=off -I src tests/test_signal_statistics.mojo"
+example-signal-statistics = "mojo run --fp-mode contract=off -I src examples/signal_statistics.mojo"
+test-anderson-darling = "mojo run --fp-mode contract=off -I src tests/test_anderson_darling.mojo"
+example-anderson-darling = "mojo run --fp-mode contract=off -I src examples/anderson_darling.mojo"
+test-chatterjee = "mojo run --fp-mode contract=off -I src tests/test_chatterjee.mojo"
+example-chatterjee = "mojo run --fp-mode contract=off -I src examples/chatterjee.mojo"
+test-linear-regression = "mojo run --fp-mode contract=off -I src tests/test_linear_regression.mojo"
+example-linear-regression = "mojo run --fp-mode contract=off -I src examples/linear_regression.mojo"
 test-ljung-box = "mojo run --fp-mode contract=off -I src tests/test_ljung_box.mojo"
 example-ljung-box = "mojo run --fp-mode contract=off -I src examples/ljung_box.mojo"
 test-runs-test = "mojo run --fp-mode contract=off -I src tests/test_runs_test.mojo"

@@ -1,7 +1,7 @@
-"""Exact bounded-degree root predicates on finite binary64 coefficients."""
+"""Exact dyadics for bounded-degree root predicates and moment identities."""
 
 from std.memory import bitcast
-from ._exact_products import _Factor
+from ._exact_products import _Bins, _Factor, _magnitude
 
 
 comptime _Wide = SIMD[DType.uint128, 1]
@@ -36,6 +36,31 @@ struct _Dyadic(Copyable, Movable):
             self.base += 1
         if bits >> 64:
             self.words.append(UInt64(bits >> 64))
+
+    @staticmethod
+    def from_products(mut bins: _Bins) -> Self:
+        """Repack a signed sum in base 2**60 as a normalized dyadic."""
+        var (negative, top) = _magnitude(bins)
+        var result = Self()
+        if not bins[top]:
+            return result^
+        result.sign = -1 if negative else 1
+        # The unit of the first bin is 2**-2148 = 2**28 * (2**64)**-34.
+        result.base = -34
+        result.words = List[UInt64](capacity=top + 2)
+        var chunk = _Wide(0)
+        var used = 28
+        for i in range(top + 1):
+            chunk |= _Wide(bins[i]) << _Wide(used)
+            used += 60
+            if used >= 64:
+                result.words.append(UInt64(chunk))
+                chunk >>= 64
+                used -= 64
+        if chunk:
+            result.words.append(UInt64(chunk))
+        result._normalize()
+        return result^
 
     def _normalize(mut self):
         while self.words and not self.words[len(self.words) - 1]:

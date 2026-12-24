@@ -846,3 +846,7 @@ from .student_test import (
 from .mean_z_test import one_sample_z_test, two_sample_z_test
 from .runs_test import RunsResult, runs_test, median_runs_test
 from .ljung_box import LjungBoxResult, ljung_box
+from .linear_regression import LinearFit, linear_regression
+from .chatterjee import chatterjee_correlation, chatterjee_correlation_mnn
+from .anderson_darling import anderson_darling_normal
+from .signal_statistics import SignalToNoise, crest_factor, oracle_snr
