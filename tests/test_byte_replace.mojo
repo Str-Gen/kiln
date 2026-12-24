@@ -133,5 +133,44 @@ def test_direct_short_matches_alias_the_input() raises:
             assert_equal(raw, before)
 
 
+def test_gaps_and_aliases_around_copy_boundaries() raises:
+    for gap in [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        15,
+        16,
+        17,
+        31,
+        32,
+        33,
+        63,
+        64,
+        65,
+        257,
+    ]:
+        var data: List[UInt8] = [187]
+        for j in range(10):
+            for i in range(gap):
+                data.append(UInt8((i + j) % 255))
+            data.append(255)
+            data.append(0)
+        var a = Span(data)[1:]
+        var b = a[gap : gap + 2]
+        var p = BoyerMoorePattern(b)
+        for size in [0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 65]:
+            var r = a[2 : 2 + min(size, len(a) - 2)]
+            var want = _model(a, b, r)
+            comptime for w in [1, 8, 16, 32, 64]:
+                assert_equal(replace_bytes[w](a, b, r), want)
+                assert_equal(replace_bytes[w](a, p, r), want)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

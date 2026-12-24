@@ -115,6 +115,10 @@ struct SlotArena[T: Movable & Deinitable, max_generation: Int = Int.max](
         Reject stale or foreign keys before mutation. Never wrap a generation.
         """
         var i = self._index(key)
+        return self._remove_at(i)
+
+    def _remove_at(mut self, i: Int) -> Self.T:
+        # Internal precondition: i is a live slot in this arena.
         ref slot = self._slots[i]
         var result = slot.value.take()
         self._live -= 1

@@ -3,6 +3,7 @@
 from std.collections import ImmSpan, MutSpan
 from std.sys import size_of
 from .selection import _select
+from ._radix import _radix_pass, _apply_sources
 
 
 union OrderingError(Equatable, ImplicitlyCopyable, Writable):
@@ -13,29 +14,6 @@ union OrderingError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_rank(Int)
     case position_count()
     case invalid_position(Int)
-
-
-def _radix_pass(
-    normalized: ImmSpan[UInt64, _],
-    order: ImmSpan[Int, _],
-    target: MutSpan[Int, _],
-    p: Int,
-):
-    # order is a permutation of all key indices. Target has the same
-    # length, is disjoint and p is in 0..7.
-    var cursor = Array[Int, 256](fill=0)
-    var shift = UInt64(8 * p)
-    for k in normalized:
-        cursor[Int((k >> shift) & 255)] += 1
-    var total = 0
-    for i in range(256):
-        var count = cursor[i]
-        cursor[i] = total
-        total += count
-    for index in order:
-        var digit = Int((normalized[index] >> shift) & 255)
-        target[cursor[digit]] = index
-        cursor[digit] += 1
 
 
 struct SignedRadixScratch(Movable):
@@ -108,18 +86,7 @@ struct SignedRadixScratch(Movable):
         for p in range(8):
             _radix_pass(self._keys, self._order, Span(self._next), p)
             swap(self._order, self._next)
-        # Destination i needs source order[i]. Rotate each cycle forward,
-        # marking fixed slots with their own index so they are not revisited.
-        for i in range(n):
-            var at = i
-            while self._order[at] != i:
-                var j = self._order[at]
-                # SAFETY: the two disjoint live slots are in this unvisited
-                # permutation cycle. Its last edge returns to i.
-                values.unsafe_swap_elements(at, j)
-                self._order[at] = at
-                at = j
-            self._order[at] = at
+        _apply_sources(values, self._order)
 
     def sort(mut self, values: MutSpan[Int, _]) raises OrderingError:
         """As sort(values,key) with the signed identity projection."""

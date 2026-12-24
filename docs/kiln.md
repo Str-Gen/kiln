@@ -23,11 +23,11 @@ compatibility layer.
 | integer | integer_factors, integer_bounds | Checked magnitude arithmetic, bounds and masks |
 | geometry | fixed_vector, cross_product, vector_matrix, static_matrix, minor_matrix, small_determinant, small_inverse, quaternion | Fixed shapes, coordinate policies and rotations |
 | random | random_engines, seed_sequence, digital_net, faure, continuous_sampling | Engine state, quasi-random points and sampling |
-| algorithm | scan, histogram, integer_sort, bounds, selection, _integer_partition, sorted_sets, kmp, horspool, range_operations, sorted_operations, permutation, stable_partition, merge_sorted, adjacent_runs, ordering, sequences, planning, partitions, streaming, batch_processing | Prefix operations, sorting, selection, ordered ranges and sequence search |
+| algorithm | scan, histogram, integer_sort, bounds, selection, _integer_partition, sorted_sets, kmp, horspool, range_operations, sorted_operations, permutation, stable_partition, merge_sorted, adjacent_runs, byte_string_order, _radix, float_sort, partial_sort_copy, ordering, sequences, planning, partitions, streaming, batch_processing | Prefix operations, sorting, selection, ordered ranges and sequence search |
 | statistics | statistics, sample_statistics, distributions, rolling, resampling | Streaming summaries, probability and resampling |
 | numerics | _compensated, _exact_products, numerical_stability, interpolation, quadrature, dense_matrix, sparse_matrix, linear_systems, iterative_solvers, time_stepping, signals, raster, image_analysis | Numerical kernels, solvers, signal and image processing |
 | text | text_operations, stream_text, search_replace, decimal, records, record_formats, uuid, calendar, url, uri, json, json_fields, json_pointer, json_serializer, json_tree, telemetry | Text, record formats and incremental parsing |
-| containers | bounded_queue, circular_buffer, static_vector, small_vector, multi_index, bimap, flat_map, flat_set, hash_map, hash_set, hash_multimap, ordered_map, ordered_multiset, byte_trie | Sequence, key and prefix access |
+| containers | bounded_queue, forward_list, circular_buffer, static_vector, small_vector, multi_index, bimap, flat_map, flat_set, hash_map, hash_set, hash_multimap, ordered_map, ordered_multiset, byte_trie | Sequence, key and prefix access |
 | trees | binary_search_tree, red_black_tree, avl_tree, b_tree, splay_tree, scapegoat_tree, treap, order_statistic_tree | Tree balancing, rank and selection |
 | heap | heaps, priority_queue, indexed_priority_queue | Value queues and indexed updates |
 | bits | dynamic_bitset, roaring_bitmap, endian, crc | Dense and compressed membership, binary fields and checksums |

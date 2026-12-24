@@ -324,6 +324,9 @@ from .permutation import (
 from .stable_partition import LanePredicate, stable_partition
 from .merge_sorted import merge_sorted
 from .adjacent_runs import AdjacentRun, adjacent_runs
+from .byte_string_order import ByteStringKeys, byte_string_order
+from .float_sort import float_sort
+from .partial_sort_copy import partial_sort_copy
 from .sorted_operations import (
     gather,
     inplace_merge,
@@ -676,6 +679,7 @@ from .longest_repeated import RepeatedSubstring, longest_repeated
 from .slot_arena import SlotArena, SlotKey
 from .dense_slot_map import DenseSlotMap
 from .linked_deque import LinkedDeque
+from .forward_list import ForwardCursor, ForwardList, ForwardListError
 from .sparse_set import SparseSet
 from .min_max_heap import MinMaxHeap
 from .radix_heap import RadixHeap, RadixEntry

@@ -1,6 +1,7 @@
 """Owned nonoverlapping byte replacement."""
 
 from std.collections import ImmSpan
+from std.memory import unsafe_memcpy
 from .text_operations import TextError
 from .boyer_moore import BoyerMoorePattern, _ShortMatches, _short
 
@@ -23,7 +24,9 @@ def _copy_input(data: ImmSpan[UInt8, _]) -> List[UInt8]:
 def _substitute[
     width: Int
 ](data: ImmSpan[UInt8, _], before: UInt8, after: UInt8) -> List[UInt8]:
-    var out = List[UInt8](length=len(data), fill=0)
+    # SAFETY: the two loops below initialize the entire fresh
+    # buffer without reading it or raising.
+    var out = List[UInt8](unsafe_uninit_length=len(data))
     var i = 0
     comptime if width > 1:
         var src = data.unsafe_ptr()
@@ -35,7 +38,9 @@ def _substitute[
             dest.unsafe_store[width=width](i, x.eq(before).select(new, x))
             i += width
     while i < len(data):
-        out[i] = after if data[i] == before else data[i]
+        out.unsafe_ptr().unsafe_store(
+            i, after if data[i] == before else data[i]
+        )
         i += 1
     return out^
 
@@ -57,16 +62,31 @@ def _replace_matches(
     if not count:
         return _copy_input(data)
     var size = _replace_size(len(data), m, len(replacement), count)
-    var output = List[UInt8](capacity=size)
+    # SAFETY: the second deterministic pass emits n-count*m byte gaps
+    # and count copies of the replacement. Their lengths sum to size.
+    # No operation raises or reads from the disjoint output buffer.
+    var output = List[UInt8](unsafe_uninit_length=size)
+    var ptr = output.unsafe_ptr()
+    var offset = 0
+
+    @inline(.always)
+    def write(src: ImmSpan[UInt8, _]) {ptr, mut offset}:
+        var n = len(src)
+        if n:
+            unsafe_memcpy(
+                dest=ptr.unsafe_offset(offset), src=src.unsafe_ptr(), count=n
+            )
+            offset += n
+
     start = 0
     scan = _ShortMatches(0, 0)
     for _ in range(count):
         # The same immutable input and pattern gave exactly count hits.
         var i = find(start, scan).value()
-        output.extend(data[start:i])
-        output.extend(replacement)
+        write(data[start:i])
+        write(replacement)
         start = i + m
-    output.extend(data[start:])
+    write(data[start:])
     return output^
 
 

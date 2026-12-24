@@ -88,8 +88,11 @@ start are discarded. Count matches first, then check `n - k*m + k*r` for
 an r-byte replacement before allocating the output. The removed bytes
 are disjoint so `k*m <= n`. Test multiplication against the remaining
 capacity by division. An unrepresentable result raises
-`TextError.size_overflow`. The second pass reserves the exact size and
-copies each retained range and replacement once. Single-byte substitution
+`TextError.size_overflow`. The second pass allocates exactly that many
+uninitialized bytes. It writes each nonempty retained range and replacement
+once with a disjoint copy. The input and replacement may overlap each
+other. The output is fresh, and the same match cursor produces identical
+offsets in both passes. No unwritten byte is read. Single-byte substitution
 has known length and uses vector select with a scalar tail.
 
 A successful search consumes its skipped prefix and m matched bytes.

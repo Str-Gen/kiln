@@ -30,7 +30,7 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 ## Blue0 after Horizon
 
 The [F-series roadmap](../prompts/f-series.md) orders 40 targets in ten
-groups. The first sixteen are available in the package. Each review separates
+groups. The first twenty are available in the package. Each review separates
 local checks from outstanding verification on other hardware.
 
 | IDs | Scope | Validation |
@@ -39,8 +39,9 @@ local checks from outstanding verification on other hardware.
 | F005–F008 | [Hex codec](hex-codec.md), [integer prefixes and output](integer-text.md), [ASCII trim](ascii-trim.md) | [Wave 2](f-series/review-wave02.md) |
 | F009–F012 | [Split ranges and escaped lists](byte-splitting.md), [Boyer–Moore and byte replacement](byte-search.md) | [Wave 3](f-series/review-wave03.md) |
 | F013–F016 | [Permutation plans, stable partition, two-way merge and adjacent runs](sequence-rearrangement.md) | [Wave 4](f-series/review-wave04.md) |
+| F017–F020 | [Byte and floating-point radix order](radix-ordering.md), [single-pass selection](single-pass-selection.md), [ForwardList](forward-list.md) | [Wave 5](f-series/review-wave05.md) |
 
-Next is [ordering and indexes](../prompts/f-series.md#wave-5--ordering-and-indexes).
+Next is [streaming summaries](../prompts/f-series.md#wave-6--streaming-summaries).
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
 
@@ -441,14 +442,14 @@ uses a different unit and counts only Kiln's own APIs.
 
 | Category | Originally absent | Still absent | Coverage and gaps |
 |---|---:|---:|---|
-| Sequence and flat containers | 6 | 1 | [StableVector](blue1/stable_vector.md) and [DeVector](blue1/devector.md) shipped. A singly linked list is open. |
-| Associative capabilities | 4 | 0 | [FlatMultiMap](blue1/flat_multimap.md), [RankedMultiMap](blue1/ranked_multimap.md) and [HashMultiSet](blue1/hash_multiset.md) cover both remaining groups. A hash multimap with distinct payloads is still missing. |
+| Sequence and flat containers | 6 | 0 | Includes [StableVector](blue1/stable_vector.md), [DeVector](blue1/devector.md) and [ForwardList](forward-list.md) |
+| Associative capabilities | 4 | 0 | [FlatMultiMap](blue1/flat_multimap.md), [RankedMultiMap](blue1/ranked_multimap.md) and [HashMultiSet](blue1/hash_multiset.md) cover both remaining groups. [HashMultiMap](hash-multimap.md) retains distinct payloads. |
 | Heap variants | 5 | 0 | All five have value-queue APIs |
 | Search-tree variants | 4 | 0 | AVL, splay, scapegoat and treap are implemented |
 | Interval algebra | 2 | 0 | Joining and [split sets](blue1/split_interval_set.md) and [maps](blue1/split_interval_map.md) with half-open bounds |
 | Spatial indexing | 1 | 0 | Dynamic quadratic R-tree and bulk packing |
 | Concurrent containers | 4 | 4 | Lock-free stack, queue, SPSC queue, concurrent hash map/set |
-| **Total** | **26** | **5** | **21 families represented** |
+| **Total** | **26** | **4** | **22 families represented** |
 
 Fibonacci supports lazy insertion and extract-min consolidation. Addressable
 decrease-key and cascading cuts remain open. The [mutable d-ary heap](blue1/handle_heap.md)

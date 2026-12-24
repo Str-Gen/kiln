@@ -1211,6 +1211,68 @@ and require exact native agreement for widths 1, 2, 4, 8 and 16.
   the adapter. Boost's operation alone produces representatives.
 
 
+## Ordering and index panels
+
+F017–F020 use [Boost HEAD on 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Sort, Range and Container have the same gitlinks in the inventory at
+`0a88d6c4156283adb7e9333321bae8c9824a443c`. Use the module revisions in
+the header links below, including their pinned dependencies. Compile
+the C++17 programs separately and verify compiler dependencies resolve
+within the pinned checkout. See the [wave review](f-series/review-wave05.md)
+for flags, output digests and timing details.
+
+For F017–F019 use [these generators](../benchmarks/radix_inputs.mojo).
+Loop over lengths n = 0, 1, 2, 7, 16, 17, 31, 33, 255, 257, 999, 1000,
+1001, 4099 and then modes 0 through 4. Use signed 64-bit indices and
+arithmetic modulo 2⁶⁴ for the random state, starting afresh at 20261224.
+Take each new word u by replacing the state with
+6364136223846793005u + 1442695040888963407. Use ASCII decimal fields
+unless otherwise stated, comma separated, LF terminated. Require a
+byte-for-byte match of all rows in the order specified.
+
+- F017 uses [string_sort.hpp](https://github.com/boostorg/sort/blob/efabef7d89b81f6ce6bf84c143942d672b49dea1/include/boost/sort/spreadsort/string_sort.hpp)
+  and its [implementation](https://github.com/boostorg/sort/blob/efabef7d89b81f6ce6bf84c143942d672b49dea1/include/boost/sort/spreadsort/detail/string_sort.hpp)
+  with indices, an unsigned byte accessor, length and string comparator.
+  Include variable lengths, a shared 257-byte prefix, repeated keys,
+  zero-byte strings of different lengths and fixed length 79. Print n,
+  mode and result length, then the length and lower-case hex of each
+  sorted key. Equal keys can exchange indices in Boost. Require
+  [Kiln](radix-ordering.md) to agree with pinned stable sorting of
+  **indices** at widths 1, 8, 16, 32 and 64.
+- F018 uses [float_sort.hpp](https://github.com/boostorg/sort/blob/efabef7d89b81f6ce6bf84c143942d672b49dea1/include/boost/sort/spreadsort/float_sort.hpp)
+  and its [implementation](https://github.com/boostorg/sort/blob/efabef7d89b81f6ce6bf84c143942d672b49dea1/include/boost/sort/spreadsort/detail/float_sort.hpp)
+  on finite Float32 then Float64, normalizing negative zero in the
+  generated input. Use binary fractions, decreasing integers, repeated
+  small integers, finite bit patterns and increasing integers. Print
+  n, mode, bit width, result length, then one unsigned bit pattern per
+  line. Also check widths 1, 2, 4, 8, 16 against the pinned native sort.
+  NaN, infinity, signed-zero stability and record projection have
+  separate native tests.
+- F019 uses [partial_sort_copy.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/algorithm/partial_sort_copy.hpp)
+  on an [iterator range](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/iterator_range.hpp) with a counting
+  input iterator. Use k in 0, 1, 7, 33, floor(n/2), n, n+3 in order,
+  retaining duplicates. First sort ascending then descending on the
+  readings. Use earlier encounter as the second comparison in Boost.
+  Give [Kiln](single-pass-selection.md) only the first comparison.
+  Print n, mode, k, descending flag, input increments and output size,
+  then one reading and ordinal per selected record. For ascending data
+  also require the native span widths 1, 2, 4, 8 and 16 to give the same
+  readings. A zero capacity must leave the stream unread.
+- F020 uses [slist.hpp](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/slist.hpp)
+  and the [checked list](forward-list.md) on common valid operations.
+  For each mode 0 through 4, start empty at seed 20261224 + mode.
+  Use one word per step t from 0 through 2047. Set op, a, b to u shifted
+  right by 60, 32, 8 respectively. Let n be the current length and
+  position zero denote before-begin, with position j reached by j
+  increments. If empty or (n < 64 and op < 7), insert t after
+  a mod (n+1). Otherwise for op < 11 erase after i = a mod n.
+  For 11 ≤ op < 14, move the successor of i after j = b mod (n+1),
+  skipping j = i and j = i+1. Reverse on 14. On 15 pop the head then
+  push t. Print mode, t, length and all live values after every step.
+  Reserve 64 slots for odd native modes. Check stale positions,
+  no-op transfers and lifetime errors in the native tests.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap
