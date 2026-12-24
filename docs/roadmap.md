@@ -30,15 +30,16 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 ## Blue0 after Horizon
 
 The [F-series roadmap](../prompts/f-series.md) orders 40 targets in ten
-groups. The first eight are available in the package. Each review separates
+groups. The first twelve are available in the package. Each review separates
 local checks from outstanding verification on other hardware.
 
 | IDs | Scope | Validation |
 |---|---|---|
 | F001–F004 | [SIMD hash probes](hash-probing.md), [grouped values](hash-multimap.md), [bulk MT19937](mt19937-bulk.md), [streaming and record CRC](crc.md) | [Wave 1](f-series/review-wave01.md) |
 | F005–F008 | [Hex codec](hex-codec.md), [integer prefixes and output](integer-text.md), [ASCII trim](ascii-trim.md) | [Wave 2](f-series/review-wave02.md) |
+| F009–F012 | [Split ranges and escaped lists](byte-splitting.md), [Boyer–Moore and byte replacement](byte-search.md) | [Wave 3](f-series/review-wave03.md) |
 
-Next are [searching and splitting](../prompts/f-series.md#wave-3--searching-and-splitting).
+Next is [sequence rearrangement](../prompts/f-series.md#wave-4--sequence-rearrangement).
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
 

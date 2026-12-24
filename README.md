@@ -12,7 +12,7 @@ and independent comparisons. Building and using Kiln requires no Boost installat
 
 The [pinned Boost tree](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs)
 has **159 modules** under `libs/`. Kiln implements selected operations from
-**31**, has related APIs for **7**, and has no dedicated counterpart for **121**.
+**32**, has related APIs for **7**, and has no dedicated counterpart for **120**.
 These counts describe the [public API](src/datastructures/__init__.mojo).
 A module can appear here for one operation. Follow the links for contracts,
 [comparison scope](docs/references.md) and [how to check the inventory](docs/references.md#boost-module-inventory).
@@ -28,7 +28,8 @@ A module can appear here for one operation. Follow the links for contracts,
 | `heap` | [D-ary, binomial, Fibonacci, pairing and skew heaps](docs/heaps.md), [mutable d-ary handles](docs/blue1/handle_heap.md) | Addressable Fibonacci decrease-key and cascading cuts |
 | `icl` | [Joining sets and maps](docs/interval-algebra.md), [split sets](docs/blue1/split_interval_set.md) and [split maps](docs/blue1/split_interval_map.md) | General open and closed endpoint policies |
 | `dynamic_bitset`, `bloom` | [DynamicBitSet](docs/dynamic-bitset.md), [block import/export](docs/blue1/bit_blocks.md), [rank and select](docs/blue1/bit_select.md), [BloomFilter](docs/blue1/bloom_filter.md) | Configurable block types, generic Bloom keys |
-| `algorithm`, `range` | [Scans](docs/scan.md), [bounds](docs/bounds.md), [selection](docs/selection.md), [set operations](docs/sorted-sets.md), [permutations](docs/range-operations.md), [KMP](docs/kmp.md), [Horspool](docs/horspool.md), [hex bytes](docs/hex-codec.md), [ASCII trimming](docs/ascii-trim.md) | Full Boyer–Moore, lazy range adaptors |
+| `algorithm`, `range` | [Scans](docs/scan.md), [bounds](docs/bounds.md), [selection](docs/selection.md), [set operations](docs/sorted-sets.md), [permutations](docs/range-operations.md), [KMP](docs/kmp.md), [Horspool](docs/horspool.md), [hex bytes](docs/hex-codec.md), [ASCII trimming](docs/ascii-trim.md), [splitting](docs/byte-splitting.md), [Boyer–Moore and replacement](docs/byte-search.md) | Lazy range adaptors |
+| `tokenizer` | [Escaped lists](docs/byte-splitting.md#escaped-lists) with separate or packed fields | Offset separators and lazy token iteration |
 | `sort` | [Stable integer sort](docs/integer-sort.md), [signed radix scratch](docs/ordering.md), [external runs and merging](docs/batch-processing.md) | String and floating-point spreadsort |
 | `integer` | [GCD and checked LCM](docs/e-series/integer-factors.md), [Bézout coefficients](docs/e-series/bezout.md), [power bounds](docs/e-series/integer-bounds.md), [field masks](docs/e-series/bit-field-masks.md) | General integer type selection |
 | `graph` | [Storage](docs/graph-storage.md), [traversal](docs/graph-algorithms.md), [paths and spanning trees](docs/weighted-graph-algorithms.md), [flow](docs/maximum-flow.md), [matching](docs/blue1/weighted_matching.md), [planarity](docs/blue1/planarity.md), [PageRank](docs/blue1/page_rank.md) | GraphML and Graphviz I/O, generic property maps |
@@ -67,7 +68,7 @@ standard library. Absence here does not imply a plan to port them.
 |---|---|
 | Concurrency and distributed graphs | `atomic`, `context`, `coroutine`, `coroutine2`, `fiber`, `graph_parallel`, `interprocess`, `lockfree`, `mpi`, `property_map_parallel`, `thread` |
 | Math and number types | `decimal`, `int128`, `logic`, `multi_array`, `multiprecision`, `numeric/conversion`, `numeric/interval`, `ratio`, `rational`, `safe_numerics`, `units` |
-| Text and parsing | `conversion`, `convert`, `format`, `lexical_cast`, `nowide`, `parser`, `serialization`, `spirit`, `tokenizer`, `xpressive` |
+| Text and parsing | `conversion`, `convert`, `format`, `lexical_cast`, `nowide`, `parser`, `serialization`, `spirit`, `xpressive` |
 | Networking and services | `asio`, `beast`, `cobalt`, `mqtt5`, `mysql`, `redis` |
 | System and application support | `chrono`, `dll`, `filesystem`, `io`, `iostreams`, `log`, `process`, `program_options`, `signals2`, `stacktrace`, `system`, `timer`, `winapi` |
 | Storage and access | `align`, `any`, `array`, `assign`, `container_hash`, `hash2`, `iterator`, `optional`, `poly_collection`, `property_map`, `ptr_container`, `smart_ptr`, `tuple`, `variant`, `variant2` |

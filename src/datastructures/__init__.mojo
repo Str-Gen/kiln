@@ -443,6 +443,15 @@ from .ascii_trim import (
     trim_ascii_left,
     trim_ascii_right,
 )
+from .byte_split import ByteRange, split_bytes, split_bytes_if
+from .escaped_list import (
+    EscapedListError,
+    EscapedFields,
+    decode_escaped_list,
+    decode_escaped_fields,
+)
+from .boyer_moore import BoyerMoorePattern
+from .byte_replace import replace_bytes
 from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant

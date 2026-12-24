@@ -31,7 +31,7 @@ compatibility layer.
 | trees | binary_search_tree, red_black_tree, avl_tree, b_tree, splay_tree, scapegoat_tree, treap, order_statistic_tree | Tree balancing, rank and selection |
 | heap | heaps, priority_queue, indexed_priority_queue | Value queues and indexed updates |
 | bits | dynamic_bitset, roaring_bitmap, endian, crc | Dense and compressed membership, binary fields and checksums |
-| bytes | _ascii_digits, hex_codec, integer_text, ascii_trim | ASCII conversion and borrowed ranges over arbitrary bytes |
+| bytes | _ascii_digits, _byte_mask, hex_codec, integer_text, ascii_trim, byte_split, escaped_list, byte_replace, boyer_moore | ASCII conversion, splitting, decoding and byte search |
 | ranges | fenwick_tree, segment_tree, lazy_segment_tree, sparse_table, interval_map, interval_set, interval_overlap_tree | Aggregate queries, updates and interval algebra |
 | spatial | ball_tree, r_tree, _box_distance | Point distances and bounding boxes |
 | graph | graph, graph_algorithms, disjoint_set, rollback_disjoint_set, strongly_connected_components, two_sat, weighted_graph_algorithms, astar, floyd_warshall, maximum_flow, minimum_cost_flow, bipartite_matching, tree_queries | Traversal, connectivity, paths, flows, matching and rooted forests |

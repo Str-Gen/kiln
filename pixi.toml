@@ -15,6 +15,10 @@ test-f-series = { depends-on = [
     "test-integer-parse",
     "test-integer-format",
     "test-ascii-trim",
+    "test-byte-split",
+    "test-escaped-list",
+    "test-byte-replace",
+    "test-boyer-moore",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -25,6 +29,10 @@ example-f-series = { depends-on = [
     "example-integer-parse",
     "example-integer-format",
     "example-ascii-trim",
+    "example-byte-split",
+    "example-escaped-list",
+    "example-byte-replace",
+    "example-boyer-moore",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -42,6 +50,14 @@ test-integer-format = "mojo run -I src tests/test_integer_format.mojo"
 example-integer-format = "mojo run -I src examples/integer_format.mojo"
 test-ascii-trim = "mojo run -I src tests/test_ascii_trim.mojo"
 example-ascii-trim = "mojo run -I src examples/ascii_trim.mojo"
+test-byte-split = "mojo run -I src tests/test_byte_split.mojo"
+example-byte-split = "mojo run -I src examples/byte_split.mojo"
+test-escaped-list = "mojo run -I src tests/test_escaped_list.mojo"
+example-escaped-list = "mojo run -I src examples/escaped_list.mojo"
+test-byte-replace = "mojo run -I src tests/test_byte_replace.mojo"
+example-byte-replace = "mojo run -I src examples/byte_replace.mojo"
+test-boyer-moore = "mojo run -I src tests/test_boyer_moore.mojo"
+example-boyer-moore = "mojo run -I src examples/boyer_moore.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

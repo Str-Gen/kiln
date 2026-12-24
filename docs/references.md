@@ -1082,6 +1082,70 @@ If j is divisible by five, i < j mod 127 or n−i ≤ j mod 113, replace
 odd c by 32 and even c by 9 + c mod 5. This covers full matches,
 empty fields, high bytes and small and large outside runs.
 
+## Searching and splitting panels
+
+F009–F012 use the [2026-12-23 Boost HEAD](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+The [inventory checkout](#boost-module-inventory) supplies identical
+gitlinks for Algorithm, Tokenizer and Range. Follow the [Mojo 1.3
+protocol](#kiln-comparison-protocol-on-mojo-13) for separate build and
+dependency checks. Compare [stdlib StringSpan](https://github.com/modular/modular/blob/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/collections/string/string_span.mojo)
+on the shared text cases. The [wave review](f-series/review-wave03.md)
+gives hashes and benchmark details. Use decimal, zero-based indices,
+comma separation, lowercase hex for bytes, LF per record, no headings.
+Require byte-identical output. Check widths 1, 8, 16, 32 and 64 against
+one reference before timing.
+
+### Split ranges and escaped fields
+
+For F009 use [split.hpp](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/string/split.hpp)
+and [iterator_range.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/iterator_range.hpp).
+Pass an explicit pointer range so NULs survive. Enumerate lengths
+0 through 137 then 255, 256, 257, 511 and 1,025, offsets 0 through 7
+and modes 0 through 3. Start x at 20261224 + offset per input. For each
+byte multiply by 6364136223846793005 and add 1442695040888963407 modulo
+2⁶⁴. Mode 0 fills with 44. Mode 1 gives 44 if bits 60–61 are nonzero,
+120 otherwise. Mode 2 takes the high byte. Mode 3 gives 120 every 73
+bytes from zero, elsewhere selecting 0, 44 or 255 by index modulo three.
+Nest delimiter options 44 then {0, 44, 255}, compression off then on.
+Emit length, offset, mode, mixed flag, compression flag, number of
+fields and every start and exclusive end. The default yields a range
+even for zero bytes.
+
+For F010 use [tokenizer.hpp](https://github.com/boostorg/tokenizer/blob/743082f58e964e7cef353a9678edaae055691ca0/include/boost/tokenizer.hpp)
+with [escaped_list_separator](https://github.com/boostorg/tokenizer/blob/743082f58e964e7cef353a9678edaae055691ca0/include/boost/token_functions.hpp)
+and string iterators. Test (delimiter, quote, escape) = (44, 34, 92)
+then (1, 7, 0). For each, nest prefix length 0 then 61, suffix length
+0 through 5, and codes 0 through 7^length − 1. Prefix with byte 120 and
+decode the suffix least significant digit first over [120, delimiter,
+quote, escape, 110, 90, 255]. Start at offset code modulo 11. Emit
+dialect index, prefix length, suffix length and code, followed by
+field count and hex fields or D for dangling escape or U for unknown
+escape. Check both ownership layouts. Strict quoting, marker validation
+and error offsets have separate Mojo tests.
+
+### Replacement and Boyer–Moore
+
+Use the following ordered pairs for F011 and F012. For each length
+0 through 5 enumerate all patterns, then for each length 0 through 7
+enumerate all inputs. Codes increase from zero and each low-to-high
+bit represents byte 0 or 255. Next for m in 8, 9, 15, 16, 19, 31, 32,
+33, 63, 64, 65, 123 and 271 set pattern byte j to (41j + 33) modulo
+239. Concatenate pattern, byte 255 and pattern again. For each i from
+0 to m − 1 independently toggle bit 7 in input byte i.
+
+- F011 uses [replace_all_copy](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/string/replace.hpp)
+  with replacements empty, byte 17 and the pattern twice in that order.
+  Emit record index, length and entire output in hex. Compare compiled
+  and one-shot calls. An empty pattern leaves the input unchanged.
+- F012 uses [boyer_moore](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/searching/boyer_moore.hpp)
+  over constant string iterators with live pattern storage. Emit pair
+  index and first offset (−1 for a miss) from every valid start on the
+  binary panel and from zero on the long panel. Append a literal
+  semicolon and comma-prefixed overlapping offsets. Restart the
+  reference search one byte after each hit through the end boundary.
+  An empty pattern matches every boundary. Compare KMP as well.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap
