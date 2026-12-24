@@ -12,7 +12,7 @@ and independent comparisons. Building and using Kiln requires no Boost installat
 
 The [pinned Boost tree](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs)
 has **159 modules** under `libs/`. Kiln implements selected operations from
-**35**, has related APIs for **7**, and has no dedicated counterpart for **117**.
+**36**, has related APIs for **7**, and has no dedicated counterpart for **116**.
 These counts describe the [public API](src/datastructures/__init__.mojo).
 A module can appear here for one operation. Follow the links for contracts,
 [comparison scope](docs/references.md) and [how to check the inventory](docs/references.md#boost-module-inventory).
@@ -44,7 +44,8 @@ weighted and simultaneous multi-probability estimates.
 | `math` | [Statistics](docs/sample-statistics.md), [distributions](docs/distributions.md), [interpolation](docs/interpolation.md), [quadrature](docs/quadrature.md), [differentiation](docs/numerical-stability.md), [differential evolution](docs/differential-evolution.md) | Polynomial arithmetic, root solvers and most special functions |
 | `random` | [MT19937](docs/e-series/mt19937.md), [engine adapters](docs/e-series/independent-bits.md), [Sobol](docs/e-series/sobol.md), [Faure](docs/e-series/faure.md), [Niederreiter](docs/e-series/niederreiter.md), [triangle](docs/e-series/triangle-sampler.md), [piecewise constant](docs/e-series/piecewise-constant.md), [piecewise linear](docs/e-series/piecewise-linear.md) and [sphere](docs/e-series/sphere.md) sampling | Gamma, beta and Poisson generators |
 | `qvm` | [Fixed vectors](docs/e-series/fixed-vector.md), [matrix views](docs/e-series/static-matrix.md), [small inverses](docs/e-series/small-inverse.md), [quaternions](docs/e-series/quaternion.md) and [SLERP](docs/e-series/slerp.md) | General fixed-size matrix algebra |
-| `numeric/ublas`, `numeric/odeint` | [Dense](docs/dense-matrix.md) and [sparse](docs/sparse-matrix.md) matrices, [solvers](docs/linear-systems.md), [Dopri5 and velocity Verlet](docs/time-stepping.md) | General sparse matrix products, stiff ODE steppers |
+| `multi_array` | [Fixed-rank arrays, borrowed slices and permutations](docs/multi-array.md) | Negative strides at arbitrary rank, nonzero index bases |
+| `numeric/ublas`, `numeric/odeint` | [Dense](docs/dense-matrix.md) and [sparse](docs/sparse-matrix.md) matrices, [sparse products](docs/sparse-products.md), [solvers](docs/linear-systems.md), [Dopri5 and velocity Verlet](docs/time-stepping.md) | Complex sparse products, stiff ODE steppers |
 | `crc` | [Streaming CRC and batches of records](docs/crc.md), 8–64 bits | Bit-at-a-time input and narrower checksums |
 | `endian`, `charconv` | [Checked binary fields](docs/endian.md), [transactional records](docs/records.md), [finite Float64 decimal conversion](docs/decimal.md), [integer text in bases 2–36](docs/integer-text.md) | Other floating formats and hexadecimal floats |
 | `uuid`, `date_time` | [UUID text and bytes](docs/records.md), [Gregorian and ISO week dates](docs/calendar.md) | UUID generators, time zones |
@@ -67,12 +68,12 @@ Some modules cover C++ language facilities or functions already in Mojo's
 standard library. Absence here does not imply a plan to port them.
 
 <details>
-<summary>All 117 remaining Boost modules, grouped by area</summary>
+<summary>All 116 remaining Boost modules, grouped by area</summary>
 
 | Area | Module paths under <code>libs/</code> |
 |---|---|
 | Concurrency and distributed graphs | `atomic`, `context`, `coroutine`, `coroutine2`, `fiber`, `graph_parallel`, `interprocess`, `lockfree`, `mpi`, `property_map_parallel`, `thread` |
-| Math and number types | `decimal`, `int128`, `multi_array`, `multiprecision`, `numeric/conversion`, `numeric/interval`, `ratio`, `units` |
+| Math and number types | `decimal`, `int128`, `multiprecision`, `numeric/conversion`, `numeric/interval`, `ratio`, `units` |
 | Text and parsing | `conversion`, `convert`, `format`, `lexical_cast`, `nowide`, `parser`, `serialization`, `spirit`, `xpressive` |
 | Networking and services | `asio`, `beast`, `cobalt`, `mqtt5`, `mysql`, `redis` |
 | System and application support | `chrono`, `dll`, `filesystem`, `io`, `iostreams`, `log`, `process`, `program_options`, `signals2`, `stacktrace`, `system`, `timer`, `winapi` |

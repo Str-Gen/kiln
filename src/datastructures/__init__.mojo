@@ -201,6 +201,10 @@ from .time_stepping import (
     ControlledStep,
     StepStatus,
 )
+from .multi_array import ArrayError, MultiArray
+from .tensor_view import TensorView, pack_tensor
+from .csr_matmul import csr_matmul
+from .csr_dense import DenseRows, csr_dense
 from .sparse_matrix import BandedMatrix, CSRMatrix, SparseEntry
 from .dense_matrix import (
     LUFactorization,

@@ -1399,6 +1399,78 @@ and keep both files on a difference.
 See [wave 7](f-series/review-wave07.md) for counts, raw digests,
 throughput workloads and the checked discrepancy.
 
+## Array and matrix panels
+
+F029–F032 use [Boost HEAD on 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+All three module pins below are identical at the inventory revision.
+Initialize required submodules below `sources/`, including the
+[Boost.Functional header](https://github.com/boostorg/functional/blob/3c468dd0246577c20c3d6f88b2d42be92adaafa6/include/boost/functional.hpp)
+used by MultiArray. Use only pinned include trees and inspect `-MD`
+output for accidental use of system headers. Build separate C++17
+adapters with `-O3 -march=x86-64-v3 -DNDEBUG -ffp-contract=off` for
+Intel. After the locked package build, use `mojo build -O3 --fp-mode
+contract=off -I build -I benchmarks` for the separate Mojo consumers.
+Keep these harnesses and their outputs under ignored directories.
+Use the [native generators](../benchmarks/array_inputs.mojo) and a
+separate C++ implementation. Count from zero, iterate in increasing
+order, emit decimal integers separated by commas with LF terminators
+and no header. Compare every field exactly.
+
+### MultiArray addresses
+
+Use [multi_array.hpp](https://github.com/boostorg/multi_array/blob/a31951fd81aaf02530f3819681b0b79250cde79f/include/boost/multi_array.hpp),
+[multi_array_ref.hpp](https://github.com/boostorg/multi_array/blob/a31951fd81aaf02530f3819681b0b79250cde79f/include/boost/multi_array/multi_array_ref.hpp)
+and [view.hpp](https://github.com/boostorg/multi_array/blob/a31951fd81aaf02530f3819681b0b79250cde79f/include/boost/multi_array/view.hpp)
+at `a31951fd81aaf02530f3819681b0b79250cde79f`.
+
+- **F029** uses an owning Int64 array with logical shape (3,5,n)
+  and three padding elements per row. Allocate physical extents
+  (3,5,n+3) for Boost. For n = 1…257 and i = 0…n−1 form coordinates
+  ((17i+2) mod 3, (13i+1) mod 5, (97i+4) mod n). Assign i+1. Emit
+  n, i, offset from the storage start in elements, value at that offset.
+- **F030** uses n = 1…67, modes 0…2 and a binary64 buffer with
+  cell p set to 1 + p mod 1021. Start one element into the buffer.
+  In mode 0 use F029's padded layout. Mode 1 selects final-axis indices
+  1,4,7,… below n. Skip the empty case when emitting rows. Mode 2
+  uses (3,n,5) with three cells of row padding and exchanges the last
+  two axes. Use `multi_array_ref` with the fastest-to-slowest axes
+  (1,2,0) on physical extents (3,8,n) for this last mapping. Use
+  positive index ranges for all slicing. In logical row-major order
+  emit n, mode, logical ordinal, absolute storage offset, packed value.
+  Check width 1 against 2, 4, 8 and 16 before emission.
+
+### uBLAS products
+
+Use [matrix_sparse.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/matrix_sparse.hpp),
+[operation_sparse.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/operation_sparse.hpp)
+and [operation.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/operation.hpp)
+at `212d9b43ad02080bb5a5d8729fcbc2e281516708`. Use n = 1…67 then
+127, 257, 1027, followed by modes 0, 1, 2 at each size. Use row-major
+`compressed_matrix<double>` with index base zero. Insert nonzeros in
+row order and complete the row offsets. A is 11 by 17, B is 17 by n.
+A[i,k] is zero if i = 3 or 3 does not divide k+2i+n. Otherwise use
+(5k+i+n) mod 11 minus five. Set B[k,j] to (3j+7k+n) mod 17 minus eight
+before sparsification. The integers and all intermediate sums fit in
+binary64 exactly. Use width 1 and check 2, 4, 8 and 16 for identical
+results. Fractional, nonfinite and rounding cases use native tests.
+
+- **F031** uses `sparse_prod(A,B,C,true)`. Keep all B entries in mode
+  0. In mode 1 keep (7j+5k) mod 11 below four. In mode 2 keep columns
+  0 and n−1 plus entries where max(1,⌊n/3⌋) divides j+7k. Discard zeros.
+  For each output row i emit n, mode, i, −1, row start, exclusive stop.
+  Then for each stored position p in the row emit n, mode, i, p, column,
+  value. Use native-only checks for zero columns and enormous logical
+  dimensions. The reference allocates a dense temporary for a full row.
+- **F032** uses `axpy_prod(A,B,C,true)` with a fresh row-major
+  `matrix<double>`. Use all B values. Start one scalar into storage
+  with row and column strides (n+3,1), (2n+3,2) and (1,20) respectively.
+  Use a matrix slice for the first two layouts and a transposed range
+  for the third. Emit n, mode, row-major ordinal, value.
+
+See [wave eight](f-series/review-wave08.md) for digests and the timing
+procedure.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

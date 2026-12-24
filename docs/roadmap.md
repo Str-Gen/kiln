@@ -30,7 +30,7 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 ## Blue0 after Horizon
 
 The [F-series roadmap](../prompts/f-series.md) orders 40 targets in ten
-groups. The first 28 are available in the package. Each review separates
+groups. The first 32 are available in the package. Each review separates
 local checks from outstanding verification on other hardware.
 
 | IDs | Scope | Validation |
@@ -42,6 +42,7 @@ local checks from outstanding verification on other hardware.
 | F017–F020 | [Byte and floating-point radix order](radix-ordering.md), [single-pass selection](single-pass-selection.md), [ForwardList](forward-list.md) | [Wave 5](f-series/review-wave05.md) |
 | F021–F024 | [Paired and weighted moments, rolling variance and P² quantiles](streaming-summaries.md) | [Wave 6](f-series/review-wave06.md) |
 | F025–F028 | [Rational and checked arithmetic](checked-values.md), [three-valued logic and blocked Bloom filters](packed-masks.md) | [Wave 7](f-series/review-wave07.md) |
+| F029–F032 | [Multidimensional arrays and slices](multi-array.md), [sparse matrix products](sparse-products.md) | [Wave 8](f-series/review-wave08.md) |
 
 Next is [array processing](../prompts/f-series.md#wave-8--array-processing).
 The E-series owns numerical methods and probability.

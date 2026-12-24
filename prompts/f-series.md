@@ -114,12 +114,19 @@ The comparison protocol and measured revisions belong in
 
 ## Wave 9 · Graph layout and access
 
+The preflight at F032 found [D63](../docs/blue1/cuthill_mckee.md)
+already supports explicit starts and reversal, and [D34](../docs/blue1/smallest_last.md)
+already certifies a smallest-last order. F035 now chooses the starts
+automatically. F036 evaluates the wavefront of any order, including
+the orders from both existing algorithms. Reuse those implementations
+in the examples and regression checks.
+
 | ID | Public capability | Independent check | Boost target |
 |---|---|---|---|
 | F033 | Readable and writable vertex property maps with dense and sparse storage. | Use two maps on the same topology. Check missing keys, indexed updates and invalidated views. | [property_map](https://github.com/boostorg/property_map/blob/e50f16089854fe0a987f8b10d65c19e69021ff78/include/boost/property_map/property_map.hpp) |
-| F034 | Graph bandwidth and profile for a supplied permutation. | Check dense adjacency distances, isolates, loops and invalid permutations. | [bandwidth](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/bandwidth.hpp) |
-| F035 | Reverse Cuthill–McKee ordering with explicit disconnected-component handling. | Compare order validity and bandwidth. Match exact order only with shared tie policies. | [cuthill_mckee_ordering](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/cuthill_mckee_ordering.hpp) |
-| F036 | Smallest-last deletion order for greedy coloring. | Recompute residual degrees on every small graph. Validate the resulting degeneracy and coloring bound. | [smallest_last_ordering](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/smallest_last_ordering.hpp) |
+| F034 | Per-vertex spans, bandwidth and Boost profile for a supplied permutation. | Check dense adjacency distances, isolates, invalid permutations and the graph's loop policy. | [bandwidth](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/bandwidth.hpp) |
+| F035 | Pseudo-peripheral starting vertices for automatic reverse Cuthill–McKee ordering in all components. | Recompute BFS layers and eccentricities, check disconnected inputs, compare exact starts under shared ties. | [sparse_ordering](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/detail/sparse_ordering.hpp), [cuthill_mckee_ordering](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/cuthill_mckee_ordering.hpp) |
+| F036 | Wavefront per position, maximum, mean and RMS for a supplied order. | Count active vertices from every prefix. Use a linear sweep and SIMD prefix sums. Cover degenerate and disconnected inputs. | [wavefront](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/wavefront.hpp) |
 
 ## Wave 10 · Lazy range composition
 

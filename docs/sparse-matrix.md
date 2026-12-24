@@ -13,6 +13,9 @@ The pinned stdlib supplies List, Span, Dict, integer operations, sort
 and scalar math. Its collections and algorithm sources have no
 corresponding matrix containers. Leave implementation fields private.
 
+For products with another CSR matrix or a batch of dense columns,
+see [sparse products](sparse-products.md).
+
 ## C49 · From triples to compressed rows
 
 Build `CSRMatrix(rows, cols)` for all zeros or add a span of

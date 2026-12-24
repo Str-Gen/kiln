@@ -35,6 +35,10 @@ test-f-series = { depends-on = [
     "test-checked-integer",
     "test-tribool",
     "test-blocked-bloom",
+    "test-multi-array",
+    "test-tensor-view",
+    "test-csr-matmul",
+    "test-csr-dense",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -65,6 +69,10 @@ example-f-series = { depends-on = [
     "example-checked-integer",
     "example-tribool",
     "example-blocked-bloom",
+    "example-multi-array",
+    "example-tensor-view",
+    "example-csr-matmul",
+    "example-csr-dense",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -122,6 +130,14 @@ test-tribool = "mojo run -I src tests/test_tribool.mojo"
 example-tribool = "mojo run -I src examples/tribool.mojo"
 test-blocked-bloom = "mojo run -I src tests/test_blocked_bloom.mojo"
 example-blocked-bloom = "mojo run -I src examples/blocked_bloom.mojo"
+test-multi-array = "mojo run -I src tests/test_multi_array.mojo"
+example-multi-array = "mojo run -I src examples/multi_array.mojo"
+test-tensor-view = "mojo run -I src tests/test_tensor_view.mojo"
+example-tensor-view = "mojo run -I src examples/tensor_view.mojo"
+test-csr-matmul = "mojo run --fp-mode contract=off -I src tests/test_csr_matmul.mojo"
+example-csr-matmul = "mojo run --fp-mode contract=off -I src examples/csr_matmul.mojo"
+test-csr-dense = "mojo run --fp-mode contract=off -I src tests/test_csr_dense.mojo"
+example-csr-dense = "mojo run --fp-mode contract=off -I src examples/csr_dense.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
