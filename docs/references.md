@@ -1273,6 +1273,63 @@ byte-for-byte match of all rows in the order specified.
   Reserve 64 slots for odd native modes. Check stale positions,
   no-op transfers and lifetime errors in the native tests.
 
+## Streaming summary panels
+
+F021–F024 use [Boost HEAD on 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+[Boost.Accumulators](https://github.com/boostorg/accumulators/tree/6bd97b3843f3488af28c18aa9d0f06275b6c6c75)
+has the same gitlink in the inventory checkout at
+`0a88d6c4156283adb7e9333321bae8c9824a443c`. Start from the
+[streaming moments setup](#boostaccumulators-streaming-moments)
+using only the pinned headers. Add the files below and
+`statistics/variates/covariate.hpp`, `statistics/weighted_mean.hpp` and
+`statistics/rolling_mean.hpp`. Compile the comparison with C++17,
+`-O3 -march=x86-64-v3 -ffp-contract=off -DNDEBUG` on Intel. Use
+`mojo build -I build -O3 --fp-mode contract=off` with the locked environment.
+
+Use [summary_inputs](../benchmarks/summary_inputs.mojo) and independent
+C++ generators with zero-based row i, column j and t = i+13j+7. Four
+distributions in order are ((4231t+97(t² mod 1009)+311j) mod 2047−1023)/64,
+(t(j+3) mod 5)−2, i/64+j/8 and j−3. Use Float64 division and the displayed
+integer remainders. Feed each panel from empty. Write each result as
+a round-tripping decimal. Check counts, index labels and row coverage
+exactly. Compare finite numeric fields using absolute difference divided
+by max(1, |Boost|), with a budget of 2×10⁻¹⁰.
+
+- F021 uses [covariance.hpp](https://github.com/boostorg/accumulators/blob/6bd97b3843f3488af28c18aa9d0f06275b6c6c75/include/boost/accumulators/statistics/covariance.hpp)
+  and [variance.hpp](https://github.com/boostorg/accumulators/blob/6bd97b3843f3488af28c18aa9d0f06275b6c6c75/include/boost/accumulators/statistics/variance.hpp). For 4,099 rows pass columns zero and one as
+  sample and `covariate1` to an accumulator set of doubles with
+  `tag::covariance<double, tag::covariate1>` and `tag::variance`. Maintain
+  a second variance accumulator for column one. Print distribution,
+  i, count, population covariance, both population variances and
+  covariance divided by the product of their square roots after every
+  row. Use a zero placeholder for an undefined correlation in the trace.
+  Check the native error separately.
+- F022 uses [weighted_variance.hpp](https://github.com/boostorg/accumulators/blob/6bd97b3843f3488af28c18aa9d0f06275b6c6c75/include/boost/accumulators/statistics/weighted_variance.hpp).
+  Feed column zero over 4,099 rows to
+  `accumulator_set<double, stats<tag::weighted_variance>, double>`.
+  Supply weight (1+(37i+7) mod 29)/8, except for zero weight at
+  i mod 11 = 7 in distribution one. Omit those updates in Boost.
+  Print distribution, i, positive count, total weight, immediate
+  weighted mean and population variance after every row.
+- F023 uses [rolling_variance.hpp](https://github.com/boostorg/accumulators/blob/6bd97b3843f3488af28c18aa9d0f06275b6c6c75/include/boost/accumulators/statistics/rolling_variance.hpp).
+  For each distribution and window length 2, 17, 257 create eight
+  independent `tag::immediate_rolling_variance` accumulators with the
+  chosen `window_size`. Feed columns 0 through 7 for 1,027 rows.
+  Compare `rolling_variance` with width-eight sample variance from
+  i = 1. The denominator is live count minus one. Print distribution,
+  window index, i, j and the result in that order.
+- F024 uses [p_square_quantile.hpp](https://github.com/boostorg/accumulators/blob/6bd97b3843f3488af28c18aa9d0f06275b6c6c75/include/boost/accumulators/statistics/p_square_quantile.hpp).
+  Use the same dimensions and output order for eight independent
+  `tag::p_square_quantile` accumulators. Set `quantile_probability`
+  to 0.125, 0.5 or 0.9. Compare the third marker from i = 4 onwards.
+  Compare estimates at each step, including ties and the initial median.
+
+The [wave review](f-series/review-wave06.md) covers the costs of these
+updates, SIMD batching, native merges and an additional replay of
+[the forward-list edits](#ordering-and-index-panels) with borrowed
+successor access.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

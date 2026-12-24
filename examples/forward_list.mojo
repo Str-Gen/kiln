@@ -8,8 +8,9 @@ def main() raises:
     var head = tasks.before_begin()
     var fetch = tasks.push_front("fetch")
     var verify = tasks.insert_after(fetch, "verify")
-    var load = tasks.insert_after(verify, "load configuration")
+    _ = tasks.insert_after(verify, "load configuration")
     tasks.splice_after(head, verify)
-    tasks[load] = "load saved configuration"
+    ref first = tasks.value_after(head)
+    first = "load saved configuration"
     for task in tasks:
         print(task)

@@ -32,6 +32,7 @@ compatibility layer.
 | heap | heaps, priority_queue, indexed_priority_queue | Value queues and indexed updates |
 | bits | dynamic_bitset, roaring_bitmap, endian, crc | Dense and compressed membership, binary fields and checksums |
 | bytes | _ascii_digits, _lane_mask, hex_codec, integer_text, ascii_trim, byte_split, escaped_list, byte_replace, boyer_moore | ASCII conversion, splitting, decoding and byte search |
+| streaming statistics | paired_stats, weighted_stats, rolling_variance, p_square_quantile | [Centered moments, bounded windows and five-marker quantiles](streaming-summaries.md) |
 | ranges | fenwick_tree, segment_tree, lazy_segment_tree, sparse_table, interval_map, interval_set, interval_overlap_tree | Aggregate queries, updates and interval algebra |
 | spatial | ball_tree, r_tree, _box_distance | Point distances and bounding boxes |
 | graph | graph, graph_algorithms, disjoint_set, rollback_disjoint_set, strongly_connected_components, two_sat, weighted_graph_algorithms, astar, floyd_warshall, maximum_flow, minimum_cost_flow, bipartite_matching, tree_queries | Traversal, connectivity, paths, flows, matching and rooted forests |

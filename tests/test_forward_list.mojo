@@ -24,6 +24,7 @@ def _check(
     var p = q.before_begin()
     assert_true(q.contains(p))
     for id in order:
+        assert_equal(q.value_after(p), id)
         var next = q.next(p)
         assert_true(Bool(next))
         p = next.value().copy()
@@ -94,6 +95,8 @@ def test_invalid_predecessors_and_head_edges() raises:
     var head = q.before_begin()
     assert_false(Bool(q.next(head)))
     with assert_raises(error=ForwardListError.no_successor):
+        _ = q.value_after(head)
+    with assert_raises(error=ForwardListError.no_successor):
         _ = q.pop_front()
     with assert_raises(error=ForwardListError.invalid_capacity):
         q.reserve_slots(-1)
@@ -116,6 +119,8 @@ def test_invalid_predecessors_and_head_edges() raises:
         with assert_raises(error=ForwardListError.invalid_cursor):
             _ = q.next(key)
         with assert_raises(error=ForwardListError.invalid_cursor):
+            _ = q.value_after(key)
+        with assert_raises(error=ForwardListError.invalid_cursor):
             _ = q[key]
         with assert_raises(error=ForwardListError.invalid_cursor):
             _ = q.insert_after(key, 12)
@@ -132,11 +137,18 @@ def test_invalid_predecessors_and_head_edges() raises:
         q.splice_after(head, b)
     with assert_raises(error=ForwardListError.no_successor):
         _ = q.erase_after(b)
+    with assert_raises(error=ForwardListError.no_successor):
+        _ = q.value_after(b)
+    ref second = q.value_after(a)
+    second = 17
+    assert_equal(q[b], 17)
+    ref first = q.value_after(head)
+    first = 23
     var moved = q^
     assert_true(moved.contains(head))
     assert_true(moved.contains(a))
-    assert_equal(moved.pop_front(), 11)
-    assert_equal(moved.erase_after(head), 5)
+    assert_equal(moved.pop_front(), 23)
+    assert_equal(moved.erase_after(head), 17)
     assert_false(moved.contains(b))
     assert_false(moved.contains(a))
 
@@ -163,6 +175,8 @@ def test_drop_and_reuse_no_relink_moves() raises:
         assert_false(moved.contains(keys[i]))
     var re = moved.insert_after(head, LifetimeProbe(256, drops, moves))
     _ = moved.insert_after(re, LifetimeProbe(257, drops, moves))
+    assert_equal(moved.value_after(head).id, 256)
+    assert_equal(moved.value_after(re).id, 257)
     var saved = moved.pop_front()
     assert_equal(saved.id, 256)
     _ = moved^

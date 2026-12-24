@@ -77,7 +77,7 @@ def squared_error_partition(
             var residual = Float64(0)
             for right in range(left, width):
                 if right > left:
-                    _advance(
+                    _ = _advance(
                         right - left + 1,
                         values[part + right] * scale,
                         anchor,

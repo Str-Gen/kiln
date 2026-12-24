@@ -12,6 +12,12 @@ raise on empty input. A singleton has its own mean and zero population
 variance. `sample_variance()` requires at least two observations.
 Population and sample denominators are n and n−1, respectively.
 
+For two columns, nonnegative weights, explicit window expiry or an
+approximate percentile, use the [other streaming summaries](streaming-summaries.md).
+They share this error type. Paired and rolling updates reuse the same
+centered recurrence, and bulk paired and weighted updates share the
+balanced lane reduction.
+
 ## Centered moments
 
 Maintain n, a reference value a, the mean offset u and the sum M of squared

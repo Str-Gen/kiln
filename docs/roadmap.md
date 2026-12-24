@@ -30,7 +30,7 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 ## Blue0 after Horizon
 
 The [F-series roadmap](../prompts/f-series.md) orders 40 targets in ten
-groups. The first twenty are available in the package. Each review separates
+groups. The first 24 are available in the package. Each review separates
 local checks from outstanding verification on other hardware.
 
 | IDs | Scope | Validation |
@@ -40,8 +40,9 @@ local checks from outstanding verification on other hardware.
 | F009–F012 | [Split ranges and escaped lists](byte-splitting.md), [Boyer–Moore and byte replacement](byte-search.md) | [Wave 3](f-series/review-wave03.md) |
 | F013–F016 | [Permutation plans, stable partition, two-way merge and adjacent runs](sequence-rearrangement.md) | [Wave 4](f-series/review-wave04.md) |
 | F017–F020 | [Byte and floating-point radix order](radix-ordering.md), [single-pass selection](single-pass-selection.md), [ForwardList](forward-list.md) | [Wave 5](f-series/review-wave05.md) |
+| F021–F024 | [Paired and weighted moments, rolling variance and P² quantiles](streaming-summaries.md) | [Wave 6](f-series/review-wave06.md) |
 
-Next is [streaming summaries](../prompts/f-series.md#wave-6--streaming-summaries).
+Next are [checked values and masks](../prompts/f-series.md#wave-7--checked-values-and-masks).
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
 
@@ -51,7 +52,8 @@ For a single persistent session use the [two-worktree guide](../prompts/paired.m
 |---|---|
 | Turn counts into offsets | [inclusive_scan and exclusive_scan](scan.md) |
 | Group records by a 32-bit key | [integer_sort](integer-sort.md) |
-| Combine means and variances | [RunningStats](statistics.md) |
+| Combine means and variances | [RunningStats](statistics.md), [paired, weighted and rolling summaries](streaming-summaries.md) |
+| Estimate a percentile online | [P² quantiles](streaming-summaries.md#p²-quantiles) |
 | Locate runs in sorted data | [lower_bound, upper_bound and equal_range](bounds.md) |
 | Partition by rank or retain a prefix | [nth_element and smallest_k](selection.md) |
 | Reconcile ordered streams with duplicates | [Sorted set operations](sorted-sets.md) |

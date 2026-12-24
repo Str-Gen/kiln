@@ -17,6 +17,10 @@ These counts describe the [public API](src/datastructures/__init__.mojo).
 A module can appear here for one operation. Follow the links for contracts,
 [comparison scope](docs/references.md) and [how to check the inventory](docs/references.md#boost-module-inventory).
 
+For `accumulators`, [streaming summaries](docs/streaming-summaries.md) now
+include P² for one probability. Remaining streaming quantile gaps include
+weighted and simultaneous multi-probability estimates.
+
 ### Implemented subsets
 
 | Boost module | Available in Kiln | Examples of gaps |
@@ -155,6 +159,10 @@ Run `pixi run example-integer-sort` for a projected record example.
 
 [RunningStats](docs/statistics.md) tracks mean and variance in constant space.
 Run `pixi run example-statistics` for a solver that summarizes every evaluation.
+[Paired covariance, weighted observations, rolling variance and P²](docs/streaming-summaries.md)
+support independent SIMD lanes. Try `pixi run example-paired-stats`,
+`pixi run example-weighted-stats`, `pixi run example-rolling-variance` and
+`pixi run example-p-square-quantile`.
 
 [Sorted span searches](docs/bounds.md) return lower, upper and equal-range
 offsets. Run `pixi run example-bounds` to find events by timestamp.

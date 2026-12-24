@@ -4,7 +4,7 @@
 of movable records. Keep a cursor when you need to insert, remove or
 move the next item repeatedly. Use a borrowed `for` loop for one traversal.
 The [example](../examples/forward_list.mojo) moves a prerequisite to the
-front of a task queue and changes its value through the original cursor.
+front of a task queue and changes its value through the head predecessor.
 
 ## Positions and operations
 
@@ -12,12 +12,14 @@ front of a task queue and changes its value through the original cursor.
 predecessor. `next(p)` gives an owned optional cursor, empty at the last
 position and after the predecessor of an empty list. Use `contains(p)`
 to recognize a valid position, including the predecessor. Use `q[p]`
-to borrow or change an actual element. A `ForwardCursor` is an opaque,
+to borrow or change an actual element. Use `value_after(p)` to borrow
+the next element directly without acquiring another cursor. Pass
+`before_begin()` to borrow the head. A `ForwardCursor` is an opaque,
 copyable identity. Do not construct or modify its private representation.
 
 | Operation | Effect on success | Time |
 |---|---|---|
-| Construction, length, cursor checks, next and indexing | No traversal | O(1) |
+| Construction, length, cursor checks, next, value_after and indexing | No traversal | O(1) |
 | `reserve_slots(count)` | Ensure capacity including vacant and retired slots | O(1) if sufficient, O(1+s) on growth |
 | `push_front(value)` or `insert_after(p, value)` | Move value in and return its cursor | O(1) amortized, O(1+s) on growth |
 | `pop_front()` or `erase_after(p)` | Move out the removed value | O(1) |
@@ -33,8 +35,8 @@ Reserving capacity cannot prevent retirement on generation exhaustion.
 
 All cursor arguments must belong to this list and remain live.
 `ForwardListError.invalid_cursor` reports foreign or stale positions
-and indexing the predecessor. A missing element for removal or transfer
-gives `no_successor`, including popping an empty list. Transfer checks
+and indexing the predecessor. A missing element for `value_after`, removal or
+transfer gives `no_successor`, including popping an empty list. Transfer checks
 both positions first. A negative reservation or an unrepresentable
 storage byte count gives `invalid_capacity`. Errors leave the list
 unchanged. An insertion consumes its value even when rejected. Empty

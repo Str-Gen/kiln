@@ -47,7 +47,10 @@ def _run[mode: Int](n: Int) raises:
                 for _ in range(n):
                     q.splice_after(anchor, head)
                     keep(q)
-                    checksum += q[q.next(anchor).value()]
+                    comptime if mode == 6:
+                        checksum += q.value_after(anchor)
+                    else:
+                        checksum += q[q.next(anchor).value()]
                     q.splice_after(head, anchor)
             keep(q)
         var elapsed = perf_counter_ns() - start
@@ -57,5 +60,5 @@ def _run[mode: Int](n: Int) raises:
 def main() raises:
     header()
     for n in [7, 257, 4099, 65539]:
-        comptime for mode in range(6):
+        comptime for mode in range(7):
             _run[mode](n)

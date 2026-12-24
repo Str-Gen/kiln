@@ -187,6 +187,12 @@ struct ForwardList[T: Movable & Deinitable](
     def _after(self, p: Int) -> Int:
         return self._head if p == -1 else self._node(p).next
 
+    def _successor(self, p: Int) raises ForwardListError -> Int:
+        var i = self._after(p)
+        if i == -1:
+            raise ForwardListError.no_successor
+        return i
+
     def _connect(mut self, p: Int, i: Int):
         if p == -1:
             self._head = i
@@ -204,6 +210,19 @@ struct ForwardList[T: Movable & Deinitable](
         if i == -1:
             return None
         return ForwardCursor(self._arena._key(i))
+
+    def value_after(
+        ref self, position: ForwardCursor
+    ) raises ForwardListError -> ref[
+        self._arena._slots[0].value.value().value
+    ] Self.T:
+        """Borrow the next value in O(1), including after before_begin.
+
+        Reject stale or foreign positions and missing successors.
+        The borrow prevents structural edits while in use.
+        """
+        var i = self._successor(self._slot(position))
+        return self._node(i).value
 
     def __getitem__(
         ref self, position: ForwardCursor
@@ -248,9 +267,8 @@ struct ForwardList[T: Movable & Deinitable](
 
     def pop_front(mut self) raises ForwardListError -> Self.T:
         """Move out the head and invalidate its cursor in O(1). Reject empty."""
-        if self._head == -1:
-            raise ForwardListError.no_successor
-        return self._remove(-1, self._head)
+        var i = self._successor(-1)
+        return self._remove(-1, i)
 
     def erase_after(
         mut self, position: ForwardCursor
@@ -261,9 +279,7 @@ struct ForwardList[T: Movable & Deinitable](
         then reject a missing successor.
         """
         var p = self._slot(position)
-        var i = self._after(p)
-        if i == -1:
-            raise ForwardListError.no_successor
+        var i = self._successor(p)
         return self._remove(p, i)
 
     def splice_after(
@@ -277,9 +293,7 @@ struct ForwardList[T: Movable & Deinitable](
         """
         var dest = self._slot(destination)
         var p = self._slot(source)
-        var i = self._after(p)
-        if i == -1:
-            raise ForwardListError.no_successor
+        var i = self._successor(p)
         if p == dest or i == dest:
             return
         self._connect(p, self._node(i).next)

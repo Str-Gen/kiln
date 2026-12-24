@@ -27,6 +27,10 @@ test-f-series = { depends-on = [
     "test-float-sort",
     "test-partial-sort-copy",
     "test-forward-list",
+    "test-paired-stats",
+    "test-weighted-stats",
+    "test-rolling-variance",
+    "test-p-square-quantile",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -49,6 +53,10 @@ example-f-series = { depends-on = [
     "example-float-sort",
     "example-partial-sort-copy",
     "example-forward-list",
+    "example-paired-stats",
+    "example-weighted-stats",
+    "example-rolling-variance",
+    "example-p-square-quantile",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -90,6 +98,14 @@ test-partial-sort-copy = "mojo run -I src tests/test_partial_sort_copy.mojo"
 example-partial-sort-copy = "mojo run -I src examples/partial_sort_copy.mojo"
 test-forward-list = "mojo run -I src tests/test_forward_list.mojo"
 example-forward-list = "mojo run -I src examples/forward_list.mojo"
+test-paired-stats = "mojo run --fp-mode contract=off -I src tests/test_paired_stats.mojo"
+example-paired-stats = "mojo run --fp-mode contract=off -I src examples/paired_stats.mojo"
+test-weighted-stats = "mojo run --fp-mode contract=off -I src tests/test_weighted_stats.mojo"
+example-weighted-stats = "mojo run --fp-mode contract=off -I src examples/weighted_stats.mojo"
+test-rolling-variance = "mojo run --fp-mode contract=off -I src tests/test_rolling_variance.mojo"
+example-rolling-variance = "mojo run --fp-mode contract=off -I src examples/rolling_variance.mojo"
+test-p-square-quantile = "mojo run --fp-mode contract=off -I src tests/test_p_square_quantile.mojo"
+example-p-square-quantile = "mojo run --fp-mode contract=off -I src examples/p_square_quantile.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
