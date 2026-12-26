@@ -83,6 +83,10 @@ test-f-series = { depends-on = [
     "test-query-editor",
     "test-path-editor",
     "test-resolve-uri",
+    "test-deque-splice",
+    "test-space-optimized-buffer",
+    "test-addressable-fibonacci-heap",
+    "test-dijkstra-queue",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -161,6 +165,10 @@ example-f-series = { depends-on = [
     "example-query-editor",
     "example-path-editor",
     "example-resolve-uri",
+    "example-deque-splice",
+    "example-space-optimized-buffer",
+    "example-addressable-fibonacci-heap",
+    "example-dijkstra-queue",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -314,6 +322,14 @@ test-path-editor = "mojo run -I src tests/test_path_editor.mojo"
 example-path-editor = "mojo run -I src examples/path_editor.mojo"
 test-resolve-uri = "mojo run -I src tests/test_resolve_uri.mojo"
 example-resolve-uri = "mojo run -I src examples/resolve_uri.mojo"
+test-deque-splice = "mojo run -I src tests/test_deque_splice.mojo"
+example-deque-splice = "mojo run -I src examples/deque_splice.mojo"
+test-space-optimized-buffer = "mojo run -I src tests/test_space_optimized_buffer.mojo"
+example-space-optimized-buffer = "mojo run -I src examples/space_optimized_buffer.mojo"
+test-addressable-fibonacci-heap = "mojo run -I src tests/test_addressable_fibonacci_heap.mojo"
+example-addressable-fibonacci-heap = "mojo run -I src examples/addressable_fibonacci_heap.mojo"
+test-dijkstra-queue = "mojo run -I src tests/test_dijkstra_queue.mojo"
+example-dijkstra-queue = "mojo run -I src examples/dijkstra_queue.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

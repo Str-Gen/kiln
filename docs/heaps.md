@@ -18,13 +18,11 @@ Equivalent priorities retain every payload but have no stable removal order.
 Copies of user values must have independent value semantics for heap-copy and
 snapshot independence; the library cannot deep-copy user-managed shared state.
 
-The Fibonacci implementation deliberately exposes the **non-addressable subset**:
-lazy root insertion and extract-min consolidation. There are no decrease-key,
-cascading cuts, marks, arbitrary erasure, handles, references, iterators, or
-intrusive ownership in this release. Without cuts its trees remain binomial.
-This supplies five algorithm families at the value-queue level, not Boost API
-parity, nor the full capability set usually sought from an addressable Fibonacci
-heap. The existing IndexedPriorityQueue supplies dense-ID priority updates.
+`FibonacciHeap` supports lazy root insertion and extract-min consolidation.
+Without cuts its trees remain binomial. For handles, priority improvements,
+cascading cuts and arbitrary erasure use the separate
+[AddressableFibonacciHeap](addressable-storage.md#addressable-priorities).
+`IndexedPriorityQueue` supplies dense-ID priority updates.
 
 ## Public operations
 

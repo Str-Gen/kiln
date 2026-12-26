@@ -371,8 +371,10 @@ from .heaps import (
 )
 
 from .priority_queue import PriorityQueue
+from .addressable_fibonacci_heap import AddressableFibonacciHeap
 from .bounded_queue import BoundedQueue
 from .circular_buffer import CircularBuffer
+from .space_optimized_buffer import SpaceOptimizedBuffer
 from .sparse_table import SparseTable
 from .lazy_segment_tree import (
     LazyAction,
@@ -425,6 +427,11 @@ from .flat_map import FlatMap
 
 from .treap import Treap
 
+from .dijkstra_queue import (
+    DijkstraQueue,
+    IndexedDijkstraQueue,
+    FibonacciDijkstraQueue,
+)
 from .weighted_graph_algorithms import (
     WeightedEdge,
     DijkstraResult,

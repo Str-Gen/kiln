@@ -2047,6 +2047,31 @@ Boost URL to represent zero fields. Add repeated delimiters, encoded
 punctuation and leading dot examples. Compare full encoded bytes.
 The [review](f-series/review-wave19.md) describes the scope and timing.
 
+## Mutable storage panels
+
+Use the [list](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/list.hpp),
+[space-optimized ring](https://github.com/boostorg/circular_buffer/blob/6b36a49b8dd625c77501e71f20bc1bc1189a917d/include/boost/circular_buffer/space_optimized.hpp),
+[Fibonacci heap](https://github.com/boostorg/heap/blob/a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1/include/boost/heap/fibonacci_heap.hpp)
+and [Dijkstra](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dijkstra_shortest_paths.hpp)
+headers. Keep a C++20 adapter in ignored `sources/F077`. Compare
+list orders for n=1 through 9 and all nonempty ranges from [0,n)
+before positions 0 through 3 in [10,11,12,13]. Use equal allocators.
+
+Define `BOOST_CB_TEST` for the internal reservation observer. For
+capacity n from 0 to 39 and all floors 0 through n, start empty. Push
+2n+1 increasing integers, pushing at the back on multiples of three
+and at the front otherwise. Drain n alternating ends starting with
+the back. Push n integers at the back and pop the front after every
+odd index. Clear. Compare size, reservation and both endpoint values
+initially and after each operation, using −1 for absent endpoints.
+
+Match the [native workloads](../benchmarks/addressable_storage.mojo)
+with signed 64-bit values, a min-ordered Fibonacci heap, pairs
+(distance, vertex) for queue-only work and a directed `vecS` adjacency
+list for [path fixtures](../benchmarks/addressable_inputs.mojo).
+Use the old default implementation at `ac56c5a` with the same graph
+inputs and output checksums. See the [review](f-series/review-wave20.md).
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

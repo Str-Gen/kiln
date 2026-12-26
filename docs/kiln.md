@@ -29,7 +29,8 @@ compatibility layer.
 | text | text_operations, stream_text, search_replace, decimal, records, record_formats, uuid, calendar, url, uri, json, json_fields, json_pointer, json_serializer, json_tree, telemetry | Text, record formats and incremental parsing |
 | containers | bounded_queue, forward_list, circular_buffer, static_vector, small_vector, multi_index, bimap, flat_map, flat_set, hash_map, hash_set, hash_multimap, ordered_map, ordered_multiset, byte_trie | Sequence, key and prefix access |
 | trees | binary_search_tree, red_black_tree, avl_tree, b_tree, splay_tree, scapegoat_tree, treap, order_statistic_tree | Tree balancing, rank and selection |
-| heap | heaps, priority_queue, indexed_priority_queue | Value queues and indexed updates |
+| heap | heaps, priority_queue, indexed_priority_queue, addressable_fibonacci_heap | Value queues and [addressable priorities](addressable-storage.md#addressable-priorities) |
+| storage | slot_arena, linked_deque, space_optimized_buffer | [Range transfer and variable reservations](addressable-storage.md) |
 | bits | dynamic_bitset, roaring_bitmap, endian, crc | Dense and compressed membership, binary fields and checksums |
 | bytes | _ascii_digits, _lane_mask, hex_codec, integer_text, ascii_trim, byte_split, escaped_list, byte_replace, boyer_moore | ASCII conversion, splitting, decoding and byte search |
 | checked arithmetic | _wide_integer, rational, checked_integer | [Canonical fractions, scalar and lane faults, first-error batches](checked-values.md) |
@@ -50,7 +51,7 @@ compatibility layer.
 | ordered properties | property_tree, property_ini, property_json | [Positions, paths and format conversions](property-tree.md) |
 | URL editing | url_edit, uri_normalize, uri_resolve | [Ordered edits, normalization and resolution](url-editing.md) |
 | graph layout | vertex_property, graph_bandwidth, pseudo_peripheral, cuthill_mckee, graph_wavefront | [Property overlays and sparse ordering](graph-layout.md) |
-| graph | graph, graph_algorithms, disjoint_set, rollback_disjoint_set, strongly_connected_components, two_sat, weighted_graph_algorithms, astar, floyd_warshall, maximum_flow, minimum_cost_flow, bipartite_matching, tree_queries | Traversal, connectivity, paths, flows, matching and rooted forests |
+| graph | graph, graph_algorithms, disjoint_set, rollback_disjoint_set, strongly_connected_components, two_sat, weighted_graph_algorithms, dijkstra_queue, astar, floyd_warshall, maximum_flow, minimum_cost_flow, bipartite_matching, tree_queries | Traversal, connectivity, paths, flows, matching and rooted forests |
 | optimize | _optimization_random, differential_evolution, binary_genetic_algorithm, compact_genetic_algorithm, simulated_annealing, cma_es, lbfgs, bayesian_optimization, genetic_programming, map_elites, moea_d, monte_carlo_tree_search, neat, nsga_ii, nsga_iii | Objective protocols, seeded search, ranking and solver results |
 
 The last five [Horizon waves](horizon.md#components) reuse
