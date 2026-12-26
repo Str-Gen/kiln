@@ -7137,6 +7137,27 @@ bracket of the requested p and a final x interval no wider than 1e−27
 times its upper bound. Use the rounded upper bound for comparison.
 See [the review](e-series/review-wave27.md) for discrepancies and limits.
 
+## Location and scale panels
+
+Use the distribution headers
+[logistic](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/logistic.hpp),
+[laplace](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/laplace.hpp),
+[cauchy](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/cauchy.hpp)
+and [skew_normal](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/skew_normal.hpp).
+Under ignored `sources/E109` use the [positive law procedure](#positive-distribution-panels)
+with 257 rows per group from [location_inputs](../benchmarks/location_inputs.mojo).
+Use groups 0 through 7 with (a,b) and add c for skew normal. Evaluate
+all five quantities in both double and `cpp_bin_float_quad` with exact
+input promotion.
+
+Independently integrate 2φ(t)Q(at) for a positive skew shape a above
+h = abs(z). Substitute y = √(1+a²)t and use 64-point Gauss integration
+in long double up to √(y₀²+160), where y₀ is the lower limit. Reflect
+negative shape and recover the other probabilities by normal symmetry.
+Bisect each inverse over [−42,42] for 88 steps. Compare all five outputs
+for every skew row. The [review](e-series/review-wave28.md) gives
+thresholds and discrepancies.
+
 ## Horizon continuation
 
 

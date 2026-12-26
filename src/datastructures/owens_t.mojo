@@ -39,9 +39,11 @@ def _scaled_density[
     return b.lt(1e-120).select(((s * r) * r) * b, ((s * b) * r) * r)
 
 
-def _integral[
+def _wedge_factor[
     w: Int, order: Int
-](h: SIMD[.float64, w], a: SIMD[.float64, w]) -> SIMD[.float64, w]:
+](h: SIMD[.float64, w], a: SIMD[.float64, w]) -> Tuple[
+    SIMD[.float64, w], SIMD[.float64, w]
+]:
     # h in [0,39], a in [0,1]. Change variables t=b*u. The
     # excluded integrand when h*t>11 is suppressed by exp(-60.5).
     comptime V = SIMD[.float64, w]
@@ -59,6 +61,13 @@ def _integral[
     var scale = (integral.sums + integral.carry) * Float64(
         0.079577471545947667884
     )
+    return scale, b
+
+
+def _integral[
+    w: Int, order: Int
+](h: SIMD[.float64, w], a: SIMD[.float64, w]) -> SIMD[.float64, w]:
+    var (scale, b) = _wedge_factor[w, order](h, a)
     return _scaled_density[w](h, scale, b)
 
 

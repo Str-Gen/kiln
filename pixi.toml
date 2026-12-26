@@ -115,6 +115,10 @@ example-e-series = { depends-on = [
     "example-triangular-distribution",
     "example-arcsine-distribution",
     "example-beta-distribution",
+    "example-logistic-distribution",
+    "example-laplace-distribution",
+    "example-cauchy-distribution",
+    "example-skew-normal-distribution",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -225,7 +229,19 @@ test-e-series = { depends-on = [
     "test-triangular-distribution",
     "test-arcsine-distribution",
     "test-beta-distribution",
+    "test-logistic-distribution",
+    "test-laplace-distribution",
+    "test-cauchy-distribution",
+    "test-skew-normal-distribution",
 ] }
+test-skew-normal-distribution = "mojo run --fp-mode contract=off -I src tests/test_skew_normal_distribution.mojo"
+example-skew-normal-distribution = "mojo run --fp-mode contract=off -I src examples/skew_normal_distribution.mojo"
+test-cauchy-distribution = "mojo run --fp-mode contract=off -I src tests/test_cauchy_distribution.mojo"
+example-cauchy-distribution = "mojo run --fp-mode contract=off -I src examples/cauchy_distribution.mojo"
+test-laplace-distribution = "mojo run --fp-mode contract=off -I src tests/test_laplace_distribution.mojo"
+example-laplace-distribution = "mojo run --fp-mode contract=off -I src examples/laplace_distribution.mojo"
+test-logistic-distribution = "mojo run --fp-mode contract=off -I src tests/test_logistic_distribution.mojo"
+example-logistic-distribution = "mojo run --fp-mode contract=off -I src examples/logistic_distribution.mojo"
 test-beta-distribution = "mojo run --fp-mode contract=off -I src tests/test_beta_distribution.mojo"
 example-beta-distribution = "mojo run --fp-mode contract=off -I src examples/beta_distribution.mojo"
 test-arcsine-distribution = "mojo run --fp-mode contract=off -I src tests/test_arcsine_distribution.mojo"
