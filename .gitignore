@@ -9,3 +9,6 @@
 /build/
 *.mojoc
 *.mojopkg
+
+# Local planning and notes
+/docs/private/

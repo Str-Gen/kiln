@@ -1,0 +1,155 @@
+# Boost modules in Kiln
+
+[Family counts](../README.md#boost-and-kiln-at-a-glance) use the
+[pinned Boost tree](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs).
+Each module appears once, grouped by its main use in Kiln. Some Boost
+libraries belong to several upstream categories.
+
+**Implemented** means Kiln exposes at least one core operation.
+**Related** means the public API solves a nearby problem with a different
+contract. **Absent** includes C++ facilities that may never need a Mojo port.
+Only the first group contributes to the numerator. The links describe the
+supported subset and its limits. See the [inventory procedure](references.md#boost-module-inventory)
+for the counting rules and [examples by topic](examples.md) for runnable clients.
+
+## Algorithms, iterators and ranges
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `algorithm`, `range` | Implemented | [Scans](scan.md), [transform scans](range-composition.md#transform-scans), [bounds](bounds.md), [quantifiers, reverse search and prefix checks](sequence-queries.md), [selection](selection.md), [single-pass top k](single-pass-selection.md), [set operations](sorted-sets.md), [lexicographic permutations](range-operations.md), [permutation plans, stable partition, merge and run counts](sequence-rearrangement.md), [KMP](kmp.md), [Horspool](horspool.md), [hex bytes](hex-codec.md), [ASCII trimming](ascii-trim.md), [clipping](numeric-conversion.md#clip-to-an-interval), [splitting](byte-splitting.md), [literal matches and run compression](tokenization.md), [Boyer–Moore and replacement](byte-search.md), [stride, filter and transform](lazy-ranges.md), [reverse, index, select neighbors and skip duplicates](range-composition.md) | Lazy substitution |
+| `iterator` | Implemented | [Common-prefix zip](lazy-ranges.md#borrowed-positions) and [unary and paired transforms](lazy-ranges.md#independent-simd-lanes) | Generator and indirect iterators |
+| `sort` | Implemented | [Stable integer sort](integer-sort.md), [signed radix scratch](ordering.md), [byte string and floating-point radix order](radix-ordering.md), [external runs and merging](batch-processing.md) | Parallel sample sort |
+
+## Containers and data structures
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `container` | Implemented | [Static](static-vector.md), [small](small-vector.md) and [stable](blue1/stable_vector.md) vectors, [DeVector](blue1/devector.md), [flat](flat-containers.md) and [ordered](ordered-map-multiset.md) collections, [FlatMultiMap](blue1/flat_multimap.md), [ForwardList](forward-list.md) | Allocator policies and transfers between lists |
+| `circular_buffer` | Implemented | [CircularBuffer](circular-buffer.md) with eviction and borrowed spans | Space-optimized ring |
+| `unordered` | Implemented | [HashMap and HashSet](scalar-hash-containers.md) with [optional SIMD](hash-probing.md), [HashMultiSet](blue1/hash_multiset.md), [HashMultiMap](hash-multimap.md) | Concurrent maps and sets |
+| `bimap`, `multi_index` | Implemented | [BiMap](bimap.md), [ManyToOne](blue1/many_to_one.md), [MultiIndex](multi-index.md), [RankedMultiMap](blue1/ranked_multimap.md), [RandomAccessIndex](blue1/random_access_index.md) | Arbitrary combinations of indices on one collection |
+| `heap` | Implemented | [D-ary, binomial, Fibonacci, pairing and skew heaps](heaps.md), [mutable d-ary handles](blue1/handle_heap.md) | Addressable Fibonacci decrease-key and cascading cuts |
+| `icl` | Implemented | [Joining sets and maps](interval-algebra.md), [split sets](blue1/split_interval_set.md) and [split maps](blue1/split_interval_map.md) | General open and closed endpoint policies |
+| `dynamic_bitset`, `bloom` | Implemented | [DynamicBitSet](dynamic-bitset.md), [block import/export](blue1/bit_blocks.md), [rank and select](blue1/bit_select.md), [BloomFilter](blue1/bloom_filter.md), [blocked Bloom keys and packed queries](packed-masks.md#blocked-bloom-membership) | Multiple blocks per key and custom block types |
+| `intrusive` | Related | [Red-black](red-black-tree.md), [AVL](avl-tree.md), [splay](splay-tree.md), [scapegoat](scapegoat-tree.md) and [treap](treap.md) sets | Kiln owns the nodes. There are no embedded hooks. |
+| `flyweight`, `pool` | Related | [StringPool](blue1/string_pool.md), [SlotArena](blue1/slot_arena.md) | Local string IDs and generational slots, with no generic interning or allocation framework |
+| `array`, `assign`, `container_hash`, `hash2`, `poly_collection`, `ptr_container` | Absent | — | — |
+
+## Graphs and property maps
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `graph` | Implemented | [Storage](graph-storage.md), [traversal](graph-algorithms.md), [paths and spanning trees](weighted-graph-algorithms.md), [flow](maximum-flow.md), [matching](blue1/weighted_matching.md), [planarity](blue1/planarity.md), [PageRank](blue1/page_rank.md), [bandwidth, automatic ordering and wavefront](graph-layout.md) | GraphML and Graphviz I/O |
+| `property_map` | Implemented | [Readable and writable vertex maps](graph-layout.md#f033--vertex-properties) with dense or sparse storage | Arbitrary key types and edge property maps |
+| `graph_parallel`, `property_map_parallel` | Absent | — | — |
+
+## Geometry and images
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `geometry`, `polygon` | Implemented | [RTree](r-tree.md) with [bulk packing](blue1/packed_r_tree.md), [hulls](blue1/convex_hull.md), [convex intersections](blue1/convex_intersection.md), rectangle union [area](blue1/rectangle_union.md) and [perimeter](blue1/rectangle_perimeter.md) | Geographic strategies, general polygon overlays |
+| `gil` | Related | [Grayscale rasters](raster.md) and [image analysis](image-analysis.md) | No general color model or image file codecs |
+
+## Statistics, random numbers and mathematics
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `histogram` | Implemented | [Regular](histogram.md), [variable](blue1/variable_histogram.md), [category](blue1/category_histogram.md), [weighted](blue1/weighted_histogram.md), [dense](blue1/dense_histogram_2d.md) and [sparse](blue1/sparse_histogram_2d.md) 2D bins | Arbitrary-dimensional axes |
+| `accumulators` | Implemented | [Running statistics](statistics.md), [window statistics](rolling.md), [profiles](blue1/profile_histogram.md) and [P² quantiles](streaming-summaries.md) | Weighted or simultaneous streaming quantiles |
+| `math` | Implemented | [Statistics](sample-statistics.md), [mean and sequence tests](inference.md), [regression, rank dependence and model checks](model-checks.md), [distributions](distributions.md), [gamma ratios and derivatives](gamma-functions.md), [incomplete integrals, quantiles and normal tails](probability-kernels.md), [Lambert W, exponential integrals, zeta and sinc](transcendentals.md), [orthogonal polynomials](orthogonal-bases.md), [Chebyshev approximation, Jacobi polynomials and spherical harmonics](spectral-tools.md), [Bessel and Airy functions](wave-functions.md), [interpolation](interpolation.md), [PCHIP, Akima and higher Hermite curves](shape-interpolation.md), [Bézier paths and Catmull–Rom](parametric-curves.md), [periodic and sinc interpolation](cardinal-interpolation.md), [quadrature](quadrature.md), [adaptive and Fourier integration](integration.md), [central differences](numerical-stability.md), [jets and gradient tapes](automatic-differentiation.md), [adaptive differences and smoothing](numerical-differentiation.md), [differential evolution](differential-evolution.md), [polynomials](e-series/polynomial.md), [division](e-series/polynomial-divmod.md), [GCD](e-series/polynomial-gcd.md), [Estrin evaluation](e-series/estrin.md), [bracketed roots](root-finding.md), [cubic and quartic roots](real-roots.md), [continued fractions](continued-fractions.md), [adaptive sums and Cohen acceleration](series-summation.md) | Mixed partial derivatives and most special functions |
+| `random` | Implemented | [MT19937](e-series/mt19937.md), [engine adapters](e-series/independent-bits.md), [Sobol](e-series/sobol.md), [Faure](e-series/faure.md), [Niederreiter](e-series/niederreiter.md), [triangle](e-series/triangle-sampler.md), [piecewise constant](e-series/piecewise-constant.md), [piecewise linear](e-series/piecewise-linear.md) and [sphere](e-series/sphere.md) sampling | Gamma, beta and Poisson generators |
+
+## Arrays and numerical methods
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `multi_array` | Implemented | [Fixed-rank arrays, borrowed slices and permutations](multi-array.md) | Negative strides at arbitrary rank, nonzero index bases |
+| `qvm` | Implemented | [Fixed vectors](e-series/fixed-vector.md), [matrix views](e-series/static-matrix.md), [small inverses](e-series/small-inverse.md), [quaternions](e-series/quaternion.md) and [SLERP](e-series/slerp.md) | General fixed-size matrix algebra |
+| `numeric/ublas`, `numeric/odeint` | Implemented | [Dense](dense-matrix.md) and [sparse](sparse-matrix.md) matrices, [sparse products](sparse-products.md), [solvers](linear-systems.md), [Dopri5 and velocity Verlet](time-stepping.md) | Complex sparse products, stiff ODE steppers |
+
+## Numbers and conversions
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `integer` | Implemented | [GCD and checked LCM](e-series/integer-factors.md), [Bézout coefficients](e-series/bezout.md), [power bounds](e-series/integer-bounds.md), [field masks](e-series/bit-field-masks.md) | General integer type selection |
+| `numeric/conversion` | Implemented | [Checked integer casts, rounding policies and lane errors](numeric-conversion.md) | Floating destinations and user-defined numeric types |
+| `rational`, `safe_numerics`, `logic` | Implemented | [Reduced fractions and checked integers](checked-values.md), [three-valued logic](packed-masks.md) | Arbitrary-precision fractions and user-defined promotion policies |
+| `decimal`, `int128`, `multiprecision`, `numeric/interval`, `ratio`, `units` | Absent | — | — |
+
+## Strings and parsing
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `static_string` | Implemented | [BoundedString](blue1/bounded_string.md) for bytes | Generic character types |
+| `tokenizer` | Implemented | [Escaped lists](byte-splitting.md#escaped-lists) with separate or packed fields, [lazy character and offset tokens](tokenization.md) | Locale-sensitive classes, custom iterator over a stream |
+| `locale`, `regex` | Related | [UTF validation and transcoding](stream-text.md), [wildcard matching](search-replace.md) | No locale services or regular expression engine |
+| `conversion`, `convert`, `format`, `lexical_cast`, `nowide`, `parser`, `spirit`, `xpressive` | Absent | — | — |
+
+## Data formats, dates and checksums
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `endian`, `charconv` | Implemented | [Checked scalar and packed SIMD fields](endian.md), [transactional records](records.md), [finite Float64 decimal conversion](decimal.md), [integer text in bases 2–36](integer-text.md) | Other floating formats and hexadecimal floats |
+| `crc` | Implemented | [Streaming CRC and batches of records](crc.md), 8–64 bits | Bit-at-a-time input and narrower checksums |
+| `url`, `json` | Implemented | [URI views, paths, query pairs and escapes](url.md), [incremental JSON, document access, pointers and serialization](json.md) | Mutable URL builder, arbitrary edits to a JSON tree |
+| `property_tree` | Related | [INI parsing](record-formats.md) | No general property tree |
+| `uuid`, `date_time` | Implemented | [UUID text and bytes](records.md), [Gregorian and ISO week dates](calendar.md) | UUID generators, time zones |
+| `serialization` | Absent | — | — |
+
+## Concurrency and parallelism
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `atomic`, `context`, `coroutine`, `coroutine2`, `fiber`, `interprocess`, `lockfree`, `mpi`, `thread` | Absent | — | — |
+
+## Networking and services
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `asio`, `beast`, `cobalt`, `mqtt5`, `mysql`, `redis` | Absent | — | — |
+
+## System and application support
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `chrono`, `dll`, `filesystem`, `io`, `iostreams`, `log`, `process`, `program_options`, `signals2`, `stacktrace`, `system`, `timer`, `winapi` | Absent | — | — |
+
+## Memory and value types
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `align`, `any`, `optional`, `smart_ptr`, `tuple`, `variant`, `variant2` | Absent | — | — |
+
+## Functions and expressions
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `bind`, `function`, `function_types`, `functional`, `hof`, `lambda`, `lambda2`, `local_function`, `openmethod`, `phoenix`, `proto`, `type_erasure`, `yap` | Absent | — | — |
+
+## Generic programming
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `callable_traits`, `concept_check`, `describe`, `foreach`, `fusion`, `hana`, `metaparse`, `move`, `mp11`, `mpl`, `parameter`, `pfr`, `preprocessor`, `static_assert`, `tti`, `type_index`, `type_traits`, `typeof`, `vmd` | Absent | — | — |
+
+## Language support and testing
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `assert`, `compat`, `config`, `contract`, `core`, `detail`, `exception`, `headers`, `leaf`, `msm`, `outcome`, `predef`, `scope`, `scope_exit`, `statechart`, `stl_interfaces`, `test`, `throw_exception`, `utility`, `wave` | Absent | — | — |
+
+## Accelerators and bindings
+
+| Module | Status | Kiln contract | Selected gaps |
+|---|---|---|---|
+| `compute`, `parameter_python`, `python` | Absent | — | — |
+
+## Other Kiln algorithms
+
+[Fenwick](fenwick-tree.md) and
+[segment trees](iterative-segment-tree.md), [wavelet matrices](blue1/wavelet_matrix.md),
+[compressed bitmaps](roaring-bitmap.md), [radix maps](blue1/radix_map.md),
+[suffix arrays](blue1/suffix_array.md), [2-SAT](scc-two-sat.md),
+[sequence alignment](sequences.md), [planning](planning.md),
+[iterative solvers](iterative-solvers.md) and [evolutionary search](map-elites.md)
+also ship in the same package.

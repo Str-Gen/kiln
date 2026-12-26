@@ -1,0 +1,430 @@
+# Examples by topic
+
+The [examples directory](../examples) contains runnable clients.
+[API contracts](.) give ownership rules, bounds and comparison limits.
+
+Run all examples with `pixi run example`. For one series, use
+`pixi run example-e-series` or `pixi run example-f-series`.
+[CPU comparisons](cross-cpu.md) and [Apple arm64 measurements](e-series/review-wave04.md)
+describe the specific revisions and workloads tested.
+
+## Choosing a SIMD width
+
+```mojo
+from std.sys import simd_width_of
+from datastructures import DynamicBitSet
+
+def main() raises:
+    var flags = DynamicBitSet(130, True)
+    comptime width = simd_width_of[UInt64]()
+    print(flags.count[1](), flags.count[width]())  # 130 130
+```
+
+`pixi run example-dynamic-bitset` shows the same choice for an intersection.
+A width is a lane count. The compiler specializes each call for its target.
+[Timing by width](dynamic-bitset-simd.md) depends on operation and input size.
+Check each numerical contract for floating-point options such as
+`--fp-mode contract=off`.
+
+## Example commands
+
+<details>
+<summary>Searching, sorting and statistics</summary>
+
+[Inclusive and exclusive scans](scan.md) share the range-query monoid
+policies. Run `pixi run example-scan` to turn batch lengths into offsets.
+Use [lazy ranges](lazy-ranges.md) to feed a filtered transform straight
+into a scan. Try `pixi run example-transformed` or `pixi run example-zip-view`.
+
+[Stable integer sorting](integer-sort.md) handles UInt32 and Int32 keys.
+Run `pixi run example-integer-sort` for a projected record example.
+
+[RunningStats](statistics.md) tracks mean and variance in constant space.
+Run `pixi run example-statistics` for a solver that summarizes every evaluation.
+[Paired covariance, weighted observations, rolling variance and P²](streaming-summaries.md)
+support independent SIMD lanes. Try `pixi run example-paired-stats`,
+`pixi run example-weighted-stats`, `pixi run example-rolling-variance` and
+`pixi run example-p-square-quantile`.
+
+[Sorted span searches](bounds.md) return lower, upper and equal-range
+offsets. Run `pixi run example-bounds` to find events by timestamp.
+
+[Order statistics and smallest-k selection](selection.md) work in place.
+Run `pixi run example-selection` for the fastest ten of a million samples.
+
+[Sorted set operations](sorted-sets.md) preserve duplicate counts.
+Run `pixi run example-sorted-sets` for postings and event reconciliation.
+
+[Horspool byte search](horspool.md) falls back to KMP on long near misses.
+Run `pixi run example-horspool` for binary and UTF-8 searches.
+
+[Checked binary fields](endian.md) support either byte order at every
+whole-byte width from 16 through 64 bits.
+Run `pixi run example-endian` to update a length-prefixed record.
+[Integer prefixes](integer-text.md) report where the next field begins.
+Use `pixi run example-integer-parse` to read a number and
+`pixi run example-integer-format` to write it into caller storage.
+[Hex](hex-codec.md) turns bytes into ASCII pairs. A
+[trimmed span](ascii-trim.md) borrows the original field.
+
+[Streaming CRC](crc.md) supports incremental bytes and independent
+records. Run `pixi run example-crc`. [Bulk MT19937](mt19937-bulk.md)
+fills a span with the same stream as consecutive scalar draws.
+Run `pixi run example-mt19937-bulk`.
+
+[`RegularHistogram`](histogram.md) counts Float64 readings with checked
+UInt64 bins, explicit flows and scalar or SIMD bulk fills. Run
+`pixi run example-histogram` to convert frequencies into group offsets.
+
+`KMPPattern[T]` and `KMPStringPattern` provide reusable compiled sequence/UTF-8
+matching, including overlapping matches and explicit empty-pattern semantics.
+See the [KMP contract](kmp.md); run `pixi run example-kmp`.
+
+</details>
+
+<details>
+<summary>Queues, vectors and associative containers</summary>
+
+`PriorityQueue[T,before]` adds custom priority ordering over stdlib `BinaryHeap`;
+`BoundedQueue[T]` adds fixed-capacity, rejecting FIFO semantics over stdlib
+`Deque`. Their [contracts](queue-adapters.md) explain the stdlib overlap
+and storage guarantees. Use stdlib directly for ordinary max-heaps and evicting
+bounded deques. Run `pixi run example-queue-adapters`.
+
+[`CircularBuffer[T]`](circular-buffer.md) maintains a rolling history.
+Append from either end to recover an evicted value, or borrow the history
+as two ordered spans. Run `pixi run example-circular-buffer`.
+
+[`StaticVector[T,N]`](static-vector.md) keeps a fixed inline capacity,
+supports insertion and indexed removal, and returns a rejected value from
+`try_append`. Run `pixi run example-static-vector`.
+
+`SmallVector[T,N]` provides owning inline storage with heap spill, checked
+indexing, amortized append, and move-only element support. See the
+[contract](small-vector.md), or run `pixi run example-small-vector`.
+
+`FlatSet[T]` and `FlatMap[K,V]` provide sorted owning flat collections with
+O(log(n+1)) lookup and O(n+1) worst-case insertion/removal. Duplicate keys
+preserve the original representative; queries return owned copies. See the
+[contract and validation](flat-containers.md), and run
+`pixi run example-flat-containers` or `pixi run test-flat-containers`.
+
+`HashMap[K,V]` and `HashSet[K]` provide owning linear-probing
+containers with replacement, lookup, deletion, reserve, independent copies, and
+owned snapshots. Expected O(1) lookup/removal and amortized insertion require
+well-distributed hashing; tombstones and adversarial worst cases are detailed
+in the [contract and validation](scalar-hash-containers.md). Run
+`pixi run example-hash-containers`. Choose an optional compile-time width
+for [SIMD probing](hash-probing.md) with `pixi run example-hash-probing`.
+[HashMultiMap](hash-multimap.md) preserves the order of every value
+for a key, including duplicates. Run `pixi run example-hash-multimap`.
+
+[`MultiIndex[Job]`](multi-index.md) owns records once, finds them by
+unique ID and walks half-open priority ranges in order. Change either key
+with checked replacement. Run `pixi run example-multi-index`.
+
+[`BiMap[L,R]`](bimap.md) gives each key one partner and rejects
+conflicting insertions or renames. Run
+`pixi run example-bimap` to look up names and IDs.
+
+`DAryHeap`, `BinomialHeap`, `FibonacciHeap`, `PairingHeap`, and `SkewHeap`
+provide scalar owning priority queues with compile-time ordering, independent
+copies, and donor-emptying merge. Fibonacci exposes the non-addressable subset;
+node-heap arena transfer makes public merge linear in donor retained storage,
+plus algorithm and growth costs. See [heap contracts](heaps.md).
+Run `pixi run test-heaps` or `pixi run example-heaps`.
+
+`IndexedPriorityQueue[T]` supports dense IDs, priority changes,
+removal, and deterministic minimum extraction. See [the contract](indexed-priority-queue.md)
+and run `pixi run example-indexed-priority-queue`.
+
+</details>
+
+<details>
+<summary>Trees, ranges, bitsets and spatial queries</summary>
+
+`ByteTrie[T]` adds uncompressed byte-keyed storage, exact lookup, erase,
+lexicographic prefix enumeration and longest-prefix matching. See the
+[contract](byte-trie.md), `pixi run example-byte-trie` and
+`pixi run test-byte-trie`.
+
+`RoaringBitmap` adds compressed UInt32 membership with sparse array and dense
+bitmap containers, insertion/removal, union, intersection, and sorted snapshots.
+See the [contract](roaring-bitmap.md) and run
+`pixi run example-roaring-bitmap` or `pixi run test-roaring-bitmap`.
+
+`LazySegmentTree[A]` supports composable range updates and ordered range queries
+in O(log(n+1)); `IntAffineSum` supplies addition, assignment, and scaling.
+`SparseTable[M]` provides O(1) static range queries for idempotent monoids, with
+O(n log(n+1)) preprocessing/storage. See [contracts](range-queries.md),
+`pixi run example-range-updates`, and `pixi run example-static-ranges`.
+
+`BinarySearchTree[T]` provides a generic, unbalanced ordered set: insert, remove,
+membership, extrema, and sorted snapshots. Queries/removal take O(h), which can
+be O(n); insertion also has amortized buffer-growth costs. See its
+[contract and validation](binary-search-tree.md), including a passing
+Boost.Intrusive comparison. No performance comparison has been measured yet.
+
+`SplayTree[T]` provides a self-adjusting ordered set with mutating `contains()`
+queries. Accesses, insertions, and removals take amortized O(log(n+1)) time,
+with O(n+1) worst cases. See its [contract and validation](splay-tree.md).
+Run `pixi run test-splay-tree` or `pixi run example-splay-tree`.
+
+`ScapegoatTree[T]` provides read-only ordered lookup with occasional subtree
+rebuilding: O(log(n+1)) worst-case lookup and amortized updates, with O(n+1)
+worst-case updates. See its [contract and validation](scapegoat-tree.md).
+Run `pixi run test-scapegoat-tree` or `pixi run example-scapegoat-tree`.
+
+`Treap[T]` provides an owning ordered set with deterministic seeded priorities,
+read-only lookup and iterative rotations. Worst-case operations are O(n+1);
+expected logarithmic tree work requires random-priority assumptions. See the
+[contract and Boost validation](treap.md). Run `pixi run test-treap` or
+`pixi run example-treap`.
+
+`RedBlackTree[T]` provides the same ordered-set API with guaranteed logarithmic
+height. Lookup, insertion, and removal take O(log(n+1)) assuming constant-time
+key operations and single-node allocation/free. Individually allocated nodes
+avoid whole-buffer growth. See its [contract and validation](red-black-tree.md).
+
+`OrderedMap[K,V]` and `OrderedMultiSet[T]` reuse red-black balancing for
+logarithmic lookup and single-element updates. Map replacement preserves the
+original equivalent key; multiset stores every payload and removes equivalents
+in insertion order. Bounds and sorted snapshots return copies. See their
+[contracts and validation](ordered-map-multiset.md), including
+output-sensitive counting and repeated-removal bounds. Run
+`pixi run test-ordered-collections` or `pixi run example-ordered-collections`.
+
+`OrderStatisticTree[T]` adds zero-based `select(k)` and lower-bound `rank(key)`
+to the owning red-black ordered-set API. Queries and updates take worst-case
+O(log(n+1)); storage is O(n). See its [contract and validation](order-statistic-tree.md).
+Run `pixi run example-order-statistic-tree` or `pixi run test-order-statistic-tree`.
+
+`BTree[T, t]` provides the same owning ordered-set API with compile-time minimum
+degree `t >= 2`. It stores keys in internal nodes and leaves. Operations visit
+O(1 + log_t(n+1)) nodes and use O(t(1 + log_t(n+1))) comparisons/shifts; allocation
+and key-copy costs are accounted for separately. See its
+[contract and validation](b-tree.md).
+
+`AVLTree[T]` provides owning ordered keys, worst-case logarithmic updates,
+nonmutating lookup, and lower/upper bounds. See its [contract](avl-tree.md)
+and run `pixi run example-avl-tree`.
+
+`FenwickTree[dtype]` provides fixed-size prefix sums and dense frequency tables
+with signed integer arithmetic. Build, copy, reset and snapshots take O(n);
+point updates and range queries take O(log(n+1)). See its
+[contract and validation](fenwick-tree.md) for half-open ranges and wrapping
+arithmetic semantics.
+
+`SegmentTree[M]` provides configurable ordered range aggregates through a
+compile-time monoid policy. Build, copy, reset, and storage take O(n); point
+replacement and range queries take O(log(n+1)); get and whole-range aggregation
+take O(1), assuming constant-cost values and policy operations. See its
+[contract and validation](iterative-segment-tree.md). Run
+`pixi run example-segment-tree` or `pixi run test-segment-tree`.
+
+`DynamicBitSet` provides runtime-sized dense membership with O(1) bit access
+and O(ceil(n/64)) bulk Boolean operations, shifts, and cardinality. See its
+[contract and validation](dynamic-bitset.md), including a passing
+Boost.DynamicBitset comparison. Run `pixi run example-dynamic-bitset` or
+`pixi run test-dynamic-bitset`.
+
+Bitset Boolean operations and cardinality now have opt-in compile-time SIMD
+widths: e.g. `count[4]()` and `bit_and[4](other)`. Defaults retain scalar paths.
+`intersection_count(other)` counts common bits without allocating a result.
+See [the SIMD benchmark and its limits](dynamic-bitset-simd.md); build the
+native driver with `pixi run benchmark-dynamic-bitset-build`.
+
+`IntervalSet[T]` joins half-open coverage and supports union, intersection,
+difference, and symmetric difference. `IntervalMap[T,P]` combines overlapping
+values, splits on assignment/erasure, and joins equal neighbors; its default
+policy sums integer contributions and removes zero-valued segments. Both use
+sorted scalar storage with O(log(s+1)) point lookup and O(s+1) range mutation.
+See [interval algebra](interval-algebra.md) and run
+`pixi run example-interval-algebra`.
+
+`IntervalOverlapTree[T]` preserves duplicate records
+and supports removal by stable ID. See [the contract](interval-overlap-tree.md)
+and run `pixi run example-interval-overlap-tree`.
+
+`BallTree[D, leaf_capacity]` owns a static Float64 point snapshot and provides
+nearest, k-nearest, and radius queries with stable input IDs. Its explicitly
+[documented upper-distance contract](ball-tree.md) determines radius
+boundaries; returned distances are outward-rounded, not correctly rounded norms.
+Queries can visit every point. Compile consumers with `--fp-mode contract=off`.
+
+`RTree[T,D,capacity=16]` owns dynamic closed boxes and generic payloads, with
+stable IDs, quadratic splits, deletion, intersection and exact nearest-box
+queries. Run `pixi run example-rtree-nearest` for `nearest` and `knn`. It passes
+native model/invariant tests and a pinned Boost.Geometry comparison. See its
+[contract and limits](r-tree.md); run `pixi run example-r-tree`.
+
+Run the BST example alone with `pixi run example-bst` and its tests with
+`pixi run test-bst`.
+For the B-tree, use `pixi run example-btree`, `pixi run test-btree`, and
+`pixi run test-btree-owned`.
+For the balanced tree, use `pixi run example-rbtree` and `pixi run test-rbtree`.
+For prefix sums, use `pixi run example-fenwick-tree` and `pixi run test-fenwick-tree`.
+For spatial queries, use `pixi run example-ball-tree` and `pixi run test-ball-tree`.
+
+</details>
+
+<details>
+<summary>Graphs and connectivity</summary>
+
+`DisjointSet` uses union by size with iterative path compression,
+O(n) storage, and O(α(n)) amortized merge/connectivity/size operations. Invalid
+IDs raise errors; connectivity queries mutate storage to compress paths.
+
+`RollbackDisjointSet` adds reversible connectivity with union by size,
+read-only queries, snapshots and rollback. See [the contract](rollback-disjoint-set.md)
+and run `pixi run example-rollback-dsu` or `pixi run test-rollback-dsu`.
+
+`AdjacencyListGraph` provides fixed-vertex directed multigraph storage with
+amortized O(1) insertion and nonallocating neighbor views. `CSRGraph` owns an
+immutable O(V+E) snapshot that preserves outgoing insertion order. See the
+[API, invariants, and validation](graph-storage.md). Run
+`pixi run test-graph` or the BFS example with `pixi run example-graph`.
+
+`breadth_first_search` returns unweighted distances and parents;
+`depth_first_search` returns a complete iterative forest with discovery/finish
+order and cycle detection. `topological_order` returns a deterministic DAG
+ordering or raises on a cycle. All support both graph types in O(V+E+1) time
+and O(V+1) output/auxiliary storage. See [contracts](graph-algorithms.md);
+run `pixi run test-graph-algorithms` or `pixi run example-graph-traversal`.
+
+Use [vertex maps](graph-layout.md) to keep application data separate
+from graph storage. For a simple undirected graph, `auto_cuthill_mckee`
+chooses a start per component and returns an ordering. Measure any
+ordering with `graph_bandwidth` or `graph_wavefront`. Try
+`pixi run example-graph-wavefront` to compare two choices on a star.
+
+`dijkstra(V, edges, source)` computes directed shortest paths with nonnegative
+Int64 weights. `kruskal(V, edges)` returns an undirected minimum spanning forest,
+including disconnected graphs and negative weights. Both use `WeightedEdge`
+records, return owned results, and check numeric overflow. See the
+[contracts and validation](weighted-graph-algorithms.md), and run
+`pixi run example-weighted-paths` or `pixi run test-weighted-graph-algorithms`.
+
+`astar(V, edges, source, goal)` finds one checked shortest path and preserves
+parallel edge IDs. Pass a consistent heuristic as a fifth argument. See the
+[A* contract](astar.md) and run `pixi run example-astar`.
+
+`bellman_ford(V, edges, source)` adds signed Int64 shortest paths and an explicit
+source-reachable negative-cycle flag. Its owned result separates reachability
+from distance values. See the [contract](weighted-graph-algorithms.md#bellmanford)
+and run `pixi run example-bellman-ford` or `pixi run test-bellman-ford`.
+
+`strongly_connected_components(graph)` returns component membership and a
+deduplicated condensation DAG with topologically ordered IDs in O(V+E+1).
+`TwoSAT(N)` accepts signed one-based literals through `add_clause(a,b)` and
+returns an assignment or `None` in O(N+C+1). See the [contract](scc-two-sat.md)
+and run `pixi run example-scc-two-sat` or `pixi run test-scc-two-sat`.
+
+`max_flow(V, edges, source, sink)` computes exact Int64 maximum flow and a
+minimum-cut certificate using scalar Edmonds–Karp. Results include per-edge flows,
+paired residual arcs and the source-side partition. See the
+[contract](maximum-flow.md), and run `pixi run example-network-flow` or
+`pixi run test-maximum-flow`.
+
+`min_cost_flow(V, edges, source, sink, flow_limit=...)` adds minimum costs
+and optional flow limits with nonnegative Int64 `CostEdge` capacities/costs.
+It returns owned per-edge flows and paired residual arcs, using successive
+shortest paths with potentials and checked result arithmetic. See the
+[contract](minimum-cost-flow.md), `pixi run example-minimum-cost-flow`,
+and `pixi run test-minimum-cost-flow`.
+
+`hopcroft_karp(left_count, right_count, edges)` returns maximum bipartite
+matching pairs, mate arrays and a minimum vertex cover using separate dense
+partition IDs. Worst-case O((V+E) sqrt(V)+1) time and O(V+E+1) storage. See the
+[contract](bipartite-matching.md), `pixi run test-bipartite-matching`,
+and `pixi run example-job-assignment`.
+
+`floyd_warshall` builds all-pairs signed distance tables with separate reachability,
+path reconstruction and explicit global negative-cycle behavior. See the
+[contract](floyd-warshall.md); run `pixi run test-floyd-warshall` or
+`pixi run example-floyd-warshall`.
+
+`BinaryLiftingLCA` and `HeavyLightDecomposition` add validated static forest
+queries. `HeavyLightTree[M]` supports ordered path/subtree aggregates and point
+assignment using SegmentTree; decomposition ranges also work with FenwickTree.
+See the [contract](tree-queries.md), `pixi run test-tree-queries`, and
+`pixi run example-tree-paths`.
+
+</details>
+
+<details>
+<summary>Optimization and search</summary>
+
+`cma_es` adds seeded, unconstrained full-covariance continuous minimization,
+with adaptive step size, strict evaluation budgets and owned best results.
+See the [contract](cma-es.md) and run `pixi run example-cma-es`.
+
+`lbfgs` adds unconstrained gradient-based minimization with limited-memory
+updates, a strong-Wolfe line search and explicit failure statuses. Supply a
+value and gradient through `DifferentiableObjective`; see the
+[contract](lbfgs.md) and run `pixi run example-lbfgs`.
+
+`differential_evolution` adds seeded, bounded continuous minimization with
+classical DE/rand/1/bin, a strict objective-evaluation budget, specialized
+objective types, and owned results. See the [contract](differential-evolution.md)
+and run `pixi run example-differential-evolution` for parameter fitting.
+
+`bayesian_optimization` adds budgeted expensive-objective minimization using a
+small dense Gaussian process, fixed kernel parameters, expected improvement,
+and DE acquisition search. The GP and EI are also reusable independently. See
+the [contract](bayesian-optimization.md) and run
+`pixi run example-bayesian-optimization`.
+
+`binary_genetic_algorithm` adds seeded subset optimization over DynamicBitSet
+with tournament selection, crossover, mutation and elitism. See the
+[contract](binary-genetic-algorithm.md) and run
+`pixi run example-subset-selection`.
+
+`simulated_annealing` adds seeded minimization over generic candidates and
+user-defined neighborhoods, with geometric cooling and a strict evaluation
+budget. See the [contract](simulated-annealing.md) and run
+`pixi run example-simulated-annealing` for a job-permutation example.
+
+`nsga_iii` adds scalar fixed-reference many-objective selection using the
+`NSGAProblem` genome/variation interface. `nsga_iii_select` exposes survivor
+indices independently. See [normalization, niching, and limits](nsga-iii.md);
+run `pixi run test-nsga-iii` and `pixi run example-nsga-iii`.
+
+`compact_genetic_algorithm` adds a scalar estimation-of-distribution minimizer
+for bitsets, with an explicit seed, exact evaluation budget and an owned
+probability-model snapshot. For dimension D it uses O(D+1) storage without
+an explicit population. See [the contract](compact-genetic-algorithm.md); run
+`pixi run test-compact-genetic-algorithm` or
+`pixi run example-compact-genetic-algorithm`.
+
+NEAT network genomes and operators are available separately from selection:
+shared innovations, structural mutations, homologous crossover, compatibility
+and species grouping, plus synchronous recurrent execution. See the
+[NEAT contract](neat.md); `pixi run example-neat` combines genome variation
+with NSGA-II. Species-based reproduction scheduling remains separate.
+
+MAP-Elites adds a generic behavioral grid archive and seeded quality-diversity
+search. It retains the best candidate in each occupied cell, supports maximizing
+or minimizing fitness, and samples parents uniformly across occupied cells.
+Run `pixi run example-map-elites-neat` to evolve structurally varying NEAT
+networks grouped by their responses to two inputs. See the
+[MAP-Elites API and bounds](map-elites.md); run `pixi run test-map-elites`
+for archive, independent-model, and NEAT integration tests.
+
+Expression-tree **genetic programming** supports symbolic regression with
+seeded evolution, subtree crossover/mutation and bounded tree growth.
+See the [API contract](genetic-programming.md) and run
+`pixi run example-symbolic-regression` (`pixi run test-genetic-programming`
+for its native tests).
+
+`moea_d` adds scalar multiobjective optimization through Tchebycheff decomposition
+and neighboring subproblems, using the same `NSGAProblem` genome/variation
+interface. See [contracts and numerical limits](moea-d.md);
+run `pixi run test-moea-d` and `pixi run example-moea-d`.
+
+`monte_carlo_tree_search` adds bounded, seeded UCT for deterministic sequential
+planning and two-player games, with generic state/action types and max/min turns.
+See the [contract](monte-carlo-tree-search.md); run `pixi run test-mcts`
+and `pixi run example-take-away` for a game-search example.
+
+</details>

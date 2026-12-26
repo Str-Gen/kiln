@@ -13,7 +13,8 @@ runtime dependencies of the Mojo library.
 
 ## Boost module inventory
 
-The [README tables](../README.md#boost-and-kiln-at-a-glance) use the
+The [README totals](../README.md#boost-and-kiln-at-a-glance) and
+[module inventory](boost.md) use the
 [Boost superproject](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs)
 at `0a88d6c4156283adb7e9333321bae8c9824a443c` under the
 [Boost Software License 1.0](https://github.com/boostorg/boost/blob/0a88d6c4156283adb7e9333321bae8c9824a443c/LICENSE_1_0.txt).
@@ -40,8 +41,26 @@ rev=0a88d6c4156283adb7e9333321bae8c9824a443c
 diff -u \
   <(git -C sources/boost ls-tree -r "$rev" libs |
     awk '$1 == "160000" {sub(/^libs\//, "", $4); print $4}' | sort) \
-  <(sed -n '/^### Implemented subsets$/,/^<\/details>$/p' README.md |
-    grep '^|' | grep -oE '`[a-z0-9_/]+`' | tr -d '`' | sort)
+  <(awk -F'|' '/^\| `/ {print $2}' docs/boost.md |
+    grep -oE '`[a-z0-9_/]+`' | tr -d '`' | sort)
+```
+
+To reproduce the numerator and denominator for each family, count module
+paths in the first column and restrict the numerator to implemented rows.
+
+```sh
+awk -F'|' '
+  function row() {
+    if (total) printf "%s %d/%d\n", family, implemented, total
+  }
+  /^## / { row(); family = substr($0, 4); implemented = total = 0 }
+  /^\| `/ {
+    n = gsub(/`[a-z0-9_\/]+`/, "", $2)
+    total += n
+    if ($3 == " Implemented ") implemented += n
+  }
+  END { row() }
+' docs/boost.md
 ```
 
 This checks names and multiplicities only. Review each row against
