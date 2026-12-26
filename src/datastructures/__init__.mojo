@@ -973,3 +973,16 @@ from .carlson import (
     ellint_rd_many,
     ellint_rj_many,
 )
+from .elliptic_integrals import (
+    ellint_1,
+    ellint_2,
+    ellint_3,
+    ellint_1_many,
+    ellint_2_many,
+    ellint_3_many,
+)
+from .jacobi_elliptic import (
+    JacobiElliptic,
+    jacobi_elliptic,
+    jacobi_elliptic_many,
+)

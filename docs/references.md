@@ -7032,6 +7032,53 @@ with `cpp_bin_float<750>` in decimal digits. The
 [wave review](e-series/review-wave24.md) records the allowance,
 disagreements, scale handling and timing procedure.
 
+### Legendre and Jacobi panels
+
+Use the [same Boost HEAD, license, Math, Multiprecision and compiler
+settings](#symmetric-elliptic-integral-panels). The four headers are
+[first kind](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_1.hpp),
+[second kind](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_2.hpp),
+[third kind](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_3.hpp)
+and [Jacobi](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/jacobi_elliptic.hpp).
+Keep adapters in ignored `sources/E097`. Generate each of the
+[eight groups](../benchmarks/elliptic_inputs.mojo) at size 1,027.
+Call complete and partial forms, then the triple at the same modulus.
+Use exact promotion from double to `cpp_bin_float_quad`, repeat in
+double and compare widths 1, 2, 4 and 8.
+
+For very large arguments use `cpp_bin_float<750>` in decimal digits.
+Cross the following lists with each other.
+
+* k in 2⁻⁵¹², 1e−100, 1/64, 1/8, 1/2, 0.8, 0.99, predecessor and
+  successor of one, 1.25, 2, 1e150, 1e300, largest finite binary64.
+* u in −13.25, 2²⁰, 1e10, 2⁴⁴, 2⁵², 2⁵³, 1e80, −1e135, 1e230,
+  1e300, largest finite binary64.
+
+Use a = min(k,1/k). Subtract the nearest integer multiple of
+`4 * ellint_1(a)` from `u * max(1,k)`. Call the Jacobi function with
+this remainder. Above one divide sn by k and swap cn and dn.
+
+For the additional arcs take i from 0 to 512 inclusive. Set
+h = ((313i + 57) mod 1024)/1024 and t = ((73i + 1) mod 1027)/800.
+In rows 0 and 1 step the binary64 arc to its predecessor for i mod 3 = 0,
+successor for remainder 1, or leave unchanged otherwise.
+
+| Group | k | v | phi |
+|---|---|---|---|
+| 0 | 1 + (1 + 137i mod 1001)/256 | −2^(i mod 60) | asin(1/k) |
+| 1 | h | 1 + (1 + 443i mod 1001)/256 | asin(1/√v) |
+| 2 | 1 | 1 for odd i, −12 otherwise | π/2 − 2^(−1 − i mod 52) |
+| 3 | (1+h) 2^(147i mod 1024) | −2^(133i mod 1024) | (1/2+t/4)/k |
+| 4 | h | −2^(113i mod 1024) | t 2^(−(31i mod 1000)) |
+| 5 | h | 2^(113i mod 1024) | (1/2+t/4)/√v |
+| 6 | 1 + 2^(−1 − i mod 52) | −2^(7i mod 117) | predecessor of asin(1/k) |
+
+Form the original radicands in 210 decimal digits. Reject a negative
+radicand, then a nonpositive third-kind denominator. Use the
+[RF, RD and RJ expressions](elliptic-integrals.md#method-and-cost)
+and round once. The [review](e-series/review-wave25.md) gives
+thresholds, accuracy and benchmark details.
+
 ## Horizon continuation
 
 

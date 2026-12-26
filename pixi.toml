@@ -103,6 +103,10 @@ example-e-series = { depends-on = [
     "example-ellint-rf",
     "example-ellint-rd",
     "example-ellint-rj",
+    "example-ellint-1",
+    "example-ellint-2",
+    "example-ellint-3",
+    "example-jacobi-elliptic",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -201,7 +205,19 @@ test-e-series = { depends-on = [
     "test-ellint-rf",
     "test-ellint-rd",
     "test-ellint-rj",
+    "test-ellint-1",
+    "test-ellint-2",
+    "test-ellint-3",
+    "test-jacobi-elliptic",
 ] }
+test-jacobi-elliptic = "mojo run --fp-mode contract=off -I src tests/test_jacobi_elliptic.mojo"
+example-jacobi-elliptic = "mojo run --fp-mode contract=off -I src examples/jacobi_elliptic.mojo"
+test-ellint-3 = "mojo run --fp-mode contract=off -I src tests/test_ellint_3.mojo"
+example-ellint-3 = "mojo run --fp-mode contract=off -I src examples/ellint_3.mojo"
+test-ellint-2 = "mojo run --fp-mode contract=off -I src tests/test_ellint_2.mojo"
+example-ellint-2 = "mojo run --fp-mode contract=off -I src examples/ellint_2.mojo"
+test-ellint-1 = "mojo run --fp-mode contract=off -I src tests/test_ellint_1.mojo"
+example-ellint-1 = "mojo run --fp-mode contract=off -I src examples/ellint_1.mojo"
 test-ellint-rj = "mojo run --fp-mode contract=off -I src tests/test_ellint_rj.mojo"
 example-ellint-rj = "mojo run --fp-mode contract=off -I src examples/ellint_rj.mojo"
 test-ellint-rd = "mojo run --fp-mode contract=off -I src tests/test_ellint_rd.mojo"

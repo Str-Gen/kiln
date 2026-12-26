@@ -31,6 +31,7 @@ compatibility layer.
 | real functions | _pi_reduce, lambert_w, exponential_integral, riemann_zeta, cardinal_sine | [Lambert W, exponential integrals, zeta and sinc](transcendentals.md) |
 | wave functions | cyl_bessel, modified_bessel, bessel_prime, airy | [Real cylinder functions and Airy solutions](wave-functions.md) |
 | elliptic integrals | carlson | [Real symmetric forms, pole handling and scaling](carlson.md) |
+| Legendre integrals and Jacobi functions | elliptic_integrals, jacobi_elliptic | [Modulus, real arcs and large phases](elliptic-integrals.md) |
 | spectral tools | chebyshev, chebyshev_transform, jacobi, spherical_harmonic | [Series, approximation and real or complex bases](spectral-tools.md) |
 | orthogonal bases | three_term, associated_legendre, laguerre, hermite, gegenbauer | [Orthogonal polynomials and user-defined recurrences](orthogonal-bases.md) |
 | numerics | _compensated, _exact_products, numerical_stability, polynomial, estrin, root_finding, _root_dyadic, real_roots, series, convergents, series_sum, cohen_acceleration, _differentiation, taylor_jet, gradient_tape, _real_samples, adaptive_difference, lanczos_derivative, interpolation, shape_cubic, _knot_lookup, higher_hermite, parametric, _real_fft, cardinal, quadrature, _quadrature_samples, gauss_kronrod, gauss_hermite, sinh_sinh, ooura_fourier, dense_matrix, sparse_matrix, linear_systems, iterative_solvers, time_stepping, signals, raster, image_analysis | Numerical kernels, solvers, signal and image processing |
