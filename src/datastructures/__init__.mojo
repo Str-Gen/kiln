@@ -228,6 +228,13 @@ from .shape_cubic import pchip, makima
 from .higher_hermite import QuinticHermite, SepticHermite
 from .parametric import BezierCurve, CatmullRom, CurvePoints
 from .cardinal import CardinalTrigonometric, WhittakerShannon
+from .continuous_distribution import ContinuousDistribution
+from .positive_distributions import (
+    ExponentialDistribution,
+    GammaDistribution,
+    WeibullDistribution,
+    LognormalDistribution,
+)
 from .distributions import (
     DistributionError,
     NormalDistribution,

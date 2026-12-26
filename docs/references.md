@@ -7079,6 +7079,41 @@ radicand, then a nonpositive third-kind denominator. Use the
 and round once. The [review](e-series/review-wave25.md) gives
 thresholds, accuracy and benchmark details.
 
+### Positive distribution panels
+
+Use the [same Boost HEAD, license, Math and Multiprecision revisions](#symmetric-elliptic-integral-panels).
+The Math headers under `boost/math/distributions` are
+[exponential](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/exponential.hpp),
+[gamma](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/gamma.hpp),
+[Weibull](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/weibull.hpp),
+[lognormal](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/lognormal.hpp)
+and [normal](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/normal.hpp).
+Keep C++ adapters in ignored `sources/E101`. For each of these five
+laws take 257 rows from each group 0 through 7 in
+[positive_inputs.mojo](../benchmarks/positive_inputs.mojo).
+Evaluate `pdf(d,x)`, `cdf(d,x)`, `cdf(complement(d,x))`,
+`quantile(d,p)` and `quantile(complement(d,p))`, first in double,
+then with exact binary64 promotion to `cpp_bin_float_quad`. Round
+the latter outputs to double. Test widths 1, 2, 4 and 8.
+
+For an additional scalar panel take b in 1e−300, 1e−20, 1, 1e20, 1e300.
+Use exponential rate b, lognormal location 2 and scale 0.5, then gamma
+and Weibull scale b with each shape in 1e−6, 0.125, 0.25, 0.5, 0.99,
+1, 1.001, 2, 3, 7.75 and 1,024. For i from 0 to 95 let
+x = 2^(−1074 + (137i mod 2098)), p = 2^(−1 − (79i mod 1074)).
+Set x to b for multiples of four and to b's predecessor for multiples
+of eight. Set p to 0.5 and to the predecessor of one for remainders
+one and two modulo five respectively. Form subnormal powers from
+their bits. Use `cpp_bin_float<80>` in decimal digits. Where the
+gamma quantile evaluation failed, use 400 decimal digits. For the
+215 shape-one cases use `−scale * log1p(−p)`. For 25 cases at shape
+1e−6, let h = 2⁻¹⁰⁷⁵/scale. The lower bound
+`P(a,h) ≥ exp(a log(h) − h − log Gamma(1+a))` exceeded p in every
+case, so each scaled quantile rounds to zero.
+
+See [the review](e-series/review-wave26.md) for tolerances, disagreements
+and timing details.
+
 ## Horizon continuation
 
 

@@ -107,6 +107,10 @@ example-e-series = { depends-on = [
     "example-ellint-2",
     "example-ellint-3",
     "example-jacobi-elliptic",
+    "example-exponential-distribution",
+    "example-gamma-distribution",
+    "example-weibull-distribution",
+    "example-lognormal-distribution",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -209,7 +213,19 @@ test-e-series = { depends-on = [
     "test-ellint-2",
     "test-ellint-3",
     "test-jacobi-elliptic",
+    "test-exponential-distribution",
+    "test-gamma-distribution",
+    "test-weibull-distribution",
+    "test-lognormal-distribution",
 ] }
+test-lognormal-distribution = "mojo run --fp-mode contract=off -I src tests/test_lognormal_distribution.mojo"
+example-lognormal-distribution = "mojo run --fp-mode contract=off -I src examples/lognormal_distribution.mojo"
+test-weibull-distribution = "mojo run --fp-mode contract=off -I src tests/test_weibull_distribution.mojo"
+example-weibull-distribution = "mojo run --fp-mode contract=off -I src examples/weibull_distribution.mojo"
+test-gamma-distribution = "mojo run --fp-mode contract=off -I src tests/test_gamma_distribution.mojo"
+example-gamma-distribution = "mojo run --fp-mode contract=off -I src examples/gamma_distribution.mojo"
+test-exponential-distribution = "mojo run --fp-mode contract=off -I src tests/test_exponential_distribution.mojo"
+example-exponential-distribution = "mojo run --fp-mode contract=off -I src examples/exponential_distribution.mojo"
 test-jacobi-elliptic = "mojo run --fp-mode contract=off -I src tests/test_jacobi_elliptic.mojo"
 example-jacobi-elliptic = "mojo run --fp-mode contract=off -I src examples/jacobi_elliptic.mojo"
 test-ellint-3 = "mojo run --fp-mode contract=off -I src tests/test_ellint_3.mojo"
