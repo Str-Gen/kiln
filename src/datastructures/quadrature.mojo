@@ -16,6 +16,7 @@ enum QuadratureError(Equatable, ImplicitlyCopyable, Writable):
     case nonfinite_evaluation
     case invalid_budget
     case invalid_scale
+    case invalid_frequency
     case invalid_tolerance
 
 
@@ -196,8 +197,9 @@ struct QuadratureResult(ImplicitlyCopyable):
     """Owned estimate from the last complete level, or zero before one.
 
     error_estimate is infinite without two levels, except on empty
-    intervals. evaluations counts every callback, including those from an
-    unfinished level. levels counts only complete grids. Convergence is a
+    intervals or a sine transform at frequency zero. evaluations counts
+    sampled points, including unfinished levels and all lanes in a SIMD
+    group. levels counts only complete grids. Convergence is a
     numerical stopping test and cannot certify arbitrary functions.
     On nonempty intervals sampled_zero means every evaluation was zero.
     Its estimate is zero with infinite error. Split at known features or
@@ -247,12 +249,7 @@ struct _DETotal:
         self.signed = _Compensated()
         self.magnitude = 0
 
-    def add(mut self, y: Float64, weight: Float64):
-        if y == 0:
-            return
-        var a = frexp(y)
-        var b = frexp(weight)
-        var e = Int(a[1]) + Int(b[1])
+    def _align(mut self, e: Int):
         if e > self.exponent:
             var delta = self.exponent - e
             var previous = _de_scale(self.signed.value(), delta)
@@ -260,6 +257,14 @@ struct _DETotal:
             self.signed.add(previous)
             self.magnitude = _de_scale(self.magnitude, delta)
             self.exponent = e
+
+    def add(mut self, y: Float64, weight: Float64):
+        if y == 0 or weight == 0:
+            return
+        var a = frexp(y)
+        var b = frexp(weight)
+        var e = Int(a[1]) + Int(b[1])
+        self._align(e)
         var term = _de_scale(a[0] * b[0], e - self.exponent)
         self.signed.add(term)
         self.magnitude += abs(term)

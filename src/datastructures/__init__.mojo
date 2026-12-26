@@ -282,9 +282,14 @@ from .interpolation import (
     BarycentricRational,
     UniformCubicSpline,
     CubicHermite,
+    CubicSlopeRule,
     BilinearGrid,
     InterpolationError,
 )
+from .shape_cubic import pchip, makima
+from .higher_hermite import QuinticHermite, SepticHermite
+from .parametric import BezierCurve, CatmullRom, CurvePoints
+from .cardinal import CardinalTrigonometric, WhittakerShannon
 from .distributions import (
     DistributionError,
     NormalDistribution,
@@ -880,4 +885,196 @@ from .continuous_sampling import (
     PiecewiseConstantSampler,
     PiecewiseLinearSampler,
     sample_unit_sphere,
+)
+from .polynomial import (
+    PolynomialRing,
+    CheckedIntPolynomialRing,
+    FloatPolynomialRing,
+    Polynomial,
+    PolynomialField,
+    PrimePolynomialField,
+    polynomial_divmod,
+    polynomial_gcd,
+)
+from .estrin import estrin_evaluate, estrin_evaluate_many
+from .root_finding import (
+    RootBracket,
+    RootError,
+    RootStatus,
+    RootStep,
+    NewtonStep,
+    HalleyStep,
+    toms748_solve,
+    safeguarded_root,
+    safeguarded_newton,
+)
+from .real_roots import PolynomialRootError, cubic_roots, quartic_roots
+from .series import (
+    SeriesError,
+    SeriesStatus,
+    SeriesResult,
+    continued_fraction_b,
+    continued_fraction_a,
+)
+from .convergents import (
+    ConvergentError,
+    Convergent,
+    ConvergentBuilder,
+    simple_convergents,
+)
+from .series_sum import (
+    SeriesAccumulator,
+    PlainSeries,
+    CompensatedSeries,
+    sum_series,
+    sum_series_columns,
+)
+from .cohen_acceleration import cohen_acceleration, cohen_acceleration_columns
+from ._differentiation import DifferentiationError
+from .taylor_jet import TaylorJet, JetFunction, jet_derivatives
+from .gradient_tape import GradientTape, UnaryDerivative
+from ._real_samples import SIMDRealFunction as SIMDIntegrand
+from .adaptive_difference import (
+    adaptive_difference,
+    adaptive_differences,
+    AdaptiveDifference,
+    DifferenceFunction,
+    DifferenceError,
+    DifferenceStatus,
+)
+from .lanczos_derivative import LanczosDerivative, LanczosError
+from .gauss_kronrod import KronrodResult, gauss_kronrod
+from .gauss_hermite import gauss_hermite
+from .sinh_sinh import sinh_sinh
+from .ooura_fourier import OouraFourier, OouraSine, OouraCosine
+from ._inference import Alternative, MeanTestResult
+from .student_test import (
+    StudentResult,
+    SampleVarianceRule,
+    WelchVariance,
+    PooledVariance,
+    AdaptiveVariance,
+    one_sample_t_test,
+    two_sample_t_test,
+    paired_t_test,
+)
+from .mean_z_test import one_sample_z_test, two_sample_z_test
+from .runs_test import RunsResult, runs_test, median_runs_test
+from .ljung_box import LjungBoxResult, ljung_box
+from .linear_regression import LinearFit, linear_regression
+from .chatterjee import chatterjee_correlation, chatterjee_correlation_mnn
+from .anderson_darling import anderson_darling_normal
+from .signal_statistics import SignalToNoise, crest_factor, oracle_snr
+from ._special import SpecialFunctionError
+from .gamma_functions import (
+    SignedLogGamma,
+    signed_log_gamma,
+    signed_log_gamma_many,
+    gamma_ratio,
+    gamma_ratio_many,
+    log_gamma_ratio,
+    log_gamma_ratio_many,
+    gamma_delta_ratio,
+    gamma_delta_ratio_many,
+    log_gamma_delta_ratio,
+    log_gamma_delta_ratio_many,
+)
+from .digamma import digamma, digamma_many
+from .trigamma import trigamma, trigamma_many
+from .polygamma import polygamma, polygamma_many
+from ._probability import ProbabilityTails
+from .incomplete_gamma import (
+    gamma_p,
+    gamma_q,
+    gamma_tails,
+    gamma_tails_many,
+    gamma_p_inv,
+    gamma_q_inv,
+    gamma_inverse_many,
+)
+from .incomplete_beta import (
+    ibeta,
+    ibetac,
+    beta_tails,
+    beta_tails_many,
+    ibeta_inv,
+    ibetac_inv,
+    beta_inverse_many,
+)
+from .inverse_error import erf_inv, erfc_inv, erf_inv_many, erfc_inv_many
+from .owens_t import owens_t, owens_t_many
+from .lambert_w import (
+    lambert_w0,
+    lambert_wm1,
+    lambert_w0_many,
+    lambert_wm1_many,
+)
+from .exponential_integral import (
+    expint_ei,
+    expint_ei_many,
+    expint_n,
+    expint_n_many,
+)
+from .riemann_zeta import riemann_zeta, riemann_zeta_many
+from .cardinal_sine import (
+    sinc,
+    sinc_many,
+    sinc_derivative,
+    sinc_derivative_many,
+    sinc_radians,
+    sinc_radians_many,
+)
+from .three_term import ThreeTermRecurrence, RecurrenceStep, RecurrencePlan
+from .associated_legendre import legendre_p, legendre_p_many
+from .laguerre import laguerre, laguerre_many
+from .hermite import hermite, hermite_many
+from .gegenbauer import gegenbauer, gegenbauer_many
+from .chebyshev import (
+    ChebyshevSeries,
+    chebyshev_t,
+    chebyshev_u,
+    chebyshev_t_prime,
+    chebyshev_t_many,
+    chebyshev_u_many,
+    chebyshev_t_prime_many,
+)
+from ._real_samples import SIMDRealFunction
+from .chebyshev_transform import chebyshev_interpolate, chebyshev_approximate
+from .jacobi import jacobi, jacobi_many
+from .spherical_harmonic import spherical_harmonic, spherical_harmonic_many
+
+from .cyl_bessel import (
+    cyl_bessel_j,
+    cyl_bessel_j_many,
+    cyl_neumann,
+    cyl_neumann_many,
+)
+from .modified_bessel import (
+    cyl_bessel_i,
+    cyl_bessel_i_many,
+    cyl_bessel_k,
+    cyl_bessel_k_many,
+)
+from .bessel_prime import (
+    BesselCombination,
+    cylinder,
+    cylinder_many,
+    cyl_bessel_j_prime,
+    cyl_bessel_j_prime_many,
+    cyl_neumann_prime,
+    cyl_neumann_prime_many,
+    cyl_bessel_i_prime,
+    cyl_bessel_i_prime_many,
+    cyl_bessel_k_prime,
+    cyl_bessel_k_prime_many,
+)
+from .airy import (
+    airy_ai,
+    airy_ai_many,
+    airy_bi,
+    airy_bi_many,
+    airy_ai_prime,
+    airy_ai_prime_many,
+    airy_bi_prime,
+    airy_bi_prime_many,
 )

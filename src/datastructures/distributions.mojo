@@ -1,7 +1,8 @@
 """Checked distribution functions. See docs/distributions.md."""
 
 from std.builtin.globals import global_constant
-from std.collections import Array, ImmSpan
+from std.collections import ImmSpan
+from ._gaussian_coordinates import _POISSON_ORDER, _jacobian
 from .bounds import upper_bound
 from std.math import erfc, exp, isfinite, sqrt
 from std.memory import bitcast
@@ -21,13 +22,34 @@ enum DistributionError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_rank
 
 
-def _normal_extreme(z: Float64, gain: Float64 = 1) -> Float64:
-    # Called only for 37.5 <= z < 39. Integration by parts gives
+def _standardize[
+    width: SIMDLength, //
+](x: SIMD[.float64, width], location: Float64, scale: Float64) -> SIMD[
+    .float64, width
+]:
+    var distance = x - location
+    var finite = isfinite(distance)
+    if finite.reduce_and():
+        return distance / scale
+    # Finite operands can overflow subtraction only with opposite
+    # signs. Here dividing first cannot cause cancellation.
+    return finite.select(distance / scale, x / scale - location / scale)
+
+
+def _mills_factor[
+    width: SIMDLength, //
+](r: SIMD[.float64, width]) -> SIMD[.float64, width]:
+    # r = 1/z**2 with |z| >= 37.5. Integration by parts gives
     # a remainder bounded by the next term, 135135 / z**14.
-    var r = 1 / (z * z)
-    var scale = Float64(10395)
+    var scale = SIMD[.float64, width](10395)
     comptime for coefficient in [-945, 105, -15, 3, -1, 1]:
-        scale = scale.fma(r, Float64(coefficient))
+        scale = scale.fma(r, SIMD[.float64, width](Float64(coefficient)))
+    return scale
+
+
+def _normal_extreme(z: Float64, gain: Float64 = 1) -> Float64:
+    # Called only for 37.5 <= z < 39.
+    var scale = _mills_factor(1 / (z * z))
     scale *= (Float64(0.39894228040143267793994606) / z) * gain
 
     # Keep both factors normal until the final product so the result
@@ -79,14 +101,7 @@ struct NormalDistribution(ImplicitlyCopyable):
         """
         if not isfinite(x):
             raise DistributionError.nonfinite_argument
-        var distance = x - self._mean
-        var z: Float64
-        if isfinite(distance):
-            z = distance / self._scale
-        else:
-            # Finite operands can overflow subtraction only with opposite
-            # signs. Here dividing first cannot cause cancellation.
-            z = x / self._scale - self._mean / self._scale
+        var z = _standardize(x, self._mean, self._scale)
         var small = _normal_small(abs(z))
         if z < 0:
             return small, 1 - small
@@ -268,25 +283,6 @@ def _small_poisson(rate: Float64, k: Int) -> Tuple[Float64, Float64, Float64]:
             if weight < 1e-185:
                 break
     return _normalize_counts(left.value(), right.value(), point)
-
-
-comptime _POISSON_ORDER = 48
-
-
-def _jacobian() -> Array[Float64, _POISSON_ORDER + 1]:
-    # Invert u**2/2 = r - log(1+r) on the branch with sign(u)=sign(r).
-    # If r=u*A(u), then A**2 + u*A*A' = 1+u*A. Match coefficients,
-    # then differentiate r to get the change-of-variable factor.
-    var a = Array[Float64, _POISSON_ORDER + 1](fill=0)
-    a[0] = 1
-    for n in range(1, _POISSON_ORDER + 1):
-        var product = Float64(0)
-        for i in range(1, n):
-            product += a[i] * a[n - i]
-        a[n] = a[n - 1] / Float64(n + 2) - product * 0.5
-    for i in range(1, _POISSON_ORDER + 1):
-        a[i] *= Float64(i + 1)
-    return a^
 
 
 def _large_poisson(rate: Float64, k: Int) -> Tuple[Float64, Float64, Float64]:

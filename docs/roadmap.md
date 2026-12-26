@@ -8,7 +8,7 @@ boundaries and priorities against Boost HEAD.
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
 for the public API and gaps by module. The [E-series](../prompts/e-series.md)
-has **112 planned items remaining** after E032. The counts below refer to
+has **52 planned items remaining** after E092. The counts below refer to
 assignments with implementations in the package. Consult the linked evidence
 for tests on each CPU and the domain of each Boost comparison.
 
@@ -19,8 +19,8 @@ for tests on each CPU and the domain of each Boost comparison.
 | [Algorithms and numerics](horizon.md#components) | C01–C128 | [Verification limits](horizon.md#verification-scope-and-integration) |
 | [Structures and graphs](blue1/horizon.md) | D01–D128 | [Per-CPU checks and known discrepancies](blue1/horizon_status.md) |
 | [Integers, fixed geometry and sampling](../prompts/e-series.md) | E001–E032, through [piecewise linear sampling](e-series/piecewise-linear.md) and [uniform sphere points](e-series/sphere.md) | [Wave 8 verification and limits](e-series/review-wave08.md) |
-| [Numerical methods](../prompts/e-series.md#wave-9--polynomials) | Existing [interpolation](interpolation.md), [quadrature](quadrature.md) and [central differences](numerical-stability.md) are starting points | E033–E060 cover polynomials, roots, series, derivatives, curves and integration |
-| [Statistics and functions](../prompts/e-series.md#wave-16--inference) | Existing [sample statistics](sample-statistics.md) and [resampling](resampling.md) | E061–E100 cover inference, special functions and spectral tools |
+| [Numerical methods](../prompts/e-series.md#wave-9--polynomials) | E033–E060, [polynomials](e-series/review-wave09.md), [root solvers](e-series/review-wave10.md), [series](e-series/review-wave11.md), [derivatives](e-series/review-wave12.md), [Hermite interpolation](e-series/review-wave13.md), [paths and sampled data](e-series/review-wave14.md) and [integration](e-series/review-wave15.md), plus earlier [interpolation](interpolation.md), [quadrature](quadrature.md) and [central differences](numerical-stability.md) | [Domain and convergence limits](integration.md) |
+| [Statistics and functions](../prompts/e-series.md#wave-16--inference) | [Sample statistics](sample-statistics.md), [resampling](resampling.md), E061–E064 [inference](e-series/review-wave16.md), E065–E068 [model checks](e-series/review-wave17.md), E069–E072 [the gamma family](e-series/review-wave18.md) with E073–E076 [probability kernels](e-series/review-wave19.md), E077–E080 [real special functions](e-series/review-wave20.md), E081–E084 [orthogonal bases](e-series/review-wave21.md), E085–E088 [spectral tools](e-series/review-wave22.md) and E089–E092 [wave functions](e-series/review-wave23.md) | E093–E100 cover symmetric and elliptic integrals |
 | [Probability](../prompts/e-series.md#wave-26--positive-continuous-laws) | [Normal tails, binomial, Poisson and empirical CDFs](distributions.md) | E101–E132 add distribution functions. E133–E144 add generators. A CDF alone does not supply a sampler. |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
@@ -66,6 +66,8 @@ For a single persistent session use the [two-worktree guide](../prompts/paired.m
 | Locate runs in sorted data | [lower_bound, upper_bound and equal_range](bounds.md) |
 | Partition by rank or retain a prefix | [nth_element and smallest_k](selection.md) |
 | Reconcile ordered streams with duplicates | [Sorted set operations](sorted-sets.md) |
+| Fit a line, check dependence or normality, measure signal power | [Model checks](model-checks.md) |
+| Compare means or test a sequence | [Student, known-variance, runs and Ljung–Box tests](inference.md) |
 | Reuse a binary delimiter | [HorspoolPattern](horspool.md) |
 | Parse records or convert a packed array | [Checked endian fields](endian.md) |
 

@@ -6973,6 +6973,999 @@ decimal output for floating checks. The sphere driver also times dimensions
 Boost uses its ordinary sampler at every dimension. See the
 [wave review](e-series/review-wave08.md) for results.
 
+### Polynomial panels
+
+[Owned polynomials](e-series/polynomial.md), [division](e-series/polynomial-divmod.md),
+[monic GCD](e-series/polynomial-gcd.md) and [Estrin evaluation](e-series/estrin.md)
+use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+The external reference is [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10`, with Boost Software
+License 1.0. The comparison checkout uses
+[Boost 0a88d6c](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c).
+The [2026-12-23 HEAD](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+points to the same Math and
+[Integer](https://github.com/boostorg/integer/tree/875463847808ac12696ea9f5d879b1c5b5d20918)
+revisions. Only the unrelated Context gitlink differs between those
+two sets of library revisions. Use the same include roots and dependency audit as the
+sampling panels. On Intel add `-march=x86-64-v3` to the GCC flags.
+For packaged runs, replace `-I src` with `-I build`.
+
+All indices below start at zero. Use increasing powers. Print leading
+zeros beyond the degree to preserve each fixed row shape. For E033–E035
+iterate s from 0 through 255. Print s and coefficient index k followed
+by the specified results. Compare the integer records byte for byte.
+
+* **E033** uses [polynomial.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/polynomial.hpp)
+  with signed 64-bit integers. Take seven aᵢ = (17s+3i) mod 11 − 5
+  and five bᵢ = (5s+7i) mod 13 − 6. Emit the sum, difference and
+  product at k = 0 through 10, then the three evaluations at x = 2
+  with k = −1. All intermediates here fit on both sides.
+* **E034** calls `quotient_remainder` in the same header. Supply an
+  external residue type with canonical values 0 through 100, operations
+  modulo 101 and division by multiplication with b⁹⁹ modulo 101 for
+  nonzero b. Use the non-integer field path. For seven aᵢ = (17s+3i)
+  mod 101 and four bᵢ = (5s+7i) mod 101, set b₃ = (s mod 100)+1.
+  Emit quotient and remainder coefficients for k = 0 through 6.
+* **E035** uses [polynomial_gcd.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/polynomial_gcd.hpp).
+  Multiply the common factor [s+1, 2s+1, 1] by [1,1] and [2,1] separately
+  over the same field. Call `boost::integer::gcd_detail::Euclid_gcd`
+  and divide the result by its leading coefficient. Print the monic
+  coefficients at k = 0 through 3. This compares the internal Euclidean
+  routine. The public overloads select integer-content or floating-point
+  domains and exclude this exact bounded field.
+* **E036** calls `evaluate_polynomial_estrin` on a fixed double array
+  in [estrin.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/estrin.hpp).
+  For n in [1,3,16,33,128], s in [0,31] and j in [0,128], use n
+  coefficients ((17s+3i) mod 31 − 15)/16 and x = (j−64)/64.
+  Emit length index, s, j and the value. Match keys, require finite
+  values and bound absolute error by 10⁻¹² + 10⁻¹² × |Boost|.
+
+#### Polynomial timings
+
+Use the linked Mojo drivers and separate C++ programs. The machine,
+affinity and timing protocol follow the [sampling review](e-series/review-wave08.md#measurements).
+Exclude input setup. Keep the same input array and query order. Each
+program accumulates a checksum and prints it with nanoseconds per operation.
+Require exact checksums for E033–E035. E036 uses finite checksums within
+10⁻⁸ + 10⁻¹² × |Boost|.
+
+* E033 multiplies arrays of length n = 4, 16 or 64 with coefficients
+  (i mod 7)−3 and (i mod 11)−5 and both leading entries set to one.
+  E035 uses a common factor of length n with (17+3i) mod 101 and
+  leading one, then the same two linear multipliers as above. Use
+  floor(65,536/n²) calls. Consume coefficient i mod (2n−1) of each
+  product or i mod n of the monic GCD.
+* E034 uses (n,m) = (8,4), (32,16), (64,32), the s = 1 formulas above,
+  and leading coefficients one and three. Use floor(65,536/(nm)) calls.
+  Consume quotient coefficient i mod (n−m+1) and remainder coefficient
+  i mod m. The arithmetic, division and GCD panels include result
+  construction and destruction.
+* E036 uses the same five lengths, s = 1, and cycles through the 129
+  evaluation points. Time 16,384 single calls. Separately time batches
+  of m = 1, 17 or 4,099 points, repeated floor(16,384/m) times. Start
+  each point span one double into storage. Allocate a fresh initialized
+  output list or vector per batch. Consume all results in index order.
+  Compare each width with the same scalar Boost loop. Fixed-size
+  polynomial scratch is local to the evaluator on both sides.
+
+### Real root solver panels
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+The [Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and Kiln's [inventory](#boost-module-inventory) pin the same
+[Boost.Math tree](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use local module includes and inspect compiler dependency files for
+unexpected Boost headers. The [pinned stdlib](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+has `math` square roots, `nextafter` in `utils/numerics.mojo` and SIMD
+operations, but no matching bracket or all-real-root API was identified.
+Use its square roots on the common quadratic and biquadratic fixtures.
+
+For each panel use binary64, indices i = 0 through 127 and 17 significant
+decimal digits or shortest round-trip output. Join by operation, family
+and index, retaining each native variant. Require absolute estimate
+difference ≤ 10⁻¹⁰ + 10⁻¹⁰|reference| and report exceptions. Check each
+side's residual independently. Timing uses the same families. Require
+each common checksum to agree within 10⁻⁷ + 10⁻¹⁰|reference|. See the
+[wave review](e-series/review-wave10.md) for all differences and costs.
+
+**E037–E038.** Set t = (i+1)/17. Use x²−t on [0,4], (x−t)(1+x²)
+on [−1,10] and x³−t on [0,4]. Compare against √t, t and ∛t. Require
+absolute residual ≤ 10⁻⁹ + 10⁻¹⁰|t|. Check the returned Kiln endpoint
+values, signs, call limit of 128, and width ≤ 10⁻¹² + 10⁻¹² times the
+larger endpoint magnitude. Time 4,096 calls per family cycling i, consuming
+the sum of estimates and tracking the native callback count.
+
+- E037 uses [toms748_solve.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/toms748_solve.hpp)
+  with the same width predicate, both initial values supplied and 126
+  remaining calls. Select the lower-residual endpoint on both sides.
+  The C++ driver evaluates the two final residuals again since it only
+  receives the two coordinates. Require identical intervals, evaluations
+  and estimates across native widths 1, 2 and 4.
+- E038 uses [roots.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/roots.hpp)
+  with `newton_raphson_iterate` and `halley_iterate`. Use the same
+  analytic derivatives on both sides. Boost starts at the midpoint,
+  requests 40 binary digits and allows 128 iterations. Kiln caches
+  derivative samples at the endpoints and stops on bracket width. Compare
+  numerical answers and retain thrown evaluations separately. Exclude an
+  entire family from the affected Boost timing if any of its calls throw.
+
+**E039–E040.** Set t = 1 + (i+1)/128. Use the coefficient rows in
+[cubic_roots.mojo](../benchmarks/cubic_roots.mojo) and
+[quartic_roots.mojo](../benchmarks/quartic_roots.mojo). Pass coefficients
+in descending order to Boost.Math
+[cubic_roots.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/cubic_roots.hpp)
+or [quartic_roots.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/quartic_roots.hpp).
+Discard only NaN padding and sort finite reference values. Require exact
+counts, bit-identical native widths and |P(x)| ≤ 10⁻⁹ Σ |cⱼ| |x|ʲ
+where cⱼ multiplies xʲ. Compare to the independent factorizations too.
+For timing, solve all 128 inputs once per sample. Accumulate the total
+number of roots and sum of (rank+1) times each returned value.
+
+| Family | Cubic | Quartic |
+|---|---|---|
+| Factored | (x+3)(x−t)(x−4) | (x+4)(x+2)(x−t)(x−5) |
+| Single power | x³−t | x⁴−t |
+| Mixed | (x+3)(x²−t) | (x²−9)(x²−t) |
+| Empty | — | x⁴+t |
+
+The external families have separated roots and normal leading
+coefficients. The native tests separately check exact multiplicities,
+large scale differences, subnormals, midpoint ties and leading zeros.
+The Boost quartic implementation treats a sufficiently small leading
+coefficient as a degree reduction. Kiln removes only exact zeros.
+
+### Fraction and series panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the [inventory](#boost-module-inventory) use the same
+[Boost.Math revision](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Compile against those local headers and check generated dependencies
+for other installations. The
+[pinned stdlib](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+has `math.gcd`, elementary functions and `SIMD.reduce_add`. Use these
+on the common rational, closed-form and exactly additive dyadic
+fixtures. The indexed stopping rules, checked histories and Cohen
+transform require independent models.
+
+Use zero-based indices. Require identical metadata, generator call
+counts and integer records. For binary64 estimates require finiteness
+and absolute deviation at most 10⁻¹² + 10⁻¹² × |reference|. Compare
+widths directly. For accumulated timing checksums use
+10⁻⁸ + 10⁻¹¹ × |reference|, exact integers and counts. Keep typed
+failure cases, unsupported domains and convergence policies with
+different stopping criteria in the native tests.
+
+**E041.** For [fraction.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/fraction.hpp)
+compare `continued_fraction_b` and `continued_fraction_a` with finite
+positive truncations of 2, 7, 12 and 18 terms. For each seed s from
+0 to 1,023 generate
+
+    aᵢ = 1 + ((s + 17i) mod 251) / 512
+    bᵢ = 1 + ((11s + 23i) mod 127) / 256
+
+Use both tolerances zero in Mojo and pass Boost a zero factor and n−1
+remaining steps after its initial sample. Count generator calls directly.
+The Boost method updates a multiplicative correction. It can stop early
+if this rounds to one. Require exactly n invocations on this panel.
+Evaluate the same finite nested expressions from the inside in rational
+arithmetic and round once. Test widths one and two. The native recurrence
+can cross a pole without substituting a small value for a zero denominator.
+
+**E042.** For [simple_continued_fraction.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/simple_continued_fraction.hpp)
+take (d+i)/d for d in 1, 8, 64, 256 and i from 0 to 4,095.
+These are exactly representable. Read `partial_denominators()` from
+`simple_continued_fraction<double, std::int64_t>`, reconstruct
+convergent numerators and denominators from adjacent pairs and compare
+every triple at widths one and two. Kiln takes exact integers with a
+budget of 128. Check the canonical quotients with Euclidean division
+and the final fraction by reduction. The Boost coefficient finder
+starts from a floating value and applies its own termination heuristic.
+No claim extends to arbitrary rational inputs rounded to binary64.
+
+**E043.** For [series.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/series.hpp)
+make 64 rows and 3, 67 or 1,031 columns. Start one Float64 into storage.
+At row r and column j, take
+
+    x = (1 + ((131j + 17r) mod 1024) / 1024) × 2^(−(1 + j mod 3)r)
+
+Negate x when both indices are odd. Use initial value 0.25, absolute
+tolerance zero and relative tolerance zero or 10⁻¹². No term vanishes.
+Compare `sum_series` and `PlainSeries` with one qualifying term,
+counting calls separately because the Boost counter changes after
+the stop test. Also compare `CompensatedSeries` with the correctly
+rounded exact dyadic sum of each consumed prefix. Run the callback
+and every column width 1, 2, 4 and 8. Later values in inactive lanes
+are outside the mathematical sum.
+
+**E044.** For [cohen_acceleration.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/cohen_acceleration.hpp)
+supply identical nonnegative magnitudes
+1 / (1 + (1 + s mod 5)i + s/64) at lengths 8, 16, 22, 32 and 40,
+seeds 0 through 1,023. Pass the count explicitly. Boost builds
+floating coefficients at runtime. Kiln generates integer coefficients
+at compile time. Compare single spans and a transposed table, each
+at offset one, with widths 1, 2, 4 and 8. Independently reconstruct
+the [binomial weights](series-summation.md#cohen-acceleration)
+and apply them exactly to the binary64 inputs before rounding.
+
+See [wave 11](e-series/review-wave11.md) for measurements and scope.
+
+### Derivative panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the [inventory](#boost-module-inventory) use the same
+[Boost.Math revision](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Compile against those headers and audit generated dependencies. Keep
+the C++ drivers outside the package. Check [stdlib math](https://github.com/modular/modular/blob/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/math/math.mojo)
+on the shared elementary functions. Use analytic derivatives and
+independent small least-squares calculations for propagated values.
+
+Use Float64 and C++ double, strict evaluation without contraction,
+no fast math, zero-based indices, CSV with decimal round-trip precision
+and one LF per record. Compare all values at widths 1, 2, 4 and 8. Reject
+nonfinite results. Require exact agreement on dimensions and discrete
+data for shared policies. Numerical budgets below use absolute difference.
+
+**E045** uses [autodiff.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/differentiation/autodiff.hpp).
+Take `make_fvar<double,6>(x)` at x = (j − 512)/512 for 0 ≤ j < 1,024.
+For each function in order evaluate all points and record mode, j and
+derivatives 0 through 6. Use (x²+x)(x−1), (x+1)/(x+3), exp(x)sin(x),
+log(x+2)+√(x+2) and sin²(x)+cos²(x). Prepend width to each native
+row. Compare with Boost and analytic derivatives within
+2e−11 × (1 + |reference|). Include the phase shift kπ/4 and multiplier
+2^(k/2) for derivative k of exp(x)sin(x).
+
+**E046** uses [autodiff_reverse.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/differentiation/autodiff_reverse.hpp).
+Rewind the reference tape per point. Make two `rvar<double,1>` variables
+at x = −1 + floor(j/64)/32 and y = 1 + (j modulo 64)/32, j = 0 through
+4,095. Use (xy+x)²+y, (x+y)/(y+1), sin(x)exp(y), log(y)+√y+cos(x) and
+(xy)²−xy+x. Materialize the reused terms. Emit mode, j, primal value,
+x adjoint and y adjoint from `grad`. Prepend native width. Compare
+with Boost and analytic gradients using the E045 budget. The native
+tape has explicit ownership and the reference uses a thread-local
+active tape. Compare derivatives, leaving graph storage independent.
+
+**E047** uses [finite_difference.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/differentiation/finite_difference.hpp).
+Compare one centered level of `finite_difference_derivative` with its
+error pointer enabled for p = 2, 4, 6 and 8. For each p apply z³−3z+1,
+sin(z), exp(z), 1/(2+z) and the constant 1 on the E045 grid. Record p,
+mode, j, sample count, step, derivative and estimated error. Use the
+nearest sampled displacement for the reference step. Check p+2 samples
+and step agreement within 2e−16 + 2e−15 |step|. Require slope agreement
+within 2e−10 × (1 + |reference|). Check that both error estimates are
+finite and nonnegative. They use different local error models.
+
+For a separate native check use the same five functions at j/64 with
+−64 ≤ j < 64, for each order and each side. Start at step 1/16, budget
+160 and absolute tolerance 1e−8 with zero relative tolerance. Require
+a tolerance stop, valid evaluation counts and absolute error at most
+2e−8 against analytic derivatives. On both grids compare independent
+centers in SIMD groups with scalar centers. Require equal steps, counts
+and reasons and the one-level numerical budget for values and estimates.
+
+**E048** uses [lanczos_smoothing.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/differentiation/lanczos_smoothing.hpp).
+Instantiate `discrete_lanczos_derivative<double,d>` for d = 1 and 2 at
+spacing 0.125. For r = 3, 5, 9 and 18, degrees 3, 4 and 5, and n = 2r+1,
+2r+10 and 257, use five inputs. At j let u = (j − floor(n/2))/n. Use u,
+(0.5u²−1)u, u plus noise, 1.5 and sin(3u). For noise set a UInt64 state
+to 20261224 + n, then multiply by 6364136223846793005 and add
+1442695040888963407 modulo 2⁶⁴ before each draw. Divide the high 24 bits
+by 2²⁴ and subtract 1/2. Offset native input by three doubles. Record d,
+r, degree, n, mode, j and values from both whole-signal and indexed
+operations. Check all samples including both endpoints within
+2e−9 + 2e−10 |reference|. Check plain and compensated native policies,
+both indexed and bulk. The degree-two acceleration extension has an
+independent five-point calculation in the native suite.
+
+See the [wave 12 review](e-series/review-wave12.md) for measurements.
+
+### Shape interpolation panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+selects [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Audit dependency files against the pinned checkout. The Mojo
+[math](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/math)
+and [algorithm](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/algorithm)
+modules supply elementary functions and iteration. They have no
+equivalent curve constructors or query API. Use independent polynomials
+and the existing [cubic interpolation](interpolation.md#c38--cubic-hermite-curves)
+where operations overlap. All coordinates and outputs are Float64 or
+C++ double with contraction disabled. Emit round-trip decimal CSV in
+order of n, mode, endpoint option, query index, x and increasing
+derivative order starting at zero. Require exact agreement on indices
+and coordinates. Reject nonfinite results on the shared domain.
+
+For n in 4, 5, 8, 9, 17, 33, 65 and 257 set x₀ = −3 and
+hᵢ = (2 + (37i + 3) mod 9)/8. Add each hᵢ to obtain xᵢ₊₁.
+Use queries xᵢ + jhᵢ/8 with j = 0…7 in each interval followed by
+the final knot. Require the supplied knot data exactly in Kiln.
+Check point and batch calls at widths 1, 2, 4 and 8 against scalar
+results, including offset query spans for the higher orders.
+
+**E049 and E050** use [pchip.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/pchip.hpp),
+[makima.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/makima.hpp) and [detail/cubic_hermite_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/cubic_hermite_detail.hpp).
+Use constant 2, x/4−3, floor(i/4), i mod 2, sin(x) and J(i,0)
+where J(i,j) = (((179i + 54 + 71j) mod 101) − 50)/16. For each
+mode compare default slopes and then overrides −0.5 and 1.25. Check
+values and first derivatives within 2e−11 × (1 + |reference|).
+Verify the default PCHIP results stay between neighboring values and
+the local slope has the interval's direction within roundoff. The
+native extensions for two and three knots use independent tests.
+
+**E051 and E052** use [quintic_hermite.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/quintic_hermite.hpp),
+[detail/quintic_hermite_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/quintic_hermite_detail.hpp),
+[septic_hermite.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/septic_hermite.hpp) and [detail/septic_hermite_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/septic_hermite_detail.hpp).
+Use nonuniform constructors with moved vectors. Begin with sin(x) and
+then (x/256)³ − x/512 + 1 and their physical derivatives. Use a third
+fixture with columns i mod 2, i mod 3 − 1, (i mod 5 − 2)/2 and
+(i mod 7 − 3)/4. Finish with J(i,j) for column j. Retain the first
+three columns for quintic and all four for septic. Compare through
+second order for quintic. The nonuniform Boost septic implementation
+returns NaN for `double_prime` on this pin and exposes no third
+derivative. Confirm that limitation separately, then compare the
+shared value and first derivative. Use 8e−10 + 2e−10 |reference|
+for all higher-order comparisons.
+
+Independently treat the binary64 inputs as rationals. For cubics,
+derive slopes with the [local formulas](shape-interpolation.md#cubic-slope-rules)
+directly, including the two extrapolated slopes on each side for
+modified Akima. For every degree 2k + 1 fit on [0,1] with monomial
+coefficients. The first k+1 coefficients are the left derivatives
+times hʲ/j!. Subtract their derivatives at 1 from the rescaled right
+observations and solve the remaining k+1 equations with rational
+elimination. Differentiate the resulting polynomial and divide
+derivative d by hᵈ. Check all native orders, including septic orders
+two and three, against this model with the same budgets.
+
+See the [wave 13 review](e-series/review-wave13.md) for timings.
+
+### Parametric and cardinal panels
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+selects [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use this gitlink, also present in the inventory checkout at
+`0a88d6c4156283adb7e9333321bae8c9824a443c`. Build isolated C++17
+drivers and check compiler dependency files for header provenance.
+The pinned [Mojo math module](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/math)
+supplies elementary arithmetic and phase reduction. No matching
+curve, FFT interpolator or sinc reconstruction API was found.
+
+Generate [these inputs](../benchmarks/curve_inputs.mojo) independently
+in each language. Use double and Float64 with contraction off. Write
+round-trip comma-separated decimals in the following loop order. Match
+the integer fields exactly. Reject nonfinite results. For other fields
+use absolute difference divided by max(1, absolute reference), bounded
+by 2×10⁻¹² for E053, 10⁻¹¹ for E054 and 5×10⁻¹¹ for E055 and E056.
+Within each native program check scalar results against all query
+widths 1, 2, 4 and 8. Also exercise all four FFT widths.
+
+**E053 and E054** use dimension d in 2, 3. Within each point count n
+take seeds s = 0, 1, 7, 23. At point i starting at zero set coordinate
+zero to i/8 + ((3i+s) mod 7)/128. For coordinate k > 0 use
+((i²(k+3) + i(13+2s) + s(k+1)) mod 67 − 33)/16. Emit d, n, s,
+closed flag, query index, coordinate, parameter, value coordinate,
+tangent coordinate. Loop over coordinates inside queries.
+
+- For E053 use [bezier_polynomial.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/bezier_polynomial.hpp)
+  with [bezier_polynomial_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/bezier_polynomial_detail.hpp).
+  Use n = 2 through 33, closed flag zero, t = j/128 for j from 0
+  through 128 inclusive. Require exact parameters. Compare both
+  `operator()` and `prime` to [Bézier paths](parametric-curves.md#bézier-evaluation).
+- For E054 use [catmull_rom.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/catmull_rom.hpp)
+  with α = 0.5. Take n = 4, 5, 7, 11, 16, 19, 32, 63, 67, each
+  first open then closed. On each interval [a,b] take the eight
+  parameters a + (b−a)j/8 for j from 0 through 7 using each
+  implementation's own knots. Append the final parameter once.
+  Compare every parameter and position. At the closed endpoint take
+  Boost's tangent at zero. The final parameter leads to an out-of-range
+  i+2 access in this revision of `prime`. Check the native seam directly.
+  Record every raw tangent discrepancy. The reference's first interior
+  quadratic blend differs between value and derivative. Retain the
+  original budget and independently check all derivatives with the
+  [reconstruction procedure](e-series/review-wave14.md#catmullrom-tangents).
+  Direct tangent timings cover shared knot behavior only.
+
+**E055 and E056** use n = 1, 2, 3, 4, 5, 7, 8, 11, 16, 19, 32, 63,
+64, 127, 128, 257. In order use ((3i²+17i+5) mod 71 − 35)/8,
+alternating +1.5 and −1.5, a single 2 at floor(n/2) amid zeros,
+and constant 1.25. For each mode use origin −3.5 and steps 0.25, 1.5.
+For j from 0 through 256 take normalized coordinate n(j−96)/64,
+then append all original sample positions. Emit n, zero-based mode,
+step index, query index, time, value and first derivative. Require
+exact query times.
+
+- E055 uses [cardinal_trigonometric.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/cardinal_trigonometric.hpp),
+  [cardinal_trigonometric_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/cardinal_trigonometric_detail.hpp)
+  and [fft.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/fft.hpp). Append second derivative, integral,
+  squared L² norm and period, requiring exact periods. Use the same
+  cosine convention for an even Nyquist frequency. Check values,
+  derivatives and period integrals against analytic waves in Mojo.
+- E056 uses [whittaker_shannon.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/whittaker_shannon.hpp)
+  and [whittaker_shannon_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/whittaker_shannon_detail.hpp).
+  Compare the finite sum and physical derivative on the same axis.
+  Native tests add the removable singularity, tiny offsets, large
+  signed coordinates and compensated summation.
+
+See [uniform sample conventions](cardinal-interpolation.md) and
+the [wave 14 review](e-series/review-wave14.md) for measurements.
+
+### Integration panels
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+selects [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+This is also the Math gitlink in the local inventory at
+`0a88d6c4156283adb7e9333321bae8c9824a443c`. Use double and Float64
+with contraction off. Compile separate C++17 programs with these
+Boost include directories and check the emitted dependency files.
+The [pinned stdlib](https://github.com/modular/modular/tree/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std)
+has `collections/binary_heap.mojo`, SIMD and elementary math. It does
+not supply the four quadrature algorithms.
+
+Recreate [the integrands](../benchmarks/integration_inputs.mojo)
+in both languages. In each loop let i run from 0 to 127, β = (i+1)/16
+and s = (−1)ⁱ. Set nominal tolerance 10⁻¹², using both absolute and
+relative targets in Mojo. Retain the C++ driver and comparison CSVs
+under `sources/E0NN/` and `profiling/E0NN/intel/` respectively.
+Emit round-trip numbers in loop order. The first column N is the
+order for E057 and E058, zero for E059 and the cosine flag for E060.
+Follow it with the adaptive flag, mode, i, result, point count and
+reported error (zero for E058). Native rows insert the evaluation
+width after i (0 for a scalar callable, then 1, 2, 4 and 8) and
+append the panel or level count and status (1 and `fixed` for E058).
+
+- **E057** uses [gauss_kronrod.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/gauss_kronrod.hpp),
+  [gauss.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/gauss.hpp) and [legendre_stieltjes.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/legendre_stieltjes.hpp).
+  For N = 15, 21, 31 run one panel, then adaptive, over [−s,s].
+  Compare `gauss_kronrod<double,N>::integrate` at depths 0 and 15
+  against budgets N and 24,577 respectively. Modes 0–2 are
+  exp(β(x−1)), cos(4βx) and k/(1+(k(x−p))²), with
+  k = 4+3(i mod 64) and p = ((i mod 17)−8)/16. Check adaptive
+  solutions against exponential, sine and arctangent primitives.
+- **E058** uses [gauss_hermite.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/gauss_hermite.hpp).
+  Compare `gauss_hermite<double,N>::integrate` for N = 7, 10, 15, 32, 63.
+  Modes 3–5 are exp(βx/4), cos(βx) and 1/(1+βx²). The weight exp(−x²)
+  is implicit. Match the fixed rule even when its discretization
+  error is large. Check polynomial exactness separately.
+- **E059** uses [sinh_sinh.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/sinh_sinh.hpp) and
+  [detail/sinh_sinh_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/detail/sinh_sinh_detail.hpp). Reuse a default
+  `sinh_sinh<double>` with `integrate(f,1e-12)`. Native calls use
+  center zero and unit scale. Modes 6–8 are exp(−(βx)²),
+  β/(1+(βx)²) and β/(1+(βx)²)², with integrals √π/β, π and π/2.
+- **E060** uses [ooura_fourier_integrals.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/ooura_fourier_integrals.hpp) and
+  [detail/ooura_fourier_integrals_detail.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/detail/ooura_fourier_integrals_detail.hpp). Reuse
+  `ooura_fourier_sin<double>` then `ooura_fourier_cos<double>`
+  with eight initial levels at ω = sβ. Both use modes 9 and 10,
+  exp(−x) and 1/√x. The respective sine results are ω/(1+ω²) and
+  s√(π/(2β)). Cosine gives 1/(1+ω²) and √(π/(2β)). Finish sine
+  with mode 11, 1/x giving sπ/2, and cosine with mode 12,
+  1/(1+x²) giving π exp(−β)/2.
+
+Match all keys and reject nonfinite estimates. Bound absolute
+difference divided by max(1, |reference|) by 5×10⁻¹² against Boost,
+the scalar callable and each available analytic target. Demand a
+converged status and an error indicator within target on the native
+adaptive panel. For fixed rules require exactly N evaluations in
+both programs. Adaptive policies, stopping estimates and work need
+not coincide. See [integration contracts](integration.md) and
+[wave 15 results](e-series/review-wave15.md).
+
+### Inference panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the inventory revision `0a88d6c4156283adb7e9333321bae8c9824a443c`
+select the same [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use [univariate_statistics.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/univariate_statistics.hpp) for the reference
+mean, sample variance and median. Tail and continued-fraction references
+include [beta.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/beta.hpp), [gamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/gamma.hpp),
+[normal.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/normal.hpp), [students_t.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/students_t.hpp)
+and [chi_squared.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/chi_squared.hpp). Use the locked Mojo
+build with `-O3 --fp-mode contract=off -I build -I benchmarks` and
+C++17 with `-O3 -march=x86-64-v3 -DNDEBUG -ffp-contract=off` on Intel.
+Inspect compile dependencies for stray system Boost headers.
+
+Generate both streams separately as in [inference_inputs](../benchmarks/inference_inputs.mojo).
+Use n in [5,8,17,31,64,127,263,513], j from 0 to 127, and m = n+j mod 5
+with the remainder taken before addition. Left and right have n and m
+entries and initial UInt64 states j+17 and j+371. Advance before each
+zero-based i by s ← 6364136223846793005s + 1442695040888963407 modulo
+2⁶⁴. Set v = ((s >> 32) mod 33)−16. If j mod 3 = 1 set every i mod 3
+= 1 to zero. If j mod 3 = 2 add 3((i mod 9)−4). Finally fix the first
+three values to [−5,0,9] on the left and [−3,7,−4] on the right.
+Divide by 8 on both sides, multiplying the right by 2^(j mod 4).
+Use µ = ((j mod 13)−6)/16.
+
+Emit one row per (n,j,mode) for Boost double and one per key and width
+1, 2, 4 and 8 for Mojo. Preserve the signed statistic, two-sided
+probability (upper for E064), degrees of freedom or exact count key
+and raw reference probability where different. Compare statistics
+and degrees within 3×10⁻¹²(1+|reference|), probabilities within
+3×10⁻¹² absolute, and all discrete outputs exactly. Require finite
+values and the same bounds against width one.
+
+- **E061** uses [t_test.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/t_test.hpp). In order compare
+  `one_sample_t_test` with null µ, `paired_samples_t_test` on n pairs,
+  `two_sample_t_test` on n and m with adaptive pooling, then the
+  `detail` Welch and pooled implementations on those group summaries.
+  Recompute degrees from the sample variances, using Welch when one
+  sample standard deviation exceeds twice the other in adaptive mode.
+- **E062** uses [z_test.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/z_test.hpp) with population
+  variances v = (1+j mod 17)/4 and u = 2+j mod 7. The public one-sample
+  summary takes the square root of v in its second slot, because it
+  divides that input by √n directly. Supply µ as the null. The
+  two-group `detail::two_sample_z_test_impl` takes both variances
+  without transformation. Keep the two returned scores and raw
+  probabilities. These constructors set the reference normal location
+  to d = n−1 or n+m−1. Check that behavior separately against
+  erfc((|z|+d)/√2). Compare Kiln's p to twice the Boost **standard**
+  normal upper tail at |z|. A minimal diagnostic has mean equal to
+  the null, n = 5, variance one and score zero. The raw code evaluates
+  2Φ(−4) where the standard law gives one.
+- **E063** uses [runs_test.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/runs_test.hpp). Test above and below
+  zero, µ and the sample median in that order. Drop ties. Count runs
+  independently and encode 10⁶ × above + 10³ × below + runs. All
+  three fields are below 1,000. For fewer than two surviving rows the
+  native contract raises. Those cases go in the separate model suite.
+- **E064** uses [ljung_box.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/ljung_box.hpp). Compare 1, default,
+  min(8,n−1) and min(31,n−1) lags. Subtract j mod 4 degrees in the last
+  two cases. Keep raw 1−CDF results and compare to the direct Boost
+  complement at the same score. Count positive tails rounded to zero
+  by subtraction.
+
+For a separate **probability grid** use Boost long-double complement
+functions, double arguments and double output. Take absolute Student
+statistics i/16 for i = 0…768 and powers of two at exponents −1074,
+−1022, −600, −100, −50, −25, −10, 10, 20, 30, 40, 50, 100, 200,
+300, 400, 500, 550, 600, 700, 800, 900, 1000 and 1023. Set the
+smallest positive Float64 explicitly. Test df = 1, 1.00001, 1.25,
+1.5, 2, 2.1, 3, 7, 9.25, 15.75, 31, 32, 63.99, 64, 64.0001, 128,
+1000, 65535, 10⁶, 10¹⁰, 10¹⁵, 10¹⁸. Test normal scores i/128 for
+i = 0…5040. Compare twice the smaller tail for both laws. For
+chi-square degrees d in [1,2,3,4,5,6,7,8,11,22,32,63,64,65,123,128,
+511,1024,32767,65536,1000000] take nonnegative d+i√(2d)/10 for i
+from −400 through 400, followed by i²/4 for i from 0 through 100.
+
+With U = 2⁻¹⁰⁷⁴ and p the reference, allow normal absolute error
+10⁻¹²p+4U. For Student and chi-square use 4×10⁻¹¹p at p ≥ 10⁻³⁰⁰
+and 5×10⁻¹⁰p+64U below that. See [wave 16](e-series/review-wave16.md)
+for rejection details and the same-process timing controls.
+
+### Model check panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the inventory revision `0a88d6c4156283adb7e9333321bae8c9824a443c`
+pin [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use the same compiler flags, widths, n and j as the
+[inference panels](#inference-panels). Generate both streams at length
+n, called x and r below. See [model_inputs](../benchmarks/model_inputs.mojo).
+Emit n, j, mode, native width if applicable and every result in
+binary64 round-trip decimal. Require finite values and full, unique
+coverage. Allow |native−reference| ≤ 3×10⁻¹²(1+|reference|).
+
+- **E065** calls `simple_ordinary_least_squares_with_R_squared` in
+  [linear_regression.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/linear_regression.hpp). It uses
+  [bivariate_statistics.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/bivariate_statistics.hpp) and
+  [univariate_statistics.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/univariate_statistics.hpp). For modes 0…3 regress
+  1.25+x/2+r/16, 2x−7, constant 3.25 and r respectively on x.
+  Emit intercept, slope and R².
+- **E066** uses [chatterjee_correlation.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/chatterjee_correlation.hpp) and
+  [detail/rank.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/detail/rank.hpp). Set xᵢ = ⌊i/(1+j mod 2)⌋. Draw
+  b = (s >> 32) mod 8191 from the left state at i, overriding with
+  i for j mod 4 = 0 or n−1−i for j mod 4 = 1. Use yᵢ = bn+i+1.
+  Mode 0 calls `chatterjee_correlation`. Modes 1…5 use
+  `chatterjee_correlation_mnn` at 1, min(n,16), min(n,17),
+  min(⌈n/2⌉,257) and min(n,1024). Emit the coefficient. Use distinct
+  responses throughout the Boost comparison. The pinned rank helper
+  removes duplicate values before writing results at their original
+  positions, so it cannot serve as a tied-response oracle.
+  The native tied case uses the mathematical definition in Sourav
+  Chatterjee, [A new coefficient of correlation, version 4, p. 2](https://arxiv.org/pdf/1909.10140v4).
+  Its [arXiv distribution terms](https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html)
+  apply to the paper. No paper text or source code is included.
+  Hold encounter order fixed for equal predictors when checking
+  direct counts.
+- **E067** sorts x in advance. Use
+  [anderson_darling.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/anderson_darling.hpp) with
+  [erf.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/erf.hpp). Call
+  `anderson_darling_normality_statistic` with omitted arguments
+  and with mean zero and SD two. Emit the unadjusted statistic.
+  Check tails beyond the reference's finite range separately.
+- **E068** uses [signal_statistics.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/statistics/signal_statistics.hpp) on x and
+  x+r/16. Emit `oracle_snr` and `oracle_snr_db` for mode 0, and
+  `mean_invariant_oracle_snr` with its dB counterpart for mode 1.
+  In mode 2 record `sup_norm` and `l2_norm` from [norms.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/norms.hpp)
+  on x. Compare crest factor with peak times √n divided by the norm.
+  No direct crest-factor implementation was identified in Boost.Math,
+  Accumulators, Histogram or uBLAS. Defer that external timing.
+
+See the [model contracts](model-checks.md) and [wave 17](e-series/review-wave17.md)
+for independent checks, extreme inputs and timing variants.
+
+### Gamma family panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+[Boost HEAD of 2026-12-23](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and the inventory revision `0a88d6c4156283adb7e9333321bae8c9824a443c`
+pin [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Use the [inference flags](#inference-panels), binary64 input and default
+Boost policies. Keep the upstream and C++ driver under ignored
+`sources/`. Read back 17-digit records as binary64.
+
+- **E069** uses `lgamma(x, &sign)`, `tgamma_ratio(x,y)` and
+  `tgamma_delta_ratio(x,d)` from [gamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/gamma.hpp).
+  Emit (log magnitude, sign) for mode k = 0. For k = 1, set y to
+  the rounded binary64 sum x+d. Emit the two ratios in the order
+  given and the natural logs of both results. Compare these last
+  two fields only where both ratios are positive and finite.
+- **E070** and **E071** use `digamma` and `trigamma` from
+  [digamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/digamma.hpp) and [trigamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/trigamma.hpp) at k = 0 and k = 1.
+- **E072** uses `polygamma(k,x)` for k = 2…16 in
+  [polygamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/polygamma.hpp) with [detail/polygamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/polygamma.hpp).
+
+Generate i = 0…1,026 for each input j with
+[gamma_inputs](../benchmarks/gamma_inputs.mojo). Define v = (2((109i+11)
+mod 4096)+1)/64, h = (13i+9) mod 251 + 1, e = (−1)ⁱ⁺¹ 2⁻³⁰,
+s = 1 + (i mod 16)/16 and d = (−1)ⁱ ((3i mod 8)+1)/8.
+Use the following arrays in order, with j starting at zero.
+
+| Group | Inputs |
+|---|---|
+| Unary | v, −v, e−h, 1/2−h, s·2^(1+(i mod 61)), 1/2−h+e/1024 |
+| Ratio (x, offset), j = 0 | ((i+1)/32, (((19i+3) mod 1536)+1)/32 − x) |
+| j = 1 | (s·2^(4+(i mod 49)), 4d) |
+| j = 2 | (s·2^(60+(i mod 931)), d) |
+| j = 3 | (s·2^(−20−(i mod 960)), 5/4) |
+
+Match on i, k, j and the native width in 1, 2, 4 and 8. Use a
+one-element prefix before each native span. Require complete, unique
+keys, finite outputs and exact signs for E069. Allow
+|test−reference| ≤ 3×10⁻¹²(1+|reference|). For the two positive
+ratios also require |test−reference| ≤ 3×10⁻¹²|reference| + 4·2⁻¹⁰⁷⁴.
+The second and third ratio groups distinguish separately rounded
+arguments from retained offsets. For j = 2 the rounded inputs
+are equal even when the ratio with a retained offset is far from one.
+
+See the [public API](gamma-functions.md) and [wave 18](e-series/review-wave18.md)
+for independent precision checks, scaling limits and timings.
+
+### Incomplete integrals and normal tails
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13)
+and the [inference flags](#inference-panels). The
+[Boost HEAD inspected on 2026-12-24](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and inventory tree `0a88d6c4156283adb7e9333321bae8c9824a443c`
+select [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` and
+[Boost.Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588` under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Keep Boost and the separate C++ programs under ignored `sources/`.
+
+Generate inputs independently as in
+[probability_inputs](../benchmarks/probability_inputs.mojo), i = 0…1026,
+mode j = 0…6 except E075, which stops at 5. All inputs are binary64.
+For E073 and E074 set p = `probability(i,j)`. The two inverse
+checks use the same supplied probability on opposite sides.
+
+- **E073** emits (a,x,p) from `gamma_point` and the lower and upper
+  normalized integrals `gamma_p`, `gamma_q` followed by `gamma_p_inv`
+  and `gamma_q_inv`. See [gamma.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/gamma.hpp),
+  [detail/igamma_large.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/igamma_large.hpp) and [detail/igamma_inverse.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/igamma_inverse.hpp).
+- **E074** emits (a,b,x,p) from `beta_point`, then `ibeta`, `ibetac`,
+  `ibeta_inv` and `ibetac_inv`. See [beta.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/beta.hpp) and
+  [detail/ibeta_inverse.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/ibeta_inverse.hpp).
+- **E075** emits (p,q) from `error_point`, then `erf_inv(p)`
+  and `erfc_inv(q)` from [erf.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/erf.hpp) and [detail/erf_inv.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/erf_inv.hpp).
+- **E076** emits (h,a) from `owen_point` and `owens_t(h,a)` from
+  [owens_t.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/owens_t.hpp).
+
+Prefix each record with (i,j) and add width on the native side.
+Use 17 significant digits for C++ output. Under
+`profiling/E0NN/intel/` keep `boost.csv` with default policies,
+`mojo.csv` with widths 1, 2, 4 and 8 over one-element-offset spans
+and all raw discrepancies. Require every key exactly once, equal
+inputs and finite outputs. For each value v and reference r test
+|v−r| ≤ 4×10⁻¹²|r| + 2·2⁻¹⁰⁷⁴, also comparing widths against
+width one. Require probabilities in [0,1] and absolute error no
+larger than 2.23×10⁻¹⁶ for each pair's sum against 1.
+
+Retain the default-policy disagreements. For the entire E073 j = 4
+group also use [cpp_bin_float_quad](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+with the same inputs, round once to binary64 on output and check the
+two forward tails by an independent Poisson series. Keep this group
+as `quad.csv` and replace just j = 4 in a separate `reference.csv`.
+For both inverse answers in E074 j = 5 check the exact zero-rounding
+criterion and record the Boost floor separately. See the [wave 19
+review](e-series/review-wave19.md) for both discrepancies and stress
+cases. The [API guide](probability-kernels.md) specifies endpoint
+limits covered by native tests.
+
+### Real special function panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13),
+[inference build flags](#inference-panels) and the [pinned Boost.Math
+and Boost.Multiprecision revisions](#incomplete-integrals-and-normal-tails)
+from the same HEAD and inventory gitlinks. Both are under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Keep comparison sources under ignored `sources/E077` through `sources/E080`.
+
+Use the [argument generators](../benchmarks/transcendental_inputs.mojo)
+directly on the native side. Reproduce the integer permutations, binary
+scaling and adjacent bit patterns independently on the C++ side. For
+each group j = 0…6 evaluate i = 0…1026. In Mojo, start one slot into
+a list and run widths 1, 2, 4 and 8. Emit i, j, native width if
+applicable, inputs and outputs in the order below. Use round-trip
+binary64 text. Require exact agreement on keys and inputs and a full
+set of 7,189 points per operation and width.
+
+| ID | Input function | Output order and external calls |
+|---|---|---|
+| E077 | `lambert_point` | W₀ of the first input, W₋₁ of the second, from [lambert_w.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/lambert_w.hpp) |
+| E078 | `integral_point` | `expint(x)` on the first input, then `expint(m,y)` on the second at orders 0, 1, 3 and 37, from [expint.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/expint.hpp) |
+| E079 | `zeta_point` | Compensated and plain zeta, both compared with `zeta(x)` from [zeta.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/zeta.hpp) |
+| E080 | `sine_point` | Normalized value, normalized derivative and radian value, using [sinc.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/sinc.hpp), [sin_pi.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/sin_pi.hpp) and [cos_pi.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/cos_pi.hpp) |
+
+For E080 the direct Boost `sinc_pi(x)` takes radians. To normalize,
+use `sinc_pi<T>(T(πx))` for |x| < 1/4 and `(sin_pi(x)/π)/x` elsewhere.
+For the derivative, use (cos_pi(x) − normalized value)/x except near
+zero. Put z = πx. For |x| < 0.001 use
+−πz(1 − z²/10 + z⁴/280 − z⁶/15120)/3. This derivative is an adapter
+composed from Boost primitives. Preserve its original results. For a
+second double replay and the timings, extend that cutoff to 1/64.
+
+Run double and a separate
+[`cpp_bin_float_quad`](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+pass with 113 significand bits. Promote the actual binary64 inputs
+and round each result once to binary64. For the direct radian comparison
+retain Boost double in both passes. Record reference exceptions as
+missing answers and include them in the discrepancy count. Reject any
+nonfinite answer in the matched pass.
+
+| Output | Acceptance before rounding allowance |
+|---|---|
+| E077 | 2·10⁻¹³ relative |
+| E078 | 3·10⁻¹³ relative, except 8·10⁻¹⁶ absolute for abs(Ei) < 1/8 |
+| E079 | 10⁻¹² relative |
+| E080 | 4·10⁻¹⁴/(1+abs(x)) absolute |
+
+Add two minimum subnormals to each allowance. Preserve the double,
+higher-precision and native streams separately. Check the
+[defining equations and thresholds](e-series/review-wave20.md)
+independently. The shared reduction also requires replaying the
+[QVM interpolation panel](e-series/slerp.md), the [cardinal series](cardinal-interpolation.md)
+and the [inverse normal integrals](#incomplete-integrals-and-normal-tails).
+
+### Orthogonal basis panels
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13)
+and [inference flags](#inference-panels). The
+[Boost HEAD](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+and inventory have the [same two gitlinks](#incomplete-integrals-and-normal-tails)
+for Boost.Math `4786dccb6968cc60996879e6eefd19bcc8ad0f10` and
+Boost.Multiprecision `a585504efa59a27ab9c1a2d4f1daca6b152f6588`.
+Both use the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Keep comparison sources under ignored `sources/E081` through `sources/E084`.
+
+Use the [degree and coordinate generators](../benchmarks/orthogonal_inputs.mojo)
+in Mojo and generate the same dyadic inputs independently in C++.
+For group j = 0…7 use degree n = 0, 1, 7, 16, 31, 64, 127 and 192
+respectively. For i = 0…1026 put h = (421i+13+73j) mod 1027. The
+first three h values give u = −1, 0, 1. At h = 3…42 use
+abs(u) = 1−2^(−34−⌊(h−3)/2⌋) with positive sign for odd h.
+Otherwise use u = (2h−1069)/1024.
+
+| ID | Input x | Modes 0, 1, 2, 3 in order |
+|---|---|---|
+| E081 | u | [legendre.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/legendre.hpp) ordinary `legendre_p`, then orders min(n,3), −min(n,3), ⌊n/2⌋ |
+| E082 | 32(u+1) | [laguerre.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/laguerre.hpp) ordinary `laguerre`, associated order 4, second derivative at α = 2 using order 4 and degree n−2, then α = −1/2 by the Hermite identity |
+| E083 | 4u | [hermite.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/hermite.hpp) physicists' `hermite`, probabilists' value, second derivative of H, first derivative of He |
+| E084 | u | [gegenbauer.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/gegenbauer.hpp) `gegenbauer` with λ = 1/2, −1/4, 9/4, then `gegenbauer_derivative` with λ = 3/2 and order 2 |
+
+For E082 mode 3, Boost's associated Laguerre uses an unsigned order.
+Compute (−1)ⁿH₂ₙ(√x)/(4ⁿ n!) by dividing successively by −4k,
+k = 1…n. Use `long double` for this adapter in the default pass
+to accommodate H₃₈₄. For E083 use Heₙ(x) = 2^(−n/2)Hₙ(x/√2),
+H″ₙ(x) = 4n(n−1)Hₙ₋₂(x) and He′ₙ(x) = n Heₙ₋₁(x).
+Derivatives above degree give zero.
+
+Record i, j, native width if applicable, x and the four returned
+values in round-trip binary64 text. In each reference stream append
+the same four outputs at degree n−1, holding order, shape and
+derivative fixed. Use zero for invalid predecessor degree or order.
+Keep Boost double separate from the
+[113-bit reference](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp),
+which promotes the exact binary64 inputs and rounds each result to
+binary64. Start the Mojo span one element into the allocation and
+use widths 1, 2, 4 and 8. Require unique keys, identical coordinates
+and agreement across native widths.
+
+For a finite reference y and its predecessor p use
+S = max(abs(y),abs(p)), setting S = 1 when both are zero. The
+preset bound on the absolute difference from y is
+2·10⁻¹² abs(y) + 6·10⁻¹⁴ S + 2·2⁻¹⁰⁷⁴. This allows for the
+neighboring scale near a zero. Retain the original streams on
+a mismatch. For E081 discrepancies also evaluate Rodrigues'
+finite polynomial expansion using exact factorials and 256
+decimal digits at the exact binary inputs. See the [wave review](e-series/review-wave21.md)
+for independent tests, endpoint fixtures and the timing procedure.
+
+### Spectral panels
+
+Follow the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13)
+and the [inference flags](#inference-panels). Use the same
+[Boost HEAD](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+gitlinks as the [orthogonal panels](#orthogonal-basis-panels),
+Boost.Math `4786dccb6968cc60996879e6eefd19bcc8ad0f10` and
+Boost.Multiprecision `a585504efa59a27ab9c1a2d4f1daca6b152f6588`,
+both under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Keep C++ inputs and harnesses in `sources/E085` through `sources/E088`.
+Generate inputs independently using the [dyadic grid](../benchmarks/orthogonal_inputs.mojo)
+and [spectral parameters](../benchmarks/spectral_inputs.mojo).
+
+For E085, E087 and E088 use the same i, group g, coordinate u
+and degree n as the orthogonal panels. Record i, g, native width
+when applicable, all coordinates and the four results in order,
+splitting complex outputs into real then imaginary parts. For
+E085 and E087 also record the four results at degree n−1 in the
+reference files. Use zero below degree zero and keep the same
+coefficient list for the Clenshaw column. Start native spans at
+element one. Use widths 1, 2, 4 and 8. Require unique keys, exact
+input agreement and round-trip binary64 text.
+
+| ID | Input | Modes 0 through 3 in order |
+|---|---|---|
+| E085 | u | [chebyshev.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/chebyshev.hpp) `chebyshev_t`, `chebyshev_u`, `chebyshev_t_prime` and `chebyshev_clenshaw_recurrence` on [−1,1] with coefficients ((17j+5) mod 23 − 11)/(j+1) for j=0…n rounded to binary64 first |
+| E087 | u | [jacobi.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/jacobi.hpp) `jacobi` with (α,β) = (0,0), (−3/4,5/4), (5/2,−1/2), then `jacobi_derivative` with (1,2) and order three |
+| E088 | θ = 1−abs(u) for abs(u)>0.999 and 5u otherwise, φ = ((337i+41g) mod 653 − 326)/16 | [spherical_harmonic.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/spherical_harmonic.hpp) `spherical_harmonic` with order 0, min(n,3), −min(n,3), n |
+
+Keep separate double and [113-bit](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+streams. Promote the actual binary inputs and round each reference
+result once to binary64. For E087 and E088 also run `long double`
+on x86-64. Mark a rejected Boost invocation as nonfinite. For
+finite reference y use the [orthogonal tolerance](#orthogonal-basis-panels)
+with predecessor scale for the individual real polynomials. For
+E085 mode 3 replace that scale by Σ abs(c[j]). For both E088
+components use √((2n+1)/(4π)). Retain disagreements for analysis
+with independent exact and high-precision expansions.
+
+E086 uses [chebyshev_transform.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/chebyshev_transform.hpp), including the
+[FFT implementation](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/fft.hpp)
+and [cos_pi.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/cos_pi.hpp). Compare these eight functions on [−1,1]
+in order, numbered 0 through 7.
+
+| Modes | Functions |
+|---|---|
+| 0, 1, 2, 3 | 1+2x, x², exp(x), 1/(1+25x²) |
+| 4, 5, 6, 7 | sin(32x), cos(313x), cos(611x), sin(1000x) |
+
+For g=0…7 use n=1, 7, 16, 31, 64, 127, 256, 1,027. Give
+`detail::dct_ii<double>(n)` the samples f(cos_pi((2j+1)/(2n)))/n
+at j=0…n−1. Use `execute` in place. For g=8 construct
+`chebyshev_transform<double>` on [−1,1] with relative tolerance
+10⁻¹² and four grids. Collect `coefficients()`. Record g, mode,
+native width when applicable, coefficient count and all coefficients
+in ascending order. In the reference files insert a peak sample
+magnitude after the count, using zero as the placeholder in the
+ordinary Boost stream.
+
+For the independent 113-bit calculation evaluate T_k at the exact
+angle grid rounded to 113 bits and sum each column against 2f/n,
+without an FFT. For g=8 repeat at n=256, 512, 1,024 and 2,048
+until the trailing ten coefficients are strictly below the same
+relative threshold. Discard the full small tail. Require equal
+counts. The coefficient tolerance is 2·10⁻¹² times the maximum
+absolute sample on the accepted grid plus 2·2⁻¹⁰⁷⁴. Use all
+four native widths. The [wave review](e-series/review-wave22.md)
+gives the independent checks and timing workloads.
+
+### Wave function panels
+
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13)
+and [inference flags](#inference-panels). The
+[Boost HEAD](https://github.com/boostorg/boost/tree/ea9b7b148398d3105c94c66dc73d127d55db2f88)
+gitlinks pin [Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` and
+[Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588`.
+Both use the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/ea9b7b148398d3105c94c66dc73d127d55db2f88/LICENSE_1_0.txt).
+Keep the C++ panels under `sources/E089` through `sources/E092`.
+The public functions are in [bessel.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/bessel.hpp),
+[bessel_prime.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/bessel_prime.hpp) and [airy.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/airy.hpp).
+The relevant implementation files include
+[detail/bessel_jy.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/bessel_jy.hpp),
+[detail/bessel_jy_asym.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/bessel_jy_asym.hpp),
+[detail/bessel_ik.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/bessel_ik.hpp) and
+[detail/bessel_derivatives_linear.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/bessel_derivatives_linear.hpp).
+
+Generate both implementations' samples from the
+[wave input specification](../benchmarks/wave_inputs.mojo).
+Use 31 cylinder groups and 10 Airy groups. For each group g and
+0 ≤ i < 513 use j = (313i + 97g + 53) mod 513. Linear grids use
+lower + (upper−lower)·(j/512). Power grids use 2 to the power
+lower + floor((upper−lower)·j/512). Run the native code on a span
+starting at offset one at widths 1, 2, 4 and 8. Require exact
+matching inputs and unique (ID,g,i,width) keys. Preserve round-trip
+binary64 text.
+
+| ID | Fields in order |
+|---|---|
+| E089 | J, Y |
+| E090 | I, K, exp(−x)·I, exp(x)·K |
+| E091 | x derivatives of J, Y, I, K |
+| E092 | Ai, Bi, Ai′, Bi′ |
+
+Retain a default Boost double panel, including failures and
+intermediate overflow in the adapter's scaling factors. For
+the accuracy reference use `cpp_bin_float<113, digit_base_2>`
+with its broad default exponent range, scaling before rounding
+once. For every field require absolute error ≤ 2·10⁻¹² times the
+following scale plus eight minimum subnormals. Start with the
+absolute reference and take maxima as applicable.
+
+- For ordinary waves with x ≥ abs(v), include
+  1/√max(1,x). For an ordinary derivative include abs(v·Fᵥ/x).
+  For negative orders include the sum of absolute contributions
+  in the reflection identity from the [API guide](wave-functions.md).
+- For negative-order I, include the sum of absolute contributions
+  of the positive-order I and K terms. Apply the same exponential
+  scaling or differentiation as for the requested function.
+- For Airy functions on x ≤ 0 include max(1,−x) to power −1/4
+  for values and +1/4 for derivatives.
+
+For tail checks take the Cartesian product of the following
+orders and positive arguments. Use 140 binary digits and compute
+derivatives from neighboring orders to avoid subtracting one from
+a tiny order. Require the exact overflow verdict at the midpoint
+(1−2⁻⁵⁴)·2¹⁰²⁴ and the same finite budgets.
+
+- Orders are `0, 0.125, -0.125, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1, 1.25, 1.5, 2, -2, 2.25, 2.75, 3, 3.5, 5.25, 9, 13, 16.125, 23.5, 51.25, 127, 192, 512, 1024, -1024, -192.125, -0.49999999999999994, -2.0000000000000004, 1e-10, -1e-10`.
+- Arguments are `5e-324, 1e-323, 1e-320, 1e-310, 1e-302, 1e-295, 1e-250, 1e-214, 1e-160, 1e-155, 1e-123, 1e-119, 1e-115, 1e-110, 1e-104, 1e-101, 1e-95, 1e-85, 1e-50, 1e-34, 1e-26, 1e-12, 0.001, 0.125, 1.5, 1.9999999999999998, 2, 2.0000000000000004, 2.125, 4, 8, 12, 23.999999999999996, 24, 24.000000000000004, 34, 88, 233, 378, 525, 650, 679, 680, 681, 709, 711, 712, 713, 714, 742, 743, 744, 745, 746, 750, 800, 1024, 1110, 4096, 9000, 50000, 300000, 600000`.
+
+For the transition panel bisect positive binary64 encodings,
+bracketing I and I′ on [695,1350], Y, K, scaled K, Y′ and K′ on
+[2⁻¹⁰⁷⁴,1200], and Bi and Bi′ on [104,110]. Where endpoint
+verdicts differ, check the first changed input and up to six
+neighbors on each side. Use orders 0, 1/8, 1/2, 1, 1.001, 1.25,
+1.5, 2, 2.25, 3, 4.75, 8, 14, 21, 32, 64, 127, 192, 255.5, 512,
+768 and 1024. Repeat the cylinder checks for i=1…128.
+
+| i | Additional order |
+|---|---|
+| 1…8 | 2^(i−9) |
+| 9…40 | 0.25 + (313i mod 16384)/1024 |
+| 41…88 | 16 + (7553i mod 28160)/256 |
+| 89…128 | 128 + (8837i mod 229376)/256 |
+
+For the extreme negative Airy reference use Multiprecision with
+560 **decimal** digits. For x = −a evaluate sin and cos at
+2a√a/3 + π/4. Multiply by a^(−1/4)/√π. For derivatives use
+negative cosine and sine with multiplier a^(1/4)/√π. Use a =
+2³⁶, 10¹⁵, 10⁵⁰, 10¹⁰⁰, 10²⁰⁰, 10²⁵⁰, 10³⁰⁰, the maximum
+finite binary64 value and, for i=8…508,
+(1 + ((73i + 109) mod 1024)/1024)·2^(36 + ((29i + 773) mod 988)).
+Round a to binary64 first, then promote exactly. This is an
+independent leading-amplitude check in a region where the first
+correction is below the preset envelope tolerance.
+
+See [wave results](e-series/review-wave23.md) for timings, precision
+differences and the independent native checks.
+
 ## Horizon continuation
 
 

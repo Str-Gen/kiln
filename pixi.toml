@@ -268,6 +268,66 @@ example-e-series = { depends-on = [
     "example-piecewise-constant",
     "example-piecewise-linear",
     "example-sphere",
+    "example-polynomial",
+    "example-polynomial-divmod",
+    "example-polynomial-gcd",
+    "example-estrin",
+    "example-toms748",
+    "example-safeguarded-newton",
+    "example-cubic-roots",
+    "example-quartic-roots",
+    "example-continued-fraction",
+    "example-convergents",
+    "example-series-sum",
+    "example-cohen-acceleration",
+    "example-taylor-jet",
+    "example-gradient-tape",
+    "example-adaptive-difference",
+    "example-lanczos-derivative",
+    "example-pchip",
+    "example-makima",
+    "example-quintic-hermite",
+    "example-septic-hermite",
+    "example-bezier-curve",
+    "example-catmull-rom",
+    "example-cardinal-trigonometric",
+    "example-whittaker-shannon",
+    "example-gauss-kronrod",
+    "example-gauss-hermite",
+    "example-sinh-sinh",
+    "example-ooura-fourier",
+    "example-student-test",
+    "example-mean-z-test",
+    "example-runs-test",
+    "example-ljung-box",
+    "example-linear-regression",
+    "example-chatterjee",
+    "example-anderson-darling",
+    "example-signal-statistics",
+    "example-gamma-functions",
+    "example-digamma",
+    "example-trigamma",
+    "example-polygamma",
+    "example-incomplete-gamma",
+    "example-incomplete-beta",
+    "example-inverse-error",
+    "example-owens-t",
+    "example-lambert-w",
+    "example-exponential-integral",
+    "example-riemann-zeta",
+    "example-cardinal-sine",
+    "example-associated-legendre",
+    "example-laguerre",
+    "example-hermite",
+    "example-gegenbauer",
+    "example-chebyshev",
+    "example-chebyshev-transform",
+    "example-jacobi",
+    "example-spherical-harmonic",
+    "example-cyl-bessel",
+    "example-modified-bessel",
+    "example-bessel-prime",
+    "example-airy",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -302,7 +362,187 @@ test-e-series = { depends-on = [
     "test-piecewise-constant",
     "test-piecewise-linear",
     "test-sphere",
+    "test-polynomial",
+    "test-polynomial-divmod",
+    "test-polynomial-gcd",
+    "test-estrin",
+    "test-toms748",
+    "test-safeguarded-newton",
+    "test-cubic-roots",
+    "test-quartic-roots",
+    "test-continued-fraction",
+    "test-convergents",
+    "test-series-sum",
+    "test-cohen-acceleration",
+    "test-taylor-jet",
+    "test-gradient-tape",
+    "test-adaptive-difference",
+    "test-lanczos-derivative",
+    "test-pchip",
+    "test-makima",
+    "test-quintic-hermite",
+    "test-septic-hermite",
+    "test-bezier-curve",
+    "test-catmull-rom",
+    "test-cardinal-trigonometric",
+    "test-whittaker-shannon",
+    "test-gauss-kronrod",
+    "test-gauss-hermite",
+    "test-sinh-sinh",
+    "test-ooura-fourier",
+    "test-student-test",
+    "test-mean-z-test",
+    "test-runs-test",
+    "test-ljung-box",
+    "test-linear-regression",
+    "test-chatterjee",
+    "test-anderson-darling",
+    "test-signal-statistics",
+    "test-gamma-functions",
+    "test-digamma",
+    "test-trigamma",
+    "test-polygamma",
+    "test-incomplete-gamma",
+    "test-incomplete-beta",
+    "test-inverse-error",
+    "test-owens-t",
+    "test-lambert-w",
+    "test-exponential-integral",
+    "test-riemann-zeta",
+    "test-cardinal-sine",
+    "test-associated-legendre",
+    "test-laguerre",
+    "test-hermite",
+    "test-gegenbauer",
+    "test-chebyshev",
+    "test-chebyshev-transform",
+    "test-jacobi",
+    "test-spherical-harmonic",
+    "test-cyl-bessel",
+    "test-modified-bessel",
+    "test-bessel-prime",
+    "test-airy",
 ] }
+test-airy = "mojo run --fp-mode contract=off -I src tests/test_airy.mojo"
+example-airy = "mojo run --fp-mode contract=off -I src examples/airy.mojo"
+test-bessel-prime = "mojo run --fp-mode contract=off -I src tests/test_bessel_prime.mojo"
+example-bessel-prime = "mojo run --fp-mode contract=off -I src examples/bessel_prime.mojo"
+test-modified-bessel = "mojo run --fp-mode contract=off -I src tests/test_modified_bessel.mojo"
+example-modified-bessel = "mojo run --fp-mode contract=off -I src examples/modified_bessel.mojo"
+test-cyl-bessel = "mojo run --fp-mode contract=off -I src tests/test_cyl_bessel.mojo"
+example-cyl-bessel = "mojo run --fp-mode contract=off -I src examples/cyl_bessel.mojo"
+test-spherical-harmonic = "mojo run --fp-mode contract=off -I src tests/test_spherical_harmonic.mojo"
+example-spherical-harmonic = "mojo run --fp-mode contract=off -I src examples/spherical_harmonic.mojo"
+test-jacobi = "mojo run --fp-mode contract=off -I src tests/test_jacobi.mojo"
+example-jacobi = "mojo run --fp-mode contract=off -I src examples/jacobi.mojo"
+test-chebyshev-transform = "mojo run --fp-mode contract=off -I src tests/test_chebyshev_transform.mojo"
+example-chebyshev-transform = "mojo run --fp-mode contract=off -I src examples/chebyshev_transform.mojo"
+test-chebyshev = "mojo run --fp-mode contract=off -I src tests/test_chebyshev.mojo"
+example-chebyshev = "mojo run --fp-mode contract=off -I src examples/chebyshev.mojo"
+test-gegenbauer = "mojo run --fp-mode contract=off -I src tests/test_gegenbauer.mojo"
+example-gegenbauer = "mojo run --fp-mode contract=off -I src examples/gegenbauer.mojo"
+test-hermite = "mojo run --fp-mode contract=off -I src tests/test_hermite.mojo"
+example-hermite = "mojo run --fp-mode contract=off -I src examples/hermite.mojo"
+test-laguerre = "mojo run --fp-mode contract=off -I src tests/test_laguerre.mojo"
+example-laguerre = "mojo run --fp-mode contract=off -I src examples/laguerre.mojo"
+test-associated-legendre = "mojo run --fp-mode contract=off -I src tests/test_associated_legendre.mojo"
+example-associated-legendre = "mojo run --fp-mode contract=off -I src examples/associated_legendre.mojo"
+test-cardinal-sine = "mojo run --fp-mode contract=off -I src tests/test_cardinal_sine.mojo"
+example-cardinal-sine = "mojo run --fp-mode contract=off -I src examples/cardinal_sine.mojo"
+test-riemann-zeta = "mojo run --fp-mode contract=off -I src tests/test_riemann_zeta.mojo"
+example-riemann-zeta = "mojo run --fp-mode contract=off -I src examples/riemann_zeta.mojo"
+test-exponential-integral = "mojo run --fp-mode contract=off -I src tests/test_exponential_integral.mojo"
+example-exponential-integral = "mojo run --fp-mode contract=off -I src examples/exponential_integral.mojo"
+test-lambert-w = "mojo run --fp-mode contract=off -I src tests/test_lambert_w.mojo"
+example-lambert-w = "mojo run --fp-mode contract=off -I src examples/lambert_w.mojo"
+test-owens-t = "mojo run --fp-mode contract=off -I src tests/test_owens_t.mojo"
+example-owens-t = "mojo run --fp-mode contract=off -I src examples/owens_t.mojo"
+test-inverse-error = "mojo run --fp-mode contract=off -I src tests/test_inverse_error.mojo"
+example-inverse-error = "mojo run --fp-mode contract=off -I src examples/inverse_error.mojo"
+test-incomplete-beta = "mojo run --fp-mode contract=off -I src tests/test_incomplete_beta.mojo"
+example-incomplete-beta = "mojo run --fp-mode contract=off -I src examples/incomplete_beta.mojo"
+test-incomplete-gamma = "mojo run --fp-mode contract=off -I src tests/test_incomplete_gamma.mojo"
+example-incomplete-gamma = "mojo run --fp-mode contract=off -I src examples/incomplete_gamma.mojo"
+test-polygamma = "mojo run --fp-mode contract=off -I src tests/test_polygamma.mojo"
+example-polygamma = "mojo run --fp-mode contract=off -I src examples/polygamma.mojo"
+test-trigamma = "mojo run --fp-mode contract=off -I src tests/test_trigamma.mojo"
+example-trigamma = "mojo run --fp-mode contract=off -I src examples/trigamma.mojo"
+test-digamma = "mojo run --fp-mode contract=off -I src tests/test_digamma.mojo"
+example-digamma = "mojo run --fp-mode contract=off -I src examples/digamma.mojo"
+test-gamma-functions = "mojo run --fp-mode contract=off -I src tests/test_gamma_functions.mojo"
+example-gamma-functions = "mojo run --fp-mode contract=off -I src examples/gamma_functions.mojo"
+test-signal-statistics = "mojo run --fp-mode contract=off -I src tests/test_signal_statistics.mojo"
+example-signal-statistics = "mojo run --fp-mode contract=off -I src examples/signal_statistics.mojo"
+test-anderson-darling = "mojo run --fp-mode contract=off -I src tests/test_anderson_darling.mojo"
+example-anderson-darling = "mojo run --fp-mode contract=off -I src examples/anderson_darling.mojo"
+test-chatterjee = "mojo run --fp-mode contract=off -I src tests/test_chatterjee.mojo"
+example-chatterjee = "mojo run --fp-mode contract=off -I src examples/chatterjee.mojo"
+test-linear-regression = "mojo run --fp-mode contract=off -I src tests/test_linear_regression.mojo"
+example-linear-regression = "mojo run --fp-mode contract=off -I src examples/linear_regression.mojo"
+test-ljung-box = "mojo run --fp-mode contract=off -I src tests/test_ljung_box.mojo"
+example-ljung-box = "mojo run --fp-mode contract=off -I src examples/ljung_box.mojo"
+test-runs-test = "mojo run --fp-mode contract=off -I src tests/test_runs_test.mojo"
+example-runs-test = "mojo run --fp-mode contract=off -I src examples/runs_test.mojo"
+test-mean-z-test = "mojo run --fp-mode contract=off -I src tests/test_mean_z_test.mojo"
+example-mean-z-test = "mojo run --fp-mode contract=off -I src examples/mean_z_test.mojo"
+test-student-test = "mojo run --fp-mode contract=off -I src tests/test_student_test.mojo"
+example-student-test = "mojo run --fp-mode contract=off -I src examples/student_test.mojo"
+test-ooura-fourier = "mojo run --fp-mode contract=off -I src tests/test_ooura_fourier.mojo"
+example-ooura-fourier = "mojo run --fp-mode contract=off -I src examples/ooura_fourier.mojo"
+test-sinh-sinh = "mojo run --fp-mode contract=off -I src tests/test_sinh_sinh.mojo"
+example-sinh-sinh = "mojo run --fp-mode contract=off -I src examples/sinh_sinh.mojo"
+test-gauss-hermite = "mojo run --fp-mode contract=off -I src tests/test_gauss_hermite.mojo"
+example-gauss-hermite = "mojo run --fp-mode contract=off -I src examples/gauss_hermite.mojo"
+test-gauss-kronrod = "mojo run --fp-mode contract=off -I src tests/test_gauss_kronrod.mojo"
+example-gauss-kronrod = "mojo run --fp-mode contract=off -I src examples/gauss_kronrod.mojo"
+test-whittaker-shannon = "mojo run --fp-mode contract=off -I src tests/test_whittaker_shannon.mojo"
+example-whittaker-shannon = "mojo run --fp-mode contract=off -I src examples/whittaker_shannon.mojo"
+test-cardinal-trigonometric = "mojo run --fp-mode contract=off -I src tests/test_cardinal_trigonometric.mojo"
+example-cardinal-trigonometric = "mojo run --fp-mode contract=off -I src examples/cardinal_trigonometric.mojo"
+test-catmull-rom = "mojo run --fp-mode contract=off -I src tests/test_catmull_rom.mojo"
+example-catmull-rom = "mojo run --fp-mode contract=off -I src examples/catmull_rom.mojo"
+test-bezier-curve = "mojo run --fp-mode contract=off -I src tests/test_bezier_curve.mojo"
+example-bezier-curve = "mojo run --fp-mode contract=off -I src examples/bezier_curve.mojo"
+test-septic-hermite = "mojo run --fp-mode contract=off -I src tests/test_septic_hermite.mojo"
+example-septic-hermite = "mojo run --fp-mode contract=off -I src examples/septic_hermite.mojo"
+test-quintic-hermite = "mojo run --fp-mode contract=off -I src tests/test_quintic_hermite.mojo"
+example-quintic-hermite = "mojo run --fp-mode contract=off -I src examples/quintic_hermite.mojo"
+test-makima = "mojo run --fp-mode contract=off -I src tests/test_makima.mojo"
+example-makima = "mojo run --fp-mode contract=off -I src examples/makima.mojo"
+test-pchip = "mojo run --fp-mode contract=off -I src tests/test_pchip.mojo"
+example-pchip = "mojo run --fp-mode contract=off -I src examples/pchip.mojo"
+test-lanczos-derivative = "mojo run --fp-mode contract=off -I src tests/test_lanczos_derivative.mojo"
+example-lanczos-derivative = "mojo run --fp-mode contract=off -I src examples/lanczos_derivative.mojo"
+test-adaptive-difference = "mojo run --fp-mode contract=off -I src tests/test_adaptive_difference.mojo"
+example-adaptive-difference = "mojo run --fp-mode contract=off -I src examples/adaptive_difference.mojo"
+test-gradient-tape = "mojo run --fp-mode contract=off -I src tests/test_gradient_tape.mojo"
+example-gradient-tape = "mojo run --fp-mode contract=off -I src examples/gradient_tape.mojo"
+test-taylor-jet = "mojo run --fp-mode contract=off -I src tests/test_taylor_jet.mojo"
+example-taylor-jet = "mojo run --fp-mode contract=off -I src examples/taylor_jet.mojo"
+test-cohen-acceleration = "mojo run --fp-mode contract=off -I src tests/test_cohen_acceleration.mojo"
+example-cohen-acceleration = "mojo run --fp-mode contract=off -I src examples/cohen_acceleration.mojo"
+test-series-sum = "mojo run --fp-mode contract=off -I src tests/test_series_sum.mojo"
+example-series-sum = "mojo run --fp-mode contract=off -I src examples/series_sum.mojo"
+test-convergents = "mojo run --fp-mode contract=off -I src tests/test_convergents.mojo"
+example-convergents = "mojo run --fp-mode contract=off -I src examples/convergents.mojo"
+test-continued-fraction = "mojo run --fp-mode contract=off -I src tests/test_continued_fraction.mojo"
+example-continued-fraction = "mojo run --fp-mode contract=off -I src examples/continued_fraction.mojo"
+test-quartic-roots = "mojo run --fp-mode contract=off -I src tests/test_quartic_roots.mojo"
+example-quartic-roots = "mojo run --fp-mode contract=off -I src examples/quartic_roots.mojo"
+test-cubic-roots = "mojo run --fp-mode contract=off -I src tests/test_cubic_roots.mojo"
+example-cubic-roots = "mojo run --fp-mode contract=off -I src examples/cubic_roots.mojo"
+test-safeguarded-newton = "mojo run --fp-mode contract=off -I src tests/test_safeguarded_newton.mojo"
+example-safeguarded-newton = "mojo run --fp-mode contract=off -I src examples/safeguarded_newton.mojo"
+test-toms748 = "mojo run --fp-mode contract=off -I src tests/test_toms748.mojo"
+example-toms748 = "mojo run --fp-mode contract=off -I src examples/toms748.mojo"
+test-polynomial = "mojo run --fp-mode contract=off -I src tests/test_polynomial.mojo"
+example-polynomial = "mojo run --fp-mode contract=off -I src examples/polynomial.mojo"
+test-polynomial-divmod = "mojo run -I src tests/test_polynomial_divmod.mojo"
+example-polynomial-divmod = "mojo run -I src examples/polynomial_divmod.mojo"
+test-polynomial-gcd = "mojo run -I src tests/test_polynomial_gcd.mojo"
+example-polynomial-gcd = "mojo run -I src examples/polynomial_gcd.mojo"
+test-estrin = "mojo run --fp-mode contract=off -I src tests/test_estrin.mojo"
+example-estrin = "mojo run --fp-mode contract=off -I src examples/estrin.mojo"
 test-sphere = "mojo run --fp-mode contract=off -I src tests/test_sphere.mojo"
 example-sphere = "mojo run --fp-mode contract=off -I src examples/sphere.mojo"
 test-piecewise-linear = "mojo run --fp-mode contract=off -I src tests/test_piecewise_linear.mojo"

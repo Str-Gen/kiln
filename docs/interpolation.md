@@ -87,6 +87,14 @@ The rounded-knot checks and endpoint branches remain in place.
 
 ## C38 · Cubic Hermite curves
 
+For a vector trajectory use [parametric paths](parametric-curves.md).
+For evenly spaced periodic or finite signals use
+[cardinal interpolation](cardinal-interpolation.md).
+
+See [choosing a curve](shape-interpolation.md) for tangent estimation
+with PCHIP and modified Akima, custom slope rules and interpolation
+from data with two or three supplied derivatives.
+
 `CubicHermite(x, values, slopes)` requires three equally long arrays
 with at least two entries. Validate strictly increasing finite knots
 with representable adjacent widths, then finite observations, then
