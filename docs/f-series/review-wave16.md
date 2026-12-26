@@ -4,7 +4,7 @@
 
 ## Checks
 
-CLRS fourth edition ``20.1–20.2 and chapter 22 provide the adjacency,
+CLRS fourth edition sections 20.1–20.2 and chapter 22 provide the adjacency,
 BFS and relaxation invariants. The pinned standard library supplies
 `Counter`, `Set`, sorted containers and integer arithmetic. The tests
 use counts and distinct label sets directly. Kiln supplies graph

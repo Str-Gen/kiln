@@ -71,6 +71,10 @@ test-f-series = { depends-on = [
     "test-sloan-ordering",
     "test-edge-coloring",
     "test-mean-cycle",
+    "test-simplify-polyline",
+    "test-densify-polyline",
+    "test-discrete-frechet",
+    "test-discrete-hausdorff",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -137,6 +141,10 @@ example-f-series = { depends-on = [
     "example-sloan-ordering",
     "example-edge-coloring",
     "example-mean-cycle",
+    "example-simplify-polyline",
+    "example-densify-polyline",
+    "example-discrete-frechet",
+    "example-discrete-hausdorff",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -266,6 +274,14 @@ test-edge-coloring = "mojo run -I src tests/test_edge_coloring.mojo"
 example-edge-coloring = "mojo run -I src examples/edge_coloring.mojo"
 test-mean-cycle = "mojo run -I src tests/test_mean_cycle.mojo"
 example-mean-cycle = "mojo run -I src examples/mean_cycle.mojo"
+test-simplify-polyline = "mojo run -I src tests/test_simplify_polyline.mojo"
+example-simplify-polyline = "mojo run -I src examples/simplify_polyline.mojo"
+test-densify-polyline = "mojo run -I src tests/test_densify_polyline.mojo"
+example-densify-polyline = "mojo run -I src examples/densify_polyline.mojo"
+test-discrete-frechet = "mojo run -I src tests/test_discrete_frechet.mojo"
+example-discrete-frechet = "mojo run -I src examples/discrete_frechet.mojo"
+test-discrete-hausdorff = "mojo run -I src tests/test_discrete_hausdorff.mojo"
+example-discrete-hausdorff = "mojo run -I src examples/discrete_hausdorff.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

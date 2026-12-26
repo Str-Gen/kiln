@@ -717,6 +717,18 @@ from .rational_point import RationalPoint
 from .polygon_centroid import polygon_centroid
 from .segment_projection import SegmentProjection, project_to_segment
 from .polyline_index import PolylineIndex
+from .polyline_transform import (
+    SegmentDeviation,
+    EuclideanDeviation,
+    simplify_polyline,
+    densify_polyline,
+)
+from .polyline_distance import (
+    HausdorffDistance,
+    discrete_frechet_distance,
+    directed_hausdorff_distance,
+    discrete_hausdorff_distance,
+)
 from .ring_simplicity import RingSimplicity, ring_simplicity
 from .ring_convexity import RingConvexity, ring_convexity
 from .clip_segment import ClippedSegment, clip_segment

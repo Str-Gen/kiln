@@ -1950,6 +1950,38 @@ edge indices in insertion order. Use the same input IDs as Kiln.
 
 See [wave 16](f-series/review-wave16.md) for comparisons and timings.
 
+## Polyline panels
+
+F065–F068 use [Boost.Geometry](https://github.com/boostorg/geometry/tree/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms)
+at `f39de8c30322067d0ed2c99b52ab9a140ea53c66` from
+[Boost](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Use Cartesian `model::linestring<model::d2::point_xy<double>>` with
+default strategies and no R-tree. Keep C++20 adapters in ignored
+`sources/F065`. Use [the input generator](../benchmarks/polyline_inputs.mojo)
+for groups 0 through 11 and n in 1, 2, 3, 7, 13, 16, 19, 32, 67, 128,
+257. Discard the padding vertex on each. Pair `path(group,n,0)`
+and `path(group,n+3,1)`.
+
+* Call `simplify.hpp` on the first input with `tolerance(group)`.
+  Compare coordinates, then check every retained index with a recursive
+  integer model. Multiply squared segment distances by the common squared
+  length or one and compare with the exact rational binary64 threshold
+  squared in the same units. For differences replay the floating
+  projection in `strategies/cartesian/distance_projected_point.hpp`.
+* Call `densify.hpp` with `limit(group)`. Require equal count and
+  coordinate differences within `8e−15 × max(1, abs(a), abs(b))`
+  where a and b are the corresponding endpoint coordinates. Also form
+  the independent integer-weighted numerator before dividing by the
+  number of pieces.
+* Use `discrete_frechet_distance.hpp` and `discrete_hausdorff_distance.hpp`.
+  Run Hausdorff in both directions. Compare distance within 2e−15
+  relative, zero exactly. Check both Fréchet orders against a full
+  integer table and every Hausdorff witness against exhaustive pairs
+  at widths 1, 2, 4, 8 and 16.
+
+The [wave review](f-series/review-wave17.md) reports differences and timings.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap
