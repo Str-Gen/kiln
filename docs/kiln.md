@@ -28,6 +28,7 @@ compatibility layer.
 | inference | _inference, _test_tails, student_test, mean_z_test, runs_test, ljung_box | [Mean comparisons and tests of serial structure](inference.md) |
 | special functions | _special, _float_pair, gamma_functions, _psi, digamma, trigamma, polygamma | [Signed log gamma, ratios and derivatives](gamma-functions.md) |
 | probability kernels | _gamma_density, _gaussian_coordinates, _probability, incomplete_gamma, incomplete_beta, inverse_error, owens_t | [Incomplete integrals, quantiles and normal tails](probability-kernels.md) |
+| count distributions | count_distribution, count_laws | [Mass, direct tails and integer inverses](count-distributions.md) |
 | continuous distributions | continuous_distribution, positive_distributions, bounded_distributions, location_distributions, skew_normal, inference_distributions, distributions | [Densities, tails and inverses](positive-distributions.md), [bounded laws](bounded-distributions.md), [location and scale](location-distributions.md) and [classical inference](inference-distributions.md) |
 | real functions | _pi_reduce, lambert_w, exponential_integral, riemann_zeta, cardinal_sine | [Lambert W, exponential integrals, zeta and sinc](transcendentals.md) |
 | wave functions | cyl_bessel, modified_bessel, bessel_prime, airy | [Real cylinder functions and Airy solutions](wave-functions.md) |

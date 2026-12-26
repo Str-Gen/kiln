@@ -123,6 +123,10 @@ example-e-series = { depends-on = [
     "example-students-t-distribution",
     "example-fisher-f-distribution",
     "example-inverse-chi-squared-distribution",
+    "example-bernoulli-distribution",
+    "example-geometric-distribution",
+    "example-negative-binomial-distribution",
+    "example-hypergeometric-distribution",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -241,7 +245,19 @@ test-e-series = { depends-on = [
     "test-students-t-distribution",
     "test-fisher-f-distribution",
     "test-inverse-chi-squared-distribution",
+    "test-bernoulli-distribution",
+    "test-geometric-distribution",
+    "test-negative-binomial-distribution",
+    "test-hypergeometric-distribution",
 ] }
+test-hypergeometric-distribution = "mojo run --fp-mode contract=off -I src tests/test_hypergeometric_distribution.mojo"
+example-hypergeometric-distribution = "mojo run --fp-mode contract=off -I src examples/hypergeometric_distribution.mojo"
+test-negative-binomial-distribution = "mojo run --fp-mode contract=off -I src tests/test_negative_binomial_distribution.mojo"
+example-negative-binomial-distribution = "mojo run --fp-mode contract=off -I src examples/negative_binomial_distribution.mojo"
+test-geometric-distribution = "mojo run --fp-mode contract=off -I src tests/test_geometric_distribution.mojo"
+example-geometric-distribution = "mojo run --fp-mode contract=off -I src examples/geometric_distribution.mojo"
+test-bernoulli-distribution = "mojo run --fp-mode contract=off -I src tests/test_bernoulli_distribution.mojo"
+example-bernoulli-distribution = "mojo run --fp-mode contract=off -I src examples/bernoulli_distribution.mojo"
 test-inverse-chi-squared-distribution = "mojo run --fp-mode contract=off -I src tests/test_inverse_chi_squared_distribution.mojo"
 example-inverse-chi-squared-distribution = "mojo run --fp-mode contract=off -I src examples/inverse_chi_squared_distribution.mojo"
 test-fisher-f-distribution = "mojo run --fp-mode contract=off -I src tests/test_fisher_f_distribution.mojo"

@@ -7180,6 +7180,29 @@ Transform for reciprocal laws. At two degrees use the exponential
 identity. See [the review](e-series/review-wave29.md) for tolerances,
 discrepancies and the checks on infinite t quantiles.
 
+## Discrete count panels
+
+Use the distribution headers
+[bernoulli](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/bernoulli.hpp),
+[geometric](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/geometric.hpp),
+[negative_binomial](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/negative_binomial.hpp)
+and [hypergeometric](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/hypergeometric.hpp).
+Under ignored `sources/E117` set the discrete quantile policy to
+`integer_round_up`. Use 137 rows in each group 0 through 7 from
+[count_inputs](../benchmarks/count_inputs.mojo). Promote the exact
+binary inputs and use only feasible integer counts. Evaluate mass,
+both tails and both inverses in double and `cpp_bin_float_quad`.
+Independently bracket and bisect each integer step using the 113-bit
+tail, checking both the candidate and predecessor. At a finite
+support boundary supply the mathematical limit.
+
+For very large counts k use the 113-bit regularized beta at shapes
+r,k+1. Also integrate its density after centering at the mean and
+scaling by its standard deviation. Divide the integrals below and
+above p by their sum. Multiply the normalized density at p by
+p/(r+k) for the mass. See the [review](e-series/review-wave30.md)
+for limits and discrepancies.
+
 ## Horizon continuation
 
 

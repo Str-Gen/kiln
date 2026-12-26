@@ -229,6 +229,13 @@ from .higher_hermite import QuinticHermite, SepticHermite
 from .parametric import BezierCurve, CatmullRom, CurvePoints
 from .cardinal import CardinalTrigonometric, WhittakerShannon
 from .continuous_distribution import ContinuousDistribution
+from .count_distribution import CountDistribution
+from .count_laws import (
+    BernoulliDistribution,
+    GeometricDistribution,
+    NegativeBinomialDistribution,
+    HypergeometricDistribution,
+)
 from .skew_normal import SkewNormalDistribution
 from .inference_distributions import (
     ChiSquaredDistribution,

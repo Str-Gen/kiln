@@ -369,7 +369,8 @@ struct _Beta(_TailLaw):
             lower = large.select(d.ge(0), lower)
             result = large.select(value, result)
         lower = edge.select(x.eq(0), lower)
-        result = (a.eq(b) & x.eq(0.5)).select(
+        # A supplied displacement can distinguish unrounded shapes.
+        result = (a.eq(b) & x.eq(0.5) & d.eq(0)).select(
             V(-Float64(0.69314718055994530942)), result
         )
         return {result, lower, power}
