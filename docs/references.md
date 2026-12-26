@@ -2072,6 +2072,26 @@ list for [path fixtures](../benchmarks/addressable_inputs.mojo).
 Use the old default implementation at `ac56c5a` with the same graph
 inputs and output checksums. See the [review](f-series/review-wave20.md).
 
+## Boost.GIL color images
+
+Use the F081–F084 [header revisions](../prompts/f-next.md#wave-21--color-images)
+and local `sources/F081`. With [color_inputs](../benchmarks/color_inputs.mojo)
+fill packed `rgb8_pixel_t` and `bgra8_pixel_t` buffers of width n+2
+and height four. Require three and four bytes respectively. Keep the
+central n columns via `subimage_view`. Copy the RGB crop and use
+`flipped_up_down_view` for the rest. With `copy_and_convert_pixels`
+convert RGB to gray, split RGB via `copy_pixels` and `planar_rgb_view`,
+replicate red through `nth_channel_view`, reassemble RGB and add
+alpha to RGB. Convert BGRA to RGB, RGBA and gray. For n from 1
+through 129 compare each output byte including each separate plane.
+
+For the [benchmark](../benchmarks/color_images.mojo) keep input
+creation outside the timed region. Allocate each destination, convert,
+consume the byte count plus bytes at start, middle and end weighted
+1, 3 and 7, and release. Combine plane returns with weights 1, 3 and 5.
+Keep the whole result live across consumption. See the [measurements
+and limits](f-series/review-wave21.md).
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

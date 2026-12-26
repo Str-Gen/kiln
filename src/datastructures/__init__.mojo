@@ -125,6 +125,16 @@ from .image_analysis import (
     binary_threshold,
     equalize_histogram,
 )
+from .color import (
+    ColorView,
+    PixelOrder,
+    RGBA8,
+    rgb_to_gray,
+    gray_to_rgb,
+    split_rgb,
+    interleave_rgb,
+    convert_color,
+)
 from .raster import (
     bilinear_resize,
     EdgeMode,

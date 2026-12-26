@@ -87,6 +87,10 @@ test-f-series = { depends-on = [
     "test-space-optimized-buffer",
     "test-addressable-fibonacci-heap",
     "test-dijkstra-queue",
+    "test-color-view",
+    "test-rgb-gray",
+    "test-rgb-planes",
+    "test-color-convert",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -169,6 +173,10 @@ example-f-series = { depends-on = [
     "example-space-optimized-buffer",
     "example-addressable-fibonacci-heap",
     "example-dijkstra-queue",
+    "example-color-view",
+    "example-rgb-gray",
+    "example-rgb-planes",
+    "example-color-convert",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -330,6 +338,14 @@ test-addressable-fibonacci-heap = "mojo run -I src tests/test_addressable_fibona
 example-addressable-fibonacci-heap = "mojo run -I src examples/addressable_fibonacci_heap.mojo"
 test-dijkstra-queue = "mojo run -I src tests/test_dijkstra_queue.mojo"
 example-dijkstra-queue = "mojo run -I src examples/dijkstra_queue.mojo"
+test-color-view = "mojo run -I src tests/test_color_view.mojo"
+example-color-view = "mojo run -I src examples/color_view.mojo"
+test-rgb-gray = "mojo run -I src tests/test_rgb_gray.mojo"
+example-rgb-gray = "mojo run -I src examples/rgb_gray.mojo"
+test-rgb-planes = "mojo run -I src tests/test_rgb_planes.mojo"
+example-rgb-planes = "mojo run -I src examples/rgb_planes.mojo"
+test-color-convert = "mojo run -I src tests/test_color_convert.mojo"
+example-color-convert = "mojo run -I src examples/color_convert.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
