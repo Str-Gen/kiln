@@ -230,6 +230,12 @@ from .parametric import BezierCurve, CatmullRom, CurvePoints
 from .cardinal import CardinalTrigonometric, WhittakerShannon
 from .continuous_distribution import ContinuousDistribution
 from .skew_normal import SkewNormalDistribution
+from .inference_distributions import (
+    ChiSquaredDistribution,
+    StudentsTDistribution,
+    FisherFDistribution,
+    InverseChiSquaredDistribution,
+)
 from .location_distributions import (
     LogisticDistribution,
     LaplaceDistribution,

@@ -22,6 +22,7 @@ enum DistributionError(Equatable, ImplicitlyCopyable, Writable):
     case result_too_large
     case invalid_bounds
     case invalid_mode
+    case invalid_degrees
 
 
 def _check_shape(a: Float64) raises DistributionError:

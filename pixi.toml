@@ -119,6 +119,10 @@ example-e-series = { depends-on = [
     "example-laplace-distribution",
     "example-cauchy-distribution",
     "example-skew-normal-distribution",
+    "example-chi-squared-distribution",
+    "example-students-t-distribution",
+    "example-fisher-f-distribution",
+    "example-inverse-chi-squared-distribution",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -233,7 +237,19 @@ test-e-series = { depends-on = [
     "test-laplace-distribution",
     "test-cauchy-distribution",
     "test-skew-normal-distribution",
+    "test-chi-squared-distribution",
+    "test-students-t-distribution",
+    "test-fisher-f-distribution",
+    "test-inverse-chi-squared-distribution",
 ] }
+test-inverse-chi-squared-distribution = "mojo run --fp-mode contract=off -I src tests/test_inverse_chi_squared_distribution.mojo"
+example-inverse-chi-squared-distribution = "mojo run --fp-mode contract=off -I src examples/inverse_chi_squared_distribution.mojo"
+test-fisher-f-distribution = "mojo run --fp-mode contract=off -I src tests/test_fisher_f_distribution.mojo"
+example-fisher-f-distribution = "mojo run --fp-mode contract=off -I src examples/fisher_f_distribution.mojo"
+test-students-t-distribution = "mojo run --fp-mode contract=off -I src tests/test_students_t_distribution.mojo"
+example-students-t-distribution = "mojo run --fp-mode contract=off -I src examples/students_t_distribution.mojo"
+test-chi-squared-distribution = "mojo run --fp-mode contract=off -I src tests/test_chi_squared_distribution.mojo"
+example-chi-squared-distribution = "mojo run --fp-mode contract=off -I src examples/chi_squared_distribution.mojo"
 test-skew-normal-distribution = "mojo run --fp-mode contract=off -I src tests/test_skew_normal_distribution.mojo"
 example-skew-normal-distribution = "mojo run --fp-mode contract=off -I src examples/skew_normal_distribution.mojo"
 test-cauchy-distribution = "mojo run --fp-mode contract=off -I src tests/test_cauchy_distribution.mojo"

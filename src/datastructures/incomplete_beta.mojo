@@ -308,6 +308,25 @@ struct _Beta(_TailLaw):
         var z = edge.select(V(0.5), x)
         var y = V(1) - z
         var d = _offset[w](a, b, z, y)
+        return _Beta._at[w](a, b, x, d, base, prepared)
+
+    @staticmethod
+    def _at[
+        w: Int
+    ](
+        a: SIMD[.float64, w],
+        b: SIMD[.float64, w],
+        x: SIMD[.float64, w],
+        d: SIMD[.float64, w],
+        base: Int,
+        prepared: _Shape[w],
+    ) raises SpecialFunctionError -> _TailGroup[w]:
+        # A transformed variate may supply a more accurate displacement
+        # from the mean than the rounded unit coordinate can retain.
+        comptime V = SIMD[.float64, w]
+        var edge = x.eq(0) | x.eq(1)
+        var z = edge.select(V(0.5), x)
+        var y = 1 - z
         var power = _power[w](a, b, z, y, d, prepared.scale)
         var lower = d.ge(2 * z - 1)
         var u = lower.select(a, b)

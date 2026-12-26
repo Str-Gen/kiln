@@ -7158,6 +7158,28 @@ Bisect each inverse over [−42,42] for 88 steps. Compare all five outputs
 for every skew row. The [review](e-series/review-wave28.md) gives
 thresholds and discrepancies.
 
+## Classical inference panels
+
+Use the distribution headers
+[chi_squared](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/chi_squared.hpp),
+[students_t](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/students_t.hpp),
+[fisher_f](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/fisher_f.hpp)
+and [inverse_chi_squared](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/inverse_chi_squared.hpp).
+Use the [positive law procedure](#positive-distribution-panels) under
+ignored `sources/E113` with 257 rows in each group 0 through 7 from
+[classical_inputs](../benchmarks/classical_inputs.mojo). Use a degrees
+for the first two laws, (a,b) degrees for F and (a,c) for the scaled
+reciprocal. Promote the actual binary inputs exactly and evaluate all
+five outputs in double and `cpp_bin_float_quad`.
+
+For concentrated chi-squared laws also integrate the standardized
+density with 40-point Gauss panels up to two standard deviations
+wide, bounded at ±44 standard deviations, using the log gamma
+normalization at 113 bits. Bisect each inverse for 70 steps.
+Transform for reciprocal laws. At two degrees use the exponential
+identity. See [the review](e-series/review-wave29.md) for tolerances,
+discrepancies and the checks on infinite t quantiles.
+
 ## Horizon continuation
 
 
