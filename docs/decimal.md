@@ -59,8 +59,18 @@ thousands of digits may determine rounding or the returned end.
    smallest normal boundary. Reject zero and infinity, then attach sign.
 4. A short path for d ≤ 16, C ≤ 2^53 and |q| ≤ 22 uses one floating
    multiply or divide. Both operands are exact since 5^22 < 2^53.
-   There is only one rounding and the result is always normal. Other
-   cases use the integer algorithm.
+   There is only one rounding and the result is always normal.
+5. For remaining d ≤ 19 and |q| ≤ 27, perform step 3 in unsigned
+   128-bit arithmetic. Here C < 10^19 < 2^64 and 5^27 < 2^63, so
+   a < 2^127 and b < 2^63. Obtain s = floor(log₂(a/b)) by one aligned
+   comparison after counting leading zeros. Adjust a or b by a power
+   of two until the ratio lies in [2^52, 2^53). Shifting a left gives
+   a < b × 2^53 < 2^116. Shifting b left gives b ≤ a/2^52 < 2^75.
+   Take one integer quotient and compare twice the remainder with
+   the denominator, incrementing on a tie only for an odd quotient.
+   All results are normal. Add (s+q+1022) × 2^52 to the rounded
+   significand to incorporate its leading bit and any carry.
+   Longer coefficients and wider exponents retain the general path.
 
 For the fixed scratch bound, a 19-digit prefix fits UInt64. Accumulate
 later digits in groups of at most nine. Each natural holds 96 base-2^32
@@ -91,6 +101,10 @@ different grammar and consumes a whole StringSpan. See the separate
 [Boost.Charconv trace](references.md#c13--decimal-parsing).
 
 ### Parsing measurements
+
+The C13 measurements below predate the 128-bit path. For a direct
+before and after comparison on 17-digit fields, see
+[Wave 23](f-series/review-wave23.md).
 
 The [driver](../benchmarks/decimal.mojo) tests 1, 6, 9, 15, 16, 19,
 32, 128, 768 and 1,025 significant digits. Reuse 64 complete strings

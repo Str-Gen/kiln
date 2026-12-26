@@ -102,7 +102,7 @@ def parse_integer[
     var value = UInt64(0)
     var overflow = False
     comptime Wide = SIMD[DType.uint128, 1]
-    comptime if width > 1:
+    comptime if width in (8, 16, 32):
         if len(data) - i >= 8:
             var b2 = radix * radix
             var b4 = b2 * b2

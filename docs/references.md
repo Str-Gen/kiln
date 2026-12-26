@@ -2118,6 +2118,27 @@ For comparable work include endpoint consumption, split components
 and allocation of the polynomial results. Build the points, sides
 and coefficients before timing.
 
+## Boost.LexicalCast and Boost.Convert
+
+Use the F089–F092 [header revisions](../prompts/f-next.md#wave-23--whole-field-conversion)
+and local `sources/F089`. Feed a length-delimited `std::string_view`
+to `boost::conversion::try_lexical_convert` for integers, bool and
+double. Preserve internal NUL bytes. Compare Boolean success and
+the entire result on success, including the bits of a real zero.
+For an optional or a required value, use `boost::convert` with
+`cnv::lexical_cast` and with `throw_on_failure` respectively. For
+lazy recovery trim a copy in the C locale and count fallback calls.
+Also run `cnv::charconv` on a string. It accepts a numeric prefix and
+rejects an initial plus. Limit comparisons to shared syntax.
+For the shortest scientific digits use `std::to_chars` with
+`std::chars_format::scientific` and check the round trip independently.
+
+Run the [native driver](../benchmarks/field_conversion.mojo) with
+`pixi run --locked mojo run -I src benchmarks/field_conversion.mojo`.
+For the C++ driver reuse each byte interval, reserving a vector of
+optionals in the column case. See [Wave 23](f-series/review-wave23.md)
+for workloads and differences in accepted fields.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

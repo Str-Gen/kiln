@@ -269,6 +269,49 @@ comptime _POWERS = [
 ]
 
 
+def _five_powers() -> Array[UInt64, 28]:
+    var result = Array[UInt64, 28](fill=1)
+    for i in range(1, 28):
+        result[i] = result[i - 1] * 5
+    return result^
+
+
+def _word_bits(m: UInt64, power: Int) -> UInt64:
+    # For 1..19 digits and |power|<=27, m*5^27 fits in 127 bits.
+    # Split off 2^power and scale the exact ratio to a 53-bit quotient.
+    comptime U = SIMD[.uint128, 1]
+    comptime powers = _five_powers()
+    var factor = global_constant[powers]()[abs(power)]
+    var a = U(m)
+    var b = UInt64(1)
+    if power > 0:
+        a *= U(factor)
+    else:
+        b = factor
+    var upper = UInt64(a >> 64)
+    var size = (
+        128
+        - Int(count_leading_zeros(upper)) if upper else 64
+        - Int(count_leading_zeros(UInt64(a)))
+    )
+    var shift = size - (64 - Int(count_leading_zeros(b)))
+    if shift >= 0:
+        shift -= Int(a < (U(b) << U(shift)))
+    else:
+        shift -= Int((a << U(-shift)) < U(b))
+    var den = U(b)
+    if shift <= 52:
+        # The shifted numerator is strictly below b*2^53.
+        a <<= U(52 - shift)
+    else:
+        den <<= U(shift - 52)
+    var q = a // den
+    var twice = (a - q * den) << 1
+    if twice > den or (twice == den and (q & 1) != 0):
+        q += 1
+    return (UInt64(shift + power + 1022) << 52) + UInt64(q)
+
+
 def _parse_decimal[
     short: Bool
 ](data: ImmSpan[UInt8, _]) raises DecimalError -> Tuple[Float64, Int]:
@@ -288,6 +331,9 @@ def _parse_decimal[
             var scale = global_constant[_POWERS]()[abs(token.power)]
             var value = x / scale if token.power < 0 else x * scale
             return -value if token.negative else value, token.consumed
+        if token.digits <= 19 and abs(token.power) <= 27:
+            bits |= _word_bits(token.leading, token.power)
+            return bitcast[.float64](bits), token.consumed
     bits |= _round_bits(data, token)
     return bitcast[.float64](bits), token.consumed
 
@@ -490,3 +536,35 @@ def format_decimal(value: Float64) raises DecimalError -> String:
     result takes at most 23 bytes. O(1) work and space for fixed binary64.
     """
     return _format_decimal[True](value)
+
+
+def format_scientific(value: Float64) raises DecimalError -> String:
+    """Own a normalized scientific field with shortest round-tripping digits.
+
+    Preserve signed zero, one leading digit and a signed exponent with
+    at least two digits. Reject nonfinite input. At most 24 ASCII bytes.
+    O(1) bounded work and space for binary64.
+    """
+    var bits = bitcast[.uint64](value)
+    var magnitude = bits & ~_SIGN
+    if magnitude >= _INFINITY:
+        raise DecimalError.nonfinite()
+    var negative = (bits & _SIGN) != 0
+    if not magnitude:
+        return String("-0e+00") if negative else String("0e+00")
+    var (coefficient, power) = _short_dyadic(magnitude)
+    if not coefficient:
+        coefficient, power = _shortest(magnitude)
+    var n = _places(coefficient)
+    var exponent = power + n - 1
+    var data = Array[UInt8, 24](fill=0)
+    if negative:
+        data[0] = 45
+    var i = _put_digits(data, Int(negative), coefficient, n, 1)
+    data[i] = 101
+    data[i + 1] = 45 if exponent < 0 else 43
+    var digits = max(2, _places(abs(exponent)))
+    var end = _put_digits(data, i + 2, abs(exponent), digits, digits)
+    # SAFETY: the sign, at most 17 digits, point, e, exponent sign and
+    # at most three exponent digits initialize exactly this ASCII prefix.
+    return String(unsafe_from_utf8=Span(data)[:end])

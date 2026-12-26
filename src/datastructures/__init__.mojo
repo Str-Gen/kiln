@@ -547,10 +547,26 @@ from .bayesian_optimization import (
 )
 
 from .horspool import HorspoolPattern
-from .decimal import DecimalError, parse_decimal, format_decimal
+from .decimal import (
+    DecimalError,
+    parse_decimal,
+    format_decimal,
+    format_scientific,
+)
 from .crc import CRC, CRCSpec, CRCModel, CRCError, CRC32, CRC32C, CRC64ECMA
 from .hex_codec import HexError, hex_encode, hex_decode
 from .integer_text import IntegerTextError, parse_integer, format_integer
+from .field_conversion import (
+    IntegerField,
+    RealField,
+    BooleanField,
+    FieldConverter,
+    TrimmedField,
+    FieldError,
+    ColumnError,
+    convert_column,
+    require_column,
+)
 from .ascii_trim import (
     BytePredicate,
     ASCIIWhitespace,
