@@ -1918,6 +1918,38 @@ flows. Use space-separated decimal fields and LF. Compare every field
 exactly with Kiln widths 1, 2, 4, 8 and 16. Timings use only modes 0 and
 1 for the last three sizes.
 
+## Graph metric panels
+
+F061–F064 use [Boost.Graph](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph)
+at `fca983ec9ddb07bfc89c8da391757e09ca95bdfd` from
+[Boost](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Keep comparison programs in ignored `sources/F061`. Use C++20,
+`adjacency_list` with vector storage and dense vertex indices. Assign
+edge indices in insertion order. Use the same input IDs as Kiln.
+
+- `degree_centrality.hpp` on a bidirectional graph. Select all subsets
+  of the nine ordered pairs over 0,1,2 plus a second copy of (0,1),
+  (1,2) and (2,2). Include isolated vertex 3 and compare default
+  centralities and prestige with masked CSR counts.
+- `sloan_ordering.hpp` on connected simple graphs through five vertices.
+  Insert pairs lexicographically. Supply endpoints 0 and n−1, signed
+  priority storage and weights 1 and 2. Verify each maximum priority
+  by scanning the current front, allowing any Boost tie. Check each
+  permutation and count active rows independently.
+- `edge_coloring.hpp` on all simple graphs of one through six vertices.
+  Use an integer edge property map and the same insertion order.
+  Verify distinct labels at every vertex and the Δ+1 palette bound.
+- `howard_cycle_ratio.hpp` on all directed graphs through three vertices,
+  including loops, and all loop-free directed graphs of four vertices.
+  Use the weights and 163 additional multigraphs in the
+  [native model](../tests/test_mean_cycle.mojo). Compare both extrema,
+  validate the ordered edge witnesses and cross multiply exact integer
+  sums and lengths. Keep the unmodified trace. Repeat with a detached
+  weight-17 arc to test sensitivity to the internal ratio bound.
+
+See [wave 16](f-series/review-wave16.md) for comparisons and timings.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

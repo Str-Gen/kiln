@@ -216,6 +216,10 @@ from .vertex_property import (
 from .graph_bandwidth import graph_bandwidth, BandwidthProfile
 from .pseudo_peripheral import pseudo_peripheral_starts, auto_cuthill_mckee
 from .graph_wavefront import Wavefront, graph_wavefront
+from .degree_centrality import DegreeCentrality, degree_centrality
+from .sloan_ordering import SloanOrder, sloan_ordering
+from .edge_coloring import EdgeColoring, edge_coloring
+from .mean_cycle import MeanCycle, minimum_mean_cycle, maximum_mean_cycle
 from .numeric_cast import (
     NumericConversionError,
     CastLanes,

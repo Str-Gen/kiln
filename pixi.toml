@@ -67,6 +67,10 @@ test-f-series = { depends-on = [
     "test-histogram-batch",
     "test-histogram-project",
     "test-histogram-reduce",
+    "test-degree-centrality",
+    "test-sloan-ordering",
+    "test-edge-coloring",
+    "test-mean-cycle",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -129,6 +133,10 @@ example-f-series = { depends-on = [
     "example-histogram-batch",
     "example-histogram-project",
     "example-histogram-reduce",
+    "example-degree-centrality",
+    "example-sloan-ordering",
+    "example-edge-coloring",
+    "example-mean-cycle",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -250,6 +258,14 @@ test-histogram-project = "mojo run -I src tests/test_histogram_project.mojo"
 example-histogram-project = "mojo run -I src examples/histogram_project.mojo"
 test-histogram-reduce = "mojo run -I src tests/test_histogram_reduce.mojo"
 example-histogram-reduce = "mojo run -I src examples/histogram_reduce.mojo"
+test-degree-centrality = "mojo run -I src tests/test_degree_centrality.mojo"
+example-degree-centrality = "mojo run -I src examples/degree_centrality.mojo"
+test-sloan-ordering = "mojo run -I src tests/test_sloan_ordering.mojo"
+example-sloan-ordering = "mojo run -I src examples/sloan_ordering.mojo"
+test-edge-coloring = "mojo run -I src tests/test_edge_coloring.mojo"
+example-edge-coloring = "mojo run -I src examples/edge_coloring.mojo"
+test-mean-cycle = "mojo run -I src tests/test_mean_cycle.mojo"
+example-mean-cycle = "mojo run -I src examples/mean_cycle.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
