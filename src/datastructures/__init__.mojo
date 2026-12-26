@@ -363,6 +363,12 @@ from .splay_tree import SplayTree
 
 from .scapegoat_tree import ScapegoatTree
 
+from .real_interval import (
+    RealInterval,
+    IntervalRelation,
+    interval_horner,
+    interval_horner_many,
+)
 from .interval_set import IntervalSet, IntervalRange
 from .interval_map import (
     IntervalMap,

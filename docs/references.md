@@ -2092,6 +2092,32 @@ consume the byte count plus bytes at start, middle and end weighted
 Keep the whole result live across consumption. See the [measurements
 and limits](f-series/review-wave21.md).
 
+## Boost.Interval enclosures
+
+Use the F085–F088 [header revisions](../prompts/f-next.md#wave-22--real-interval-arithmetic)
+and local `sources/F085`. Use `interval<double>` with
+`policies<save_state<rounded_arith_std<double>>, checking_base<double>>`.
+Keep the hardware rounding control enabled. Compile with
+`-frounding-math -fno-fast-math -ffp-contract=off`. Pass the original
+binary64 patterns. Canonicalize empty answers to (+∞,−∞). Ignore zero
+sign and merge split pieces if the rounded bounds meet.
+
+Compare hull, intersection, sum, difference, product, division,
+both split components, absolute value, square, root and Horner on
+[[0.1,0.2], [−0.5,0.25], [1.125,1.125]]. Compare `cer` and `pos`
+predicates for all six relations. Independently evaluate finite
+corners as exact rational numbers. For quotients use reciprocals of
+the positive and negative pieces before multiplying. Round once per
+operation and check roots by exact squaring. See the [review](f-series/review-wave22.md)
+for test parameters and exceptions.
+
+Use the [native timing inputs](../benchmarks/real_intervals.mojo)
+and an additional C++ run using `rounded_arith_opp<double>` with its
+unprotected operations under one saved rounding state per batch.
+For comparable work include endpoint consumption, split components
+and allocation of the polynomial results. Build the points, sides
+and coefficients before timing.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap
