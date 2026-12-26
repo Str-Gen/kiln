@@ -773,6 +773,14 @@ from .adjacent_lcp import adjacent_lcp
 from .suffix_range import suffix_range, suffix_occurrences
 from .longest_repeated import RepeatedSubstring, longest_repeated
 from .slot_arena import SlotArena, SlotKey
+from .property_tree import (
+    PropertyTree,
+    PropertyKind,
+    PropertyError,
+    PropertyPath,
+)
+from .property_ini import read_property_ini, write_property_ini
+from .property_json import project_json, write_property_json
 from .dense_slot_map import DenseSlotMap
 from .linked_deque import LinkedDeque
 from .forward_list import ForwardCursor, ForwardList, ForwardListError

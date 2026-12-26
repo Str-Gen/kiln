@@ -75,6 +75,10 @@ test-f-series = { depends-on = [
     "test-densify-polyline",
     "test-discrete-frechet",
     "test-discrete-hausdorff",
+    "test-property-tree",
+    "test-property-path",
+    "test-property-ini",
+    "test-property-json",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -145,6 +149,10 @@ example-f-series = { depends-on = [
     "example-densify-polyline",
     "example-discrete-frechet",
     "example-discrete-hausdorff",
+    "example-property-tree",
+    "example-property-path",
+    "example-property-ini",
+    "example-property-json",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -282,6 +290,14 @@ test-discrete-frechet = "mojo run -I src tests/test_discrete_frechet.mojo"
 example-discrete-frechet = "mojo run -I src examples/discrete_frechet.mojo"
 test-discrete-hausdorff = "mojo run -I src tests/test_discrete_hausdorff.mojo"
 example-discrete-hausdorff = "mojo run -I src examples/discrete_hausdorff.mojo"
+test-property-tree = "mojo run -I src tests/test_property_tree.mojo"
+example-property-tree = "mojo run -I src examples/property_tree.mojo"
+test-property-path = "mojo run -I src tests/test_property_path.mojo"
+example-property-path = "mojo run -I src examples/property_path.mojo"
+test-property-ini = "mojo run -I src tests/test_property_ini.mojo"
+example-property-ini = "mojo run -I src examples/property_ini.mojo"
+test-property-json = "mojo run -I src tests/test_property_json.mojo"
+example-property-json = "mojo run -I src examples/property_json.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

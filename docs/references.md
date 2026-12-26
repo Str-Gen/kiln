@@ -1982,6 +1982,38 @@ and `path(group,n+3,1)`.
 
 The [wave review](f-series/review-wave17.md) reports differences and timings.
 
+## Property tree panels
+
+F069–F072 use [Boost.PropertyTree](https://github.com/boostorg/property_tree/tree/7a7b02b09d38c542ff84d10c14eafdabc21105f1/include/boost/property_tree)
+at `7a7b02b09d38c542ff84d10c14eafdabc21105f1` from
+[Boost](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Use `ptree.hpp`, `string_path.hpp`, `ini_parser.hpp` and `json_parser.hpp`.
+Keep the C++20 adapter in ignored `sources/F069`. For each n from 0 to
+96 compare key and data byte lengths, content and child counts in
+preorder. Include these operations.
+
+- Start with root data `root`. For i in [0,n) append key `k` followed
+  by 71i mod 17, data 17i. Give it i mod 5 children with key `p`
+  followed by j mod 2 and data i+j. Insert a first child, remove child
+  1+floor(n/2) for positive n, copy and edit the first child. Compare
+  both trees.
+- On a fresh tree use `/` to separate `config`, `s.` followed by i mod
+  19 and `value`. Put i and add `extra` for each i. Keep duplicate keys.
+- Read the [generated INI](../benchmarks/property_inputs.mojo) and
+  write it back. For JSON use an escaped Greek alpha title and repeated
+  `name` keys suffixed with i mod 7. Their arrays contain i with an `e-3`
+  exponent, both booleans, null and text with a tab and quote. Compare
+  projected trees and `write_json` with pretty printing disabled.
+
+For timing, use the same generator at 7, 67 and 509 sections. Prebuild
+paths for lookups and inputs for conversions. Construct, copy, look up
+all `section-i.value` paths, read or write INI, read or write JSON, and
+measure projection from the parsed document separately in Kiln. Include
+strings of n copies of `abcdefghijklmnop` and a variant replacing the
+last letter in each copy by LF. Consume sizes or the sum of result
+lengths. See [the review](f-series/review-wave18.md) for exclusions.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

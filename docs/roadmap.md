@@ -30,8 +30,8 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 ## Blue0 after Horizon
 
 The [first 40 targets](../prompts/f-series.md) are available in the
-package. The [next 40](../prompts/f-continuation.md) have reached F068.
-Next is [hierarchical configuration](../prompts/f-continuation.md#wave-18--hierarchical-configuration).
+package. The [next 40](../prompts/f-continuation.md) have reached F072.
+Next is [editing URL components](../prompts/f-continuation.md#wave-19--editing-url-components).
 Each review separates local checks from
 outstanding verification on other hardware.
 
@@ -54,6 +54,7 @@ outstanding verification on other hardware.
 | F057–F060 | [Multidimensional histograms, weighted batches, projection and rebinning](multidimensional-histograms.md) | [Wave 15](f-series/review-wave15.md) |
 | F061–F064 | [Degrees, Sloan ordering, edge coloring and extremal mean cycles](graph-metrics.md) | [Wave 16](f-series/review-wave16.md) |
 | F065–F068 | [Simplification, densification, Fréchet and Hausdorff distances](polyline-geometry.md) | [Wave 17](f-series/review-wave17.md) |
+| F069–F072 | [Property trees, paths, INI and JSON](property-tree.md) | [Wave 18](f-series/review-wave18.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
