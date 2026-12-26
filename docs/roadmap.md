@@ -31,6 +31,7 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 
 The [first 40 targets](../prompts/f-series.md) are available in the
 package. The [next 40](../prompts/f-continuation.md) are implemented through F080.
+The [following 40](../prompts/f-next.md) begin with [color images](../prompts/f-next.md#wave-21--color-images).
 Each review separates local checks from
 outstanding verification on other hardware.
 
