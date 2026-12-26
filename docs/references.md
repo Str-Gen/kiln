@@ -7114,6 +7114,29 @@ case, so each scaled quantile rounds to zero.
 See [the review](e-series/review-wave26.md) for tolerances, disagreements
 and timing details.
 
+### Bounded distribution panels
+
+Use the [same Boost HEAD, license, Math and Multiprecision revisions](#symmetric-elliptic-integral-panels).
+Under `boost/math/distributions` use
+[uniform](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/uniform.hpp),
+[triangular](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/triangular.hpp),
+[arcsine](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/arcsine.hpp)
+and [beta](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/beta.hpp).
+Adapters stay in ignored `sources/E105`. Generate 257 rows per group
+0 through 7 with [bounded_inputs](../benchmarks/bounded_inputs.mojo).
+Use parameters (a,b), except triangular (a,c,b). Compare the same
+five functions and four widths as in the
+[positive law panel](#positive-distribution-panels).
+
+First evaluate double and `cpp_bin_float_quad` on all rows, with exact
+input promotion. For triangular and arcsine groups 4, 5 and 6 repeat
+with `cpp_bin_float<520>` in decimal digits. Repeat beta group 5 with
+150 decimal digits. Independently bisect the 113-bit Boost CDF from
+0 to 1 for every lower inverse in that beta group. Require both a CDF
+bracket of the requested p and a final x interval no wider than 1e−27
+times its upper bound. Use the rounded upper bound for comparison.
+See [the review](e-series/review-wave27.md) for discrepancies and limits.
+
 ## Horizon continuation
 
 

@@ -20,6 +20,8 @@ enum DistributionError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_shape
     case convergence_failure
     case result_too_large
+    case invalid_bounds
+    case invalid_mode
 
 
 def _check_shape(a: Float64) raises DistributionError:

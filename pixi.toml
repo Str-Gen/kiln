@@ -111,6 +111,10 @@ example-e-series = { depends-on = [
     "example-gamma-distribution",
     "example-weibull-distribution",
     "example-lognormal-distribution",
+    "example-uniform-distribution",
+    "example-triangular-distribution",
+    "example-arcsine-distribution",
+    "example-beta-distribution",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -217,7 +221,19 @@ test-e-series = { depends-on = [
     "test-gamma-distribution",
     "test-weibull-distribution",
     "test-lognormal-distribution",
+    "test-uniform-distribution",
+    "test-triangular-distribution",
+    "test-arcsine-distribution",
+    "test-beta-distribution",
 ] }
+test-beta-distribution = "mojo run --fp-mode contract=off -I src tests/test_beta_distribution.mojo"
+example-beta-distribution = "mojo run --fp-mode contract=off -I src examples/beta_distribution.mojo"
+test-arcsine-distribution = "mojo run --fp-mode contract=off -I src tests/test_arcsine_distribution.mojo"
+example-arcsine-distribution = "mojo run --fp-mode contract=off -I src examples/arcsine_distribution.mojo"
+test-triangular-distribution = "mojo run --fp-mode contract=off -I src tests/test_triangular_distribution.mojo"
+example-triangular-distribution = "mojo run --fp-mode contract=off -I src examples/triangular_distribution.mojo"
+test-uniform-distribution = "mojo run --fp-mode contract=off -I src tests/test_uniform_distribution.mojo"
+example-uniform-distribution = "mojo run --fp-mode contract=off -I src examples/uniform_distribution.mojo"
 test-lognormal-distribution = "mojo run --fp-mode contract=off -I src tests/test_lognormal_distribution.mojo"
 example-lognormal-distribution = "mojo run --fp-mode contract=off -I src examples/lognormal_distribution.mojo"
 test-weibull-distribution = "mojo run --fp-mode contract=off -I src tests/test_weibull_distribution.mojo"
