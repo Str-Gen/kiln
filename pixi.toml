@@ -99,6 +99,10 @@ example-e-series = { depends-on = [
     "example-modified-bessel",
     "example-bessel-prime",
     "example-airy",
+    "example-ellint-rc",
+    "example-ellint-rf",
+    "example-ellint-rd",
+    "example-ellint-rj",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -193,7 +197,19 @@ test-e-series = { depends-on = [
     "test-modified-bessel",
     "test-bessel-prime",
     "test-airy",
+    "test-ellint-rc",
+    "test-ellint-rf",
+    "test-ellint-rd",
+    "test-ellint-rj",
 ] }
+test-ellint-rj = "mojo run --fp-mode contract=off -I src tests/test_ellint_rj.mojo"
+example-ellint-rj = "mojo run --fp-mode contract=off -I src examples/ellint_rj.mojo"
+test-ellint-rd = "mojo run --fp-mode contract=off -I src tests/test_ellint_rd.mojo"
+example-ellint-rd = "mojo run --fp-mode contract=off -I src examples/ellint_rd.mojo"
+test-ellint-rf = "mojo run --fp-mode contract=off -I src tests/test_ellint_rf.mojo"
+example-ellint-rf = "mojo run --fp-mode contract=off -I src examples/ellint_rf.mojo"
+test-ellint-rc = "mojo run --fp-mode contract=off -I src tests/test_ellint_rc.mojo"
+example-ellint-rc = "mojo run --fp-mode contract=off -I src examples/ellint_rc.mojo"
 test-airy = "mojo run --fp-mode contract=off -I src tests/test_airy.mojo"
 example-airy = "mojo run --fp-mode contract=off -I src examples/airy.mojo"
 test-bessel-prime = "mojo run --fp-mode contract=off -I src tests/test_bessel_prime.mojo"

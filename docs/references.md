@@ -6992,6 +6992,46 @@ correction is below the preset envelope tolerance.
 See [wave results](e-series/review-wave23.md) for timings, precision
 differences and the independent native checks.
 
+### Symmetric elliptic integral panels
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+with its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+The Math revision is `4786dccb6968cc60996879e6eefd19bcc8ad0f10`.
+Call [RC](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_rc.hpp),
+[RF](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_rf.hpp),
+[RD](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_rd.hpp)
+and [RJ](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_rj.hpp).
+Promote exact binary64 inputs to [Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588`, using `cpp_bin_float_quad`
+and rounding once at output. Keep the default double calculation separately.
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Keep adapters in ignored `sources/E093`.
+
+Generate [groups 0 to 10](../benchmarks/carlson_inputs.mojo) at size
+1,027 and compare all operations at widths 1, 2, 4 and 8. RC takes the
+sign of p for y. Use a second scalar panel with 8,192 rows per group.
+Advance an unsigned 64-bit state initially 20261226 by multiplying by
+6364136223846793005 and adding 1442695040888963407 modulo 2⁶⁴ once
+per coordinate x, y, z, p in order. With s the updated state, use
+
+| Group | Coordinate |
+|---|---|
+| 0 | positive finite bits `1 + s % 0x7fefffffffffffff` |
+| 1 | `2^((s % 641)−320)` |
+| 2 | subnormal or smallest normal bits `1 + s % 2^52` |
+| 3 | `2^((s % 1301)−650)` |
+| 4 | `2^((s % 7)−3)`, then replace p by `(i+1)/4096` |
+| 5 | index `s % 9` in the edge list below |
+
+The edge list holds the two smallest positive values, greatest
+subnormal, least normal, greatest finite, one, predecessor of one,
+predecessor of greatest finite and two. Index i from zero in each
+group, set x to zero every seventh row, and negate p for even i
+and all of group 4. Resolve suspect finite negative-p RJ values
+with `cpp_bin_float<750>` in decimal digits. The
+[wave review](e-series/review-wave24.md) records the allowance,
+disagreements, scale handling and timing procedure.
+
 ## Horizon continuation
 
 
