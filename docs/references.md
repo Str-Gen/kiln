@@ -2014,6 +2014,39 @@ strings of n copies of `abcdefghijklmnop` and a variant replacing the
 last letter in each copy by LF. Consume sizes or the sum of result
 lengths. See [the review](f-series/review-wave18.md) for exclusions.
 
+## URL editing panels
+
+F073–F076 use [Boost.URL](https://github.com/boostorg/url/tree/7129f9c84d21c98bd158a0a08fac357e7f41876c)
+at `7129f9c84d21c98bd158a0a08fac357e7f41876c` from
+[Boost](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+This revision supersedes the URL gitlink in the original plan for this
+panel. See `include/boost/url/impl/url_base.hpp`, `params_ref.hpp`,
+`params_encoded_ref.hpp`, `segments_ref.hpp`, `segments_encoded_ref.hpp`
+and `src/detail/normalize.cpp`. Compile each of the 19 sources below
+`src` as C++20 with that module first in the include order, archive
+the objects and link the ignored `sources/F073` adapter against them.
+
+Use `url::normalize` and `url::resolve(url_view)`. Take every four-part
+path over empty, `a`, `.`, `..`, `%2e`, `%2E.`, `%2f` and `b:c`.
+Prefix with `./`, `/./`, `x:./` or `ScH://Us%65r@%45X%2fG:0/` and
+append `?p=%3b%26#%41` for normalization. For resolution omit the
+prefix and suffix, excluding empty and `b:c` first segments. Resolve
+against `http://h/a/b?q#old`, `http://h`, `x:b:c/d` and `x:/a/b/`.
+Include separate empty markers, authorities, absolute references,
+different scheme case and punctuation. Check normalization idempotence
+and parse each result.
+
+For n=0 through 256 run both `address` spellings, `edit_query` on
+`query_text`, `edit_path` on relative and root-prefixed `path_text`
+and resolve `../next/%7e?q#` against `http://u@h/` plus `path_text`.
+Use the [native input and edit definitions](../benchmarks/uri_inputs.mojo).
+Use `params` with `space_as_plus=false`, `encoded_params`, `segments`
+and `encoded_segments`. For an empty query start with no marker in the
+Boost URL to represent zero fields. Add repeated delimiters, encoded
+punctuation and leading dot examples. Compare full encoded bytes.
+The [review](f-series/review-wave19.md) describes the scope and timing.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

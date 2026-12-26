@@ -79,6 +79,10 @@ test-f-series = { depends-on = [
     "test-property-path",
     "test-property-ini",
     "test-property-json",
+    "test-normalize-uri",
+    "test-query-editor",
+    "test-path-editor",
+    "test-resolve-uri",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -153,6 +157,10 @@ example-f-series = { depends-on = [
     "example-property-path",
     "example-property-ini",
     "example-property-json",
+    "example-normalize-uri",
+    "example-query-editor",
+    "example-path-editor",
+    "example-resolve-uri",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -298,6 +306,14 @@ test-property-ini = "mojo run -I src tests/test_property_ini.mojo"
 example-property-ini = "mojo run -I src examples/property_ini.mojo"
 test-property-json = "mojo run -I src tests/test_property_json.mojo"
 example-property-json = "mojo run -I src examples/property_json.mojo"
+test-normalize-uri = "mojo run -I src tests/test_normalize_uri.mojo"
+example-normalize-uri = "mojo run -I src examples/normalize_uri.mojo"
+test-query-editor = "mojo run -I src tests/test_query_editor.mojo"
+example-query-editor = "mojo run -I src examples/query_editor.mojo"
+test-path-editor = "mojo run -I src tests/test_path_editor.mojo"
+example-path-editor = "mojo run -I src examples/path_editor.mojo"
+test-resolve-uri = "mojo run -I src tests/test_resolve_uri.mojo"
+example-resolve-uri = "mojo run -I src examples/resolve_uri.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

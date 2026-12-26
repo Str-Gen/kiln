@@ -553,6 +553,9 @@ from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant
 from .calendar import ISOWeekDate, GregorianDate, CalendarError
 from .uri import URIView, URIComponent
+from .url_edit import QueryEditor, PathEditor
+from .uri_normalize import normalize_uri
+from .uri_resolve import resolve_uri
 from .url import (
     PathSegment,
     PathSegments,

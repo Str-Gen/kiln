@@ -2,10 +2,13 @@
 
 from std.collections import Array, ImmSpan
 from ._ascii_digits import _digits
+from std.bit import count_trailing_zeros, pop_count
+from std.builtin.globals import global_constant
+from ._lane_mask import _lane_mask
 
 
 union URLError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid byte offsets relative to the original input or alphabet."""
+    """Syntax offsets in the original input or alphabet, and edit errors."""
 
     case invalid_alphabet(Int)
     case invalid_character(Int)
@@ -15,6 +18,8 @@ union URLError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_escape(Int)
     case incomplete_escape(Int)
     case length_overflow()
+    case invalid_index(Int)
+    case ambiguous_query()
 
 
 def _hex_digit(c: UInt8, at: Int) raises URLError -> UInt8:
@@ -115,6 +120,77 @@ def _pchar(c: UInt8) -> Bool:
     return _unreserved(c) or _sub_delim(c) or c == 58 or c == 64
 
 
+def _literal_table[query: Bool]() -> Array[Bool, 256]:
+    var allowed = Array[Bool, 256](fill=False)
+    for i in range(128):
+        var c = UInt8(i)
+        allowed[i] = _pchar(c) or c == 47 or (query and c == 63)
+    return allowed^
+
+
+def _scan_url[
+    width: Int, query: Bool, delimiter: Int
+](
+    data: ImmSpan[UInt8, _], start: Int, end: Int, var count: Int = 0
+) raises URLError -> Int:
+    # Validate exactly the C22–C24 component alphabet. The first
+    # exceptional lane is checked by the scalar path, including an
+    # escape whose two hex digits cross the group boundary.
+    comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid URI scan width"
+    comptime table = _literal_table[query]()
+    ref literal = global_constant[table]()
+    var i = start
+    while i < end:
+        comptime if width > 1:
+            if i <= end - width:
+                # SAFETY: [i,i+width) fits entirely inside this field.
+                var c = data.unsafe_ptr().unsafe_load[width=width](i)
+                # Visible ASCII runs from dollar to semicolon, at sign
+                # to Z and a to z. Check percent escapes separately.
+                var valid = (
+                    c.eq(33)
+                    | (c - 36).lt(24)
+                    | c.eq(61)
+                    | (c - 64).lt(27)
+                    | c.eq(95)
+                    | (c - 97).lt(26)
+                    | c.eq(126)
+                )
+                comptime if query:
+                    valid |= c.eq(63)
+                var bad = _lane_mask(~valid)
+                var percent = _lane_mask(c.eq(37))
+                if percent:
+                    var hexes = _lane_mask(_digits[width](c).lt(16))
+                    bad |= percent & ~((hexes >> 1) & (hexes >> 2))
+                var advance = Int(count_trailing_zeros(bad)) if bad else width
+                comptime if delimiter:
+                    var separators = _lane_mask(c.eq(UInt8(delimiter)))
+                    if bad:
+                        separators &= (bad & (UInt64(0) - bad)) - 1
+                    var extra = Int(pop_count(separators))
+                    if extra > Int.max - count:
+                        raise URLError.length_overflow()
+                    count += extra
+                i += advance
+                if not bad:
+                    continue
+        var c = data[i]
+        if c == 37:
+            _ = _escape(data[:end], i)
+            i += 3
+            continue
+        if not literal[Int(c)]:
+            raise URLError.invalid_character(i)
+        comptime if delimiter:
+            if c == UInt8(delimiter):
+                if count == Int.max:
+                    raise URLError.length_overflow()
+                count += 1
+        i += 1
+    return count
+
+
 @fieldwise_init
 struct QueryPair[origin: ImmOrigin](ImplicitlyCopyable):
     """Borrow encoded key and value from the input. O(1) construction and copy.
@@ -130,10 +206,12 @@ struct QueryPair[origin: ImmOrigin](ImplicitlyCopyable):
     var end: Int
 
 
-struct QueryPairs[origin: ImmOrigin](
+struct QueryPairs[origin: ImmOrigin, width: Int = 1](
     ImplicitlyCopyable, Iterable, Iterator, Sized
 ):
     """Validate and iterate over a borrowed URI query in original order.
+
+    Validation accepts byte widths 1 (default), 2, 4, 8, 16, 32 and 64.
 
     Supply query bytes without a leading delimiter. A question mark in
     the input is data. Empty input yields no pairs. Otherwise each literal
@@ -158,20 +236,7 @@ struct QueryPairs[origin: ImmOrigin](
         Reject malformed bytes and counts exceeding Int without publication.
         """
         var count = 1 if len(data) else 0
-        var i = 0
-        while i < len(data):
-            var c = data[i]
-            if c == 37:
-                _ = _escape(data, i)
-                i += 3
-                continue
-            if c == 38:
-                if count == Int.max:
-                    raise URLError.length_overflow()
-                count += 1
-            elif not (_pchar(c) or c == 47 or c == 63):
-                raise URLError.invalid_character(i)
-            i += 1
+        count = _scan_url[Self.width, True, 38](data, 0, len(data), count)
         self._data = data
         self._at = 0
         self._remaining = count
@@ -221,10 +286,12 @@ struct PathSegment[origin: ImmOrigin](ImplicitlyCopyable):
     var end: Int
 
 
-struct PathSegments[origin: ImmOrigin](
+struct PathSegments[origin: ImmOrigin, width: Int = 1](
     ImplicitlyCopyable, Iterable, Iterator, Sized
 ):
     """Validate a URI path and borrow its segments without decoding.
+
+    Validation accepts byte widths 1 (default), 2, 4, 8, 16, 32 and 64.
 
     Empty and root-only paths have no segments. Otherwise, skip one leading
     slash, then split on literal slashes preserving empty and dot segments.
@@ -249,18 +316,7 @@ struct PathSegments[origin: ImmOrigin](
         """
         var start = 1 if len(data) and data[0] == 47 else 0
         var count = 1 if len(data) > start else 0
-        var i = start
-        while i < len(data):
-            var c = data[i]
-            if c == 37:
-                _ = _escape(data, i)
-                i += 3
-                continue
-            if c == 47:
-                count += 1
-            elif not _pchar(c):
-                raise URLError.invalid_character(i)
-            i += 1
+        count = _scan_url[Self.width, False, 47](data, start, len(data), count)
         self._data = data
         self._at = start
         self._remaining = count
