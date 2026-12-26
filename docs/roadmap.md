@@ -8,7 +8,7 @@ boundaries and priorities against Boost HEAD.
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
 for the public API and gaps by module. The [E-series](../prompts/e-series.md)
-has **24 planned items remaining** after E120. The counts below refer to
+has **20 planned items remaining** after E124. The counts below refer to
 assignments with implementations in the package. Consult the linked evidence
 for tests on each CPU and the domain of each Boost comparison.
 
@@ -21,7 +21,7 @@ for tests on each CPU and the domain of each Boost comparison.
 | [Integers, fixed geometry and sampling](../prompts/e-series.md) | E001–E032, through [piecewise linear sampling](e-series/piecewise-linear.md) and [uniform sphere points](e-series/sphere.md) | [Wave 8 verification and limits](e-series/review-wave08.md) |
 | [Numerical methods](../prompts/e-series.md#wave-9--polynomials) | E033–E060, [polynomials](e-series/review-wave09.md), [root solvers](e-series/review-wave10.md), [series](e-series/review-wave11.md), [derivatives](e-series/review-wave12.md), [Hermite interpolation](e-series/review-wave13.md), [paths and sampled data](e-series/review-wave14.md) and [integration](e-series/review-wave15.md), plus earlier [interpolation](interpolation.md), [quadrature](quadrature.md) and [central differences](numerical-stability.md) | [Domain and convergence limits](integration.md) |
 | [Statistics and functions](../prompts/e-series.md#wave-16--inference) | [Sample statistics](sample-statistics.md), [resampling](resampling.md), E061–E064 [inference](e-series/review-wave16.md), E065–E068 [model checks](e-series/review-wave17.md), E069–E072 [the gamma family](e-series/review-wave18.md) with E073–E076 [probability kernels](e-series/review-wave19.md), E077–E080 [real special functions](e-series/review-wave20.md), E081–E084 [orthogonal bases](e-series/review-wave21.md), E085–E088 [spectral tools](e-series/review-wave22.md), E089–E092 [wave functions](e-series/review-wave23.md), E093–E096 [symmetric elliptic integrals](e-series/review-wave24.md) and E097–E100 [Legendre integrals and Jacobi functions](e-series/review-wave25.md) | [Real-domain limits](elliptic-integrals.md) |
-| [Probability](../prompts/e-series.md#wave-26--positive-continuous-laws) | [Normal, binomial, Poisson and empirical CDFs](distributions.md), E101–E104 [positive laws](e-series/review-wave26.md), E105–E108 [bounded laws](e-series/review-wave27.md), E109–E112 [location and scale](e-series/review-wave28.md), E113–E116 [classical inference](e-series/review-wave29.md) and E117–E120 [count laws](e-series/review-wave30.md) | E121–E132 add distribution functions. E133–E144 add generators. A CDF alone does not supply a sampler. |
+| [Probability](../prompts/e-series.md#wave-26--positive-continuous-laws) | [Normal, binomial, Poisson and empirical CDFs](distributions.md), E101–E104 [positive laws](e-series/review-wave26.md), E105–E108 [bounded laws](e-series/review-wave27.md), E109–E112 [location and scale](e-series/review-wave28.md), E113–E116 [classical inference](e-series/review-wave29.md), E117–E120 [count laws](e-series/review-wave30.md) and E121–E124 [radii and maxima](e-series/review-wave31.md) | E125–E132 add distribution functions. E133–E144 add generators. A CDF alone does not supply a sampler. |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

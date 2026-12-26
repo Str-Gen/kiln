@@ -7203,6 +7203,22 @@ above p by their sum. Multiply the normalized density at p by
 p/(r+k) for the mass. See the [review](e-series/review-wave30.md)
 for limits and discrepancies.
 
+## Extreme and radial panels
+
+Use the distribution headers
+[pareto](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/pareto.hpp),
+[rayleigh](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/rayleigh.hpp),
+[extreme_value](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/extreme_value.hpp)
+and [generalized_extreme_value](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/generalized_extreme_value.hpp).
+Apply the [positive law procedure](#positive-distribution-panels)
+under ignored `sources/E121` to 257 rows of each group 0 through
+7 in [extreme_inputs](../benchmarks/extreme_inputs.mojo). Use (a,b)
+as Pareto scale and shape, a as Rayleigh scale, (a,b) as location
+and scale for maxima and c as signed generalized shape. Promote
+the exact binary inputs to `cpp_bin_float_quad` for the second
+reference and round only the five outputs back to double. Use
+[Wave 31](e-series/review-wave31.md) for tolerances and endpoints.
+
 ## Horizon continuation
 
 

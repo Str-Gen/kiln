@@ -127,6 +127,10 @@ example-e-series = { depends-on = [
     "example-geometric-distribution",
     "example-negative-binomial-distribution",
     "example-hypergeometric-distribution",
+    "example-pareto-distribution",
+    "example-rayleigh-distribution",
+    "example-extreme-value-distribution",
+    "example-generalized-extreme-value-distribution",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -249,7 +253,19 @@ test-e-series = { depends-on = [
     "test-geometric-distribution",
     "test-negative-binomial-distribution",
     "test-hypergeometric-distribution",
+    "test-pareto-distribution",
+    "test-rayleigh-distribution",
+    "test-extreme-value-distribution",
+    "test-generalized-extreme-value-distribution",
 ] }
+test-generalized-extreme-value-distribution = "mojo run --fp-mode contract=off -I src tests/test_generalized_extreme_value_distribution.mojo"
+example-generalized-extreme-value-distribution = "mojo run --fp-mode contract=off -I src examples/generalized_extreme_value_distribution.mojo"
+test-extreme-value-distribution = "mojo run --fp-mode contract=off -I src tests/test_extreme_value_distribution.mojo"
+example-extreme-value-distribution = "mojo run --fp-mode contract=off -I src examples/extreme_value_distribution.mojo"
+test-rayleigh-distribution = "mojo run --fp-mode contract=off -I src tests/test_rayleigh_distribution.mojo"
+example-rayleigh-distribution = "mojo run --fp-mode contract=off -I src examples/rayleigh_distribution.mojo"
+test-pareto-distribution = "mojo run --fp-mode contract=off -I src tests/test_pareto_distribution.mojo"
+example-pareto-distribution = "mojo run --fp-mode contract=off -I src examples/pareto_distribution.mojo"
 test-hypergeometric-distribution = "mojo run --fp-mode contract=off -I src tests/test_hypergeometric_distribution.mojo"
 example-hypergeometric-distribution = "mojo run --fp-mode contract=off -I src examples/hypergeometric_distribution.mojo"
 test-negative-binomial-distribution = "mojo run --fp-mode contract=off -I src tests/test_negative_binomial_distribution.mojo"
