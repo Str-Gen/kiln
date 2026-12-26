@@ -63,6 +63,10 @@ test-f-series = { depends-on = [
     "test-indexed-view",
     "test-adjacent-filtered",
     "test-uniqued",
+    "test-histogram-nd",
+    "test-histogram-batch",
+    "test-histogram-project",
+    "test-histogram-reduce",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -121,6 +125,10 @@ example-f-series = { depends-on = [
     "example-indexed-view",
     "example-adjacent-filtered",
     "example-uniqued",
+    "example-histogram-nd",
+    "example-histogram-batch",
+    "example-histogram-project",
+    "example-histogram-reduce",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -234,6 +242,14 @@ test-adjacent-filtered = "mojo run -I src tests/test_adjacent_filtered.mojo"
 example-adjacent-filtered = "mojo run -I src examples/adjacent_filtered.mojo"
 test-uniqued = "mojo run -I src tests/test_uniqued.mojo"
 example-uniqued = "mojo run -I src examples/uniqued.mojo"
+test-histogram-nd = "mojo run -I src tests/test_histogram_nd.mojo"
+example-histogram-nd = "mojo run -I src examples/histogram_nd.mojo"
+test-histogram-batch = "mojo run -I src tests/test_histogram_batch.mojo"
+example-histogram-batch = "mojo run -I src examples/histogram_batch.mojo"
+test-histogram-project = "mojo run -I src tests/test_histogram_project.mojo"
+example-histogram-project = "mojo run -I src examples/histogram_project.mojo"
+test-histogram-reduce = "mojo run -I src tests/test_histogram_reduce.mojo"
+example-histogram-reduce = "mojo run -I src examples/histogram_reduce.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

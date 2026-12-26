@@ -1882,6 +1882,42 @@ Compare all result bytes with an independent model and matched
 Boost, including the empty cases. No numerical tolerances apply.
 
 
+## Fixed-rank histogram panels
+
+F057–F060 use [Boost.Histogram](https://github.com/boostorg/histogram/tree/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram)
+at `f9017f94684583eeef80eb230768c932a8a6e76c` from
+[Boost](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+at `6934358351116f9308d3893b63a2f1512dd74613` under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Inspect `axis/regular.hpp`, `histogram.hpp`, `detail/fill_n.hpp`,
+`weight.hpp`, `algorithm/project.hpp`, `algorithm/reduce.hpp` and
+`algorithm/sum.hpp`. The [wave report](f-series/review-wave15.md) gives
+build flags and [the driver](../benchmarks/histogram_nd.mojo) the native
+workloads. Keep external adapters in ignored `sources/`.
+
+Use three regular axes [0, B) with B = 32, 16, 8 and both flows.
+For each n in 0, 1, 13, 257, 4099 and 65521 and mode 0, 1, 2 reset
+UInt64 state to 20261226. For each zero-based sample i, advance once
+per axis with the recurrence s ← 6364136223846793005s +
+1442695040888963407 modulo 2⁶⁴. Set coordinate d to
+`(((s >> 32) % (4*B + 8)) - 4) / 4` using signed subtraction and real
+division. Mode 1 sets all coordinates to one when i % 17 is nonzero.
+Mode 2 sets coordinate d to NaN if 7 divides i+d and then to positive
+infinity if 11 divides i+d. Use weight ((i % 13) − 6) / 8.
+
+Compare Boost's UInt64 vector-backed scalar and three-row bulk fills
+and `make_weighted_histogram` bulk fill. Then project the count table
+onto axes 2 and 0 in that order. Separately reduce the same table with
+`slice_and_rebin` for [1,30) by 3, [2,16) by 2 and [0,8) by 2, cropping
+the middle axis and shrinking the others. Traverse each output in
+lexicographic index order including every flow bin. Emit one line per
+cell with n, mode, operation (0–4 in the order above), indices and the
+integer count or the exact integers weight sum × 8 and squared sum × 64.
+Finish each case with n, mode, 5 and n minus the reduced total including
+flows. Use space-separated decimal fields and LF. Compare every field
+exactly with Kiln widths 1, 2, 4, 8 and 16. Timings use only modes 0 and
+1 for the last three sizes.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

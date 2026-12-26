@@ -34,6 +34,7 @@ compatibility layer.
 | bytes | _ascii_digits, _lane_mask, hex_codec, integer_text, ascii_trim, byte_split, escaped_list, byte_replace, boyer_moore | ASCII conversion, splitting, decoding and byte search |
 | checked arithmetic | _wide_integer, rational, checked_integer | [Canonical fractions, scalar and lane faults, first-error batches](checked-values.md) |
 | packed masks | tribool, blocked_bloom, _fold_hash | [Nullable Boolean columns and word-local membership](packed-masks.md) |
+| histograms | histogram_nd, histogram_batch, histogram_transform | [Flow bins, weighted columns and reductions](multidimensional-histograms.md) |
 | arrays | _array_layout, multi_array, tensor_view | [Row-major ownership, borrowed transforms and packing](multi-array.md) |
 | sparse products | csr_matmul, csr_dense | [Compressed rows times sparse or dense matrices](sparse-products.md) |
 | streaming statistics | paired_stats, weighted_stats, rolling_variance, p_square_quantile | [Centered moments, bounded windows and five-marker quantiles](streaming-summaries.md) |

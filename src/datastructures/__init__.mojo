@@ -303,6 +303,20 @@ from .sample_statistics import (
     population_excess_kurtosis,
 )
 from .histogram import RegularAxis, RegularHistogram
+from .histogram_nd import (
+    Histogram,
+    HistogramAccumulator,
+    HistogramAxis,
+    HistogramError,
+    CountBins,
+    WeightedBins,
+)
+from .histogram_batch import fill_histogram
+from .histogram_transform import (
+    HistogramReduction,
+    project_histogram,
+    reduce_histogram,
+)
 from .ordered_map import OrderedMap, MapEntry
 from .ordered_multiset import OrderedMultiSet
 
