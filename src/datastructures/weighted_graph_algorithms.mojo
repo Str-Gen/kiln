@@ -6,7 +6,8 @@ See docs/weighted-graph-algorithms.md for invariants and arithmetic contracts.
 from std.collections import ImmSpan, Span
 from std.sys import size_of
 from .disjoint_set import DisjointSet
-from .indexed_priority_queue import IndexedPriorityQueue, PriorityEntry
+from .indexed_priority_queue import PriorityEntry
+from .dijkstra_queue import DijkstraQueue, IndexedDijkstraQueue
 from .priority_queue import PriorityQueue
 
 
@@ -102,14 +103,18 @@ def _weighted_adjacency(
     return offsets^, indices^
 
 
-def dijkstra(
+def dijkstra[
+    Queue: DijkstraQueue = IndexedDijkstraQueue
+](
     vertex_count: Int, edges: List[WeightedEdge], source: Int
 ) raises -> DijkstraResult:
     """Borrow a List with the same contract as the span overload."""
-    return dijkstra(vertex_count, Span(edges), source)
+    return dijkstra[Queue](vertex_count, Span(edges), source)
 
 
-def dijkstra(
+def dijkstra[
+    Queue: DijkstraQueue = IndexedDijkstraQueue
+](
     vertex_count: Int, edges: ImmSpan[WeightedEdge, _], source: Int
 ) raises -> DijkstraResult:
     """Borrow directed edges; compute exact nonnegative Int64 shortest paths.
@@ -120,23 +125,25 @@ def dijkstra(
     overflowing nonoptimal walks do not cause failure. Unreachable is -1.
     Extract equal distances by vertex ID; strict improvements retain the first
     equal path, scanning outgoing edges in input order. Input is unchanged.
-    O(V+E+(V+E)log(V+1)+1) total worst-case time, O(V+E+1) work/result space.
-    Indexed heap holds at most V entries; buffer relocation totals O(V+1).
+    Each built-in queue holds at most V entries. Indexed (default) takes
+    O(V+E+(V+E)log(V+1)+1) time. Fibonacci takes O(E+V log(V+1)+1).
+    Both use O(V+E+1) work and result space. Other queues determine
+    the cost of at most E+1 improvements and V extractions.
     No references escape; allocation failure follows stdlib behavior.
     """
     _check_weighted_input[nonnegative=True](vertex_count, edges)
     if source < 0 or source >= vertex_count:
         raise Error("Dijkstra source out of range")
     var n = vertex_count
+    var queue = Queue(n)
     var offsets, indices = _weighted_adjacency(n, edges)
     var distances = List[Int64](length=n, fill=-1)
     var parents = List[Int](length=n, fill=-1)
     var parent_edges = List[Int](length=n, fill=-1)
     var settled = List[Bool](length=n, fill=False)
     var overflowed = List[Bool](length=n, fill=False)
-    var queue = IndexedPriorityQueue[Int64](n)
     distances[source] = 0
-    queue.insert(source, 0)
+    queue.improve(source, 0)
     while len(queue):
         var entry = queue.pop_min()
         var u = entry.id
@@ -155,10 +162,7 @@ def dijkstra(
                 distances[v] = candidate
                 parents[v] = u
                 parent_edges[v] = index
-                if queue.contains(v):
-                    queue.change_priority(v, candidate)
-                else:
-                    queue.insert(v, candidate)
+                queue.improve(v, candidate)
     # Every unrepresentable reachable path has a first edge crossing from a
     # representable prefix. A later finite alternative can resolve that flag.
     for v in range(n):

@@ -37,11 +37,13 @@ compatibility layer.
 | text | text_operations, stream_text, search_replace, decimal, records, record_formats, uuid, calendar, url, uri, json, json_fields, json_pointer, json_serializer, json_tree, telemetry | Text, record formats and incremental parsing |
 | containers | bounded_queue, forward_list, circular_buffer, static_vector, small_vector, multi_index, bimap, flat_map, flat_set, hash_map, hash_set, hash_multimap, ordered_map, ordered_multiset, byte_trie | Sequence, key and prefix access |
 | trees | binary_search_tree, red_black_tree, avl_tree, b_tree, splay_tree, scapegoat_tree, treap, order_statistic_tree | Tree balancing, rank and selection |
-| heap | heaps, priority_queue, indexed_priority_queue | Value queues and indexed updates |
+| heap | heaps, priority_queue, indexed_priority_queue, addressable_fibonacci_heap | Value queues and [addressable priorities](addressable-storage.md#addressable-priorities) |
+| storage | slot_arena, linked_deque, space_optimized_buffer | [Range transfer and variable reservations](addressable-storage.md) |
 | bits | dynamic_bitset, roaring_bitmap, endian, crc | Dense and compressed membership, binary fields and checksums |
 | bytes | _ascii_digits, _lane_mask, hex_codec, integer_text, ascii_trim, byte_split, escaped_list, byte_replace, boyer_moore | ASCII conversion, splitting, decoding and byte search |
 | checked arithmetic | _wide_integer, rational, checked_integer | [Canonical fractions, scalar and lane faults, first-error batches](checked-values.md) |
 | packed masks | tribool, blocked_bloom, _fold_hash | [Nullable Boolean columns and word-local membership](packed-masks.md) |
+| histograms | histogram_nd, histogram_batch, histogram_transform | [Flow bins, weighted columns and reductions](multidimensional-histograms.md) |
 | arrays | _array_layout, multi_array, tensor_view | [Row-major ownership, borrowed transforms and packing](multi-array.md) |
 | sparse products | csr_matmul, csr_dense | [Compressed rows times sparse or dense matrices](sparse-products.md) |
 | streaming statistics | paired_stats, weighted_stats, rolling_variance, p_square_quantile | [Centered moments, bounded windows and five-marker quantiles](streaming-summaries.md) |
@@ -52,8 +54,17 @@ compatibility layer.
 | byte tokenization | literal_search, char_tokens, offset_tokens, trim_runs | [Lazy literal matches and gaps, separators, field schedules and run compression](tokenization.md) |
 | sequence queries | quantifiers, reverse_search, partition_queries, sorted_until, _lane_search | [Quantifiers, backward matches, partition lookup and prefix checks](sequence-queries.md) |
 | conversion | numeric_cast, integer_rounding, clamp_range, endian_batch, _wire_groups | [Checked conversion and clipping](numeric-conversion.md), [packed fields](endian.md) |
+| graph metrics | degree_centrality, sloan_ordering, edge_coloring, mean_cycle | [Counts, ordering, colors and exact cycle witnesses](graph-metrics.md) |
+| polylines | polyline_transform, polyline_distance | [Vertex selection, subdivision and discrete distances](polyline-geometry.md) |
+| byte streams | byte_stream, stream_filters | [Borrowed windows, resumable newline conversion, counters and tees](byte-streams.md) |
+| application options | program_options | [Schemas, command lines, configuration and source priority](program-options.md) |
+| whole fields | field_conversion, decimal | [Lexical values, typed conversion policies and columns](field-conversion.md) |
+| real intervals | real_interval, _exact_products, _compensated | [Outward arithmetic, split division and polynomial bounds](real-intervals.md) |
+| color images | color, raster | [Borrowed color rows, grayscale, channel planes and alpha](color.md) |
+| ordered properties | property_tree, property_ini, property_json | [Positions, paths and format conversions](property-tree.md) |
+| URL editing | url_edit, uri_normalize, uri_resolve | [Ordered edits, normalization and resolution](url-editing.md) |
 | graph layout | vertex_property, graph_bandwidth, pseudo_peripheral, cuthill_mckee, graph_wavefront | [Property overlays and sparse ordering](graph-layout.md) |
-| graph | graph, graph_algorithms, disjoint_set, rollback_disjoint_set, strongly_connected_components, two_sat, weighted_graph_algorithms, astar, floyd_warshall, maximum_flow, minimum_cost_flow, bipartite_matching, tree_queries | Traversal, connectivity, paths, flows, matching and rooted forests |
+| graph | graph, graph_algorithms, disjoint_set, rollback_disjoint_set, strongly_connected_components, two_sat, weighted_graph_algorithms, dijkstra_queue, astar, floyd_warshall, maximum_flow, minimum_cost_flow, bipartite_matching, tree_queries | Traversal, connectivity, paths, flows, matching and rooted forests |
 | optimize | _optimization_random, differential_evolution, binary_genetic_algorithm, compact_genetic_algorithm, simulated_annealing, cma_es, lbfgs, bayesian_optimization, genetic_programming, map_elites, moea_d, monte_carlo_tree_search, neat, nsga_ii, nsga_iii | Objective protocols, seeded search, ranking and solver results |
 
 The last five [Horizon waves](horizon.md#components) reuse

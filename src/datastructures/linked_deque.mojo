@@ -1,5 +1,6 @@
 """Index-linked deque with generational keys. See docs/blue1/linked_deque.md."""
 
+from std.sys import size_of
 from .slot_arena import SlotArena, SlotKey
 
 
@@ -122,6 +123,86 @@ struct LinkedDeque[T: Movable & Deinitable](Movable, Sized):
         """Relink key after anchor in O(1). Validate both first. Self is a no-op.
         """
         self._move(key, anchor, True)
+
+    def _index_or_end(self, key: Optional[SlotKey]) raises -> Int:
+        if key:
+            return self._arena._index(key.value())
+        return -1
+
+    def _before(self, i: Int) -> Int:
+        return self._tail if i == -1 else self._link(i).prev
+
+    def _range(
+        self, first: Optional[SlotKey], stop: Optional[SlotKey], anchor: Int
+    ) raises -> Tuple[Int, Int, Int, Bool]:
+        var start = self._index_or_end(first)
+        var end = self._index_or_end(stop)
+        var i = start
+        var n = 0
+        var inside = anchor == end
+        while i != end:
+            if i == -1:
+                raise Error("linked deque stop is not reachable")
+            inside = inside or i == anchor
+            n += 1
+            i = self._link(i).next
+        return start, end, n, inside
+
+    def splice_before(
+        mut self,
+        anchor: Optional[SlotKey],
+        first: Optional[SlotKey],
+        stop: Optional[SlotKey],
+    ) raises:
+        """Relink [first, stop) before anchor in this deque. None means end.
+
+        Check anchor, first, stop and reachability before any mutation.
+        An anchor within the range or at stop leaves the chain unchanged.
+        O(k+1) validation, O(1) relink and space. Preserve every key.
+        """
+        var dst = self._index_or_end(anchor)
+        var (start, end, n, inside) = self._range(first, stop, dst)
+        if n == 0 or inside:
+            return
+        var last = self._before(end)
+        self._connect(self._before(start), end)
+        self._connect(self._before(dst), start)
+        self._connect(last, dst)
+
+    def transfer_before(
+        mut self,
+        anchor: Optional[SlotKey],
+        mut source: Self,
+        first: Optional[SlotKey],
+        stop: Optional[SlotKey],
+    ) raises -> List[SlotKey]:
+        """Move [first, stop) from another deque and return new keys in order.
+
+        Insert before anchor. None means the corresponding end. Check anchor,
+        first, stop and reachability before mutation. Invalidate exactly the
+        transferred keys. Amortized O(k+1), O(s+k+1) on destination growth,
+        O(k+1) result space. Allocation failure follows List.
+        """
+        var dst = self._index_or_end(anchor)
+        var (i, end, n, _) = source._range(first, stop, -1)
+        if n > Int.max // size_of[SlotKey]():
+            raise Error("too many linked deque keys")
+        self._arena._reserve_additional(n)
+        var keys = List[SlotKey](capacity=n)
+        if n:
+            source._connect(source._before(i), end)
+            var left = self._before(dst)
+            while i != end:
+                var link = source._arena._remove_at(i)
+                i = link.next
+                var key = self._arena.insert(
+                    _Link[Self.T](left, dst, link^.take())
+                )
+                self._connect(left, key._slot)
+                left = key._slot
+                keys.append(key^)
+            self._connect(left, dst)
+        return keys^
 
     def remove(mut self, key: SlotKey) raises -> Self.T:
         """Unlink and move out a value in O(1). Reject stale or foreign keys."""

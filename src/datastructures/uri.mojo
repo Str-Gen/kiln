@@ -1,4 +1,4 @@
-"""Borrowed views of scheme-qualified URI components. See docs/url.md."""
+"""Borrowed views of URI components. See docs/url.md."""
 
 from std.collections import ImmSpan
 from .url import (
@@ -6,7 +6,7 @@ from .url import (
     _alpha,
     _digit,
     _escape,
-    _pchar,
+    _scan_url,
     _sub_delim,
     _unreserved,
 )
@@ -120,8 +120,6 @@ def _literal(data: ImmSpan[UInt8, _]) -> Bool:
 enum _Chars(Equatable, ImplicitlyCopyable):
     case userinfo
     case host
-    case path
-    case query_fragment
 
 
 def _validate(
@@ -135,15 +133,10 @@ def _validate(
             _ = _escape(data[:end], i)
             i += 3
             continue
-        if chars == _Chars.host or chars == _Chars.userinfo:
-            if not (
-                _unreserved(c)
-                or _sub_delim(c)
-                or (chars == _Chars.userinfo and c == 58)
-            ):
-                raise URLError.invalid_character(i)
-        elif not (
-            _pchar(c) or c == 47 or (chars == _Chars.query_fragment and c == 63)
+        if not (
+            _unreserved(c)
+            or _sub_delim(c)
+            or (chars == _Chars.userinfo and c == 58)
         ):
             raise URLError.invalid_character(i)
         i += 1
@@ -185,10 +178,11 @@ def _authority[
     return userinfo, _part(data, host_start, host_end), port
 
 
-struct URIView[origin: ImmOrigin](ImplicitlyCopyable):
-    """One URI with scheme and optional fragment, borrowing original bytes.
+struct URIView[origin: ImmOrigin, width: Int = 1](ImplicitlyCopyable):
+    """One URI or optional relative reference, borrowing original bytes.
 
-    Preserve spelling, escapes and empty fields. Exclude delimiters except
+    Path, query and fragment scans accept widths 1 (default), 2, 4,
+    8, 16, 32 and 64. Preserve spelling, escapes and empty fields. Exclude delimiters except
     brackets in a literal host. Authority also spans its internal delimiters.
     Host is present exactly when authority is present. Path is always
     present. No decoding, scheme policy, network operations or normalization.
@@ -205,8 +199,16 @@ struct URIView[origin: ImmOrigin](ImplicitlyCopyable):
     var query: URIComponent[Self.origin]
     var fragment: URIComponent[Self.origin]
 
-    def __init__(out self, data: ImmSpan[UInt8, Self.origin]) raises URLError:
-        """Check URI syntax before exposing any ranges. Empty input fails.
+    def __init__(
+        out self,
+        data: ImmSpan[UInt8, Self.origin],
+        *,
+        allow_relative: Bool = False,
+    ) raises URLError:
+        """Check URI syntax before exposing any ranges.
+
+        Require a scheme unless allow_relative is set. Relative references
+        may be empty. A colon in a relative first segment must be escaped.
 
         Require ASCII scheme and URI bytes. Accept rootless and empty paths,
         bracketed IPv6 and IPvFuture without zone IDs, registered names and
@@ -215,18 +217,33 @@ struct URIView[origin: ImmOrigin](ImplicitlyCopyable):
         bracket. Other errors identify absolute input offsets.
         """
         var n = len(data)
-        if not n or not _alpha(data[0]):
-            raise URLError.invalid_scheme(0)
-        var i = 1
-        while i < n and data[i] != 58:
-            var c = data[i]
-            if not (_alpha(c) or _digit(c) or c == 43 or c == 45 or c == 46):
+        var i = 0
+        var scheme = _part(data)
+        var required = not allow_relative
+        if allow_relative:
+            # A colon before the first slash, query or fragment marker
+            # can only terminate a valid scheme.
+            for c in data:
+                if c == 58:
+                    required = True
+                    break
+                if c == 47 or c == 63 or c == 35:
+                    break
+        if required:
+            if not n or not _alpha(data[0]):
+                raise URLError.invalid_scheme(0)
+            i = 1
+            while i < n and data[i] != 58:
+                var c = data[i]
+                if not (
+                    _alpha(c) or _digit(c) or c == 43 or c == 45 or c == 46
+                ):
+                    raise URLError.invalid_scheme(i)
+                i += 1
+            if i == n:
                 raise URLError.invalid_scheme(i)
+            scheme = _part(data, 0, i)
             i += 1
-        if i == n:
-            raise URLError.invalid_scheme(i)
-        var scheme = _part(data, 0, i)
-        i += 1
         var authority = _part(data)
         var userinfo = _part(data)
         var host = _part(data)
@@ -242,7 +259,7 @@ struct URIView[origin: ImmOrigin](ImplicitlyCopyable):
         var path_start = i
         while i < n and data[i] != 63 and data[i] != 35:
             i += 1
-        _validate(data, path_start, i, _Chars.path)
+        _ = _scan_url[Self.width, False, 0](data, path_start, i)
         var path = _part(data, path_start, i)
         var query = _part(data)
         var fragment = _part(data)
@@ -251,10 +268,10 @@ struct URIView[origin: ImmOrigin](ImplicitlyCopyable):
             var start = i
             while i < n and data[i] != 35:
                 i += 1
-            _validate(data, start, i, _Chars.query_fragment)
+            _ = _scan_url[Self.width, True, 0](data, start, i)
             query = _part(data, start, i)
         if i < n:
-            _validate(data, i + 1, n, _Chars.query_fragment)
+            _ = _scan_url[Self.width, True, 0](data, i + 1, n)
             fragment = _part(data, i + 1, n)
 
         self.scheme = scheme

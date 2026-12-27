@@ -74,6 +74,19 @@ struct _MatrixRows[o: ImmOrigin](DenseRows):
                 return block
 
 
+def _matrix_rows[
+    o: Origin
+](b: MatrixView[Float64, o]) -> _MatrixRows[ImmOrigin(o)] __accesses(imm o):
+    return _MatrixRows(
+        b._data.as_imm(),
+        b.rows(),
+        b.cols(),
+        b._offset,
+        b.row_stride(),
+        b.col_stride(),
+    )
+
+
 def _validate[
     width: Int
 ](b: Some[DenseRows], rows: Int, n: Int) raises MatrixError:
@@ -171,12 +184,4 @@ def csr_dense[
     Use the DenseRows overload's checks, ownership and bounds.
     Access only logical cells. Leave the backing storage untouched.
     """
-    var source = _MatrixRows(
-        b._data.as_imm(),
-        b.rows(),
-        b.cols(),
-        b._offset,
-        b.row_stride(),
-        b.col_stride(),
-    )
-    return csr_dense[width](a, source)
+    return csr_dense[width](a, _matrix_rows(b))

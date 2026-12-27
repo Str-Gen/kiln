@@ -1901,6 +1901,302 @@ Compare all result bytes with an independent model and matched
 Boost, including the empty cases. No numerical tolerances apply.
 
 
+## Fixed-rank histogram panels
+
+F057–F060 use [Boost.Histogram](https://github.com/boostorg/histogram/tree/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram)
+at `f9017f94684583eeef80eb230768c932a8a6e76c` from
+[Boost](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+at `6934358351116f9308d3893b63a2f1512dd74613` under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Inspect `axis/regular.hpp`, `histogram.hpp`, `detail/fill_n.hpp`,
+`weight.hpp`, `algorithm/project.hpp`, `algorithm/reduce.hpp` and
+`algorithm/sum.hpp`. The [wave report](f-series/review-wave15.md) gives
+build flags and [the driver](../benchmarks/histogram_nd.mojo) the native
+workloads. Keep external adapters in ignored `sources/`.
+
+Use three regular axes [0, B) with B = 32, 16, 8 and both flows.
+For each n in 0, 1, 13, 257, 4099 and 65521 and mode 0, 1, 2 reset
+UInt64 state to 20261226. For each zero-based sample i, advance once
+per axis with the recurrence s ← 6364136223846793005s +
+1442695040888963407 modulo 2⁶⁴. Set coordinate d to
+`(((s >> 32) % (4*B + 8)) - 4) / 4` using signed subtraction and real
+division. Mode 1 sets all coordinates to one when i % 17 is nonzero.
+Mode 2 sets coordinate d to NaN if 7 divides i+d and then to positive
+infinity if 11 divides i+d. Use weight ((i % 13) − 6) / 8.
+
+Compare Boost's UInt64 vector-backed scalar and three-row bulk fills
+and `make_weighted_histogram` bulk fill. Then project the count table
+onto axes 2 and 0 in that order. Separately reduce the same table with
+`slice_and_rebin` for [1,30) by 3, [2,16) by 2 and [0,8) by 2, cropping
+the middle axis and shrinking the others. Traverse each output in
+lexicographic index order including every flow bin. Emit one line per
+cell with n, mode, operation (0–4 in the order above), indices and the
+integer count or the exact integers weight sum × 8 and squared sum × 64.
+Finish each case with n, mode, 5 and n minus the reduced total including
+flows. Use space-separated decimal fields and LF. Compare every field
+exactly with Kiln widths 1, 2, 4, 8 and 16. Timings use only modes 0 and
+1 for the last three sizes.
+
+## Graph metric panels
+
+F061–F064 use [Boost.Graph](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph)
+at `fca983ec9ddb07bfc89c8da391757e09ca95bdfd` from
+[Boost](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Keep comparison programs in ignored `sources/F061`. Use C++20,
+`adjacency_list` with vector storage and dense vertex indices. Assign
+edge indices in insertion order. Use the same input IDs as Kiln.
+
+- `degree_centrality.hpp` on a bidirectional graph. Select all subsets
+  of the nine ordered pairs over 0,1,2 plus a second copy of (0,1),
+  (1,2) and (2,2). Include isolated vertex 3 and compare default
+  centralities and prestige with masked CSR counts.
+- `sloan_ordering.hpp` on connected simple graphs through five vertices.
+  Insert pairs lexicographically. Supply endpoints 0 and n−1, signed
+  priority storage and weights 1 and 2. Verify each maximum priority
+  by scanning the current front, allowing any Boost tie. Check each
+  permutation and count active rows independently.
+- `edge_coloring.hpp` on all simple graphs of one through six vertices.
+  Use an integer edge property map and the same insertion order.
+  Verify distinct labels at every vertex and the Δ+1 palette bound.
+- `howard_cycle_ratio.hpp` on all directed graphs through three vertices,
+  including loops, and all loop-free directed graphs of four vertices.
+  Use the weights and 163 additional multigraphs in the
+  [native model](../tests/test_mean_cycle.mojo). Compare both extrema,
+  validate the ordered edge witnesses and cross multiply exact integer
+  sums and lengths. Keep the unmodified trace. Repeat with a detached
+  weight-17 arc to test sensitivity to the internal ratio bound.
+
+See [wave 16](f-series/review-wave16.md) for comparisons and timings.
+
+## Polyline panels
+
+F065–F068 use [Boost.Geometry](https://github.com/boostorg/geometry/tree/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms)
+at `f39de8c30322067d0ed2c99b52ab9a140ea53c66` from
+[Boost](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Use Cartesian `model::linestring<model::d2::point_xy<double>>` with
+default strategies and no R-tree. Keep C++20 adapters in ignored
+`sources/F065`. Use [the input generator](../benchmarks/polyline_inputs.mojo)
+for groups 0 through 11 and n in 1, 2, 3, 7, 13, 16, 19, 32, 67, 128,
+257. Discard the padding vertex on each. Pair `path(group,n,0)`
+and `path(group,n+3,1)`.
+
+* Call `simplify.hpp` on the first input with `tolerance(group)`.
+  Compare coordinates, then check every retained index with a recursive
+  integer model. Multiply squared segment distances by the common squared
+  length or one and compare with the exact rational binary64 threshold
+  squared in the same units. For differences replay the floating
+  projection in `strategies/cartesian/distance_projected_point.hpp`.
+* Call `densify.hpp` with `limit(group)`. Require equal count and
+  coordinate differences within `8e−15 × max(1, abs(a), abs(b))`
+  where a and b are the corresponding endpoint coordinates. Also form
+  the independent integer-weighted numerator before dividing by the
+  number of pieces.
+* Use `discrete_frechet_distance.hpp` and `discrete_hausdorff_distance.hpp`.
+  Run Hausdorff in both directions. Compare distance within 2e−15
+  relative, zero exactly. Check both Fréchet orders against a full
+  integer table and every Hausdorff witness against exhaustive pairs
+  at widths 1, 2, 4, 8 and 16.
+
+The [wave review](f-series/review-wave17.md) reports differences and timings.
+
+## Property tree panels
+
+F069–F072 use [Boost.PropertyTree](https://github.com/boostorg/property_tree/tree/7a7b02b09d38c542ff84d10c14eafdabc21105f1/include/boost/property_tree)
+at `7a7b02b09d38c542ff84d10c14eafdabc21105f1` from
+[Boost](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Use `ptree.hpp`, `string_path.hpp`, `ini_parser.hpp` and `json_parser.hpp`.
+Keep the C++20 adapter in ignored `sources/F069`. For each n from 0 to
+96 compare key and data byte lengths, content and child counts in
+preorder. Include these operations.
+
+- Start with root data `root`. For i in [0,n) append key `k` followed
+  by 71i mod 17, data 17i. Give it i mod 5 children with key `p`
+  followed by j mod 2 and data i+j. Insert a first child, remove child
+  1+floor(n/2) for positive n, copy and edit the first child. Compare
+  both trees.
+- On a fresh tree use `/` to separate `config`, `s.` followed by i mod
+  19 and `value`. Put i and add `extra` for each i. Keep duplicate keys.
+- Read the [generated INI](../benchmarks/property_inputs.mojo) and
+  write it back. For JSON use an escaped Greek alpha title and repeated
+  `name` keys suffixed with i mod 7. Their arrays contain i with an `e-3`
+  exponent, both booleans, null and text with a tab and quote. Compare
+  projected trees and `write_json` with pretty printing disabled.
+
+For timing, use the same generator at 7, 67 and 509 sections. Prebuild
+paths for lookups and inputs for conversions. Construct, copy, look up
+all `section-i.value` paths, read or write INI, read or write JSON, and
+measure projection from the parsed document separately in Kiln. Include
+strings of n copies of `abcdefghijklmnop` and a variant replacing the
+last letter in each copy by LF. Consume sizes or the sum of result
+lengths. See [the review](f-series/review-wave18.md) for exclusions.
+
+## URL editing panels
+
+F073–F076 use [Boost.URL](https://github.com/boostorg/url/tree/7129f9c84d21c98bd158a0a08fac357e7f41876c)
+at `7129f9c84d21c98bd158a0a08fac357e7f41876c` from
+[Boost](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+This revision supersedes the URL gitlink in the original plan for this
+panel. See `include/boost/url/impl/url_base.hpp`, `params_ref.hpp`,
+`params_encoded_ref.hpp`, `segments_ref.hpp`, `segments_encoded_ref.hpp`
+and `src/detail/normalize.cpp`. Compile each of the 19 sources below
+`src` as C++20 with that module first in the include order, archive
+the objects and link the ignored `sources/F073` adapter against them.
+
+Use `url::normalize` and `url::resolve(url_view)`. Take every four-part
+path over empty, `a`, `.`, `..`, `%2e`, `%2E.`, `%2f` and `b:c`.
+Prefix with `./`, `/./`, `x:./` or `ScH://Us%65r@%45X%2fG:0/` and
+append `?p=%3b%26#%41` for normalization. For resolution omit the
+prefix and suffix, excluding empty and `b:c` first segments. Resolve
+against `http://h/a/b?q#old`, `http://h`, `x:b:c/d` and `x:/a/b/`.
+Include separate empty markers, authorities, absolute references,
+different scheme case and punctuation. Check normalization idempotence
+and parse each result.
+
+For n=0 through 256 run both `address` spellings, `edit_query` on
+`query_text`, `edit_path` on relative and root-prefixed `path_text`
+and resolve `../next/%7e?q#` against `http://u@h/` plus `path_text`.
+Use the [native input and edit definitions](../benchmarks/uri_inputs.mojo).
+Use `params` with `space_as_plus=false`, `encoded_params`, `segments`
+and `encoded_segments`. For an empty query start with no marker in the
+Boost URL to represent zero fields. Add repeated delimiters, encoded
+punctuation and leading dot examples. Compare full encoded bytes.
+The [review](f-series/review-wave19.md) describes the scope and timing.
+
+## Mutable storage panels
+
+Use the [list](https://github.com/boostorg/container/blob/4b9cff56a71d530eb17156edb66cea3f33dfd64c/include/boost/container/list.hpp),
+[space-optimized ring](https://github.com/boostorg/circular_buffer/blob/6b36a49b8dd625c77501e71f20bc1bc1189a917d/include/boost/circular_buffer/space_optimized.hpp),
+[Fibonacci heap](https://github.com/boostorg/heap/blob/a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1/include/boost/heap/fibonacci_heap.hpp)
+and [Dijkstra](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/dijkstra_shortest_paths.hpp)
+headers. Keep a C++20 adapter in ignored `sources/F077`. Compare
+list orders for n=1 through 9 and all nonempty ranges from [0,n)
+before positions 0 through 3 in [10,11,12,13]. Use equal allocators.
+
+Define `BOOST_CB_TEST` for the internal reservation observer. For
+capacity n from 0 to 39 and all floors 0 through n, start empty. Push
+2n+1 increasing integers, pushing at the back on multiples of three
+and at the front otherwise. Drain n alternating ends starting with
+the back. Push n integers at the back and pop the front after every
+odd index. Clear. Compare size, reservation and both endpoint values
+initially and after each operation, using −1 for absent endpoints.
+
+Match the [native workloads](../benchmarks/addressable_storage.mojo)
+with signed 64-bit values, a min-ordered Fibonacci heap, pairs
+(distance, vertex) for queue-only work and a directed `vecS` adjacency
+list for [path fixtures](../benchmarks/addressable_inputs.mojo).
+Use the old default implementation at `ac56c5a` with the same graph
+inputs and output checksums. See the [review](f-series/review-wave20.md).
+
+## Boost.GIL color images
+
+Use the F081–F084 [header revisions](../prompts/f-next.md#wave-21--color-images)
+and local `sources/F081`. With [color_inputs](../benchmarks/color_inputs.mojo)
+fill packed `rgb8_pixel_t` and `bgra8_pixel_t` buffers of width n+2
+and height four. Require three and four bytes respectively. Keep the
+central n columns via `subimage_view`. Copy the RGB crop and use
+`flipped_up_down_view` for the rest. With `copy_and_convert_pixels`
+convert RGB to gray, split RGB via `copy_pixels` and `planar_rgb_view`,
+replicate red through `nth_channel_view`, reassemble RGB and add
+alpha to RGB. Convert BGRA to RGB, RGBA and gray. For n from 1
+through 129 compare each output byte including each separate plane.
+
+For the [benchmark](../benchmarks/color_images.mojo) keep input
+creation outside the timed region. Allocate each destination, convert,
+consume the byte count plus bytes at start, middle and end weighted
+1, 3 and 7, and release. Combine plane returns with weights 1, 3 and 5.
+Keep the whole result live across consumption. See the [measurements
+and limits](f-series/review-wave21.md).
+
+## Boost.Interval enclosures
+
+Use the F085–F088 [header revisions](../prompts/f-next.md#wave-22--real-interval-arithmetic)
+and local `sources/F085`. Use `interval<double>` with
+`policies<save_state<rounded_arith_std<double>>, checking_base<double>>`.
+Keep the hardware rounding control enabled. Compile with
+`-frounding-math -fno-fast-math -ffp-contract=off`. Pass the original
+binary64 patterns. Canonicalize empty answers to (+∞,−∞). Ignore zero
+sign and merge split pieces if the rounded bounds meet.
+
+Compare hull, intersection, sum, difference, product, division,
+both split components, absolute value, square, root and Horner on
+[[0.1,0.2], [−0.5,0.25], [1.125,1.125]]. Compare `cer` and `pos`
+predicates for all six relations. Independently evaluate finite
+corners as exact rational numbers. For quotients use reciprocals of
+the positive and negative pieces before multiplying. Round once per
+operation and check roots by exact squaring. See the [review](f-series/review-wave22.md)
+for test parameters and exceptions.
+
+Use the [native timing inputs](../benchmarks/real_intervals.mojo)
+and an additional C++ run using `rounded_arith_opp<double>` with its
+unprotected operations under one saved rounding state per batch.
+For comparable work include endpoint consumption, split components
+and allocation of the polynomial results. Build the points, sides
+and coefficients before timing.
+
+## Boost.LexicalCast and Boost.Convert
+
+Use the F089–F092 [header revisions](../prompts/f-next.md#wave-23--whole-field-conversion)
+and local `sources/F089`. Feed a length-delimited `std::string_view`
+to `boost::conversion::try_lexical_convert` for integers, bool and
+double. Preserve internal NUL bytes. Compare Boolean success and
+the entire result on success, including the bits of a real zero.
+For an optional or a required value, use `boost::convert` with
+`cnv::lexical_cast` and with `throw_on_failure` respectively. For
+lazy recovery trim a copy in the C locale and count fallback calls.
+Also run `cnv::charconv` on a string. It accepts a numeric prefix and
+rejects an initial plus. Limit comparisons to shared syntax.
+For the shortest scientific digits use `std::to_chars` with
+`std::chars_format::scientific` and check the round trip independently.
+
+Run the [native driver](../benchmarks/field_conversion.mojo) with
+`pixi run --locked mojo run -I src benchmarks/field_conversion.mojo`.
+For the C++ driver reuse each byte interval, reserving a vector of
+optionals in the column case. See [Wave 23](f-series/review-wave23.md)
+for workloads and differences in accepted fields.
+
+## Boost.ProgramOptions
+
+Use the F093–F096 [module revision](../prompts/f-next.md#wave-24--command-line-and-configuration-options)
+and local `sources/F093`. Compile the module's `src` translation
+units except `winmain.cpp` and link the resulting static archive.
+Register `quiet,q`, `verbose,v` and `ui.dark` as `bool_switch`,
+`count,c` as an integer defaulting to 13, `input,I` and `ui.font`
+as composing vectors of strings and `files` as a composing vector
+for all positional arguments. Use `command_line_parser` with
+`unix_style` minus `allow_guessing`. Parse the text through
+`parse_config_file`, call `store` for CLI then config and `notify`.
+
+Use [option_inputs](../benchmarks/option_inputs.mojo) with n from
+0 through 15 and g from 0 through 63. Normalize positional names
+to empty strings and switches to `1` or `0`. Compare ordered names,
+values, final cardinalities, values, default status and positionals.
+For timing use `pixi run --locked mojo run -I src benchmarks/program_options.mojo`.
+See [Wave 24](f-series/review-wave24.md) for boundaries and results.
+
+## Boost.Iostreams byte devices
+
+Use the F097–F100 [module revision](../prompts/f-next.md#wave-25--byte-streams-and-filters)
+and local `sources/F097`. Wrap `array_source` and `array_sink`
+in `boost::iostreams::stream`. Check a seek relative to the end,
+a `copy` to a `tee` with two back inserters in blocks of seven
+and a fixed output stream. Feed all bytes to `newline_filter::put`
+and close the output for each of `posix`, `mac` and `dos`.
+Count bytes and LF with `counter` and a null sink. Use
+`newline_checker::get` through EOF and close the input to
+recognize a final CR. Compare the three presence flags, mixed
+and final-newline flags and every normalized output byte.
+
+The [timing driver](../benchmarks/byte_streams.mojo) runs with
+`pixi run --locked mojo run -I src benchmarks/byte_streams.mojo`.
+Preallocate the C++ fixed windows too. Boost's tee expects
+blocking devices. Compare full windows with Boost. Check
+short output and resumability in the [native suite](../tests/test_stream_copy.mojo).
+See [Wave 25](f-series/review-wave25.md) for the panel.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

@@ -2,10 +2,10 @@
 
 `dijkstra(V, edges, source)`, `bellman_ford(V, edges, source)` and
 `kruskal(V, edges)` add scalar CPU algorithms
-using native Mojo 1.1.0 storage, IndexedPriorityQueue, PriorityQueue and DisjointSet.
+using native Mojo storage and checked priority queues.
 Weights are explicitly **Int64**. This establishes exact integer arithmetic and
 error semantics before considering generic algebra or floating-point weights.
-There is no SIMD implementation or comparative performance claim.
+The [queue comparison](f-series/review-wave20.md) uses scalar integer paths.
 
 ## Input and ownership
 
@@ -34,6 +34,12 @@ destruction cost O(V+1), move O(1). Assignment also destroys the old destination
 
 ## Dijkstra
 
+Use `dijkstra(V, edges, source)` for the default indexed priority queue.
+`dijkstra[FibonacciDijkstraQueue](V, edges, source)` uses an addressable
+Fibonacci heap. Both overloads accept [custom queues](addressable-storage.md#choosing-a-dijkstra-queue).
+The Fibonacci queue also checks that the slot storage for V and
+geometric growth fit in an Int before constructing adjacency.
+
 All weights, even in unreachable components or self-loops, must be nonnegative.
 An invalid source raises Error; every source is invalid when V=0. For valid input,
 `DijkstraResult` contains three length-V lists:
@@ -46,7 +52,7 @@ An invalid source raises Error; every source is invalid when V=0. For valid inpu
   and unreachable vertices. This distinguishes parallel edges.
 
 Loops, parallel edges and zero-weight cycles are valid. Outgoing edges are
-examined in input order. The indexed heap pops by `(distance, vertex ID)` and
+examined in input order. Each built-in queue pops by `(distance, vertex ID)` and
 only strict improvements replace parents. These rules are deterministic, but do
 not promise a lexicographically smallest complete path. Each assigned parent was
 settled before its child, so predecessor chains cannot cycle even on zero edges.
@@ -71,9 +77,9 @@ path to every unsettled vertex. Each vertex enters/leaves the queue at most once
 there are at most E decreases. The indexed heap stores at most V entries and
 avoids a duplicate-entry O(E) heap.
 
-Total worst-case time is O(V+E+(V+E)log(V+1)+1), conventionally
-O((V+E)log(V+1)) for valid nonempty graphs. Queue growth/shrink relocation totals
-O(V+1) over the whole invocation; individual queue operations can allocate.
+Total indexed time is O(V+E+(V+E)log(V+1)+1). Fibonacci time is
+O(E+V log(V+1)+1). Queue growth costs O(V+1) over the whole invocation.
+Each queue retains its storage until the end of the search.
 Output is O(V+1); total auxiliary/output space is O(V+E+1), including temporary
 CSR indices. Bounds assume constant-time scalar operations and exclude allocator
 wall-clock latency. All loops are iterative.
@@ -131,7 +137,7 @@ Matching Mojo stdlib revision `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`:
 `Mojo/stdlib/std/algorithm/__init__.mojo` were inspected. The inspected indexes
 export no weighted graph algorithms. List supplies owning buffers; BinaryHeap
 supplies ordinary priority ordering, but lacks indexed decrease-key. Dijkstra
-uses our IndexedPriorityQueue; Kruskal reuses the stdlib engine through our
+defaults to IndexedPriorityQueue. Kruskal reuses the stdlib engine through our
 comparator adapter. No foreign runtime dependency is introduced.
 
 Eight native test groups cover all 729 three-vertex directed graphs with

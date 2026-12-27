@@ -63,6 +63,50 @@ test-f-series = { depends-on = [
     "test-indexed-view",
     "test-adjacent-filtered",
     "test-uniqued",
+    "test-histogram-nd",
+    "test-histogram-batch",
+    "test-histogram-project",
+    "test-histogram-reduce",
+    "test-degree-centrality",
+    "test-sloan-ordering",
+    "test-edge-coloring",
+    "test-mean-cycle",
+    "test-simplify-polyline",
+    "test-densify-polyline",
+    "test-discrete-frechet",
+    "test-discrete-hausdorff",
+    "test-property-tree",
+    "test-property-path",
+    "test-property-ini",
+    "test-property-json",
+    "test-normalize-uri",
+    "test-query-editor",
+    "test-path-editor",
+    "test-resolve-uri",
+    "test-deque-splice",
+    "test-space-optimized-buffer",
+    "test-addressable-fibonacci-heap",
+    "test-dijkstra-queue",
+    "test-color-view",
+    "test-rgb-gray",
+    "test-rgb-planes",
+    "test-color-convert",
+    "test-real-interval",
+    "test-interval-arithmetic",
+    "test-interval-division",
+    "test-interval-horner",
+    "test-lexical-integer",
+    "test-lexical-real",
+    "test-field-converter",
+    "test-convert-column",
+    "test-option-schema",
+    "test-command-line",
+    "test-config-options",
+    "test-option-values",
+    "test-byte-windows",
+    "test-newline-filter",
+    "test-stream-counter",
+    "test-stream-copy",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -121,6 +165,50 @@ example-f-series = { depends-on = [
     "example-indexed-view",
     "example-adjacent-filtered",
     "example-uniqued",
+    "example-histogram-nd",
+    "example-histogram-batch",
+    "example-histogram-project",
+    "example-histogram-reduce",
+    "example-degree-centrality",
+    "example-sloan-ordering",
+    "example-edge-coloring",
+    "example-mean-cycle",
+    "example-simplify-polyline",
+    "example-densify-polyline",
+    "example-discrete-frechet",
+    "example-discrete-hausdorff",
+    "example-property-tree",
+    "example-property-path",
+    "example-property-ini",
+    "example-property-json",
+    "example-normalize-uri",
+    "example-query-editor",
+    "example-path-editor",
+    "example-resolve-uri",
+    "example-deque-splice",
+    "example-space-optimized-buffer",
+    "example-addressable-fibonacci-heap",
+    "example-dijkstra-queue",
+    "example-color-view",
+    "example-rgb-gray",
+    "example-rgb-planes",
+    "example-color-convert",
+    "example-real-interval",
+    "example-interval-arithmetic",
+    "example-interval-division",
+    "example-interval-horner",
+    "example-lexical-integer",
+    "example-lexical-real",
+    "example-field-converter",
+    "example-convert-column",
+    "example-option-schema",
+    "example-command-line",
+    "example-config-options",
+    "example-option-values",
+    "example-byte-windows",
+    "example-newline-filter",
+    "example-stream-counter",
+    "example-stream-copy",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -234,6 +322,94 @@ test-adjacent-filtered = "mojo run -I src tests/test_adjacent_filtered.mojo"
 example-adjacent-filtered = "mojo run -I src examples/adjacent_filtered.mojo"
 test-uniqued = "mojo run -I src tests/test_uniqued.mojo"
 example-uniqued = "mojo run -I src examples/uniqued.mojo"
+test-histogram-nd = "mojo run -I src tests/test_histogram_nd.mojo"
+example-histogram-nd = "mojo run -I src examples/histogram_nd.mojo"
+test-histogram-batch = "mojo run -I src tests/test_histogram_batch.mojo"
+example-histogram-batch = "mojo run -I src examples/histogram_batch.mojo"
+test-histogram-project = "mojo run -I src tests/test_histogram_project.mojo"
+example-histogram-project = "mojo run -I src examples/histogram_project.mojo"
+test-histogram-reduce = "mojo run -I src tests/test_histogram_reduce.mojo"
+example-histogram-reduce = "mojo run -I src examples/histogram_reduce.mojo"
+test-degree-centrality = "mojo run -I src tests/test_degree_centrality.mojo"
+example-degree-centrality = "mojo run -I src examples/degree_centrality.mojo"
+test-sloan-ordering = "mojo run -I src tests/test_sloan_ordering.mojo"
+example-sloan-ordering = "mojo run -I src examples/sloan_ordering.mojo"
+test-edge-coloring = "mojo run -I src tests/test_edge_coloring.mojo"
+example-edge-coloring = "mojo run -I src examples/edge_coloring.mojo"
+test-mean-cycle = "mojo run -I src tests/test_mean_cycle.mojo"
+example-mean-cycle = "mojo run -I src examples/mean_cycle.mojo"
+test-simplify-polyline = "mojo run -I src tests/test_simplify_polyline.mojo"
+example-simplify-polyline = "mojo run -I src examples/simplify_polyline.mojo"
+test-densify-polyline = "mojo run -I src tests/test_densify_polyline.mojo"
+example-densify-polyline = "mojo run -I src examples/densify_polyline.mojo"
+test-discrete-frechet = "mojo run -I src tests/test_discrete_frechet.mojo"
+example-discrete-frechet = "mojo run -I src examples/discrete_frechet.mojo"
+test-discrete-hausdorff = "mojo run -I src tests/test_discrete_hausdorff.mojo"
+example-discrete-hausdorff = "mojo run -I src examples/discrete_hausdorff.mojo"
+test-property-tree = "mojo run -I src tests/test_property_tree.mojo"
+example-property-tree = "mojo run -I src examples/property_tree.mojo"
+test-property-path = "mojo run -I src tests/test_property_path.mojo"
+example-property-path = "mojo run -I src examples/property_path.mojo"
+test-property-ini = "mojo run -I src tests/test_property_ini.mojo"
+example-property-ini = "mojo run -I src examples/property_ini.mojo"
+test-property-json = "mojo run -I src tests/test_property_json.mojo"
+example-property-json = "mojo run -I src examples/property_json.mojo"
+test-normalize-uri = "mojo run -I src tests/test_normalize_uri.mojo"
+example-normalize-uri = "mojo run -I src examples/normalize_uri.mojo"
+test-query-editor = "mojo run -I src tests/test_query_editor.mojo"
+example-query-editor = "mojo run -I src examples/query_editor.mojo"
+test-path-editor = "mojo run -I src tests/test_path_editor.mojo"
+example-path-editor = "mojo run -I src examples/path_editor.mojo"
+test-resolve-uri = "mojo run -I src tests/test_resolve_uri.mojo"
+example-resolve-uri = "mojo run -I src examples/resolve_uri.mojo"
+test-deque-splice = "mojo run -I src tests/test_deque_splice.mojo"
+example-deque-splice = "mojo run -I src examples/deque_splice.mojo"
+test-space-optimized-buffer = "mojo run -I src tests/test_space_optimized_buffer.mojo"
+example-space-optimized-buffer = "mojo run -I src examples/space_optimized_buffer.mojo"
+test-addressable-fibonacci-heap = "mojo run -I src tests/test_addressable_fibonacci_heap.mojo"
+example-addressable-fibonacci-heap = "mojo run -I src examples/addressable_fibonacci_heap.mojo"
+test-dijkstra-queue = "mojo run -I src tests/test_dijkstra_queue.mojo"
+example-dijkstra-queue = "mojo run -I src examples/dijkstra_queue.mojo"
+test-color-view = "mojo run -I src tests/test_color_view.mojo"
+example-color-view = "mojo run -I src examples/color_view.mojo"
+test-rgb-gray = "mojo run -I src tests/test_rgb_gray.mojo"
+example-rgb-gray = "mojo run -I src examples/rgb_gray.mojo"
+test-rgb-planes = "mojo run -I src tests/test_rgb_planes.mojo"
+example-rgb-planes = "mojo run -I src examples/rgb_planes.mojo"
+test-color-convert = "mojo run -I src tests/test_color_convert.mojo"
+example-color-convert = "mojo run -I src examples/color_convert.mojo"
+test-real-interval = "mojo run --fp-mode contract=off -I src tests/test_real_interval.mojo"
+example-real-interval = "mojo run --fp-mode contract=off -I src examples/real_interval.mojo"
+test-interval-arithmetic = "mojo run --fp-mode contract=off -I src tests/test_interval_arithmetic.mojo"
+example-interval-arithmetic = "mojo run --fp-mode contract=off -I src examples/interval_arithmetic.mojo"
+test-interval-division = "mojo run --fp-mode contract=off -I src tests/test_interval_division.mojo"
+example-interval-division = "mojo run --fp-mode contract=off -I src examples/interval_division.mojo"
+test-interval-horner = "mojo run --fp-mode contract=off -I src tests/test_interval_horner.mojo"
+example-interval-horner = "mojo run --fp-mode contract=off -I src examples/interval_horner.mojo"
+test-lexical-integer = "mojo run -I src tests/test_lexical_integer.mojo"
+example-lexical-integer = "mojo run -I src examples/lexical_integer.mojo"
+test-lexical-real = "mojo run -I src tests/test_lexical_real.mojo"
+example-lexical-real = "mojo run -I src examples/lexical_real.mojo"
+test-field-converter = "mojo run -I src tests/test_field_converter.mojo"
+example-field-converter = "mojo run -I src examples/field_converter.mojo"
+test-convert-column = "mojo run -I src tests/test_convert_column.mojo"
+example-convert-column = "mojo run -I src examples/convert_column.mojo"
+test-option-schema = "mojo run -I src tests/test_option_schema.mojo"
+example-option-schema = "mojo run -I src examples/option_schema.mojo"
+test-command-line = "mojo run -I src tests/test_command_line.mojo"
+example-command-line = "mojo run -I src examples/command_line.mojo"
+test-config-options = "mojo run -I src tests/test_config_options.mojo"
+example-config-options = "mojo run -I src examples/config_options.mojo"
+test-option-values = "mojo run -I src tests/test_option_values.mojo"
+example-option-values = "mojo run -I src examples/option_values.mojo"
+test-byte-windows = "mojo run -I src tests/test_byte_windows.mojo"
+example-byte-windows = "mojo run -I src examples/byte_windows.mojo"
+test-newline-filter = "mojo run -I src tests/test_newline_filter.mojo"
+example-newline-filter = "mojo run -I src examples/newline_filter.mojo"
+test-stream-counter = "mojo run -I src tests/test_stream_counter.mojo"
+example-stream-counter = "mojo run -I src examples/stream_counter.mojo"
+test-stream-copy = "mojo run -I src tests/test_stream_copy.mojo"
+example-stream-copy = "mojo run -I src examples/stream_copy.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

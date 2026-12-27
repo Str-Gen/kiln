@@ -4,6 +4,36 @@ from std.collections import Array, MutSpan
 from .json_tree import JSONDocument, JSONKind
 
 
+def _escape_byte(
+    c: UInt8, mut escape: Array[UInt8, 5], mut pending: Int
+) -> UInt8:
+    # Store only the suffix after the slash, in reverse output order.
+    if c == 34 or c == 92:
+        escape[0] = c
+    elif c >= 32:
+        return c
+    elif c == 8:
+        escape[0] = 98
+    elif c == 9:
+        escape[0] = 116
+    elif c == 10:
+        escape[0] = 110
+    elif c == 12:
+        escape[0] = 102
+    elif c == 13:
+        escape[0] = 114
+    else:
+        escape[0] = StringSpan("0123456789abcdef").as_bytes()[Int(c & 15)]
+        escape[1] = 48 + (c >> 4)
+        escape[2] = 48
+        escape[3] = 48
+        escape[4] = 117
+        pending = 5
+        return 92
+    pending = 1
+    return 92
+
+
 enum _Part(Equatable, ImplicitlyCopyable):
     case value
     case key
@@ -69,35 +99,6 @@ struct JSONSerializer[origin: ImmOrigin](Movable):
         else:
             self._part = _Part.close
 
-    def _escaped(mut self, c: UInt8) -> UInt8:
-        # Store only the suffix after the slash, in reverse output order.
-        if c == 34 or c == 92:
-            self._escape[0] = c
-        elif c >= 32:
-            return c
-        elif c == 8:
-            self._escape[0] = 98
-        elif c == 9:
-            self._escape[0] = 116
-        elif c == 10:
-            self._escape[0] = 110
-        elif c == 12:
-            self._escape[0] = 102
-        elif c == 13:
-            self._escape[0] = 114
-        else:
-            self._escape[0] = StringSpan("0123456789abcdef").as_bytes()[
-                Int(c & 15)
-            ]
-            self._escape[1] = 48 + (c >> 4)
-            self._escape[2] = 48
-            self._escape[3] = 48
-            self._escape[4] = 117
-            self._pending = 5
-            return 92
-        self._pending = 1
-        return 92
-
     def _next(mut self) -> UInt8:
         if self._pending:
             self._pending -= 1
@@ -134,7 +135,7 @@ struct JSONSerializer[origin: ImmOrigin](Movable):
                 return 34
             var c = data[self._at]
             self._at += 1
-            return self._escaped(c)
+            return _escape_byte(c, self._escape, self._pending)
 
         var kind = node.kind
         if self._part == _Part.value:

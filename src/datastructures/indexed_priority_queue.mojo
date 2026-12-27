@@ -167,6 +167,19 @@ struct IndexedPriorityQueue[T: Copyable & Deinitable & Comparable](
         self._heap.append(PriorityEntry[Self.T](id, priority.copy()))
         self._sift_up(len(self) - 1)
 
+    def _insert_or_decrease(mut self, id: Int, priority: Self.T) raises:
+        # Dijkstra only decreases priorities. A smaller value cannot
+        # violate the order with either child, so skip downward repair.
+        self._check_id(id)
+        var pos = self._positions[id]
+        if pos == -1:
+            self.insert(id, priority)
+        else:
+            if not priority < self._heap[pos].priority:
+                raise Error("expected a smaller priority")
+            self._heap[pos].priority = priority.copy()
+            self._sift_up(pos)
+
     def change_priority(mut self, id: Int, priority: Self.T) raises:
         """Copy replacement, repairing either direction in O(log(n+1)).
 

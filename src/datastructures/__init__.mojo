@@ -125,6 +125,16 @@ from .image_analysis import (
     binary_threshold,
     equalize_histogram,
 )
+from .color import (
+    ColorView,
+    PixelOrder,
+    RGBA8,
+    rgb_to_gray,
+    gray_to_rgb,
+    split_rgb,
+    interleave_rgb,
+    convert_color,
+)
 from .raster import (
     bilinear_resize,
     EdgeMode,
@@ -216,6 +226,10 @@ from .vertex_property import (
 from .graph_bandwidth import graph_bandwidth, BandwidthProfile
 from .pseudo_peripheral import pseudo_peripheral_starts, auto_cuthill_mckee
 from .graph_wavefront import Wavefront, graph_wavefront
+from .degree_centrality import DegreeCentrality, degree_centrality
+from .sloan_ordering import SloanOrder, sloan_ordering
+from .edge_coloring import EdgeColoring, edge_coloring
+from .mean_cycle import MeanCycle, minimum_mean_cycle, maximum_mean_cycle
 from .numeric_cast import (
     NumericConversionError,
     CastLanes,
@@ -308,6 +322,20 @@ from .sample_statistics import (
     population_excess_kurtosis,
 )
 from .histogram import RegularAxis, RegularHistogram
+from .histogram_nd import (
+    Histogram,
+    HistogramAccumulator,
+    HistogramAxis,
+    HistogramError,
+    CountBins,
+    WeightedBins,
+)
+from .histogram_batch import fill_histogram
+from .histogram_transform import (
+    HistogramReduction,
+    project_histogram,
+    reduce_histogram,
+)
 from .ordered_map import OrderedMap, MapEntry
 from .ordered_multiset import OrderedMultiSet
 
@@ -340,6 +368,12 @@ from .splay_tree import SplayTree
 
 from .scapegoat_tree import ScapegoatTree
 
+from .real_interval import (
+    RealInterval,
+    IntervalRelation,
+    interval_horner,
+    interval_horner_many,
+)
 from .interval_set import IntervalSet, IntervalRange
 from .interval_map import (
     IntervalMap,
@@ -358,8 +392,10 @@ from .heaps import (
 )
 
 from .priority_queue import PriorityQueue
+from .addressable_fibonacci_heap import AddressableFibonacciHeap
 from .bounded_queue import BoundedQueue
 from .circular_buffer import CircularBuffer
+from .space_optimized_buffer import SpaceOptimizedBuffer
 from .sparse_table import SparseTable
 from .lazy_segment_tree import (
     LazyAction,
@@ -412,6 +448,11 @@ from .flat_map import FlatMap
 
 from .treap import Treap
 
+from .dijkstra_queue import (
+    DijkstraQueue,
+    IndexedDijkstraQueue,
+    FibonacciDijkstraQueue,
+)
 from .weighted_graph_algorithms import (
     WeightedEdge,
     DijkstraResult,
@@ -511,10 +552,49 @@ from .bayesian_optimization import (
 )
 
 from .horspool import HorspoolPattern
-from .decimal import DecimalError, parse_decimal, format_decimal
+from .decimal import (
+    DecimalError,
+    parse_decimal,
+    format_decimal,
+    format_scientific,
+)
 from .crc import CRC, CRCSpec, CRCModel, CRCError, CRC32, CRC32C, CRC64ECMA
 from .hex_codec import HexError, hex_encode, hex_decode
 from .integer_text import IntegerTextError, parse_integer, format_integer
+from .byte_stream import (
+    ByteSource,
+    ByteSink,
+    StreamProgress,
+    SeekOrigin,
+    ByteStreamError,
+    copy_bytes,
+    tee_bytes,
+)
+from .stream_filters import (
+    NewlineFilter,
+    StreamCounter,
+    StreamCounts,
+    copy_filtered,
+)
+from .program_options import (
+    OptionSchema,
+    OptionKind,
+    OptionError,
+    OptionSource,
+    OptionOccurrence,
+    OptionValues,
+)
+from .field_conversion import (
+    IntegerField,
+    RealField,
+    BooleanField,
+    FieldConverter,
+    TrimmedField,
+    FieldError,
+    ColumnError,
+    convert_column,
+    require_column,
+)
 from .ascii_trim import (
     BytePredicate,
     ASCIIWhitespace,
@@ -540,6 +620,9 @@ from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant
 from .calendar import ISOWeekDate, GregorianDate, CalendarError
 from .uri import URIView, URIComponent
+from .url_edit import QueryEditor, PathEditor
+from .uri_normalize import normalize_uri
+from .uri_resolve import resolve_uri
 from .url import (
     PathSegment,
     PathSegments,
@@ -704,6 +787,18 @@ from .rational_point import RationalPoint
 from .polygon_centroid import polygon_centroid
 from .segment_projection import SegmentProjection, project_to_segment
 from .polyline_index import PolylineIndex
+from .polyline_transform import (
+    SegmentDeviation,
+    EuclideanDeviation,
+    simplify_polyline,
+    densify_polyline,
+)
+from .polyline_distance import (
+    HausdorffDistance,
+    discrete_frechet_distance,
+    directed_hausdorff_distance,
+    discrete_hausdorff_distance,
+)
 from .ring_simplicity import RingSimplicity, ring_simplicity
 from .ring_convexity import RingConvexity, ring_convexity
 from .clip_segment import ClippedSegment, clip_segment
@@ -748,6 +843,14 @@ from .adjacent_lcp import adjacent_lcp
 from .suffix_range import suffix_range, suffix_occurrences
 from .longest_repeated import RepeatedSubstring, longest_repeated
 from .slot_arena import SlotArena, SlotKey
+from .property_tree import (
+    PropertyTree,
+    PropertyKind,
+    PropertyError,
+    PropertyPath,
+)
+from .property_ini import read_property_ini, write_property_ini
+from .property_json import project_json, write_property_json
 from .dense_slot_map import DenseSlotMap
 from .linked_deque import LinkedDeque
 from .forward_list import ForwardCursor, ForwardList, ForwardListError

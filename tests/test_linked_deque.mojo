@@ -61,7 +61,7 @@ def test_churn_and_self_moves() raises:
     var keys = List[SlotKey]()
     var order = List[Int]()
     var seed = UInt64(9101)
-    for step in range(2048):
+    for _ in range(2048):
         seed = seed * 6364136223846793005 + 1442695040888963407
         var op = Int(seed >> 61)
         if not order or op < 3:

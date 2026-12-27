@@ -30,8 +30,8 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 ## Blue0 after Horizon
 
 The [first 40 targets](../prompts/f-series.md) are available in the
-package. The [next 40](../prompts/f-continuation.md) have reached F056.
-Next are [multidimensional histograms](../prompts/f-continuation.md#wave-15--histograms-of-several-coordinates).
+package. The [next 40](../prompts/f-continuation.md) are implemented through F080.
+The [following 40](../prompts/f-next.md) are implemented through F100.
 Each review separates local checks from
 outstanding verification on other hardware.
 
@@ -51,6 +51,17 @@ outstanding verification on other hardware.
 | F045–F048 | [Quantifiers, last matches, partition queries and sorted prefixes](sequence-queries.md) | [Wave 12](f-series/review-wave12.md) |
 | F049–F052 | [Literal, character and offset tokens, trimming and compressing runs](tokenization.md) | [Wave 13](f-series/review-wave13.md) |
 | F053–F056 | [Transform scans, reversal, labels and adjacent selection](range-composition.md) | [Wave 14](f-series/review-wave14.md) |
+| F057–F060 | [Multidimensional histograms, weighted batches, projection and rebinning](multidimensional-histograms.md) | [Wave 15](f-series/review-wave15.md) |
+| F061–F064 | [Degrees, Sloan ordering, edge coloring and extremal mean cycles](graph-metrics.md) | [Wave 16](f-series/review-wave16.md) |
+| F065–F068 | [Simplification, densification, Fréchet and Hausdorff distances](polyline-geometry.md) | [Wave 17](f-series/review-wave17.md) |
+| F069–F072 | [Property trees, paths, INI and JSON](property-tree.md) | [Wave 18](f-series/review-wave18.md) |
+| F073–F076 | [URI normalization, query and path edits, relative resolution](url-editing.md) | [Wave 19](f-series/review-wave19.md) |
+| F077–F080 | [Range transfer, variable reservations, addressable priorities and Dijkstra queues](addressable-storage.md) | [Wave 20](f-series/review-wave20.md) |
+| F081–F084 | [Interleaved color views, grayscale, planes and alpha](color.md) | [Wave 21](f-series/review-wave21.md) |
+| F085–F088 | [Closed real intervals, arithmetic, split division and polynomial bounds](real-intervals.md) | [Wave 22](f-series/review-wave22.md) |
+| F089–F092 | [Whole-field integers, Booleans, reals, policies and columns](field-conversion.md) | [Wave 23](f-series/review-wave23.md) |
+| F093–F096 | [Declarations, command lines, settings and typed values](program-options.md) | [Wave 24](f-series/review-wave24.md) |
+| F097–F100 | [Byte windows, newline filters, counters and tees](byte-streams.md) | [Wave 25](f-series/review-wave25.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
@@ -263,9 +274,9 @@ comparison; the stdlib interval tree preserves a different contract.
 provide owning push/peek/pop/copy/clear/merge with compile-time ordering.
 [Contracts, invariants and bounds](heaps.md) distinguish algorithm work from
 arena transfer: node-heap merge moves/remaps donor storage and does not have
-constant-time public meld. Fibonacci currently exposes only lazy insertion and
-consolidating extraction; addressable decrease-key/cascading cuts, stable
-references, iterators and Boost API parity remain capability gaps. D-ary has
+constant-time public meld. The separate [addressable Fibonacci heap](addressable-storage.md#addressable-priorities)
+adds priority updates, cascading cuts and erasure by key. Iterators and
+stable references remain open. D-ary has
 compile-time arity and linear-time bottom-up construction. Stdlib BinaryHeap
 already supplies a binary max-heap. All variants have native model tests and
 pinned Boost.Heap semantic comparisons; no speed advantage is claimed.
@@ -464,8 +475,8 @@ uses a different unit and counts only Kiln's own APIs.
 | Concurrent containers | 4 | 4 | Lock-free stack, queue, SPSC queue, concurrent hash map/set |
 | **Total** | **26** | **4** | **22 families represented** |
 
-Fibonacci supports lazy insertion and extract-min consolidation. Addressable
-decrease-key and cascading cuts remain open. The [mutable d-ary heap](blue1/handle_heap.md)
+[Addressable Fibonacci priorities](addressable-storage.md#addressable-priorities)
+support cascading cuts. The [mutable d-ary heap](blue1/handle_heap.md)
 supports handle updates. Node-heap public merge includes donor arena transfer.
 R-tree dynamic splits use a quadratic policy. Flat interval storage has
 linear single-range updates.

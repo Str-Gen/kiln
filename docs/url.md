@@ -5,7 +5,9 @@ environment. The public operations live in [url.mojo](../src/datastructures/url.
 The pinned stdlib supplies byte spans, string search, splitting,
 formatting and integer parsing. No corresponding URI codec or parser
 was found. All offsets are zero-based byte positions in the original
-span. All scans are scalar. No input is changed.
+span. Width one is the default. See [URL editing](url-editing.md) for
+optional grouped scans, relative references and owned edits. No input
+is changed.
 
 ## C21 · Percent escapes
 
@@ -209,6 +211,6 @@ the three encoded lengths or −1 on failure. The following medians use
 | Truncated final escape | 162000 (500) / 324000 (200) | 185000 (320) / 314000 (600) |
 
 These cases favor the restricted native view. Boost also classifies
-fields and tracks additional metadata. No conclusion follows about
-unmeasured normalization, address or scheme-specific processing.
-The scalar scans keep error positions and delimiter state in one place.
+fields and tracks additional metadata. The measurements above predate the optional width parameter.
+See [the URL editing review](f-series/review-wave19.md) for
+normalization and resolution measurements.

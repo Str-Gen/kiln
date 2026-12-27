@@ -1,6 +1,7 @@
 """Generational keys over a reusable slot array. See docs/blue1/slot_arena.md."""
 
 from std.memory import ArcPointer
+from std.sys import size_of
 
 
 @fieldwise_init
@@ -94,6 +95,19 @@ struct SlotArena[T: Movable & Deinitable, max_generation: Int = Int.max](
         """Borrow a live value in O(1). Reject stale or foreign keys."""
         var i = self._index(key)
         return self._slots[i].value.value()
+
+    def _check_additional(self, count: Int) raises:
+        # Bulk users can reject impossible byte counts before starting.
+        # Allow room for geometric growth past the required length.
+        var limit = Int.max // (2 * size_of[_Slot[Self.T]]())
+        if count > limit - self._live - self._retired:
+            raise Error("slot storage is not representable")
+
+    def _reserve_additional(mut self, count: Int) raises:
+        self._check_additional(count)
+        var needed = self._live + self._retired + count
+        if needed > self._slots.capacity():
+            self._slots.reserve(max(needed, 2 * self._slots.capacity()))
 
     def insert(mut self, var value: Self.T) -> SlotKey:
         """Move in a value. O(1) reuse, amortized O(1) append, O(slots) growth.

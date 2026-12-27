@@ -321,5 +321,32 @@ def test_decimal_dyadic_fast_path() raises:
             _round_trip(bitcast[.uint64](-x))
 
 
+def test_decimal_word_boundary() raises:
+    for m in [
+        UInt64(1),
+        5,
+        9007199254740991,
+        9007199254740992,
+        9007199254740993,
+        9007199254740995,
+        9999999999999999,
+        10000000000000000,
+        100000000000000001,
+        999999999999999999,
+        1000000000000000000,
+        9223372036854775807,
+        9223372036854775808,
+        9999999999999999999,
+        10000000000000000000,
+    ]:
+        for q in range(-28, 29):
+            var text = String(t"-{m}e{q}!")
+            var (exact, n) = _parse_decimal[False](text.as_bytes())
+            var (x, count) = parse_decimal(text.as_bytes())
+            assert_equal(bitcast[.uint64](x), bitcast[.uint64](exact))
+            assert_equal(count, n)
+            assert_equal(n, text.byte_length() - 1)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
