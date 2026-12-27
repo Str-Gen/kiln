@@ -1081,3 +1081,12 @@ from .tensor_product import (
     tensor_contract,
 )
 from .explicit_stepper import ExplicitStepper, ExplicitMethod, integrate_n_steps
+from .adaptive_integration import (
+    IntegrationStatus,
+    IntegrationReport,
+    StepBudget,
+    ODEObserver,
+    ObserverList,
+    integrate_adaptive,
+    integrate_times,
+)

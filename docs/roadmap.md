@@ -9,7 +9,7 @@ boundaries and priorities against Boost HEAD.
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
 for the public API and gaps by module. The [E-series](../prompts/e-series.md)
 covers its first 144 assignments. The [next 48](../prompts/e-next.md)
-are implemented through E184. The counts below refer to
+are implemented through E188. The counts below refer to
 assignments with implementations in the package. Consult the linked evidence
 for tests on each CPU and the domain of each Boost comparison.
 
@@ -32,6 +32,7 @@ for tests on each CPU and the domain of each Boost comparison.
 | [Structured matrices](../prompts/e-next.md#wave-44--structured-matrices) | E173–E176 [symmetric and Hermitian storage, products and updates](e-series/review-wave44.md) | [Packed order](packed-matrix.md) |
 | [Tensor products](../prompts/e-next.md#wave-45--tensor-contractions) | E177–E180 [outer products, axis transforms and contractions](e-series/review-wave45.md) | [Axes and reduction order](tensor-products.md) |
 | [Explicit ODE methods](../prompts/e-next.md#wave-46--explicit-ode-methods) | E181–E184 [RK4, midpoint, Cash–Karp and fixed grids](e-series/review-wave46.md) | [Clock and stage checks](explicit-steps.md) |
+| [Adaptive integration](../prompts/e-next.md#wave-47--adaptive-integration) | E185–E188 [controlled endpoints, dense observations, budgets and callbacks](e-series/review-wave47.md) | [Stopping and resuming](adaptive-integration.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

@@ -8165,3 +8165,23 @@ Use 1 + (13s mod 16) midpoint substeps. Compare Cash–Karp estimates,
 each observation of an RK4 grid with 17s mod 33 steps, and the
 returned time and state. Check clocks and call counts exactly.
 See the [review](e-series/review-wave46.md) for numerical limits.
+
+## Boost.Odeint adaptive integration
+
+Compare [controlled integration](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/integrate/integrate_adaptive.hpp),
+[dense observation grids](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/integrate/integrate_times.hpp),
+[step checks](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/integrate/max_step_checker.hpp)
+and [ordered observers](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/integrate/observer_collection.hpp)
+with the [native drivers](adaptive-integration.md).
+
+For s = 0 through 1,023 take dimension 1 + (47s mod 19) and
+initial component i equal to (((37i+17s) mod 113)−52)/8.
+Use yᵢ′ = −(1 + ((i+s) mod 4)) yᵢ / 4 from zero to (−1)ˢ.
+Start with signed step (−1)ˢ (1 + s mod 8)/8 and both tolerances
+10⁻¹⁰. Compare the endpoint, then restart and sample 33 equally
+spaced points, repeating indices 5, 16 and 27. Cycle widths
+1, 2, 4, 8 and 16. Verify observer order 1, 2, 3 on every sample.
+Separately compare the prefix reached when observer s mod 6
+among 1 through 4 raises. For a gap limit s mod 9 compare 24
+attempt outcomes, resetting before indices congruent to 3 modulo
+7. Kiln additionally limits the entire run. See the [review](e-series/review-wave47.md).

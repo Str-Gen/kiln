@@ -191,6 +191,10 @@ example-e-series = { depends-on = [
     "example-modified-midpoint",
     "example-cash-karp",
     "example-integrate-n-steps",
+    "example-integrate-adaptive",
+    "example-integrate-times",
+    "example-step-budget",
+    "example-observer-list",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -377,7 +381,19 @@ test-e-series = { depends-on = [
     "test-modified-midpoint",
     "test-cash-karp",
     "test-integrate-n-steps",
+    "test-integrate-adaptive",
+    "test-integrate-times",
+    "test-step-budget",
+    "test-observer-list",
 ] }
+test-observer-list = "mojo run --fp-mode contract=off -I src tests/test_observer_list.mojo"
+example-observer-list = "mojo run --fp-mode contract=off -I src examples/observer_list.mojo"
+test-step-budget = "mojo run --fp-mode contract=off -I src tests/test_step_budget.mojo"
+example-step-budget = "mojo run --fp-mode contract=off -I src examples/step_budget.mojo"
+test-integrate-times = "mojo run --fp-mode contract=off -I src tests/test_integrate_times.mojo"
+example-integrate-times = "mojo run --fp-mode contract=off -I src examples/integrate_times.mojo"
+test-integrate-adaptive = "mojo run --fp-mode contract=off -I src tests/test_integrate_adaptive.mojo"
+example-integrate-adaptive = "mojo run --fp-mode contract=off -I src examples/integrate_adaptive.mojo"
 test-integrate-n-steps = "mojo run --fp-mode contract=off -I src tests/test_integrate_n_steps.mojo"
 example-integrate-n-steps = "mojo run --fp-mode contract=off -I src examples/integrate_n_steps.mojo"
 test-cash-karp = "mojo run --fp-mode contract=off -I src tests/test_cash_karp.mojo"
