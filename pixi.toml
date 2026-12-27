@@ -187,6 +187,10 @@ test-f-series = { depends-on = [
     "test-flow",
     "test-flip",
     "test-partial",
+    "test-repeat-values",
+    "test-generate-values",
+    "test-extend-range",
+    "test-finish-array",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -369,6 +373,10 @@ example-f-series = { depends-on = [
     "example-flow",
     "example-flip",
     "example-partial",
+    "example-repeat-values",
+    "example-generate-values",
+    "example-extend-range",
+    "example-finish-array",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -730,6 +738,14 @@ test-flip = "mojo run -I src tests/test_flip.mojo"
 example-flip = "mojo run -I src examples/flip.mojo"
 test-partial = "mojo run -I src tests/test_partial.mojo"
 example-partial = "mojo run -I src examples/partial.mojo"
+test-repeat-values = "mojo run -I src tests/test_repeat_values.mojo"
+example-repeat-values = "mojo run -I src examples/repeat_values.mojo"
+test-generate-values = "mojo run -I src tests/test_generate_values.mojo"
+example-generate-values = "mojo run -I src examples/generate_values.mojo"
+test-extend-range = "mojo run -I src tests/test_extend_range.mojo"
+example-extend-range = "mojo run -I src examples/extend_range.mojo"
+test-finish-array = "mojo run -I src tests/test_finish_array.mojo"
+example-finish-array = "mojo run -I src examples/finish_array.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
