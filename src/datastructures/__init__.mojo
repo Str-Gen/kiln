@@ -197,6 +197,8 @@ from .time_stepping import (
     ControlledStep,
     StepStatus,
 )
+from .multi_array import ArrayError, MultiArray
+from .tensor_view import TensorView, pack_tensor
 from .sparse_matrix import BandedMatrix, CSRMatrix, SparseEntry
 from .dense_matrix import (
     LUFactorization,
