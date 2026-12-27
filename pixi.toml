@@ -115,6 +115,10 @@ test-f-series = { depends-on = [
     "test-time-of-day",
     "test-civil-timestamp",
     "test-iso-timestamp",
+    "test-si-quantity",
+    "test-derived-units",
+    "test-scaled-unit",
+    "test-absolute-temperature",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -225,6 +229,10 @@ example-f-series = { depends-on = [
     "example-time-of-day",
     "example-civil-timestamp",
     "example-iso-timestamp",
+    "example-si-quantity",
+    "example-derived-units",
+    "example-scaled-unit",
+    "example-absolute-temperature",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -442,6 +450,14 @@ test-civil-timestamp = "mojo run -I src tests/test_civil_timestamp.mojo"
 example-civil-timestamp = "mojo run -I src examples/civil_timestamp.mojo"
 test-iso-timestamp = "mojo run -I src tests/test_iso_timestamp.mojo"
 example-iso-timestamp = "mojo run -I src examples/iso_timestamp.mojo"
+test-si-quantity = "mojo run -I src tests/test_si_quantity.mojo"
+example-si-quantity = "mojo run -I src examples/si_quantity.mojo"
+test-derived-units = "mojo run -I src tests/test_derived_units.mojo"
+example-derived-units = "mojo run -I src examples/derived_units.mojo"
+test-scaled-unit = "mojo run -I src tests/test_scaled_unit.mojo"
+example-scaled-unit = "mojo run -I src examples/scaled_unit.mojo"
+test-absolute-temperature = "mojo run -I src tests/test_absolute_temperature.mojo"
+example-absolute-temperature = "mojo run -I src examples/absolute_temperature.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

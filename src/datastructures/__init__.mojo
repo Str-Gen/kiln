@@ -616,6 +616,8 @@ from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant
 from .calendar import ISOWeekDate, GregorianDate, CalendarError
+from .si_quantity import SI, SIQuantity, QuantityValue, ScaledUnit, UnitError
+from .temperature import AbsoluteTemperature
 from .tick_duration import TickDuration, DurationError
 from .civil_time import CivilTimestamp, TimeOfDay, TimeError
 from .uri import URIView, URIComponent

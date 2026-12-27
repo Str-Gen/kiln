@@ -2228,6 +2228,40 @@ rejections. Run `pixi run --locked mojo run -I src benchmarks/civil_time.mojo`
 for the [measurements](f-series/review-wave27.md). Use the same
 seed, dates, offsets, rounding and output ownership as the driver.
 
+## Boost.Units
+
+F109–F112 use [Units](https://github.com/boostorg/units/tree/f39b667d7803a6428d869c0087d92128b1212685)
+at `f39b667d7803a6428d869c0087d92128b1212685` and
+[Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588` under the
+[Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+See the [four headers](../prompts/f-next.md#wave-28--dimensioned-values)
+and `boost/units/{systems/si,pow,systems/temperature/celsius,systems/temperature/fahrenheit}.hpp`
+and `boost/multiprecision/cpp_bin_float.hpp`.
+
+Compile the ignored `sources/F109` adapter. For extreme scales
+feed binary64 patterns, form the product and ratio with 180
+binary digits and compare twice the magnitude to the sums of
+adjacent representable values. Require exact agreement at
+midpoints, including the zero and infinity boundaries. Test
+65,536 finite triples with alternating sign, some factors equal
+or one, and another 6,144 subnormal cases at ratios 3/2, 5/4 and
+1/2. For the [8,192 ordinary rows](f-series/review-wave28.md),
+use a = (1 + word mod 100000)/64, b = (1 + word mod 20000)/32
+and c = ((word mod 160000) − 20000)/128, consuming three words
+per row. Continue the [duration LCG](#boostchrono-and-boostdatetime)
+after 196,608 words.
+
+Check fourteen results per row. Require exact agreement on addition,
+scaling, speed, force and cubing. For cube roots, inverse cubes and
+three scale changes allow eight binary64 epsilons relative. For
+absolute and difference temperatures allow sixteen epsilons times
+the largest magnitude among the inputs, result, intermediate
+Kelvin readings and one. All 114,688 values passed. Run
+`pixi run --locked mojo run -I src benchmarks/si_units.mojo`
+for the [timings](../benchmarks/si_units.mojo), resetting the
+generator to seed 20261227 and using one word per row.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

@@ -31,7 +31,7 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 
 The [first 40 targets](../prompts/f-series.md) are available in the
 package. The [next 40](../prompts/f-continuation.md) are implemented through F080.
-The [following 40](../prompts/f-next.md) are implemented through F108.
+The [following 40](../prompts/f-next.md) are implemented through F112.
 Each review separates local checks from
 outstanding verification on other hardware.
 
@@ -64,6 +64,7 @@ outstanding verification on other hardware.
 | F097–F100 | [Byte windows, newline filters, counters and tees](byte-streams.md) | [Wave 25](f-series/review-wave25.md) |
 | F101–F104 | [Byte regular expressions, full matches, disjoint ranges and literal replacement](byte-regex.md) | [Wave 26](f-series/review-wave26.md) |
 | F105–F108 | [Exact tick rounding, civil time of day, epoch offsets and ISO timestamps](civil-time.md) | [Wave 27](f-series/review-wave27.md) |
+| F109–F112 | [SI quantities, derived units, scale conversions and absolute temperatures](si-units.md) | [Wave 28](f-series/review-wave28.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
