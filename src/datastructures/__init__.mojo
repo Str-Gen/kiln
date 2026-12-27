@@ -1029,3 +1029,10 @@ from .positional_format import (
     write_join,
     write_join_iter,
 )
+from .intrusive import (
+    ListNode,
+    HookError,
+    IntrusiveLists,
+    QueueNode,
+    IntrusiveQueue,
+)

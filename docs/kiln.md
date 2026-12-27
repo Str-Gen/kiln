@@ -55,6 +55,7 @@ compatibility layer.
 | event delivery | event_signal | [Ordered callbacks, scoped links, blocking and results](event-signal.md) |
 | parsers | byte_parser, parse_search | [Byte recognition, composition, search and replacement](byte-parser.md) |
 | formatting | positional_format | [Reusable patterns, integer and quoted fields, writer joins](positional-format.md) |
+| intrusive records | intrusive | [Borrowed lists, independent hooks and queue](intrusive.md) |
 | paths | posix_path | [POSIX components, edits, normalization and relative paths](posix-path.md) |
 | byte streams | byte_stream, stream_filters | [Borrowed windows, resumable newline conversion, counters and tees](byte-streams.md) |
 | application options | program_options | [Schemas, command lines, configuration and source priority](program-options.md) |
