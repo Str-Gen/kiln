@@ -1104,3 +1104,11 @@ from .borrowed import JoinedView, sliced_view, map_keys, map_values
 from .function_adapters import compose, flow, flip, partial
 from .sequence_builder import BuilderError, SequenceBuilder
 from .variant_collection import VariantCollection, on_segment
+from .text_fields import (
+    QuotedPathError,
+    QuotedPath,
+    write_quoted_path,
+    read_quoted_path,
+    erase_nth,
+    join_bytes_if,
+)

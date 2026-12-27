@@ -199,6 +199,10 @@ test-f-series = { depends-on = [
     "test-utf32-to-utf8",
     "test-recover-utf16",
     "test-recover-utf8",
+    "test-quote-path",
+    "test-read-quoted-path",
+    "test-erase-nth",
+    "test-join-if",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -393,6 +397,10 @@ example-f-series = { depends-on = [
     "example-utf32-to-utf8",
     "example-recover-utf16",
     "example-recover-utf8",
+    "example-quote-path",
+    "example-read-quoted-path",
+    "example-erase-nth",
+    "example-join-if",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -778,6 +786,14 @@ test-recover-utf16 = "mojo run -I src tests/test_recover_utf16.mojo"
 example-recover-utf16 = "mojo run -I src examples/recover_utf16.mojo"
 test-recover-utf8 = "mojo run -I src tests/test_recover_utf8.mojo"
 example-recover-utf8 = "mojo run -I src examples/recover_utf8.mojo"
+test-quote-path = "mojo run -I src tests/test_quote_path.mojo"
+example-quote-path = "mojo run -I src examples/quote_path.mojo"
+test-read-quoted-path = "mojo run -I src tests/test_read_quoted_path.mojo"
+example-read-quoted-path = "mojo run -I src examples/read_quoted_path.mojo"
+test-erase-nth = "mojo run -I src tests/test_erase_nth.mojo"
+example-erase-nth = "mojo run -I src examples/erase_nth.mojo"
+test-join-if = "mojo run -I src tests/test_join_if.mojo"
+example-join-if = "mojo run -I src examples/join_if.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

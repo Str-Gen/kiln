@@ -8370,3 +8370,20 @@ is not divisible by 19.
 Compare length-aware `utf::convert_string` in all four directions,
 including embedded zeros. Use `utf::convert_buffer` with extra
 terminator space for the [timed cases](f-series/review-wave48.md).
+
+## Boost.Nowide and Boost.Algorithm fields
+
+Use [quoted, erase and join](../prompts/f-adapters.md#wave-49--fields-and-quoting)
+with a narrow POSIX path and the classic locale. For s from 0 to
+8,191 use n = 47s mod 87. Before each byte advance u from 20261227+s
+by 6364136223846793005u + 1442695040888963407 modulo 2⁶⁴.
+Take (u >> 32) modulo four when s is divisible by three, otherwise
+modulo eleven. Index bytes 97, 65, 98, 66, 32, 47, 9, 92, 34, 0, 1.
+
+Quote all bytes. Read the result after tab and space, followed by
+a space and `Tail`. For s mod 3 equal to one, read a bare z and
+the original bytes in place of the quoted spelling. Erase a prefix
+of length min(n,s mod 5) at occurrence (s mod 8)−4, twice with
+different case policies. At each multiple i of five below n take
+up to i mod 6 bytes from i. Join fields whose length modulo three
+differs from one with `<>`. See [wave 49](f-series/review-wave49.md).
