@@ -1098,3 +1098,4 @@ from .substitution import (
     ReplaceIf,
     PermutationView,
 )
+from .borrowed import JoinedView, sliced_view, map_keys, map_values

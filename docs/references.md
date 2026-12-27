@@ -8291,3 +8291,17 @@ Use m = 43s mod 229 offsets for nonempty sources and zero otherwise.
 For i in [0, m) add i mod 7 at offset (37i + 3s) mod n, comparing
 the value after each update and the final array. See the
 [review](f-series/review-wave43.md) for results.
+
+## Boost.Range joins and projections
+
+Use the [four range targets](../prompts/f-adapters.md#wave-44--borrowed-range-composition)
+on signed 64-bit values and vectors of pairs. For s from 0 to 8,191
+use lengths n = 47s mod 129 and m = 73s mod 113. Assign the left
+sequence aᵢ = 17i − s and the right sequence bᵢ = 3s − 13i.
+Prepare pairs (i mod 11, aᵢ) before adding seven through the join.
+
+On updated a take stride d = 1 + s mod 8 and reverse the result.
+For k selected values choose l = 37s mod (k + 1) and h = l +
+11s mod (k − l + 1). Read [l, h) with `sliced`. Add each projected
+key to its corresponding value. Compare all updates, selected values
+and final pair fields as in the [review](f-series/review-wave44.md).
