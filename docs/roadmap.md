@@ -9,7 +9,7 @@ boundaries and priorities against Boost HEAD.
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
 for the public API and gaps by module. The [E-series](../prompts/e-series.md)
 covers its first 144 assignments. The [next 48](../prompts/e-next.md)
-are implemented through E172. The counts below refer to
+are implemented through E176. The counts below refer to
 assignments with implementations in the package. Consult the linked evidence
 for tests on each CPU and the domain of each Boost comparison.
 
@@ -29,6 +29,7 @@ for tests on each CPU and the domain of each Boost comparison.
 | [Static ratios](../prompts/e-next.md#wave-41--static-ratios) | E161–E164 [reduction, arithmetic, order and common ticks](e-series/review-wave41.md) | [Compile-time limits](static-ratio.md) |
 | [Decimals](../prompts/e-next.md#wave-42--decimal-quantities) | E165–E168 [finite values, sums, text and rounding](e-series/review-wave42.md) | [Precision and scale](decimal64.md) |
 | [Decimal arithmetic](../prompts/e-next.md#wave-43--decimal-arithmetic) | E169–E172 [products, quotients, fused sums and stepping](e-series/review-wave43.md) | [Adjacent values](decimal64.md#products-quotients-and-stepping) |
+| [Structured matrices](../prompts/e-next.md#wave-44--structured-matrices) | E173–E176 [symmetric and Hermitian storage, products and updates](e-series/review-wave44.md) | [Packed order](packed-matrix.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed
