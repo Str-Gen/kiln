@@ -8351,3 +8351,22 @@ Add seven to every element of the middle segment. Sum with
 selecting values whose remainder modulo five is below two.
 Split each Boost segment by this predicate and compare sizes, matches
 and survivors with the [native extraction](f-series/review-wave47.md).
+
+## Boost.Nowide Unicode recovery
+
+Use [the Nowide UTF conversion headers](../prompts/f-adapters.md#wave-48--unicode-recovery)
+at `e45509e57f2c2b2afa08b6df538d6933fac60fcd`. For s from 0 to 8,191
+use n = 47s mod 74. Before each unit advance u from 20261227 + s
+by 6364136223846793005u + 1442695040888963407 modulo 2⁶⁴.
+Use ASCII when s mod 3 is zero or when it is two and the index i
+is not divisible by 19.
+
+- Bytes use (u >> 32) modulo 128 for ASCII or 256 otherwise.
+- Wide ASCII uses u mod 128. For other wide values at indices
+  divisible by four use 0xD800 + u mod 2048.
+- Remaining UTF-16 and UTF-32 positions use u modulo 65536 and
+  0x130000 respectively.
+
+Compare length-aware `utf::convert_string` in all four directions,
+including embedded zeros. Use `utf::convert_buffer` with extra
+terminator space for the [timed cases](f-series/review-wave48.md).

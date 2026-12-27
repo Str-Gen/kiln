@@ -86,6 +86,7 @@ outstanding verification on other hardware.
 | F177–F180 | [Composition, flow, flipping and binding](function-adapters.md) | [Wave 45](f-series/review-wave45.md) |
 | F181–F184 | [Counted construction, extension and fixed results](sequence-builder.md) | [Wave 46](f-series/review-wave46.md) |
 | F185–F188 | [Typed segments, borrowing, visitation and selection](variant-collection.md) | [Wave 47](f-series/review-wave47.md) |
+| F189–F192 | [Bounded UTF-8, UTF-16 and UTF-32 conversion](stream-text.md#f189f192--unicode-recovery) | [Wave 48](f-series/review-wave48.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

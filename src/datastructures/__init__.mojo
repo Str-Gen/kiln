@@ -39,6 +39,8 @@ from .stream_text import (
     LineEnding,
     UTF8Index,
     utf8_to_utf16,
+    utf8_to_utf32,
+    utf32_to_utf8,
     utf16_to_utf8,
     TranscodeStatus,
     TranscodeResult,
