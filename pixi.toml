@@ -992,6 +992,10 @@ example-e-series = { depends-on = [
     "example-logit",
     "example-logaddexp",
     "example-logsumexp",
+    "example-powm1",
+    "example-pow1p",
+    "example-sqrt1pm1",
+    "example-sinhc",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1206,7 +1210,19 @@ test-e-series = { depends-on = [
     "test-logit",
     "test-logaddexp",
     "test-logsumexp",
+    "test-powm1",
+    "test-pow1p",
+    "test-sqrt1pm1",
+    "test-sinhc",
 ] }
+test-sinhc = "mojo run --fp-mode contract=off -I src tests/test_sinhc.mojo"
+example-sinhc = "mojo run --fp-mode contract=off -I src examples/sinhc.mojo"
+test-sqrt1pm1 = "mojo run --fp-mode contract=off -I src tests/test_sqrt1pm1.mojo"
+example-sqrt1pm1 = "mojo run --fp-mode contract=off -I src examples/sqrt1pm1.mojo"
+test-pow1p = "mojo run --fp-mode contract=off -I src tests/test_pow1p.mojo"
+example-pow1p = "mojo run --fp-mode contract=off -I src examples/pow1p.mojo"
+test-powm1 = "mojo run --fp-mode contract=off -I src tests/test_powm1.mojo"
+example-powm1 = "mojo run --fp-mode contract=off -I src examples/powm1.mojo"
 test-logsumexp = "mojo run --fp-mode contract=off -I src tests/test_logsumexp.mojo"
 example-logsumexp = "mojo run --fp-mode contract=off -I src examples/logsumexp.mojo"
 test-logaddexp = "mojo run --fp-mode contract=off -I src tests/test_logaddexp.mojo"

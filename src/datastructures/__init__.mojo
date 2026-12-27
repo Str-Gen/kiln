@@ -1455,3 +1455,13 @@ from .log_transforms import (
     logaddexp_many,
     logsumexp,
 )
+from .elementary_differences import (
+    powm1,
+    powm1_many,
+    pow1p,
+    pow1p_many,
+    sqrt1pm1,
+    sqrt1pm1_many,
+    sinhc,
+    sinhc_many,
+)

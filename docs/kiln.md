@@ -33,6 +33,7 @@ compatibility layer.
 | weighted statistics | weighted_moments | [Covariance, raw moments, skewness and excess](weighted-moments.md) |
 | signal measurements | signal_metrics | [Gini, Hoyer and signal-to-noise estimates](signal-metrics.md) |
 | log transforms | log_transforms | [Logistic functions and addition in log space](log-transforms.md) |
+| elementary differences | elementary_differences | [Perturbed powers, roots and cardinal hyperbolic sine](elementary-differences.md) |
 | exact fractions | big_rational, _big_gcd | [Arbitrary precision ratios, arithmetic and binary64 conversion](big-rational.md) |
 | arbitrary precision | big_integer, _big_words, _big_division | [Signed integer arithmetic, bit operations, roots and interchange](big-integer.md) |
 | geometry | fixed_vector, cross_product, vector_matrix, static_matrix, minor_matrix, small_determinant, small_inverse, quaternion | Fixed shapes, coordinate policies and rotations |

@@ -40,6 +40,7 @@ for tests on each CPU and the domain of each Boost comparison.
 | [Weighted moments](../prompts/e-extensions.md#wave-51--weighted-moments) | E201–E204 [covariance, raw moments, skewness and excess](e-series/review-wave51.md) | [Weight and merge conventions](weighted-moments.md) |
 | [Signal measurements](../prompts/e-extensions.md#wave-52--signal-statistics) | E205–E208 [sparsity, streaming SNR and moment estimates](e-series/review-wave52.md) | [Projection and model assumptions](signal-metrics.md) |
 | [Stable transforms](../prompts/e-extensions.md#wave-53--stable-transforms) | E209–E212 [sigmoid, log odds and log-space sums](e-series/review-wave53.md) | [Infinite and subnormal inputs](log-transforms.md) |
+| [Elementary differences](../prompts/e-extensions.md#wave-54--elementary-differences) | E213–E216 [powers, roots and cardinal sine](e-series/review-wave54.md) | [Small increments and limits](elementary-differences.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed
