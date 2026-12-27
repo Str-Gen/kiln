@@ -179,6 +179,10 @@ example-e-series = { depends-on = [
     "example-decimal-division",
     "example-decimal-fma",
     "example-decimal-neighbors",
+    "example-symmetric-matrix",
+    "example-symmetric-matvec",
+    "example-hermitian-matrix",
+    "example-symmetric-rank-one",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -353,7 +357,19 @@ test-e-series = { depends-on = [
     "test-decimal-division",
     "test-decimal-fma",
     "test-decimal-neighbors",
+    "test-symmetric-matrix",
+    "test-symmetric-matvec",
+    "test-hermitian-matrix",
+    "test-symmetric-rank-one",
 ] }
+test-symmetric-rank-one = "mojo run --fp-mode contract=off -I src tests/test_symmetric_rank_one.mojo"
+example-symmetric-rank-one = "mojo run --fp-mode contract=off -I src examples/symmetric_rank_one.mojo"
+test-hermitian-matrix = "mojo run --fp-mode contract=off -I src tests/test_hermitian_matrix.mojo"
+example-hermitian-matrix = "mojo run --fp-mode contract=off -I src examples/hermitian_matrix.mojo"
+test-symmetric-matvec = "mojo run --fp-mode contract=off -I src tests/test_symmetric_matvec.mojo"
+example-symmetric-matvec = "mojo run --fp-mode contract=off -I src examples/symmetric_matvec.mojo"
+test-symmetric-matrix = "mojo run --fp-mode contract=off -I src tests/test_symmetric_matrix.mojo"
+example-symmetric-matrix = "mojo run --fp-mode contract=off -I src examples/symmetric_matrix.mojo"
 test-decimal-neighbors = "mojo run --fp-mode contract=off -I src tests/test_decimal_neighbors.mojo"
 example-decimal-neighbors = "mojo run --fp-mode contract=off -I src examples/decimal_neighbors.mojo"
 test-decimal-fma = "mojo run --fp-mode contract=off -I src tests/test_decimal_fma.mojo"

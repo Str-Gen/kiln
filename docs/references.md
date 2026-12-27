@@ -8103,3 +8103,27 @@ for integer rounding. For neighbors expand to the finest allowed
 scale and step one unit, allowing another digit towards zero at
 a decade boundary. Check numeric equality against Boost after
 normalizing trailing zeros. Handle zero divisors separately.
+
+## Boost.uBLAS packed matrices
+
+Use [symmetric.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/symmetric.hpp),
+`hermitian.hpp`, `matrix_expression.hpp` and `blas.hpp` at the
+same revision under the [Boost Software License](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Select row-major `symmetric_matrix` and `hermitian_matrix`,
+both triangle choices and `std::vector` backing storage. Use
+`insert_element` for conjugate writes, const coordinate access,
+`prod` and `blas_2::sr`. Keep C++ adapters in ignored sources.
+See the [review](e-series/review-wave44.md).
+
+For each order 0, 1, 2, 3, 7, 8, 9, 16, 17, 31, 33, 65 and 129
+take t from 0 to 5. Set d = 8 for even t and d = 37 otherwise.
+Use xᵢ = (((43i + 39t) mod 113) − 56)/d. For j ≤ i set
+v = (((691i + 79j + 157t) mod 997) − 498)/d. Write v and
+the complex pair (v, (i−j)(t+1)/d) to (i,j), reversing the
+indices if i+j+t is a multiple of three. Multiply by x, then
+apply the rank-one update with scale (t−2)/d.
+
+Compare row-major expansions and packed order, all products and
+all updated cells. Compare explicit ordered `std::fma` evaluations
+exactly. Compare Boost's arithmetic exactly for d = 8 and use
+the scale-dependent bound in the review for d = 37.
