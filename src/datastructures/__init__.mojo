@@ -928,6 +928,15 @@ from .parse_search import (
     parse_replace,
     parse_transform,
 )
+from .positional_format import (
+    PositionalFormat,
+    FormatError,
+    integer_field,
+    quote_field,
+    unquote_field,
+    write_join,
+    write_join_iter,
+)
 from .property_tree import (
     PropertyTree,
     PropertyKind,
