@@ -1055,3 +1055,10 @@ from .scope import (
     ResourcePolicy,
     UniqueResource,
 )
+from .state_machine import (
+    StateActions,
+    StateMachine,
+    StateError,
+    DispatchStatus,
+    DispatchReport,
+)
