@@ -1,6 +1,7 @@
 """Borrowed views of URI components. See docs/url.md."""
 
 from std.collections import ImmSpan
+from .ip_address import IPv6Address
 from .url import (
     URLError,
     _alpha,
@@ -44,67 +45,13 @@ def _hex(c: UInt8) -> Bool:
     return _digit(c) or (letter >= 97 and letter <= 102)
 
 
-def _ipv4_tail(data: ImmSpan[UInt8, _]) -> Bool:
-    var i = 0
-    for part in range(4):
-        if part:
-            if i == len(data) or data[i] != 46:
-                return False
-            i += 1
-        var start = i
-        var value = 0
-        while i < len(data) and _digit(data[i]):
-            if i - start == 3:
-                return False
-            value = value * 10 + Int(data[i]) - 48
-            i += 1
-        if start == i or (i - start > 1 and data[start] == 48) or value > 255:
-            return False
-    return i == len(data)
-
-
-def _ipv6(data: ImmSpan[UInt8, _]) -> Bool:
-    # Each h16 contributes one word, a final dotted quad contributes two.
-    # A single double colon must stand for at least one omitted word.
-    var n = len(data)
-    var compressed = n >= 2 and data[0] == 58 and data[1] == 58
-    var i = 2 if compressed else 0
-    var words = 0
-    while i < n:
-        var start = i
-        var dotted = False
-        while i < n and data[i] != 58:
-            if data[i] == 46:
-                dotted = True
-            elif not _hex(data[i]):
-                return False
-            i += 1
-        if dotted:
-            if i != n or not _ipv4_tail(data[start:]):
-                return False
-            words += 2
-        else:
-            if i == start or i - start > 4:
-                return False
-            words += 1
-        if words > 8:
-            return False
-        if i == n:
-            break
-        i += 1
-        if i == n:
-            return False
-        if data[i] == 58:
-            if compressed:
-                return False
-            compressed = True
-            i += 1
-    return words < 8 if compressed else words == 8
-
-
 def _literal(data: ImmSpan[UInt8, _]) -> Bool:
     if not data or (data[0] | 32) != 118:
-        return _ipv6(data)
+        try:
+            _ = IPv6Address.parse(data)
+            return True
+        except:
+            return False
     # IPvFuture: v, a nonempty hex version, a dot and a nonempty address.
     var i = 1
     while i < len(data) and _hex(data[i]):

@@ -9820,6 +9820,58 @@ Compare length-aware `utf::convert_string` in all four directions,
 including embedded zeros. Use `utf::convert_buffer` with extra
 terminator space for the [timed cases](f-series/review-wave48.md).
 
+## Boost.Nowide and Boost.Algorithm fields
+
+Use [quoted, erase and join](../prompts/f-adapters.md#wave-49--fields-and-quoting)
+with a narrow POSIX path and the classic locale. For s from 0 to
+8,191 use n = 47s mod 87. Before each byte advance u from 20261227+s
+by 6364136223846793005u + 1442695040888963407 modulo 2⁶⁴.
+Take (u >> 32) modulo four when s is divisible by three, otherwise
+modulo eleven. Index bytes 97, 65, 98, 66, 32, 47, 9, 92, 34, 0, 1.
+
+Quote all bytes. Read the result after tab and space, followed by
+a space and `Tail`. For s mod 3 equal to one, read a bare z and
+the original bytes in place of the quoted spelling. Erase a prefix
+of length min(n,s mod 5) at occurrence (s mod 8)−4, twice with
+different case policies. At each multiple i of five below n take
+up to i mod 6 bytes from i. Join fields whose length modulo three
+differs from one with `<>`. See [wave 49](f-series/review-wave49.md).
+
+## Boost.URL numeric host values
+
+Use [the IPv4 and IPv6 headers](../prompts/f-adapters.md#wave-50--numeric-uri-host-values)
+and corresponding implementations under `src` at
+`7129f9c84d21c98bd158a0a08fac357e7f41876c`. Link the same URL
+sources used by the URI edit comparison. For s from 0 to 16,383,
+start u at 20261227+s. Advance by 6364136223846793005u +
+1442695040888963407 modulo 2⁶⁴ before each octet.
+
+Use the upper 32 bits of the first word for IPv4. For IPv6, use
+bits 32–39 at position j if s is divisible by three or bit ⌊j/2⌋
+of s is set. Use zero otherwise. Replace the first twelve bytes by
+the mapped prefix when s is divisible by five. Render, parse and
+compare spelling, value, mapped status and all bytes. Replace byte
+s modulo the rendered length by byte s mod 6 of `09.:fz`, then
+compare acceptance. See [wave 50](f-series/review-wave50.md).
+
+## Boost.Timer wall time and progress
+
+Use [the Timer headers](../prompts/f-adapters.md#wave-51--timers-and-progress)
+and `src/cpu_timer.cpp` at `b7f65f09a0975f26cb294eebd8b17e91a5beff3f`
+under the Boost Software License 1.0. For s from 0 to 4,095 start u at
+20261227+s. Repeat 1 + s mod 47 times, first advancing u by
+6364136223846793005u + 1442695040888963407 modulo 2⁶⁴. Accumulate the
+upper word mod 100,000 as a running interval, then skip u mod 10,000
+paused nanoseconds. Compare the sum with a separate integer recurrence.
+Compare `cpu_timer` flags on start, double stop, double resume and
+stop followed by restart.
+
+Format ((u >> 16) mod 1,000,000) × 1,000,000 + 123,457 nanoseconds
+using `in %w s (%w)` and s mod 10 places. Compare with `timer::format`
+and exact decimal rounding. Capture the full display for 1 + s mod 509
+units, advancing by 1 + s mod 17 or the remaining count, whichever
+is smaller. Compare lengths and every byte. See [wave 51](f-series/review-wave51.md).
+
 ## Boost.Ratio
 
 Use [ratio_fwd.hpp](https://github.com/boostorg/ratio/blob/6eceadad2eb04f00b8cae5e400f7bee34c2d501f/include/boost/ratio/ratio_fwd.hpp)

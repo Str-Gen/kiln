@@ -101,6 +101,9 @@ compatibility layer.
 | sequence construction | sequence_builder | [Bounded generation, repetition and extension](sequence-builder.md) |
 | segmented collections | variant_collection | [Contiguous alternatives and typed visits](variant-collection.md) |
 | Unicode recovery | stream_text | [Scalar conversion, replacement policies and retry offsets](stream-text.md#f189f192--unicode-recovery) |
+| text fields | text_fields | [Quoted paths, directional erasure and filtered joins](text-fields.md) |
+| numeric host addresses | ip_address | [IPv4 and IPv6 parsing, octets and output](ip-address.md) |
+| time and progress | elapsed_time | [Wall intervals, decimal seconds and a writer display](elapsed-time.md) |
 | paths | posix_path | [POSIX components, edits, normalization and relative paths](posix-path.md) |
 | byte streams | byte_stream, stream_filters | [Borrowed windows, resumable newline conversion, counters and tees](byte-streams.md) |
 | application options | program_options | [Schemas, command lines, configuration and source priority](program-options.md) |

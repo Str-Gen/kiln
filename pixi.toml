@@ -199,6 +199,18 @@ test-f-series = { depends-on = [
     "test-utf32-to-utf8",
     "test-recover-utf16",
     "test-recover-utf8",
+    "test-quote-path",
+    "test-read-quoted-path",
+    "test-erase-nth",
+    "test-join-if",
+    "test-ipv4-address",
+    "test-format-ipv4",
+    "test-ipv6-address",
+    "test-format-ipv6",
+    "test-wall-timer",
+    "test-resume-timer",
+    "test-format-elapsed",
+    "test-progress-display",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -393,6 +405,18 @@ example-f-series = { depends-on = [
     "example-utf32-to-utf8",
     "example-recover-utf16",
     "example-recover-utf8",
+    "example-quote-path",
+    "example-read-quoted-path",
+    "example-erase-nth",
+    "example-join-if",
+    "example-ipv4-address",
+    "example-format-ipv4",
+    "example-ipv6-address",
+    "example-format-ipv6",
+    "example-wall-timer",
+    "example-resume-timer",
+    "example-format-elapsed",
+    "example-progress-display",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -778,6 +802,30 @@ test-recover-utf16 = "mojo run -I src tests/test_recover_utf16.mojo"
 example-recover-utf16 = "mojo run -I src examples/recover_utf16.mojo"
 test-recover-utf8 = "mojo run -I src tests/test_recover_utf8.mojo"
 example-recover-utf8 = "mojo run -I src examples/recover_utf8.mojo"
+test-quote-path = "mojo run -I src tests/test_quote_path.mojo"
+example-quote-path = "mojo run -I src examples/quote_path.mojo"
+test-read-quoted-path = "mojo run -I src tests/test_read_quoted_path.mojo"
+example-read-quoted-path = "mojo run -I src examples/read_quoted_path.mojo"
+test-erase-nth = "mojo run -I src tests/test_erase_nth.mojo"
+example-erase-nth = "mojo run -I src examples/erase_nth.mojo"
+test-join-if = "mojo run -I src tests/test_join_if.mojo"
+example-join-if = "mojo run -I src examples/join_if.mojo"
+test-ipv4-address = "mojo run -I src tests/test_ipv4_address.mojo"
+example-ipv4-address = "mojo run -I src examples/ipv4_address.mojo"
+test-format-ipv4 = "mojo run -I src tests/test_format_ipv4.mojo"
+example-format-ipv4 = "mojo run -I src examples/format_ipv4.mojo"
+test-ipv6-address = "mojo run -I src tests/test_ipv6_address.mojo"
+example-ipv6-address = "mojo run -I src examples/ipv6_address.mojo"
+test-format-ipv6 = "mojo run -I src tests/test_format_ipv6.mojo"
+example-format-ipv6 = "mojo run -I src examples/format_ipv6.mojo"
+test-wall-timer = "mojo run -I src tests/test_wall_timer.mojo"
+example-wall-timer = "mojo run -I src examples/wall_timer.mojo"
+test-resume-timer = "mojo run -I src tests/test_resume_timer.mojo"
+example-resume-timer = "mojo run -I src examples/resume_timer.mojo"
+test-format-elapsed = "mojo run -I src tests/test_format_elapsed.mojo"
+example-format-elapsed = "mojo run -I src examples/format_elapsed.mojo"
+test-progress-display = "mojo run -I src tests/test_progress_display.mojo"
+example-progress-display = "mojo run -I src examples/progress_display.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
