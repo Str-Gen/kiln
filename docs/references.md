@@ -2297,6 +2297,26 @@ value, live count and per-slot delivery eligibility. Finish with
 a registration followed by nested emission during a callback.
 The Boost driver is separate from the package.
 
+## Boost.Filesystem lexical paths
+
+Use [Filesystem at 3caed88](https://github.com/boostorg/filesystem/tree/3caed883713842f40299884e2940b61ee4f7b393)
+under the Boost Software License with `include/boost/filesystem/path.hpp`
+and `src/path.cpp`. Compile the separate C++20 driver with
+`BOOST_FILESYSTEM_VERSION=4` and keep the POSIX spelling. Compare
+[lexical paths](posix-path.md) without file operations. Record
+absolute status, parent, filename, stem, extension, ordered
+components, join, both replacement operations, normalization,
+relative and proximate routes. An absent relative result maps to
+an empty path in Boost.
+
+The [panel](f-series/review-wave31.md) starts at seed 20261227.
+Generate two paths for each of 65,536 rows. Pick 0 to 10 fields
+from dot, parent, ordinary names, repeated dots, hidden files,
+multi-dot names and UTF-8 letters. Include zero, one or three
+leading slashes, one to three internal separators and an optional
+trailing slash. Check first-pass normalization separately before
+comparing the stable result. Keep the driver in ignored sources.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

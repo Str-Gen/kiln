@@ -53,6 +53,7 @@ compatibility layer.
 | SI units | si_quantity, temperature | [Dimensioned arithmetic, scaled units and temperature](si-units.md) |
 | pools and shared values | chunk_pool, object_pool, flyweight, tracked_flyweight | [Reusable blocks, live keys and immutable handles](block-pools.md) |
 | event delivery | event_signal | [Ordered callbacks, scoped links, blocking and results](event-signal.md) |
+| paths | posix_path | [POSIX components, edits, normalization and relative paths](posix-path.md) |
 | byte streams | byte_stream, stream_filters | [Borrowed windows, resumable newline conversion, counters and tees](byte-streams.md) |
 | application options | program_options | [Schemas, command lines, configuration and source priority](program-options.md) |
 | whole fields | field_conversion, decimal | [Lexical values, typed conversion policies and columns](field-conversion.md) |

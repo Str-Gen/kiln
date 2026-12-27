@@ -994,3 +994,4 @@ from .continuous_sampling import (
 )
 
 from .event_signal import Signal, Connection, ScopedConnection, ConnectionBlock
+from .posix_path import PosixPath, PosixPathError
