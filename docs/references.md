@@ -9624,6 +9624,30 @@ mutable Int cursor and then returns None. Pass both to
 `read` with limit three. Require the mutable alias diagnostic
 on the call.
 
+## Boost.Statechart hierarchical dispatch
+
+Compare the [machine](https://github.com/boostorg/statechart/blob/076a10a15f6b60ba7ca994296c3f1efb3c423b45/include/boost/statechart/state_machine.hpp),
+[custom reactions](https://github.com/boostorg/statechart/blob/076a10a15f6b60ba7ca994296c3f1efb3c423b45/include/boost/statechart/custom_reaction.hpp),
+[shallow history](https://github.com/boostorg/statechart/blob/076a10a15f6b60ba7ca994296c3f1efb3c423b45/include/boost/statechart/shallow_history.hpp)
+and [deferral](https://github.com/boostorg/statechart/blob/076a10a15f6b60ba7ca994296c3f1efb3c423b45/include/boost/statechart/deferral.hpp)
+with the graph in the [Kiln driver](../benchmarks/state_machine.mojo).
+Start on with two children idle and busy. The other root is off.
+Idle accepts a flip to busy when bit 4 is set, otherwise forwarding
+to its parent. Busy flips to idle. The parent switches off on flip
+or pause. A pause from off restores shallow history. Reset from
+off starts on in idle. Idle defers parcels. The other two leaves
+handle them by self-transition.
+
+Start s at 20261227. Repeat s = 6364136223846793005s +
+1442695040888963407 modulo 2⁶⁴. Dispatch its high 31 bits as v.
+Use v modulo 4 for flip, pause, parcel or reset in order.
+Accumulate codes by x ← 65599x + code modulo 2⁶⁴ from zero.
+Record 100+state on entry, 200+state on exit, 300+rule then v
+on transition, 402 on guard evaluation and 500 on a miss.
+Compare the active leaf and cumulative code after every event
+and after stopping. The [review](f-series/review-wave39.md) separates
+the shared behavior from Kiln-specific limits and error cases.
+
 ## Boost.Ratio
 
 Use [ratio_fwd.hpp](https://github.com/boostorg/ratio/blob/6eceadad2eb04f00b8cae5e400f7bee34c2d501f/include/boost/ratio/ratio_fwd.hpp)

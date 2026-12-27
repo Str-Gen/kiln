@@ -159,6 +159,10 @@ test-f-series = { depends-on = [
     "test-scope-success",
     "test-scope-fail",
     "test-unique-resource",
+    "test-state-machine",
+    "test-state-guards",
+    "test-state-history",
+    "test-state-deferral",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -313,6 +317,10 @@ example-f-series = { depends-on = [
     "example-scope-success",
     "example-scope-fail",
     "example-unique-resource",
+    "example-state-machine",
+    "example-state-guards",
+    "example-state-history",
+    "example-state-deferral",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -618,6 +626,14 @@ test-scope-fail = "mojo run -I src tests/test_scope_fail.mojo"
 example-scope-fail = "mojo run -I src examples/scope_fail.mojo"
 test-unique-resource = "mojo run -I src tests/test_unique_resource.mojo"
 example-unique-resource = "mojo run -I src examples/unique_resource.mojo"
+test-state-machine = "mojo run -I src tests/test_state_machine.mojo"
+example-state-machine = "mojo run -I src examples/state_machine.mojo"
+test-state-guards = "mojo run -I src tests/test_state_guards.mojo"
+example-state-guards = "mojo run -I src examples/state_guards.mojo"
+test-state-history = "mojo run -I src tests/test_state_history.mojo"
+example-state-history = "mojo run -I src examples/state_history.mojo"
+test-state-deferral = "mojo run -I src tests/test_state_deferral.mojo"
+example-state-deferral = "mojo run -I src examples/state_deferral.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

@@ -81,6 +81,7 @@ compatibility layer.
 | ownership | ptr_container | [Pointer vector, transfer, cloning and sorted map](pointer-container.md) |
 | alignment | alignment | [Offsets, subspans, typed buffers and arenas](alignment.md) |
 | lifetime | scope | [Scope actions and resource ownership](scope.md) |
+| control flow | state_machine | [Transitions, guards, shallow history and replay](state-machine.md) |
 | paths | posix_path | [POSIX components, edits, normalization and relative paths](posix-path.md) |
 | byte streams | byte_stream, stream_filters | [Borrowed windows, resumable newline conversion, counters and tees](byte-streams.md) |
 | application options | program_options | [Schemas, command lines, configuration and source priority](program-options.md) |
