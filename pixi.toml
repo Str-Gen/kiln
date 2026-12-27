@@ -159,6 +159,10 @@ example-e-series = { depends-on = [
     "example-big-shifts",
     "example-big-bitwise",
     "example-big-sqrt",
+    "example-big-rational",
+    "example-fraction-sum",
+    "example-fraction-product",
+    "example-fraction-float",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -313,7 +317,19 @@ test-e-series = { depends-on = [
     "test-big-shifts",
     "test-big-bitwise",
     "test-big-sqrt",
+    "test-big-rational",
+    "test-fraction-sum",
+    "test-fraction-product",
+    "test-fraction-float",
 ] }
+test-fraction-float = "mojo run --fp-mode contract=off -I src tests/test_fraction_float.mojo"
+example-fraction-float = "mojo run --fp-mode contract=off -I src examples/fraction_float.mojo"
+test-fraction-product = "mojo run --fp-mode contract=off -I src tests/test_fraction_product.mojo"
+example-fraction-product = "mojo run --fp-mode contract=off -I src examples/fraction_product.mojo"
+test-fraction-sum = "mojo run --fp-mode contract=off -I src tests/test_fraction_sum.mojo"
+example-fraction-sum = "mojo run --fp-mode contract=off -I src examples/fraction_sum.mojo"
+test-big-rational = "mojo run --fp-mode contract=off -I src tests/test_big_rational.mojo"
+example-big-rational = "mojo run --fp-mode contract=off -I src examples/big_rational.mojo"
 test-big-sqrt = "mojo run --fp-mode contract=off -I src tests/test_big_sqrt.mojo"
 example-big-sqrt = "mojo run --fp-mode contract=off -I src examples/big_sqrt.mojo"
 test-big-bitwise = "mojo run --fp-mode contract=off -I src tests/test_big_bitwise.mojo"
