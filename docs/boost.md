@@ -31,9 +31,10 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `heap` | Implemented | [D-ary, binomial, Fibonacci, pairing and skew heaps](heaps.md), [mutable d-ary handles](blue1/handle_heap.md) and [addressable Fibonacci priorities](addressable-storage.md) | Stable references across melds |
 | `icl` | Implemented | [Joining sets and maps](interval-algebra.md), [split sets](blue1/split_interval_set.md) and [split maps](blue1/split_interval_map.md) | General open and closed endpoint policies |
 | `dynamic_bitset`, `bloom` | Implemented | [DynamicBitSet](dynamic-bitset.md), [block import/export](blue1/bit_blocks.md), [rank and select](blue1/bit_select.md), [BloomFilter](blue1/bloom_filter.md), [blocked Bloom keys and packed queries](packed-masks.md#blocked-bloom-membership) | Multiple blocks per key and custom block types |
-| `intrusive` | Related | [Red-black](red-black-tree.md), [AVL](avl-tree.md), [splay](splay-tree.md), [scapegoat](scapegoat-tree.md) and [treap](treap.md) sets | Kiln owns the nodes. There are no embedded hooks. |
+| `intrusive` | Implemented | [Borrowed record lists, multiple hooks and a queue](intrusive.md) | Intrusive tree and hash indices |
+| `ptr_container` | Implemented | [Sequences of unique owners, cloning, transfer and sorted maps](pointer-container.md) | Unordered containers and circular buffers |
 | `flyweight`, `pool` | Implemented | [Contiguous byte runs, object blocks and generic interning](block-pools.md), [StringPool](blue1/string_pool.md), [SlotArena](blue1/slot_arena.md) | Global factories and custom upstream allocators |
-| `array`, `assign`, `container_hash`, `hash2`, `poly_collection`, `ptr_container` | Absent | — | — |
+| `array`, `assign`, `container_hash`, `hash2`, `poly_collection` | Absent | — | — |
 
 ## Graphs and property maps
 
@@ -79,7 +80,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `multiprecision` | Implemented | [Signed integers and exact roots](big-integer.md), [arbitrary-precision fractions](big-rational.md) | Arbitrary-precision floating point |
 | `int128` | Implemented | [Saturation, rounded quotients, midpoint and byte conversion](integer-128.md) | Text formatting in arbitrary bases |
 | `ratio` | Implemented | [Reduced constants, arithmetic, order and common ticks](static-ratio.md) | Named SI aliases |
-| `decimal` | Absent | — | — |
+| `decimal` | Implemented | [Finite decimal64 arithmetic, fused products and adjacent values](decimal64.md) | Decimal32, decimal128, special values and interchange encodings |
 
 ## Strings and parsing
 

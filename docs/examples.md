@@ -30,6 +30,9 @@ Check each numerical contract for floating-point options such as
 
 | Task | Run after `pixi run` |
 |---|---|
+| [Keep two orderings over the same records](intrusive.md) | `example-intrusive-hooks` |
+| [Transfer a range of owners](pointer-container.md) | `example-pointer-transfer` |
+| [Round a decimal product and sum once](decimal64.md) | `example-decimal-fma` |
 | [Normalize a path](posix-path.md) | `example-path-normalize` |
 | [Choose a grammar alternative](byte-parser.md) | `example-parse-choice` |
 | [Rewrite matched ranges](byte-parser.md#searching-and-editing) | `example-parse-transform` |
