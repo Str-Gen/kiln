@@ -35,6 +35,9 @@ Check each numerical contract for floating-point options such as
 | [Multiply a packed symmetric matrix](packed-matrix.md) | `example-symmetric-matvec` |
 | [Handle deferred events](state-machine.md) | `example-state-deferral` |
 | [Contract a pair of tensors](tensor-products.md) | `example-tensor-contraction` |
+| [Read and write typed records](archive.md) | `example-archive-record` |
+| [Transfer a batch between endpoints](handoff.md) | `example-spsc-batch` |
+| [Integrate at observation times](adaptive-integration.md) | `example-integrate-times` |
 | [Keep two orderings over the same records](intrusive.md) | `example-intrusive-hooks` |
 | [Transfer a range of owners](pointer-container.md) | `example-pointer-transfer` |
 | [Round a decimal product and sum once](decimal64.md) | `example-decimal-fma` |

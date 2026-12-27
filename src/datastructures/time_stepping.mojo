@@ -49,6 +49,20 @@ struct ControlledStep(ImplicitlyCopyable):
     var evaluations: Int
 
 
+def _check_tolerances(
+    absolute_tolerance: Float64, relative_tolerance: Float64
+) raises StepError:
+    if (
+        not isfinite(absolute_tolerance)
+        or not isfinite(relative_tolerance)
+        or absolute_tolerance < 0
+        or relative_tolerance < 0
+        or relative_tolerance > 1
+        or (absolute_tolerance == 0 and relative_tolerance == 0)
+    ):
+        raise StepError.invalid_tolerance()
+
+
 def _smaller(
     t: Float64, target: Float64, h: Float64, ratio: Float64
 ) -> Float64:
@@ -111,7 +125,26 @@ def _initial(data: ImmSpan[Float64, _]) raises StepError -> List[Float64]:
     return result^
 
 
-def _evaluate(
+def _all_finite[width: Int](values: List[Float64]) -> Bool:
+    var i = 0
+    comptime if width > 1:
+        # SAFETY: the loop bound restricts loads to full blocks.
+        while i <= len(values) - width:
+            if not isfinite(
+                values.unsafe_ptr().unsafe_load[width=width](i)
+            ).reduce_and():
+                return False
+            i += width
+    while i < len(values):
+        if not isfinite(values[i]):
+            return False
+        i += 1
+    return True
+
+
+def _evaluate[
+    width: Int = 1
+](
     system: Some[def(Float64, List[Float64], mut List[Float64])],
     stage: Int,
     t: Float64,
@@ -121,16 +154,28 @@ def _evaluate(
     # A previous failing callback may have changed the buffer length.
     if len(dy) != len(y):
         dy = List[Float64](length=len(y), fill=0)
-    for i in range(len(y)):
+    var i = 0
+    comptime if width > 1:
+        var unset = SIMD[DType.float64, width](nan[.float64]())
+        # SAFETY: both lists have equal length. Only full blocks are
+        # accessed here and all pointers expire before the callback.
+        while i <= len(y) - width:
+            if not isfinite(
+                y.unsafe_ptr().unsafe_load[width=width](i)
+            ).reduce_and():
+                raise StepError.arithmetic_failure()
+            dy.unsafe_ptr().unsafe_store[width=width](i, unset)
+            i += width
+    while i < len(y):
         if not isfinite(y[i]):
             raise StepError.arithmetic_failure()
         dy[i] = nan[.float64]()
+        i += 1
     system(t, y, dy)
     if len(dy) != len(y):
         raise StepError.invalid_derivative(stage)
-    for value in dy:
-        if not isfinite(value):
-            raise StepError.invalid_derivative(stage)
+    if not _all_finite[width](dy):
+        raise StepError.invalid_derivative(stage)
 
 
 struct Dopri5(Copyable, Movable, Sized):
@@ -243,7 +288,19 @@ struct Dopri5(Copyable, Movable, Sized):
         """
         self._has_interval = False
         self._pending = False
-        self._target = _next_time(self._time, step)
+        return self._trial_at(
+            system, _next_time(self._time, step), reuse_derivative
+        )
+
+    def _trial_at(
+        mut self,
+        system: Some[def(Float64, List[Float64], mut List[Float64])],
+        target: Float64,
+        reuse_derivative: Bool,
+    ) raises StepError -> Int:
+        # The caller supplies a finite distinct endpoint with finite
+        # difference. A clipped endpoint may differ from t + (end - t).
+        self._target = target
         var h = self._target - self._time
         var reuse = reuse_derivative and self._ready
         if not reuse:
@@ -409,49 +466,54 @@ struct Dopri5(Copyable, Movable, Sized):
         """
         self._has_interval = False
         self._pending = False
-        if (
-            not isfinite(absolute_tolerance)
-            or not isfinite(relative_tolerance)
-            or absolute_tolerance < 0
-            or relative_tolerance < 0
-            or relative_tolerance > 1
-            or (absolute_tolerance == 0 and relative_tolerance == 0)
-        ):
-            raise StepError.invalid_tolerance()
+        _check_tolerances(absolute_tolerance, relative_tolerance)
         if max_retries < 0 or max_retries >= Int.max // 7:
             raise StepError.invalid_budget()
         var proposal = step
         var attempted = 0
         var calls = 0
         while True:
-            calls += self.trial(
+            var result = self._controlled_at(
                 system,
-                proposal,
-                reuse_derivative=attempted > 0 or reuse_derivative,
+                _next_time(self._time, proposal),
+                absolute_tolerance,
+                relative_tolerance,
+                attempted > 0 or reuse_derivative,
             )
             attempted += 1
-            self._pending = False
-            var h = self._target - self._time
-            var ratio = self._ratio(h, absolute_tolerance, relative_tolerance)
-            if ratio <= 1:
-                self._commit_trial()
-                return ControlledStep(
-                    StepStatus.accepted,
-                    h,
-                    _larger(h, ratio),
-                    ratio,
-                    attempted,
-                    calls,
-                )
-            proposal = _smaller(self._time, self._target, h, ratio)
-            if proposal == 0:
-                return ControlledStep(
-                    StepStatus.resolution_limit, h, 0, ratio, attempted, calls
-                )
-            if attempted > max_retries:
-                return ControlledStep(
-                    StepStatus.exhausted, h, proposal, ratio, attempted, calls
-                )
+            calls += result.evaluations
+            if result.status != StepStatus.exhausted or attempted > max_retries:
+                result.attempts = attempted
+                result.evaluations = calls
+                return result
+            proposal = result.next_step
+
+    def _controlled_at(
+        mut self,
+        system: Some[def(Float64, List[Float64], mut List[Float64])],
+        target: Float64,
+        absolute: Float64,
+        relative: Float64,
+        reuse_derivative: Bool,
+    ) raises StepError -> ControlledStep:
+        # One trial, also used by drivers with a shared attempt budget.
+        self._has_interval = False
+        self._pending = False
+        var calls = self._trial_at(system, target, reuse_derivative)
+        self._pending = False
+        var h = target - self._time
+        var ratio = self._ratio(h, absolute, relative)
+        if ratio <= 1:
+            self._commit_trial()
+            return ControlledStep(
+                StepStatus.accepted, h, _larger(h, ratio), ratio, 1, calls
+            )
+        var proposal = _smaller(self._time, target, h, ratio)
+        var status = (
+            StepStatus.resolution_limit if proposal
+            == 0 else StepStatus.exhausted
+        )
+        return ControlledStep(status, h, proposal, ratio, 1, calls)
 
 
 struct DenseStep(Copyable, Movable, Sized):
@@ -544,40 +606,64 @@ struct DenseStep(Copyable, Movable, Sized):
             return self._left[i]
         if t == self._end:
             return self._right[i]
+        return self._interior[1](t, i)
+
+    @inline(.always)
+    def _interior[
+        width: Int
+    ](self, t: Float64, i: Int) raises StepError -> SIMD[DType.float64, width]:
+        # SAFETY: the caller checked the time and either a single index
+        # or a full group. All six lists have the same fixed length.
+        comptime V = SIMD[DType.float64, width]
         var h = self._end - self._start
         var u = (t - self._start) / h
         var v = (self._end - t) / h
-        # Use the nearer endpoint for the smaller Hermite weight.
-        var start = self._left[i]
-        var finish = self._right[i]
+        # Blend from the nearer endpoint. If the difference overflows,
+        # form the convex combination directly in those lanes.
+        var left = self._left.unsafe_ptr().unsafe_load[width=width](i)
+        var right = self._right.unsafe_ptr().unsafe_load[width=width](i)
+        var x = min(u, v)
+        var w = V(x * x * (3 - 2 * x))
+        var start = left if u <= v else right
+        var finish = right if u <= v else left
         var delta = finish - start
-        var base: Float64
-        if u <= v:
-            var w = u * u * (3 - 2 * u)
-            base = (
-                w.fma(delta, start) if isfinite(delta) else (1 - w) * start
-                + w * finish
-            )
-        else:
-            var w = v * v * (3 - 2 * v)
-            base = (
-                w.fma(-delta, finish) if isfinite(delta) else (1 - w) * finish
-                + w * start
-            )
+        var base = isfinite(delta).select(
+            w.fma(delta, start), (1 - w) * start + w * finish
+        )
         var d = (t - self._start) * v * v
         var b = (t - self._end) * u * u
-        var correction = self._linear[i].fma(u, self._constant[i])
-        # Combine the two tangent terms before adding the endpoint
-        # blend. At the midpoint equal slopes then cancel directly.
-        var tangent: Float64
-        if self._first[i] == self._last[i]:
-            tangent = self._first[i] * (d + b)
-        else:
-            tangent = self._first[i].fma(d, self._last[i] * b)
-        var value = base + correction.fma(d * u, tangent)
-        if not isfinite(value):
+        var linear = self._linear.unsafe_ptr().unsafe_load[width=width](i)
+        var constant = self._constant.unsafe_ptr().unsafe_load[width=width](i)
+        var correction = linear.fma(V(u), constant)
+        # At the midpoint combine equal slopes before multiplying.
+        var first = self._first.unsafe_ptr().unsafe_load[width=width](i)
+        var last = self._last.unsafe_ptr().unsafe_load[width=width](i)
+        var tangent = first.eq(last).select(
+            first * V(d + b), first.fma(V(d), last * V(b))
+        )
+        var value = base + correction.fma(V(d * u), tangent)
+        if not isfinite(value).reduce_and():
             raise StepError.arithmetic_failure()
         return value
+
+    def _sample[
+        width: Int
+    ](self, t: Float64, mut result: List[Float64]) raises StepError:
+        # Dense drivers only call this for interior times. Reuse the
+        # output storage after each observer releases its borrow.
+        self._check(t)
+        if len(result) != len(self):
+            result.resize(len(self), fill=0)
+        var i = 0
+        comptime if width > 1:
+            while i <= len(self) - width:
+                var lanes = self._interior[width](t, i)
+                # SAFETY: these components all fit in the resized list.
+                result.unsafe_ptr().unsafe_store[width=width](i, lanes)
+                i += width
+        while i < len(self):
+            result[i] = self._interior[1](t, i)
+            i += 1
 
     def component(self, t: Float64, index: Int) raises StepError -> Float64:
         """Read a single component in O(1) from the closed interval.

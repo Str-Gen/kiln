@@ -66,7 +66,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 |---|---|---|---|
 | `multi_array` | Implemented | [Fixed-rank arrays, borrowed slices and permutations](multi-array.md) | Negative strides at arbitrary rank, nonzero index bases |
 | `qvm` | Implemented | [Fixed vectors](e-series/fixed-vector.md), [matrix views](e-series/static-matrix.md), [small inverses](e-series/small-inverse.md), [quaternions](e-series/quaternion.md) and [SLERP](e-series/slerp.md) | General fixed-size matrix algebra |
-| `numeric/ublas`, `numeric/odeint` | Implemented | [Dense](dense-matrix.md) and [sparse](sparse-matrix.md) matrices, [sparse products](sparse-products.md), [packed symmetric and Hermitian matrices](packed-matrix.md), [tensor contractions](tensor-products.md), [solvers](linear-systems.md), [Dopri5 and velocity Verlet](time-stepping.md) | Complex sparse products, stiff ODE steppers |
+| `numeric/ublas`, `numeric/odeint` | Implemented | [Dense](dense-matrix.md) and [sparse](sparse-matrix.md) matrices, [sparse products](sparse-products.md), [packed symmetric and Hermitian matrices](packed-matrix.md), [tensor contractions](tensor-products.md), [solvers](linear-systems.md), [Dopri5 and velocity Verlet](time-stepping.md), [fixed-step methods](explicit-steps.md) and [adaptive integration](adaptive-integration.md) | Complex sparse products, stiff ODE steppers |
 
 ## Numbers and conversions
 
@@ -104,13 +104,14 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `url`, `json` | Implemented | [URI views, paths, query pairs and escapes](url.md), [normalization, resolution and editing](url-editing.md), [incremental JSON, document access, pointers and serialization](json.md) | Whole-URL component setters, arbitrary edits to a JSON tree |
 | `property_tree` | Implemented | [Ordered children, paths, INI and JSON](property-tree.md) | XML and INFO readers |
 | `uuid`, `date_time` | Implemented | [UUID text and bytes](records.md), [Gregorian and ISO week dates](calendar.md), [civil time and ISO timestamps](civil-time.md) | UUID generators, time zones |
-| `serialization` | Absent | — | — |
+| `serialization` | Implemented | [Typed binary records, versions, sequences and optional fields](archive.md) | Object tracking, shared references and Boost archive compatibility |
 
 ## Concurrency and parallelism
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `atomic`, `context`, `coroutine`, `coroutine2`, `fiber`, `interprocess`, `lockfree`, `mpi`, `thread` | Absent | — | — |
+| `atomic`, `lockfree` | Implemented | [Bounded atomic updates, single-producer queues and latest values](handoff.md) | Multiple producers, blocking operations and reclamation |
+| `context`, `coroutine`, `coroutine2`, `fiber`, `interprocess`, `mpi`, `thread` | Absent | — | — |
 
 ## Networking and services
 

@@ -970,6 +970,27 @@ from .state_machine import (
     DispatchStatus,
     DispatchReport,
 )
+from .archive import (
+    ArchiveCodec,
+    ArchiveError,
+    ArchiveReader,
+    ArchiveWriter,
+    ArchiveScalar,
+    ArchiveRecord,
+    ArchiveSequence,
+    ArchiveIntegers,
+    ArchiveOptional,
+)
+from .handoff import (
+    HandoffError,
+    SPSCSender,
+    SPSCReceiver,
+    spsc_queue,
+    LatestWriter,
+    LatestReader,
+    spsc_value,
+    BoundedCounter,
+)
 from .property_tree import (
     PropertyTree,
     PropertyKind,
@@ -1373,24 +1394,13 @@ from .tensor_product import (
     tensor_times_matrix,
     tensor_contract,
 )
-from .archive import (
-    ArchiveCodec,
-    ArchiveError,
-    ArchiveReader,
-    ArchiveWriter,
-    ArchiveScalar,
-    ArchiveRecord,
-    ArchiveSequence,
-    ArchiveIntegers,
-    ArchiveOptional,
-)
-from .handoff import (
-    HandoffError,
-    SPSCSender,
-    SPSCReceiver,
-    spsc_queue,
-    LatestWriter,
-    LatestReader,
-    spsc_value,
-    BoundedCounter,
+from .explicit_stepper import ExplicitStepper, ExplicitMethod, integrate_n_steps
+from .adaptive_integration import (
+    IntegrationStatus,
+    IntegrationReport,
+    StepBudget,
+    ODEObserver,
+    ObserverList,
+    integrate_adaptive,
+    integrate_times,
 )
