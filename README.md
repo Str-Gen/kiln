@@ -18,7 +18,7 @@ module once, regardless of how many operations Kiln implements.
 | Boost family | Modules implemented |
 |---|---:|
 | [Algorithms, iterators and ranges](docs/boost.md#algorithms-iterators-and-ranges) | 4/4 |
-| [Containers and data structures](docs/boost.md#containers-and-data-structures) | 13/18 |
+| [Containers and data structures](docs/boost.md#containers-and-data-structures) | 14/18 |
 | [Graphs and property maps](docs/boost.md#graphs-and-property-maps) | 2/4 |
 | [Geometry and images](docs/boost.md#geometry-and-images) | 3/3 |
 | [Statistics, random numbers and mathematics](docs/boost.md#statistics-random-numbers-and-mathematics) | 4/4 |
@@ -34,7 +34,7 @@ module once, regardless of how many operations Kiln implements.
 | [Generic programming](docs/boost.md#generic-programming) | 0/19 |
 | [Language support and testing](docs/boost.md#language-support-and-testing) | 2/20 |
 | [Accelerators and bindings](docs/boost.md#accelerators-and-bindings) | 0/3 |
-| **Total** | **69/159** |
+| **Total** | **70/159** |
 
 ## Quick start
 
