@@ -183,6 +183,7 @@ from .streaming import (
 )
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
+from .p_square_quantile import PSquareQuantile
 from .telemetry import (
     TelemetryReader,
     TelemetryEvent,

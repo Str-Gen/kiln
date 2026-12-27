@@ -23,6 +23,32 @@ enum StatisticsError(Equatable, ImplicitlyCopyable, Writable):
     case constant_sample
     case invalid_lag
     case length_mismatch
+    case invalid_weight
+    case invalid_window
+    case invalid_probability
+
+
+trait _MergeableStats(Copyable, Deinitable, Movable):
+    """Combine valid partial summaries after checking total count capacity."""
+
+    def _combine(mut self, other: Self) raises StatisticsError:
+        ...
+
+
+def _merge_lanes[
+    width: Int, T: _MergeableStats
+](mut result: T, mut parts: Array[T, width]) raises StatisticsError:
+    # Each live left endpoint covers a block of stride adjacent lanes.
+    comptime for level in range(log2_floor(width)):
+        comptime stride = 1 << level
+        for j in range(0, width, 2 * stride):
+            var right = parts[j + stride].copy()
+            parts[j]._combine(right)
+    result._combine(parts[0])
+
+
+def _check_stream_width[width: Int]():
+    comptime assert width in (1, 2, 4, 8), "invalid stream width"
 
 
 @inline(.always)
@@ -34,8 +60,8 @@ def _advance[
     anchor: SIMD[.float64, width],
     mut offset: SIMD[.float64, width],
     mut m2: SIMD[.float64, width],
-):
-    """Update one or more nonempty lanes. n includes the new observation."""
+) -> Tuple[SIMD[.float64, width], SIMD[.float64, width]]:
+    """Advance nonempty lanes and return old/new centered differences."""
     var d = (x - anchor) - offset
     # Compute the reciprocal independently of the loop-carried mean.
     var shift = d * (Float64(1) / Float64(n))
@@ -43,9 +69,32 @@ def _advance[
     # The second factor is d*(n-1)/n. Reuse the mean shift and
     # avoid forming the unweighted square, which may overflow.
     m2 += d * (d - shift)
+    return (d, d - shift)
 
 
-struct RunningStats(Copyable, Movable):
+@inline(.always)
+def _join_moments[
+    width: SIMDLength
+](
+    n: Int,
+    m: Int,
+    anchor: SIMD[.float64, width],
+    mut offset: SIMD[.float64, width],
+    mut m2: SIMD[.float64, width],
+    other_anchor: SIMD[.float64, width],
+    other_offset: SIMD[.float64, width],
+    other_m2: SIMD[.float64, width],
+) -> Tuple[SIMD[.float64, width], SIMD[.float64, width]]:
+    """Join nonempty blocks and return both factors of the correction."""
+    var d = (other_anchor - anchor) + (other_offset - offset)
+    var fraction = Float64(m) / Float64(n + m)
+    var scaled = d * (Float64(n) * fraction)
+    offset += d * fraction
+    m2 = (m2 + other_m2) + d * scaled
+    return (d, scaled)
+
+
+struct RunningStats(_MergeableStats):
     """Count, mean and centered sum of squares in constant space.
 
     Use the public operations to maintain invariants. Copies are independent.
@@ -129,7 +178,7 @@ struct RunningStats(Copyable, Movable):
         var n = self._count + 1
         var offset = self._offset
         var m2 = self._m2
-        _advance(n, x, self._anchor, offset, m2)
+        _ = _advance(n, x, self._anchor, offset, m2)
         self._commit(n, offset, m2)
 
     def update(mut self, x: Float64) raises StatisticsError:
@@ -153,7 +202,7 @@ struct RunningStats(Copyable, Movable):
         for x in values[begin:]:
             valid &= isfinite(x)
             n += 1
-            _advance(n, x, self._anchor, offset, m2)
+            _ = _advance(n, x, self._anchor, offset, m2)
         # A nonfinite offset or sum of squares cannot become finite again.
         if not valid:
             raise StatisticsError.nonfinite_input
@@ -174,20 +223,14 @@ struct RunningStats(Copyable, Movable):
             var x = src.unsafe_load[width=width](i)
             valid &= isfinite(x)
             n += 1
-            _advance(n, x, anchor, offset, m2)
+            _ = _advance(n, x, anchor, offset, m2)
         if not valid.reduce_and():
             raise StatisticsError.nonfinite_input
         var parts = Array[Self, width](fill=Self())
         comptime for j in range(width):
             parts[j]._anchor = anchor[j]
             parts[j]._commit(n, offset[j], m2[j])
-        # Each live left endpoint covers a block of stride adjacent lanes.
-        comptime for level in range(log2_floor(width)):
-            comptime stride = 1 << level
-            for j in range(0, width, 2 * stride):
-                var right = parts[j + stride].copy()
-                parts[j]._combine(right)
-        self._combine(parts[0])
+        _merge_lanes[width, Self](self, parts)
 
     def update_all[
         width: Int = 1
@@ -227,12 +270,22 @@ struct RunningStats(Copyable, Movable):
         if self._count == 0:
             self = other.copy()
             return
-        var total = self._count + other._count
-        var d = (other._anchor - self._anchor) + (other._offset - self._offset)
-        var fraction = Float64(other._count) / Float64(total)
-        var correction = d * (d * (Float64(self._count) * fraction))
-        self._commit(
-            total,
-            self._offset + d * fraction,
-            (self._m2 + other._m2) + correction,
+        _ = self._join_nonempty(other)
+
+    def _join_nonempty(
+        mut self, other: Self
+    ) raises StatisticsError -> Tuple[Float64, Float64]:
+        var offset = self._offset
+        var m2 = self._m2
+        var delta = _join_moments(
+            self._count,
+            other._count,
+            self._anchor,
+            offset,
+            m2,
+            other._anchor,
+            other._offset,
+            other._m2,
         )
+        self._commit(self._count + other._count, offset, m2)
+        return delta
