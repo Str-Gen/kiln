@@ -8198,3 +8198,25 @@ on transition, 402 on guard evaluation and 500 on a miss.
 Compare the active leaf and cumulative code after every event
 and after stopping. The [review](f-series/review-wave39.md) separates
 the shared behavior from Kiln-specific limits and error cases.
+
+## Boost.Serialization typed archives
+
+Use [binary archives](https://github.com/boostorg/serialization/blob/6134eca78b7512466f670699cbf10dfd05bfca4b/include/boost/archive/basic_binary_oprimitive.hpp),
+[version 7 on the test class](https://github.com/boostorg/serialization/blob/6134eca78b7512466f670699cbf10dfd05bfca4b/include/boost/serialization/version.hpp),
+[vector](https://github.com/boostorg/serialization/blob/6134eca78b7512466f670699cbf10dfd05bfca4b/include/boost/serialization/vector.hpp)
+and [optional](https://github.com/boostorg/serialization/blob/6134eca78b7512466f670699cbf10dfd05bfca4b/include/boost/serialization/optional.hpp)
+from the same revision. Compile the binary archive sources there.
+Round-trip each class with Boost, checking the version, exact
+floating-point bits, optional presence and ordered values.
+Separately render the [Kiln format](archive.md) with unsigned
+shifts on those recovered values.
+
+Use the [statechart generator](#booststatechart-hierarchical-dispatch).
+For record j = 0 through 8,191 advance once. Use bits 17 through
+32 for a big-endian station number and all 64 bits for a little-endian
+binary64 field. For multiples of five omit the samples. Otherwise
+take 31j mod 67 further generator steps, using each high word as
+a big-endian signed 32-bit sample. Set the record tag to `0x10203040`
+and version to 7. Check every byte, decode through the general
+sequence policy and compare the reconstructed data again. See the
+[review](f-series/review-wave40.md) for results and framing limits.

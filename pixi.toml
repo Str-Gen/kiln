@@ -163,6 +163,10 @@ test-f-series = { depends-on = [
     "test-state-guards",
     "test-state-history",
     "test-state-deferral",
+    "test-archive-scalar",
+    "test-archive-record",
+    "test-archive-sequence",
+    "test-archive-optional",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -321,6 +325,10 @@ example-f-series = { depends-on = [
     "example-state-guards",
     "example-state-history",
     "example-state-deferral",
+    "example-archive-scalar",
+    "example-archive-record",
+    "example-archive-sequence",
+    "example-archive-optional",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -634,6 +642,14 @@ test-state-history = "mojo run -I src tests/test_state_history.mojo"
 example-state-history = "mojo run -I src examples/state_history.mojo"
 test-state-deferral = "mojo run -I src tests/test_state_deferral.mojo"
 example-state-deferral = "mojo run -I src examples/state_deferral.mojo"
+test-archive-scalar = "mojo run -I src tests/test_archive_scalar.mojo"
+example-archive-scalar = "mojo run -I src examples/archive_scalar.mojo"
+test-archive-record = "mojo run -I src tests/test_archive_record.mojo"
+example-archive-record = "mojo run -I src examples/archive_record.mojo"
+test-archive-sequence = "mojo run -I src tests/test_archive_sequence.mojo"
+example-archive-sequence = "mojo run -I src examples/archive_sequence.mojo"
+test-archive-optional = "mojo run -I src tests/test_archive_optional.mojo"
+example-archive-optional = "mojo run -I src examples/archive_optional.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
