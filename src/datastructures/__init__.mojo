@@ -238,6 +238,7 @@ from .numeric_cast import (
     cast_lanes,
 )
 from .integer_rounding import (
+    TickRounding,
     IntegerRounding,
     Truncate,
     RoundEven,
@@ -615,6 +616,8 @@ from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant
 from .calendar import ISOWeekDate, GregorianDate, CalendarError
+from .tick_duration import TickDuration, DurationError
+from .civil_time import CivilTimestamp, TimeOfDay, TimeError
 from .uri import URIView, URIComponent
 from .url_edit import QueryEditor, PathEditor
 from .uri_normalize import normalize_uri

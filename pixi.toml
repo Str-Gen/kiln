@@ -111,6 +111,10 @@ test-f-series = { depends-on = [
     "test-regex-match",
     "test-regex-search",
     "test-regex-replace",
+    "test-tick-duration",
+    "test-time-of-day",
+    "test-civil-timestamp",
+    "test-iso-timestamp",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -217,6 +221,10 @@ example-f-series = { depends-on = [
     "example-regex-match",
     "example-regex-search",
     "example-regex-replace",
+    "example-tick-duration",
+    "example-time-of-day",
+    "example-civil-timestamp",
+    "example-iso-timestamp",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -426,6 +434,14 @@ test-regex-search = "mojo run -I src tests/test_regex_search.mojo"
 example-regex-search = "mojo run -I src examples/regex_search.mojo"
 test-regex-replace = "mojo run -I src tests/test_regex_replace.mojo"
 example-regex-replace = "mojo run -I src examples/regex_replace.mojo"
+test-tick-duration = "mojo run -I src tests/test_tick_duration.mojo"
+example-tick-duration = "mojo run -I src examples/tick_duration.mojo"
+test-time-of-day = "mojo run -I src tests/test_time_of_day.mojo"
+example-time-of-day = "mojo run -I src examples/time_of_day.mojo"
+test-civil-timestamp = "mojo run -I src tests/test_civil_timestamp.mojo"
+example-civil-timestamp = "mojo run -I src examples/civil_timestamp.mojo"
+test-iso-timestamp = "mojo run -I src tests/test_iso_timestamp.mojo"
+example-iso-timestamp = "mojo run -I src examples/iso_timestamp.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

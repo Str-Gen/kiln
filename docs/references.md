@@ -2197,6 +2197,37 @@ for the [native timings](../benchmarks/byte_regex.mojo). Match
 construction and query work separately as described in
 [Wave 26](f-series/review-wave26.md).
 
+## Boost.Chrono and Boost.DateTime
+
+F105–F108 use [Chrono](https://github.com/boostorg/chrono/tree/1207f5b403459f3fa2900252edcde9051f904d22),
+[DateTime](https://github.com/boostorg/date_time/tree/6248d64ed94916e446c83a038e8c8208ebb262ee)
+and [Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588)
+at the linked commits under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+See the [four primary headers](../prompts/f-next.md#wave-27--durations-and-timestamps)
+and `boost/chrono/{floor,ceil,round}.hpp`,
+`boost/date_time/posix_time/posix_time.hpp` and
+`boost/multiprecision/cpp_int.hpp`.
+
+Compile the separate `sources/F105` adapter with microsecond
+resolution. Compare integer products and remainders with `cpp_int`
+before a signed range check. Reset a 64-bit LCG to 20261227 per
+group, multiply by 6364136223846793005 and add 1442695040888963407
+with wraparound. Test 4,096 counts in each of 13 period pairs.
+Use small counts through ±1,000,000, both signed endpoints and
+full words. All 53,248 rows agreed on all four policies. Compare
+`duration_cast`, `ceil`, `floor` and `round` directly on the
+12,288 small rows where the six common periods and intermediate
+counts fit Chrono. Include consecutive periods near `Int.max`,
+huge conversions and reciprocal extremes in the integer oracle.
+
+Generate 16,384 dates in years 1401…9998 with shifts of up to
+180 days in either direction. Compare day carry, time, epoch
+count, difference and both ISO renderings and parses to `ptime`.
+All rows matched. Use native checks before 1400 and for grammar
+rejections. Run `pixi run --locked mojo run -I src benchmarks/civil_time.mojo`
+for the [measurements](f-series/review-wave27.md). Use the same
+seed, dates, offsets, rounding and output ownership as the driver.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

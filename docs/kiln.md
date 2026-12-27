@@ -49,6 +49,7 @@ compatibility layer.
 | graph metrics | degree_centrality, sloan_ordering, edge_coloring, mean_cycle | [Counts, ordering, colors and exact cycle witnesses](graph-metrics.md) |
 | polylines | polyline_transform, polyline_distance | [Vertex selection, subdivision and discrete distances](polyline-geometry.md) |
 | byte expressions | byte_regex, _regex_compile | [Compile, match, locate and replace byte patterns](byte-regex.md) |
+| durations and civil time | tick_duration, integer_rounding, civil_time | [Convert periods, shift and format timestamps](civil-time.md) |
 | byte streams | byte_stream, stream_filters | [Borrowed windows, resumable newline conversion, counters and tees](byte-streams.md) |
 | application options | program_options | [Schemas, command lines, configuration and source priority](program-options.md) |
 | whole fields | field_conversion, decimal | [Lexical values, typed conversion policies and columns](field-conversion.md) |

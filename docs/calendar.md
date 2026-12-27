@@ -3,7 +3,8 @@
 Use [GregorianDate](../src/datastructures/calendar.mojo) through
 `pixi run example-calendar`. Run the [native checks](../tests/test_calendar.mojo)
 with `pixi run test-calendar`. The pinned `std.time` supplies clocks
-and durations. No matching calendar conversion was found. All results
+and timing utilities. See [durations and civil timestamps](civil-time.md)
+for time-of-day arithmetic and exact period conversion. All results
 are independent values. Operations take O(1) worst-case time and space
 on the bounded domain. They neither read a clock nor infer a time zone.
 The scalar implementation handles one date at a time with a fixed
