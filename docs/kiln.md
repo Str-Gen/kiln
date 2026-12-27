@@ -48,6 +48,7 @@ compatibility layer.
 | conversion | numeric_cast, integer_rounding, clamp_range, endian_batch, _wire_groups | [Checked conversion and clipping](numeric-conversion.md), [packed fields](endian.md) |
 | graph metrics | degree_centrality, sloan_ordering, edge_coloring, mean_cycle | [Counts, ordering, colors and exact cycle witnesses](graph-metrics.md) |
 | polylines | polyline_transform, polyline_distance | [Vertex selection, subdivision and discrete distances](polyline-geometry.md) |
+| application options | program_options | [Schemas, command lines, configuration and source priority](program-options.md) |
 | whole fields | field_conversion, decimal | [Lexical values, typed conversion policies and columns](field-conversion.md) |
 | real intervals | real_interval, _exact_products, _compensated | [Outward arithmetic, split division and polynomial bounds](real-intervals.md) |
 | color images | color, raster | [Borrowed color rows, grayscale, channel planes and alpha](color.md) |

@@ -99,6 +99,10 @@ test-f-series = { depends-on = [
     "test-lexical-real",
     "test-field-converter",
     "test-convert-column",
+    "test-option-schema",
+    "test-command-line",
+    "test-config-options",
+    "test-option-values",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -193,6 +197,10 @@ example-f-series = { depends-on = [
     "example-lexical-real",
     "example-field-converter",
     "example-convert-column",
+    "example-option-schema",
+    "example-command-line",
+    "example-config-options",
+    "example-option-values",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -378,6 +386,14 @@ test-field-converter = "mojo run -I src tests/test_field_converter.mojo"
 example-field-converter = "mojo run -I src examples/field_converter.mojo"
 test-convert-column = "mojo run -I src tests/test_convert_column.mojo"
 example-convert-column = "mojo run -I src examples/convert_column.mojo"
+test-option-schema = "mojo run -I src tests/test_option_schema.mojo"
+example-option-schema = "mojo run -I src examples/option_schema.mojo"
+test-command-line = "mojo run -I src tests/test_command_line.mojo"
+example-command-line = "mojo run -I src examples/command_line.mojo"
+test-config-options = "mojo run -I src tests/test_config_options.mojo"
+example-config-options = "mojo run -I src examples/config_options.mojo"
+test-option-values = "mojo run -I src tests/test_option_values.mojo"
+example-option-values = "mojo run -I src examples/option_values.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

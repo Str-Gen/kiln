@@ -1,0 +1,418 @@
+"""Owned application options. See docs/program-options.md for grammar and precedence."""
+
+from std.collections import ImmSpan
+from .field_conversion import FieldConverter, FieldError
+from .stream_text import LineReader, LineRecord
+
+
+enum OptionKind(Equatable, ImplicitlyCopyable, Writable):
+    """One explicit value, a zero-token switch, or all explicit values in order.
+    """
+
+    case value
+    case flag
+    case composing
+
+
+union OptionError(Equatable, ImplicitlyCopyable, Writable):
+    """Argument indices are zero based. Configuration lines start at one."""
+
+    case invalid_name()
+    case invalid_short()
+    case duplicate_name()
+    case duplicate_short()
+    case invalid_declaration()
+    case unknown_option(Int)
+    case missing_value(Int)
+    case unexpected_value(Int)
+    case invalid_config(Int)
+    case invalid_flag(Int)
+    case too_large()
+    case incompatible(Int, Int)
+    case repeated(Int, Int)
+    case required(Int)
+    case absent()
+    case index_out_of_range(Int)
+    case conversion(Int, FieldError)
+
+
+@fieldwise_init
+struct OptionOccurrence(Copyable, Movable):
+    """One owned value. An empty name identifies a positional argument."""
+
+    var name: String
+    var value: String
+    var position: Int
+    var _kind: OptionKind
+
+
+struct OptionSource(Copyable, Movable, Sized):
+    """Own canonical occurrences in encounter order, including duplicates."""
+
+    var _entries: List[OptionOccurrence]
+
+    def __init__(out self):
+        """Start an empty source in O(1)."""
+        self._entries = List[OptionOccurrence]()
+
+    def __len__(self) -> Int:
+        """Return the number of occurrences in O(1)."""
+        return len(self._entries)
+
+    def __getitem__(
+        self, i: Int
+    ) raises OptionError -> ref[self._entries[0]] OptionOccurrence:
+        """Borrow one occurrence in O(1). Reject indices outside [0,len)."""
+        if i < 0 or i >= len(self):
+            raise OptionError.index_out_of_range(i)
+        return self._entries[i]
+
+
+@fieldwise_init
+struct _Declaration(Copyable, Movable):
+    var name: String
+    var kind: OptionKind
+    var required: Bool
+    var fallback: Optional[String]
+
+    def record(self, mut output: OptionSource, var value: String, pos: Int):
+        output._entries.append(
+            OptionOccurrence(self.name.copy(), value^, pos, self.kind)
+        )
+
+
+struct _Slot(Copyable, Movable):
+    var source: Int
+    var values: List[String]
+
+    def __init__(out self):
+        self.source = -1
+        self.values = List[String]()
+
+
+struct OptionValues(Copyable, Movable):
+    """Resolved values owned independently of schema and sources.
+
+    Each name lookup takes expected O(1 + name bytes) time and
+    temporary space. Use canonical long names without leading dashes.
+    """
+
+    var positionals: List[String]
+    var _names: Dict[String, Int]
+    var _slots: List[_Slot]
+
+    def __init__(out self):
+        """Create empty values with no positionals in O(1)."""
+        self.positionals = List[String]()
+        self._names = Dict[String, Int]()
+        self._slots = List[_Slot]()
+
+    def count(self, name: StringSpan) -> Int:
+        """Return the number of values. Unknown or absent names have zero."""
+        var i = self._names.get(String(name), -1)
+        return 0 if i < 0 else len(self._slots[i].values)
+
+    def defaulted(self, name: StringSpan) -> Bool:
+        """Return true for a present value supplied by a declaration."""
+        var i = self._names.get(String(name), -1)
+        return (
+            i >= 0 and self._slots[i].source < 0 and Bool(self._slots[i].values)
+        )
+
+    def value(
+        self, name: StringSpan, index: Int = 0
+    ) raises OptionError -> ref[self._slots[0].values[0]] String:
+        """Borrow a value. Check presence before the zero-based occurrence."""
+        var i = self._names.get(String(name), -1)
+        if i < 0 or not self._slots[i].values:
+            raise OptionError.absent()
+        ref items = self._slots[i].values
+        if index < 0 or index >= len(items):
+            raise OptionError.index_out_of_range(index)
+        return items[index]
+
+    def read[
+        C: FieldConverter
+    ](
+        self, name: StringSpan, converter: C, index: Int = 0
+    ) raises OptionError -> C.Output:
+        """Convert a present value once. Preserve occurrence and byte offsets.
+        """
+        ref text = self.value(name, index)
+        try:
+            return converter.convert(text.as_bytes())
+        except err:
+            raise OptionError.conversion(index, err)
+
+
+def _letter(c: UInt8) -> Bool:
+    var folded = c | 32
+    return folded >= 97 and folded <= 122
+
+
+def _name(name: StringSpan) -> Bool:
+    var start = True
+    for b in name.as_bytes():
+        if start:
+            if not _letter(b):
+                return False
+        elif not (
+            _letter(b) or (48 <= b and b <= 57) or b == 45 or b == 95 or b == 46
+        ):
+            return False
+        start = b == 46
+    return not start
+
+
+def _next(args: ImmSpan[String, _], mut i: Int) raises OptionError -> String:
+    if i + 1 == len(args):
+        raise OptionError.missing_value(i)
+    ref token = args[i + 1]
+    var b = token.as_bytes()
+    if len(b) >= 2 and b[0] == 45 and (b[1] == 45 or _letter(b[1])):
+        raise OptionError.missing_value(i)
+    i += 1
+    return token.copy()
+
+
+def _flag(text: StringSpan, line: Int) raises OptionError -> String:
+    var v = text.lower()
+    if not v or v == "1" or v == "yes" or v == "true" or v == "on":
+        return String("1")
+    if v == "0" or v == "no" or v == "false" or v == "off":
+        return String("0")
+    raise OptionError.invalid_flag(line)
+
+
+struct OptionSchema(Copyable, Movable, Sized):
+    """Declare options, parse independent sources and resolve by priority.
+
+    Own the declarations in insertion order. Each parser borrows its
+    input only for the call and returns a fresh, independent source.
+    Costs assume expected dictionary lookups. See docs/program-options.md.
+    """
+
+    var _rules: List[_Declaration]
+    var _names: Dict[String, Int]
+    var _short: Dict[UInt8, Int]
+
+    def __init__(out self):
+        """Create an empty schema in O(1)."""
+        self._rules = List[_Declaration]()
+        self._names = Dict[String, Int]()
+        self._short = Dict[UInt8, Int]()
+
+    def __len__(self) -> Int:
+        """Return the declaration count in O(1)."""
+        return len(self._rules)
+
+    def contains(self, name: StringSpan) -> Bool:
+        """Check a canonical long name in expected O(1 + name bytes)."""
+        return String(name) in self._names
+
+    def add(
+        mut self,
+        name: StringSpan,
+        short: StringSpan = "",
+        *,
+        kind: OptionKind = OptionKind.value,
+        required: Bool = False,
+        var default_value: Optional[String] = None,
+    ) raises OptionError:
+        """Own one declaration after all checks, preserving prior rules on error.
+
+        Use ASCII dotted names and an optional one-letter alias.
+        A flag defaults to zero. Required values cannot have defaults.
+        Expected amortized O(1 + name bytes), excluding the input value.
+        """
+        if not _name(name):
+            raise OptionError.invalid_name()
+        var b = short.as_bytes()
+        if b and (len(b) != 1 or not _letter(b[0])):
+            raise OptionError.invalid_short()
+        if (kind == OptionKind.flag and (required or default_value)) or (
+            required and default_value
+        ):
+            raise OptionError.invalid_declaration()
+        var key = String(name)
+        if key in self._names:
+            raise OptionError.duplicate_name()
+        if b and b[0] in self._short:
+            raise OptionError.duplicate_short()
+        if kind == OptionKind.flag:
+            default_value = String("0")
+        if b:
+            self._short[b[0]] = len(self)
+        self._names[key.copy()] = len(self)
+        self._rules.append(_Declaration(key^, kind, required, default_value^))
+
+    def command_line(
+        self, args: ImmSpan[String, _]
+    ) raises OptionError -> OptionSource:
+        """Parse arguments excluding argv[0]. A bare -- ends option recognition.
+
+        Group short flags. The first value-taking alias consumes
+        the rest of that token or the following argument.
+        Expected linear time in input and expanded output size.
+        """
+        var outbox = OptionSource()
+        var i = 0
+        var positional = False
+        while i < len(args):
+            var pos = i
+            var token = StringSpan(args[i])
+            var bytes = token.as_bytes()
+            if positional or len(bytes) < 2 or bytes[0] != 45:
+                outbox._entries.append(
+                    OptionOccurrence(
+                        String(), String(token), i, OptionKind.value
+                    )
+                )
+            elif token == "--":
+                positional = True
+            elif bytes[1] == 45:
+                var end = token.find("=").or_else(len(bytes))
+                var id = self._names.get(String(token[byte=2:end]), -1)
+                if id < 0:
+                    raise OptionError.unknown_option(pos)
+                ref rule = self._rules[id]
+                if rule.kind == OptionKind.flag:
+                    if end < len(bytes):
+                        raise OptionError.unexpected_value(pos)
+                    rule.record(outbox, String("1"), pos)
+                elif end < len(bytes):
+                    if end + 1 == len(bytes):
+                        raise OptionError.missing_value(pos)
+                    rule.record(outbox, String(token[byte = end + 1 :]), pos)
+                else:
+                    rule.record(outbox, _next(args, i), pos)
+            else:
+                for j in range(1, len(bytes)):
+                    var id = self._short.get(bytes[j], -1)
+                    if id < 0:
+                        raise OptionError.unknown_option(pos)
+                    ref rule = self._rules[id]
+                    if rule.kind == OptionKind.flag:
+                        rule.record(outbox, String("1"), pos)
+                        continue
+                    if j + 1 < len(bytes):
+                        rule.record(outbox, String(token[byte = j + 1 :]), pos)
+                    else:
+                        rule.record(outbox, _next(args, i), pos)
+                    break
+            i += 1
+        return outbox^
+
+    def _line(
+        self,
+        text: StringSpan,
+        number: Int,
+        mut prefix: String,
+        mut result: OptionSource,
+    ) raises OptionError:
+        var n = text.find("#").or_else(text.byte_length())
+        var row = text[byte=:n].strip(" \t")
+        if not row:
+            return
+        if row.startswith("["):
+            if not row.endswith("]"):
+                raise OptionError.invalid_config(number)
+            var k = row.byte_length() - 1
+            if row.as_bytes()[k - 1] == 46:
+                k -= 1
+            var section = row[byte=1:k]
+            if not _name(section):
+                raise OptionError.invalid_config(number)
+            prefix = String(section) + "."
+            return
+        var delimiter = row.find("=").or_else(-1)
+        if delimiter <= 0:
+            raise OptionError.invalid_config(number)
+        var key = row[byte=:delimiter].strip(" \t")
+        if not _name(key):
+            raise OptionError.invalid_config(number)
+        var id = self._names.get(prefix + String(key), -1)
+        if id < 0:
+            raise OptionError.unknown_option(number)
+        ref rule = self._rules[id]
+        var raw = row[byte = delimiter + 1 :].strip(" \t")
+        if rule.kind == OptionKind.flag:
+            rule.record(result, _flag(raw, number), number)
+        else:
+            rule.record(result, String(raw), number)
+
+    def config(self, source: StringSpan) raises OptionError -> OptionSource:
+        """Read assignments, sections and # comments from borrowed text.
+
+        LF, CR and CRLF count as one line break. Preserve repeated keys
+        and empty values. Expected linear cost in input and expanded text.
+        """
+        var result = OptionSource()
+        var prefix = String()
+        var number = 0
+        var failure = Optional[OptionError]()
+
+        def visit(
+            line: LineRecord,
+        ) {self, source, mut number, mut failure, mut prefix, mut result}:
+            if not failure:
+                number += 1
+                try:
+                    self._line(
+                        source[byte = line.start : line.start + len(line.data)],
+                        number,
+                        prefix,
+                        result,
+                    )
+                except e:
+                    failure = e
+
+        var reader = LineReader()
+        try:
+            reader.feed(source.as_bytes(), visit)
+            reader.finish(visit)
+        except:
+            raise OptionError.too_large()
+        if failure:
+            raise failure.value()
+        return result^
+
+    def resolve(
+        self, sources: ImmSpan[OptionSource, _]
+    ) raises OptionError -> OptionValues:
+        """Resolve from highest priority to lowest into new owned values.
+
+        The first explicit source wins for a flag or single value.
+        Repetition there is an error. Concatenate composing options and
+        positionals in order. Apply defaults and check required names last.
+        Expected linear cost in schema, sources and result size.
+        """
+        var result = OptionValues()
+        result._names = self._names.copy()
+        result._slots.reserve(len(self))
+        for _ in range(len(self)):
+            result._slots.append(_Slot())
+        for s in range(len(sources)):
+            for item in sources[s]._entries:
+                if not item.name:
+                    result.positionals.append(item.value.copy())
+                    continue
+                var id = self._names.get(item.name, -1)
+                if id < 0 or self._rules[id].kind != item._kind:
+                    raise OptionError.incompatible(s, item.position)
+                ref slot = result._slots[id]
+                if item._kind != OptionKind.composing and slot.source >= 0:
+                    if slot.source == s:
+                        raise OptionError.repeated(s, item.position)
+                    continue
+                slot.source = s
+                slot.values.append(item.value.copy())
+        for i in range(len(self)):
+            ref rule = self._rules[i]
+            ref slot = result._slots[i]
+            if slot.source < 0:
+                if rule.required:
+                    raise OptionError.required(i)
+                if rule.fallback:
+                    slot.values.append(rule.fallback.value().copy())
+        return result^

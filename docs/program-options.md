@@ -1,0 +1,115 @@
+# Command-line and configuration options
+
+Define one schema, parse each input independently and resolve the
+sources in priority order. Files, environment variables, process
+arguments and help text remain under application control. The library
+accepts already separated arguments or configuration text.
+
+| Step | Example | Quick task after `pixi run --locked` |
+|---|---|---|
+| F093 | [Declare options](../examples/option_schema.mojo) | `test-option-schema` |
+| F094 | [Read arguments](../examples/command_line.mojo) | `test-command-line` |
+| F095 | [Read settings](../examples/config_options.mojo) | `test-config-options` |
+| F096 | [Resolve and convert](../examples/option_values.mojo) | `test-option-values` |
+
+## Declarations
+
+`OptionSchema()` starts empty. `schema.add(name, short, kind=...,
+required=..., default_value=...)` owns the new declaration. Omit
+`short` or use an empty string for a long-only option. Names are
+case sensitive. Each dot-separated component starts with an ASCII
+letter and continues with ASCII letters, digits, hyphens or
+underscores. An alias is a single ASCII letter. The two namespaces
+are separate, so `--q` and `-q` can have different meanings.
+`len(schema)` counts declarations and `schema.contains(name)`
+checks the long name.
+
+| `OptionKind` | Command-line value | Resolution |
+|---|---|---|
+| `value` (default) | One token or attached text | First explicit source wins |
+| `flag` | No token, presence means `1` | First explicit source wins, defaults to `0` |
+| `composing` | One token or attached text | Append every explicit value |
+
+A required option cannot have a default. A flag cannot be required
+or specify a different default. Even an empty string counts as an
+explicit default. Invalid names, aliases or combinations and
+duplicate names or aliases raise `OptionError` before any mutation.
+Adding a declaration takes expected amortized time linear in the
+name and storage for the name and any default.
+
+## Arguments
+
+`schema.command_line(args)` borrows a span of strings excluding the
+program name. There is no abbreviation, shell processing or quote
+removal. Each `OptionSource` owns its ordered occurrences. Borrow
+`source[i]` to read `name`, `value` and `position`. Positions count
+arguments starting at zero. A separate value uses the option's
+position. Positional arguments have an empty name.
+
+* Use `--jobs=4`, `--jobs 4`, `-j4` or `-j 4`. Split long options
+  at the first equals sign. An empty attached long value is invalid.
+  An empty separate token is valid.
+* In `-vqj4`, switches v and q precede option j. The first
+  value-taking alias consumes all remaining bytes. For example
+  `-j=4` supplies the string `=4`.
+* A pending value accepts `-7` and a single `-`. A token beginning
+  with `--` or a dash and an ASCII letter signals a missing value.
+  Attach such a string to pass it as data.
+* A standalone `-` is positional. Standalone `--` ends recognition
+  and is omitted. Earlier positionals leave recognition enabled.
+  Unknown names and values attached to long switches are errors.
+
+## Configuration text
+
+`schema.config(text)` borrows a string span. Positions count lines
+starting at one. LF, CR and CRLF each terminate a line. Remove the
+first `#` and all following text on each line. Trim spaces and tabs
+outside a record, key and value. Split at the first `=`. Preserve
+empty values, embedded equals signs, semicolons and duplicates.
+Use `[ui]` or `[ui.]` followed by `font = sans` for `ui.font`.
+Section and key names follow the same component rules as declarations.
+A new section replaces the prior prefix. Long names alone are valid.
+A flag accepts `yes`, `on`, `true`, `1` or empty text for true and
+`no`, `off`, `false` or `0` for false, ignoring case.
+
+This dialect differs from [INI](record-formats.md). In particular
+the INI reader rejects duplicate keys, accepts semicolon comments
+and retains inline hashes. For both option parsers the first syntax
+or name failure returns a typed error with its input position and
+discards temporary records.
+
+## Resolution and typed reads
+
+Call `schema.resolve(sources)` with the highest priority first.
+The name and kind of each occurrence must match the receiving
+schema. A duplicate scalar or flag in its winning source raises
+`repeated(source, position)`. Skip lower-priority copies. Composing
+values and `positionals` preserve source order and occurrence order.
+Apply a default only in the absence of explicit entries. Then a
+missing required declaration reports `required(index)` in declaration
+order. All indices except configuration lines start at zero.
+
+The owned `OptionValues` is independent of the schema and all
+sources. No partial result escapes on error. Use `count(name)`
+and `defaulted(name)`, which return zero and false for absent names.
+`value(name, index)` borrows the selected string. `read(name,
+converter, index)` applies a [field converter](field-conversion.md)
+once and returns its owned value. Both default to occurrence zero
+and check presence before the index. Conversion errors include
+the occurrence index and original field error. Conversion is lazy.
+A required string can be present yet fail a later numeric read.
+
+## Costs
+
+Expected parsing time is O(1+B+R) for B input bytes and tokens and
+R expanded bytes and records. Expanded long names and section
+prefixes count on every use. The owned source needs O(1+R) storage.
+Resolution costs expected linear time in declarations, sources and
+expanded input and output sizes, with storage for names, per-option
+slots and accepted values. Hash collisions may make these times
+quadratic. A lookup needs expected O(1+name bytes) time and temporary
+space plus any conversion. Indexed access to a parsed occurrence is
+constant time. Copies of owned schemas, sources and results take
+linear time and space in their contents.
+
+See the [comparison and timing notes](f-series/review-wave24.md).

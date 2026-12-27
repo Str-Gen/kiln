@@ -2139,6 +2139,25 @@ For the C++ driver reuse each byte interval, reserving a vector of
 optionals in the column case. See [Wave 23](f-series/review-wave23.md)
 for workloads and differences in accepted fields.
 
+## Boost.ProgramOptions
+
+Use the F093–F096 [module revision](../prompts/f-next.md#wave-24--command-line-and-configuration-options)
+and local `sources/F093`. Compile the module's `src` translation
+units except `winmain.cpp` and link the resulting static archive.
+Register `quiet,q`, `verbose,v` and `ui.dark` as `bool_switch`,
+`count,c` as an integer defaulting to 13, `input,I` and `ui.font`
+as composing vectors of strings and `files` as a composing vector
+for all positional arguments. Use `command_line_parser` with
+`unix_style` minus `allow_guessing`. Parse the text through
+`parse_config_file`, call `store` for CLI then config and `notify`.
+
+Use [option_inputs](../benchmarks/option_inputs.mojo) with n from
+0 through 15 and g from 0 through 63. Normalize positional names
+to empty strings and switches to `1` or `0`. Compare ordered names,
+values, final cardinalities, values, default status and positionals.
+For timing use `pixi run --locked mojo run -I src benchmarks/program_options.mojo`.
+See [Wave 24](f-series/review-wave24.md) for boundaries and results.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap
