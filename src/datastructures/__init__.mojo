@@ -1036,3 +1036,4 @@ from .intrusive import (
     QueueNode,
     IntrusiveQueue,
 )
+from .pointer_container import PointerVector, PointerMap, PointerContainerError
