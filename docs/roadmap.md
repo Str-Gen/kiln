@@ -10,7 +10,7 @@ Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glanc
 for the public API and gaps by module. The [E-series](../prompts/e-series.md)
 covers its first 144 assignments. The [next 48](../prompts/e-next.md)
 are complete. The [extension](../prompts/e-extensions.md) is implemented
-through E212. The counts below refer to
+through E228. The counts below refer to
 assignments with implementations in the package. Consult the linked evidence
 for tests on each CPU and the domain of each Boost comparison.
 
@@ -43,6 +43,7 @@ for tests on each CPU and the domain of each Boost comparison.
 | [Elementary differences](../prompts/e-extensions.md#wave-54--elementary-differences) | E213–E216 [powers, roots and cardinal sine](e-series/review-wave54.md) | [Small increments and limits](elementary-differences.md) |
 | [Word streams](../prompts/e-extensions.md#wave-55--reproducible-word-streams) | E217–E220 [SplitMix64 and xoshiro256](e-series/review-wave55.md) | [Seeds, lanes and continuation](random-words.md) |
 | [Objective minimization](../prompts/e-extensions.md#wave-56--objective-minimization) | E221–E224 [scalar, gradient and box methods](e-series/review-wave56.md) | [Budgets and supplied objectives](objective-minimization.md) |
+| [Structured systems](../prompts/e-extensions.md#wave-57--dense-structure) | E225–E228 [banded rows and triangular solves](e-series/review-wave57.md) | [Storage and pivots](banded-triangular.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

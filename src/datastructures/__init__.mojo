@@ -1142,3 +1142,4 @@ from .objective_minimization import (
     BoxMinimum,
     random_search,
 )
+from .triangular_matrix import TriangularMatrix

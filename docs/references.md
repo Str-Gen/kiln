@@ -8361,3 +8361,19 @@ constructor, then returns SplitMix64 words with the low 11 bits
 cleared to align the uniform draws. Minimize the sum of squares on
 [−2,2] × [−1,3]. Compare the winning coordinates and all prefix
 minima from the query log. See [wave 56](e-series/review-wave56.md).
+
+## Boost.uBLAS banded and triangular systems
+
+Use [banded and triangular storage](../prompts/e-extensions.md#wave-57--dense-structure)
+at `212d9b43ad02080bb5a5d8729fcbc2e281516708`. For s from 0 to 1,023,
+let m = 1 + s mod 23 and n = 1 + (37s mod 25). Take lower bandwidth
+⌊s/3⌋ mod m and upper bandwidth ⌊s/2⌋ mod n. Set stored a(i,j) to
+31i + j − 18. Compare all cells of the transpose and its product
+with x(i) = i − 5 using `prod(trans(a), x)`.
+
+For each triangular orientation and diagonal policy use order n,
+stored off-diagonals ((i+j) mod 5 − 2)/8 and explicit pivots 2.
+Generate the right sides by multiplying by solutions (k mod 13) − 6
+for linear row-major index k over 1 + s mod 11 columns. Compare
+`inplace_solve` with the planted solutions and the native result.
+See [wave 57](e-series/review-wave57.md).

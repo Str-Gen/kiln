@@ -308,7 +308,7 @@ def _band_prefix(rows: Int, cols: Int, lower: Int, upper: Int) -> _Wide:
 struct BandedMatrix(Copyable, Movable):
     """Own only the in-band Float64 cells, packed by increasing row and column.
 
-    Copy O(stored_count+1), move O(1). No borrowed outputs or resizing.
+    Copy O(stored_count+1), move O(1). Row spans borrow until mutation. No resizing.
     """
 
     var _rows: Int
@@ -430,3 +430,80 @@ struct BandedMatrix(Copyable, Movable):
                 raise MatrixError.arithmetic_failure()
             y.append(total)
         return y^
+
+    def band_row(
+        self, row: Int
+    ) raises MatrixError -> ImmSpan[Float64, origin_of(self._values[0])]:
+        """Borrow one row's stored cells in increasing column order.
+
+        The first column is min(cols,max(0,row-lower)). Empty rows have
+        empty spans. O(1) work and space. The borrow ends before mutation.
+        """
+        if row < 0 or row >= self._rows:
+            raise MatrixError.index_out_of_bounds()
+        var start = Int(_band_prefix(row, self._cols, self._lower, self._upper))
+        return self._values[
+            start : start + (self._stop(row) - self._start(row))
+        ]
+
+    def _active_rows(self) -> Int:
+        if not self._cols:
+            return 0
+        if self._cols >= self._rows - self._lower:
+            return self._rows
+        return self._cols + self._lower
+
+    def transpose(self) raises MatrixError -> Self:
+        """Own the transposed band in O(1+stored_count) time and space."""
+        var outp = Self(self._cols, self._rows, self._upper, self._lower)
+        var k = 0
+        for i in range(self._active_rows()):
+            for j in range(self._start(i), self._stop(i)):
+                outp._values[outp._position(j, i)] = self._values[k]
+                k += 1
+        return outp^
+
+    def transpose_matvec[
+        width: Int = 1
+    ](self, x: ImmSpan[Float64, _]) raises MatrixError -> List[Float64]:
+        """Return Aᵀx without materializing Aᵀ. Use width 1, 2, 4 or 8.
+
+        Validate the input length and components touching the band. Each
+        sum is accumulated in row order with fused multiply-add. Reject
+        nonfinite sums. O(cols+stored_count+1) work with O(width) scratch,
+        preserving inputs and retaining no references.
+        """
+        comptime assert width in (1, 2, 4, 8), "invalid band product width"
+        if len(x) != self._rows:
+            raise MatrixError.incompatible_shapes()
+        if self._cols > Int.max // 8:
+            raise MatrixError.storage_bounds()
+        var active = self._active_rows()
+        for i in range(active):
+            if not isfinite(x[i]):
+                raise MatrixError.nonfinite_input()
+        var outp = List[Float64](length=self._cols, fill=0)
+        var k = 0
+        for i in range(active):
+            var j = self._start(i)
+            var stop = self._stop(i)
+            comptime if width > 1:
+                var s = SIMD[.float64, width](x[i])
+                while stop - j >= width:
+                    # SAFETY: this block lies in the stored row and the
+                    # corresponding destination columns. Output is fresh.
+                    var a = self._values.unsafe_ptr().unsafe_load[width=width](
+                        k
+                    )
+                    var y = outp.unsafe_ptr().unsafe_load[width=width](j)
+                    outp.unsafe_ptr().unsafe_store[width=width](j, a.fma(s, y))
+                    j += width
+                    k += width
+            while j < stop:
+                outp[j] = self._values[k].fma(x[i], outp[j])
+                j += 1
+                k += 1
+        for v in outp:
+            if not isfinite(v):
+                raise MatrixError.arithmetic_failure()
+        return outp^

@@ -231,6 +231,10 @@ example-e-series = { depends-on = [
     "example-gradient-descent",
     "example-nesterov",
     "example-random-search",
+    "example-banded-matrix",
+    "example-banded-product",
+    "example-triangular-matrix",
+    "example-triangular-solve",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -457,7 +461,19 @@ test-e-series = { depends-on = [
     "test-gradient-descent",
     "test-nesterov",
     "test-random-search",
+    "test-banded-matrix",
+    "test-banded-product",
+    "test-triangular-matrix",
+    "test-triangular-solve",
 ] }
+test-triangular-solve = "mojo run --fp-mode contract=off -I src tests/test_triangular_solve.mojo"
+example-triangular-solve = "mojo run --fp-mode contract=off -I src examples/triangular_solve.mojo"
+test-triangular-matrix = "mojo run --fp-mode contract=off -I src tests/test_triangular_matrix.mojo"
+example-triangular-matrix = "mojo run --fp-mode contract=off -I src examples/triangular_matrix.mojo"
+test-banded-product = "mojo run --fp-mode contract=off -I src tests/test_banded_product.mojo"
+example-banded-product = "mojo run --fp-mode contract=off -I src examples/banded_product.mojo"
+test-banded-matrix = "mojo run --fp-mode contract=off -I src tests/test_banded_matrix.mojo"
+example-banded-matrix = "mojo run --fp-mode contract=off -I src examples/banded_matrix.mojo"
 test-random-search = "mojo run --fp-mode contract=off -I src tests/test_random_search.mojo"
 example-random-search = "mojo run --fp-mode contract=off -I src examples/random_search.mojo"
 test-nesterov = "mojo run --fp-mode contract=off -I src tests/test_nesterov.mojo"
