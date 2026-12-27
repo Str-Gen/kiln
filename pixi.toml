@@ -620,6 +620,22 @@ example-e-series = { depends-on = [
     "example-noncentral-chi-squared-distribution",
     "example-noncentral-f-distribution",
     "example-noncentral-t-distribution",
+    "example-inverse-gamma-distribution",
+    "example-inverse-gaussian-distribution",
+    "example-hyperexponential-distribution",
+    "example-von-mises-distribution",
+    "example-binomial-sampler",
+    "example-negative-binomial-sampler",
+    "example-geometric-sampler",
+    "example-poisson-sampler",
+    "example-gamma-sampler",
+    "example-beta-sampler",
+    "example-chi-squared-sampler",
+    "example-fisher-f-sampler",
+    "example-students-t-sampler",
+    "example-weibull-sampler",
+    "example-inverse-gaussian-sampler",
+    "example-extreme-value-sampler",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -750,7 +766,55 @@ test-e-series = { depends-on = [
     "test-noncentral-chi-squared-distribution",
     "test-noncentral-f-distribution",
     "test-noncentral-t-distribution",
+    "test-inverse-gamma-distribution",
+    "test-inverse-gaussian-distribution",
+    "test-hyperexponential-distribution",
+    "test-von-mises-distribution",
+    "test-binomial-sampler",
+    "test-negative-binomial-sampler",
+    "test-geometric-sampler",
+    "test-poisson-sampler",
+    "test-gamma-sampler",
+    "test-beta-sampler",
+    "test-chi-squared-sampler",
+    "test-fisher-f-sampler",
+    "test-students-t-sampler",
+    "test-weibull-sampler",
+    "test-inverse-gaussian-sampler",
+    "test-extreme-value-sampler",
 ] }
+test-extreme-value-sampler = "mojo run --fp-mode contract=off -I src tests/test_extreme_value_sampler.mojo"
+example-extreme-value-sampler = "mojo run --fp-mode contract=off -I src examples/extreme_value_sampler.mojo"
+test-inverse-gaussian-sampler = "mojo run --fp-mode contract=off -I src tests/test_inverse_gaussian_sampler.mojo"
+example-inverse-gaussian-sampler = "mojo run --fp-mode contract=off -I src examples/inverse_gaussian_sampler.mojo"
+test-weibull-sampler = "mojo run --fp-mode contract=off -I src tests/test_weibull_sampler.mojo"
+example-weibull-sampler = "mojo run --fp-mode contract=off -I src examples/weibull_sampler.mojo"
+test-students-t-sampler = "mojo run --fp-mode contract=off -I src tests/test_students_t_sampler.mojo"
+example-students-t-sampler = "mojo run --fp-mode contract=off -I src examples/students_t_sampler.mojo"
+test-fisher-f-sampler = "mojo run --fp-mode contract=off -I src tests/test_fisher_f_sampler.mojo"
+example-fisher-f-sampler = "mojo run --fp-mode contract=off -I src examples/fisher_f_sampler.mojo"
+test-chi-squared-sampler = "mojo run --fp-mode contract=off -I src tests/test_chi_squared_sampler.mojo"
+example-chi-squared-sampler = "mojo run --fp-mode contract=off -I src examples/chi_squared_sampler.mojo"
+test-beta-sampler = "mojo run --fp-mode contract=off -I src tests/test_beta_sampler.mojo"
+example-beta-sampler = "mojo run --fp-mode contract=off -I src examples/beta_sampler.mojo"
+test-gamma-sampler = "mojo run --fp-mode contract=off -I src tests/test_gamma_sampler.mojo"
+example-gamma-sampler = "mojo run --fp-mode contract=off -I src examples/gamma_sampler.mojo"
+test-poisson-sampler = "mojo run --fp-mode contract=off -I src tests/test_poisson_sampler.mojo"
+example-poisson-sampler = "mojo run --fp-mode contract=off -I src examples/poisson_sampler.mojo"
+test-geometric-sampler = "mojo run --fp-mode contract=off -I src tests/test_geometric_sampler.mojo"
+example-geometric-sampler = "mojo run --fp-mode contract=off -I src examples/geometric_sampler.mojo"
+test-negative-binomial-sampler = "mojo run --fp-mode contract=off -I src tests/test_negative_binomial_sampler.mojo"
+example-negative-binomial-sampler = "mojo run --fp-mode contract=off -I src examples/negative_binomial_sampler.mojo"
+test-binomial-sampler = "mojo run --fp-mode contract=off -I src tests/test_binomial_sampler.mojo"
+example-binomial-sampler = "mojo run --fp-mode contract=off -I src examples/binomial_sampler.mojo"
+test-von-mises-distribution = "mojo run --fp-mode contract=off -I src tests/test_von_mises_distribution.mojo"
+example-von-mises-distribution = "mojo run --fp-mode contract=off -I src examples/von_mises_distribution.mojo"
+test-hyperexponential-distribution = "mojo run --fp-mode contract=off -I src tests/test_hyperexponential_distribution.mojo"
+example-hyperexponential-distribution = "mojo run --fp-mode contract=off -I src examples/hyperexponential_distribution.mojo"
+test-inverse-gaussian-distribution = "mojo run --fp-mode contract=off -I src tests/test_inverse_gaussian_distribution.mojo"
+example-inverse-gaussian-distribution = "mojo run --fp-mode contract=off -I src examples/inverse_gaussian_distribution.mojo"
+test-inverse-gamma-distribution = "mojo run --fp-mode contract=off -I src tests/test_inverse_gamma_distribution.mojo"
+example-inverse-gamma-distribution = "mojo run --fp-mode contract=off -I src examples/inverse_gamma_distribution.mojo"
 test-noncentral-t-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_t_distribution.mojo"
 example-noncentral-t-distribution = "mojo run --fp-mode contract=off -I src examples/noncentral_t_distribution.mojo"
 test-noncentral-f-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_f_distribution.mojo"

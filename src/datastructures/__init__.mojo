@@ -307,6 +307,11 @@ from .parametric import BezierCurve, CatmullRom, CurvePoints
 from .cardinal import CardinalTrigonometric, WhittakerShannon
 from .continuous_distribution import ContinuousDistribution
 from .noncentral_t import NoncentralTDistribution
+from .specialized_distributions import (
+    InverseGaussianDistribution,
+    HyperexponentialDistribution,
+)
+from .von_mises import VonMisesDistribution
 from .noncentral_distributions import (
     NoncentralBetaDistribution,
     NoncentralChiSquaredDistribution,
@@ -331,6 +336,7 @@ from .inference_distributions import (
     StudentsTDistribution,
     FisherFDistribution,
     InverseChiSquaredDistribution,
+    InverseGammaDistribution,
 )
 from .location_distributions import (
     LogisticDistribution,
@@ -1036,6 +1042,25 @@ from .digital_net import (
     NiederreiterSequence,
 )
 from .faure import FaureSequence
+from .random_sampler import RandomSampler
+from .tail_sampling import (
+    StudentsTSampler,
+    WeibullSampler,
+    InverseGaussianSampler,
+    ExtremeValueSampler,
+)
+from .gamma_sampling import (
+    GammaSampler,
+    BetaSampler,
+    ChiSquaredSampler,
+    FisherFSampler,
+)
+from .count_sampling import (
+    BinomialSampler,
+    NegativeBinomialSampler,
+    GeometricSampler,
+    PoissonSampler,
+)
 from .continuous_sampling import (
     TriangleSampler,
     PiecewiseConstantSampler,

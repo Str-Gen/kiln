@@ -8650,6 +8650,109 @@ bisect the smaller tail for up to 70 steps, doubling a bracket
 from [−1,1]. For the extended grid use the
 [log-radius check](e-series/review-wave32.md#additional-panels).
 
+## Specialized distribution panels
+
+Use [inverse_gamma](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/inverse_gamma.hpp),
+[inverse_gaussian](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/inverse_gaussian.hpp),
+[hyperexponential](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/hyperexponential.hpp)
+and [von_mises](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/von_mises.hpp).
+Apply the [positive law procedure](#positive-distribution-panels)
+under ignored `sources/E129`. Take 97 rows in each group from
+[specialized_inputs](../benchmarks/specialized_inputs.mojo).
+Use the first two parameters for each distribution except the
+mixture, where all three parameters are rates and the weights
+are 1, 2 and 5. Use binary64 and `cpp_bin_float_quad` on the same
+inputs. Invert the dimensionless inverse Gaussian separately and
+bound the nearly uniform angular endpoints. For the extended
+logarithmic, tail and moment checks also run `cpp_bin_float<80>`.
+See [Wave 33](e-series/review-wave33.md) for formulas and bounds.
+
+## Count sampler panels
+
+E133–E136 use the [four distribution headers](../prompts/e-series.md#wave-34--count-generation)
+in [Boost.Random](https://github.com/boostorg/random/tree/edf1d832230b608ab633d9e0756469a309430b68)
+plus `independent_bits.hpp` and `mersenne_twister.hpp`. Use the
+corresponding distribution names in [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under `boost/math/distributions` and [Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588)
+`cpp_bin_float.hpp` for the log gamma replay. The linked commits
+use the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+
+In ignored `sources/E133` use `independent_bits_engine<mt19937,53,uint64_t>`
+and signed 64-bit counts. Set seed 20261227 + zero-based row index
+in the following order. Pair n or r and p by position.
+
+| Law | Counts | Probabilities or means |
+|---|---|---|
+| Binomial | 1, 5, 21, 43, 60, 101, 1024, 10000, 10⁶, 2147483647 three times | 0.5, 0.875, 0.5, 0.25, 0.9, 0.4, 0.5, 0.997, 0.16, 0.5, 10⁻⁹, 0.00003125 |
+| Negative binomial | 1, 2, 8, 9, 10, 50, 1800, 10⁶ | 0.5, 0.9, 0.01, 0.1, 0.925, 0.5, 0.06, 0.375 |
+| Geometric | — | 0.5, 0.99, 0.00001, 0.4, 0.125, 0.99999, 0.003 |
+| Poisson | — | 0.01, 0.5, 1, 9.999, 10, 11, 101, 2000, 65536, 10⁶, 10⁹, 2⁴⁰ |
+
+For each row use double parameters. At the maximum rate also
+run long double for the acceptance comparison. For r ≤ 8 replay
+r geometric draws per count alongside the separate gamma mixture.
+Evaluate the expected moments, mass and CDF with long double
+at floor(mean + j standard deviations), j from −3 to 3, clipped to
+support. Set `max_series_iterations<50000000>` for the largest
+Poisson CDF, which exceeded the default iteration cap.
+For [timings](../benchmarks/count_sampling.mojo) run
+`pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/count_sampling.mojo`.
+See [Wave 34](e-series/review-wave34.md) for all thresholds,
+stream differences and replay.
+
+## Gamma sampler panels
+
+E137–E140 use the [four distribution headers](../prompts/e-series.md#wave-35--continuous-generation)
+in [Boost.Random](https://github.com/boostorg/random/tree/edf1d832230b608ab633d9e0756469a309430b68)
+and `boost/math/distributions/{gamma,beta,chi_squared,fisher_f}.hpp`
+in [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10).
+Use the linked commits under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Build the `sources/E137` comparison separately with the [count
+engine setup](#count-sampler-panels), seeding by zero-based row
+across the following groups. Pair each column by position.
+
+| Law | First parameter | Second parameter |
+|---|---|---|
+| Gamma | 0.0625, 0.125, 0.5, 0.99, 1, 1.005, 1.25, 4, 50, 10000, 10⁶ | 1, 10, 5, 0.1, 1, 1.5, 3, 7, 10, 0.01, 0.00017 |
+| Beta | 0.1, 0.25, 0.5, 1, 1, 2, 2, 5, 10, 150, 5000 | 3, 0.5, 0.5, 1, 7, 1, 3, 10, 0.5, 200, 1000 |
+| Chi squared | 0.25, 0.75, 1, 2, 3, 4, 7, 8, 8.5, 50, 4096 | — |
+| Fisher F | 0.25, 0.5, 1, 2, 2, 5, 5, 11, 101, 500, 5000 | 1, 2, 1, 5, 7, 10, 25, 30, 20, 500, 1000 |
+
+Generate binary64 samples. For F use the mean test at denominator
+degrees above four and both moments above eight. Check the
+[specified bins and tails](e-series/review-wave35.md#statistical-comparison)
+in all cases. Run `pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/gamma_sampling.mojo`
+for the [timings](../benchmarks/gamma_sampling.mojo).
+
+## Tail sampler panels
+
+E141–E144 use the [four distribution headers](../prompts/e-series.md#wave-36--tail-generation)
+in [Boost.Random](https://github.com/boostorg/random/tree/edf1d832230b608ab633d9e0756469a309430b68)
+and `boost/math/distributions/{students_t,weibull,inverse_gaussian,extreme_value}.hpp`
+in [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10).
+Use the linked commits under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Build the `sources/E141` comparison separately with the [count engine setup](#count-sampler-panels).
+Seed by zero-based row across groups. Pair columns by position.
+
+| Law | First parameter | Second parameter |
+|---|---|---|
+| Student | 0.125, 0.25, 0.5, 1, 1.5, 2, 3, 5, 8, 50, 10000 | — |
+| Weibull | 0.125, 0.25, 0.5, 1, 1, 2, 2, 5, 10, 150, 500 | 3, 0.5, 0.5, 1, 7, 1, 3, 10, 0.5, 200, 1000 |
+| Inverse Gaussian | 0.125, 0.5, 0.5, 1, 2, 3, 4, 7, 8, 50, 1000 | 1, 0.05, 1, 1, 1, 4, 16, 24, 16, 100, 1500 |
+| Gumbel | −1000, −100, −50, −1, 0, 0, 1, 2, 3, 50, 5000 | 1, 2, 1, 5, 1, 10, 25, 30, 20, 500, 1000 |
+
+For coordinate replay use shapes 0.125, 0.25, 0.5, 1, 1.5, 2,
+4, 50 and 700. For zero-based i use scale (i+1)/8, Gumbel
+location −3.25(i−4) and Gumbel scale (i+1)/4. Take 32,768 samples
+per row with MT19937 seeded by 20261227+i. For the high precision
+panel use seed 20261227 and three independent 63-bit integers per
+row reduced modulo 0x7FEFFFFFFFFFFFFE then incremented by two.
+Reinterpret as binary64 and negate the third value on odd rows.
+Cycle the selection unit through 0, 0.25, 0.6 and 0.95.
+Use [Wave 36](e-series/review-wave36.md) for formulas and bounds.
+Run `pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/tail_sampling.mojo`
+for the [timings](../benchmarks/tail_sampling.mojo).
+
 ## Horizon continuation
 
 

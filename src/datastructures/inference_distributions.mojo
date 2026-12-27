@@ -1,5 +1,5 @@
 """Classical inference laws with explicit lower and upper tails."""
-from std.math import abs, inf, isfinite, log, log1p
+from std.math import abs, inf, isfinite, log, log1p, sqrt
 from ._gamma_density import _scaled_gamma_power
 from ._probability import _inverse_parts, _Shape, _TailGroup, _log_deviation
 from ._special import _wide_exp
@@ -7,9 +7,10 @@ from .continuous_distribution import (
     ContinuousDistribution,
     DistributionError,
     _check_scale,
+    _observations,
 )
 from .distributions import _gaussian_tails, _gaussian_quantile
-from .incomplete_gamma import _transition
+from .incomplete_gamma import _transition, _Gamma, _lower, _upper
 from .incomplete_beta import _Beta, _power, _offset
 from .positive_distributions import GammaDistribution, _hazard_tails
 from .location_distributions import CauchyDistribution
@@ -304,13 +305,12 @@ struct FisherFDistribution(ContinuousDistribution, ImplicitlyCopyable):
         return _wide_exp[w](self._beta.inverse[w, upper](p) - self._shift)
 
 
-struct InverseChiSquaredDistribution(
-    ContinuousDistribution, ImplicitlyCopyable
-):
-    """Reciprocal chi-squared with an optional positive scale.
+struct InverseGammaDistribution(ContinuousDistribution, ImplicitlyCopyable):
+    """Scale divided by a unit-scale gamma variable of positive shape.
 
-    Own the gamma normalization. The support runs from zero to infinity.
-    Density at zero vanishes. Use bounded gamma kernels in constant space.
+    Own the normalization and scale. The positive half-line is the
+    support. Return zero density at zero. Use bounded gamma kernels
+    in constant space. Logs retain small probabilities directly.
     """
 
     var _gamma: GammaDistribution
@@ -318,23 +318,28 @@ struct InverseChiSquaredDistribution(
     var _factor: Float64
     var _scale: Float64
 
-    def __init__(out self, df: Float64 = 1) raises DistributionError:
-        """Use the unscaled reciprocal 1/chi-square(df)."""
-        self._gamma = GammaDistribution(_half(df))
-        self._factor = 0.5
-        self._scale = 0
-        self._log_factor = -Float64(0.69314718055994530942)
-
     def __init__(
-        out self, df: Float64, scale: Float64
+        out self, shape: Float64, scale: Float64 = 1
     ) raises DistributionError:
-        """Use df*scale/chi-square(df). Check degrees before scale."""
-        var a = _half(df)
+        """Check positive finite shape then scale in constant work."""
+        self._gamma = GammaDistribution(shape)
         _check_scale(scale)
-        self._gamma = GammaDistribution(a)
-        self._factor = a * scale
-        self._scale = scale
-        self._log_factor = log(a) + log(scale)
+        self._factor = scale
+        self._scale = 0
+        self._log_factor = log(scale)
+
+    def mean(self) -> Float64:
+        """Return scale/(shape-1) or positive infinity for shape at most one."""
+        if self._gamma._a <= 1:
+            return inf[.float64]()
+        return self._factor / (self._gamma._a - 1)
+
+    def variance(self) -> Float64:
+        """Return the variance or positive infinity for shape at most two."""
+        if self._gamma._a <= 2:
+            return inf[.float64]()
+        var s = self.mean() / sqrt(self._gamma._a - 2)
+        return s * s
 
     def _argument[w: Int](self, x: SIMD[.float64, w]) -> SIMD[.float64, w]:
         if self._factor >= 1e-294 and isfinite(self._factor):
@@ -342,14 +347,18 @@ struct InverseChiSquaredDistribution(
         return _wide_exp[w](self._log_factor - log(x))
 
     def _delta[w: Int](self, x: SIMD[.float64, w]) -> SIMD[.float64, w]:
-        # The gamma coordinate relative to the shape is scale/x.
-        # Avoid rounding to one before subtracting in the transition.
+        # Preserve the displacement even if the quotient rounds to one.
+        # The scaled chi-square parameterization has an exact scale.
         if self._scale:
             return (self._scale - x) / x
-        var df = 2 * self._gamma._a
-        return (-x).fma(SIMD[.float64, w](df), SIMD[.float64, w](1)) / (df * x)
+        comptime V = SIMD[.float64, w]
+        var a = V(self._gamma._a)
+        if self._factor > 1e308:
+            var h = x * 0.5
+            return (-h).fma(a, V(0.5 * self._factor)) / (a * h)
+        return (-x).fma(a, V(self._factor)) / (a * x)
 
-    def density_lanes[
+    def _density_log[
         w: Int
     ](self, x: SIMD[.float64, w]) raises DistributionError -> SIMD[.float64, w]:
         comptime V = SIMD[.float64, w]
@@ -367,6 +376,12 @@ struct InverseChiSquaredDistribution(
                 tail = z.lt(1).select(
                     (self._log_factor - lx) * a + self._gamma._normalizer, tail
                 )
+            else:
+                tail = z.lt(1).select(
+                    self._gamma._normalizer
+                    + a * (self._log_factor - lx - log(a) + 1),
+                    tail,
+                )
             v = ok.select(v, tail)
         if a >= 512:
             var d = self._delta[w](safe)
@@ -377,7 +392,68 @@ struct InverseChiSquaredDistribution(
                     h * _log_deviation[w](h)
                 )
                 v = near.select(centered, v)
-        return x.gt(0).select(_wide_exp[w](v - lx), V(0))
+        return x.gt(0).select(v - lx, V(-inf[.float64]()))
+
+    def density_lanes[
+        w: Int
+    ](self, x: SIMD[.float64, w]) raises DistributionError -> SIMD[.float64, w]:
+        return _wide_exp[w](self._density_log[w](x))
+
+    def log_pdf(self, x: Float64) raises DistributionError -> Float64:
+        """Log density at finite x. Zero density off support maps to -infinity.
+        """
+        _observations[1](x)
+        return self._density_log[1](x)
+
+    def _log_tail[
+        upper: Bool
+    ](self, x: Float64) raises DistributionError -> Float64:
+        _observations[1](x)
+        if x <= 0:
+            return 0.0 if upper else -inf[.float64]()
+        var a = self._gamma._a
+        var z = self._argument[1](x)
+        if not isfinite(z):
+            return 0.0 if upper else -inf[.float64]()
+        if a >= 512:
+            var d = self._delta[1](x)
+            if abs(d) <= 0.25:
+                return _TailGroup[1](_transition[1](a, d), d < 0, 0).log_side(
+                    upper
+                )
+        var power = self._density_log[1](x) + log(x)
+        if z < 1e-294:
+            var t = power - log(a)
+            if a <= 2:
+                t = (self._log_factor - log(x)) * a - self._gamma._log_gamma_one
+            return _TailGroup[1](t, True, power).log_side(upper)
+        try:
+            # Standard tails can stop once the result rounds to zero.
+            # Continue the series or fraction for logarithmic queries.
+            if power < -1000 and not (a <= 1 and z <= 1):
+                var value: Float64
+                if z <= a:
+                    value = _lower[1](a, z, power, 0)
+                elif z > 1e20:
+                    value = power - log(z - a)
+                else:
+                    value = _upper[1](a, z, power, 0)
+                return _TailGroup[1](value, z <= a, power).log_side(upper)
+            var prepared = _Shape[1](
+                self._gamma._normalizer, self._gamma._log_gamma_one, 0
+            )
+            return _Gamma.evaluate[1](a, 0, z, 0, prepared).log_side(upper)
+        except:
+            raise DistributionError.convergence_failure
+
+    def log_cdf(self, x: Float64) raises DistributionError -> Float64:
+        """Log lower probability. Retain tails below the Float64 exponent range.
+        """
+        return self._log_tail[False](x)
+
+    def log_survival(self, x: Float64) raises DistributionError -> Float64:
+        """Log upper probability without subtracting the rounded lower tail."""
+        return self._log_tail[True](x)
 
     def tail_lanes[
         w: Int
@@ -435,3 +511,48 @@ struct InverseChiSquaredDistribution(
             # rounding in lanes that can divide directly.
             return edge.select(scaled, self._factor / z)
         return scaled
+
+
+struct InverseChiSquaredDistribution(
+    ContinuousDistribution, ImplicitlyCopyable
+):
+    """Reciprocal chi-squared with an optional positive scale.
+
+    Own the gamma normalization. The support runs from zero to infinity.
+    Density at zero vanishes. Use bounded gamma kernels in constant space.
+    """
+
+    var _law: InverseGammaDistribution
+
+    def __init__(out self, df: Float64 = 1) raises DistributionError:
+        """Use the unscaled reciprocal 1/chi-square(df)."""
+        self._law = InverseGammaDistribution(_half(df), 0.5)
+
+    def __init__(
+        out self, df: Float64, scale: Float64
+    ) raises DistributionError:
+        """Use df*scale/chi-square(df). Check degrees before scale."""
+        var a = _half(df)
+        _check_scale(scale)
+        self._law = InverseGammaDistribution(a)
+        # Keep the factors separate if their product is outside range.
+        self._law._factor = a * scale
+        self._law._scale = scale
+        self._law._log_factor = log(a) + log(scale)
+
+    def density_lanes[
+        w: Int
+    ](self, x: SIMD[.float64, w]) raises DistributionError -> SIMD[.float64, w]:
+        return self._law.density_lanes[w](x)
+
+    def tail_lanes[
+        w: Int
+    ](self, x: SIMD[.float64, w]) raises DistributionError -> Tuple[
+        SIMD[.float64, w], SIMD[.float64, w]
+    ]:
+        return self._law.tail_lanes[w](x)
+
+    def quantile_lanes[
+        w: Int, upper: Bool
+    ](self, p: SIMD[.float64, w]) raises DistributionError -> SIMD[.float64, w]:
+        return self._law.quantile_lanes[w, upper](p)
