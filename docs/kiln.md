@@ -13,9 +13,8 @@ For the current package, see the [Boost comparison](../README.md#boost-and-kiln-
 The table groups selected [source files](../src/datastructures) by proposed
 home. See the [C-series](horizon.md#components), [B-series](blue1/audit.md),
 [D-series](blue1/horizon.md), [E-series](../prompts/e-series.md) and
-[F-series](../prompts/f-series.md) for
-the wider scope. Names are file stems. The initializer remains the
-compatibility layer.
+[F-series](../prompts/f-series.md) for the wider scope. Names are file
+stems. The initializer remains the compatibility layer.
 
 | Proposed module | Existing files | Reason to group them |
 |---|---|---|
@@ -87,12 +86,12 @@ compatibility layer.
 | byte expressions | byte_regex, _regex_compile | [Compile, match, locate and replace byte patterns](byte-regex.md) |
 | durations and civil time | tick_duration, integer_rounding, civil_time | [Convert periods, shift and format timestamps](civil-time.md) |
 | SI units | si_quantity, temperature | [Dimensioned arithmetic, scaled units and temperature](si-units.md) |
-| pools and shared values | chunk_pool, object_pool, flyweight, tracked_flyweight | [Reusable blocks, live keys and immutable handles](block-pools.md) |
+| pools and shared values | block_pool, flyweight | [Reusable blocks, live keys and immutable handles](block-pools.md) |
 | event delivery | event_signal | [Ordered callbacks, scoped links, blocking and results](event-signal.md) |
 | parsers | byte_parser, parse_search | [Byte recognition, composition, search and replacement](byte-parser.md) |
 | formatting | positional_format | [Reusable patterns, integer and quoted fields, writer joins](positional-format.md) |
 | intrusive records | intrusive | [Borrowed lists, independent hooks and queue](intrusive.md) |
-| ownership | ptr_container | [Pointer vector, transfer, cloning and sorted map](pointer-container.md) |
+| ownership | pointer_container | [Pointer vector, transfer, cloning and sorted map](pointer-container.md) |
 | alignment | alignment | [Offsets, subspans, typed buffers and arenas](alignment.md) |
 | lifetime | scope | [Scope actions and resource ownership](scope.md) |
 | control flow | state_machine | [Transitions, guards, shallow history and replay](state-machine.md) |
@@ -176,7 +175,8 @@ A regular histogram adds interval semantics to counting. Projected integer
 sorting offers a concrete experiment against the existing comparator path.
 MultiIndex combines both views with checked replacement of owned records.
 
-New comparisons use [Boost HEAD as inspected on 2026-12-21](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c)
-and the linked module revisions under the Boost Software License 1.0.
-Use Boost 1.93.0 as a release fallback. Older evidence in
-[references](references.md) applies only to its recorded revisions.
+The [module inventory](boost.md) uses the [December 21 Boost tree](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c).
+The latest [numerical](../prompts/e-numerics.md) and [algorithm](../prompts/f-adapters.md)
+plans use the [December 27 reference tree](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613).
+Both use the Boost Software License 1.0. Use Boost 1.93.0 as a release
+fallback. Each [comparison](references.md) applies to its recorded revisions.
