@@ -69,6 +69,15 @@ def test_signed_limits_and_ties() raises:
         assert_equal(val.convert[1, 1, RoundDown]().count(), i)
 
 
+def test_equal_period_products_at_the_word_boundary() raises:
+    comptime L = Int.max
+    for count in [Int.min, -1, 0, 1, Int.max]:
+        var value = TickDuration[L, L - 1](count)
+        assert_equal(value.convert[L, L - 1]().count(), count)
+        var whole = TickDuration[L, L](count)
+        assert_equal(whole.convert[L - 1, L - 1]().count(), count)
+
+
 def test_wide_product_and_rounding_overflow() raises:
     # L(L-3)=(L-1)(L-2)-2. The unreduced count product needs 189 bits.
     comptime L = Int.max

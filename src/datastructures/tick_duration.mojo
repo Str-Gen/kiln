@@ -9,9 +9,12 @@ enum DurationError(Equatable, ImplicitlyCopyable, Writable):
     case overflow
 
 
-def _reduce_period(var a: UInt128, var b: UInt128) -> UInt128:
+def _reduce_period(top: UInt128, bottom: UInt128) -> UInt128:
     # Called only at compile time. Cancel common units before testing
     # whether one or two machine words suffice for the product.
+    # Give equal constants separate mutable locals during evaluation.
+    var a = top
+    var b = bottom
     while b != 0:
         a, b = b, a % b
     return a
@@ -88,6 +91,9 @@ struct TickDuration[numerator: Int, denominator: Int = 1](
         comptime top = UInt128(Self.numerator) * UInt128(d)
         comptime bottom = UInt128(Self.denominator) * UInt128(n)
         comptime divisor = _reduce_period(top, bottom)
+        comptime assert (
+            divisor > 0
+        ), "positive periods require a nonzero divisor"
         comptime a = top // divisor
         comptime b = bottom // divisor
         var magnitude = _magnitude(Int64(self._count))
