@@ -7345,6 +7345,29 @@ Use [Wave 36](e-series/review-wave36.md) for formulas and bounds.
 Run `pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/tail_sampling.mojo`
 for the [timings](../benchmarks/tail_sampling.mojo).
 
+## Boost.Multiprecision integer arithmetic
+
+E145–E148 compare against [`cpp_int` at a585504](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision)
+under the [Boost Software License](https://www.boost.org/LICENSE_1_0.txt).
+See [the four headers](../prompts/e-next.md#wave-37--owned-integers)
+and [arithmetic checks](e-series/review-wave37.md).
+Use separate C++ and native drivers. In row i, 0 ≤ i < 8192, read
+1+(113i mod 259) bytes and 1+(173i mod 131) bytes. Every 389th row
+uses 1,025 and 641 bytes. Multiples of 113 or 109 override the
+respective length to zero. Start state at 20261227 and update
+with 6364136223846793005s + 1442695040888963407 modulo 2⁶⁴ per
+byte. Use bits 33 through 40. For i mod 13 on the left and i mod 17
+on the right use all-ones bytes at residue 0, ones every seventh
+position with other bytes zero at 1, and zero even positions at 2.
+Bits 0 and 2 of i select high byte first and bits 1 and 3 select
+negative signs. Use `import_bits` and `export_bits` on magnitudes.
+Compare full decimal operands, sum, difference, product, order,
+equality, bit lengths, magnitude bytes and round trips through
+radix 2+(i mod 35). The external driver uses repeated quotient
+and remainder for general-base output. Run
+`pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/big_integer.mojo`
+for the [native timings](../benchmarks/big_integer.mojo).
+
 ## Horizon continuation
 
 
