@@ -199,6 +199,10 @@ example-e-series = { depends-on = [
     "example-mclachlan",
     "example-implicit-euler",
     "example-rosenbrock4",
+    "example-p-square-quantiles",
+    "example-weighted-p-square",
+    "example-weighted-quantiles",
+    "example-p-square-cdf",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -393,7 +397,19 @@ test-e-series = { depends-on = [
     "test-mclachlan",
     "test-implicit-euler",
     "test-rosenbrock4",
+    "test-p-square-quantiles",
+    "test-weighted-p-square",
+    "test-weighted-quantiles",
+    "test-p-square-cdf",
 ] }
+test-p-square-cdf = "mojo run --fp-mode contract=off -I src tests/test_p_square_cdf.mojo"
+example-p-square-cdf = "mojo run --fp-mode contract=off -I src examples/p_square_cdf.mojo"
+test-weighted-quantiles = "mojo run --fp-mode contract=off -I src tests/test_weighted_quantiles.mojo"
+example-weighted-quantiles = "mojo run --fp-mode contract=off -I src examples/weighted_quantiles.mojo"
+test-weighted-p-square = "mojo run --fp-mode contract=off -I src tests/test_weighted_p_square.mojo"
+example-weighted-p-square = "mojo run --fp-mode contract=off -I src examples/weighted_p_square.mojo"
+test-p-square-quantiles = "mojo run --fp-mode contract=off -I src tests/test_p_square_quantiles.mojo"
+example-p-square-quantiles = "mojo run --fp-mode contract=off -I src examples/p_square_quantiles.mojo"
 test-rosenbrock4 = "mojo run --fp-mode contract=off -I src tests/test_rosenbrock4.mojo"
 example-rosenbrock4 = "mojo run --fp-mode contract=off -I src examples/rosenbrock4.mojo"
 test-implicit-euler = "mojo run --fp-mode contract=off -I src tests/test_implicit_euler.mojo"

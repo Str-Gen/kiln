@@ -8216,3 +8216,21 @@ the autonomous extended systems, adding the time coordinate
 with derivative one. Also supply a coefficient policy changing
 only the sign of d₄. Record all discrepancies separately. See
 [wave 48](e-series/review-wave48.md) for tolerances and results.
+
+## Boost.Accumulators joint markers
+
+The [four headers](../prompts/e-extensions.md#wave-49--joint-and-weighted-marker-estimates)
+use Accumulators revision `6bd97b3843f3488af28c18aa9d0f06275b6c6c75`.
+Use `double` samples and weights. Track 0.05, 0.25, 0.5, 0.75 and
+0.95 jointly, a single weighted 0.75 and a CDF with 12 cells.
+
+For stream j from 0 to 63 start s at 20261227 + 257j. For each
+k from 0 to 1,023 advance s by 6364136223846793005s +
+1442695040888963407 modulo 2⁶⁴. Use weight (1 + ((s >> 16) mod 8))/4.
+For the first 13 observations take ((11k + j) mod 13) − 6.
+Afterwards select by j modulo 4 from (((s >> 32) mod 1000003) −
+500001)/4096, k, −k and (s mod 11) − 5. Compare every ready estimate
+and both coordinates of every ready CDF boundary. Equal-height
+weighted startup uses a separate native test because the reference
+sort does not specify the order of equal keys. See
+[wave 49](e-series/review-wave49.md) for results.
