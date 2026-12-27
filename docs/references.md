@@ -8321,3 +8321,18 @@ the same two functions in written order, flip (a, t) ↦ 7a − t on
 (y, x) and bind c in that function before passing y. Finally chain
 the composite, the flow and the bound function on x. Compare with
 the closed forms in [wave 45](f-series/review-wave45.md).
+
+## Boost.Assign bounded construction
+
+Use [the list inserter and list builder](../prompts/f-adapters.md#wave-46--builders-for-ordered-sequences)
+at `ed938773ebdaf8cec5aba034be3d22ab20f6f2d3`. For case i from
+0 to 8,191, take n = i mod 37, r = 17i mod 47, k = 13i mod 67,
+h = 19i mod (k + 1) and m = i mod 17. Start the list with i and −i.
+Add n copies of i − 20. Generate r values i + 3j for one-based j.
+Supply k values 5 + 2j for zero-based j and set the bound to allow
+h more. Pass that prefix to the reference range call.
+
+Start a separate 17-element array with i, repeat i + 1 a further m
+times and fill the remaining cells with consecutive integers starting
+at r + 1. Compare both sequences, length and counts against explicit
+lists as in [wave 46](f-series/review-wave46.md).
