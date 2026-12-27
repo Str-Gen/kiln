@@ -3,7 +3,7 @@
 [Family counts](../README.md#boost-and-kiln-at-a-glance) use the
 [pinned Boost tree](https://github.com/boostorg/boost/tree/0a88d6c4156283adb7e9333321bae8c9824a443c/libs).
 Each module appears once, grouped by its main use in Kiln. Some Boost
-libraries belong to several upstream categories.
+libraries belong to several [upstream categories](boost-categories.md).
 
 **Implemented** means Kiln exposes at least one core operation.
 **Related** means the public API solves a nearby problem with a different

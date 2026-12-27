@@ -12,7 +12,8 @@ comparisons. Kiln builds and runs without Boost.
 
 Each row shows how many Boost modules in that family have at least one core
 operation implemented in Kiln. The [inventory](docs/references.md#boost-module-inventory)
-counts each module once. Follow a family to see supported APIs and gaps.
+counts each module once. Follow a family for APIs and gaps, or see
+[Boost’s overlapping categories](docs/boost-categories.md).
 
 | Boost family | Modules implemented |
 |---|---:|
