@@ -155,6 +155,10 @@ test-f-series = { depends-on = [
     "test-aligned-subspan",
     "test-aligned-buffer",
     "test-aligned-arena",
+    "test-scope-exit",
+    "test-scope-success",
+    "test-scope-fail",
+    "test-unique-resource",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -305,6 +309,10 @@ example-f-series = { depends-on = [
     "example-aligned-subspan",
     "example-aligned-buffer",
     "example-aligned-arena",
+    "example-scope-exit",
+    "example-scope-success",
+    "example-scope-fail",
+    "example-unique-resource",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -602,6 +610,14 @@ test-aligned-buffer = "mojo run -I src tests/test_aligned_buffer.mojo"
 example-aligned-buffer = "mojo run -I src examples/aligned_buffer.mojo"
 test-aligned-arena = "mojo run -I src tests/test_aligned_arena.mojo"
 example-aligned-arena = "mojo run -I src examples/aligned_arena.mojo"
+test-scope-exit = "mojo run -I src tests/test_scope_exit.mojo"
+example-scope-exit = "mojo run -I src examples/scope_exit.mojo"
+test-scope-success = "mojo run -I src tests/test_scope_success.mojo"
+example-scope-success = "mojo run -I src examples/scope_success.mojo"
+test-scope-fail = "mojo run -I src tests/test_scope_fail.mojo"
+example-scope-fail = "mojo run -I src examples/scope_fail.mojo"
+test-unique-resource = "mojo run -I src tests/test_unique_resource.mojo"
+example-unique-resource = "mojo run -I src examples/unique_resource.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

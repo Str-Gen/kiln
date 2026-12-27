@@ -2466,6 +2466,30 @@ r(28, used + 1). Otherwise request count mod 109 bytes with the
 same alignment and advance over padding and content on success.
 Compare returned offsets and the new used length after each step.
 
+## Boost.Scope actions and resources
+
+Use [scope_exit.hpp](https://github.com/boostorg/scope/blob/ff93702e3cd823caee81e74798e6cbe0929462d7/include/boost/scope/scope_exit.hpp),
+`scope_success.hpp`, `scope_fail.hpp` and `unique_resource.hpp`
+at the same revision under the [Boost Software License](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Keep C++ adapters in ignored sources. See the [review](f-series/review-wave38.md).
+
+For 32,768 steps update s from 20261227 by
+6364136223846793005s + 1442695040888963407 modulo 2⁶⁴.
+Nest an exit action moved from another guard, a success action
+and an inner failure action. Each appends digit 1, 2 or 3
+respectively. Disable these with bits 0, 1 and 2. Bit 3 raises
+inside, bit 4 returns early and bit 5 raises after the inner
+block, in that priority order. Append 4 on catching an error.
+
+Start a resource with ((s shifted right by 12) mod 9) − 1
+and move it. Use −1 as the invalid value. For j from 0 to 4
+let x be s shifted right by 20 + 8j. For x mod 4 equal to 0
+reset to empty. At 1 release without cleanup, retaining the last
+released value. Otherwise adopt ((x shifted right by 2) mod 10)
++ 10(j+1), using −1 when x shifted right by 3 is a multiple of
+11. Compare event order, last release, final held value and all
+cleanup calls including destruction.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

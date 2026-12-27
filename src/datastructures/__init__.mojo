@@ -1046,3 +1046,12 @@ from .alignment import (
     AlignedBuffer,
     AlignedArena,
 )
+from .scope import (
+    ScopeControl,
+    on_scope_exit,
+    on_scope_success,
+    on_scope_fail,
+    ResourceError,
+    ResourcePolicy,
+    UniqueResource,
+)
