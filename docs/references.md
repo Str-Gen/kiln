@@ -8252,3 +8252,20 @@ included fractions 1/16, 1/8, 1/4, 3/8 and (k − 1/4)/n,
 passing one minus the fraction for the right tail. Compare direct
 order statistics, whole means and the separate expressions recorded
 in [wave 50](e-series/review-wave50.md).
+
+## Boost.Accumulators weighted moments
+
+Use [the four weighted estimators](../prompts/e-extensions.md#wave-51--weighted-moments)
+at `6bd97b3843f3488af28c18aa9d0f06275b6c6c75` with doubles and
+positive weights. For stream s from 0 to 4,095 set n to 17 + (37s
+mod 191). Start u at 20261227 + s, advancing before each row by
+6364136223846793005u + 1442695040888963407 modulo 2⁶⁴. Use
+
+- x = (((u >> 32) mod 81) − 40)/8
+- y = (((u >> 16) mod 127) − 63)/16
+- w = (1 + u mod 17)/4
+
+Compare covariance, skewness, excess and raw powers one through four.
+Repeat the centered comparisons after adding 2⁴² to x and subtracting
+2⁴² from y. Split after s mod (n + 1) rows and merge the pieces.
+See [wave 51](e-series/review-wave51.md) for the exact-sum check.

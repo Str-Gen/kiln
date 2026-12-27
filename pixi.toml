@@ -207,6 +207,10 @@ example-e-series = { depends-on = [
     "example-weighted-density",
     "example-tail-quantile",
     "example-tail-mean",
+    "example-weighted-covariance",
+    "example-weighted-moment",
+    "example-weighted-skewness",
+    "example-weighted-kurtosis",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -409,7 +413,19 @@ test-e-series = { depends-on = [
     "test-weighted-density",
     "test-tail-quantile",
     "test-tail-mean",
+    "test-weighted-covariance",
+    "test-weighted-moment",
+    "test-weighted-skewness",
+    "test-weighted-kurtosis",
 ] }
+test-weighted-kurtosis = "mojo run --fp-mode contract=off -I src tests/test_weighted_kurtosis.mojo"
+example-weighted-kurtosis = "mojo run --fp-mode contract=off -I src examples/weighted_kurtosis.mojo"
+test-weighted-skewness = "mojo run --fp-mode contract=off -I src tests/test_weighted_skewness.mojo"
+example-weighted-skewness = "mojo run --fp-mode contract=off -I src examples/weighted_skewness.mojo"
+test-weighted-moment = "mojo run --fp-mode contract=off -I src tests/test_weighted_moment.mojo"
+example-weighted-moment = "mojo run --fp-mode contract=off -I src examples/weighted_moment.mojo"
+test-weighted-covariance = "mojo run --fp-mode contract=off -I src tests/test_weighted_covariance.mojo"
+example-weighted-covariance = "mojo run --fp-mode contract=off -I src examples/weighted_covariance.mojo"
 test-tail-mean = "mojo run --fp-mode contract=off -I src tests/test_tail_mean.mojo"
 example-tail-mean = "mojo run --fp-mode contract=off -I src examples/tail_mean.mojo"
 test-tail-quantile = "mojo run --fp-mode contract=off -I src tests/test_tail_quantile.mojo"
