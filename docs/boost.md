@@ -24,11 +24,11 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `container` | Implemented | [Static](static-vector.md), [small](small-vector.md) and [stable](blue1/stable_vector.md) vectors, [DeVector](blue1/devector.md), [flat](flat-containers.md) and [ordered](ordered-map-multiset.md) collections, [FlatMultiMap](blue1/flat_multimap.md), [ForwardList](forward-list.md) | Allocator policies and transfers between lists |
-| `circular_buffer` | Implemented | [CircularBuffer](circular-buffer.md) with eviction and borrowed spans | Space-optimized ring |
+| `container` | Implemented | [Static](static-vector.md), [small](small-vector.md) and [stable](blue1/stable_vector.md) vectors, [DeVector](blue1/devector.md), [flat](flat-containers.md) and [ordered](ordered-map-multiset.md) collections, [FlatMultiMap](blue1/flat_multimap.md), [ForwardList](forward-list.md) and [linked deque range transfer](addressable-storage.md) | Allocator policies |
+| `circular_buffer` | Implemented | [CircularBuffer](circular-buffer.md) with eviction and borrowed spans, [space-optimized buffer](addressable-storage.md) | Custom allocator policies |
 | `unordered` | Implemented | [HashMap and HashSet](scalar-hash-containers.md) with [optional SIMD](hash-probing.md), [HashMultiSet](blue1/hash_multiset.md), [HashMultiMap](hash-multimap.md) | Concurrent maps and sets |
 | `bimap`, `multi_index` | Implemented | [BiMap](bimap.md), [ManyToOne](blue1/many_to_one.md), [MultiIndex](multi-index.md), [RankedMultiMap](blue1/ranked_multimap.md), [RandomAccessIndex](blue1/random_access_index.md) | Arbitrary combinations of indices on one collection |
-| `heap` | Implemented | [D-ary, binomial, Fibonacci, pairing and skew heaps](heaps.md), [mutable d-ary handles](blue1/handle_heap.md) | Addressable Fibonacci decrease-key and cascading cuts |
+| `heap` | Implemented | [D-ary, binomial, Fibonacci, pairing and skew heaps](heaps.md), [mutable d-ary handles](blue1/handle_heap.md) and [addressable Fibonacci priorities](addressable-storage.md) | Stable references across melds |
 | `icl` | Implemented | [Joining sets and maps](interval-algebra.md), [split sets](blue1/split_interval_set.md) and [split maps](blue1/split_interval_map.md) | General open and closed endpoint policies |
 | `dynamic_bitset`, `bloom` | Implemented | [DynamicBitSet](dynamic-bitset.md), [block import/export](blue1/bit_blocks.md), [rank and select](blue1/bit_select.md), [BloomFilter](blue1/bloom_filter.md), [blocked Bloom keys and packed queries](packed-masks.md#blocked-bloom-membership) | Multiple blocks per key and custom block types |
 | `intrusive` | Related | [Red-black](red-black-tree.md), [AVL](avl-tree.md), [splay](splay-tree.md), [scapegoat](scapegoat-tree.md) and [treap](treap.md) sets | Kiln owns the nodes. There are no embedded hooks. |
@@ -39,7 +39,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `graph` | Implemented | [Storage](graph-storage.md), [traversal](graph-algorithms.md), [paths and spanning trees](weighted-graph-algorithms.md), [flow](maximum-flow.md), [matching](blue1/weighted_matching.md), [planarity](blue1/planarity.md), [PageRank](blue1/page_rank.md), [bandwidth, automatic ordering and wavefront](graph-layout.md) | GraphML and Graphviz I/O |
+| `graph` | Implemented | [Storage](graph-storage.md), [traversal](graph-algorithms.md), [paths and spanning trees](weighted-graph-algorithms.md), [flow](maximum-flow.md), [matching](blue1/weighted_matching.md), [planarity](blue1/planarity.md), [PageRank](blue1/page_rank.md), [bandwidth, automatic ordering and wavefront](graph-layout.md), [metrics, ordering, coloring and mean cycles](graph-metrics.md), [addressable Dijkstra](addressable-storage.md) | GraphML and Graphviz I/O |
 | `property_map` | Implemented | [Readable and writable vertex maps](graph-layout.md#f033--vertex-properties) with dense or sparse storage | Arbitrary key types and edge property maps |
 | `graph_parallel`, `property_map_parallel` | Absent | — | — |
 
@@ -47,16 +47,16 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `geometry`, `polygon` | Implemented | [RTree](r-tree.md) with [bulk packing](blue1/packed_r_tree.md), [hulls](blue1/convex_hull.md), [convex intersections](blue1/convex_intersection.md), rectangle union [area](blue1/rectangle_union.md) and [perimeter](blue1/rectangle_perimeter.md) | Geographic strategies, general polygon overlays |
-| `gil` | Related | [Grayscale rasters](raster.md) and [image analysis](image-analysis.md) | No general color model or image file codecs |
+| `geometry`, `polygon` | Implemented | [RTree](r-tree.md) with [bulk packing](blue1/packed_r_tree.md), [hulls](blue1/convex_hull.md), [convex intersections](blue1/convex_intersection.md), rectangle union [area](blue1/rectangle_union.md), [perimeter](blue1/rectangle_perimeter.md) and [polyline operations](polyline-geometry.md) | Geographic strategies, general polygon overlays |
+| `gil` | Implemented | [Grayscale rasters](raster.md), [RGB and RGBA views, conversion and planes](color.md) and [image analysis](image-analysis.md) | Image file codecs |
 
 ## Statistics, random numbers and mathematics
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `histogram` | Implemented | [Regular](histogram.md), [variable](blue1/variable_histogram.md), [category](blue1/category_histogram.md), [weighted](blue1/weighted_histogram.md), [dense](blue1/dense_histogram_2d.md) and [sparse](blue1/sparse_histogram_2d.md) 2D bins | Arbitrary-dimensional axes |
+| `histogram` | Implemented | [Regular](histogram.md), [variable](blue1/variable_histogram.md), [category](blue1/category_histogram.md), [weighted](blue1/weighted_histogram.md), [dense](blue1/dense_histogram_2d.md) and [sparse](blue1/sparse_histogram_2d.md) 2D bins, [fixed-rank histograms, projections and rebinning](multidimensional-histograms.md) | Arbitrary axis types at each dimension |
 | `accumulators` | Implemented | [Running statistics](statistics.md), [window statistics](rolling.md), [profiles](blue1/profile_histogram.md) and [P² quantiles](streaming-summaries.md) | Weighted or simultaneous streaming quantiles |
-| `math` | Implemented | [Statistics](sample-statistics.md), [mean and sequence tests](inference.md), [regression, rank dependence and model checks](model-checks.md), [distributions](distributions.md), [gamma ratios and derivatives](gamma-functions.md), [incomplete integrals, quantiles and normal tails](probability-kernels.md), [Lambert W, exponential integrals, zeta and sinc](transcendentals.md), [orthogonal polynomials](orthogonal-bases.md), [Chebyshev approximation, Jacobi polynomials and spherical harmonics](spectral-tools.md), [Bessel and Airy functions](wave-functions.md), [interpolation](interpolation.md), [PCHIP, Akima and higher Hermite curves](shape-interpolation.md), [Bézier paths and Catmull–Rom](parametric-curves.md), [periodic and sinc interpolation](cardinal-interpolation.md), [quadrature](quadrature.md), [adaptive and Fourier integration](integration.md), [central differences](numerical-stability.md), [jets and gradient tapes](automatic-differentiation.md), [adaptive differences and smoothing](numerical-differentiation.md), [differential evolution](differential-evolution.md), [polynomials](e-series/polynomial.md), [division](e-series/polynomial-divmod.md), [GCD](e-series/polynomial-gcd.md), [Estrin evaluation](e-series/estrin.md), [bracketed roots](root-finding.md), [cubic and quartic roots](real-roots.md), [continued fractions](continued-fractions.md), [adaptive sums and Cohen acceleration](series-summation.md) | Mixed partial derivatives and most special functions |
+| `math` | Implemented | [Statistics](sample-statistics.md), [mean and sequence tests](inference.md), [regression, rank dependence and model checks](model-checks.md), [distributions](distributions.md) with [positive](positive-distributions.md), [bounded](bounded-distributions.md), [location and scale](location-distributions.md), [inference](inference-distributions.md), [count](count-distributions.md), [extreme](extreme-distributions.md) and [noncentral](noncentral-distributions.md) laws, [gamma ratios and derivatives](gamma-functions.md), [incomplete integrals, quantiles and normal tails](probability-kernels.md), [Lambert W, exponential integrals, zeta and sinc](transcendentals.md), [orthogonal polynomials](orthogonal-bases.md), [Chebyshev approximation, Jacobi polynomials and spherical harmonics](spectral-tools.md), [Bessel and Airy functions](wave-functions.md), [Carlson](carlson.md) and [elliptic functions](elliptic-integrals.md), [interpolation](interpolation.md), [PCHIP, Akima and higher Hermite curves](shape-interpolation.md), [Bézier paths and Catmull–Rom](parametric-curves.md), [periodic and sinc interpolation](cardinal-interpolation.md), [quadrature](quadrature.md), [adaptive and Fourier integration](integration.md), [central differences](numerical-stability.md), [jets and gradient tapes](automatic-differentiation.md), [adaptive differences and smoothing](numerical-differentiation.md), [differential evolution](differential-evolution.md), [polynomials](e-series/polynomial.md), [division](e-series/polynomial-divmod.md), [GCD](e-series/polynomial-gcd.md), [Estrin evaluation](e-series/estrin.md), [bracketed roots](root-finding.md), [cubic and quartic roots](real-roots.md), [continued fractions](continued-fractions.md), [adaptive sums and Cohen acceleration](series-summation.md) | Mixed partial derivatives and most special functions |
 | `random` | Implemented | [MT19937](e-series/mt19937.md), [engine adapters](e-series/independent-bits.md), [Sobol](e-series/sobol.md), [Faure](e-series/faure.md), [Niederreiter](e-series/niederreiter.md), [triangle](e-series/triangle-sampler.md), [piecewise constant](e-series/piecewise-constant.md), [piecewise linear](e-series/piecewise-linear.md) and [sphere](e-series/sphere.md) sampling | Gamma, beta and Poisson generators |
 
 ## Arrays and numerical methods
@@ -74,7 +74,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `integer` | Implemented | [GCD and checked LCM](e-series/integer-factors.md), [Bézout coefficients](e-series/bezout.md), [power bounds](e-series/integer-bounds.md), [field masks](e-series/bit-field-masks.md) | General integer type selection |
 | `numeric/conversion` | Implemented | [Checked integer casts, rounding policies and lane errors](numeric-conversion.md) | Floating destinations and user-defined numeric types |
 | `rational`, `safe_numerics`, `logic` | Implemented | [Reduced fractions and checked integers](checked-values.md), [three-valued logic](packed-masks.md) | Arbitrary-precision fractions and user-defined promotion policies |
-| `decimal`, `int128`, `multiprecision`, `numeric/interval`, `ratio`, `units` | Absent | — | — |
+| `numeric/interval` | Implemented | [Closed intervals, outward rounding, division and Horner bounds](real-intervals.md) | Transcendental functions |
+| `decimal`, `int128`, `multiprecision`, `ratio`, `units` | Absent | — | — |
 
 ## Strings and parsing
 
@@ -83,7 +84,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `static_string` | Implemented | [BoundedString](blue1/bounded_string.md) for bytes | Generic character types |
 | `tokenizer` | Implemented | [Escaped lists](byte-splitting.md#escaped-lists) with separate or packed fields, [lazy character and offset tokens](tokenization.md) | Locale-sensitive classes, custom iterator over a stream |
 | `locale`, `regex` | Related | [UTF validation and transcoding](stream-text.md), [wildcard matching](search-replace.md) | No locale services or regular expression engine |
-| `conversion`, `convert`, `format`, `lexical_cast`, `nowide`, `parser`, `spirit`, `xpressive` | Absent | — | — |
+| `convert`, `lexical_cast` | Implemented | [Whole-field conversions, policies and columns](field-conversion.md) | Locales and arbitrary stream extraction |
+| `conversion`, `format`, `nowide`, `parser`, `spirit`, `xpressive` | Absent | — | — |
 
 ## Data formats, dates and checksums
 
@@ -91,8 +93,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 |---|---|---|---|
 | `endian`, `charconv` | Implemented | [Checked scalar and packed SIMD fields](endian.md), [transactional records](records.md), [finite Float64 decimal conversion](decimal.md), [integer text in bases 2–36](integer-text.md) | Other floating formats and hexadecimal floats |
 | `crc` | Implemented | [Streaming CRC and batches of records](crc.md), 8–64 bits | Bit-at-a-time input and narrower checksums |
-| `url`, `json` | Implemented | [URI views, paths, query pairs and escapes](url.md), [incremental JSON, document access, pointers and serialization](json.md) | Mutable URL builder, arbitrary edits to a JSON tree |
-| `property_tree` | Related | [INI parsing](record-formats.md) | No general property tree |
+| `url`, `json` | Implemented | [URI views, paths, query pairs and escapes](url.md), [normalization, resolution and editing](url-editing.md), [incremental JSON, document access, pointers and serialization](json.md) | Whole-URL component setters, arbitrary edits to a JSON tree |
+| `property_tree` | Implemented | [Ordered children, paths, INI and JSON](property-tree.md) | XML and INFO readers |
 | `uuid`, `date_time` | Implemented | [UUID text and bytes](records.md), [Gregorian and ISO week dates](calendar.md) | UUID generators, time zones |
 | `serialization` | Absent | — | — |
 
@@ -112,7 +114,9 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `chrono`, `dll`, `filesystem`, `io`, `iostreams`, `log`, `process`, `program_options`, `signals2`, `stacktrace`, `system`, `timer`, `winapi` | Absent | — | — |
+| `program_options` | Implemented | [Command-line options, settings and typed values](program-options.md) | Notifications and custom option styles |
+| `iostreams` | Implemented | [Byte devices, newline filters, counters and tees](byte-streams.md) | File devices and compression |
+| `chrono`, `dll`, `filesystem`, `io`, `log`, `process`, `signals2`, `stacktrace`, `system`, `timer`, `winapi` | Absent | — | — |
 
 ## Memory and value types
 

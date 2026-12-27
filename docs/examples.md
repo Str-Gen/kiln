@@ -28,6 +28,23 @@ Check each numerical contract for floating-point options such as
 
 ## Example commands
 
+| Task | Run after `pixi run` |
+|---|---|
+| [Read and combine settings](program-options.md) | `example-option-values` |
+| [Parse typed columns](field-conversion.md) | `example-convert-column` |
+| [Normalize line endings](byte-streams.md) | `example-newline-filter` |
+| [Navigate a document](property-tree.md) | `example-property-path` |
+| [Resolve a relative reference](url-editing.md) | `example-resolve-uri` |
+| [Update a heap priority](addressable-storage.md) | `example-addressable-fibonacci-heap` |
+| [Find an extremal mean cycle](graph-metrics.md) | `example-mean-cycle` |
+| [Simplify a line](polyline-geometry.md) | `example-simplify-polyline` |
+| [Convert image pixels](color.md) | `example-rgb-gray` |
+| [Project histogram axes](multidimensional-histograms.md) | `example-histogram-project` |
+| [Bound a polynomial](real-intervals.md) | `example-interval-horner` |
+| [Evaluate elliptic functions](elliptic-integrals.md) | `example-jacobi-elliptic` |
+| [Compute a count quantile](count-distributions.md) | `example-hypergeometric-distribution` |
+| [Compute a noncentral tail](noncentral-distributions.md) | `example-noncentral-t-distribution` |
+
 <details>
 <summary>Searching, sorting and statistics</summary>
 
@@ -129,8 +146,7 @@ conflicting insertions or renames. Run
 
 `DAryHeap`, `BinomialHeap`, `FibonacciHeap`, `PairingHeap`, and `SkewHeap`
 provide scalar owning priority queues with compile-time ordering, independent
-copies, and donor-emptying merge. Fibonacci exposes the non-addressable subset;
-node-heap arena transfer makes public merge linear in donor retained storage,
+copies, and donor-emptying merge. Node-heap arena transfer makes public merge linear in donor retained storage,
 plus algorithm and growth costs. See [heap contracts](heaps.md).
 Run `pixi run test-heaps` or `pixi run example-heaps`.
 
