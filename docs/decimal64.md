@@ -66,3 +66,26 @@ Arithmetic, comparison, quantizing and writing have bounded time
 and constant scratch space at this precision, excluding writer
 costs. Results are independent values. No runtime operation
 depends on a C++ library.
+
+## Products, quotients and stepping
+
+[Product](../examples/decimal_product.mojo) · [Division](../examples/decimal_division.mojo) · [Fused result](../examples/decimal_fma.mojo) · [Neighbors](../examples/decimal_neighbors.mojo) · [Review](e-series/review-wave43.md)
+
+`x * y` prefers the sum of the input exponents. `x / y` prefers
+their difference when the result is exact and extends the
+precision as needed. For example, 1 divided by 8 gives 0.125 and
+1.00 divided by 2 gives 0.50. Division by zero, including zero
+over zero, raises `Decimal64Error.division_by_zero`.
+
+Use `x.fma(y, z)` to round the combined product and sum once. This
+can recover digits lost in a separate multiplication. For x equal
+to 1 + 10⁻¹⁵ and y equal to 1 − 10⁻¹⁵, multiplying and subtracting
+one gives zero. Fusing the same operations gives −10⁻³⁰. Even if
+the intermediate product would overflow on its own, the fused
+operation succeeds when the final result fits.
+
+`x.next_up()` and `x.next_down()` step to the immediately adjacent
+numeric value. Equal values with different scales have the same
+neighbors. Around zero and throughout the subnormal range a step
+is 10⁻³⁹⁸. The spacing changes at powers of ten. Stepping beyond
+either finite endpoint raises `overflow`.

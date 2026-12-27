@@ -8075,3 +8075,31 @@ Also parse c followed by a point, unsigned v and exponent h. Use
 [Multiprecision](../prompts/e-next.md#wave-37--owned-integers)
 `cpp_int` for independent alignment, whole-number division and
 nearest-even rounding at the required exponent.
+
+## Boost.Decimal products and adjacency
+
+Use the [same Decimal revision](#boostdecimal-finite-quantities)
+and rounding mode for `operator*`, `operator/`, `fma` and `nextafter`
+towards both infinities. For the [review](e-series/review-wave43.md)
+reset s to the same seed. Take three updates per row u, v and w.
+Compute a, b and c from these as above. Compute e, f and g from
+the same words with right shifts of 11, 12 and 13 respectively.
+For even i, replace g by e + f + ((w shifted right by 21) mod 41)
+− 5 and clamp g to [−398, 369]. Apply these overrides in order
+starting with row zero.
+
+| Multiple of | Change |
+|---:|---|
+| 7 | a = i mod 17 − 8 |
+| 13 | b = i mod 41 − 20 |
+| 29 | b = 1, f = 0, c = −a, g = e |
+| 97 | a = 2000000000000001, b = 5, c = −1 for even i and 1 otherwise, e = f = 0, g = −398 |
+| 173 | a = 9999999999999999, e = 369, b = 2, f = 0, c = −a, g = e |
+
+For all 49,152 rows compare exact stored terms and errors to
+`cpp_int`. Align the full product with the addend before rounding.
+Use the quotient's leading decimal place to select the denominator
+for integer rounding. For neighbors expand to the finest allowed
+scale and step one unit, allowing another digit towards zero at
+a decade boundary. Check numeric equality against Boost after
+normalizing trailing zeros. Handle zero divisors separately.

@@ -12,6 +12,7 @@ enum Decimal64Error(Equatable, ImplicitlyCopyable, Writable):
     case overflow
     case invalid_quantum
     case precision
+    case division_by_zero
 
 
 comptime _MIN_Q = -398
@@ -170,6 +171,109 @@ struct Decimal64(Comparable, ImplicitlyCopyable, Writable):
     def __sub__(self, other: Self) raises Decimal64Error -> Self:
         """Subtract at the finer scale and round only the final value."""
         return self + (-other)
+
+    def __mul__(self, other: Self) raises Decimal64Error -> Self:
+        """Multiply exactly before rounding. Prefer the sum of exponents."""
+        return Self._pack(
+            Int128(self._c) * Int128(other._c), self._e + other._e
+        )
+
+    def __truediv__(self, other: Self) raises Decimal64Error -> Self:
+        """Divide at full precision. Prefer the exponent difference when exact.
+        """
+        if other._c == 0:
+            raise Decimal64Error.division_by_zero
+        var e = self._e - other._e
+        if not self._c:
+            return Self._pack(0, e)
+        var a = UInt128(abs(self._c))
+        var b = UInt128(abs(other._c))
+        # Choose the finest grid with room for all integer digits.
+        # Both scaled operands and twice the remainder fit 33 digits.
+        var scale = 15 + _digits(Int128(b)) - _digits(Int128(a))
+        if a * UInt128(_pow10(scale)) < b * 1000000000000000:
+            scale += 1
+        scale = min(scale, e - _MIN_Q)
+        if scale < -16:
+            return Self(_coefficient=0, _exponent=_MIN_Q)
+        if scale < 0:
+            b *= UInt128(_pow10(-scale))
+        else:
+            a *= UInt128(_pow10(scale))
+        var quotient = a // b
+        var twice = (a - quotient * b) * 2
+        var q = Int(quotient)
+        if twice:
+            q += Int(twice > b or (twice == b and Bool(q & 1)))
+        else:
+            # Remove only places added to obtain the quotient.
+            while scale > 0 and q % 10 == 0:
+                q //= 10
+                scale -= 1
+        var negative = (self._c < 0) != (other._c < 0)
+        return Self._pack(Int128(-q if negative else q), e - scale)
+
+    @staticmethod
+    def _fused(
+        coarse: Int128, e: Int, fine: Int128, f: Int
+    ) raises Decimal64Error -> Self:
+        # Either coefficient can have up to 32 digits. Prefer f,
+        # the finer scale. A zero high term needs no alignment.
+        if not coarse:
+            return Self._pack(fine, f)
+        var gap = e - f
+        var high = -coarse if coarse < 0 else coarse
+        var pad = 35 - _digits(high)
+        if gap <= pad:
+            return Self._pack(coarse * _pow10(gap) + fine, f)
+        # Keep 35 places of the larger term. The truncated smaller term
+        # has at most 31 digits, leaving enough places for one rounding
+        # even after cancellation. Use a sticky bit for the rest.
+        high *= _pow10(pad)
+        var drop = gap - pad
+        var low = -fine if fine < 0 else fine
+        var kept = Int128(0)
+        var sticky = low != 0
+        if drop < 32:
+            var factor = _pow10(drop)
+            kept = low // factor
+            sticky = kept * factor != low
+        if (coarse < 0) == (fine < 0):
+            high += kept
+        else:
+            # Subtracting a nonempty fractional tail borrows one unit.
+            # The complement of that tail is also nonzero.
+            high -= kept + Int128(sticky)
+        return Self._pack(-high if coarse < 0 else high, e - pad, sticky)
+
+    def fma(self, multiplier: Self, addend: Self) raises Decimal64Error -> Self:
+        """Round self * multiplier + addend only once, including at the limits.
+        """
+        var product = Int128(self._c) * Int128(multiplier._c)
+        var e = self._e + multiplier._e
+        if e >= addend._e:
+            return Self._fused(product, e, Int128(addend._c), addend._e)
+        return Self._fused(Int128(addend._c), addend._e, product, e)
+
+    def next_up(self) raises Decimal64Error -> Self:
+        """Return the next larger value at full precision or raise overflow."""
+        if not self._c:
+            return Self(_coefficient=1, _exponent=_MIN_Q)
+        var pad = min(self._e - _MIN_Q, 16 - _digits(Int128(abs(self._c))))
+        var e = self._e - pad
+        var x = self._c * Int(_pow10(pad))
+        if x == -1000000000000000 and e > _MIN_Q:
+            # Spacing below a power of ten is ten times smaller.
+            return Self(_coefficient=1 - _CAP, _exponent=e - 1)
+        if x == _CAP - 1:
+            if e == _MAX_Q:
+                raise Decimal64Error.overflow
+            return Self(_coefficient=1000000000000000, _exponent=e + 1)
+        return Self(_coefficient=x + 1, _exponent=e)
+
+    def next_down(self) raises Decimal64Error -> Self:
+        """Return the next smaller value at full precision or raise overflow."""
+        return -((-self).next_up())
 
     def quantize(self, exponent: Int) raises Decimal64Error -> Self:
         """Round to an explicit quantum, rejecting unrepresentable scales."""

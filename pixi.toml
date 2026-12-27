@@ -175,6 +175,10 @@ example-e-series = { depends-on = [
     "example-decimal-sum",
     "example-decimal-text",
     "example-decimal-quantize",
+    "example-decimal-product",
+    "example-decimal-division",
+    "example-decimal-fma",
+    "example-decimal-neighbors",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -345,7 +349,19 @@ test-e-series = { depends-on = [
     "test-decimal-sum",
     "test-decimal-text",
     "test-decimal-quantize",
+    "test-decimal-product",
+    "test-decimal-division",
+    "test-decimal-fma",
+    "test-decimal-neighbors",
 ] }
+test-decimal-neighbors = "mojo run --fp-mode contract=off -I src tests/test_decimal_neighbors.mojo"
+example-decimal-neighbors = "mojo run --fp-mode contract=off -I src examples/decimal_neighbors.mojo"
+test-decimal-fma = "mojo run --fp-mode contract=off -I src tests/test_decimal_fma.mojo"
+example-decimal-fma = "mojo run --fp-mode contract=off -I src examples/decimal_fma.mojo"
+test-decimal-division = "mojo run --fp-mode contract=off -I src tests/test_decimal_division.mojo"
+example-decimal-division = "mojo run --fp-mode contract=off -I src examples/decimal_division.mojo"
+test-decimal-product = "mojo run --fp-mode contract=off -I src tests/test_decimal_product.mojo"
+example-decimal-product = "mojo run --fp-mode contract=off -I src examples/decimal_product.mojo"
 test-decimal-quantize = "mojo run --fp-mode contract=off -I src tests/test_decimal_quantize.mojo"
 example-decimal-quantize = "mojo run --fp-mode contract=off -I src examples/decimal_quantize.mojo"
 test-decimal-text = "mojo run --fp-mode contract=off -I src tests/test_decimal_text.mojo"
