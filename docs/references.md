@@ -7242,6 +7242,23 @@ bisect the smaller tail for up to 70 steps, doubling a bracket
 from [−1,1]. For the extended grid use the
 [log-radius check](e-series/review-wave32.md#additional-panels).
 
+## Specialized distribution panels
+
+Use [inverse_gamma](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/inverse_gamma.hpp),
+[inverse_gaussian](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/inverse_gaussian.hpp),
+[hyperexponential](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/hyperexponential.hpp)
+and [von_mises](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/von_mises.hpp).
+Apply the [positive law procedure](#positive-distribution-panels)
+under ignored `sources/E129`. Take 97 rows in each group from
+[specialized_inputs](../benchmarks/specialized_inputs.mojo).
+Use the first two parameters for each distribution except the
+mixture, where all three parameters are rates and the weights
+are 1, 2 and 5. Use binary64 and `cpp_bin_float_quad` on the same
+inputs. Invert the dimensionless inverse Gaussian separately and
+bound the nearly uniform angular endpoints. For the extended
+logarithmic, tail and moment checks also run `cpp_bin_float<80>`.
+See [Wave 33](e-series/review-wave33.md) for formulas and bounds.
+
 ## Horizon continuation
 
 

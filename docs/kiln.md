@@ -29,6 +29,7 @@ compatibility layer.
 | special functions | _special, _float_pair, gamma_functions, _psi, digamma, trigamma, polygamma | [Signed log gamma, ratios and derivatives](gamma-functions.md) |
 | probability kernels | _gamma_density, _gaussian_coordinates, _probability, incomplete_gamma, incomplete_beta, inverse_error, owens_t | [Incomplete integrals, quantiles and normal tails](probability-kernels.md) |
 | count distributions | count_distribution, count_laws | [Mass, direct tails and integer inverses](count-distributions.md) |
+| specialized laws | inference_distributions, specialized_distributions, von_mises | [Inverse gamma, inverse Gaussian, hyperexponential and circular laws](specialized-distributions.md) |
 | noncentral laws | noncentral_distributions, _poisson_mixture, noncentral_t | [Poisson mixtures and signed normal shifts](noncentral-distributions.md) |
 | continuous distributions | continuous_distribution, positive_distributions, bounded_distributions, location_distributions, skew_normal, inference_distributions, extreme_distributions, distributions | [Densities, tails and inverses](positive-distributions.md), [bounded laws](bounded-distributions.md), [location and scale](location-distributions.md), [classical inference](inference-distributions.md) and [radii and maxima](extreme-distributions.md) |
 | real functions | _pi_reduce, lambert_w, exponential_integral, riemann_zeta, cardinal_sine | [Lambert W, exponential integrals, zeta and sinc](transcendentals.md) |

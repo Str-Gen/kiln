@@ -135,6 +135,10 @@ example-e-series = { depends-on = [
     "example-noncentral-chi-squared-distribution",
     "example-noncentral-f-distribution",
     "example-noncentral-t-distribution",
+    "example-inverse-gamma-distribution",
+    "example-inverse-gaussian-distribution",
+    "example-hyperexponential-distribution",
+    "example-von-mises-distribution",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -265,7 +269,19 @@ test-e-series = { depends-on = [
     "test-noncentral-chi-squared-distribution",
     "test-noncentral-f-distribution",
     "test-noncentral-t-distribution",
+    "test-inverse-gamma-distribution",
+    "test-inverse-gaussian-distribution",
+    "test-hyperexponential-distribution",
+    "test-von-mises-distribution",
 ] }
+test-von-mises-distribution = "mojo run --fp-mode contract=off -I src tests/test_von_mises_distribution.mojo"
+example-von-mises-distribution = "mojo run --fp-mode contract=off -I src examples/von_mises_distribution.mojo"
+test-hyperexponential-distribution = "mojo run --fp-mode contract=off -I src tests/test_hyperexponential_distribution.mojo"
+example-hyperexponential-distribution = "mojo run --fp-mode contract=off -I src examples/hyperexponential_distribution.mojo"
+test-inverse-gaussian-distribution = "mojo run --fp-mode contract=off -I src tests/test_inverse_gaussian_distribution.mojo"
+example-inverse-gaussian-distribution = "mojo run --fp-mode contract=off -I src examples/inverse_gaussian_distribution.mojo"
+test-inverse-gamma-distribution = "mojo run --fp-mode contract=off -I src tests/test_inverse_gamma_distribution.mojo"
+example-inverse-gamma-distribution = "mojo run --fp-mode contract=off -I src examples/inverse_gamma_distribution.mojo"
 test-noncentral-t-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_t_distribution.mojo"
 example-noncentral-t-distribution = "mojo run --fp-mode contract=off -I src examples/noncentral_t_distribution.mojo"
 test-noncentral-f-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_f_distribution.mojo"

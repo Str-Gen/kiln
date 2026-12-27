@@ -230,6 +230,11 @@ from .parametric import BezierCurve, CatmullRom, CurvePoints
 from .cardinal import CardinalTrigonometric, WhittakerShannon
 from .continuous_distribution import ContinuousDistribution
 from .noncentral_t import NoncentralTDistribution
+from .specialized_distributions import (
+    InverseGaussianDistribution,
+    HyperexponentialDistribution,
+)
+from .von_mises import VonMisesDistribution
 from .noncentral_distributions import (
     NoncentralBetaDistribution,
     NoncentralChiSquaredDistribution,
@@ -254,6 +259,7 @@ from .inference_distributions import (
     StudentsTDistribution,
     FisherFDistribution,
     InverseChiSquaredDistribution,
+    InverseGammaDistribution,
 )
 from .location_distributions import (
     LogisticDistribution,
