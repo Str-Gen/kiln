@@ -9694,6 +9694,34 @@ elements into the returned count with multiplier 65,599 modulo
 readable and writable counts and counter after every operation.
 Use [separate worker tests](f-series/review-wave41.md) for concurrency.
 
+## Boost.Graph community detection
+
+Use [Newman–Girvan quality](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/louvain_quality_functions.hpp)
+and [aggregation and Louvain clustering](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/louvain_clustering.hpp)
+on an undirected adjacency list with vector-backed vertices and
+binary64 edge weights. Kiln accepts integral weights and uses
+[exact score comparisons](community.md). The pinned Mojo standard
+library supplies the storage and sorting primitives. It has no
+matching community objective.
+
+Use the [statechart generator](#booststatechart-hierarchical-dispatch)
+continuously across graphs j = 0 through 2,047. Take n = 1 + 47j mod
+23 and 1 + 37j mod (5n) edges. Use one draw per vertex with the
+high word modulo (1 + j mod n) as initial label. Use one draw s
+per edge, shifting right by 32 and 21 and reducing modulo n for
+the endpoints. Give it weight 1 + s mod 37. Use one draw per move
+for 32 successive changes, shifting by 33 and 12 respectively for
+the vertex and destination, again modulo n.
+
+Recompute full Boost quality before and after each change.
+Compare the coarse graph from `louvain_detail::aggregate` through
+its list of original vertices and a dense upper-triangle weight
+table. Separately run Boost clustering with `std::mt19937` seeded
+by 2026+j. Both optimizers start from singletons. Rescore each
+result independently with exact integer degrees and internal
+weights. Compare labels and scores separately because Boost
+shuffles the visitation order. See [wave 42](f-series/review-wave42.md).
+
 ## Boost.Ratio
 
 Use [ratio_fwd.hpp](https://github.com/boostorg/ratio/blob/6eceadad2eb04f00b8cae5e400f7bee34c2d501f/include/boost/ratio/ratio_fwd.hpp)

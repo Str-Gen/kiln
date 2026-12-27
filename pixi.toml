@@ -171,6 +171,10 @@ test-f-series = { depends-on = [
     "test-spsc-batch",
     "test-spsc-value",
     "test-bounded-counter",
+    "test-modularity",
+    "test-community-move",
+    "test-community-contract",
+    "test-louvain",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -337,6 +341,10 @@ example-f-series = { depends-on = [
     "example-spsc-batch",
     "example-spsc-value",
     "example-bounded-counter",
+    "example-modularity",
+    "example-community-move",
+    "example-community-contract",
+    "example-louvain",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -666,6 +674,14 @@ test-spsc-value = "mojo run -I src tests/test_spsc_value.mojo"
 example-spsc-value = "mojo run -I src examples/spsc_value.mojo"
 test-bounded-counter = "mojo run -I src tests/test_bounded_counter.mojo"
 example-bounded-counter = "mojo run -I src examples/bounded_counter.mojo"
+test-modularity = "mojo run -I src tests/test_modularity.mojo"
+example-modularity = "mojo run -I src examples/modularity.mojo"
+test-community-move = "mojo run -I src tests/test_community_move.mojo"
+example-community-move = "mojo run -I src examples/community_move.mojo"
+test-community-contract = "mojo run -I src tests/test_community_contract.mojo"
+example-community-contract = "mojo run -I src examples/community_contract.mojo"
+test-louvain = "mojo run -I src tests/test_louvain.mojo"
+example-louvain = "mojo run -I src examples/louvain.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
