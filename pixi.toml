@@ -139,6 +139,10 @@ example-e-series = { depends-on = [
     "example-inverse-gaussian-distribution",
     "example-hyperexponential-distribution",
     "example-von-mises-distribution",
+    "example-binomial-sampler",
+    "example-negative-binomial-sampler",
+    "example-geometric-sampler",
+    "example-poisson-sampler",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -273,7 +277,19 @@ test-e-series = { depends-on = [
     "test-inverse-gaussian-distribution",
     "test-hyperexponential-distribution",
     "test-von-mises-distribution",
+    "test-binomial-sampler",
+    "test-negative-binomial-sampler",
+    "test-geometric-sampler",
+    "test-poisson-sampler",
 ] }
+test-poisson-sampler = "mojo run --fp-mode contract=off -I src tests/test_poisson_sampler.mojo"
+example-poisson-sampler = "mojo run --fp-mode contract=off -I src examples/poisson_sampler.mojo"
+test-geometric-sampler = "mojo run --fp-mode contract=off -I src tests/test_geometric_sampler.mojo"
+example-geometric-sampler = "mojo run --fp-mode contract=off -I src examples/geometric_sampler.mojo"
+test-negative-binomial-sampler = "mojo run --fp-mode contract=off -I src tests/test_negative_binomial_sampler.mojo"
+example-negative-binomial-sampler = "mojo run --fp-mode contract=off -I src examples/negative_binomial_sampler.mojo"
+test-binomial-sampler = "mojo run --fp-mode contract=off -I src tests/test_binomial_sampler.mojo"
+example-binomial-sampler = "mojo run --fp-mode contract=off -I src examples/binomial_sampler.mojo"
 test-von-mises-distribution = "mojo run --fp-mode contract=off -I src tests/test_von_mises_distribution.mojo"
 example-von-mises-distribution = "mojo run --fp-mode contract=off -I src examples/von_mises_distribution.mojo"
 test-hyperexponential-distribution = "mojo run --fp-mode contract=off -I src tests/test_hyperexponential_distribution.mojo"

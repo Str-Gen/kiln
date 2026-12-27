@@ -7259,6 +7259,39 @@ bound the nearly uniform angular endpoints. For the extended
 logarithmic, tail and moment checks also run `cpp_bin_float<80>`.
 See [Wave 33](e-series/review-wave33.md) for formulas and bounds.
 
+## Count sampler panels
+
+E133–E136 use the [four distribution headers](../prompts/e-series.md#wave-34--count-generation)
+in [Boost.Random](https://github.com/boostorg/random/tree/edf1d832230b608ab633d9e0756469a309430b68)
+plus `independent_bits.hpp` and `mersenne_twister.hpp`. Use the
+corresponding distribution names in [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10)
+under `boost/math/distributions` and [Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588)
+`cpp_bin_float.hpp` for the log gamma replay. The linked commits
+use the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+
+In ignored `sources/E133` use `independent_bits_engine<mt19937,53,uint64_t>`
+and signed 64-bit counts. Set seed 20261227 + zero-based row index
+in the following order. Pair n or r and p by position.
+
+| Law | Counts | Probabilities or means |
+|---|---|---|
+| Binomial | 1, 5, 21, 43, 60, 101, 1024, 10000, 10⁶, 2147483647 three times | 0.5, 0.875, 0.5, 0.25, 0.9, 0.4, 0.5, 0.997, 0.16, 0.5, 10⁻⁹, 0.00003125 |
+| Negative binomial | 1, 2, 8, 9, 10, 50, 1800, 10⁶ | 0.5, 0.9, 0.01, 0.1, 0.925, 0.5, 0.06, 0.375 |
+| Geometric | — | 0.5, 0.99, 0.00001, 0.4, 0.125, 0.99999, 0.003 |
+| Poisson | — | 0.01, 0.5, 1, 9.999, 10, 11, 101, 2000, 65536, 10⁶, 10⁹, 2⁴⁰ |
+
+For each row use double parameters. At the maximum rate also
+run long double for the acceptance comparison. For r ≤ 8 replay
+r geometric draws per count alongside the separate gamma mixture.
+Evaluate the expected moments, mass and CDF with long double
+at floor(mean + j standard deviations), j from −3 to 3, clipped to
+support. Set `max_series_iterations<50000000>` for the largest
+Poisson CDF, which exceeded the default iteration cap.
+For [timings](../benchmarks/count_sampling.mojo) run
+`pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/count_sampling.mojo`.
+See [Wave 34](e-series/review-wave34.md) for all thresholds,
+stream differences and replay.
+
 ## Horizon continuation
 
 

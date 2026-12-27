@@ -815,6 +815,13 @@ from .digital_net import (
     NiederreiterSequence,
 )
 from .faure import FaureSequence
+from .random_sampler import RandomSampler
+from .count_sampling import (
+    BinomialSampler,
+    NegativeBinomialSampler,
+    GeometricSampler,
+    PoissonSampler,
+)
 from .continuous_sampling import (
     TriangleSampler,
     PiecewiseConstantSampler,
