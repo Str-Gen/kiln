@@ -44,6 +44,15 @@ Check each numerical contract for floating-point options such as
 | [Evaluate elliptic functions](elliptic-integrals.md) | `example-jacobi-elliptic` |
 | [Compute a count quantile](count-distributions.md) | `example-hypergeometric-distribution` |
 | [Compute a noncentral tail](noncentral-distributions.md) | `example-noncentral-t-distribution` |
+| [Draw counts](count-sampling.md) | `example-poisson-sampler` |
+| [Draw a positive amount](gamma-sampling.md) | `example-gamma-sampler` |
+| [Simulate a lifetime](tail-sampling.md) | `example-weibull-sampler` |
+| [Find a byte pattern](byte-regex.md) | `example-regex-search` |
+| [Read an ISO timestamp](civil-time.md) | `example-iso-timestamp` |
+| [Check a quantity’s dimensions](si-units.md) | `example-si-quantity` |
+| [Reuse a byte buffer](block-pools.md) | `example-chunk-pool` |
+| [Share identical labels](block-pools.md) | `example-flyweight` |
+| [Deliver ordered events](event-signal.md) | `example-event-signal` |
 
 <details>
 <summary>Searching, sorting and statistics</summary>
