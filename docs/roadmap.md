@@ -31,7 +31,7 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 
 The [first 40 targets](../prompts/f-series.md) are available in the
 package. The [next 40](../prompts/f-continuation.md) are implemented through F080.
-The [following 40](../prompts/f-next.md) are implemented through F116.
+The [following 40](../prompts/f-next.md) are implemented through F120.
 Each review separates local checks from
 outstanding verification on other hardware.
 
@@ -66,6 +66,7 @@ outstanding verification on other hardware.
 | F105–F108 | [Exact tick rounding, civil time of day, epoch offsets and ISO timestamps](civil-time.md) | [Wave 27](f-series/review-wave27.md) |
 | F109–F112 | [SI quantities, derived units, scale conversions and absolute temperatures](si-units.md) | [Wave 28](f-series/review-wave28.md) |
 | F113–F116 | [Contiguous byte runs, movable objects and retained or tracked interning](block-pools.md) | [Wave 29](f-series/review-wave29.md) |
+| F117–F120 | [Ordered signals, scoped connections, blocking and reentrant results](event-signal.md) | [Wave 30](f-series/review-wave30.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

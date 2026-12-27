@@ -992,3 +992,5 @@ from .continuous_sampling import (
     PiecewiseLinearSampler,
     sample_unit_sphere,
 )
+
+from .event_signal import Signal, Connection, ScopedConnection, ConnectionBlock

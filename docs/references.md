@@ -2281,6 +2281,22 @@ live equality classes and retained and tracked distinct counts.
 Boost sources and the external driver are separate from the
 package and test dependencies.
 
+## Boost.Signals2
+
+Use [Signals2 at e9fc828](https://github.com/boostorg/signals2/tree/e9fc828dd873cc1939a976ad39a585fa57f6c0ff/include/boost/signals2)
+with `signal.hpp`, `connection.hpp`, `shared_connection_block.hpp`
+and `optional_last_value.hpp`. Use grouped extended slots and
+`dummy_mutex` for the [single-threaded contract](event-signal.md).
+The [external trace](f-series/review-wave30.md) starts from
+41 connections, seed 20261227 and seven groups. Across 32,768
+steps replace, disable, block or unblock one slot, including
+callbacks which disconnect themselves. Include front and back
+insertion, scoped registration every 107 steps and disconnection
+of all slots every 211. Record the ordered result digest, final
+value, live count and per-slot delivery eligibility. Finish with
+a registration followed by nested emission during a callback.
+The Boost driver is separate from the package.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap
