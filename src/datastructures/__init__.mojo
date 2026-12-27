@@ -39,6 +39,8 @@ from .stream_text import (
     LineEnding,
     UTF8Index,
     utf8_to_utf16,
+    utf8_to_utf32,
+    utf32_to_utf8,
     utf16_to_utf8,
     TranscodeStatus,
     TranscodeResult,
@@ -1009,6 +1011,7 @@ from .substitution import (
 from .borrowed import JoinedView, sliced_view, map_keys, map_values
 from .function_adapters import compose, flow, flip, partial
 from .sequence_builder import BuilderError, SequenceBuilder
+from .variant_collection import VariantCollection, on_segment
 from .property_tree import (
     PropertyTree,
     PropertyKind,

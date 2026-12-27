@@ -209,3 +209,34 @@ runners.
 | Unbroken | 4.99e+04 (10) | 6.49e+04 (5.5) | 3.63e+04 (4.5e+02) | 5.81e+04 (1e+03) |
 | Mixed | 5.07e+04 (35) | 9.19e+04 (1.4e+02) | 8.43e+04 (1.2e+03) | 9.25e+04 (1.4e+03) |
 | Empty lines | 4.86e+04 (15) | 6.97e+04 (34) | 7.13e+04 (6.9e+02) | 4.56e+04 (1.1e+02) |
+
+## F189–F192 · Unicode recovery
+
+All four conversions take a complete input span, initialized output
+span, optional start index and optional policy. Width 1 is the default.
+Widths 2, 4, 8 and 16 use complete ASCII blocks and handle all other
+characters one at a time. Each call returns `TranscodeResult` with
+the absolute next source index, number of units written in this call
+and completion status. No terminator is added. A zero is data.
+
+| Conversion | Source unit | Output unit | Room for one scalar | Example |
+|---|---|---|---:|---|
+| `utf8_to_utf32` | UInt8 | UInt32 | 1 | [Decode](../examples/utf8_to_utf32.mojo) |
+| `utf32_to_utf8` | UInt32 | UInt8 | 4 | [Encode](../examples/utf32_to_utf8.mojo) |
+| `utf16_to_utf8` | UInt16 | UInt8 | 4 | [Read a surrogate pair](../examples/recover_utf16.mojo) |
+| `utf8_to_utf16` | UInt8 | UInt16 | 2 | [Recover a byte sequence](../examples/recover_utf8.mojo) |
+
+On `output_full`, reuse the same input with `start=result.next`
+and a fresh output span. The next scalar has consumed no input.
+The table gives the capacity that guarantees progress. On
+`invalid_input`, select a recovery policy or fix the input first.
+The default `UnicodePolicy.strict` stops at the malformed sequence.
+
+Both recovery policies emit U+FFFD. Choose `UnicodePolicy.replace`
+for maximal subparts. Choose `UnicodePolicy.nowide` to match
+Boost.Nowide's consumption. For example, hexadecimal E2 41 42
+becomes **�AB** with `replace` and **�B** with `nowide`. The latter
+consumes the attempted continuation even when it is an ASCII byte.
+Use strict decoding if a skipped delimiter would change meaning.
+
+[Exact recovery rules and measurements](f-series/review-wave48.md)

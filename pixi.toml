@@ -191,6 +191,14 @@ test-f-series = { depends-on = [
     "test-generate-values",
     "test-extend-range",
     "test-finish-array",
+    "test-variant-collection",
+    "test-typed-segment",
+    "test-visit-segments",
+    "test-remove-segment-if",
+    "test-utf8-to-utf32",
+    "test-utf32-to-utf8",
+    "test-recover-utf16",
+    "test-recover-utf8",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -377,6 +385,14 @@ example-f-series = { depends-on = [
     "example-generate-values",
     "example-extend-range",
     "example-finish-array",
+    "example-variant-collection",
+    "example-typed-segment",
+    "example-visit-segments",
+    "example-remove-segment-if",
+    "example-utf8-to-utf32",
+    "example-utf32-to-utf8",
+    "example-recover-utf16",
+    "example-recover-utf8",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -746,6 +762,22 @@ test-extend-range = "mojo run -I src tests/test_extend_range.mojo"
 example-extend-range = "mojo run -I src examples/extend_range.mojo"
 test-finish-array = "mojo run -I src tests/test_finish_array.mojo"
 example-finish-array = "mojo run -I src examples/finish_array.mojo"
+test-variant-collection = "mojo run -I src tests/test_variant_collection.mojo"
+example-variant-collection = "mojo run -I src examples/variant_collection.mojo"
+test-typed-segment = "mojo run -I src tests/test_typed_segment.mojo"
+example-typed-segment = "mojo run -I src examples/typed_segment.mojo"
+test-visit-segments = "mojo run -I src tests/test_visit_segments.mojo"
+example-visit-segments = "mojo run -I src examples/visit_segments.mojo"
+test-remove-segment-if = "mojo run -I src tests/test_remove_segment_if.mojo"
+example-remove-segment-if = "mojo run -I src examples/remove_segment_if.mojo"
+test-utf8-to-utf32 = "mojo run -I src tests/test_utf8_to_utf32.mojo"
+example-utf8-to-utf32 = "mojo run -I src examples/utf8_to_utf32.mojo"
+test-utf32-to-utf8 = "mojo run -I src tests/test_utf32_to_utf8.mojo"
+example-utf32-to-utf8 = "mojo run -I src examples/utf32_to_utf8.mojo"
+test-recover-utf16 = "mojo run -I src tests/test_recover_utf16.mojo"
+example-recover-utf16 = "mojo run -I src examples/recover_utf16.mojo"
+test-recover-utf8 = "mojo run -I src tests/test_recover_utf8.mojo"
+example-recover-utf8 = "mojo run -I src examples/recover_utf8.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

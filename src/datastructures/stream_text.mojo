@@ -138,10 +138,11 @@ struct UTF8Validator(Copyable, Movable):
 
 
 enum UnicodePolicy(Equatable, ImplicitlyCopyable, Writable):
-    """Stop before a malformed subpart or emit one U+FFFD for it."""
+    """Stop at errors, replace maximal subparts or follow Nowide consumption."""
 
     case strict
     case replace
+    case nowide
 
 
 enum TranscodeStatus(Equatable, ImplicitlyCopyable, Writable):
@@ -189,89 +190,235 @@ def _read_utf16(data: ImmSpan[UInt16, _], start: Int) -> Tuple[Int, Int]:
     return (-1, start + 1)
 
 
-def utf8_to_utf16(
+def _read_nowide(data: ImmSpan[UInt8, _], start: Int) -> Tuple[Int, Int]:
+    # Nowide consumes a failed continuation, including an ASCII byte.
+    # A full overlong, surrogate or out-of-range sequence, however,
+    # consumes just its lead and retries all of its continuation bytes.
+    var lead = Int(data[start])
+    if lead < 128:
+        return lead, start + 1
+    if lead < 194 or lead > 244:
+        return -1, start + 1
+    var extra = 1 if lead < 224 else 2 if lead < 240 else 3
+    var value = lead & ((1 << (6 - extra)) - 1)
+    var i = start + 1
+    for _ in range(extra):
+        if i == len(data):
+            return -1, i
+        var c = Int(data[i])
+        i += 1
+        if (c & 192) != 128:
+            return -1, i
+        value = (value << 6) | (c & 63)
+    if (
+        (extra == 2 and value < 2048)
+        or (extra == 3 and value < 65536)
+        or 0xD800 <= value <= 0xDFFF
+        or value > 0x10FFFF
+    ):
+        return -1, start + 1
+    return value, i
+
+
+def _transcode_width[w: Int]():
+    comptime assert w in (1, 2, 4, 8, 16), "invalid transcoding width"
+
+
+def _from_utf8[
+    w: Int, dtype: DType
+](
+    data: ImmSpan[UInt8, _],
+    output: MutSpan[Scalar[dtype], _],
+    start: Int,
+    policy: UnicodePolicy,
+) raises TextStreamError -> TranscodeResult:
+    _transcode_width[w]()
+    if start < 0 or start > len(data):
+        raise TextStreamError.invalid_start()
+    var at = start
+    var pos = 0
+    while at < len(data):
+        comptime if w > 1:
+            if len(data) - at >= w and len(output) - pos >= w:
+                # SAFETY: both full blocks fit. Every ASCII byte is
+                # exactly one destination code unit in either encoding.
+                var block = data.unsafe_ptr().unsafe_load[width=w](at)
+                if block.lt(128).reduce_and():
+                    output.unsafe_ptr().unsafe_store[width=w](
+                        pos, block.cast[dtype]()
+                    )
+                    at += w
+                    pos += w
+                    continue
+        var pair = _read_nowide(
+            data, at
+        ) if policy == UnicodePolicy.nowide else _read_utf8(data, at)
+        var cp = pair[0]
+        if cp < 0:
+            if policy == UnicodePolicy.strict:
+                return TranscodeResult(at, pos, TranscodeStatus.invalid_input)
+            cp = 0xFFFD
+        comptime if dtype == DType.uint16:
+            if cp > 0xFFFF:
+                if len(output) - pos < 2:
+                    return TranscodeResult(at, pos, TranscodeStatus.output_full)
+                cp -= 0x10000
+                output[pos] = Scalar[dtype](0xD800 + (cp >> 10))
+                cp = 0xDC00 + (cp & 1023)
+                pos += 1
+        if pos == len(output):
+            return TranscodeResult(at, pos, TranscodeStatus.output_full)
+        output[pos] = Scalar[dtype](cp)
+        at = pair[1]
+        pos += 1
+    return TranscodeResult(at, pos, TranscodeStatus.complete)
+
+
+def _to_utf8[
+    w: Int, dtype: DType
+](
+    data: ImmSpan[Scalar[dtype], _],
+    output: MutSpan[UInt8, _],
+    start: Int,
+    policy: UnicodePolicy,
+) raises TextStreamError -> TranscodeResult:
+    _transcode_width[w]()
+    if start < 0 or start > len(data):
+        raise TextStreamError.invalid_start()
+    var at = start
+    var pos = 0
+    while at < len(data):
+        comptime if w > 1:
+            if len(data) - at >= w and len(output) - pos >= w:
+                # SAFETY: both blocks fit. Narrow only ASCII code units.
+                var block = data.unsafe_ptr().unsafe_load[width=w](at)
+                if block.lt(128).reduce_and():
+                    output.unsafe_ptr().unsafe_store[width=w](
+                        pos, block.cast[DType.uint8]()
+                    )
+                    at += w
+                    pos += w
+                    continue
+        var stop = at + 1
+        var cp = Int(data[at])
+        comptime if dtype == DType.uint16:
+            cp, stop = _read_utf16(
+                rebind[ImmSpan[UInt16, data.origin]](data), at
+            )
+            if (
+                cp < 0
+                and policy == UnicodePolicy.nowide
+                and data[at] < 0xDC00
+                and stop < len(data)
+            ):
+                # An attempted low surrogate belongs to the failed pair.
+                stop += 1
+        else:
+            if cp > 0x10FFFF or 0xD800 <= cp <= 0xDFFF:
+                cp = -1
+        if cp < 0:
+            if policy == UnicodePolicy.strict:
+                return TranscodeResult(at, pos, TranscodeStatus.invalid_input)
+            cp = 0xFFFD
+        var space = len(output) - pos
+        if cp < 128:
+            if space == 0:
+                return TranscodeResult(at, pos, TranscodeStatus.output_full)
+            output[pos] = UInt8(cp)
+            pos += 1
+        elif cp < 2048:
+            if space < 2:
+                return TranscodeResult(at, pos, TranscodeStatus.output_full)
+            output[pos] = UInt8(192 | (cp >> 6))
+            output[pos + 1] = UInt8(128 | (cp & 63))
+            pos += 2
+        elif cp <= 65535:
+            if space < 3:
+                return TranscodeResult(at, pos, TranscodeStatus.output_full)
+            output[pos] = UInt8(224 | (cp >> 12))
+            output[pos + 1] = UInt8(128 | ((cp >> 6) & 63))
+            output[pos + 2] = UInt8(128 | (cp & 63))
+            pos += 3
+        else:
+            if space < 4:
+                return TranscodeResult(at, pos, TranscodeStatus.output_full)
+            output[pos] = UInt8(240 | (cp >> 18))
+            output[pos + 1] = UInt8(128 | ((cp >> 12) & 63))
+            output[pos + 2] = UInt8(128 | ((cp >> 6) & 63))
+            output[pos + 3] = UInt8(128 | (cp & 63))
+            pos += 4
+        at = stop
+    return TranscodeResult(at, pos, TranscodeStatus.complete)
+
+
+def utf8_to_utf16[
+    width: Int = 1
+](
     data: ImmSpan[UInt8, _],
     output: MutSpan[UInt16, _],
     start: Int = 0,
     policy: UnicodePolicy = UnicodePolicy.strict,
 ) raises TextStreamError -> TranscodeResult:
-    """Transcode a complete UTF-8 suffix into disjoint initialized UTF-16 storage.
+    """Transcode a complete UTF-8 suffix into initialized UTF-16 storage.
 
-    Reject start outside [0,len(data)] before mutation. Empty input completes.
-    Decode before checking capacity. Stop before an invalid scalar (strict)
-    or replace each maximal ill-formed subpart with U+FFFD. Never split a
-    surrogate pair. Preserve the unwritten suffix. No resizing or retained
-    references. O(1+consumed bytes) time and constant scratch.
+    Validate start before writing. Stop on invalid input in strict mode.
+    Replace maximal subparts with U+FFFD in replace mode. The nowide
+    policy can also consume the offending continuation byte. Never split
+    a pair or modify the unused suffix. Use 1, 2, 4, 8 or 16 ASCII lanes.
+    O(1+consumed bytes) time and O(width) scratch. No retained references.
     """
-    if start < 0 or start > len(data):
-        raise TextStreamError.invalid_start()
-    var at = start
-    var out_pos = 0
-    while at < len(data):
-        var (cp, stop) = _read_utf8(data, at)
-        if cp < 0:
-            if policy == UnicodePolicy.strict:
-                return TranscodeResult(
-                    at, out_pos, TranscodeStatus.invalid_input
-                )
-            cp = 0xFFFD
-        var width = 1 if cp <= 0xFFFF else 2
-        if len(output) - out_pos < width:
-            return TranscodeResult(at, out_pos, TranscodeStatus.output_full)
-        if width == 1:
-            output[out_pos] = UInt16(cp)
-        else:
-            cp -= 0x10000
-            output[out_pos] = UInt16(0xD800 + (cp >> 10))
-            output[out_pos + 1] = UInt16(0xDC00 + (cp & 1023))
-        at = stop
-        out_pos += width
-    return TranscodeResult(at, out_pos, TranscodeStatus.complete)
+    return _from_utf8[width, DType.uint16](data, output, start, policy)
 
 
-def utf16_to_utf8(
+def utf8_to_utf32[
+    width: Int = 1
+](
+    data: ImmSpan[UInt8, _],
+    output: MutSpan[UInt32, _],
+    start: Int = 0,
+    policy: UnicodePolicy = UnicodePolicy.strict,
+) raises TextStreamError -> TranscodeResult:
+    """Decode a UTF-8 suffix to scalar values using the utf8_to_utf16 policies.
+
+    Store one unit per emitted scalar. Return the next absolute byte index.
+    O(1+consumed bytes) work and O(width) scratch. No references escape.
+    """
+    return _from_utf8[width, DType.uint32](data, output, start, policy)
+
+
+def utf16_to_utf8[
+    width: Int = 1
+](
     data: ImmSpan[UInt16, _],
     output: MutSpan[UInt8, _],
     start: Int = 0,
     policy: UnicodePolicy = UnicodePolicy.strict,
 ) raises TextStreamError -> TranscodeResult:
-    """Transcode a complete UTF-16 suffix into disjoint initialized UTF-8 storage.
+    """Encode UTF-16 to UTF-8 without splitting output scalars.
 
-    As for utf8_to_utf16. An isolated surrogate is invalid or becomes a
-    single U+FFFD. Never split a scalar or overwrite the unused suffix.
-    Empty completes. Check start first, then validity before capacity.
-    O(1+consumed units) time and O(1) scratch. No retained references.
+    In nowide mode a high surrogate consumes its attempted second unit.
+    In replace mode isolated surrogates consume one unit. Strict mode
+    stops before the first error. O(1+consumed units) time, O(width)
+    scratch and no retained references.
     """
-    if start < 0 or start > len(data):
-        raise TextStreamError.invalid_start()
-    var at = start
-    var out_pos = 0
-    while at < len(data):
-        var (cp, stop) = _read_utf16(data, at)
-        if cp < 0:
-            if policy == UnicodePolicy.strict:
-                return TranscodeResult(
-                    at, out_pos, TranscodeStatus.invalid_input
-                )
-            cp = 0xFFFD
-        var width = (
-            1 if cp <= 127 else 2 if cp <= 2047 else 3 if cp <= 65535 else 4
-        )
-        if len(output) - out_pos < width:
-            return TranscodeResult(at, out_pos, TranscodeStatus.output_full)
-        for i in range(width - 1, 0, -1):
-            output[out_pos + i] = UInt8(128 | (cp & 63))
-            cp >>= 6
-        var lead = (
-            0 if width
-            == 1 else 192 if width
-            == 2 else 224 if width
-            == 3 else 240
-        )
-        output[out_pos] = UInt8(lead | cp)
-        at = stop
-        out_pos += width
-    return TranscodeResult(at, out_pos, TranscodeStatus.complete)
+    return _to_utf8[width, DType.uint16](data, output, start, policy)
+
+
+def utf32_to_utf8[
+    width: Int = 1
+](
+    data: ImmSpan[UInt32, _],
+    output: MutSpan[UInt8, _],
+    start: Int = 0,
+    policy: UnicodePolicy = UnicodePolicy.strict,
+) raises TextStreamError -> TranscodeResult:
+    """Encode UTF-32 to UTF-8, treating each invalid code unit separately.
+
+    Strict mode stops before an invalid scalar. Both replacement policies
+    emit one U+FFFD for it. Never split output scalars. O(1+consumed
+    units) time and O(width) scratch. No retained references.
+    """
+    return _to_utf8[width, DType.uint32](data, output, start, policy)
 
 
 struct UTF8Index(Copyable, Movable, Sized):
