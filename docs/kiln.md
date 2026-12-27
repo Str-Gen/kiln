@@ -28,6 +28,7 @@ compatibility layer.
 | adaptive drivers | adaptive_integration | [Controlled endpoints, dense grids, budgets and observers](adaptive-integration.md) |
 | separable and stiff systems | stiff_stepper | [Symplectic Euler, McLachlan, implicit Euler and Rosenbrock](stiff-steps.md) |
 | streaming quantiles | quantile_markers | [Joint and weighted P² estimates and CDFs](quantile-markers.md) |
+| streaming density and tails | streaming_tails | [Calibrated probability histograms and exact tails](streaming-tails.md) |
 | exact fractions | big_rational, _big_gcd | [Arbitrary precision ratios, arithmetic and binary64 conversion](big-rational.md) |
 | arbitrary precision | big_integer, _big_words, _big_division | [Signed integer arithmetic, bit operations, roots and interchange](big-integer.md) |
 | geometry | fixed_vector, cross_product, vector_matrix, static_matrix, minor_matrix, small_determinant, small_inverse, quaternion | Fixed shapes, coordinate policies and rotations |

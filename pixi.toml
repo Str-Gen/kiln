@@ -203,6 +203,10 @@ example-e-series = { depends-on = [
     "example-weighted-p-square",
     "example-weighted-quantiles",
     "example-p-square-cdf",
+    "example-density",
+    "example-weighted-density",
+    "example-tail-quantile",
+    "example-tail-mean",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -401,7 +405,19 @@ test-e-series = { depends-on = [
     "test-weighted-p-square",
     "test-weighted-quantiles",
     "test-p-square-cdf",
+    "test-density",
+    "test-weighted-density",
+    "test-tail-quantile",
+    "test-tail-mean",
 ] }
+test-tail-mean = "mojo run --fp-mode contract=off -I src tests/test_tail_mean.mojo"
+example-tail-mean = "mojo run --fp-mode contract=off -I src examples/tail_mean.mojo"
+test-tail-quantile = "mojo run --fp-mode contract=off -I src tests/test_tail_quantile.mojo"
+example-tail-quantile = "mojo run --fp-mode contract=off -I src examples/tail_quantile.mojo"
+test-weighted-density = "mojo run --fp-mode contract=off -I src tests/test_weighted_density.mojo"
+example-weighted-density = "mojo run --fp-mode contract=off -I src examples/weighted_density.mojo"
+test-density = "mojo run --fp-mode contract=off -I src tests/test_density.mojo"
+example-density = "mojo run --fp-mode contract=off -I src examples/density.mojo"
 test-p-square-cdf = "mojo run --fp-mode contract=off -I src tests/test_p_square_cdf.mojo"
 example-p-square-cdf = "mojo run --fp-mode contract=off -I src examples/p_square_cdf.mojo"
 test-weighted-quantiles = "mojo run --fp-mode contract=off -I src tests/test_weighted_quantiles.mojo"
