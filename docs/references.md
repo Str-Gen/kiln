@@ -8328,3 +8328,18 @@ The remainder of b has the sign of b.
 | 5 | 1+a/128 | b/4 | a/128 | y | ((u mod 255)−127)/128 | (((u >> 41) mod 4097)−2048)/512 |
 
 [Comparison limits](e-series/review-wave54.md)
+
+## Boost.Random word streams
+
+Use [the SplitMix64 and xoshiro headers](../prompts/e-extensions.md#wave-55--reproducible-word-streams)
+at `edf1d832230b608ab633d9e0756469a309430b68`. Compare `splitmix64`,
+`xoshiro256pp`, `xoshiro256mm` and `xoshiro256d`. For i from 0 to
+2,047, use seeds 0, 1, 2⁶⁴−1 for the first three, followed by
+6364136223846793005i + 1442695040888963407 modulo 2⁶⁴.
+Discard 2⁶⁴−1−i on SplitMix64 when i is divisible by three and
+the seed otherwise. Use n = (37⌊i/8⌋) mod 65.
+
+Collect n draws with each fill and one more draw using the ordinary
+next method. Multiply doubles by 2⁵³ for exact integer comparison.
+Repeat at each of four widths with consecutive seeds assigned to
+lanes. See [wave 55](e-series/review-wave55.md).

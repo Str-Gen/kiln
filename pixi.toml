@@ -223,6 +223,10 @@ example-e-series = { depends-on = [
     "example-pow1p",
     "example-sqrt1pm1",
     "example-sinhc",
+    "example-splitmix64",
+    "example-xoshiro256pp",
+    "example-xoshiro256ss",
+    "example-xoshiro256d",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -441,7 +445,19 @@ test-e-series = { depends-on = [
     "test-pow1p",
     "test-sqrt1pm1",
     "test-sinhc",
+    "test-splitmix64",
+    "test-xoshiro256pp",
+    "test-xoshiro256ss",
+    "test-xoshiro256d",
 ] }
+test-xoshiro256d = "mojo run --fp-mode contract=off -I src tests/test_xoshiro256d.mojo"
+example-xoshiro256d = "mojo run --fp-mode contract=off -I src examples/xoshiro256d.mojo"
+test-xoshiro256ss = "mojo run --fp-mode contract=off -I src tests/test_xoshiro256ss.mojo"
+example-xoshiro256ss = "mojo run --fp-mode contract=off -I src examples/xoshiro256ss.mojo"
+test-xoshiro256pp = "mojo run --fp-mode contract=off -I src tests/test_xoshiro256pp.mojo"
+example-xoshiro256pp = "mojo run --fp-mode contract=off -I src examples/xoshiro256pp.mojo"
+test-splitmix64 = "mojo run --fp-mode contract=off -I src tests/test_splitmix64.mojo"
+example-splitmix64 = "mojo run --fp-mode contract=off -I src examples/splitmix64.mojo"
 test-sinhc = "mojo run --fp-mode contract=off -I src tests/test_sinhc.mojo"
 example-sinhc = "mojo run --fp-mode contract=off -I src examples/sinhc.mojo"
 test-sqrt1pm1 = "mojo run --fp-mode contract=off -I src tests/test_sqrt1pm1.mojo"

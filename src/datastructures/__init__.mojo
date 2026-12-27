@@ -1132,3 +1132,4 @@ from .elementary_differences import (
     sinhc,
     sinhc_many,
 )
+from .random_words import SplitMix64, Xoshiro256
