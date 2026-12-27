@@ -9752,3 +9752,23 @@ Compare row-major expansions and packed order, all products and
 all updated cells. Compare explicit ordered `std::fma` evaluations
 exactly. Compare Boost's arithmetic exactly for d = 8 and use
 the scale-dependent bound in the review for d = 37.
+
+## Boost.uBLAS tensor products
+
+Compare [tensor multiplication](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/tensor/multiplication.hpp)
+with the [four Kiln operations](tensor-products.md).
+For t from 0 to 511 use p = 1 + t mod 5, q = 1 + ⌊t/5⌋ mod 5,
+r = 1 + ⌊t/25⌋ mod 6, u = 1 + 31t mod 17, m = t mod 3.
+Take A of shape (p,q,r) with offset 1 and steps
+(2r+2, p(2r+2), 2). Let d be its extent on axis m.
+B and M are contiguous, of shapes (r,p,u) and (u,d).
+
+Set A(i,j,k) to (((19i+173j+7k+23t) mod 89)−41)/8.
+At flat index i set B to (((83i+31t) mod 107)−49)/8 and
+M to (((29i+11t) mod 53)−26)/8. Compare `outer` with M,
+`ttv` with its first row and `ttm` with M on axis m. For `ttt`
+pair (2,0) of A with (0,1) of B, then contract A with itself
+over (1,2,0) in each view. Convert axes to Boost's one-based
+convention and supply the unpaired axes first in each permutation.
+Compare all result lengths and all values scaled by 64 exactly.
+See the [review](e-series/review-wave45.md) for counts.

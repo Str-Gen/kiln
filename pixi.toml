@@ -812,6 +812,10 @@ example-e-series = { depends-on = [
     "example-symmetric-matvec",
     "example-hermitian-matrix",
     "example-symmetric-rank-one",
+    "example-tensor-outer",
+    "example-tensor-vector",
+    "example-tensor-matrix",
+    "example-tensor-contraction",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -990,7 +994,19 @@ test-e-series = { depends-on = [
     "test-symmetric-matvec",
     "test-hermitian-matrix",
     "test-symmetric-rank-one",
+    "test-tensor-outer",
+    "test-tensor-vector",
+    "test-tensor-matrix",
+    "test-tensor-contraction",
 ] }
+test-tensor-contraction = "mojo run --fp-mode contract=off -I src tests/test_tensor_contraction.mojo"
+example-tensor-contraction = "mojo run --fp-mode contract=off -I src examples/tensor_contraction.mojo"
+test-tensor-matrix = "mojo run --fp-mode contract=off -I src tests/test_tensor_matrix.mojo"
+example-tensor-matrix = "mojo run --fp-mode contract=off -I src examples/tensor_matrix.mojo"
+test-tensor-vector = "mojo run --fp-mode contract=off -I src tests/test_tensor_vector.mojo"
+example-tensor-vector = "mojo run --fp-mode contract=off -I src examples/tensor_vector.mojo"
+test-tensor-outer = "mojo run --fp-mode contract=off -I src tests/test_tensor_outer.mojo"
+example-tensor-outer = "mojo run --fp-mode contract=off -I src examples/tensor_outer.mojo"
 test-symmetric-rank-one = "mojo run --fp-mode contract=off -I src tests/test_symmetric_rank_one.mojo"
 example-symmetric-rank-one = "mojo run --fp-mode contract=off -I src examples/symmetric_rank_one.mojo"
 test-hermitian-matrix = "mojo run --fp-mode contract=off -I src tests/test_hermitian_matrix.mojo"

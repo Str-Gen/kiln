@@ -1366,3 +1366,10 @@ from .integer_128 import (
 from .static_ratio import StaticRatio
 from .decimal64 import Decimal64, Decimal64Error
 from .packed_matrix import SymmetricMatrix, HermitianMatrix
+from .tensor_product import (
+    TensorError,
+    tensor_outer,
+    tensor_times_vector,
+    tensor_times_matrix,
+    tensor_contract,
+)

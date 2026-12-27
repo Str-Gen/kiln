@@ -24,6 +24,7 @@ compatibility layer.
 | ratios | static_ratio | [Compile-time fractions and common periods](static-ratio.md) |
 | decimal arithmetic | decimal64 | [Finite decimal64 arithmetic, text, rounding and adjacency](decimal64.md) |
 | packed matrices | packed_matrix | [Symmetric and Hermitian storage, products and updates](packed-matrix.md) |
+| tensor products | tensor_product | [Outer products, axis transforms and contractions](tensor-products.md) |
 | exact fractions | big_rational, _big_gcd | [Arbitrary precision ratios, arithmetic and binary64 conversion](big-rational.md) |
 | arbitrary precision | big_integer, _big_words, _big_division | [Signed integer arithmetic, bit operations, roots and interchange](big-integer.md) |
 | geometry | fixed_vector, cross_product, vector_matrix, static_matrix, minor_matrix, small_determinant, small_inverse, quaternion | Fixed shapes, coordinate policies and rotations |
