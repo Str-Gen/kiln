@@ -20,7 +20,7 @@ compatibility layer.
 | Proposed module | Existing files | Reason to group them |
 |---|---|---|
 | core | monoid | Shared laws, identities and associated types |
-| integer | integer_factors, integer_bounds | Checked magnitude arithmetic, bounds and masks |
+| integer | integer_factors, integer_bounds, integer_128 | Checked magnitude arithmetic, bounds, masks and [128-bit operations](integer-128.md) |
 | exact fractions | big_rational, _big_gcd | [Arbitrary precision ratios, arithmetic and binary64 conversion](big-rational.md) |
 | arbitrary precision | big_integer, _big_words, _big_division | [Signed integer arithmetic, bit operations, roots and interchange](big-integer.md) |
 | geometry | fixed_vector, cross_product, vector_matrix, static_matrix, minor_matrix, small_determinant, small_inverse, quaternion | Fixed shapes, coordinate policies and rotations |

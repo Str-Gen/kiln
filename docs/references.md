@@ -8902,6 +8902,30 @@ the sign and adjacent rounding interval independently using
 Run `pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/big_rational.mojo`
 for the [native timings](../benchmarks/big_rational.mojo).
 
+## Boost.Int128 arithmetic and bytes
+
+Use [numeric and byte conversion headers](../prompts/e-next.md#wave-40--wide-machine-integers)
+at `7f968d325ad8e8143a15d46f79bed5d3ae0988bc` under the Boost
+Software License. For E157–E160 compare both interpretations of
+each pair of 128-bit patterns. Generate four consecutive 64-bit
+words per row using the E145 recurrence from 20261227. The first
+two are x and the next two are y, high word first.
+
+Over 32,768 rows modify values by i mod 7. At 0, right shift x by
+i mod 126 and y by 3i mod 126. At 1, use y = 1 + (i mod 253).
+At 2, set y=2 and make x odd. At 3, set y to the unsigned maximum
+divided by x, plus i mod 2. Override the first 121 rows with
+the Cartesian product of 0, 1, 2, 3, 2⁶⁴−1, 2⁶⁴, 2¹²⁷−1,
+2¹²⁷, 2¹²⁷+1, 2¹²⁸−2 and 2¹²⁸−1.
+
+Compare each saturating sum, difference and product, midpoint,
+big-endian bytes of x and little-endian bytes of y, loading each
+back. Emit both words of every quotient and remainder for all
+[eleven rules](integer-128.md#rounded-division), excluding zero
+divisors and signed minimum divided by −1. Compare unsigned residuals
+modulo 2¹²⁸. Run `pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/integer_128.mojo`
+for the [native timings](e-series/review-wave40.md#measurements).
+
 ## Horizon continuation
 
 

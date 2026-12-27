@@ -712,6 +712,10 @@ example-e-series = { depends-on = [
     "example-fraction-sum",
     "example-fraction-product",
     "example-fraction-float",
+    "example-saturating-arithmetic",
+    "example-rounded-division",
+    "example-integer-midpoint",
+    "example-endian-128",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -870,7 +874,19 @@ test-e-series = { depends-on = [
     "test-fraction-sum",
     "test-fraction-product",
     "test-fraction-float",
+    "test-saturating-arithmetic",
+    "test-rounded-division",
+    "test-integer-midpoint",
+    "test-endian-128",
 ] }
+test-endian-128 = "mojo run --fp-mode contract=off -I src tests/test_endian_128.mojo"
+example-endian-128 = "mojo run --fp-mode contract=off -I src examples/endian_128.mojo"
+test-integer-midpoint = "mojo run --fp-mode contract=off -I src tests/test_integer_midpoint.mojo"
+example-integer-midpoint = "mojo run --fp-mode contract=off -I src examples/integer_midpoint.mojo"
+test-rounded-division = "mojo run --fp-mode contract=off -I src tests/test_rounded_division.mojo"
+example-rounded-division = "mojo run --fp-mode contract=off -I src examples/rounded_division.mojo"
+test-saturating-arithmetic = "mojo run --fp-mode contract=off -I src tests/test_saturating_arithmetic.mojo"
+example-saturating-arithmetic = "mojo run --fp-mode contract=off -I src examples/saturating_arithmetic.mojo"
 test-fraction-float = "mojo run --fp-mode contract=off -I src tests/test_fraction_float.mojo"
 example-fraction-float = "mojo run --fp-mode contract=off -I src examples/fraction_float.mojo"
 test-fraction-product = "mojo run --fp-mode contract=off -I src tests/test_fraction_product.mojo"

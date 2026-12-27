@@ -22,6 +22,8 @@ def _field_type[d: DType, bits: Int]():
         or d == DType.int32
         or d == DType.uint64
         or d == DType.int64
+        or d == DType.uint128
+        or d == DType.int128
     )
     comptime assert (
         bits == bit_width_of[d]()
@@ -49,7 +51,7 @@ def _check[d: DType, bits: Int](length: Int, offset: Int) raises EndianError:
 def load_integer[
     dtype: DType, order: Endian, *, bits: Int = bit_width_of[dtype]()
 ](data: ImmSpan[UInt8, _], offset: Int = 0) raises EndianError -> Scalar[dtype]:
-    """Read one signed or unsigned 16/32/64-bit scalar in O(1) time and space.
+    """Read one signed or unsigned 16/32/64/128-bit scalar in O(1) time and space.
 
     Set bits=24 for a 32-bit type, 40, 48 or 56 for a 64-bit type.
     Sign or zero extend according to dtype. Negative offsets and
@@ -113,13 +115,13 @@ def swap_byte_order[
 ](data: MutSpan[UInt8, _]) raises EndianError:
     """Reverse each field in place. O(n+1) time and constant scratch.
 
-    Use 16, 24, 32, 40, 48, 56 or 64 bits. Width counts fields
+    Use 16, 24, 32, 40, 48, 56, 64 or 128 bits. Width counts fields
     and must be a positive power of two. Width one is scalar.
     O(width) temporary bytes.
     Empty is valid. Reject incomplete fields with partial_field before
     changing any bytes. No escaping borrow.
     """
-    comptime assert bits in (16, 24, 32, 40, 48, 56, 64)
+    comptime assert bits in (16, 24, 32, 40, 48, 56, 64, 128)
     comptime n = bits // 8
     if len(data) % n:
         raise EndianError.partial_field
@@ -137,7 +139,7 @@ def swap_byte_order[
             ](ptr, i)
             _write_packed[n, size, width](ptr, i, raw)
     elif width > 1:
-        comptime d = DType.uint16 if bits == 16 else DType.uint32 if bits == 32 else DType.uint64
+        comptime d = DType.uint16 if bits == 16 else DType.uint32 if bits == 32 else DType.uint64 if bits == 64 else DType.uint128
         comptime block = n * width
         end = len(data) - len(data) % block
         var ptr = data.unsafe_ptr()

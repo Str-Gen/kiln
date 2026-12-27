@@ -13,8 +13,8 @@ base throughout a record. Retrying with a longer span at that base is
 safe after truncation. Offsets and all lengths count bytes.
 
 * `read[dtype, order](bytes)` uses [checked integer fields](endian.md)
-  including 24-bit values in 32-bit scalars and 40-, 48- or 56-bit
-  values in 64-bit scalars. Loads are independent scalars. Only
+  including [128-bit words](integer-128.md), 24-bit values in 32-bit
+  scalars and 40-, 48- or 56-bit values in 64-bit scalars. Loads are independent scalars. Only
   successful reads advance the cursor.
 * `read_many[dtype, order, width](bytes, count)` decodes count fields
   into an owned list with the [batch format](endian.md#consecutive-integer-fields).
