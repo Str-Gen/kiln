@@ -2405,6 +2405,62 @@ through (i mod 7)−1 using `make_ostream_joiner` and `::`. Keep
 malformed-field policy, arbitrary radices and UTF-8 marker rejection
 in native tests.
 
+## Boost.Intrusive record lists
+
+Use [list.hpp](https://github.com/boostorg/intrusive/blob/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive/list.hpp),
+`list_hook.hpp`, `slist.hpp` and `slist_hook.hpp` under the
+[Boost Software License](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Use two `list_member_hook` fields and a separate array with one
+`slist_member_hook` each. Select `safe_link` and `cache_last<true>`
+on the queue. Keep C++ adapters in ignored sources. See the
+[review](f-series/review-wave35.md) for timings.
+
+Start with 37 records per array, two empty lists per hook and an
+empty queue. For 32,768 steps update s from 20261227 by
+6364136223846793005s + 1442695040888963407 modulo 2⁶⁴.
+Write r(k,m) for (s shifted right by k) mod m.
+
+- Use hook r(63,2), group g = r(21,2) and action r(24,8).
+  At 0–4 detach record r(8,37) if linked. At 1–2 prepend it to
+  g and at 3–4 append it. At 5–6 move the first r(32,8) members
+  of g, capped by its length, to the other group's back or
+  front respectively. At 7 clear g when r(41,17) is zero.
+- For the queue select record r(16,37) and action r(35,8).
+  At 0–4 insert a detached record, at the front for 0 and
+  back otherwise. At 5 erase after the head if possible. At
+  6 remove the head if possible. For the remaining cases, including
+  a missing victim, clear when r(48,17) is zero.
+- Compare each list and queue size and full payload order after
+  every step. Test invalid iterators and overlap policies natively.
+
+## Boost.Pointer Container
+
+Use [ptr_vector.hpp](https://github.com/boostorg/ptr_container/blob/43d147a4bd1c05a0e669698e2f6137e94eccfe32/include/boost/ptr_container/ptr_vector.hpp),
+`ptr_sequence_adapter.hpp`, `clone_allocator.hpp` and `ptr_map.hpp`
+at the same revision under the [Boost Software License](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+See the [review](f-series/review-wave36.md). Keep C++ adapters in
+ignored sources.
+
+Start two empty vectors and a sorted map. For each of 16,384 steps
+update s from 20261227 by 6364136223846793005s + 1442695040888963407
+modulo 2⁶⁴. Use r(k,m) for (s shifted right by k) mod m and v for
+s shifted right by 33.
+
+- Target the first vector if the high bit is set and the second
+  otherwise. Let p = r(9, target length + 1). For r(20,7) equal
+  to 0 or 1, insert v at p if the combined length is below 44.
+  For 2 replace at p and for 3 release at p if present. For all
+  remaining cases through 5, transfer from the other vector before
+  p, using start r(26, source length + 1) and count
+  r(40, source length + 1 − start). For 6 copy the target and
+  increment the first value of the copy if present.
+- Choose key r(12,31) − 15. For r(48,4) equal to zero release
+  if present. For 1 replace if present. In the remaining cases
+  insert v and record any duplicate.
+- Compare returned values, both vector orders and every sorted
+  key-value pair after each step. Check duplicate owner recovery,
+  clone failure, invalid positions and lifetimes natively.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

@@ -143,6 +143,14 @@ test-f-series = { depends-on = [
     "test-integer-field",
     "test-quoted-field",
     "test-write-join",
+    "test-intrusive-lists",
+    "test-intrusive-splice",
+    "test-intrusive-hooks",
+    "test-intrusive-queue",
+    "test-pointer-vector",
+    "test-pointer-transfer",
+    "test-pointer-clone",
+    "test-pointer-map",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -281,6 +289,14 @@ example-f-series = { depends-on = [
     "example-integer-field",
     "example-quoted-field",
     "example-write-join",
+    "example-intrusive-lists",
+    "example-intrusive-splice",
+    "example-intrusive-hooks",
+    "example-intrusive-queue",
+    "example-pointer-vector",
+    "example-pointer-transfer",
+    "example-pointer-clone",
+    "example-pointer-map",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -554,6 +570,22 @@ test-quoted-field = "mojo run -I src tests/test_quoted_field.mojo"
 example-quoted-field = "mojo run -I src examples/quoted_field.mojo"
 test-write-join = "mojo run -I src tests/test_write_join.mojo"
 example-write-join = "mojo run -I src examples/write_join.mojo"
+test-intrusive-lists = "mojo run -I src tests/test_intrusive_lists.mojo"
+example-intrusive-lists = "mojo run -I src examples/intrusive_lists.mojo"
+test-intrusive-splice = "mojo run -I src tests/test_intrusive_splice.mojo"
+example-intrusive-splice = "mojo run -I src examples/intrusive_splice.mojo"
+test-intrusive-hooks = "mojo run -I src tests/test_intrusive_hooks.mojo"
+example-intrusive-hooks = "mojo run -I src examples/intrusive_hooks.mojo"
+test-intrusive-queue = "mojo run -I src tests/test_intrusive_queue.mojo"
+example-intrusive-queue = "mojo run -I src examples/intrusive_queue.mojo"
+test-pointer-vector = "mojo run -I src tests/test_pointer_vector.mojo"
+example-pointer-vector = "mojo run -I src examples/pointer_vector.mojo"
+test-pointer-transfer = "mojo run -I src tests/test_pointer_transfer.mojo"
+example-pointer-transfer = "mojo run -I src examples/pointer_transfer.mojo"
+test-pointer-clone = "mojo run -I src tests/test_pointer_clone.mojo"
+example-pointer-clone = "mojo run -I src examples/pointer_clone.mojo"
+test-pointer-map = "mojo run -I src tests/test_pointer_map.mojo"
+example-pointer-map = "mojo run -I src examples/pointer_map.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
