@@ -9,7 +9,7 @@ boundaries and priorities against Boost HEAD.
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
 for the public API and gaps by module. The [E-series](../prompts/e-series.md)
 covers its first 144 assignments. The [next 48](../prompts/e-next.md)
-are implemented through E160. The counts below refer to
+are implemented through E164. The counts below refer to
 assignments with implementations in the package. Consult the linked evidence
 for tests on each CPU and the domain of each Boost comparison.
 
@@ -26,6 +26,7 @@ for tests on each CPU and the domain of each Boost comparison.
 | [Random sampling](../prompts/e-series.md#wave-34--count-generation) | E133–E136 [binomial, negative binomial, geometric and Poisson draws](e-series/review-wave34.md), E137–E140 [gamma, beta, chi-squared and F draws](e-series/review-wave35.md) and E141–E144 [Student, Weibull, inverse Gaussian and extreme-value draws](e-series/review-wave36.md) | [Stream and support limits](count-sampling.md) |
 | [Exact arithmetic](../prompts/e-next.md) | E145–E148 [signed big integers, arithmetic and interchange](e-series/review-wave37.md), E149–E152 [quotients, bits and square roots](e-series/review-wave38.md) and E153–E156 [exact fractions and binary64 rounding](e-series/review-wave39.md) | [Costs and representation](big-integer.md) |
 | [Wide words](../prompts/e-next.md#wave-40--wide-machine-integers) | E157–E160 [saturation, rounded division, midpoint and byte fields](e-series/review-wave40.md) | [Residual representation](integer-128.md) |
+| [Static ratios](../prompts/e-next.md#wave-41--static-ratios) | E161–E164 [reduction, arithmetic, order and common ticks](e-series/review-wave41.md) | [Compile-time limits](static-ratio.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

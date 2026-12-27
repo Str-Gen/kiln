@@ -167,6 +167,10 @@ example-e-series = { depends-on = [
     "example-rounded-division",
     "example-integer-midpoint",
     "example-endian-128",
+    "example-static-ratio",
+    "example-ratio-arithmetic",
+    "example-ratio-order",
+    "example-ratio-gcd",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -329,7 +333,19 @@ test-e-series = { depends-on = [
     "test-rounded-division",
     "test-integer-midpoint",
     "test-endian-128",
+    "test-static-ratio",
+    "test-ratio-arithmetic",
+    "test-ratio-order",
+    "test-ratio-gcd",
 ] }
+test-ratio-gcd = "mojo run --fp-mode contract=off -I src tests/test_ratio_gcd.mojo"
+example-ratio-gcd = "mojo run --fp-mode contract=off -I src examples/ratio_gcd.mojo"
+test-ratio-order = "mojo run --fp-mode contract=off -I src tests/test_ratio_order.mojo"
+example-ratio-order = "mojo run --fp-mode contract=off -I src examples/ratio_order.mojo"
+test-ratio-arithmetic = "mojo run --fp-mode contract=off -I src tests/test_ratio_arithmetic.mojo"
+example-ratio-arithmetic = "mojo run --fp-mode contract=off -I src examples/ratio_arithmetic.mojo"
+test-static-ratio = "mojo run --fp-mode contract=off -I src tests/test_static_ratio.mojo"
+example-static-ratio = "mojo run --fp-mode contract=off -I src examples/static_ratio.mojo"
 test-endian-128 = "mojo run --fp-mode contract=off -I src tests/test_endian_128.mojo"
 example-endian-128 = "mojo run --fp-mode contract=off -I src examples/endian_128.mojo"
 test-integer-midpoint = "mojo run --fp-mode contract=off -I src tests/test_integer_midpoint.mojo"

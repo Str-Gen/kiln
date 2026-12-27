@@ -8022,3 +8022,23 @@ Int keys and values. Each captures and increments the same
 mutable Int cursor and then returns None. Pass both to
 `read` with limit three. Require the mutable alias diagnostic
 on the call.
+
+## Boost.Ratio
+
+Use [ratio_fwd.hpp](https://github.com/boostorg/ratio/blob/6eceadad2eb04f00b8cae5e400f7bee34c2d501f/include/boost/ratio/ratio_fwd.hpp)
+and [ratio.hpp](https://github.com/boostorg/ratio/blob/6eceadad2eb04f00b8cae5e400f7bee34c2d501f/include/boost/ratio/ratio.hpp)
+with `detail/gcd_lcm.hpp` at the same revision under the
+[Boost Software License](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Boost reexports standard ratio operations and adds `ratio_gcd`.
+
+For the [comparison](e-series/review-wave41.md) instantiate
+`boost::ratio` for (17j mod 47 − 23)/(j mod 19 + 1) and
+(1 + 13j mod 43)/(−1 − 5j mod 29), j from 0 to 255. Group
+64 pairs per translation unit. Add (M−1)/(M−1) paired with
+M/M and with −1/1 in each unit, M = 2⁶³−1. Compare both inputs,
+`ratio_add`, `ratio_subtract`, `ratio_multiply`, `ratio_divide`,
+`ratio_gcd` and each of the six comparisons. Print n for denominator
+one and n/d otherwise. For build timings use the first 1, 16 and
+64 rows in the [native driver](../benchmarks/static_ratio.mojo)
+and an equivalent constexpr reduction under Boost. Keep C++ in
+ignored sources.

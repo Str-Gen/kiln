@@ -1068,3 +1068,4 @@ from .integer_128 import (
     saturating_multiply,
     integer_midpoint,
 )
+from .static_ratio import StaticRatio
