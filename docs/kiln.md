@@ -65,6 +65,7 @@ compatibility layer.
 | graph communities | community | [Modularity, moves, contraction and Louvain clustering](community.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
+| functions | function_adapters | [Owned function composition and binding](function-adapters.md) |
 | paths | posix_path | [POSIX components, edits, normalization and relative paths](posix-path.md) |
 | byte streams | byte_stream, stream_filters | [Borrowed windows, resumable newline conversion, counters and tees](byte-streams.md) |
 | application options | program_options | [Schemas, command lines, configuration and source priority](program-options.md) |
