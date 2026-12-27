@@ -31,7 +31,7 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 
 The [first 40 targets](../prompts/f-series.md) are available in the
 package. The [next 40](../prompts/f-continuation.md) are implemented through F080.
-The [following 40](../prompts/f-next.md) are implemented through F096.
+The [following 40](../prompts/f-next.md) are implemented through F100.
 Each review separates local checks from
 outstanding verification on other hardware.
 
@@ -61,6 +61,7 @@ outstanding verification on other hardware.
 | F085–F088 | [Closed real intervals, arithmetic, split division and polynomial bounds](real-intervals.md) | [Wave 22](f-series/review-wave22.md) |
 | F089–F092 | [Whole-field integers, Booleans, reals, policies and columns](field-conversion.md) | [Wave 23](f-series/review-wave23.md) |
 | F093–F096 | [Declarations, command lines, settings and typed values](program-options.md) | [Wave 24](f-series/review-wave24.md) |
+| F097–F100 | [Byte windows, newline filters, counters and tees](byte-streams.md) | [Wave 25](f-series/review-wave25.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

@@ -2158,6 +2158,26 @@ values, final cardinalities, values, default status and positionals.
 For timing use `pixi run --locked mojo run -I src benchmarks/program_options.mojo`.
 See [Wave 24](f-series/review-wave24.md) for boundaries and results.
 
+## Boost.Iostreams byte devices
+
+Use the F097–F100 [module revision](../prompts/f-next.md#wave-25--byte-streams-and-filters)
+and local `sources/F097`. Wrap `array_source` and `array_sink`
+in `boost::iostreams::stream`. Check a seek relative to the end,
+a `copy` to a `tee` with two back inserters in blocks of seven
+and a fixed output stream. Feed all bytes to `newline_filter::put`
+and close the output for each of `posix`, `mac` and `dos`.
+Count bytes and LF with `counter` and a null sink. Use
+`newline_checker::get` through EOF and close the input to
+recognize a final CR. Compare the three presence flags, mixed
+and final-newline flags and every normalized output byte.
+
+The [timing driver](../benchmarks/byte_streams.mojo) runs with
+`pixi run --locked mojo run -I src benchmarks/byte_streams.mojo`.
+Preallocate the C++ fixed windows too. Boost's tee expects
+blocking devices. Compare full windows with Boost. Check
+short output and resumability in the [native suite](../tests/test_stream_copy.mojo).
+See [Wave 25](f-series/review-wave25.md) for the panel.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap
