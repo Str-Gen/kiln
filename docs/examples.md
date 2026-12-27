@@ -33,6 +33,8 @@ Check each numerical contract for floating-point options such as
 | [Use an aligned arena](alignment.md) | `example-aligned-arena` |
 | [Roll back on failure](scope.md) | `example-scope-fail` |
 | [Multiply a packed symmetric matrix](packed-matrix.md) | `example-symmetric-matvec` |
+| [Handle deferred events](state-machine.md) | `example-state-deferral` |
+| [Contract a pair of tensors](tensor-products.md) | `example-tensor-contraction` |
 | [Keep two orderings over the same records](intrusive.md) | `example-intrusive-hooks` |
 | [Transfer a range of owners](pointer-container.md) | `example-pointer-transfer` |
 | [Round a decimal product and sum once](decimal64.md) | `example-decimal-fma` |

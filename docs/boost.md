@@ -66,7 +66,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 |---|---|---|---|
 | `multi_array` | Implemented | [Fixed-rank arrays, borrowed slices and permutations](multi-array.md) | Negative strides at arbitrary rank, nonzero index bases |
 | `qvm` | Implemented | [Fixed vectors](e-series/fixed-vector.md), [matrix views](e-series/static-matrix.md), [small inverses](e-series/small-inverse.md), [quaternions](e-series/quaternion.md) and [SLERP](e-series/slerp.md) | General fixed-size matrix algebra |
-| `numeric/ublas`, `numeric/odeint` | Implemented | [Dense](dense-matrix.md) and [sparse](sparse-matrix.md) matrices, [sparse products](sparse-products.md), [packed symmetric and Hermitian matrices](packed-matrix.md), [solvers](linear-systems.md), [Dopri5 and velocity Verlet](time-stepping.md) | Complex sparse products, stiff ODE steppers |
+| `numeric/ublas`, `numeric/odeint` | Implemented | [Dense](dense-matrix.md) and [sparse](sparse-matrix.md) matrices, [sparse products](sparse-products.md), [packed symmetric and Hermitian matrices](packed-matrix.md), [tensor contractions](tensor-products.md), [solvers](linear-systems.md), [Dopri5 and velocity Verlet](time-stepping.md) | Complex sparse products, stiff ODE steppers |
 
 ## Numbers and conversions
 
@@ -154,7 +154,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
 | `scope` | Implemented | [Exit, success and failure actions and typed resource ownership](scope.md) | Rearming guards and custom exception predicates |
-| `assert`, `compat`, `config`, `contract`, `core`, `detail`, `exception`, `headers`, `leaf`, `msm`, `outcome`, `predef`, `scope_exit`, `statechart`, `stl_interfaces`, `test`, `throw_exception`, `utility`, `wave` | Absent | — | — |
+| `statechart` | Implemented | [Guarded transitions, single-region hierarchy, shallow history and bounded deferral](state-machine.md) | Orthogonal regions, deep history and asynchronous scheduling |
+| `assert`, `compat`, `config`, `contract`, `core`, `detail`, `exception`, `headers`, `leaf`, `msm`, `outcome`, `predef`, `scope_exit`, `stl_interfaces`, `test`, `throw_exception`, `utility`, `wave` | Absent | — | — |
 
 ## Accelerators and bindings
 

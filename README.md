@@ -32,9 +32,9 @@ module once, regardless of how many operations Kiln implements.
 | [Memory and value types](docs/boost.md#memory-and-value-types) | 1/7 |
 | [Functions and expressions](docs/boost.md#functions-and-expressions) | 0/13 |
 | [Generic programming](docs/boost.md#generic-programming) | 0/19 |
-| [Language support and testing](docs/boost.md#language-support-and-testing) | 1/20 |
+| [Language support and testing](docs/boost.md#language-support-and-testing) | 2/20 |
 | [Accelerators and bindings](docs/boost.md#accelerators-and-bindings) | 0/3 |
-| **Total** | **64/159** |
+| **Total** | **65/159** |
 
 ## Quick start
 
