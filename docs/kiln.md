@@ -9,7 +9,8 @@ publishing. No registry name has been reserved.
 ## Source inventory on Mojo 1.3.0
 
 For the current package, see the [Boost comparison](../README.md#boost-and-kiln-at-a-glance),
-[remaining work](roadmap.md#remaining-work) and [public exports](../src/datastructures/__init__.mojo).
+[combined checks](combined-checks.md), [remaining work](roadmap.md#remaining-work)
+and [public exports](../src/datastructures/__init__.mojo).
 The table groups selected [source files](../src/datastructures) by proposed
 home. See the [C-series](horizon.md#components), [B-series](blue1/audit.md),
 [D-series](blue1/horizon.md), [E-series](../prompts/e-series.md) and

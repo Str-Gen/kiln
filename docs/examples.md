@@ -3,6 +3,7 @@
 The [examples directory](../examples) contains runnable clients.
 [API contracts](.) give ownership rules, bounds and comparison limits.
 
+For a quick change, run the [matching test and example](combined-checks.md#fast-iteration).
 Run all examples with `pixi run example`. For one series, use
 `pixi run example-e-series` or `pixi run example-f-series`.
 [CPU comparisons](cross-cpu.md) and [Apple arm64 measurements](e-series/review-wave04.md)
