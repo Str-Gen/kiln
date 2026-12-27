@@ -1,0 +1,68 @@
+# Scope actions and owned resources
+
+[Always](../examples/scope_exit.mojo) · [Success](../examples/scope_success.mojo) · [Failure](../examples/scope_fail.mojo) · [Resource](../examples/unique_resource.mojo) · [Review](f-series/review-wave38.md)
+
+Use a `with` block to run a non-raising action at a specific point
+in control flow. Each action takes no arguments and returns no
+value. It can capture local state.
+
+```mojo
+from datastructures import on_scope_fail
+
+
+def main():
+    var rolled_back = False
+
+    def undo() {mut rolled_back}:
+        rolled_back = True
+
+    try:
+        with on_scope_fail(undo):
+            raise Error("cancelled")
+    except:
+        print(rolled_back)  # True
+```
+
+| Factory | Normal exit or early return | Error leaving the block | Unused guard dropped |
+|---|---|---|---|
+| `on_scope_exit` | Run | Run | Run |
+| `on_scope_success` | Run | Skip | Skip |
+| `on_scope_fail` | Skip | Run | Skip |
+
+An error caught inside a block counts as normal completion if the
+block then returns normally. An escaping error keeps its original
+type and value. Nested actions run from the innermost block out.
+
+All three factories return movable, one-shot guards. Moving a guard
+transfers the obligation. Use `with on_scope_exit(cleanup) as control:`
+to receive a `ScopeControl` borrowing the guard. Use `control.active()`
+to inspect it and `control.disarm()` to cancel it. A named guard
+also supports these operations outside the block. Disarming twice
+has the same effect as disarming once. Entering a completed guard
+again does nothing. A borrowed control cannot outlive its owner.
+An unused exit guard can drop at last use, earlier than the end of
+the surrounding lexical scope.
+
+## Typed resource policy
+
+Implement `ResourcePolicy` with a movable, destructible `Resource`
+type, a non-raising `valid(value)` predicate and a non-raising
+`release(mut self, var value)` method. A policy can carry its own
+state. Use `UniqueResource(policy^, value^)` to transfer both into
+one owner. Only transfer a resource that the caller owns exclusively.
+
+- `Bool(owner)` checks whether a valid resource is held.
+  `owner.get()` borrows it for inspection or raises `ResourceError.empty`.
+- `owner.reset()` runs the release policy on the current resource
+  if present. `owner.reset(next^)` first performs the same cleanup
+  and then tests and adopts a distinct replacement. An invalid
+  value is destroyed normally without running the release policy.
+- `owner.release()` transfers the optional resource to the caller
+  and leaves the owner empty. The caller now handles any cleanup.
+- Moving an owner transfers its policy and current resource.
+  Dropping the owner releases the remaining resource if present.
+
+End all borrows before reset, release, transfer or destruction.
+These operations and context entry and exit cost O(1) time and
+space beyond the stored state, user callbacks and resource operations.
+No destructor can report an error through these interfaces.

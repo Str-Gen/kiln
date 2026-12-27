@@ -78,6 +78,8 @@ compatibility layer.
 | formatting | positional_format | [Reusable patterns, integer and quoted fields, writer joins](positional-format.md) |
 | intrusive records | intrusive | [Borrowed lists, independent hooks and queue](intrusive.md) |
 | ownership | ptr_container | [Pointer vector, transfer, cloning and sorted map](pointer-container.md) |
+| alignment | alignment | [Offsets, subspans, typed buffers and arenas](alignment.md) |
+| lifetime | scope | [Scope actions and resource ownership](scope.md) |
 | paths | posix_path | [POSIX components, edits, normalization and relative paths](posix-path.md) |
 | byte streams | byte_stream, stream_filters | [Borrowed windows, resumable newline conversion, counters and tees](byte-streams.md) |
 | application options | program_options | [Schemas, command lines, configuration and source priority](program-options.md) |

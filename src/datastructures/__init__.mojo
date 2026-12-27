@@ -945,6 +945,24 @@ from .intrusive import (
     IntrusiveQueue,
 )
 from .pointer_container import PointerVector, PointerMap, PointerContainerError
+from .alignment import (
+    AlignmentError,
+    alignment_padding,
+    checked_align_up,
+    checked_align_down,
+    aligned_subspan,
+    AlignedBuffer,
+    AlignedArena,
+)
+from .scope import (
+    ScopeControl,
+    on_scope_exit,
+    on_scope_success,
+    on_scope_fail,
+    ResourceError,
+    ResourcePolicy,
+    UniqueResource,
+)
 from .property_tree import (
     PropertyTree,
     PropertyKind,
