@@ -33,7 +33,8 @@ The [first 40 targets](../prompts/f-series.md) are available in the
 package. The [next 40](../prompts/f-continuation.md) are implemented through F080.
 The [following 40](../prompts/f-next.md) are implemented through F120.
 The [next 48](../prompts/f-extensions.md) are implemented through F168.
-The [adapter queue](../prompts/f-adapters.md) is implemented through F200.
+The [adapter queue](../prompts/f-adapters.md) is implemented through F204.
+[F205–F208](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering) cover graph augmentation, clustering and tree sampling.
 Each review separates local checks from
 outstanding verification on other hardware.
 
@@ -89,6 +90,7 @@ outstanding verification on other hardware.
 | F189–F192 | [Bounded UTF-8, UTF-16 and UTF-32 conversion](stream-text.md#f189f192--unicode-recovery) | [Wave 48](f-series/review-wave48.md) |
 | F193–F196 | [Quoted paths, directional erasure and joins](text-fields.md) | [Wave 49](f-series/review-wave49.md) |
 | F197–F200 | [Numeric IPv4 and IPv6 values and bounded writers](ip-address.md) | [Wave 50](f-series/review-wave50.md) |
+| F201–F204 | [Wall time, decimal seconds and progress](elapsed-time.md) | [Wave 51](f-series/review-wave51.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

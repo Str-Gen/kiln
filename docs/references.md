@@ -8404,3 +8404,21 @@ the mapped prefix when s is divisible by five. Render, parse and
 compare spelling, value, mapped status and all bytes. Replace byte
 s modulo the rendered length by byte s mod 6 of `09.:fz`, then
 compare acceptance. See [wave 50](f-series/review-wave50.md).
+
+## Boost.Timer wall time and progress
+
+Use [the Timer headers](../prompts/f-adapters.md#wave-51--timers-and-progress)
+and `src/cpu_timer.cpp` at `b7f65f09a0975f26cb294eebd8b17e91a5beff3f`
+under the Boost Software License 1.0. For s from 0 to 4,095 start u at
+20261227+s. Repeat 1 + s mod 47 times, first advancing u by
+6364136223846793005u + 1442695040888963407 modulo 2⁶⁴. Accumulate the
+upper word mod 100,000 as a running interval, then skip u mod 10,000
+paused nanoseconds. Compare the sum with a separate integer recurrence.
+Compare `cpu_timer` flags on start, double stop, double resume and
+stop followed by restart.
+
+Format ((u >> 16) mod 1,000,000) × 1,000,000 + 123,457 nanoseconds
+using `in %w s (%w)` and s mod 10 places. Compare with `timer::format`
+and exact decimal rounding. Capture the full display for 1 + s mod 509
+units, advancing by 1 + s mod 17 or the remaining count, whichever
+is smaller. Compare lengths and every byte. See [wave 51](f-series/review-wave51.md).
