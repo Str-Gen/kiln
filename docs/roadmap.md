@@ -41,7 +41,7 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 The [first 40 targets](../prompts/f-series.md) are available in the
 package. The [next 40](../prompts/f-continuation.md) are implemented through F080.
 The [following 40](../prompts/f-next.md) are implemented through F120.
-The [next 48](../prompts/f-extensions.md) are implemented through F156.
+The [next 48](../prompts/f-extensions.md) are implemented through F164.
 Each review separates local checks from
 outstanding verification on other hardware.
 
@@ -86,6 +86,8 @@ outstanding verification on other hardware.
 | F145–F148 | [Alignment, byte views, typed buffers and arenas](alignment.md) | [Wave 37](f-series/review-wave37.md) |
 | F149–F152 | [Scope exit, success, failure and resource ownership](scope.md) | [Wave 38](f-series/review-wave38.md) |
 | F153–F156 | [Hierarchical state machines and deferred events](state-machine.md) | [Wave 39](f-series/review-wave39.md) |
+| F157–F160 | [Typed archives and versioned records](archive.md) | [Wave 40](f-series/review-wave40.md) |
+| F161–F164 | [SPSC queues, latest values and bounded reservations](handoff.md) | [Wave 41](f-series/review-wave41.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
