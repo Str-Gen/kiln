@@ -9966,3 +9966,38 @@ and both coordinates of every ready CDF boundary. Equal-height
 weighted startup uses a separate native test because the reference
 sort does not specify the order of equal keys. See
 [wave 49](e-series/review-wave49.md) for results.
+
+## Boost.Accumulators density and tails
+
+Use the [density, weighted density, tail quantile and mean headers](../prompts/e-extensions.md#wave-50--histograms-and-tails)
+at `6bd97b3843f3488af28c18aa9d0f06275b6c6c75`. Use doubles and
+positive weights. For stream s from 0 to 2,047 choose n = 16 + 37s
+mod 242, calibration size 1 + 11s mod 13, bin count 1 + 47s mod 31
+and tail capacity k = floor(n/2) + 1.
+
+Start u at 20261227 + s. For each zero-based row i advance u by
+6364136223846793005u + 1442695040888963407 modulo 2⁶⁴. Use weight
+(1 + u mod 13)/4. Select the observation by s modulo 4 from
+(((u >> 32) mod 201) − 100)/8, i, −i and (u mod 7) − 3.
+Compare every bin label and probability. Query both tails with
+included fractions 1/16, 1/8, 1/4, 3/8 and (k − 1/4)/n,
+passing one minus the fraction for the right tail. Compare direct
+order statistics, whole means and the separate expressions recorded
+in [wave 50](e-series/review-wave50.md).
+
+## Boost.Accumulators weighted moments
+
+Use [the four weighted estimators](../prompts/e-extensions.md#wave-51--weighted-moments)
+at `6bd97b3843f3488af28c18aa9d0f06275b6c6c75` with doubles and
+positive weights. For stream s from 0 to 4,095 set n to 17 + (37s
+mod 191). Start u at 20261227 + s, advancing before each row by
+6364136223846793005u + 1442695040888963407 modulo 2⁶⁴. Use
+
+- x = (((u >> 32) mod 81) − 40)/8
+- y = (((u >> 16) mod 127) − 63)/16
+- w = (1 + u mod 17)/4
+
+Compare covariance, skewness, excess and raw powers one through four.
+Repeat the centered comparisons after adding 2⁴² to x and subtracting
+2⁴² from y. Split after s mod (n + 1) rows and merge the pieces.
+See [wave 51](e-series/review-wave51.md) for the exact-sum check.
