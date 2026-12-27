@@ -34,6 +34,7 @@ compatibility layer.
 | log transforms | log_transforms | [Logistic functions and addition in log space](log-transforms.md) |
 | elementary differences | elementary_differences | [Perturbed powers, roots and cardinal hyperbolic sine](elementary-differences.md) |
 | simulation streams | random_words | [Counter words and parallel xoshiro256 streams](random-words.md) |
+| objective minimization | objective_minimization | [Bounded search and gradient steps](objective-minimization.md) |
 | exact fractions | big_rational, _big_gcd | [Arbitrary precision ratios, arithmetic and binary64 conversion](big-rational.md) |
 | arbitrary precision | big_integer, _big_words, _big_division | [Signed integer arithmetic, bit operations, roots and interchange](big-integer.md) |
 | geometry | fixed_vector, cross_product, vector_matrix, static_matrix, minor_matrix, small_determinant, small_inverse, quaternion | Fixed shapes, coordinate policies and rotations |

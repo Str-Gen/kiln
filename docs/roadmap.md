@@ -42,6 +42,7 @@ for tests on each CPU and the domain of each Boost comparison.
 | [Stable transforms](../prompts/e-extensions.md#wave-53--stable-transforms) | E209–E212 [sigmoid, log odds and log-space sums](e-series/review-wave53.md) | [Infinite and subnormal inputs](log-transforms.md) |
 | [Elementary differences](../prompts/e-extensions.md#wave-54--elementary-differences) | E213–E216 [powers, roots and cardinal sine](e-series/review-wave54.md) | [Small increments and limits](elementary-differences.md) |
 | [Word streams](../prompts/e-extensions.md#wave-55--reproducible-word-streams) | E217–E220 [SplitMix64 and xoshiro256](e-series/review-wave55.md) | [Seeds, lanes and continuation](random-words.md) |
+| [Objective minimization](../prompts/e-extensions.md#wave-56--objective-minimization) | E221–E224 [scalar, gradient and box methods](e-series/review-wave56.md) | [Budgets and supplied objectives](objective-minimization.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

@@ -227,6 +227,10 @@ example-e-series = { depends-on = [
     "example-xoshiro256pp",
     "example-xoshiro256ss",
     "example-xoshiro256d",
+    "example-brent-minimum",
+    "example-gradient-descent",
+    "example-nesterov",
+    "example-random-search",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -449,7 +453,19 @@ test-e-series = { depends-on = [
     "test-xoshiro256pp",
     "test-xoshiro256ss",
     "test-xoshiro256d",
+    "test-brent-minimum",
+    "test-gradient-descent",
+    "test-nesterov",
+    "test-random-search",
 ] }
+test-random-search = "mojo run --fp-mode contract=off -I src tests/test_random_search.mojo"
+example-random-search = "mojo run --fp-mode contract=off -I src examples/random_search.mojo"
+test-nesterov = "mojo run --fp-mode contract=off -I src tests/test_nesterov.mojo"
+example-nesterov = "mojo run --fp-mode contract=off -I src examples/nesterov.mojo"
+test-gradient-descent = "mojo run --fp-mode contract=off -I src tests/test_gradient_descent.mojo"
+example-gradient-descent = "mojo run --fp-mode contract=off -I src examples/gradient_descent.mojo"
+test-brent-minimum = "mojo run --fp-mode contract=off -I src tests/test_brent_minimum.mojo"
+example-brent-minimum = "mojo run --fp-mode contract=off -I src examples/brent_minimum.mojo"
 test-xoshiro256d = "mojo run --fp-mode contract=off -I src tests/test_xoshiro256d.mojo"
 example-xoshiro256d = "mojo run --fp-mode contract=off -I src examples/xoshiro256d.mojo"
 test-xoshiro256ss = "mojo run --fp-mode contract=off -I src tests/test_xoshiro256ss.mojo"

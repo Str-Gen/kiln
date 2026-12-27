@@ -1133,3 +1133,12 @@ from .elementary_differences import (
     sinhc_many,
 )
 from .random_words import SplitMix64, Xoshiro256
+from .objective_minimization import (
+    MinimizationError,
+    BoundedMinimum,
+    brent_minimum,
+    gradient_descent_step,
+    Nesterov,
+    BoxMinimum,
+    random_search,
+)

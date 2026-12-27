@@ -8343,3 +8343,21 @@ Collect n draws with each fill and one more draw using the ordinary
 next method. Multiply doubles by 2⁵³ for exact integer comparison.
 Repeat at each of four widths with consecutive seeds assigned to
 lanes. See [wave 55](e-series/review-wave55.md).
+
+## Boost.Math objective minimization
+
+Use [the minimization headers](../prompts/e-extensions.md#wave-56--objective-minimization)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10`. For s from 0 to 511
+set n = 1 + (37s mod 57), k = 1 + (s mod 9) and c = ((s mod 101)−50)/8.
+For t = x−c, minimize t², |t| or t²(1+t²) by s mod 3 on [−3,4].
+Use 26 bits and 128 iterations in Boost. Kiln uses its default
+absolute tolerance and evaluation cap.
+
+Start n coordinates at (i−11)/8. Apply k updates for gradient 2(x−c),
+rate 1/8 and momentum 1/2. Compare both Boost update policies and
+separate dyadic recurrences. For one worker and n box trials use
+seed 20261227+s. The adapter passes the seed through the worker
+constructor, then returns SplitMix64 words with the low 11 bits
+cleared to align the uniform draws. Minimize the sum of squares on
+[−2,2] × [−1,3]. Compare the winning coordinates and all prefix
+minima from the query log. See [wave 56](e-series/review-wave56.md).
