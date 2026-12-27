@@ -1013,3 +1013,10 @@ from .byte_parser import (
     byte_first,
     byte_repeat,
 )
+from .parse_search import (
+    parse_search,
+    parse_matches,
+    parse_split,
+    parse_replace,
+    parse_transform,
+)

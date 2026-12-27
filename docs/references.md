@@ -2337,6 +2337,26 @@ two to five C-or-D, one or more LD and zero or more C followed by
 `b`. The [review](f-series/review-wave32.md) gives the measured
 iterator difference. Keep the adapters outside the package.
 
+## Boost.Parser range operations
+
+Use [the four view headers](../prompts/f-extensions.md#wave-33--scanning-and-rewriting)
+from the same Parser revision. For [these checks](f-series/review-wave33.md)
+use the parser `+char_('0','9')` and no skipper. Preserve embedded
+zero bytes in `std::string_view`. Serialize `search` on an offset
+suffix, all `search_all` and `split` offsets, then the full bytes
+from `replace` with `ab!` and `transform_replace` with the decimal
+length of each matched run. Ranges are relative to the original
+input. Convert a miss to `None` on this nonempty grammar.
+
+For rows i from 0 to 32,767 set n = i mod 65. For n bytes update
+state s starting from 20261227 by 6364136223846793005s +
+1442695040888963407 modulo 2⁶⁴. Use the high 32 bits mod 10
+to index `a3b45.6;7` followed by NUL. At multiples of 13 set
+all bytes to `1`, then at multiples of 17 set all to `X`. At
+multiples of 7 set every 19th position starting at zero to NUL.
+The first search starts at 7i mod (n+1). All other operations
+start at zero. Keep the comparison adapters in ignored sources.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

@@ -72,5 +72,54 @@ or 64. Width 1 selects scalar scans. The default derives from the
 target, capped at 64. Repetition specializes a single range or set.
 Other child parsers run in order, including their error checks.
 
+## Searching and editing
+
+[`parse_search(p, data, start=0)`](../examples/parse_search.mojo)
+returns the first matching `ByteRange` or `None`. A range uses
+half-open `start` and `stop` offsets. An empty match at the end
+is distinct from `None`. `parse_matches` returns all disjoint
+matches in order. Search resumes at the end of a nonempty match
+and one byte after an empty match. An empty match at the end
+stops the scan. Thus an empty literal matches n+1 positions
+on n bytes. An empty match can immediately follow a nonempty
+one. The normal start bounds apply.
+
+[`parse_split(separator, data)`](../examples/parse_split.mojo)
+returns owned ranges for the fields between separators. An empty
+input gives zero fields. Nonempty input gives one more field than
+there are separators, including empty leading, adjacent and
+trailing fields. An empty literal splits `ab` into empty, `a`,
+`b` and empty. The ranges outlive the input, but their meaning
+depends on its original contents.
+
+[`parse_replace(p, data, replacement)`](../examples/parse_replace.mojo)
+writes the same fixed bytes at every selected match. Input and
+replacement may overlap. [`parse_transform(p, data, transform)`](../examples/parse_transform.mojo)
+calls `transform(hit)` with each matched range, accepting a fresh
+`List[UInt8]` each time. Capture the input for read access inside
+the callback. Both operations return independent byte lists.
+UTF-8 input can yield non-UTF-8 output. The scan always concerns
+the original bytes, so inserted data never matches again.
+
+Supply `first_only=True` for one replacement or `limit=n` to
+cap the output length. A negative limit raises `invalid_limit`
+before searching. Each unchanged prefix must fit before the
+corresponding callback runs. Every inserted piece and the final
+suffix must also fit. Excess raises `too_large`. Any error discards
+partial output. Earlier callback effects are still visible. The
+limit does not restrict allocation inside the callback.
+
+General search attempts at most one prefix per position. Sum
+the costs of those attempts, which can revisit long suffixes.
+A repeated range or set is scanned in linear time. Match and
+field collection add amortized linear work and space in the
+number of ranges. Rewriting adds amortized linear work and
+space in output bytes plus callback costs and one temporary
+replacement at a time. The scan itself uses constant extra
+storage beyond the grammar calls and result.
+
+[Search and replacement review](f-series/review-wave33.md) ·
+[Boost.Parser views](references.md#boostparser-range-operations)
+
 [Review and measurements](f-series/review-wave32.md) ·
 [Boost.Parser](references.md#boostparser-recognition)

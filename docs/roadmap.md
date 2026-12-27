@@ -32,7 +32,7 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 The [first 40 targets](../prompts/f-series.md) are available in the
 package. The [next 40](../prompts/f-continuation.md) are implemented through F080.
 The [following 40](../prompts/f-next.md) are implemented through F120.
-The [next 48](../prompts/f-extensions.md) are implemented through F128.
+The [next 48](../prompts/f-extensions.md) are implemented through F132.
 Each review separates local checks from
 outstanding verification on other hardware.
 
@@ -70,6 +70,7 @@ outstanding verification on other hardware.
 | F117–F120 | [Ordered signals, scoped connections, blocking and reentrant results](event-signal.md) | [Wave 30](f-series/review-wave30.md) |
 | F121–F124 | [Lexical path components, edits, normalization and routes](posix-path.md) | [Wave 31](f-series/review-wave31.md) |
 | F125–F128 | [Byte parsers, sequences, ordered choices and repetitions](byte-parser.md) | [Wave 32](f-series/review-wave32.md) |
+| F129–F132 | [Grammar search, splitting and replacement](byte-parser.md#searching-and-editing) | [Wave 33](f-series/review-wave33.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

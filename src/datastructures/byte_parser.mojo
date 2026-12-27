@@ -22,6 +22,8 @@ enum ByteParserError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_range
     case invalid_count
     case no_progress
+    case invalid_limit
+    case too_large
 
 
 enum ParseExpectation(Equatable, ImplicitlyCopyable, Writable):

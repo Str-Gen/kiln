@@ -135,6 +135,10 @@ test-f-series = { depends-on = [
     "test-parse-sequence",
     "test-parse-choice",
     "test-parse-repeat",
+    "test-parse-search",
+    "test-parse-split",
+    "test-parse-replace",
+    "test-parse-transform",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -265,6 +269,10 @@ example-f-series = { depends-on = [
     "example-parse-sequence",
     "example-parse-choice",
     "example-parse-repeat",
+    "example-parse-search",
+    "example-parse-split",
+    "example-parse-replace",
+    "example-parse-transform",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -522,6 +530,14 @@ test-parse-choice = "mojo run -I src tests/test_parse_choice.mojo"
 example-parse-choice = "mojo run -I src examples/parse_choice.mojo"
 test-parse-repeat = "mojo run -I src tests/test_parse_repeat.mojo"
 example-parse-repeat = "mojo run -I src examples/parse_repeat.mojo"
+test-parse-search = "mojo run -I src tests/test_parse_search.mojo"
+example-parse-search = "mojo run -I src examples/parse_search.mojo"
+test-parse-split = "mojo run -I src tests/test_parse_split.mojo"
+example-parse-split = "mojo run -I src examples/parse_split.mojo"
+test-parse-replace = "mojo run -I src tests/test_parse_replace.mojo"
+example-parse-replace = "mojo run -I src examples/parse_replace.mojo"
+test-parse-transform = "mojo run -I src tests/test_parse_transform.mojo"
+example-parse-transform = "mojo run -I src examples/parse_transform.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
