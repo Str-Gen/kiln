@@ -10177,3 +10177,67 @@ The remainder of b has the sign of b.
 | 5 | 1+a/128 | b/4 | a/128 | y | ((u mod 255)−127)/128 | (((u >> 41) mod 4097)−2048)/512 |
 
 [Comparison limits](e-series/review-wave54.md)
+
+## Boost.Random word streams
+
+Use [the SplitMix64 and xoshiro headers](../prompts/e-extensions.md#wave-55--reproducible-word-streams)
+at `edf1d832230b608ab633d9e0756469a309430b68`. Compare `splitmix64`,
+`xoshiro256pp`, `xoshiro256mm` and `xoshiro256d`. For i from 0 to
+2,047, use seeds 0, 1, 2⁶⁴−1 for the first three, followed by
+6364136223846793005i + 1442695040888963407 modulo 2⁶⁴.
+Discard 2⁶⁴−1−i on SplitMix64 when i is divisible by three and
+the seed otherwise. Use n = (37⌊i/8⌋) mod 65.
+
+Collect n draws with each fill and one more draw using the ordinary
+next method. Multiply doubles by 2⁵³ for exact integer comparison.
+Repeat at each of four widths with consecutive seeds assigned to
+lanes. See [wave 55](e-series/review-wave55.md).
+
+## Boost.Math objective minimization
+
+Use [the minimization headers](../prompts/e-extensions.md#wave-56--objective-minimization)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10`. For s from 0 to 511
+set n = 1 + (37s mod 57), k = 1 + (s mod 9) and c = ((s mod 101)−50)/8.
+For t = x−c, minimize t², |t| or t²(1+t²) by s mod 3 on [−3,4].
+Use 26 bits and 128 iterations in Boost. Kiln uses its default
+absolute tolerance and evaluation cap.
+
+Start n coordinates at (i−11)/8. Apply k updates for gradient 2(x−c),
+rate 1/8 and momentum 1/2. Compare both Boost update policies and
+separate dyadic recurrences. For one worker and n box trials use
+seed 20261227+s. The adapter passes the seed through the worker
+constructor, then returns SplitMix64 words with the low 11 bits
+cleared to align the uniform draws. Minimize the sum of squares on
+[−2,2] × [−1,3]. Compare the winning coordinates and all prefix
+minima from the query log. See [wave 56](e-series/review-wave56.md).
+
+## Boost.uBLAS banded and triangular systems
+
+Use [banded and triangular storage](../prompts/e-extensions.md#wave-57--dense-structure)
+at `212d9b43ad02080bb5a5d8729fcbc2e281516708`. For s from 0 to 1,023,
+let m = 1 + s mod 23 and n = 1 + (37s mod 25). Take lower bandwidth
+⌊s/3⌋ mod m and upper bandwidth ⌊s/2⌋ mod n. Set stored a(i,j) to
+31i + j − 18. Compare all cells of the transpose and its product
+with x(i) = i − 5 using `prod(trans(a), x)`.
+
+For each triangular orientation and diagonal policy use order n,
+stored off-diagonals ((i+j) mod 5 − 2)/8 and explicit pivots 2.
+Generate the right sides by multiplying by solutions (k mod 13) − 6
+for linear row-major index k over 1 + s mod 11 columns. Compare
+`inplace_solve` with the planted solutions and the native result.
+See [wave 57](e-series/review-wave57.md).
+
+## Boost.uBLAS complex sparse products
+
+Use [compressed storage and sparse operations](../prompts/e-extensions.md#wave-58--complex-sparse-products)
+at `212d9b43ad02080bb5a5d8729fcbc2e281516708`. For s from 0 to 1,023,
+let m = 1 + s mod 13, n = 1 + (37s mod 27) and k = 1 + (17s mod 11).
+Build row-major m × n and n × k `compressed_matrix` objects over
+`complex<double>`. Use ordered real and imaginary pairs.
+
+Set a(i,j) = (i−j, j+1) unless i+j+s is divisible by four. Set
+b(j,p) = (p+1, −j) unless j+p+s is divisible by three. Leave the
+other entries zero. Use x(j) = (1, j−1) and y(i) = (i, −2).
+Compare the first nonzero count, `prod(a,x)`, `prod(herm(a),y)`
+and every cell of `sparse_prod(a,b,c)`, including implicit zeros,
+with the native and independent dense results. See [wave 58](e-series/review-wave58.md).
