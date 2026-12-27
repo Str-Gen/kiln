@@ -21,6 +21,8 @@ def _check[d: DType, bits: Int](length: Int, offset: Int) raises EndianError:
         or d == DType.int32
         or d == DType.uint64
         or d == DType.int64
+        or d == DType.uint128
+        or d == DType.int128
     )
     comptime assert bits == bit_width_of[d]() or (
         bits == 24 and bit_width_of[d]() == 32
@@ -32,7 +34,7 @@ def _check[d: DType, bits: Int](length: Int, offset: Int) raises EndianError:
 def load_integer[
     dtype: DType, order: Endian, *, bits: Int = bit_width_of[dtype]()
 ](data: ImmSpan[UInt8, _], offset: Int = 0) raises EndianError -> Scalar[dtype]:
-    """Read one signed or unsigned 16/32/64-bit scalar in O(1) time and space.
+    """Read one signed or unsigned 16/32/64/128-bit scalar in O(1) time and space.
 
     Set bits=24 on a 32-bit type for sign or zero extension. Negative
     offsets and missing bytes raise out_of_bounds. No mutation or retention.
@@ -90,14 +92,16 @@ def swap_byte_order[
     Empty is valid. Reject incomplete fields with partial_field before
     changing any bytes. No escaping borrow.
     """
-    comptime assert bits == 16 or bits == 24 or bits == 32 or bits == 64
+    comptime assert (
+        bits == 16 or bits == 24 or bits == 32 or bits == 64 or bits == 128
+    )
     comptime n = bits // 8
     if len(data) % n:
         raise EndianError.partial_field
     comptime assert width > 0 and (width & (width - 1)) == 0
     var end = 0
     comptime if width > 1 and bits != 24:
-        comptime d = DType.uint16 if bits == 16 else DType.uint32 if bits == 32 else DType.uint64
+        comptime d = DType.uint16 if bits == 16 else DType.uint32 if bits == 32 else DType.uint64 if bits == 64 else DType.uint128
         comptime block = n * width
         end = len(data) - len(data) % block
         var ptr = data.unsafe_ptr()

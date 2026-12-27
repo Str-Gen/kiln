@@ -1058,3 +1058,13 @@ from .jacobi_elliptic import (
 
 from .big_integer import BigInt, BigIntError
 from .big_rational import BigRational, BigRationalError
+from .integer_128 import (
+    WideIntegerError,
+    UnsignedResidual,
+    DivisionRounding,
+    rounded_div_rem,
+    saturating_add,
+    saturating_subtract,
+    saturating_multiply,
+    integer_midpoint,
+)

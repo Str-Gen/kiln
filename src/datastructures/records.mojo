@@ -35,7 +35,7 @@ struct RecordWriter(Movable, Sized):
     def write[
         dtype: DType, order: Endian, *, bits: Int = bit_width_of[dtype]()
     ](mut self, value: Scalar[dtype]) raises EndianError:
-        """Append one 16/24/32/64-bit field with store_integer semantics.
+        """Append one 16/24/32/64/128-bit field with store_integer semantics.
 
         Require space before testing the 24-bit range. O(1) amortized,
         O(b+1) worst case on growth. No change on error.

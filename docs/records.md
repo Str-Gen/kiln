@@ -13,7 +13,8 @@ base throughout a record. Retrying with a longer span at that base is
 safe after truncation. Offsets and all lengths count bytes.
 
 * `read[dtype, order](bytes)` uses [checked integer fields](endian.md)
-  including optional 24-bit values in 32-bit scalars. Loads are
+  including [128-bit words](integer-128.md) and optional 24-bit values
+  in 32-bit scalars. Loads are
   independent scalars. Only successful reads advance the cursor.
 * `read_payload[order, bits=32](bytes)` consumes an unsigned 16-, 24-,
   32- or 64-bit length and a complete payload. It returns an immutable

@@ -9,7 +9,7 @@ a signed two-byte field beginning at the second byte.
 bytes at that same offset. Offsets default to zero and are relative to
 the borrowed span.
 
-The dtype selects a signed or unsigned 16-, 32- or 64-bit scalar. Its
+The dtype selects a signed or unsigned 16-, 32-, 64- or 128-bit scalar. Its
 width is also the field width unless a 32-bit type requests 24 bits.
 For b bits, unsigned values range from 0 to 2^b−1 and signed two's
 complement values from −2^(b−1) to 2^(b−1)−1. Loads return an independent
@@ -26,7 +26,7 @@ Loads only read. Stores change exactly the field. No operation retains a
 borrow, reallocates or invalidates any view.
 
 `swap_byte_order[32](data)` converts between orders in place. Select
-16, 24, 32 or 64 bits. Empty is a no-op. An incomplete final field
+16, 24, 32, 64 or 128 bits. Empty is a no-op. An incomplete final field
 raises `EndianError.partial_field` before any swap. There is one mutable
 span, so exact source/destination overlap is intentional. There is no
 separate partially overlapping destination. Each complete field is
@@ -50,8 +50,8 @@ after checking the range. No unaligned integer pointer is formed.
 
 For larger arrays try `swap_byte_order[32, simd_width_of[UInt32]()](data)`
 with `simd_width_of` from `std.sys`. Width counts fields and must be a
-positive power of two. Width one is the default. For two-, four- and
-eight-byte fields, complete groups are loaded and stored with byte
+positive power of two. Width one is the default. For two-, four-, eight- and
+sixteen-byte fields, complete groups are loaded and stored with byte
 alignment. A register bitcast groups consecutive bytes into integer
 lanes, and byte_swap reverses each lane independently. This gives
 the same permutation on either host order. The prefix ends at the
@@ -59,6 +59,10 @@ greatest whole block length. Remaining complete fields use scalar
 swaps. Three-byte fields always use scalar swaps because a power-of-two
 byte vector cannot be partitioned evenly into triples. The routine uses
 O(width) temporary bytes, no heap allocation and no worker threads.
+
+For [128-bit words](integer-128.md#interchange), use a complete
+sixteen-byte field. Run `pixi run test-endian-128` for offset,
+reversal and [record](records.md) checks.
 
 ## Validation
 
