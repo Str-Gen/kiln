@@ -67,6 +67,7 @@ compatibility layer.
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |
 | sequence construction | sequence_builder | [Bounded generation, repetition and extension](sequence-builder.md) |
+| segmented collections | variant_collection | [Contiguous alternatives and typed visits](variant-collection.md) |
 | paths | posix_path | [POSIX components, edits, normalization and relative paths](posix-path.md) |
 | byte streams | byte_stream, stream_filters | [Borrowed windows, resumable newline conversion, counters and tees](byte-streams.md) |
 | application options | program_options | [Schemas, command lines, configuration and source priority](program-options.md) |

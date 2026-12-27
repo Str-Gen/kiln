@@ -8336,3 +8336,18 @@ Start a separate 17-element array with i, repeat i + 1 a further m
 times and fill the remaining cells with consecutive integers starting
 at r + 1. Compare both sequences, length and counts against explicit
 lists as in [wave 46](f-series/review-wave46.md).
+
+## Boost.PolyCollection typed segments
+
+Use [variant collection and algorithm headers](../prompts/f-adapters.md#wave-47--heterogeneous-collections)
+at `c8df709f6eb04c27342bc8e4198269a9e55f726f`. Choose three
+distinct integer record types. For s from 0 to 8,191, take
+137s mod 129 rows starting with u = 20261227 + s. Before each
+insertion advance u by 6364136223846793005u + 1442695040888963407
+modulo 2⁶⁴. Use segment u mod 3 and value (u >> 32) mod 997.
+
+Add seven to every element of the middle segment. Sum with
+`for_each<all_types>` and count matches with `count_if<all_types>`,
+selecting values whose remainder modulo five is below two.
+Split each Boost segment by this predicate and compare sizes, matches
+and survivors with the [native extraction](f-series/review-wave47.md).

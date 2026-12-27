@@ -33,7 +33,7 @@ The [first 40 targets](../prompts/f-series.md) are available in the
 package. The [next 40](../prompts/f-continuation.md) are implemented through F080.
 The [following 40](../prompts/f-next.md) are implemented through F120.
 The [next 48](../prompts/f-extensions.md) are implemented through F168.
-The [adapter queue](../prompts/f-adapters.md) is implemented through F184.
+The [adapter queue](../prompts/f-adapters.md) is implemented through F188.
 Each review separates local checks from
 outstanding verification on other hardware.
 
@@ -85,6 +85,7 @@ outstanding verification on other hardware.
 | F173–F176 | [Joined spans, strided windows, keys and values](borrowed.md) | [Wave 44](f-series/review-wave44.md) |
 | F177–F180 | [Composition, flow, flipping and binding](function-adapters.md) | [Wave 45](f-series/review-wave45.md) |
 | F181–F184 | [Counted construction, extension and fixed results](sequence-builder.md) | [Wave 46](f-series/review-wave46.md) |
+| F185–F188 | [Typed segments, borrowing, visitation and selection](variant-collection.md) | [Wave 47](f-series/review-wave47.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
