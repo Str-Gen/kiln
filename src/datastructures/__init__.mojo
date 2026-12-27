@@ -1007,6 +1007,7 @@ from .substitution import (
     PermutationView,
 )
 from .borrowed import JoinedView, sliced_view, map_keys, map_values
+from .function_adapters import compose, flow, flip, partial
 from .property_tree import (
     PropertyTree,
     PropertyKind,

@@ -9755,6 +9755,22 @@ For k selected values choose l = 37s mod (k + 1) and h = l +
 key to its corresponding value. Compare all updates, selected values
 and final pair fields as in the [review](f-series/review-wave44.md).
 
+## Boost.HOF function adapters
+
+Use [the four HOF headers](../prompts/f-adapters.md#wave-45--function-composition)
+at `462ccc63df6f7e9d82a1d95afa705e2c9bb91f51`. For case i from
+0 to 8,191, set b = (i mod 73) − 36 and c = (i mod 127) − 63.
+Set u = i + 20261227 and take 1 + (i mod 31) pairs. Before each
+pair advance by 6364136223846793005u + 1442695040888963407 modulo
+2⁶⁴. Use x = ((u >> 32) mod 4501) − 2250 and
+y = ((u >> 12) mod 307) − 153.
+
+Compose multiplication by five outside addition of b, flow through
+the same two functions in written order, flip (a, t) ↦ 7a − t on
+(y, x) and bind c in that function before passing y. Finally chain
+the composite, the flow and the bound function on x. Compare with
+the closed forms in [wave 45](f-series/review-wave45.md).
+
 ## Boost.Ratio
 
 Use [ratio_fwd.hpp](https://github.com/boostorg/ratio/blob/6eceadad2eb04f00b8cae5e400f7bee34c2d501f/include/boost/ratio/ratio_fwd.hpp)
