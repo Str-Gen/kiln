@@ -2262,6 +2262,25 @@ Kelvin readings and one. All 114,688 values passed. Run
 for the [timings](../benchmarks/si_units.mojo), resetting the
 generator to seed 20261227 and using one word per row.
 
+## Boost.Pool and Boost.Flyweight
+
+Use [Pool at 740c807](https://github.com/boostorg/pool/tree/740c8076f9d02f0216e8f3dbb15d2fd80f67d7f4/include/boost/pool)
+for `simple_segregated_storage.hpp`, `pool.hpp` and `object_pool.hpp`,
+and [Flyweight at fcd6671](https://github.com/boostorg/flyweight/tree/fcd6671d978652a7debe9e2530021b047d50ae41/include/boost/flyweight)
+for `flyweight.hpp`, `no_tracking.hpp` and `refcounted.hpp`. Use
+`no_locking` in both factories. The [native API](block-pools.md)
+adds explicit ownership, validity checks and manual reclamation.
+
+The [comparison](f-series/review-wave29.md) used 97 active positions,
+seed 20261227 and 32,768 deterministic replacements. Use ordered
+allocation and release of 1–8 chunks of 16 bytes, fixed growth
+of 64 slots, a matching object per occupied position and keys
+from 53 integers. Release spare byte storage every 73 steps.
+Compare the byte digest, slot and object counts, destruction,
+live equality classes and retained and tracked distinct counts.
+Boost sources and the external driver are separate from the
+package and test dependencies.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

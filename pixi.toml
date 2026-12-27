@@ -119,6 +119,10 @@ test-f-series = { depends-on = [
     "test-derived-units",
     "test-scaled-unit",
     "test-absolute-temperature",
+    "test-chunk-pool",
+    "test-object-pool",
+    "test-flyweight",
+    "test-tracked-flyweight",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -233,6 +237,10 @@ example-f-series = { depends-on = [
     "example-derived-units",
     "example-scaled-unit",
     "example-absolute-temperature",
+    "example-chunk-pool",
+    "example-object-pool",
+    "example-flyweight",
+    "example-tracked-flyweight",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -458,6 +466,14 @@ test-scaled-unit = "mojo run -I src tests/test_scaled_unit.mojo"
 example-scaled-unit = "mojo run -I src examples/scaled_unit.mojo"
 test-absolute-temperature = "mojo run -I src tests/test_absolute_temperature.mojo"
 example-absolute-temperature = "mojo run -I src examples/absolute_temperature.mojo"
+test-chunk-pool = "mojo run -I src tests/test_chunk_pool.mojo"
+example-chunk-pool = "mojo run -I src examples/chunk_pool.mojo"
+test-object-pool = "mojo run -I src tests/test_object_pool.mojo"
+example-object-pool = "mojo run -I src examples/object_pool.mojo"
+test-flyweight = "mojo run -I src tests/test_flyweight.mojo"
+example-flyweight = "mojo run -I src examples/flyweight.mojo"
+test-tracked-flyweight = "mojo run -I src tests/test_tracked_flyweight.mojo"
+example-tracked-flyweight = "mojo run -I src examples/tracked_flyweight.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

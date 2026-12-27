@@ -844,6 +844,8 @@ from .adjacent_lcp import adjacent_lcp
 from .suffix_range import suffix_range, suffix_occurrences
 from .longest_repeated import RepeatedSubstring, longest_repeated
 from .slot_arena import SlotArena, SlotKey
+from .block_pool import ChunkPool, ObjectPool, PoolError, PoolKey
+from .flyweight import Flyweight, FlyweightFactory
 from .property_tree import (
     PropertyTree,
     PropertyKind,
