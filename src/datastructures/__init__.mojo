@@ -1104,3 +1104,10 @@ from .weighted_moments import (
     weighted_moment,
     WeightedShape,
 )
+from .signal_metrics import (
+    absolute_gini,
+    sample_absolute_gini,
+    hoyer_sparsity,
+    CenteredSNR,
+    m2m4_snr,
+)

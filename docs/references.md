@@ -8269,3 +8269,20 @@ Compare covariance, skewness, excess and raw powers one through four.
 Repeat the centered comparisons after adding 2⁴² to x and subtracting
 2⁴² from y. Split after s mod (n + 1) rows and merge the pieces.
 See [wave 51](e-series/review-wave51.md) for the exact-sum check.
+
+## Boost.Math signal sparsity and quality
+
+Use [signal_statistics.hpp](../prompts/e-extensions.md#wave-52--signal-statistics)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` with doubles. For s
+from 0 to 4,095 start u at 20261227 + s, advancing before each row
+by 6364136223846793005u + 1442695040888963407 modulo 2⁶⁴.
+Take n = 24 + (37s mod 191) observations with zero-based index i.
+
+- x = 2(i mod 4) − 3 + (((u >> 32) mod 33) − 16)/32
+- y = x + (((u >> 16) mod 31) − 15)/64
+
+Copy x before the two absolute Gini calls. Compare Hoyer, centered
+oracle ratios on x and y, and the M2M4 ratio on x with default
+kurtoses. Include both decibel outputs. Add 2⁴² to both columns and
+split at s mod (n + 1) to test merged reference measurements.
+See [wave 52](e-series/review-wave52.md).

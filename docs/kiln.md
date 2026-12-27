@@ -30,6 +30,7 @@ compatibility layer.
 | streaming quantiles | quantile_markers | [Joint and weighted P² estimates and CDFs](quantile-markers.md) |
 | streaming density and tails | streaming_tails | [Calibrated probability histograms and exact tails](streaming-tails.md) |
 | weighted statistics | weighted_moments | [Covariance, raw moments, skewness and excess](weighted-moments.md) |
+| signal measurements | signal_metrics | [Gini, Hoyer and signal-to-noise estimates](signal-metrics.md) |
 | exact fractions | big_rational, _big_gcd | [Arbitrary precision ratios, arithmetic and binary64 conversion](big-rational.md) |
 | arbitrary precision | big_integer, _big_words, _big_division | [Signed integer arithmetic, bit operations, roots and interchange](big-integer.md) |
 | geometry | fixed_vector, cross_product, vector_matrix, static_matrix, minor_matrix, small_determinant, small_inverse, quaternion | Fixed shapes, coordinate policies and rotations |
