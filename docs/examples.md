@@ -41,6 +41,11 @@ Check each numerical contract for floating-point options such as
 | [Read and write typed records](archive.md) | `example-archive-record` |
 | [Transfer a batch between endpoints](handoff.md) | `example-spsc-batch` |
 | [Integrate at observation times](adaptive-integration.md) | `example-integrate-times` |
+| [Generate a lazy sequence](substitution.md) | `example-generated` |
+| [Read two buffers as one](borrowed.md) | `example-joined-view` |
+| [Chain two typed functions](function-adapters.md) | `example-flow` |
+| [Query a lower or upper tail](streaming-tails.md) | `example-tail-quantile` |
+| [Merge weighted moments](weighted-moments.md) | `example-weighted-kurtosis` |
 | [Keep two orderings over the same records](intrusive.md) | `example-intrusive-hooks` |
 | [Transfer a range of owners](pointer-container.md) | `example-pointer-transfer` |
 | [Round a decimal product and sum once](decimal64.md) | `example-decimal-fma` |

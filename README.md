@@ -30,11 +30,11 @@ module once, regardless of how many operations Kiln implements.
 | [Networking and services](docs/boost.md#networking-and-services) | 0/6 |
 | [System and application support](docs/boost.md#system-and-application-support) | 6/13 |
 | [Memory and value types](docs/boost.md#memory-and-value-types) | 1/7 |
-| [Functions and expressions](docs/boost.md#functions-and-expressions) | 0/13 |
+| [Functions and expressions](docs/boost.md#functions-and-expressions) | 1/13 |
 | [Generic programming](docs/boost.md#generic-programming) | 0/19 |
 | [Language support and testing](docs/boost.md#language-support-and-testing) | 2/20 |
 | [Accelerators and bindings](docs/boost.md#accelerators-and-bindings) | 0/3 |
-| **Total** | **68/159** |
+| **Total** | **69/159** |
 
 ## Quick start
 
