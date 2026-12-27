@@ -7368,6 +7368,17 @@ and remainder for general-base output. Run
 `pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/big_integer.mojo`
 for the [native timings](../benchmarks/big_integer.mojo).
 
+E149–E152 use [the same revision](../prompts/e-next.md#wave-38--quotients-and-bits)
+and repeat the byte generation above. Replace a zero divisor y
+by −1. For i mod 7 equal to 1, 2, 3 or 4 replace the dividend
+by y(2^(32(1+i mod 8))−1)−1, y(2³²+1)−sign(y), y² or y²−1,
+respectively. Emit the complete truncated pair and its floor
+adjustment, shifts of x by 97i mod 1061, bitwise AND, OR, XOR
+and complement, and `sqrt(abs(x), remainder)`. Check the division
+and root identities and compare every decimal integer exactly.
+See [costs and timings](e-series/review-wave38.md) and run
+`pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/big_division.mojo`.
+
 ## Horizon continuation
 
 

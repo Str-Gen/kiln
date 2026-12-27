@@ -39,6 +39,34 @@ of bytes without the sign, shortest possible except that zero is
 one zero byte. Supply `big_endian=False` for low byte first. Send
 the sign separately when a round trip must preserve negative values.
 
+## Quotients and remainders
+
+[`x.div_rem(d)`](../examples/big_division.mojo) rounds the quotient
+toward zero. The remainder is zero or has the sign of x.
+`x.floor_div_rem(d)`, `x // d` and `x % d` use the floor quotient,
+so a nonzero remainder has the sign of d. Both pairs satisfy
+x = qd + r with |r| < |d|. Dividing by zero raises
+`BigIntError.division_by_zero`. For −7 divided by 3 these rules
+give (−2, −1) and (−3, 2), respectively.
+
+## Bits and square roots
+
+[Shift](../examples/big_shifts.mojo) left by an `Int` count to
+multiply by the corresponding power of two. Right shift rounds
+down. Shifting away every magnitude bit gives −1 for negatives
+and zero otherwise. Negative counts raise `invalid_shift`.
+A left shift whose new bit length would exceed `Int.max` raises
+`out_of_range`. Storage limits still apply to smaller counts.
+
+[Bitwise](../examples/big_bitwise.mojo) `&`, `|`, `^` and `~`
+use unlimited two's-complement sign extension. Thus `~x` equals
+`-x - BigInt(1)` regardless of magnitude.
+
+[`x.sqrt_rem()`](../examples/big_sqrt.mojo) returns the floor
+square root s and exact residual x − s², between 0 and 2s
+inclusive. A zero residual identifies a perfect square.
+Negative inputs raise `negative_radicand`.
+
 ## Costs
 
 Let m and n count 32-bit words. Write d for the digit or byte count.
@@ -52,6 +80,12 @@ Let m and n count 32-bit words. Write d for the digit or byte count.
 | Multiply | O(1 + mn) | O(1 + m + n) |
 | Byte transfer or text in bases 2, 4, 8, 16, 32 | O(d+1) | O(d+1) |
 | Other text bases | O(1 + d²) | O(d+1) |
+| Divide m words by n words | O(m+n+1 + max(0,m−n+1)n) | O(m+n+1) |
+| Shift n words left by k bits | O(1+n+⌈k/32⌉) | O(1+n+⌈k/32⌉) |
+| Shift right or complement | O(n+1) | O(n+1) |
+| Binary bitwise operation | O(m+n+1) | O(m+n+1) |
+| Square root and residual | O(1+n²) | O(n+1) |
 
+[Division, bits and roots](e-series/review-wave38.md) ·
 [Implementation and measurements](e-series/review-wave37.md) ·
 [Boost.Multiprecision](references.md#boostmultiprecision-integer-arithmetic)

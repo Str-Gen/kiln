@@ -3,6 +3,12 @@ from std.hash import Hasher
 from std.bit import count_leading_zeros
 from std.collections import ImmSpan, Span
 from .integer_factors import _magnitude
+from ._big_division import (
+    _left_words,
+    _right_words,
+    _binary_words,
+    _divide_words,
+)
 from ._big_words import (
     _pair_words,
     _unpair_words,
@@ -17,11 +23,14 @@ from ._big_words import (
 
 
 enum BigIntError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid radix, malformed complete spelling or narrowing failure."""
+    """Invalid text, unsupported arithmetic or a result outside the target."""
 
     case invalid_base
     case invalid_syntax
     case out_of_range
+    case division_by_zero
+    case invalid_shift
+    case negative_radicand
 
 
 def _digit_value(c: UInt8) -> Int:
@@ -226,6 +235,149 @@ struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
         return Self(
             _words=_product_words(other._words, self._words), negative=negative
         )
+
+    def div_rem(self, divisor: Self) raises BigIntError -> Tuple[Self, Self]:
+        """Return quotient rounded toward zero and remainder.
+
+        A nonzero remainder has the dividend's sign and magnitude
+        below the divisor's. Reject division by zero. For m and n
+        input words use O(m+n+max(0,m-n+1)*n) time and O(m+n)
+        storage. Both outputs are independent.
+        """
+        if not divisor:
+            raise BigIntError.division_by_zero
+        var q, r = _divide_words(self._words, divisor._words)
+        return Self(
+            _words=q^, negative=self._negative != divisor._negative
+        ), Self(_words=r^, negative=self._negative)
+
+    def floor_div_rem(
+        self, divisor: Self
+    ) raises BigIntError -> Tuple[Self, Self]:
+        """Return the floor quotient and remainder with the divisor's sign.
+
+        Same errors and asymptotic costs as div_rem.
+        """
+        var q, r = self.div_rem(divisor)
+        if r and self._negative != divisor._negative:
+            return q - Self(1), r + divisor
+        return q^, r^
+
+    def __floordiv__(self, divisor: Self) raises BigIntError -> Self:
+        """Divide toward negative infinity. See floor_div_rem."""
+        var q, _ = self.floor_div_rem(divisor)
+        return q^
+
+    def __mod__(self, divisor: Self) raises BigIntError -> Self:
+        """Return the floor remainder. See floor_div_rem."""
+        var _, r = self.floor_div_rem(divisor)
+        return r^
+
+    def __lshift__(self, count: Int) raises BigIntError -> Self:
+        """Multiply by 2^count in time and space linear in output size.
+
+        Reject negative counts or overflow in the bit length. Storage
+        must fit in available memory. Zero needs no added storage.
+        """
+        if count < 0:
+            raise BigIntError.invalid_shift
+        if self and count > Int.max - self.bit_length():
+            raise BigIntError.out_of_range
+        return Self(
+            _words=_left_words(self._words, count), negative=self._negative
+        )
+
+    def __rshift__(self, count: Int) raises BigIntError -> Self:
+        """Divide by 2^count toward negative infinity in linear time and space.
+
+        Reject negative counts. Beyond the magnitude return -1 or zero.
+        """
+        if count < 0:
+            raise BigIntError.invalid_shift
+        return Self(
+            _words=_right_words(self._words, count, self._negative),
+            negative=self._negative,
+        )
+
+    def _binary[op: Int](self, other: Self) -> Self:
+        var words, negative = _binary_words[op](
+            self._words, self._negative, other._words, other._negative
+        )
+        return Self(_words=words^, negative=negative)
+
+    def __and__(self, other: Self) -> Self:
+        """Sign-extended bitwise intersection in linear time and space."""
+        return self._binary[0](other)
+
+    def __or__(self, other: Self) -> Self:
+        """Sign-extended bitwise union in linear time and space."""
+        return self._binary[1](other)
+
+    def __xor__(self, other: Self) -> Self:
+        """Sign-extended exclusive or in linear time and space."""
+        return self._binary[2](other)
+
+    def __invert__(self) -> Self:
+        """Flip every bit including the sign extension. O(n) time and space."""
+        return Self(-1) - self
+
+    def _small_root(self) -> Tuple[Self, Self]:
+        # At most four 32-bit words. Newton's initial upper bound
+        # and the sum of each pair both fit in 128 bits.
+        var x = UInt128(0)
+        for i in range(len(self._words) - 1, -1, -1):
+            x = (x << 32) | UInt128(self._words[i])
+        if x == 0:
+            return Self(), Self()
+        var root = UInt128(1) << UInt128((self.bit_length() + 1) // 2)
+        while True:
+            var better = (root + x // root) >> 1
+            if better >= root:
+                break
+            root = better
+        var remainder = x - root * root
+        var tail = List[UInt32](capacity=3)
+        while remainder:
+            tail.append(UInt32(remainder))
+            remainder >>= 32
+        return Self.from_unsigned(UInt64(root)), Self(
+            _words=tail^, negative=False
+        )
+
+    def _join_block(self, upper: Self, start: Int, length: Int) -> Self:
+        # Concatenate a nonnegative upper value and a block of digits
+        # from this magnitude, retaining all internal zero words.
+        var words = List[UInt32](capacity=len(upper._words) + length)
+        for i in range(start, start + length):
+            words.append(self._words[i])
+        words.extend(Span(upper._words))
+        return Self(_words=words^, negative=False)
+
+    def sqrt_rem(self) raises BigIntError -> Tuple[Self, Self]:
+        """Return the floor square root r and residual self-r*r.
+
+        Reject negative input. For n words use O(1+n²) work with
+        long division and linear storage. The residual is at most 2r.
+        """
+        if self._negative:
+            raise BigIntError.negative_radicand
+        if len(self._words) <= 4:
+            return self._small_root()
+        # Split x = A*B² + D*B + E where B = 2^(32*width).
+        # For s=floor(sqrt(A)), this choice ensures 2*s >= B.
+        var width = self.bit_length() // 128
+        var upper = self >> (64 * width)
+        var s, remainder = upper.sqrt_rem()
+        var numerator = self._join_block(remainder, width, width)
+        var q, v = numerator.div_rem(s + s)
+        var root = (s << (32 * width)) + q
+        var residual = self._join_block(v, 0, width) - q * q
+        # 0 <= q <= B and 0 <= v < 2s. The only possible error
+        # is an overestimate by one. Adjust the square exactly.
+        if residual._negative:
+            residual = residual + root + root - Self(1)
+            root = root - Self(1)
+        return root^, residual^
 
     @staticmethod
     def parse(text: StringSpan, base: Int = 10) raises BigIntError -> Self:
