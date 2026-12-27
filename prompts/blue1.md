@@ -6,7 +6,8 @@ agents, a coordinator, access to blue0, or pushes.
 
 ## Active queue
 
-Follow [E001–E144](e-series.md), then [E145–E192](e-next.md), preserving the per-ID and per-wave
+Follow [E001–E144](e-series.md), [E145–E192](e-next.md) and
+[E193–E232](e-extensions.md), preserving the per-ID and per-wave
 acceptance requirements. Audit the combined baseline, previously delivered
 D-series, C109–C128 plans and pinned stdlib before introducing new capabilities.
 The [D-series](horizon/blue1.md) and its historical verification records remain
