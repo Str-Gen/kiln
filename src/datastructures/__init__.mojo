@@ -902,6 +902,32 @@ from .slot_arena import SlotArena, SlotKey
 from .block_pool import ChunkPool, ObjectPool, PoolError, PoolKey
 from .flyweight import Flyweight, FlyweightFactory
 from .event_signal import Signal, Connection, ScopedConnection, ConnectionBlock
+from .posix_path import PosixPath, PosixPathError
+from .byte_parser import (
+    ByteParser,
+    ByteParserError,
+    ByteParse,
+    ParseExpectation,
+    ByteLiteral,
+    ByteBetween,
+    ByteClass,
+    ThenBytes,
+    FirstBytes,
+    RepeatBytes,
+    parse_prefix,
+    parse_all,
+    parse_next,
+    byte_then,
+    byte_first,
+    byte_repeat,
+)
+from .parse_search import (
+    parse_search,
+    parse_matches,
+    parse_split,
+    parse_replace,
+    parse_transform,
+)
 from .property_tree import (
     PropertyTree,
     PropertyKind,
