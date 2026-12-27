@@ -8272,3 +8272,22 @@ by 2026+j. Both optimizers start from singletons. Rescore each
 result independently with exact integer degrees and internal
 weights. Compare labels and scores separately because Boost
 shuffles the visitation order. See [wave 42](f-series/review-wave42.md).
+
+## Boost.Iterator and Boost.Range substitution
+
+Use the [four pinned headers](../prompts/f-adapters.md#wave-43--lazy-generation-and-substitution)
+for function input, range replacement, predicate replacement and
+permutation iterators. Treat dereference followed by increment as a
+single pull. Use non-throwing callbacks and signed integer values.
+The Mojo standard library supplies `map` and span iteration. The Kiln
+variants specify permanent exhaustion and retain a checked index plan.
+
+For s in [0, 4096) let n = 47s mod 193. Initialize a 64-bit state to
+20261227 + s. Advance each time by multiplying by 6364136223846793005
+and adding 1442695040888963407 modulo 2⁶⁴. Emit the upper 32 bits
+modulo 23, minus 11. Compare n values, the final state, replacement
+of s mod 13 − 6 with 99 and replacement of negatives with s mod 17.
+Use m = 43s mod 229 offsets for nonempty sources and zero otherwise.
+For i in [0, m) add i mod 7 at offset (37i + 3s) mod n, comparing
+the value after each update and the final array. See the
+[review](f-series/review-wave43.md) for results.

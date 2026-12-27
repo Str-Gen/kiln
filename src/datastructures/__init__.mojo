@@ -1090,3 +1090,11 @@ from .community import (
     CommunityContraction,
 )
 from .community import LouvainResult, LouvainStatus, louvain_clustering
+from .substitution import (
+    generated,
+    replaced,
+    replaced_if,
+    ReplaceValue,
+    ReplaceIf,
+    PermutationView,
+)
