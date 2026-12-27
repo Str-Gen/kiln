@@ -557,6 +557,10 @@ def _factor_lu(
             if factor == 0 and entry != 0:
                 raise MatrixError.arithmetic_failure()
             data[i * n + k] = factor
+            # A zero multiplier leaves the finite trailing row
+            # unchanged. This is common for structured Jacobians.
+            if factor == 0:
+                continue
             for j in range(k + 1, n):
                 var value = (-factor).fma(data[k * n + j], data[i * n + j])
                 if not isfinite(value):
