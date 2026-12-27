@@ -2357,6 +2357,35 @@ multiples of 7 set every 19th position starting at zero to NUL.
 The first search starts at 7i mod (n+1). All other operations
 start at zero. Keep the comparison adapters in ignored sources.
 
+## Boost.Format and Boost.IO
+
+Use [Format at 6607510](https://github.com/boostorg/format/blob/66075102416bc5d0f8e0bd151a19013dadbf94ce/include/boost/format.hpp)
+with `format/format_class.hpp` and `format/parsing.hpp`. Use
+[IO at 5c73807](https://github.com/boostorg/io/blob/5c738076aa9aafc7392b2004c6b6f268b076a9f0/include/boost/io/quoted.hpp)
+with `io/ostream_joiner.hpp`. Both use the
+[Boost Software License](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Keep the C++ driver in ignored sources. See the
+[review](f-series/review-wave34.md) for settings and results.
+
+For i from 0 to 16,383, start s at 20261227 and update once per row
+by 6364136223846793005s + 1442695040888963407 modulo 2⁶⁴. Interpret
+s as signed for n, overriding rows 0, 1 and 2 with signed minimum,
+maximum and zero. Build text from i mod 13 symbols indexed by
+(i+7j) mod 10 in the sequence empty, `abc`, apostrophe, backslash,
+exclamation point, `é`, `a` followed by NUL and `b`, double quote,
+vertical bar and `λ`. Compare the complete expansion of
+`%2%:%1%/%%/%2%` with n and text.
+
+Compare signed decimal n at width i mod 27 and hexadecimal s at
+width i mod 21. Bits 0 to 3 of i select positive sign, decimal
+zero padding, hexadecimal zero padding and uppercase. Compare
+`boost::io::quoted` in both directions. Bits 0 and 1 choose
+apostrophe over double quote and exclamation over backslash.
+Finally join n shifted arithmetically right by positions from zero
+through (i mod 7)−1 using `make_ostream_joiner` and `::`. Keep
+malformed-field policy, arbitrary radices and UTF-8 marker rejection
+in native tests.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

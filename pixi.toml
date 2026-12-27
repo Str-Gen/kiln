@@ -139,6 +139,10 @@ test-f-series = { depends-on = [
     "test-parse-split",
     "test-parse-replace",
     "test-parse-transform",
+    "test-positional-format",
+    "test-integer-field",
+    "test-quoted-field",
+    "test-write-join",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -273,6 +277,10 @@ example-f-series = { depends-on = [
     "example-parse-split",
     "example-parse-replace",
     "example-parse-transform",
+    "example-positional-format",
+    "example-integer-field",
+    "example-quoted-field",
+    "example-write-join",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -538,6 +546,14 @@ test-parse-replace = "mojo run -I src tests/test_parse_replace.mojo"
 example-parse-replace = "mojo run -I src examples/parse_replace.mojo"
 test-parse-transform = "mojo run -I src tests/test_parse_transform.mojo"
 example-parse-transform = "mojo run -I src examples/parse_transform.mojo"
+test-positional-format = "mojo run -I src tests/test_positional_format.mojo"
+example-positional-format = "mojo run -I src examples/positional_format.mojo"
+test-integer-field = "mojo run -I src tests/test_integer_field.mojo"
+example-integer-field = "mojo run -I src examples/integer_field.mojo"
+test-quoted-field = "mojo run -I src tests/test_quoted_field.mojo"
+example-quoted-field = "mojo run -I src examples/quoted_field.mojo"
+test-write-join = "mojo run -I src tests/test_write_join.mojo"
+example-write-join = "mojo run -I src examples/write_join.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
