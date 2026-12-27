@@ -47,8 +47,11 @@ Check each numerical contract for floating-point options such as
 | [Query a lower or upper tail](streaming-tails.md) | `example-tail-quantile` |
 | [Merge weighted moments](weighted-moments.md) | `example-weighted-kurtosis` |
 | [Fill a bounded sequence](sequence-builder.md) | `example-generate-values` |
+| [Visit heterogeneous records by type](variant-collection.md) | `example-visit-segments` |
 | [Combine clean and noisy streams](signal-metrics.md) | `example-centered-snr` |
 | [Add log probabilities](log-transforms.md) | `example-logsumexp` |
+| [Evaluate a perturbed power](elementary-differences.md) | `example-pow1p` |
+| [Decode malformed UTF-8](stream-text.md#f189f192--unicode-recovery) | `example-utf8-to-utf32` |
 | [Keep two orderings over the same records](intrusive.md) | `example-intrusive-hooks` |
 | [Transfer a range of owners](pointer-container.md) | `example-pointer-transfer` |
 | [Round a decimal product and sum once](decimal64.md) | `example-decimal-fma` |
