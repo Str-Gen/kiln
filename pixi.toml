@@ -195,6 +195,10 @@ example-e-series = { depends-on = [
     "example-integrate-times",
     "example-step-budget",
     "example-observer-list",
+    "example-symplectic-euler",
+    "example-mclachlan",
+    "example-implicit-euler",
+    "example-rosenbrock4",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -385,7 +389,19 @@ test-e-series = { depends-on = [
     "test-integrate-times",
     "test-step-budget",
     "test-observer-list",
+    "test-symplectic-euler",
+    "test-mclachlan",
+    "test-implicit-euler",
+    "test-rosenbrock4",
 ] }
+test-rosenbrock4 = "mojo run --fp-mode contract=off -I src tests/test_rosenbrock4.mojo"
+example-rosenbrock4 = "mojo run --fp-mode contract=off -I src examples/rosenbrock4.mojo"
+test-implicit-euler = "mojo run --fp-mode contract=off -I src tests/test_implicit_euler.mojo"
+example-implicit-euler = "mojo run --fp-mode contract=off -I src examples/implicit_euler.mojo"
+test-mclachlan = "mojo run --fp-mode contract=off -I src tests/test_mclachlan.mojo"
+example-mclachlan = "mojo run --fp-mode contract=off -I src examples/mclachlan.mojo"
+test-symplectic-euler = "mojo run --fp-mode contract=off -I src tests/test_symplectic_euler.mojo"
+example-symplectic-euler = "mojo run --fp-mode contract=off -I src examples/symplectic_euler.mojo"
 test-observer-list = "mojo run --fp-mode contract=off -I src tests/test_observer_list.mojo"
 example-observer-list = "mojo run --fp-mode contract=off -I src examples/observer_list.mojo"
 test-step-budget = "mojo run --fp-mode contract=off -I src tests/test_step_budget.mojo"

@@ -8185,3 +8185,34 @@ Separately compare the prefix reached when observer s mod 6
 among 1 through 4 raises. For a gap limit s mod 9 compare 24
 attempt outcomes, resetting before indices congruent to 3 modulo
 7. Kiln additionally limits the entire run. See the [review](e-series/review-wave47.md).
+
+## Boost.Odeint separable and stiff steps
+
+Compare [symplectic Euler](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/symplectic_euler.hpp),
+[McLachlan SB3A](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/symplectic_rkn_sb3a_mclachlan.hpp),
+[implicit Euler](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/implicit_euler.hpp)
+and [Rosenbrock 4](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/rosenbrock4.hpp).
+The [native solvers](stiff-steps.md) use the pinned standard
+library for lists, spans, finite checks and fused arithmetic. The
+time steppers and [pivoted LU](dense-matrix.md) are Kiln operations.
+
+For s = 0 through 1,023 take n = 1 + 47s mod 19, initial time
+((s mod 13)−6)/8 and four steps of magnitude (1 + s mod 7)/128,
+negative if bit one of s is set. Set xᵢ = (((37i+17s) mod 113)−52)/8
+and pᵢ = (((19i+41s) mod 73)−32)/16 with zero-based indices.
+For separable motion set q = x, drift (1 + i mod 3)pᵢ/4 and
+kick −qᵢ(1 + qᵢ²/64). For stiff systems take y = x and
+
+    fᵢ = −(1 + (i+s) mod 7) yᵢ/2 + yᵢ₊₁/8 + bᵢ t
+
+with a zero beyond the last element. Set bᵢ = (1 + i mod 3)/4
+for odd s and zero otherwise. Use Boost implicit Euler tolerance
+10⁻¹² and native defaults. The upper triangular system avoids
+repeated pivoting in the reference implementation.
+
+Compare all clocks, states and Rosenbrock corrections. For
+Rosenbrock run the unmodified reference on both the original and
+the autonomous extended systems, adding the time coordinate
+with derivative one. Also supply a coefficient policy changing
+only the sign of d₄. Record all discrepancies separately. See
+[wave 48](e-series/review-wave48.md) for tolerances and results.
