@@ -8813,6 +8813,66 @@ Use [Wave 36](e-series/review-wave36.md) for formulas and bounds.
 Run `pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/tail_sampling.mojo`
 for the [timings](../benchmarks/tail_sampling.mojo).
 
+## Boost.Multiprecision integer arithmetic
+
+E145–E148 compare against [`cpp_int` at a585504](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision)
+under the [Boost Software License](https://www.boost.org/LICENSE_1_0.txt).
+See [the four headers](../prompts/e-next.md#wave-37--owned-integers)
+and [arithmetic checks](e-series/review-wave37.md).
+Use separate C++ and native drivers. In row i, 0 ≤ i < 8192, read
+1+(113i mod 259) bytes and 1+(173i mod 131) bytes. Every 389th row
+uses 1,025 and 641 bytes. Multiples of 113 or 109 override the
+respective length to zero. Start state at 20261227 and update
+with 6364136223846793005s + 1442695040888963407 modulo 2⁶⁴ per
+byte. Use bits 33 through 40. For i mod 13 on the left and i mod 17
+on the right use all-ones bytes at residue 0, ones every seventh
+position with other bytes zero at 1, and zero even positions at 2.
+Bits 0 and 2 of i select high byte first and bits 1 and 3 select
+negative signs. Use `import_bits` and `export_bits` on magnitudes.
+Compare full decimal operands, sum, difference, product, order,
+equality, bit lengths, magnitude bytes and round trips through
+radix 2+(i mod 35). The external driver uses repeated quotient
+and remainder for general-base output. Run
+`pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/big_integer.mojo`
+for the [native timings](../benchmarks/big_integer.mojo).
+
+E149–E152 use [the same revision](../prompts/e-next.md#wave-38--quotients-and-bits)
+and repeat the byte generation above. Replace a zero divisor y
+by −1. For i mod 7 equal to 1, 2, 3 or 4 replace the dividend
+by y(2^(32(1+i mod 8))−1)−1, y(2³²+1)−sign(y), y² or y²−1,
+respectively. Emit the complete truncated pair and its floor
+adjustment, shifts of x by 97i mod 1061, bitwise AND, OR, XOR
+and complement, and `sqrt(abs(x), remainder)`. Check the division
+and root identities and compare every decimal integer exactly.
+See [costs and timings](e-series/review-wave38.md) and run
+`pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/big_division.mojo`.
+
+## Boost.Multiprecision exact fractions
+
+Use the [rational adaptor and conversion headers](../prompts/e-next.md#wave-39--exact-fractions)
+at revision `a585504efa59a27ab9c1a2d4f1daca6b152f6588` under the
+Boost Software License. Compare `cpp_rational` components and
+operations with [`BigRational`](big-rational.md) on 8,192 rows.
+Generate four high-byte-first magnitudes from the same recurrence
+and seed as [E145](#boostmultiprecision-integer-arithmetic).
+Use the raw bytes, setting the last bit of each magnitude.
+For row i use 1 plus 53i mod 79, 83i mod 73, 17i mod 89 and
+31i mod 67 bytes respectively, with bits 0 through 3 selecting
+negative signs on a, b, c and d.
+
+At multiples of 11 set b=d. At multiples of 13 set c=b and d=a.
+For i mod 7 equal to 0 or 1 shift a or b left by i mod 1201 bits.
+At residue 2 set a to (−1)^i times ((2i+1)2¹²⁵ + (i mod 3)−1)
+and b to 2¹²⁰⁰. Finally zero a every 101st row. Set x=a/b
+and y=c/d. Compare x, y, x<y, sum, difference, product,
+quotient and 1/y exactly.
+
+For x, compare the raw `convert_to<double>()` output too. Check
+the sign and adjacent rounding interval independently using
+`cpp_int` and [exact midpoint inequalities](e-series/review-wave39.md#rounding).
+Run `pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/big_rational.mojo`
+for the [native timings](../benchmarks/big_rational.mojo).
+
 ## Horizon continuation
 
 

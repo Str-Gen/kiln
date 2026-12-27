@@ -684,6 +684,18 @@ example-e-series = { depends-on = [
     "example-weibull-sampler",
     "example-inverse-gaussian-sampler",
     "example-extreme-value-sampler",
+    "example-big-integer",
+    "example-big-product",
+    "example-big-radix",
+    "example-big-bytes",
+    "example-big-division",
+    "example-big-shifts",
+    "example-big-bitwise",
+    "example-big-sqrt",
+    "example-big-rational",
+    "example-fraction-sum",
+    "example-fraction-product",
+    "example-fraction-float",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -830,7 +842,43 @@ test-e-series = { depends-on = [
     "test-weibull-sampler",
     "test-inverse-gaussian-sampler",
     "test-extreme-value-sampler",
+    "test-big-integer",
+    "test-big-product",
+    "test-big-radix",
+    "test-big-bytes",
+    "test-big-division",
+    "test-big-shifts",
+    "test-big-bitwise",
+    "test-big-sqrt",
+    "test-big-rational",
+    "test-fraction-sum",
+    "test-fraction-product",
+    "test-fraction-float",
 ] }
+test-fraction-float = "mojo run --fp-mode contract=off -I src tests/test_fraction_float.mojo"
+example-fraction-float = "mojo run --fp-mode contract=off -I src examples/fraction_float.mojo"
+test-fraction-product = "mojo run --fp-mode contract=off -I src tests/test_fraction_product.mojo"
+example-fraction-product = "mojo run --fp-mode contract=off -I src examples/fraction_product.mojo"
+test-fraction-sum = "mojo run --fp-mode contract=off -I src tests/test_fraction_sum.mojo"
+example-fraction-sum = "mojo run --fp-mode contract=off -I src examples/fraction_sum.mojo"
+test-big-rational = "mojo run --fp-mode contract=off -I src tests/test_big_rational.mojo"
+example-big-rational = "mojo run --fp-mode contract=off -I src examples/big_rational.mojo"
+test-big-sqrt = "mojo run --fp-mode contract=off -I src tests/test_big_sqrt.mojo"
+example-big-sqrt = "mojo run --fp-mode contract=off -I src examples/big_sqrt.mojo"
+test-big-bitwise = "mojo run --fp-mode contract=off -I src tests/test_big_bitwise.mojo"
+example-big-bitwise = "mojo run --fp-mode contract=off -I src examples/big_bitwise.mojo"
+test-big-shifts = "mojo run --fp-mode contract=off -I src tests/test_big_shifts.mojo"
+example-big-shifts = "mojo run --fp-mode contract=off -I src examples/big_shifts.mojo"
+test-big-division = "mojo run --fp-mode contract=off -I src tests/test_big_division.mojo"
+example-big-division = "mojo run --fp-mode contract=off -I src examples/big_division.mojo"
+test-big-bytes = "mojo run --fp-mode contract=off -I src tests/test_big_bytes.mojo"
+example-big-bytes = "mojo run --fp-mode contract=off -I src examples/big_bytes.mojo"
+test-big-radix = "mojo run --fp-mode contract=off -I src tests/test_big_radix.mojo"
+example-big-radix = "mojo run --fp-mode contract=off -I src examples/big_radix.mojo"
+test-big-product = "mojo run --fp-mode contract=off -I src tests/test_big_product.mojo"
+example-big-product = "mojo run --fp-mode contract=off -I src examples/big_product.mojo"
+test-big-integer = "mojo run --fp-mode contract=off -I src tests/test_big_integer.mojo"
+example-big-integer = "mojo run --fp-mode contract=off -I src examples/big_integer.mojo"
 test-extreme-value-sampler = "mojo run --fp-mode contract=off -I src tests/test_extreme_value_sampler.mojo"
 example-extreme-value-sampler = "mojo run --fp-mode contract=off -I src examples/extreme_value_sampler.mojo"
 test-inverse-gaussian-sampler = "mojo run --fp-mode contract=off -I src tests/test_inverse_gaussian_sampler.mojo"

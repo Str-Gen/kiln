@@ -1308,3 +1308,6 @@ from .jacobi_elliptic import (
     jacobi_elliptic,
     jacobi_elliptic_many,
 )
+
+from .big_integer import BigInt, BigIntError
+from .big_rational import BigRational, BigRationalError

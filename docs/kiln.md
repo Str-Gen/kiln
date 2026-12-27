@@ -21,6 +21,8 @@ compatibility layer.
 |---|---|---|
 | core | monoid | Shared laws, identities and associated types |
 | integer | integer_factors, integer_bounds | Checked magnitude arithmetic, bounds and masks |
+| exact fractions | big_rational, _big_gcd | [Arbitrary precision ratios, arithmetic and binary64 conversion](big-rational.md) |
+| arbitrary precision | big_integer, _big_words, _big_division | [Signed integer arithmetic, bit operations, roots and interchange](big-integer.md) |
 | geometry | fixed_vector, cross_product, vector_matrix, static_matrix, minor_matrix, small_determinant, small_inverse, quaternion | Fixed shapes, coordinate policies and rotations |
 | random | random_engines, seed_sequence, digital_net, faure, continuous_sampling | Engine state, quasi-random points and sampling |
 | algorithm | scan, histogram, integer_sort, bounds, selection, _integer_partition, sorted_sets, kmp, horspool, range_operations, sorted_operations, permutation, stable_partition, merge_sorted, adjacent_runs, byte_string_order, _radix, float_sort, partial_sort_copy, ordering, sequences, planning, partitions, streaming, batch_processing | Prefix operations, sorting, selection, ordered ranges and sequence search |
