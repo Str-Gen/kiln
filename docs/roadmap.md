@@ -10,7 +10,7 @@ Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glanc
 for the public API and gaps by module. The [E-series](../prompts/e-series.md)
 covers its first 144 assignments. The [next 48](../prompts/e-next.md)
 are complete. The [extension](../prompts/e-extensions.md) is implemented
-through E208. The counts below refer to
+through E212. The counts below refer to
 assignments with implementations in the package. Consult the linked evidence
 for tests on each CPU and the domain of each Boost comparison.
 
@@ -39,6 +39,7 @@ for tests on each CPU and the domain of each Boost comparison.
 | [Histograms and tails](../prompts/e-extensions.md#wave-50--histograms-and-tails) | E197–E200 [density, quantiles and tail means](e-series/review-wave50.md) | [Calibration and retained ranks](streaming-tails.md) |
 | [Weighted moments](../prompts/e-extensions.md#wave-51--weighted-moments) | E201–E204 [covariance, raw moments, skewness and excess](e-series/review-wave51.md) | [Weight and merge conventions](weighted-moments.md) |
 | [Signal measurements](../prompts/e-extensions.md#wave-52--signal-statistics) | E205–E208 [sparsity, streaming SNR and moment estimates](e-series/review-wave52.md) | [Projection and model assumptions](signal-metrics.md) |
+| [Stable transforms](../prompts/e-extensions.md#wave-53--stable-transforms) | E209–E212 [sigmoid, log odds and log-space sums](e-series/review-wave53.md) | [Infinite and subnormal inputs](log-transforms.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

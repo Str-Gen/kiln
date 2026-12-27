@@ -1111,3 +1111,14 @@ from .signal_metrics import (
     CenteredSNR,
     m2m4_snr,
 )
+from .log_transforms import (
+    logistic_sigmoid,
+    logistic_sigmoid_many,
+    logistic_sigmoid_prime,
+    logistic_sigmoid_prime_many,
+    logit,
+    logit_many,
+    logaddexp,
+    logaddexp_many,
+    logsumexp,
+)
