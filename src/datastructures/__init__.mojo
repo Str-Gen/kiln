@@ -1073,3 +1073,13 @@ from .archive import (
     ArchiveIntegers,
     ArchiveOptional,
 )
+from .handoff import (
+    HandoffError,
+    SPSCSender,
+    SPSCReceiver,
+    spsc_queue,
+    LatestWriter,
+    LatestReader,
+    spsc_value,
+    BoundedCounter,
+)

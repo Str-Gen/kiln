@@ -167,6 +167,10 @@ test-f-series = { depends-on = [
     "test-archive-record",
     "test-archive-sequence",
     "test-archive-optional",
+    "test-spsc-queue",
+    "test-spsc-batch",
+    "test-spsc-value",
+    "test-bounded-counter",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -329,6 +333,10 @@ example-f-series = { depends-on = [
     "example-archive-record",
     "example-archive-sequence",
     "example-archive-optional",
+    "example-spsc-queue",
+    "example-spsc-batch",
+    "example-spsc-value",
+    "example-bounded-counter",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -650,6 +658,14 @@ test-archive-sequence = "mojo run -I src tests/test_archive_sequence.mojo"
 example-archive-sequence = "mojo run -I src examples/archive_sequence.mojo"
 test-archive-optional = "mojo run -I src tests/test_archive_optional.mojo"
 example-archive-optional = "mojo run -I src examples/archive_optional.mojo"
+test-spsc-queue = "mojo run -I src tests/test_spsc_queue.mojo"
+example-spsc-queue = "mojo run -I src examples/spsc_queue.mojo"
+test-spsc-batch = "mojo run -I src tests/test_spsc_batch.mojo"
+example-spsc-batch = "mojo run -I src examples/spsc_batch.mojo"
+test-spsc-value = "mojo run -I src tests/test_spsc_value.mojo"
+example-spsc-value = "mojo run -I src examples/spsc_value.mojo"
+test-bounded-counter = "mojo run -I src tests/test_bounded_counter.mojo"
+example-bounded-counter = "mojo run -I src examples/bounded_counter.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

@@ -8220,3 +8220,27 @@ a big-endian signed 32-bit sample. Set the record tag to `0x10203040`
 and version to 7. Check every byte, decode through the general
 sequence policy and compare the reconstructed data again. See the
 [review](f-series/review-wave40.md) for results and framing limits.
+
+## Boost.Lockfree and Boost.Atomic handoff
+
+Compare [spsc_queue](https://github.com/boostorg/lockfree/blob/d0172a27422e0c6359ab9fbcd7942aa9ba724103/include/boost/lockfree/spsc_queue.hpp),
+[spsc_value](https://github.com/boostorg/lockfree/blob/d0172a27422e0c6359ab9fbcd7942aa9ba724103/include/boost/lockfree/spsc_value.hpp)
+and an independent bounded update loop using
+[boost::atomic](https://github.com/boostorg/atomic/blob/8903e3ab03ab2f08c287608f204770f70cd1d6e9/include/boost/atomic/atomic.hpp).
+The [native APIs](handoff.md) use the pinned Mojo
+[Atomic](https://github.com/modular/modular/blob/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/atomic/atomic.mojo)
+and [ArcPointer](https://github.com/modular/modular/blob/10bc34d0f7556a865a901890a862fc7d1e4fe06b/Mojo/stdlib/std/memory/arc_pointer.mojo).
+Use the standard Deque for the sequential FIFO model.
+
+Advance the [statechart generator](#booststatechart-hierarchical-dispatch)
+once per operation, continuously across capacities 1, 2, 7, 17,
+32, 63, 128 and 255. Reset the channels and a counter limited
+to 137 at each capacity. For each of 8,192 operations take the
+high 31 bits as v. Select by (s shifted right 17) modulo 9 in
+this order. Push v, pop, push a batch, pop a batch, publish v,
+take, reserve, saturating add or release. Request v modulo 24
+batch elements, incrementing the input from v. Fold popped
+elements into the returned count with multiplier 65,599 modulo
+2⁶⁴. Use v modulo 129 as the counter amount. Compare the result,
+readable and writable counts and counter after every operation.
+Use [separate worker tests](f-series/review-wave41.md) for concurrency.
