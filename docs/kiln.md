@@ -62,6 +62,7 @@ compatibility layer.
 | control flow | state_machine | [Transitions, guards, shallow history and replay](state-machine.md) |
 | binary archives | archive | [Typed records, collections and optional fields](archive.md) |
 | handoff | handoff | [SPSC queues, latest values and bounded reservations](handoff.md) |
+| graph communities | community | [Modularity, moves, contraction and Louvain clustering](community.md) |
 | paths | posix_path | [POSIX components, edits, normalization and relative paths](posix-path.md) |
 | byte streams | byte_stream, stream_filters | [Borrowed windows, resumable newline conversion, counters and tees](byte-streams.md) |
 | application options | program_options | [Schemas, command lines, configuration and source priority](program-options.md) |

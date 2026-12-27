@@ -1083,3 +1083,10 @@ from .handoff import (
     spsc_value,
     BoundedCounter,
 )
+from .community import (
+    CommunityError,
+    CommunityGraph,
+    CommunityPartition,
+    CommunityContraction,
+)
+from .community import LouvainResult, LouvainStatus, louvain_clustering
