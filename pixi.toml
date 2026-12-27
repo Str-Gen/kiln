@@ -175,6 +175,14 @@ test-f-series = { depends-on = [
     "test-community-move",
     "test-community-contract",
     "test-louvain",
+    "test-generated",
+    "test-replaced",
+    "test-replaced-if",
+    "test-permutation-view",
+    "test-joined-view",
+    "test-sliced-view",
+    "test-map-keys",
+    "test-map-values",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -345,6 +353,14 @@ example-f-series = { depends-on = [
     "example-community-move",
     "example-community-contract",
     "example-louvain",
+    "example-generated",
+    "example-replaced",
+    "example-replaced-if",
+    "example-permutation-view",
+    "example-joined-view",
+    "example-sliced-view",
+    "example-map-keys",
+    "example-map-values",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -682,6 +698,22 @@ test-community-contract = "mojo run -I src tests/test_community_contract.mojo"
 example-community-contract = "mojo run -I src examples/community_contract.mojo"
 test-louvain = "mojo run -I src tests/test_louvain.mojo"
 example-louvain = "mojo run -I src examples/louvain.mojo"
+test-generated = "mojo run -I src tests/test_generated.mojo"
+example-generated = "mojo run -I src examples/generated.mojo"
+test-replaced = "mojo run -I src tests/test_replaced.mojo"
+example-replaced = "mojo run -I src examples/replaced.mojo"
+test-replaced-if = "mojo run -I src tests/test_replaced_if.mojo"
+example-replaced-if = "mojo run -I src examples/replaced_if.mojo"
+test-permutation-view = "mojo run -I src tests/test_permutation_view.mojo"
+example-permutation-view = "mojo run -I src examples/permutation_view.mojo"
+test-joined-view = "mojo run -I src tests/test_joined_view.mojo"
+example-joined-view = "mojo run -I src examples/joined_view.mojo"
+test-sliced-view = "mojo run -I src tests/test_sliced_view.mojo"
+example-sliced-view = "mojo run -I src examples/sliced_view.mojo"
+test-map-keys = "mojo run -I src tests/test_map_keys.mojo"
+example-map-keys = "mojo run -I src examples/map_keys.mojo"
+test-map-values = "mojo run -I src tests/test_map_values.mojo"
+example-map-values = "mojo run -I src examples/map_values.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

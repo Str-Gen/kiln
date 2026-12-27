@@ -998,6 +998,15 @@ from .community import (
     CommunityContraction,
 )
 from .community import LouvainResult, LouvainStatus, louvain_clustering
+from .substitution import (
+    generated,
+    replaced,
+    replaced_if,
+    ReplaceValue,
+    ReplaceIf,
+    PermutationView,
+)
+from .borrowed import JoinedView, sliced_view, map_keys, map_values
 from .property_tree import (
     PropertyTree,
     PropertyKind,

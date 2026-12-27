@@ -92,17 +92,17 @@ Inspect local headers and extend the queue again after F208.
 |---|---|---|---|
 | F193 | Quote a logical path for textual round trips. | Test delimiters, backslashes, embedded zeros and Unicode. | [quoted](https://github.com/boostorg/nowide/blob/e45509e57f2c2b2afa08b6df538d6933fac60fcd/include/boost/nowide/quoted.hpp) |
 | F194 | Read one quoted or unquoted field and report consumption. | Test escape pairs, missing closers, offsets and trailing data. | [quoted](https://github.com/boostorg/nowide/blob/e45509e57f2c2b2afa08b6df538d6933fac60fcd/include/boost/nowide/quoted.hpp) |
-| F195 | Trim and compress runs of matching separators. | Compare full byte alphabets and leading, trailing and all-match runs. | [string/trim_all](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/string/trim_all.hpp) |
+| F195 | Erase a selected occurrence from either end of a byte string. | Test overlaps, empty matches, missing occurrences and case folding. | [string/erase](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/string/erase.hpp) |
 | F196 | Join only selected fields. | Check empty accepted fields, nonempty separator and exact predicate counts. | [string/join](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/string/join.hpp) |
 
-## Wave 50 · URI hierarchy
+## Wave 50 · Numeric URI host values
 
 | ID | Public capability | Independent check | Boost target |
 |---|---|---|---|
-| F197 | Parse an absolute URI or relative reference into bounded ranges. | Check absent and empty fields and all delimiters against Boost.URL. | [parse](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/include/boost/url/parse.hpp) |
-| F198 | Expose host, port and user information as separate ranges. | Test preserved escapes, empty ports and literal hosts. | [authority_view](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/include/boost/url/authority_view.hpp) |
-| F199 | Normalize dot segments in hierarchical paths. | Exercise encoded dots, leading parents and adjacent slashes. | [url_base](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/include/boost/url/url_base.hpp) |
-| F200 | Resolve relative references against an absolute base. | Use RFC examples, repeated separators and query inheritance. | [url_base](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/include/boost/url/url_base.hpp) |
+| F197 | Parse dotted decimal into four octets and a 32-bit value. | Check all byte values, forbidden leading zeros and exact failure positions. | [ipv4_address](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/include/boost/url/ipv4_address.hpp) |
+| F198 | Write a dotted decimal host to a bounded output span. | Exercise every capacity, unsigned boundaries and round trips. | [ipv4_address](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/include/boost/url/ipv4_address.hpp) |
+| F199 | Parse full and compressed IPv6 literals into 16 octets. | Test embedded IPv4 and multiple gaps. Cross-check literal validation in URIView. | [ipv6_address](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/include/boost/url/ipv6_address.hpp) |
+| F200 | Write compressed IPv6 values and mapped IPv4 addresses. | Check longest-run ties, lowercase digits, loopback and round trips. | [ipv6_address](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/include/boost/url/ipv6_address.hpp) |
 
 ## Wave 51 · Timers and progress
 
@@ -118,6 +118,6 @@ Inspect local headers and extend the queue again after F208.
 | ID | Public capability | Independent check | Boost target |
 |---|---|---|---|
 | F205 | Join components with a minimal set of edges. | Check component count before and after and deterministic representatives. | [make_connected](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/make_connected.hpp) |
-| F206 | Find the minimum unweighted edge cut and a witness. | Enumerate small partitions and validate removal of the witness. | [edge_connectivity](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/edge_connectivity.hpp) |
+| F206 | Augment a connected planar embedding to remove articulation points. | Recompute biconnected components and validate a planar embedding of the augmented graph. | [make_biconnected_planar](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/make_biconnected_planar.hpp) |
 | F207 | Split a graph by recomputing edge betweenness after each removal. | Check threshold, callback history, ties and disconnected inputs. | [bc_clustering](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/bc_clustering.hpp) |
 | F208 | Sample a spanning tree with a supplied word stream. | Verify parent paths, termination budget and tiny-graph frequencies. | [random_spanning_tree](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/random_spanning_tree.hpp) |
