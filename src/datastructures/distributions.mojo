@@ -4,22 +4,16 @@ from std.builtin.globals import global_constant
 from std.collections import ImmSpan
 from ._gaussian_coordinates import _POISSON_ORDER, _jacobian
 from .bounds import upper_bound
-from std.math import erfc, exp, isfinite, sqrt
+from std.math import erfc, exp, isfinite, sqrt, log
 from std.memory import bitcast
 from ._compensated import _Compensated
-
-
-enum DistributionError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid distribution parameters or query."""
-
-    case invalid_location
-    case invalid_scale
-    case nonfinite_argument
-    case invalid_trials
-    case invalid_probability
-    case invalid_rate
-    case empty_sample
-    case invalid_rank
+from .continuous_distribution import (
+    ContinuousDistribution,
+    DistributionError,
+    _check_scale,
+)
+from ._special import _wide_exp
+from .inverse_error import _group as _inverse_error
 
 
 def _standardize[
@@ -70,11 +64,43 @@ def _normal_small(z: Float64) -> Float64:
     return erfc(z * Float64(0.70710678118654752440084436)) * 0.5
 
 
-struct NormalDistribution(ImplicitlyCopyable):
+def _gaussian_tails[
+    w: Int
+](z: SIMD[.float64, w]) -> Tuple[SIMD[.float64, w], SIMD[.float64, w]]:
+    comptime if w == 1:
+        var tail = SIMD[.float64, w](_normal_small(abs(z[0])))
+        return (tail, 1 - tail) if z[0] < 0 else (1 - tail, tail)
+    var a = abs(z)
+    var small = erfc(a * Float64(0.70710678118654752440)) * 0.5
+    if a.ge(37.5).reduce_or():
+        for j in range(w):
+            if a[j] >= 37.5:
+                small[j] = _normal_extreme(a[j]) if a[j] < 39 else 0
+    return z.lt(0).select(small, 1 - small), z.lt(0).select(1 - small, small)
+
+
+def _gaussian_quantile[
+    w: Int, upper: Bool
+](
+    p: SIMD[.float64, w], location: Float64, scale: Float64
+) raises DistributionError -> SIMD[.float64, w]:
+    comptime V = SIMD[.float64, w]
+    comptime sign = Float64(
+        1.41421356237309504880 if upper else -1.41421356237309504880
+    )
+    try:
+        var z = _inverse_error[w, True](2 * p, 0) * sign
+        return z.fma(V(scale), V(location))
+    except:
+        raise DistributionError.convergence_failure
+
+
+struct NormalDistribution(ContinuousDistribution, ImplicitlyCopyable):
     """Normal law with finite location and positive finite standard deviation.
 
-    Construction, copies and queries use constant time and space. No
-    allocation or mutation. Use binary64 with gradual underflow.
+    Construction, copies and scalar queries use constant time and space.
+    Both quantile endpoints are signed infinities. No mutation.
+    Use binary64 with gradual underflow.
     """
 
     var _mean: Float64
@@ -86,34 +112,29 @@ struct NormalDistribution(ImplicitlyCopyable):
         """Check mean before scale. Defaults to the standard normal."""
         if not isfinite(mean):
             raise DistributionError.invalid_location
-        if not isfinite(scale) or scale <= 0:
-            raise DistributionError.invalid_scale
+        _check_scale(scale)
         self._mean = mean
         self._scale = scale
 
-    def tails(
-        self, x: Float64
-    ) raises DistributionError -> Tuple[Float64, Float64]:
-        """Return P(X <= x) and P(X > x) for a finite argument.
-
-        Compute the smaller tail directly. It can round to zero while
-        its complement is one, including when standardization overflows.
-        """
-        if not isfinite(x):
-            raise DistributionError.nonfinite_argument
+    def density_lanes[
+        w: Int
+    ](self, x: SIMD[.float64, w]) raises DistributionError -> SIMD[.float64, w]:
         var z = _standardize(x, self._mean, self._scale)
-        var small = _normal_small(abs(z))
-        if z < 0:
-            return small, 1 - small
-        return 1 - small, small
+        return _wide_exp[w](
+            (-0.5 * z) * z - log(self._scale) - Float64(0.91893853320467274178)
+        )
 
-    def cdf(self, x: Float64) raises DistributionError -> Float64:
-        """Return P(X <= x), requiring finite x. See tails for rounding."""
-        return self.tails(x)[0]
+    def tail_lanes[
+        w: Int
+    ](self, x: SIMD[.float64, w]) raises DistributionError -> Tuple[
+        SIMD[.float64, w], SIMD[.float64, w]
+    ]:
+        return _gaussian_tails[w](_standardize(x, self._mean, self._scale))
 
-    def survival(self, x: Float64) raises DistributionError -> Float64:
-        """Return P(X > x), requiring finite x. See tails for rounding."""
-        return self.tails(x)[1]
+    def quantile_lanes[
+        w: Int, upper: Bool
+    ](self, p: SIMD[.float64, w]) raises DistributionError -> SIMD[.float64, w]:
+        return _gaussian_quantile[w, upper](p, self._mean, self._scale)
 
 
 def _normalize_counts(

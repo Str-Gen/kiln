@@ -8281,6 +8281,256 @@ correction is below the preset envelope tolerance.
 See [wave results](e-series/review-wave23.md) for timings, precision
 differences and the independent native checks.
 
+### Symmetric elliptic integral panels
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
+with its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+The Math revision is `4786dccb6968cc60996879e6eefd19bcc8ad0f10`.
+Call [RC](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_rc.hpp),
+[RF](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_rf.hpp),
+[RD](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_rd.hpp)
+and [RJ](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_rj.hpp).
+Promote exact binary64 inputs to [Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588`, using `cpp_bin_float_quad`
+and rounding once at output. Keep the default double calculation separately.
+Use the [Mojo 1.3 protocol](#kiln-comparison-protocol-on-mojo-13).
+Keep adapters in ignored `sources/E093`.
+
+Generate [groups 0 to 10](../benchmarks/carlson_inputs.mojo) at size
+1,027 and compare all operations at widths 1, 2, 4 and 8. RC takes the
+sign of p for y. Use a second scalar panel with 8,192 rows per group.
+Advance an unsigned 64-bit state initially 20261226 by multiplying by
+6364136223846793005 and adding 1442695040888963407 modulo 2⁶⁴ once
+per coordinate x, y, z, p in order. With s the updated state, use
+
+| Group | Coordinate |
+|---|---|
+| 0 | positive finite bits `1 + s % 0x7fefffffffffffff` |
+| 1 | `2^((s % 641)−320)` |
+| 2 | subnormal or smallest normal bits `1 + s % 2^52` |
+| 3 | `2^((s % 1301)−650)` |
+| 4 | `2^((s % 7)−3)`, then replace p by `(i+1)/4096` |
+| 5 | index `s % 9` in the edge list below |
+
+The edge list holds the two smallest positive values, greatest
+subnormal, least normal, greatest finite, one, predecessor of one,
+predecessor of greatest finite and two. Index i from zero in each
+group, set x to zero every seventh row, and negate p for even i
+and all of group 4. Resolve suspect finite negative-p RJ values
+with `cpp_bin_float<750>` in decimal digits. The
+[wave review](e-series/review-wave24.md) records the allowance,
+disagreements, scale handling and timing procedure.
+
+### Legendre and Jacobi panels
+
+Use the [same Boost HEAD, license, Math, Multiprecision and compiler
+settings](#symmetric-elliptic-integral-panels). The four headers are
+[first kind](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_1.hpp),
+[second kind](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_2.hpp),
+[third kind](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_3.hpp)
+and [Jacobi](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/jacobi_elliptic.hpp).
+Keep adapters in ignored `sources/E097`. Generate each of the
+[eight groups](../benchmarks/elliptic_inputs.mojo) at size 1,027.
+Call complete and partial forms, then the triple at the same modulus.
+Use exact promotion from double to `cpp_bin_float_quad`, repeat in
+double and compare widths 1, 2, 4 and 8.
+
+For very large arguments use `cpp_bin_float<750>` in decimal digits.
+Cross the following lists with each other.
+
+* k in 2⁻⁵¹², 1e−100, 1/64, 1/8, 1/2, 0.8, 0.99, predecessor and
+  successor of one, 1.25, 2, 1e150, 1e300, largest finite binary64.
+* u in −13.25, 2²⁰, 1e10, 2⁴⁴, 2⁵², 2⁵³, 1e80, −1e135, 1e230,
+  1e300, largest finite binary64.
+
+Use a = min(k,1/k). Subtract the nearest integer multiple of
+`4 * ellint_1(a)` from `u * max(1,k)`. Call the Jacobi function with
+this remainder. Above one divide sn by k and swap cn and dn.
+
+For the additional arcs take i from 0 to 512 inclusive. Set
+h = ((313i + 57) mod 1024)/1024 and t = ((73i + 1) mod 1027)/800.
+In rows 0 and 1 step the binary64 arc to its predecessor for i mod 3 = 0,
+successor for remainder 1, or leave unchanged otherwise.
+
+| Group | k | v | phi |
+|---|---|---|---|
+| 0 | 1 + (1 + 137i mod 1001)/256 | −2^(i mod 60) | asin(1/k) |
+| 1 | h | 1 + (1 + 443i mod 1001)/256 | asin(1/√v) |
+| 2 | 1 | 1 for odd i, −12 otherwise | π/2 − 2^(−1 − i mod 52) |
+| 3 | (1+h) 2^(147i mod 1024) | −2^(133i mod 1024) | (1/2+t/4)/k |
+| 4 | h | −2^(113i mod 1024) | t 2^(−(31i mod 1000)) |
+| 5 | h | 2^(113i mod 1024) | (1/2+t/4)/√v |
+| 6 | 1 + 2^(−1 − i mod 52) | −2^(7i mod 117) | predecessor of asin(1/k) |
+
+Form the original radicands in 210 decimal digits. Reject a negative
+radicand, then a nonpositive third-kind denominator. Use the
+[RF, RD and RJ expressions](elliptic-integrals.md#method-and-cost)
+and round once. The [review](e-series/review-wave25.md) gives
+thresholds, accuracy and benchmark details.
+
+### Positive distribution panels
+
+Use the [same Boost HEAD, license, Math and Multiprecision revisions](#symmetric-elliptic-integral-panels).
+The Math headers under `boost/math/distributions` are
+[exponential](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/exponential.hpp),
+[gamma](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/gamma.hpp),
+[Weibull](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/weibull.hpp),
+[lognormal](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/lognormal.hpp)
+and [normal](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/normal.hpp).
+Keep C++ adapters in ignored `sources/E101`. For each of these five
+laws take 257 rows from each group 0 through 7 in
+[positive_inputs.mojo](../benchmarks/positive_inputs.mojo).
+Evaluate `pdf(d,x)`, `cdf(d,x)`, `cdf(complement(d,x))`,
+`quantile(d,p)` and `quantile(complement(d,p))`, first in double,
+then with exact binary64 promotion to `cpp_bin_float_quad`. Round
+the latter outputs to double. Test widths 1, 2, 4 and 8.
+
+For an additional scalar panel take b in 1e−300, 1e−20, 1, 1e20, 1e300.
+Use exponential rate b, lognormal location 2 and scale 0.5, then gamma
+and Weibull scale b with each shape in 1e−6, 0.125, 0.25, 0.5, 0.99,
+1, 1.001, 2, 3, 7.75 and 1,024. For i from 0 to 95 let
+x = 2^(−1074 + (137i mod 2098)), p = 2^(−1 − (79i mod 1074)).
+Set x to b for multiples of four and to b's predecessor for multiples
+of eight. Set p to 0.5 and to the predecessor of one for remainders
+one and two modulo five respectively. Form subnormal powers from
+their bits. Use `cpp_bin_float<80>` in decimal digits. Where the
+gamma quantile evaluation failed, use 400 decimal digits. For the
+215 shape-one cases use `−scale * log1p(−p)`. For 25 cases at shape
+1e−6, let h = 2⁻¹⁰⁷⁵/scale. The lower bound
+`P(a,h) ≥ exp(a log(h) − h − log Gamma(1+a))` exceeded p in every
+case, so each scaled quantile rounds to zero.
+
+See [the review](e-series/review-wave26.md) for tolerances, disagreements
+and timing details.
+
+### Bounded distribution panels
+
+Use the [same Boost HEAD, license, Math and Multiprecision revisions](#symmetric-elliptic-integral-panels).
+Under `boost/math/distributions` use
+[uniform](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/uniform.hpp),
+[triangular](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/triangular.hpp),
+[arcsine](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/arcsine.hpp)
+and [beta](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/beta.hpp).
+Adapters stay in ignored `sources/E105`. Generate 257 rows per group
+0 through 7 with [bounded_inputs](../benchmarks/bounded_inputs.mojo).
+Use parameters (a,b), except triangular (a,c,b). Compare the same
+five functions and four widths as in the
+[positive law panel](#positive-distribution-panels).
+
+First evaluate double and `cpp_bin_float_quad` on all rows, with exact
+input promotion. For triangular and arcsine groups 4, 5 and 6 repeat
+with `cpp_bin_float<520>` in decimal digits. Repeat beta group 5 with
+150 decimal digits. Independently bisect the 113-bit Boost CDF from
+0 to 1 for every lower inverse in that beta group. Require both a CDF
+bracket of the requested p and a final x interval no wider than 1e−27
+times its upper bound. Use the rounded upper bound for comparison.
+See [the review](e-series/review-wave27.md) for discrepancies and limits.
+
+## Location and scale panels
+
+Use the distribution headers
+[logistic](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/logistic.hpp),
+[laplace](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/laplace.hpp),
+[cauchy](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/cauchy.hpp)
+and [skew_normal](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/skew_normal.hpp).
+Under ignored `sources/E109` use the [positive law procedure](#positive-distribution-panels)
+with 257 rows per group from [location_inputs](../benchmarks/location_inputs.mojo).
+Use groups 0 through 7 with (a,b) and add c for skew normal. Evaluate
+all five quantities in both double and `cpp_bin_float_quad` with exact
+input promotion.
+
+Independently integrate 2φ(t)Q(at) for a positive skew shape a above
+h = abs(z). Substitute y = √(1+a²)t and use 64-point Gauss integration
+in long double up to √(y₀²+160), where y₀ is the lower limit. Reflect
+negative shape and recover the other probabilities by normal symmetry.
+Bisect each inverse over [−42,42] for 88 steps. Compare all five outputs
+for every skew row. The [review](e-series/review-wave28.md) gives
+thresholds and discrepancies.
+
+## Classical inference panels
+
+Use the distribution headers
+[chi_squared](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/chi_squared.hpp),
+[students_t](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/students_t.hpp),
+[fisher_f](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/fisher_f.hpp)
+and [inverse_chi_squared](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/inverse_chi_squared.hpp).
+Use the [positive law procedure](#positive-distribution-panels) under
+ignored `sources/E113` with 257 rows in each group 0 through 7 from
+[classical_inputs](../benchmarks/classical_inputs.mojo). Use a degrees
+for the first two laws, (a,b) degrees for F and (a,c) for the scaled
+reciprocal. Promote the actual binary inputs exactly and evaluate all
+five outputs in double and `cpp_bin_float_quad`.
+
+For concentrated chi-squared laws also integrate the standardized
+density with 40-point Gauss panels up to two standard deviations
+wide, bounded at ±44 standard deviations, using the log gamma
+normalization at 113 bits. Bisect each inverse for 70 steps.
+Transform for reciprocal laws. At two degrees use the exponential
+identity. See [the review](e-series/review-wave29.md) for tolerances,
+discrepancies and the checks on infinite t quantiles.
+
+## Discrete count panels
+
+Use the distribution headers
+[bernoulli](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/bernoulli.hpp),
+[geometric](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/geometric.hpp),
+[negative_binomial](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/negative_binomial.hpp)
+and [hypergeometric](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/hypergeometric.hpp).
+Under ignored `sources/E117` set the discrete quantile policy to
+`integer_round_up`. Use 137 rows in each group 0 through 7 from
+[count_inputs](../benchmarks/count_inputs.mojo). Promote the exact
+binary inputs and use only feasible integer counts. Evaluate mass,
+both tails and both inverses in double and `cpp_bin_float_quad`.
+Independently bracket and bisect each integer step using the 113-bit
+tail, checking both the candidate and predecessor. At a finite
+support boundary supply the mathematical limit.
+
+For very large counts k use the 113-bit regularized beta at shapes
+r,k+1. Also integrate its density after centering at the mean and
+scaling by its standard deviation. Divide the integrals below and
+above p by their sum. Multiply the normalized density at p by
+p/(r+k) for the mass. See the [review](e-series/review-wave30.md)
+for limits and discrepancies.
+
+## Extreme and radial panels
+
+Use the distribution headers
+[pareto](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/pareto.hpp),
+[rayleigh](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/rayleigh.hpp),
+[extreme_value](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/extreme_value.hpp)
+and [generalized_extreme_value](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/generalized_extreme_value.hpp).
+Apply the [positive law procedure](#positive-distribution-panels)
+under ignored `sources/E121` to 257 rows of each group 0 through
+7 in [extreme_inputs](../benchmarks/extreme_inputs.mojo). Use (a,b)
+as Pareto scale and shape, a as Rayleigh scale, (a,b) as location
+and scale for maxima and c as signed generalized shape. Promote
+the exact binary inputs to `cpp_bin_float_quad` for the second
+reference and round only the five outputs back to double. Use
+[Wave 31](e-series/review-wave31.md) for tolerances and endpoints.
+
+## Noncentral distribution panels
+
+Use [non_central_beta](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/non_central_beta.hpp),
+[non_central_chi_squared](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/non_central_chi_squared.hpp),
+[non_central_f](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/non_central_f.hpp)
+and [non_central_t](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/non_central_t.hpp).
+Apply the [positive law procedure](#positive-distribution-panels)
+under ignored `sources/E125`. Generate 97 rows in each group 0
+through 7 of [noncentral_inputs](../benchmarks/noncentral_inputs.mojo).
+Use (a,b,c) for beta and F, (a,c) for chi-squared and t.
+Run both double and `cpp_bin_float_quad` on the same binary inputs.
+
+For F upper inverses in groups 4 and 5 also evaluate
+`quantile(complement(law,p))` with `cpp_bin_float<160>`. For t,
+bound individual reference runs and retain any missing indices.
+Compare all t rows with a separate long double integral. Substitute
+the square of the integration coordinate for the radius after
+scaling by hypot(x,√ν), integrate on sixteen intervals of width
+0.5 by `boost::math::quadrature::gauss<long double,30>` and
+bisect the smaller tail for up to 70 steps, doubling a bracket
+from [−1,1]. For the extended grid use the
+[log-radius check](e-series/review-wave32.md#additional-panels).
+
 ## Horizon continuation
 
 

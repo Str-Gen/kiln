@@ -546,5 +546,29 @@ def test_empirical_failure_boundaries() raises:
     assert_equal(d.at_rank(1), 1)
 
 
+def test_normal_density_and_inverse() raises:
+    from continuous_model import check_batches, near
+    from std.math import pi
+
+    var standard = NormalDistribution()
+    check_batches(standard)
+    var normal = NormalDistribution(-0.25, 2.5)
+    check_batches(normal)
+    near(normal.quantile(0.5), -0.25)
+    near(normal.inverse_survival(0.5), -0.25)
+    assert_equal(standard.quantile(0), -inf[.float64]())
+    assert_equal(standard.inverse_survival(0), inf[.float64]())
+    assert_equal(standard.quantile(1), inf[.float64]())
+    assert_equal(standard.inverse_survival(1), -inf[.float64]())
+    for z in [Float64(-12), -2, 0, 0.125, 1, 23]:
+        var x = 2.5 * z - 0.25
+        near(normal.pdf(x), exp(-z * z / 2) / (2.5 * sqrt(Float64(2 * pi))))
+        if z > 0:
+            near(normal.inverse_survival(normal.survival(x)), x)
+        else:
+            near(normal.quantile(normal.cdf(x)), x)
+    near(standard.inverse_survival(1e-300), 37.0470962993612)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

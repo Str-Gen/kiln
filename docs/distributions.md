@@ -24,6 +24,11 @@ truncation bounds below exclude floating-point roundoff.
 
 ## C33 · Normal tails
 
+The [continuous distribution interface](positive-distributions.md#the-shared-interface)
+also provides normal density, lower and upper quantiles and batches.
+The normal density at a standardized displacement z is
+`exp(−z²/2 − log(scale) − log(√(2π)))`. See the [extension checks](e-series/review-wave26.md).
+
 `NormalDistribution(mean=0, scale=1)` checks the finite mean first
 and requires a positive finite standard deviation. Construction,
 copies and finite-argument queries take O(1) time and storage, with

@@ -209,6 +209,18 @@ def _inverse[
     prob: SIMD[.float64, w],
     base: Int,
 ) raises SpecialFunctionError -> SIMD[.float64, w]:
+    var (value, _) = _inverse_parts[K, w, upper, False](a, b, prob, base)
+    return value
+
+
+def _inverse_parts[
+    K: _TailLaw, w: Int, upper: Bool, both: Bool
+](
+    a: SIMD[.float64, w],
+    b: SIMD[.float64, w],
+    prob: SIMD[.float64, w],
+    base: Int,
+) raises SpecialFunctionError -> Tuple[SIMD[.float64, w], SIMD[.float64, w]]:
     # Bracket a smaller tail in x. Work with log probabilities and
     # their derivatives in log x or logit x. Only accept interior
     # proposals. Every eighth unsuccessful pass bisects the interval
@@ -226,9 +238,20 @@ def _inverse[
     var result = lower.select(V(0), limit)
     var (exact, values) = K.closed[w, upper](a, b, active.select(prob, V(0.5)))
     result = (active & exact).select(values, result)
+    # Student and F quantiles need both beta coordinates, including
+    # one too small to recover by subtraction after rounding the other.
+    var complement = V(0)
+    comptime if both:
+        comptime assert K.unit
+        complement = lower.select(V(1), V(0))
+        if (active & exact).reduce_or():
+            var (_, opposite) = K.closed[w, not upper](
+                b, a, active.select(prob, V(0.5))
+            )
+            complement = (active & exact).select(opposite, complement)
     active &= ~exact
     if not active.reduce_or():
-        return result
+        return result, complement
     var p = active.select(min(prob, V(1) - prob), V(0.25))
     var target = log(p)
     var prepared = K.prepare[w](a, b)
@@ -299,11 +322,15 @@ def _inverse[
             var half = log_f - first * Float64(0.69314718055994530942)
             answer = at_zero.select(half.ge(desired).select(V(0), tiny), answer)
         comptime if K.unit:
+            comptime if both:
+                complement = (active & done).select(
+                    flip.select(answer, V(1) - answer), complement
+                )
             answer = flip.select(V(1) - answer, answer)
         result = (active & done).select(answer, result)
         active &= ~done
         if not active.reduce_or():
-            return result
+            return result, complement
         var midpoint = bitcast[.float64, w](left + (gap >> 1))
         var ok = near & next_x.gt(lo) & next_x.lt(hi)
         if iteration % 8 == 7:
@@ -312,7 +339,7 @@ def _inverse[
             next_x = ok.select(next_x, midpoint)
         x = active.select(next_x, x)
     _failed[w](active, base)
-    return result
+    return result, complement
 
 
 def _inverse_many[

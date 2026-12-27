@@ -504,6 +504,42 @@ example-e-series = { depends-on = [
     "example-modified-bessel",
     "example-bessel-prime",
     "example-airy",
+    "example-ellint-rc",
+    "example-ellint-rf",
+    "example-ellint-rd",
+    "example-ellint-rj",
+    "example-ellint-1",
+    "example-ellint-2",
+    "example-ellint-3",
+    "example-jacobi-elliptic",
+    "example-exponential-distribution",
+    "example-gamma-distribution",
+    "example-weibull-distribution",
+    "example-lognormal-distribution",
+    "example-uniform-distribution",
+    "example-triangular-distribution",
+    "example-arcsine-distribution",
+    "example-beta-distribution",
+    "example-logistic-distribution",
+    "example-laplace-distribution",
+    "example-cauchy-distribution",
+    "example-skew-normal-distribution",
+    "example-chi-squared-distribution",
+    "example-students-t-distribution",
+    "example-fisher-f-distribution",
+    "example-inverse-chi-squared-distribution",
+    "example-bernoulli-distribution",
+    "example-geometric-distribution",
+    "example-negative-binomial-distribution",
+    "example-hypergeometric-distribution",
+    "example-pareto-distribution",
+    "example-rayleigh-distribution",
+    "example-extreme-value-distribution",
+    "example-generalized-extreme-value-distribution",
+    "example-noncentral-beta-distribution",
+    "example-noncentral-chi-squared-distribution",
+    "example-noncentral-f-distribution",
+    "example-noncentral-t-distribution",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -598,7 +634,115 @@ test-e-series = { depends-on = [
     "test-modified-bessel",
     "test-bessel-prime",
     "test-airy",
+    "test-ellint-rc",
+    "test-ellint-rf",
+    "test-ellint-rd",
+    "test-ellint-rj",
+    "test-ellint-1",
+    "test-ellint-2",
+    "test-ellint-3",
+    "test-jacobi-elliptic",
+    "test-exponential-distribution",
+    "test-gamma-distribution",
+    "test-weibull-distribution",
+    "test-lognormal-distribution",
+    "test-uniform-distribution",
+    "test-triangular-distribution",
+    "test-arcsine-distribution",
+    "test-beta-distribution",
+    "test-logistic-distribution",
+    "test-laplace-distribution",
+    "test-cauchy-distribution",
+    "test-skew-normal-distribution",
+    "test-chi-squared-distribution",
+    "test-students-t-distribution",
+    "test-fisher-f-distribution",
+    "test-inverse-chi-squared-distribution",
+    "test-bernoulli-distribution",
+    "test-geometric-distribution",
+    "test-negative-binomial-distribution",
+    "test-hypergeometric-distribution",
+    "test-pareto-distribution",
+    "test-rayleigh-distribution",
+    "test-extreme-value-distribution",
+    "test-generalized-extreme-value-distribution",
+    "test-noncentral-beta-distribution",
+    "test-noncentral-chi-squared-distribution",
+    "test-noncentral-f-distribution",
+    "test-noncentral-t-distribution",
 ] }
+test-noncentral-t-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_t_distribution.mojo"
+example-noncentral-t-distribution = "mojo run --fp-mode contract=off -I src examples/noncentral_t_distribution.mojo"
+test-noncentral-f-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_f_distribution.mojo"
+example-noncentral-f-distribution = "mojo run --fp-mode contract=off -I src examples/noncentral_f_distribution.mojo"
+test-noncentral-chi-squared-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_chi_squared_distribution.mojo"
+example-noncentral-chi-squared-distribution = "mojo run --fp-mode contract=off -I src examples/noncentral_chi_squared_distribution.mojo"
+test-noncentral-beta-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_beta_distribution.mojo"
+example-noncentral-beta-distribution = "mojo run --fp-mode contract=off -I src examples/noncentral_beta_distribution.mojo"
+test-generalized-extreme-value-distribution = "mojo run --fp-mode contract=off -I src tests/test_generalized_extreme_value_distribution.mojo"
+example-generalized-extreme-value-distribution = "mojo run --fp-mode contract=off -I src examples/generalized_extreme_value_distribution.mojo"
+test-extreme-value-distribution = "mojo run --fp-mode contract=off -I src tests/test_extreme_value_distribution.mojo"
+example-extreme-value-distribution = "mojo run --fp-mode contract=off -I src examples/extreme_value_distribution.mojo"
+test-rayleigh-distribution = "mojo run --fp-mode contract=off -I src tests/test_rayleigh_distribution.mojo"
+example-rayleigh-distribution = "mojo run --fp-mode contract=off -I src examples/rayleigh_distribution.mojo"
+test-pareto-distribution = "mojo run --fp-mode contract=off -I src tests/test_pareto_distribution.mojo"
+example-pareto-distribution = "mojo run --fp-mode contract=off -I src examples/pareto_distribution.mojo"
+test-hypergeometric-distribution = "mojo run --fp-mode contract=off -I src tests/test_hypergeometric_distribution.mojo"
+example-hypergeometric-distribution = "mojo run --fp-mode contract=off -I src examples/hypergeometric_distribution.mojo"
+test-negative-binomial-distribution = "mojo run --fp-mode contract=off -I src tests/test_negative_binomial_distribution.mojo"
+example-negative-binomial-distribution = "mojo run --fp-mode contract=off -I src examples/negative_binomial_distribution.mojo"
+test-geometric-distribution = "mojo run --fp-mode contract=off -I src tests/test_geometric_distribution.mojo"
+example-geometric-distribution = "mojo run --fp-mode contract=off -I src examples/geometric_distribution.mojo"
+test-bernoulli-distribution = "mojo run --fp-mode contract=off -I src tests/test_bernoulli_distribution.mojo"
+example-bernoulli-distribution = "mojo run --fp-mode contract=off -I src examples/bernoulli_distribution.mojo"
+test-inverse-chi-squared-distribution = "mojo run --fp-mode contract=off -I src tests/test_inverse_chi_squared_distribution.mojo"
+example-inverse-chi-squared-distribution = "mojo run --fp-mode contract=off -I src examples/inverse_chi_squared_distribution.mojo"
+test-fisher-f-distribution = "mojo run --fp-mode contract=off -I src tests/test_fisher_f_distribution.mojo"
+example-fisher-f-distribution = "mojo run --fp-mode contract=off -I src examples/fisher_f_distribution.mojo"
+test-students-t-distribution = "mojo run --fp-mode contract=off -I src tests/test_students_t_distribution.mojo"
+example-students-t-distribution = "mojo run --fp-mode contract=off -I src examples/students_t_distribution.mojo"
+test-chi-squared-distribution = "mojo run --fp-mode contract=off -I src tests/test_chi_squared_distribution.mojo"
+example-chi-squared-distribution = "mojo run --fp-mode contract=off -I src examples/chi_squared_distribution.mojo"
+test-skew-normal-distribution = "mojo run --fp-mode contract=off -I src tests/test_skew_normal_distribution.mojo"
+example-skew-normal-distribution = "mojo run --fp-mode contract=off -I src examples/skew_normal_distribution.mojo"
+test-cauchy-distribution = "mojo run --fp-mode contract=off -I src tests/test_cauchy_distribution.mojo"
+example-cauchy-distribution = "mojo run --fp-mode contract=off -I src examples/cauchy_distribution.mojo"
+test-laplace-distribution = "mojo run --fp-mode contract=off -I src tests/test_laplace_distribution.mojo"
+example-laplace-distribution = "mojo run --fp-mode contract=off -I src examples/laplace_distribution.mojo"
+test-logistic-distribution = "mojo run --fp-mode contract=off -I src tests/test_logistic_distribution.mojo"
+example-logistic-distribution = "mojo run --fp-mode contract=off -I src examples/logistic_distribution.mojo"
+test-beta-distribution = "mojo run --fp-mode contract=off -I src tests/test_beta_distribution.mojo"
+example-beta-distribution = "mojo run --fp-mode contract=off -I src examples/beta_distribution.mojo"
+test-arcsine-distribution = "mojo run --fp-mode contract=off -I src tests/test_arcsine_distribution.mojo"
+example-arcsine-distribution = "mojo run --fp-mode contract=off -I src examples/arcsine_distribution.mojo"
+test-triangular-distribution = "mojo run --fp-mode contract=off -I src tests/test_triangular_distribution.mojo"
+example-triangular-distribution = "mojo run --fp-mode contract=off -I src examples/triangular_distribution.mojo"
+test-uniform-distribution = "mojo run --fp-mode contract=off -I src tests/test_uniform_distribution.mojo"
+example-uniform-distribution = "mojo run --fp-mode contract=off -I src examples/uniform_distribution.mojo"
+test-lognormal-distribution = "mojo run --fp-mode contract=off -I src tests/test_lognormal_distribution.mojo"
+example-lognormal-distribution = "mojo run --fp-mode contract=off -I src examples/lognormal_distribution.mojo"
+test-weibull-distribution = "mojo run --fp-mode contract=off -I src tests/test_weibull_distribution.mojo"
+example-weibull-distribution = "mojo run --fp-mode contract=off -I src examples/weibull_distribution.mojo"
+test-gamma-distribution = "mojo run --fp-mode contract=off -I src tests/test_gamma_distribution.mojo"
+example-gamma-distribution = "mojo run --fp-mode contract=off -I src examples/gamma_distribution.mojo"
+test-exponential-distribution = "mojo run --fp-mode contract=off -I src tests/test_exponential_distribution.mojo"
+example-exponential-distribution = "mojo run --fp-mode contract=off -I src examples/exponential_distribution.mojo"
+test-jacobi-elliptic = "mojo run --fp-mode contract=off -I src tests/test_jacobi_elliptic.mojo"
+example-jacobi-elliptic = "mojo run --fp-mode contract=off -I src examples/jacobi_elliptic.mojo"
+test-ellint-3 = "mojo run --fp-mode contract=off -I src tests/test_ellint_3.mojo"
+example-ellint-3 = "mojo run --fp-mode contract=off -I src examples/ellint_3.mojo"
+test-ellint-2 = "mojo run --fp-mode contract=off -I src tests/test_ellint_2.mojo"
+example-ellint-2 = "mojo run --fp-mode contract=off -I src examples/ellint_2.mojo"
+test-ellint-1 = "mojo run --fp-mode contract=off -I src tests/test_ellint_1.mojo"
+example-ellint-1 = "mojo run --fp-mode contract=off -I src examples/ellint_1.mojo"
+test-ellint-rj = "mojo run --fp-mode contract=off -I src tests/test_ellint_rj.mojo"
+example-ellint-rj = "mojo run --fp-mode contract=off -I src examples/ellint_rj.mojo"
+test-ellint-rd = "mojo run --fp-mode contract=off -I src tests/test_ellint_rd.mojo"
+example-ellint-rd = "mojo run --fp-mode contract=off -I src examples/ellint_rd.mojo"
+test-ellint-rf = "mojo run --fp-mode contract=off -I src tests/test_ellint_rf.mojo"
+example-ellint-rf = "mojo run --fp-mode contract=off -I src examples/ellint_rf.mojo"
+test-ellint-rc = "mojo run --fp-mode contract=off -I src tests/test_ellint_rc.mojo"
+example-ellint-rc = "mojo run --fp-mode contract=off -I src examples/ellint_rc.mojo"
 test-airy = "mojo run --fp-mode contract=off -I src tests/test_airy.mojo"
 example-airy = "mojo run --fp-mode contract=off -I src examples/airy.mojo"
 test-bessel-prime = "mojo run --fp-mode contract=off -I src tests/test_bessel_prime.mojo"

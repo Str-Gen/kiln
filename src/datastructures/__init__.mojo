@@ -304,6 +304,50 @@ from .shape_cubic import pchip, makima
 from .higher_hermite import QuinticHermite, SepticHermite
 from .parametric import BezierCurve, CatmullRom, CurvePoints
 from .cardinal import CardinalTrigonometric, WhittakerShannon
+from .continuous_distribution import ContinuousDistribution
+from .noncentral_t import NoncentralTDistribution
+from .noncentral_distributions import (
+    NoncentralBetaDistribution,
+    NoncentralChiSquaredDistribution,
+    NoncentralFDistribution,
+)
+from .extreme_distributions import (
+    ParetoDistribution,
+    RayleighDistribution,
+    ExtremeValueDistribution,
+    GeneralizedExtremeValueDistribution,
+)
+from .count_distribution import CountDistribution
+from .count_laws import (
+    BernoulliDistribution,
+    GeometricDistribution,
+    NegativeBinomialDistribution,
+    HypergeometricDistribution,
+)
+from .skew_normal import SkewNormalDistribution
+from .inference_distributions import (
+    ChiSquaredDistribution,
+    StudentsTDistribution,
+    FisherFDistribution,
+    InverseChiSquaredDistribution,
+)
+from .location_distributions import (
+    LogisticDistribution,
+    LaplaceDistribution,
+    CauchyDistribution,
+)
+from .bounded_distributions import (
+    UniformDistribution,
+    TriangularDistribution,
+    ArcsineDistribution,
+    BetaDistribution,
+)
+from .positive_distributions import (
+    ExponentialDistribution,
+    GammaDistribution,
+    WeibullDistribution,
+    LognormalDistribution,
+)
 from .distributions import (
     DistributionError,
     NormalDistribution,
@@ -1180,4 +1224,27 @@ from .airy import (
     airy_ai_prime_many,
     airy_bi_prime,
     airy_bi_prime_many,
+)
+from .carlson import (
+    ellint_rc,
+    ellint_rf,
+    ellint_rd,
+    ellint_rj,
+    ellint_rc_many,
+    ellint_rf_many,
+    ellint_rd_many,
+    ellint_rj_many,
+)
+from .elliptic_integrals import (
+    ellint_1,
+    ellint_2,
+    ellint_3,
+    ellint_1_many,
+    ellint_2_many,
+    ellint_3_many,
+)
+from .jacobi_elliptic import (
+    JacobiElliptic,
+    jacobi_elliptic,
+    jacobi_elliptic_many,
 )
