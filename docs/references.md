@@ -8042,3 +8042,36 @@ one and n/d otherwise. For build timings use the first 1, 16 and
 64 rows in the [native driver](../benchmarks/static_ratio.mojo)
 and an equivalent constexpr reduction under Boost. Keep C++ in
 ignored sources.
+
+## Boost.Decimal finite quantities
+
+Use [decimal64_t.hpp](https://github.com/boostorg/decimal/blob/4f95b7e0dd3e5865e45b86ceec584f6391ec40e0/include/boost/decimal/decimal64_t.hpp),
+`detail/add_impl.hpp`, `detail/quantize_impl.hpp`, `charconv.hpp`
+and `cfenv.hpp` at the same revision under the
+[Boost Software License](https://github.com/boostorg/boost/blob/6934358351116f9308d3893b63a2f1512dd74613/LICENSE_1_0.txt).
+Select `fe_dec_to_nearest`. Use `frexp10` and `signbit` to compare
+numeric values after removing trailing zeros and `quantexpd64` to
+check quantization. Match infinity to overflow and a NaN from an
+impossible scale change to a precision error. Check `from_chars`
+consumes the entire field. Keep C++ drivers in ignored sources.
+
+For the [comparison](e-series/review-wave42.md) initialize s at
+20261227 and iterate 6364136223846793005s + 1442695040888963407
+modulo 2⁶⁴ twice per row. Call the results u and v. For i from
+0 to 32,767 choose coefficients a and b from u and v modulo
+19999999999999999 minus 9999999999999999. Shift u right by 11
+and v by 12, take each modulo 768 and subtract 398 for e and f.
+For even i replace f by e + ((v shifted right by 21) mod 41) − 20.
+Use e + ((v shifted right by 26) mod 38) − 17 for the target
+quantum. Clamp both to [−398, 369].
+
+At multiples of 7 set a to i mod 17 − 8. At multiples of 13 set b
+to 5(i mod 11 − 5). At multiples of 29 set b to −a and f to e.
+Finally at multiples of 97 set a to 10¹⁵, b to −6 and f to the
+larger of −398 and e−2. Compare the sum, difference, ordering,
+equality, quantization and text round trip. Interpret u as a signed
+word c and use h = i mod 808 − 420 for construction from c and h.
+Also parse c followed by a point, unsigned v and exponent h. Use
+[Multiprecision](../prompts/e-next.md#wave-37--owned-integers)
+`cpp_int` for independent alignment, whole-number division and
+nearest-even rounding at the required exponent.

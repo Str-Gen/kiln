@@ -1069,3 +1069,4 @@ from .integer_128 import (
     integer_midpoint,
 )
 from .static_ratio import StaticRatio
+from .decimal64 import Decimal64, Decimal64Error

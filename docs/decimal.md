@@ -1,5 +1,8 @@
 # Finite decimal conversion
 
+For finite arithmetic and text with a stored base-ten scale, see
+[Decimal64](decimal64.md).
+
 Run `pixi run --offline --locked test-decimal` and
 `pixi run --offline --locked example-decimal`. The
 [public example](../examples/decimal.mojo) reads a numeric field without
