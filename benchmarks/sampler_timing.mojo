@@ -37,3 +37,33 @@ def measure_count[
                 total,
                 sep=",",
             )
+
+
+def measure_real[
+    S: RandomSampler
+](mode: Int, n: Int, sampler: S) raises where S.Output == Float64:
+    var reps = max(4, 32768 // n)
+    var data = List[Float64](length=n, fill=0)
+    for j in range(-2, 7):
+        var stream = MT19937(UInt32(20261227 + mode))
+        var total = Float64(0)
+        var begin = perf_counter_ns()
+        for _ in range(reps):
+            sampler.sample_into(
+                stream, rebind[MutSpan[S.Output, origin_of(data)]](Span(data))
+            )
+            keep(data)
+            for x in data:
+                total += x
+        var elapsed = perf_counter_ns() - begin
+        keep(total)
+        if j >= 0:
+            print(
+                mode,
+                n,
+                j,
+                reps,
+                Float64(elapsed) / Float64(reps),
+                total,
+                sep=",",
+            )

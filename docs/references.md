@@ -7292,6 +7292,30 @@ For [timings](../benchmarks/count_sampling.mojo) run
 See [Wave 34](e-series/review-wave34.md) for all thresholds,
 stream differences and replay.
 
+## Gamma sampler panels
+
+E137–E140 use the [four distribution headers](../prompts/e-series.md#wave-35--continuous-generation)
+in [Boost.Random](https://github.com/boostorg/random/tree/edf1d832230b608ab633d9e0756469a309430b68)
+and `boost/math/distributions/{gamma,beta,chi_squared,fisher_f}.hpp`
+in [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10).
+Use the linked commits under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Build the `sources/E137` comparison separately with the [count
+engine setup](#count-sampler-panels), seeding by zero-based row
+across the following groups. Pair each column by position.
+
+| Law | First parameter | Second parameter |
+|---|---|---|
+| Gamma | 0.0625, 0.125, 0.5, 0.99, 1, 1.005, 1.25, 4, 50, 10000, 10⁶ | 1, 10, 5, 0.1, 1, 1.5, 3, 7, 10, 0.01, 0.00017 |
+| Beta | 0.1, 0.25, 0.5, 1, 1, 2, 2, 5, 10, 150, 5000 | 3, 0.5, 0.5, 1, 7, 1, 3, 10, 0.5, 200, 1000 |
+| Chi squared | 0.25, 0.75, 1, 2, 3, 4, 7, 8, 8.5, 50, 4096 | — |
+| Fisher F | 0.25, 0.5, 1, 2, 2, 5, 5, 11, 101, 500, 5000 | 1, 2, 1, 5, 7, 10, 25, 30, 20, 500, 1000 |
+
+Generate binary64 samples. For F use the mean test at denominator
+degrees above four and both moments above eight. Check the
+[specified bins and tails](e-series/review-wave35.md#statistical-comparison)
+in all cases. Run `pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/gamma_sampling.mojo`
+for the [timings](../benchmarks/gamma_sampling.mojo).
+
 ## Horizon continuation
 
 

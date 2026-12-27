@@ -24,6 +24,11 @@ def _unit_uniform[E: RandomWordEngine](mut engine: E) -> Float64:
     )
 
 
+def _open_unit[E: RandomWordEngine](mut engine: E) -> Float64:
+    # Each midpoint is exact, including the first and last.
+    return (Float64(random_bits[52](engine)) + 0.5) / 4503599627370496
+
+
 struct TriangleSampler(ImplicitlyCopyable):
     """Triangular law with caller-owned random engine and finite support."""
 
@@ -416,9 +421,7 @@ def _normal_pairs[
             var k = index + lane
             # The 52-bit midpoints lie strictly inside (0, 1). In particular
             # neither log(0) nor an all-zero radius is possible.
-            radial[k] = (
-                Float64(random_bits[52](engine)) + 0.5
-            ) / 4503599627370496
+            radial[k] = _open_unit(engine)
             angle[k] = _unit_uniform(engine)
     var radii = sqrt(-2 * log(radial))
     comptime if width == 1:

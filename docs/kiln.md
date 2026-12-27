@@ -31,6 +31,7 @@ compatibility layer.
 | count distributions | count_distribution, count_laws | [Mass, direct tails and integer inverses](count-distributions.md) |
 | specialized laws | inference_distributions, specialized_distributions, von_mises | [Inverse gamma, inverse Gaussian, hyperexponential and circular laws](specialized-distributions.md) |
 | count sampling | random_sampler, count_sampling, _gamma_sample | [Generate binomial counts, waiting counts and event counts](count-sampling.md) |
+| gamma sampling | gamma_sampling, _gamma_sample | [Draw times, proportions and variance ratios](gamma-sampling.md) |
 | noncentral laws | noncentral_distributions, _poisson_mixture, noncentral_t | [Poisson mixtures and signed normal shifts](noncentral-distributions.md) |
 | continuous distributions | continuous_distribution, positive_distributions, bounded_distributions, location_distributions, skew_normal, inference_distributions, extreme_distributions, distributions | [Densities, tails and inverses](positive-distributions.md), [bounded laws](bounded-distributions.md), [location and scale](location-distributions.md), [classical inference](inference-distributions.md) and [radii and maxima](extreme-distributions.md) |
 | real functions | _pi_reduce, lambert_w, exponential_integral, riemann_zeta, cardinal_sine | [Lambert W, exponential integrals, zeta and sinc](transcendentals.md) |

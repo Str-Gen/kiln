@@ -816,6 +816,12 @@ from .digital_net import (
 )
 from .faure import FaureSequence
 from .random_sampler import RandomSampler
+from .gamma_sampling import (
+    GammaSampler,
+    BetaSampler,
+    ChiSquaredSampler,
+    FisherFSampler,
+)
 from .count_sampling import (
     BinomialSampler,
     NegativeBinomialSampler,

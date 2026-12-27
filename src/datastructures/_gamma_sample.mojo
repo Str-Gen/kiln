@@ -3,6 +3,7 @@ from std.math import log, sqrt
 from .random_engines import RandomWordEngine
 from .continuous_sampling import _normal_pairs, _unit_uniform
 from .continuous_distribution import DistributionError
+from ._probability import _log_deviation
 
 
 struct _GammaCore(ImplicitlyCopyable):
@@ -26,10 +27,16 @@ struct _GammaCore(ImplicitlyCopyable):
             var v = root * root * root
             var u = _unit_uniform(engine)
             var z2 = z * z
-            if (
-                u < 1 - 0.0331 * z2 * z2
-                or u == 0
-                or log(u) <= 0.5 * z2 + self.d * (1 - v + log(v))
-            ):
+            if u < 1 - 0.0331 * z2 * z2 or u == 0:
+                return self.d * v
+            # Near one, subtracting v-1 from log(v) loses most of
+            # the significant digits. Keep the second-order term.
+            var delta = v - 1
+            var loss: Float64
+            if abs(delta) <= 0.25:
+                loss = self.d * delta * delta * _log_deviation[1](delta)
+            else:
+                loss = self.d * (delta - log(v))
+            if log(u) <= 0.5 * z2 - loss:
                 return self.d * v
         raise DistributionError.convergence_failure
