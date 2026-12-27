@@ -8305,3 +8305,26 @@ by three and 16 otherwise.
 Use x for sigmoid and reduction, p for logit, and x and y for addition.
 Check the derivative independently as described in
 [wave 53](e-series/review-wave53.md).
+
+## Boost.Math elementary differences
+
+Use [the four elementary headers](../prompts/e-extensions.md#wave-54--elementary-differences)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` with doubles, including
+`sinhc_pi` for sinh(x)/x. For s from 0 to 1,023 generate 1 + (37s
+mod 47) inputs. Before each input advance u from 20261227 + s by
+6364136223846793005u + 1442695040888963407 modulo 2⁶⁴. Put
+a = ((u >> 32) mod 127) − 63 and b = ((u >> 16) mod 57) − 28.
+Select power-minus-one arguments (x,y), perturbed power (q,z),
+square-root argument r and cardinal sine argument t by index i.
+The remainder of b has the sign of b.
+
+| i mod 6 | x | y | q | z | r | t |
+|---|---|---|---|---|---|---|
+| 0 | 1+a·2⁻⁵² | b/8 | a·2⁻⁶² | b·2⁵⁵ | q | q |
+| 1 | 1+a/128 | b·2⁻⁵² | a/512 | y | a·2⁻⁶³ | a/512 |
+| 2 | −2−a/64 | b rem 9 | x−1 | y | −1+(u mod 16)·2⁻⁵³ | 11.25a |
+| 3 | 1+a·2⁻⁵² | b·2⁴⁸ | a·2⁻⁵² | y | a·2⁻¹⁰⁰ | a/256 |
+| 4 | 8+a/32 | b/4 | x−1 | y | x | a/128 |
+| 5 | 1+a/128 | b/4 | a/128 | y | ((u mod 255)−127)/128 | (((u >> 41) mod 4097)−2048)/512 |
+
+[Comparison limits](e-series/review-wave54.md)
