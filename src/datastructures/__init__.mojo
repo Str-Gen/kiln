@@ -1434,3 +1434,21 @@ from .weighted_moments import (
     weighted_moment,
     WeightedShape,
 )
+from .signal_metrics import (
+    absolute_gini,
+    sample_absolute_gini,
+    hoyer_sparsity,
+    CenteredSNR,
+    m2m4_snr,
+)
+from .log_transforms import (
+    logistic_sigmoid,
+    logistic_sigmoid_many,
+    logistic_sigmoid_prime,
+    logistic_sigmoid_prime_many,
+    logit,
+    logit_many,
+    logaddexp,
+    logaddexp_many,
+    logsumexp,
+)

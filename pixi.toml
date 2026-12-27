@@ -952,6 +952,14 @@ example-e-series = { depends-on = [
     "example-weighted-moment",
     "example-weighted-skewness",
     "example-weighted-kurtosis",
+    "example-absolute-gini",
+    "example-hoyer-sparsity",
+    "example-centered-snr",
+    "example-m2m4-snr",
+    "example-logistic-sigmoid",
+    "example-logit",
+    "example-logaddexp",
+    "example-logsumexp",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1158,7 +1166,31 @@ test-e-series = { depends-on = [
     "test-weighted-moment",
     "test-weighted-skewness",
     "test-weighted-kurtosis",
+    "test-absolute-gini",
+    "test-hoyer-sparsity",
+    "test-centered-snr",
+    "test-m2m4-snr",
+    "test-logistic-sigmoid",
+    "test-logit",
+    "test-logaddexp",
+    "test-logsumexp",
 ] }
+test-logsumexp = "mojo run --fp-mode contract=off -I src tests/test_logsumexp.mojo"
+example-logsumexp = "mojo run --fp-mode contract=off -I src examples/logsumexp.mojo"
+test-logaddexp = "mojo run --fp-mode contract=off -I src tests/test_logaddexp.mojo"
+example-logaddexp = "mojo run --fp-mode contract=off -I src examples/logaddexp.mojo"
+test-logit = "mojo run --fp-mode contract=off -I src tests/test_logit.mojo"
+example-logit = "mojo run --fp-mode contract=off -I src examples/logit.mojo"
+test-logistic-sigmoid = "mojo run --fp-mode contract=off -I src tests/test_logistic_sigmoid.mojo"
+example-logistic-sigmoid = "mojo run --fp-mode contract=off -I src examples/logistic_sigmoid.mojo"
+test-m2m4-snr = "mojo run --fp-mode contract=off -I src tests/test_m2m4_snr.mojo"
+example-m2m4-snr = "mojo run --fp-mode contract=off -I src examples/m2m4_snr.mojo"
+test-centered-snr = "mojo run --fp-mode contract=off -I src tests/test_centered_snr.mojo"
+example-centered-snr = "mojo run --fp-mode contract=off -I src examples/centered_snr.mojo"
+test-hoyer-sparsity = "mojo run --fp-mode contract=off -I src tests/test_hoyer_sparsity.mojo"
+example-hoyer-sparsity = "mojo run --fp-mode contract=off -I src examples/hoyer_sparsity.mojo"
+test-absolute-gini = "mojo run --fp-mode contract=off -I src tests/test_absolute_gini.mojo"
+example-absolute-gini = "mojo run --fp-mode contract=off -I src examples/absolute_gini.mojo"
 test-weighted-kurtosis = "mojo run --fp-mode contract=off -I src tests/test_weighted_kurtosis.mojo"
 example-weighted-kurtosis = "mojo run --fp-mode contract=off -I src examples/weighted_kurtosis.mojo"
 test-weighted-skewness = "mojo run --fp-mode contract=off -I src tests/test_weighted_skewness.mojo"

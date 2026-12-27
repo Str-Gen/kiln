@@ -10032,3 +10032,39 @@ Compare covariance, skewness, excess and raw powers one through four.
 Repeat the centered comparisons after adding 2⁴² to x and subtracting
 2⁴² from y. Split after s mod (n + 1) rows and merge the pieces.
 See [wave 51](e-series/review-wave51.md) for the exact-sum check.
+
+## Boost.Math signal sparsity and quality
+
+Use [signal_statistics.hpp](../prompts/e-extensions.md#wave-52--signal-statistics)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` with doubles. For s
+from 0 to 4,095 start u at 20261227 + s, advancing before each row
+by 6364136223846793005u + 1442695040888963407 modulo 2⁶⁴.
+Take n = 24 + (37s mod 191) observations with zero-based index i.
+
+- x = 2(i mod 4) − 3 + (((u >> 32) mod 33) − 16)/32
+- y = x + (((u >> 16) mod 31) − 15)/64
+
+Copy x before the two absolute Gini calls. Compare Hoyer, centered
+oracle ratios on x and y, and the M2M4 ratio on x with default
+kurtoses. Include both decibel outputs. Add 2⁴² to both columns and
+split at s mod (n + 1) to test merged reference measurements.
+See [wave 52](e-series/review-wave52.md).
+
+## Boost.Math stable transforms
+
+Use [the four special functions](../prompts/e-extensions.md#wave-53--stable-transforms)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10` with doubles. Include
+`logsumexp.hpp` once to import `logaddexp` as well. For s from 0
+to 2,047 choose n = 1 + (37s mod 57) and start u at 20261227 + s.
+Each observation first advances u by 6364136223846793005u +
+1442695040888963407 modulo 2⁶⁴. Put D = 2048 when s is divisible
+by three and 16 otherwise.
+
+- x = (((u >> 32) mod 22001) − 11000)/D
+- y = (((u >> 13) mod 22001) − 11000)/D
+- p = (1 + u mod 1048575)/1048576 except when s is divisible by four,
+  when p = 1/2 + ((u mod 17) − 8)·2⁻⁵³
+
+Use x for sigmoid and reduction, p for logit, and x and y for addition.
+Check the derivative independently as described in
+[wave 53](e-series/review-wave53.md).
