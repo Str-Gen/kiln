@@ -35,6 +35,9 @@ Check each numerical contract for floating-point options such as
 | [Multiply a packed symmetric matrix](packed-matrix.md) | `example-symmetric-matvec` |
 | [Handle deferred events](state-machine.md) | `example-state-deferral` |
 | [Contract a pair of tensors](tensor-products.md) | `example-tensor-contraction` |
+| [Detect weighted communities](community.md) | `example-louvain` |
+| [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
+| [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
 | [Transfer a batch between endpoints](handoff.md) | `example-spsc-batch` |
 | [Integrate at observation times](adaptive-integration.md) | `example-integrate-times` |
