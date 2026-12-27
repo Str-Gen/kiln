@@ -2197,6 +2197,125 @@ blocking devices. Compare full windows with Boost. Check
 short output and resumability in the [native suite](../tests/test_stream_copy.mojo).
 See [Wave 25](f-series/review-wave25.md) for the panel.
 
+## Boost.Regex byte expressions
+
+F101–F104 use [Boost.Regex](https://github.com/boostorg/regex/tree/a640597d6e118bf76ca2067b629fa1336f58409a)
+at `a640597d6e118bf76ca2067b629fa1336f58409a` under the
+[Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+See the [four headers](../prompts/f-next.md#wave-26--byte-regular-expressions)
+and `include/boost/regex/v5/regex_iterator.hpp`. Compile the separate
+`sources/F101` adapter against `boost/regex.hpp`. Use an explicit
+byte range, the default grammar, `match_single_line` and `match_posix`.
+Use `format_literal` with and without `format_first_only`. Spell
+vertical tab as `\x0B` in Boost to exclude its broader character class.
+Use the C locale. Compare the whole-span answer, first offsets,
+iterator offsets and both replacement strings including embedded NULs.
+
+Run `pixi run --locked mojo run -I src benchmarks/byte_regex.mojo`
+for the [native timings](../benchmarks/byte_regex.mojo). Match
+construction and query work separately as described in
+[Wave 26](f-series/review-wave26.md).
+
+## Boost.Chrono and Boost.DateTime
+
+F105–F108 use [Chrono](https://github.com/boostorg/chrono/tree/1207f5b403459f3fa2900252edcde9051f904d22),
+[DateTime](https://github.com/boostorg/date_time/tree/6248d64ed94916e446c83a038e8c8208ebb262ee)
+and [Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588)
+at the linked commits under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+See the [four primary headers](../prompts/f-next.md#wave-27--durations-and-timestamps)
+and `boost/chrono/{floor,ceil,round}.hpp`,
+`boost/date_time/posix_time/posix_time.hpp` and
+`boost/multiprecision/cpp_int.hpp`.
+
+Compile the separate `sources/F105` adapter with microsecond
+resolution. Compare integer products and remainders with `cpp_int`
+before a signed range check. Reset a 64-bit LCG to 20261227 per
+group, multiply by 6364136223846793005 and add 1442695040888963407
+with wraparound. Test 4,096 counts in each of 13 period pairs.
+Use small counts through ±1,000,000, both signed endpoints and
+full words. All 53,248 rows agreed on all four policies. Compare
+`duration_cast`, `ceil`, `floor` and `round` directly on the
+12,288 small rows where the six common periods and intermediate
+counts fit Chrono. Include consecutive periods near `Int.max`,
+huge conversions and reciprocal extremes in the integer oracle.
+
+Generate 16,384 dates in years 1401…9998 with shifts of up to
+180 days in either direction. Compare day carry, time, epoch
+count, difference and both ISO renderings and parses to `ptime`.
+All rows matched. Use native checks before 1400 and for grammar
+rejections. Run `pixi run --locked mojo run -I src benchmarks/civil_time.mojo`
+for the [measurements](f-series/review-wave27.md). Use the same
+seed, dates, offsets, rounding and output ownership as the driver.
+
+## Boost.Units
+
+F109–F112 use [Units](https://github.com/boostorg/units/tree/f39b667d7803a6428d869c0087d92128b1212685)
+at `f39b667d7803a6428d869c0087d92128b1212685` and
+[Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588` under the
+[Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+See the [four headers](../prompts/f-next.md#wave-28--dimensioned-values)
+and `boost/units/{systems/si,pow,systems/temperature/celsius,systems/temperature/fahrenheit}.hpp`
+and `boost/multiprecision/cpp_bin_float.hpp`.
+
+Compile the ignored `sources/F109` adapter. For extreme scales
+feed binary64 patterns, form the product and ratio with 180
+binary digits and compare twice the magnitude to the sums of
+adjacent representable values. Require exact agreement at
+midpoints, including the zero and infinity boundaries. Test
+65,536 finite triples with alternating sign, some factors equal
+or one, and another 6,144 subnormal cases at ratios 3/2, 5/4 and
+1/2. For the [8,192 ordinary rows](f-series/review-wave28.md),
+use a = (1 + word mod 100000)/64, b = (1 + word mod 20000)/32
+and c = ((word mod 160000) − 20000)/128, consuming three words
+per row. Continue the [duration LCG](#boostchrono-and-boostdatetime)
+after 196,608 words.
+
+Check fourteen results per row. Require exact agreement on addition,
+scaling, speed, force and cubing. For cube roots, inverse cubes and
+three scale changes allow eight binary64 epsilons relative. For
+absolute and difference temperatures allow sixteen epsilons times
+the largest magnitude among the inputs, result, intermediate
+Kelvin readings and one. All 114,688 values passed. Run
+`pixi run --locked mojo run -I src benchmarks/si_units.mojo`
+for the [timings](../benchmarks/si_units.mojo), resetting the
+generator to seed 20261227 and using one word per row.
+
+## Boost.Pool and Boost.Flyweight
+
+Use [Pool at 740c807](https://github.com/boostorg/pool/tree/740c8076f9d02f0216e8f3dbb15d2fd80f67d7f4/include/boost/pool)
+for `simple_segregated_storage.hpp`, `pool.hpp` and `object_pool.hpp`,
+and [Flyweight at fcd6671](https://github.com/boostorg/flyweight/tree/fcd6671d978652a7debe9e2530021b047d50ae41/include/boost/flyweight)
+for `flyweight.hpp`, `no_tracking.hpp` and `refcounted.hpp`. Use
+`no_locking` in both factories. The [native API](block-pools.md)
+adds explicit ownership, validity checks and manual reclamation.
+
+The [comparison](f-series/review-wave29.md) used 97 active positions,
+seed 20261227 and 32,768 deterministic replacements. Use ordered
+allocation and release of 1–8 chunks of 16 bytes, fixed growth
+of 64 slots, a matching object per occupied position and keys
+from 53 integers. Release spare byte storage every 73 steps.
+Compare the byte digest, slot and object counts, destruction,
+live equality classes and retained and tracked distinct counts.
+Boost sources and the external driver are separate from the
+package and test dependencies.
+
+## Boost.Signals2
+
+Use [Signals2 at e9fc828](https://github.com/boostorg/signals2/tree/e9fc828dd873cc1939a976ad39a585fa57f6c0ff/include/boost/signals2)
+with `signal.hpp`, `connection.hpp`, `shared_connection_block.hpp`
+and `optional_last_value.hpp`. Use grouped extended slots and
+`dummy_mutex` for the [single-threaded contract](event-signal.md).
+The [external trace](f-series/review-wave30.md) starts from
+41 connections, seed 20261227 and seven groups. Across 32,768
+steps replace, disable, block or unblock one slot, including
+callbacks which disconnect themselves. Include front and back
+insertion, scoped registration every 107 steps and disconnection
+of all slots every 211. Record the ordered result digest, final
+value, live count and per-slot delivery eligibility. Finish with
+a registration followed by nested emission during a callback.
+The Boost driver is separate from the package.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

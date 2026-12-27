@@ -107,6 +107,26 @@ test-f-series = { depends-on = [
     "test-newline-filter",
     "test-stream-counter",
     "test-stream-copy",
+    "test-byte-regex",
+    "test-regex-match",
+    "test-regex-search",
+    "test-regex-replace",
+    "test-tick-duration",
+    "test-time-of-day",
+    "test-civil-timestamp",
+    "test-iso-timestamp",
+    "test-si-quantity",
+    "test-derived-units",
+    "test-scaled-unit",
+    "test-absolute-temperature",
+    "test-chunk-pool",
+    "test-object-pool",
+    "test-flyweight",
+    "test-tracked-flyweight",
+    "test-event-signal",
+    "test-scoped-connection",
+    "test-connection-block",
+    "test-signal-results",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -209,6 +229,26 @@ example-f-series = { depends-on = [
     "example-newline-filter",
     "example-stream-counter",
     "example-stream-copy",
+    "example-byte-regex",
+    "example-regex-match",
+    "example-regex-search",
+    "example-regex-replace",
+    "example-tick-duration",
+    "example-time-of-day",
+    "example-civil-timestamp",
+    "example-iso-timestamp",
+    "example-si-quantity",
+    "example-derived-units",
+    "example-scaled-unit",
+    "example-absolute-temperature",
+    "example-chunk-pool",
+    "example-object-pool",
+    "example-flyweight",
+    "example-tracked-flyweight",
+    "example-event-signal",
+    "example-scoped-connection",
+    "example-connection-block",
+    "example-signal-results",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -410,6 +450,46 @@ test-stream-counter = "mojo run -I src tests/test_stream_counter.mojo"
 example-stream-counter = "mojo run -I src examples/stream_counter.mojo"
 test-stream-copy = "mojo run -I src tests/test_stream_copy.mojo"
 example-stream-copy = "mojo run -I src examples/stream_copy.mojo"
+test-byte-regex = "mojo run -I src tests/test_byte_regex.mojo"
+example-byte-regex = "mojo run -I src examples/byte_regex.mojo"
+test-regex-match = "mojo run -I src tests/test_regex_match.mojo"
+example-regex-match = "mojo run -I src examples/regex_match.mojo"
+test-regex-search = "mojo run -I src tests/test_regex_search.mojo"
+example-regex-search = "mojo run -I src examples/regex_search.mojo"
+test-regex-replace = "mojo run -I src tests/test_regex_replace.mojo"
+example-regex-replace = "mojo run -I src examples/regex_replace.mojo"
+test-tick-duration = "mojo run -I src tests/test_tick_duration.mojo"
+example-tick-duration = "mojo run -I src examples/tick_duration.mojo"
+test-time-of-day = "mojo run -I src tests/test_time_of_day.mojo"
+example-time-of-day = "mojo run -I src examples/time_of_day.mojo"
+test-civil-timestamp = "mojo run -I src tests/test_civil_timestamp.mojo"
+example-civil-timestamp = "mojo run -I src examples/civil_timestamp.mojo"
+test-iso-timestamp = "mojo run -I src tests/test_iso_timestamp.mojo"
+example-iso-timestamp = "mojo run -I src examples/iso_timestamp.mojo"
+test-si-quantity = "mojo run -I src tests/test_si_quantity.mojo"
+example-si-quantity = "mojo run -I src examples/si_quantity.mojo"
+test-derived-units = "mojo run -I src tests/test_derived_units.mojo"
+example-derived-units = "mojo run -I src examples/derived_units.mojo"
+test-scaled-unit = "mojo run -I src tests/test_scaled_unit.mojo"
+example-scaled-unit = "mojo run -I src examples/scaled_unit.mojo"
+test-absolute-temperature = "mojo run -I src tests/test_absolute_temperature.mojo"
+example-absolute-temperature = "mojo run -I src examples/absolute_temperature.mojo"
+test-chunk-pool = "mojo run -I src tests/test_chunk_pool.mojo"
+example-chunk-pool = "mojo run -I src examples/chunk_pool.mojo"
+test-object-pool = "mojo run -I src tests/test_object_pool.mojo"
+example-object-pool = "mojo run -I src examples/object_pool.mojo"
+test-flyweight = "mojo run -I src tests/test_flyweight.mojo"
+example-flyweight = "mojo run -I src examples/flyweight.mojo"
+test-tracked-flyweight = "mojo run -I src tests/test_tracked_flyweight.mojo"
+example-tracked-flyweight = "mojo run -I src examples/tracked_flyweight.mojo"
+test-event-signal = "mojo run -I src tests/test_event_signal.mojo"
+example-event-signal = "mojo run -I src examples/event_signal.mojo"
+test-scoped-connection = "mojo run -I src tests/test_scoped_connection.mojo"
+example-scoped-connection = "mojo run -I src examples/scoped_connection.mojo"
+test-connection-block = "mojo run -I src tests/test_connection_block.mojo"
+example-connection-block = "mojo run -I src examples/connection_block.mojo"
+test-signal-results = "mojo run -I src tests/test_signal_results.mojo"
+example-signal-results = "mojo run -I src examples/signal_results.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

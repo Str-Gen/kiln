@@ -31,7 +31,7 @@ Other useful work includes [container gaps](#boost-family-coverage-after-integra
 
 The [first 40 targets](../prompts/f-series.md) are available in the
 package. The [next 40](../prompts/f-continuation.md) are implemented through F080.
-The [following 40](../prompts/f-next.md) are implemented through F100.
+The [following 40](../prompts/f-next.md) are implemented through F120.
 Each review separates local checks from
 outstanding verification on other hardware.
 
@@ -62,6 +62,11 @@ outstanding verification on other hardware.
 | F089–F092 | [Whole-field integers, Booleans, reals, policies and columns](field-conversion.md) | [Wave 23](f-series/review-wave23.md) |
 | F093–F096 | [Declarations, command lines, settings and typed values](program-options.md) | [Wave 24](f-series/review-wave24.md) |
 | F097–F100 | [Byte windows, newline filters, counters and tees](byte-streams.md) | [Wave 25](f-series/review-wave25.md) |
+| F101–F104 | [Byte regular expressions, full matches, disjoint ranges and literal replacement](byte-regex.md) | [Wave 26](f-series/review-wave26.md) |
+| F105–F108 | [Exact tick rounding, civil time of day, epoch offsets and ISO timestamps](civil-time.md) | [Wave 27](f-series/review-wave27.md) |
+| F109–F112 | [SI quantities, derived units, scale conversions and absolute temperatures](si-units.md) | [Wave 28](f-series/review-wave28.md) |
+| F113–F116 | [Contiguous byte runs, movable objects and retained or tracked interning](block-pools.md) | [Wave 29](f-series/review-wave29.md) |
+| F117–F120 | [Ordered signals, scoped connections, blocking and reentrant results](event-signal.md) | [Wave 30](f-series/review-wave30.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

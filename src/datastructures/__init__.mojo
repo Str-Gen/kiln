@@ -238,6 +238,7 @@ from .numeric_cast import (
     cast_lanes,
 )
 from .integer_rounding import (
+    TickRounding,
     IntegerRounding,
     Truncate,
     RoundEven,
@@ -659,10 +660,15 @@ from .char_tokens import SeparatorPolicy, ByteSeparators, char_tokens
 from .offset_tokens import OffsetError, offset_tokens
 from .trim_runs import trim_runs, trim_fill
 from .byte_replace import replace_bytes
+from .byte_regex import ByteRegex, RegexError
 from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant
 from .calendar import ISOWeekDate, GregorianDate, CalendarError
+from .si_quantity import SI, SIQuantity, QuantityValue, ScaledUnit, UnitError
+from .temperature import AbsoluteTemperature
+from .tick_duration import TickDuration, DurationError
+from .civil_time import CivilTimestamp, TimeOfDay, TimeError
 from .uri import URIView, URIComponent
 from .url_edit import QueryEditor, PathEditor
 from .uri_normalize import normalize_uri
@@ -887,6 +893,9 @@ from .adjacent_lcp import adjacent_lcp
 from .suffix_range import suffix_range, suffix_occurrences
 from .longest_repeated import RepeatedSubstring, longest_repeated
 from .slot_arena import SlotArena, SlotKey
+from .block_pool import ChunkPool, ObjectPool, PoolError, PoolKey
+from .flyweight import Flyweight, FlyweightFactory
+from .event_signal import Signal, Connection, ScopedConnection, ConnectionBlock
 from .property_tree import (
     PropertyTree,
     PropertyKind,

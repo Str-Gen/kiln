@@ -1,4 +1,4 @@
-"""Stateless, compile-time policies for floating-point conversion."""
+"""Stateless policies for floating-point and exact quotient rounding."""
 
 from std.math import trunc, floor, ceil, round
 
@@ -17,8 +17,31 @@ trait IntegerRounding:
         ...
 
 
-struct Truncate(IntegerRounding):
+trait TickRounding:
+    """Decide whether an exact nonnegative tick magnitude rounds upward.
+
+    The caller supplies the original sign, parity of the truncated
+    magnitude and 0 <= remainder < denominator. Return False for an
+    exact result. Do not retain arguments or change external state.
+    """
+
+    @staticmethod
+    def increment(
+        negative: Bool, odd: Bool, remainder: UInt128, denominator: UInt128
+    ) -> Bool:
+        """Return True to add one to the magnitude before applying its sign."""
+        ...
+
+
+struct Truncate(IntegerRounding, TickRounding):
     """Round toward zero."""
+
+    @staticmethod
+    def increment(
+        negative: Bool, odd: Bool, remainder: UInt128, denominator: UInt128
+    ) -> Bool:
+        """Apply the same rule to an exact quotient and remainder."""
+        return False
 
     @staticmethod
     @inline(.always)
@@ -27,8 +50,16 @@ struct Truncate(IntegerRounding):
         return trunc(x)
 
 
-struct RoundEven(IntegerRounding):
+struct RoundEven(IntegerRounding, TickRounding):
     """Round to nearest, breaking ties toward the even integer."""
+
+    @staticmethod
+    def increment(
+        negative: Bool, odd: Bool, remainder: UInt128, denominator: UInt128
+    ) -> Bool:
+        """Apply the same rule to an exact quotient and remainder."""
+        var rest = denominator - remainder
+        return remainder > rest or (odd and remainder == rest)
 
     @staticmethod
     @inline(.always)
@@ -37,8 +68,15 @@ struct RoundEven(IntegerRounding):
         return round(x)
 
 
-struct RoundDown(IntegerRounding):
+struct RoundDown(IntegerRounding, TickRounding):
     """Round toward negative infinity."""
+
+    @staticmethod
+    def increment(
+        negative: Bool, odd: Bool, remainder: UInt128, denominator: UInt128
+    ) -> Bool:
+        """Apply the same rule to an exact quotient and remainder."""
+        return negative and remainder != 0
 
     @staticmethod
     @inline(.always)
@@ -47,8 +85,15 @@ struct RoundDown(IntegerRounding):
         return floor(x)
 
 
-struct RoundUp(IntegerRounding):
+struct RoundUp(IntegerRounding, TickRounding):
     """Round toward positive infinity."""
+
+    @staticmethod
+    def increment(
+        negative: Bool, odd: Bool, remainder: UInt128, denominator: UInt128
+    ) -> Bool:
+        """Apply the same rule to an exact quotient and remainder."""
+        return not negative and remainder != 0
 
     @staticmethod
     @inline(.always)

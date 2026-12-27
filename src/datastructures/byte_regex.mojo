@@ -1,0 +1,283 @@
+"""Byte-oriented regular expressions with leftmost-longest matching."""
+from std.collections import ImmSpan
+from std.memory import ArcPointer
+from std.sys import simd_width_of
+from .boyer_moore import BoyerMoorePattern
+from .literal_search import literal_matches
+from ._regex_compile import (
+    _Program,
+    RegexError,
+    _FORK,
+    _BEGIN,
+    _END,
+    _ANY,
+    _ACCEPT,
+)
+from .byte_split import ByteRange
+from ._lane_search import _Equals, _find_lane
+
+
+comptime _WIDTH = min(64, simd_width_of[UInt8]())
+
+
+@fieldwise_init
+struct _Path(ImplicitlyCopyable):
+    var pc: Int
+    var origin: Int
+
+
+def _scan[
+    whole: Bool, collect: Bool
+](
+    program: _Program,
+    data: ImmSpan[UInt8, _],
+    start: Int,
+    mut hits: List[ByteRange],
+) -> Optional[ByteRange]:
+    var n = len(data)
+    if start < 0 or start > n:
+        return None
+    if program.required >= 0:
+        var byte = _Equals[.uint8](UInt8(program.required))
+        if (
+            _find_lane[_WIDTH, True, False, False](data[start:], byte)
+            == n - start
+        ):
+            return None
+    var size = len(program.states)
+    var seen = List[Int](length=size, fill=-1)
+    var stack = List[Int](capacity=size)
+    var current = List[_Path](capacity=size)
+    var following = List[_Path](capacity=size)
+    var first: Optional[ByteRange] = None
+    var i = n if collect else start
+    var bound = n
+    while True:
+        # The forward pass tries earlier starts first. The reverse pass
+        # tries later ends first. The first path to a state dominates.
+        if collect or (i == start if whole else not first):
+            current.append(_Path(program.entry, i))
+        var c = Int(data[i - 1]) if collect and i > start else -1
+        comptime if not collect:
+            c = Int(data[i]) if i < n else -1
+        var best = -1
+        for path in current:
+            if not collect and not whole and path.origin > bound:
+                break
+            var pc = path.pc
+            while True:
+                if seen[pc] != i:
+                    seen[pc] = i
+                    var step = program.states[pc]
+                    var code = step.code
+                    if code == _FORK:
+                        stack.append(step.other)
+                        pc = step.next
+                        continue
+                    if (code == _BEGIN and i == 0) or (code == _END and i == n):
+                        pc = step.next
+                        continue
+                    if code == _ACCEPT:
+                        if best < 0:
+                            best = path.origin
+                            bound = best
+                    elif c >= 0 and (
+                        code == c
+                        or code == _ANY
+                        or (code >= 256 and program.masks[code - 256].test(c))
+                    ):
+                        following.append(_Path(step.next, path.origin))
+                if not len(stack):
+                    break
+                pc = stack.pop()
+        if best >= 0 and (not whole or i == n):
+            comptime if collect:
+                hits.append(ByteRange(i, best))
+            else:
+                first = ByteRange(best, i)
+        comptime if collect:
+            if i == start:
+                break
+            i -= 1
+        else:
+            if i == n or (not len(following) and (whole or first)):
+                break
+            i += 1
+        current.clear()
+        swap(current, following)
+    return first
+
+
+def _plain(program: _Program) -> Bool:
+    for i in range(1, len(program.states)):
+        var c = program.states[i].code
+        if c < 0 or c >= 256:
+            return False
+    return len(program.states) > 1
+
+
+def _repeat_class(program: _Program, data: ImmSpan[UInt8, _]) -> Optional[Bool]:
+    # Whole matches of a single repeated class can scan directly.
+    ref states = program.states
+    var i = program.entry
+    if states[i].code == _BEGIN:
+        i = states[i].next
+    var optional = states[i].code == _FORK
+    var atom = states[i].other if optional else i
+    var code = states[atom].code
+    if code < 256:
+        return None
+    var loop = states[atom].next
+    if (
+        (optional and loop != i)
+        or states[loop].code != _FORK
+        or states[loop].other != atom
+    ):
+        return None
+    var end = states[loop].next
+    if states[end].code == _END:
+        end = states[end].next
+    if end != 0:
+        return None
+    ref mask = program.masks[code - 256]
+    for c in data:
+        if not mask.test(Int(c)):
+            return False
+    return optional or len(data) > 0
+
+
+struct ByteRegex(Copyable, Movable):
+    """Own a byte pattern with grouping, union, classes and repetition.
+
+    See docs/byte-regex.md for grammar and errors. A query borrows
+    its input only for the call. All offsets are byte positions.
+    """
+
+    var _forward: _Program
+    var _reverse: _Program
+    var _literal: Optional[ArcPointer[BoyerMoorePattern]]
+
+    def __init__(out self, pattern: ImmSpan[UInt8, _]) raises RegexError:
+        """Compile m pattern bytes in O(m+1) time and space for a fixed alphabet.
+        """
+        self._forward = _Program(pattern, reverse=False)
+        self._literal = None
+        if _plain(self._forward):
+            var literal = List[UInt8](capacity=len(self._forward.states) - 1)
+            for i in range(1, len(self._forward.states)):
+                literal.append(UInt8(self._forward.states[i].code))
+            self._literal = ArcPointer(BoyerMoorePattern(literal))
+            self._forward = _Program()
+            self._reverse = _Program()
+        else:
+            self._reverse = _Program(pattern, reverse=True)
+
+    def __init__(out self, pattern: StringSpan) raises RegexError:
+        """Compile UTF-8 bytes with the same rules as a raw pattern."""
+        self = Self(pattern.as_bytes())
+
+    def full_match(self, data: ImmSpan[UInt8, _]) -> Bool:
+        """Match all n bytes in O((n+1)(m+1)) time and O(m+1) space."""
+        if self._literal:
+            ref pattern = self._literal.value().ptr()[]
+            return data == ImmSpan(pattern._forward._pattern)
+        if case .some(ok) = _repeat_class(self._forward, data):
+            return ok
+        var unused = List[ByteRange]()
+        return Bool(_scan[True, False](self._forward, data, 0, unused))
+
+    def full_match(self, data: StringSpan) -> Bool:
+        """Match the entire UTF-8 byte sequence."""
+        return self.full_match(data.as_bytes())
+
+    def find_first(
+        self, data: ImmSpan[UInt8, _], start: Int = 0
+    ) -> Optional[ByteRange]:
+        """Leftmost longest hit at or past start. Invalid starts give None.
+
+        Anchors refer to the full input. O((n+1)(m+1)) time and O(m+1)
+        space, including expressions that accept empty substrings.
+        """
+        if self._literal:
+            ref pattern = self._literal.value().ptr()[]
+            if case .some(pos) = pattern.find_first[_WIDTH](data, start):
+                return ByteRange(pos, pos + len(pattern))
+            return None
+        var unused = List[ByteRange]()
+        return _scan[False, False](self._forward, data, start, unused)
+
+    def find_first(
+        self, data: StringSpan, start: Int = 0
+    ) -> Optional[ByteRange]:
+        """Search UTF-8 bytes without requiring character boundaries."""
+        return self.find_first(data.as_bytes(), start)
+
+    def find_all(
+        self, data: ImmSpan[UInt8, _], start: Int = 0
+    ) -> List[ByteRange]:
+        """Own ordered disjoint hits. Invalid starts give an empty list.
+
+        Resume at the end of each hit or one byte after an empty hit.
+        Skip empty hits at the end of a preceding match, including at n.
+        O((n+1)(m+1)) time and O(m+n+1) space.
+        """
+        var hits = List[ByteRange]()
+        if start < 0 or start > len(data):
+            return hits^
+        if self._literal:
+            ref pattern = self._literal.value().ptr()[]
+            for hit in literal_matches[_WIDTH](data[start:], pattern):
+                hits.append(ByteRange(start + hit.start, start + hit.stop))
+            return hits^
+        var candidates = List[ByteRange]()
+        _ = _scan[False, True](self._reverse, data, start, candidates)
+        var cursor = start
+        while len(candidates):
+            var hit = candidates.pop()
+            if hit.start >= cursor and (not len(hits) or hit.stop > cursor):
+                hits.append(hit)
+                if hit.start == len(data):
+                    break
+                cursor = hit.stop
+        return hits^
+
+    def find_all(self, data: StringSpan, start: Int = 0) -> List[ByteRange]:
+        """Find disjoint matches in UTF-8 bytes."""
+        return self.find_all(data.as_bytes(), start)
+
+    def replace(
+        self,
+        data: ImmSpan[UInt8, _],
+        replacement: ImmSpan[UInt8, _],
+        *,
+        first_only: Bool = False,
+        limit: Int = Int.max,
+    ) raises RegexError -> List[UInt8]:
+        """Replace literal byte ranges into a fresh buffer of at most limit bytes.
+
+        Check size before allocating output. Spans may overlap.
+        O((n+1)(m+1)+z) time and O(m+n+1) scratch for z output bytes.
+        """
+        if limit < 0:
+            raise RegexError.invalid_limit()
+        var hits = List[ByteRange]()
+        if first_only:
+            if case .some(hit) = self.find_first(data):
+                hits.append(hit)
+        else:
+            hits = self.find_all(data)
+        var kept = len(data)
+        for hit in hits:
+            kept -= len(hit)
+        if kept > limit or (
+            len(hits) and len(replacement) > (limit - kept) // len(hits)
+        ):
+            raise RegexError.too_large()
+        var output = List[UInt8](capacity=kept + len(hits) * len(replacement))
+        var cursor = 0
+        for hit in hits:
+            output.extend(data[cursor : hit.start])
+            output.extend(replacement)
+            cursor = hit.stop
+        output.extend(data[cursor:])
+        return output^
