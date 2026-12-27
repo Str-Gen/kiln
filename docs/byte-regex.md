@@ -1,0 +1,91 @@
+# Byte regular expressions
+
+Use `ByteRegex` for regular languages over arbitrary bytes, including
+NUL. Text overloads use the underlying UTF-8 bytes. For example, two
+dots match the two bytes of π. For Unicode scalar wildcards use the
+[whole-string matcher](search-replace.md). For exact byte sequences
+see [literal search](byte-search.md).
+
+| Task | Example | Focused test |
+|---|---|---|
+| F101 | [Compile a pattern](../examples/byte_regex.mojo) | `pixi run --locked test-byte-regex` |
+| F102 | [Match an entire input](../examples/regex_match.mojo) | `pixi run --locked test-regex-match` |
+| F103 | [Locate disjoint hits](../examples/regex_search.mojo) | `pixi run --locked test-regex-search` |
+| F104 | [Replace matched bytes](../examples/regex_replace.mojo) | `pixi run --locked test-regex-replace` |
+
+## Pattern language
+
+`ByteRegex(pattern)` takes a `StringSpan` or `ImmSpan[UInt8, _]`.
+Compilation owns all information required by later calls. A copy
+also survives the original. Queries borrow the compiled expression
+and input for one call. Only offsets and owned output escape.
+
+| Construct | Meaning |
+|---|---|
+| Ordinary byte | Match that value exactly |
+| `.` | One arbitrary byte, including LF or NUL |
+| `^` and `$` | Beginning and end of the entire input span |
+| `[abc]`, `[a-z]`, `[^a-z]` | A set, an inclusive byte range, a complemented set |
+| `(ab)` | A group with no captures |
+| `*`, `+`, `?` | Zero or more, one or more, zero or one |
+| `ab` | Concatenation |
+| `a\|b` | Alternatives with equal priority |
+
+Repetition binds most tightly, then concatenation, then alternation.
+Escape punctuation with a backslash. Use `\xHH` for exactly two
+hexadecimal digits, or `\t`, `\n`, `\v`, `\f` and `\r` for bytes 9
+through 13. In Mojo string literals double each pattern backslash.
+
+`\d` means ASCII digits, `\w` ASCII letters, digits and underscore,
+and `\s` bytes 9 through 13 plus space. Uppercase variants complement
+the set. These escapes also work inside brackets. Only single bytes
+can be range endpoints. Use `-` at an edge or escape it. Escape `[`
+and `]` when used as members. Inside a class `^` negates only at the
+very beginning. A dot in a class is literal.
+
+The empty pattern matches at every boundary. Groups and alternatives
+must contain a term. Quantify a single atom or a group. Directly
+quantifying an anchor or stacking quantifiers is invalid. The grammar
+omits counted and lazy repetitions, captures, backreferences,
+lookaround, inline flags, locale processing and POSIX named classes.
+
+## Searching and replacing
+
+`full_match(data)` checks the whole span. `find_first(data, start=0)`
+returns an optional half-open `ByteRange`. The earliest start wins,
+then the furthest end. On `abc`, the expression `a|abc` returns
+`[0,3)`. The optional start is an absolute byte offset. It leaves the
+anchor positions unchanged. An offset outside `[0,n]` gives no match.
+
+`find_all(data, start=0)` returns an owned list in input order.
+Resume at the previous end. The next match must end strictly later.
+That allows adjacent nonempty hits and skips an empty match directly
+after another hit. For `a*` on `baab` the ranges are `[0,0)`,
+`[1,3)` and `[4,4)`. An empty input still permits one empty hit.
+This follows the POSIX iteration rule in Boost.Regex.
+
+`replace(data, replacement, first_only=False, limit=Int.max)` takes
+two possibly overlapping byte spans. Use keyword arguments for the
+two options. The result is a fresh `List[UInt8]`. Replacement bytes
+have literal meaning, including dollar signs, backslashes and NUL.
+The function never searches inserted bytes. An empty replacement
+deletes matched bytes.
+
+## Errors and bounds
+
+`RegexError` reports offsets in the original pattern. `escape` names
+a backslash, `bad_range` a hyphen, `bad_class` an opening bracket and
+`group` an unmatched parenthesis. `empty_branch` names the offending
+separator or closing parenthesis. `quantifier` and `unsupported` name
+the offending byte. `invalid_limit()` rejects a negative output limit.
+`too_large()` covers the pattern workspace bound and a result larger
+than the limit. The result length is checked before allocating it.
+
+For m pattern bytes, n input bytes and z output bytes, compile in
+O(m+1) time and space over a fixed alphabet. Matching and search
+take O((m+1)(n+1)) worst-case time. Full and first matches use O(m+1)
+scratch. All hits and replacement use O(m+n+1) scratch. Replacement
+adds O(z) time and space for the result. Plain nonempty literals use
+the existing [Boyer–Moore matcher](byte-search.md) and linear scans.
+See [Wave 26](f-series/review-wave26.md) for invariants, the tradeoff
+between the two scan directions and the measured workloads.

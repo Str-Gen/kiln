@@ -1,0 +1,282 @@
+"""Compile forward and reverse Thompson automata for byte expressions."""
+from std.collections import BitSet, ImmSpan
+from std.sys import size_of
+from ._ascii_digits import _digits
+
+
+union RegexError(Equatable, ImplicitlyCopyable, Writable):
+    """Pattern errors use zero-based input byte offsets. See docs/byte-regex.md.
+    """
+
+    case escape(Int)
+    case bad_class(Int)
+    case bad_range(Int)
+    case group(Int)
+    case empty_branch(Int)
+    case quantifier(Int)
+    case unsupported(Int)
+    case too_large()
+    case invalid_limit()
+
+
+comptime _ACCEPT = -1
+comptime _FORK = -2
+comptime _BEGIN = -3
+comptime _END = -4
+comptime _ANY = -5
+
+
+@fieldwise_init
+struct _State(ImplicitlyCopyable):
+    # Nonnegative codes are literal bytes or 256 + class index.
+    var code: Int
+    var next: Int
+    var other: Int
+
+
+@fieldwise_init
+struct _Fragment(ImplicitlyCopyable):
+    # The next fields of unpatched states form a singly linked list.
+    var entry: Int
+    var head: Int
+    var tail: Int
+    var required: Int
+
+
+struct _Frame(ImplicitlyCopyable):
+    var opened: Int
+    var choices: _Fragment
+    var sequence: _Fragment
+
+    def __init__(out self, opened: Int):
+        self.opened = opened
+        self.choices = _Fragment(-1, -1, -1, -1)
+        self.sequence = self.choices
+
+
+def _escaped(p: ImmSpan[UInt8, _], mut i: Int) raises RegexError -> Int:
+    var start = i
+    i += 1
+    if i == len(p):
+        raise RegexError.escape(start)
+    var c = Int(p[i])
+    i += 1
+    match c:
+        case 116:
+            return 9
+        case 110:
+            return 10
+        case 118:
+            return 11
+        case 102:
+            return 12
+        case 114:
+            return 13
+        case 120:
+            if len(p) - i < 2:
+                raise RegexError.escape(start)
+            var h = _digits[1](p[i])
+            var l = _digits[1](p[i + 1])
+            if h >= 16 or l >= 16:
+                raise RegexError.escape(start)
+            i += 2
+            return Int(h) * 16 + Int(l)
+        case _:
+            var low = c | 32
+            if low == 100 or low == 115 or low == 119:
+                return c + 256
+            if 33 <= c <= 126 and not (48 <= c <= 57 or 97 <= low <= 122):
+                return c
+            raise RegexError.escape(start)
+
+
+def _special(mut mask: BitSet[256], key: Int):
+    var low = key | 32
+    for i in range(256):
+        var word = 65 <= i <= 90 or 97 <= i <= 122 or i == 95
+        var yes = (9 <= i <= 13 or i == 32) if low == 115 else (
+            48 <= i <= 57 or (low == 119 and word)
+        )
+        if yes != (key < 97):
+            mask.set(i)
+
+
+def _member(p: ImmSpan[UInt8, _], mut i: Int) raises RegexError -> Int:
+    if p[i] == 92:
+        return _escaped(p, i)
+    if p[i] == 91:
+        raise RegexError.unsupported(i)
+    i += 1
+    return Int(p[i - 1])
+
+
+def _class(p: ImmSpan[UInt8, _], mut i: Int) raises RegexError -> BitSet[256]:
+    var start = i
+    i += 1
+    var negative = i < len(p) and p[i] == 94
+    i += Int(negative)
+    var mask = BitSet[256]()
+    if i == len(p) or p[i] == 93:
+        raise RegexError.bad_class(start)
+    while i < len(p) and p[i] != 93:
+        var c = _member(p, i)
+        if i + 1 < len(p) and p[i] == 45 and p[i + 1] != 93:
+            var at = i
+            i += 1
+            var last = _member(p, i)
+            if c > last or last >= 256:
+                raise RegexError.bad_range(at)
+            for x in range(c, last + 1):
+                mask.set(x)
+        elif c >= 256:
+            _special(mask, c - 256)
+        else:
+            mask.set(c)
+    if i == len(p):
+        raise RegexError.bad_class(start)
+    i += 1
+    if negative:
+        mask.toggle_all()
+    return mask^
+
+
+def _quantifier(c: UInt8) -> Bool:
+    return c == 42 or c == 43 or c == 63
+
+
+struct _Program(Copyable, Movable):
+    var states: List[_State]
+    var masks: List[BitSet[256]]
+    var entry: Int
+    var required: Int
+
+    def _atom(
+        mut self, p: ImmSpan[UInt8, _], mut i: Int
+    ) raises RegexError -> _Fragment:
+        var c = Int(p[i])
+        if c == 91:
+            c = 256 + len(self.masks)
+            self.masks.append(_class(p, i))
+        elif c == 92:
+            c = _escaped(p, i)
+            if c >= 256:
+                var mask = BitSet[256]()
+                _special(mask, c - 256)
+                c = 256 + len(self.masks)
+                self.masks.append(mask^)
+        else:
+            if c == 93 or c == 123 or c == 125:
+                raise RegexError.unsupported(i)
+            if _quantifier(p[i]):
+                raise RegexError.quantifier(i)
+            if c == 94:
+                c = _BEGIN
+            elif c == 36:
+                c = _END
+            elif c == 46:
+                c = _ANY
+            i += 1
+        var n = len(self.states)
+        self.states.append(_State(c, -1, -1))
+        return _Fragment(n, n, n, c if 0 <= c < 256 else -1)
+
+    def _link(mut self, a: _Fragment, to: Int):
+        var k = a.head
+        while k >= 0:
+            var following = self.states[k].next
+            self.states[k].next = to
+            k = following
+
+    def _choice(mut self, frame: _Frame) -> _Fragment:
+        var a = frame.choices
+        var b = frame.sequence
+        if a.entry < 0:
+            return b
+        var n = len(self.states)
+        self.states.append(_State(_FORK, a.entry, b.entry))
+        self.states[a.tail].next = b.head
+        return _Fragment(
+            n, a.head, b.tail, a.required if a.required == b.required else -1
+        )
+
+    def _repeat(mut self, a: _Fragment, op: UInt8) -> _Fragment:
+        var n = len(self.states)
+        self.states.append(_State(_FORK, -1, a.entry))
+        if op == 63:
+            self.states[a.tail].next = n
+            return _Fragment(n, a.head, n, -1)
+        self._link(a, n)
+        return _Fragment(
+            a.entry if op == 43 else n, n, n, a.required if op == 43 else -1
+        )
+
+    def __init__(out self):
+        self.states = List[_State]()
+        self.masks = List[BitSet[256]]()
+        self.entry = 0
+        self.required = -1
+
+    def __init__(
+        out self, p: ImmSpan[UInt8, _], *, reverse: Bool
+    ) raises RegexError:
+        # States, class tables and group depth are each bounded by m+1.
+        if len(p) >= Int.max // size_of[_Frame]():
+            raise RegexError.too_large()
+        self = Self()
+        self.states.append(_State(_ACCEPT, -1, -1))
+        if not len(p):
+            return
+        var stack = List[_Frame]()
+        var frame = _Frame(-1)
+        var i = 0
+        while i < len(p):
+            var c = p[i]
+            if c == 40:
+                stack.append(frame)
+                frame = _Frame(i)
+                i += 1
+                continue
+            if c == 124:
+                if frame.sequence.entry < 0:
+                    raise RegexError.empty_branch(i)
+                frame.choices = self._choice(frame)
+                frame.sequence = _Fragment(-1, -1, -1, -1)
+                i += 1
+                continue
+            var term: _Fragment
+            if c == 41:
+                if not len(stack):
+                    raise RegexError.group(i)
+                if frame.sequence.entry < 0:
+                    raise RegexError.empty_branch(i)
+                term = self._choice(frame)
+                frame = stack.pop()
+                i += 1
+            else:
+                term = self._atom(p, i)
+            if i < len(p) and _quantifier(p[i]):
+                if c == 94 or c == 36:
+                    raise RegexError.quantifier(i)
+                term = self._repeat(term, p[i])
+                i += 1
+            # A literal required by either side of concatenation is
+            # necessary for a match. Union only keeps a common byte.
+            if frame.sequence.required < 0:
+                frame.sequence.required = term.required
+            if frame.sequence.entry < 0:
+                frame.sequence = term
+            elif reverse:
+                self._link(term, frame.sequence.entry)
+                frame.sequence.entry = term.entry
+            else:
+                self._link(frame.sequence, term.entry)
+                frame.sequence.head = term.head
+                frame.sequence.tail = term.tail
+        if len(stack):
+            raise RegexError.group(frame.opened)
+        if frame.sequence.entry < 0:
+            raise RegexError.empty_branch(len(p) - 1)
+        var all = self._choice(frame)
+        self._link(all, 0)
+        self.entry = all.entry
+        self.required = all.required

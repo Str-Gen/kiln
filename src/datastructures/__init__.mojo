@@ -610,6 +610,7 @@ from .char_tokens import SeparatorPolicy, ByteSeparators, char_tokens
 from .offset_tokens import OffsetError, offset_tokens
 from .trim_runs import trim_runs, trim_fill
 from .byte_replace import replace_bytes
+from .byte_regex import ByteRegex, RegexError
 from .endian import EndianError, load_integer, store_integer, swap_byte_order
 from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant

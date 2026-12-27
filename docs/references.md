@@ -2178,6 +2178,25 @@ blocking devices. Compare full windows with Boost. Check
 short output and resumability in the [native suite](../tests/test_stream_copy.mojo).
 See [Wave 25](f-series/review-wave25.md) for the panel.
 
+## Boost.Regex byte expressions
+
+F101–F104 use [Boost.Regex](https://github.com/boostorg/regex/tree/a640597d6e118bf76ca2067b629fa1336f58409a)
+at `a640597d6e118bf76ca2067b629fa1336f58409a` under the
+[Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+See the [four headers](../prompts/f-next.md#wave-26--byte-regular-expressions)
+and `include/boost/regex/v5/regex_iterator.hpp`. Compile the separate
+`sources/F101` adapter against `boost/regex.hpp`. Use an explicit
+byte range, the default grammar, `match_single_line` and `match_posix`.
+Use `format_literal` with and without `format_first_only`. Spell
+vertical tab as `\x0B` in Boost to exclude its broader character class.
+Use the C locale. Compare the whole-span answer, first offsets,
+iterator offsets and both replacement strings including embedded NULs.
+
+Run `pixi run --locked mojo run -I src benchmarks/byte_regex.mojo`
+for the [native timings](../benchmarks/byte_regex.mojo). Match
+construction and query work separately as described in
+[Wave 26](f-series/review-wave26.md).
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

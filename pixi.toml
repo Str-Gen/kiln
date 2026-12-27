@@ -107,6 +107,10 @@ test-f-series = { depends-on = [
     "test-newline-filter",
     "test-stream-counter",
     "test-stream-copy",
+    "test-byte-regex",
+    "test-regex-match",
+    "test-regex-search",
+    "test-regex-replace",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -209,6 +213,10 @@ example-f-series = { depends-on = [
     "example-newline-filter",
     "example-stream-counter",
     "example-stream-copy",
+    "example-byte-regex",
+    "example-regex-match",
+    "example-regex-search",
+    "example-regex-replace",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -410,6 +418,14 @@ test-stream-counter = "mojo run -I src tests/test_stream_counter.mojo"
 example-stream-counter = "mojo run -I src examples/stream_counter.mojo"
 test-stream-copy = "mojo run -I src tests/test_stream_copy.mojo"
 example-stream-copy = "mojo run -I src examples/stream_copy.mojo"
+test-byte-regex = "mojo run -I src tests/test_byte_regex.mojo"
+example-byte-regex = "mojo run -I src examples/byte_regex.mojo"
+test-regex-match = "mojo run -I src tests/test_regex_match.mojo"
+example-regex-match = "mojo run -I src examples/regex_match.mojo"
+test-regex-search = "mojo run -I src tests/test_regex_search.mojo"
+example-regex-search = "mojo run -I src examples/regex_search.mojo"
+test-regex-replace = "mojo run -I src tests/test_regex_replace.mojo"
+example-regex-replace = "mojo run -I src examples/regex_replace.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
