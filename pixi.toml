@@ -131,6 +131,10 @@ test-f-series = { depends-on = [
     "test-path-edits",
     "test-path-normalize",
     "test-path-relative",
+    "test-byte-parser",
+    "test-parse-sequence",
+    "test-parse-choice",
+    "test-parse-repeat",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -257,6 +261,10 @@ example-f-series = { depends-on = [
     "example-path-edits",
     "example-path-normalize",
     "example-path-relative",
+    "example-byte-parser",
+    "example-parse-sequence",
+    "example-parse-choice",
+    "example-parse-repeat",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -506,6 +514,14 @@ test-path-normalize = "mojo run -I src tests/test_path_normalize.mojo"
 example-path-normalize = "mojo run -I src examples/path_normalize.mojo"
 test-path-relative = "mojo run -I src tests/test_path_relative.mojo"
 example-path-relative = "mojo run -I src examples/path_relative.mojo"
+test-byte-parser = "mojo run -I src tests/test_byte_parser.mojo"
+example-byte-parser = "mojo run -I src examples/byte_parser.mojo"
+test-parse-sequence = "mojo run -I src tests/test_parse_sequence.mojo"
+example-parse-sequence = "mojo run -I src examples/parse_sequence.mojo"
+test-parse-choice = "mojo run -I src tests/test_parse_choice.mojo"
+example-parse-choice = "mojo run -I src examples/parse_choice.mojo"
+test-parse-repeat = "mojo run -I src tests/test_parse_repeat.mojo"
+example-parse-repeat = "mojo run -I src examples/parse_repeat.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

@@ -2317,6 +2317,26 @@ leading slashes, one to three internal separators and an optional
 trailing slash. Check first-pass normalization separately before
 comparing the stable result. Keep the driver in ignored sources.
 
+## Boost.Parser recognition
+
+Use [Parser at b0d9537](https://github.com/boostorg/parser/blob/b0d95375ffbc04b16d06988a9677eed8ce2670a2/include/boost/parser/parser.hpp)
+under the Boost Software License. Compare `prefix_parse` and `parse`
+without skipping or synthesizing attributes. Use `omit` for
+attribute-bearing rules. Supply `char_` sets as explicit
+`std::string_view` ranges so the C string terminator stays outside
+the class. Check success, end offsets on success and full matches.
+Record iterator movement on failure separately.
+
+For i from 0 through 65,535, append its low-first base-six digits
+to `_`, mapping 0 through 5 to `ab0.x7`. Use one digit for zero.
+Append `ab1ab3` at multiples of 13 and overwrite byte 1 with NUL
+at multiples of 17. Start at 1 except at multiples of 3, where
+the start is i mod (length + 1). Let L be literal `ab`, D an ASCII
+digit and C the set `ab`. Compare L, D, C, LD, LD or `a`, `a` or L,
+two to five C-or-D, one or more LD and zero or more C followed by
+`b`. The [review](f-series/review-wave32.md) gives the measured
+iterator difference. Keep the adapters outside the package.
+
 ## Boost.Heap: indexed priority queue
 
 - Repository: https://github.com/boostorg/heap

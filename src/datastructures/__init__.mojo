@@ -995,3 +995,21 @@ from .continuous_sampling import (
 
 from .event_signal import Signal, Connection, ScopedConnection, ConnectionBlock
 from .posix_path import PosixPath, PosixPathError
+from .byte_parser import (
+    ByteParser,
+    ByteParserError,
+    ByteParse,
+    ParseExpectation,
+    ByteLiteral,
+    ByteBetween,
+    ByteClass,
+    ThenBytes,
+    FirstBytes,
+    RepeatBytes,
+    parse_prefix,
+    parse_all,
+    parse_next,
+    byte_then,
+    byte_first,
+    byte_repeat,
+)
