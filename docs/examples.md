@@ -30,6 +30,11 @@ Check each numerical contract for floating-point options such as
 
 | Task | Run after `pixi run` |
 |---|---|
+| [Normalize a path](posix-path.md) | `example-path-normalize` |
+| [Choose a grammar alternative](byte-parser.md) | `example-parse-choice` |
+| [Rewrite matched ranges](byte-parser.md#searching-and-editing) | `example-parse-transform` |
+| [Take an integer square root](big-integer.md) | `example-big-sqrt` |
+| [Inspect a binary64 value exactly](big-rational.md) | `example-fraction-float` |
 | [Read and combine settings](program-options.md) | `example-option-values` |
 | [Parse typed columns](field-conversion.md) | `example-convert-column` |
 | [Normalize line endings](byte-streams.md) | `example-newline-filter` |

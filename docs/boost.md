@@ -73,10 +73,11 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 |---|---|---|---|
 | `integer` | Implemented | [GCD and checked LCM](e-series/integer-factors.md), [Bézout coefficients](e-series/bezout.md), [power bounds](e-series/integer-bounds.md), [field masks](e-series/bit-field-masks.md) | General integer type selection |
 | `numeric/conversion` | Implemented | [Checked integer casts, rounding policies and lane errors](numeric-conversion.md) | Floating destinations and user-defined numeric types |
-| `rational`, `safe_numerics`, `logic` | Implemented | [Reduced fractions and checked integers](checked-values.md), [three-valued logic](packed-masks.md) | Arbitrary-precision fractions and user-defined promotion policies |
+| `rational`, `safe_numerics`, `logic` | Implemented | [Reduced fractions and checked integers](checked-values.md), [three-valued logic](packed-masks.md) | User-defined promotion policies |
 | `numeric/interval` | Implemented | [Closed intervals, outward rounding, division and Horner bounds](real-intervals.md) | Transcendental functions |
 | `units` | Implemented | [Static SI dimensions, derived quantities, scales and temperature](si-units.md) | Arbitrary systems of units |
-| `decimal`, `int128`, `multiprecision`, `ratio` | Absent | — | — |
+| `multiprecision` | Implemented | [Signed integers and exact roots](big-integer.md), [arbitrary-precision fractions](big-rational.md) | Arbitrary-precision floating point |
+| `decimal`, `int128`, `ratio` | Absent | — | — |
 
 ## Strings and parsing
 
@@ -87,7 +88,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `regex` | Implemented | [Byte expressions, matching, search and replacement](byte-regex.md) | Capture groups and backreferences |
 | `locale` | Related | [UTF validation and transcoding](stream-text.md) | Locale-specific collation and casing |
 | `convert`, `lexical_cast` | Implemented | [Whole-field conversions, policies and columns](field-conversion.md) | Locales and arbitrary stream extraction |
-| `conversion`, `format`, `nowide`, `parser`, `spirit`, `xpressive` | Absent | — | — |
+| `parser` | Implemented | [Byte grammar composition, matching, splitting and replacement](byte-parser.md) | Attributes and recursive rules |
+| `conversion`, `format`, `nowide`, `spirit`, `xpressive` | Absent | — | — |
 
 ## Data formats, dates and checksums
 
@@ -120,7 +122,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `iostreams` | Implemented | [Byte devices, newline filters, counters and tees](byte-streams.md) | File devices and compression |
 | `chrono` | Implemented | [Exact conversions between integer tick periods](civil-time.md) | Host clocks and process time |
 | `signals2` | Implemented | [Ordered callbacks, scoped links, blocking and results](event-signal.md) | Thread-safe calls and stored capturing callbacks |
-| `dll`, `filesystem`, `io`, `log`, `process`, `stacktrace`, `system`, `timer`, `winapi` | Absent | — | — |
+| `filesystem` | Implemented | [Lexical POSIX paths and relative routes](posix-path.md) | Directory traversal, Windows roots and file operations |
+| `dll`, `io`, `log`, `process`, `stacktrace`, `system`, `timer`, `winapi` | Absent | — | — |
 
 ## Memory and value types
 
