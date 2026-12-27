@@ -8387,3 +8387,20 @@ of length min(n,s mod 5) at occurrence (s mod 8)−4, twice with
 different case policies. At each multiple i of five below n take
 up to i mod 6 bytes from i. Join fields whose length modulo three
 differs from one with `<>`. See [wave 49](f-series/review-wave49.md).
+
+## Boost.URL numeric host values
+
+Use [the IPv4 and IPv6 headers](../prompts/f-adapters.md#wave-50--numeric-uri-host-values)
+and corresponding implementations under `src` at
+`7129f9c84d21c98bd158a0a08fac357e7f41876c`. Link the same URL
+sources used by the URI edit comparison. For s from 0 to 16,383,
+start u at 20261227+s. Advance by 6364136223846793005u +
+1442695040888963407 modulo 2⁶⁴ before each octet.
+
+Use the upper 32 bits of the first word for IPv4. For IPv6, use
+bits 32–39 at position j if s is divisible by three or bit ⌊j/2⌋
+of s is set. Use zero otherwise. Replace the first twelve bytes by
+the mapped prefix when s is divisible by five. Render, parse and
+compare spelling, value, mapped status and all bytes. Replace byte
+s modulo the rendered length by byte s mod 6 of `09.:fz`, then
+compare acceptance. See [wave 50](f-series/review-wave50.md).

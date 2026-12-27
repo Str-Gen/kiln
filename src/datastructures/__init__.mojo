@@ -1112,3 +1112,4 @@ from .text_fields import (
     erase_nth,
     join_bytes_if,
 )
+from .ip_address import IPAddressError, IPv4Address, IPv6Address

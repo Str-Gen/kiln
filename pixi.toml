@@ -203,6 +203,10 @@ test-f-series = { depends-on = [
     "test-read-quoted-path",
     "test-erase-nth",
     "test-join-if",
+    "test-ipv4-address",
+    "test-format-ipv4",
+    "test-ipv6-address",
+    "test-format-ipv6",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -401,6 +405,10 @@ example-f-series = { depends-on = [
     "example-read-quoted-path",
     "example-erase-nth",
     "example-join-if",
+    "example-ipv4-address",
+    "example-format-ipv4",
+    "example-ipv6-address",
+    "example-format-ipv6",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -794,6 +802,14 @@ test-erase-nth = "mojo run -I src tests/test_erase_nth.mojo"
 example-erase-nth = "mojo run -I src examples/erase_nth.mojo"
 test-join-if = "mojo run -I src tests/test_join_if.mojo"
 example-join-if = "mojo run -I src examples/join_if.mojo"
+test-ipv4-address = "mojo run -I src tests/test_ipv4_address.mojo"
+example-ipv4-address = "mojo run -I src examples/ipv4_address.mojo"
+test-format-ipv4 = "mojo run -I src tests/test_format_ipv4.mojo"
+example-format-ipv4 = "mojo run -I src examples/format_ipv4.mojo"
+test-ipv6-address = "mojo run -I src tests/test_ipv6_address.mojo"
+example-ipv6-address = "mojo run -I src examples/ipv6_address.mojo"
+test-format-ipv6 = "mojo run -I src tests/test_format_ipv6.mojo"
+example-format-ipv6 = "mojo run -I src examples/format_ipv6.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
