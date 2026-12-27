@@ -35,6 +35,10 @@ Check each numerical contract for floating-point options such as
 | [Rewrite matched ranges](byte-parser.md#searching-and-editing) | `example-parse-transform` |
 | [Take an integer square root](big-integer.md) | `example-big-sqrt` |
 | [Inspect a binary64 value exactly](big-rational.md) | `example-fraction-float` |
+| [Choose a common clock period](static-ratio.md) | `example-ratio-gcd` |
+| [Round a 128-bit quotient](integer-128.md) | `example-rounded-division` |
+| [Reuse a format pattern](positional-format.md) | `example-positional-format` |
+| [Join values into a writer](positional-format.md#writing-a-sequence) | `example-write-join` |
 | [Read and combine settings](program-options.md) | `example-option-values` |
 | [Parse typed columns](field-conversion.md) | `example-convert-column` |
 | [Normalize line endings](byte-streams.md) | `example-newline-filter` |

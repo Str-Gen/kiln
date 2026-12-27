@@ -1,6 +1,10 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.math import trunc, ceil, floor, round
 from datastructures import (
+    StaticRatio,
+    DivisionRounding,
+    rounded_div_rem,
+    Truncate,
     TickDuration,
     TickRounding,
     RoundEven,
@@ -98,6 +102,32 @@ def test_wide_product_and_rounding_overflow() raises:
     assert_equal(TickDuration[L](0).convert[1, L]().count(), 0)
     with assert_raises():
         _ = TickDuration[L](1).convert[1, L]()
+
+
+def test_common_period_as_a_duration() raises:
+    comptime Frame = StaticRatio[1001, 30000]
+    comptime Sample = StaticRatio[1, 48000]
+    comptime Tick = type_of(Frame().gcd(Sample()))
+    var frame = TickDuration[Frame.numerator, Frame.denominator](1)
+    var sample = TickDuration[Sample.numerator, Sample.denominator](1)
+    assert_equal(
+        frame.convert[Tick.numerator, Tick.denominator]().count(), 8008
+    )
+    assert_equal(sample.convert[Tick.numerator, Tick.denominator]().count(), 5)
+
+
+def _check_rounding[R: TickRounding](rule: DivisionRounding) raises:
+    for count in range(-4097, 4098):
+        var value = TickDuration[1001, 30000](count)
+        var q, _ = rounded_div_rem(Int128(count) * 1001, Int128(30), rule)
+        assert_equal(value.convert[1, 1000, R]().count(), Int(q))
+
+
+def test_tick_policies_match_wide_division() raises:
+    _check_rounding[Truncate](DivisionRounding.toward_zero)
+    _check_rounding[RoundEven](DivisionRounding.nearest_even)
+    _check_rounding[RoundUp](DivisionRounding.up)
+    _check_rounding[RoundDown](DivisionRounding.down)
 
 
 def main() raises:

@@ -77,7 +77,9 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `numeric/interval` | Implemented | [Closed intervals, outward rounding, division and Horner bounds](real-intervals.md) | Transcendental functions |
 | `units` | Implemented | [Static SI dimensions, derived quantities, scales and temperature](si-units.md) | Arbitrary systems of units |
 | `multiprecision` | Implemented | [Signed integers and exact roots](big-integer.md), [arbitrary-precision fractions](big-rational.md) | Arbitrary-precision floating point |
-| `decimal`, `int128`, `ratio` | Absent | — | — |
+| `int128` | Implemented | [Saturation, rounded quotients, midpoint and byte conversion](integer-128.md) | Text formatting in arbitrary bases |
+| `ratio` | Implemented | [Reduced constants, arithmetic, order and common ticks](static-ratio.md) | Named SI aliases |
+| `decimal` | Absent | — | — |
 
 ## Strings and parsing
 
@@ -89,7 +91,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `locale` | Related | [UTF validation and transcoding](stream-text.md) | Locale-specific collation and casing |
 | `convert`, `lexical_cast` | Implemented | [Whole-field conversions, policies and columns](field-conversion.md) | Locales and arbitrary stream extraction |
 | `parser` | Implemented | [Byte grammar composition, matching, splitting and replacement](byte-parser.md) | Attributes and recursive rules |
-| `conversion`, `format`, `nowide`, `spirit`, `xpressive` | Absent | — | — |
+| `format` | Implemented | [Prepared positional patterns and integer fields](positional-format.md) | Locale and stream state |
+| `conversion`, `nowide`, `spirit`, `xpressive` | Absent | — | — |
 
 ## Data formats, dates and checksums
 
@@ -123,7 +126,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `chrono` | Implemented | [Exact conversions between integer tick periods](civil-time.md) | Host clocks and process time |
 | `signals2` | Implemented | [Ordered callbacks, scoped links, blocking and results](event-signal.md) | Thread-safe calls and stored capturing callbacks |
 | `filesystem` | Implemented | [Lexical POSIX paths and relative routes](posix-path.md) | Directory traversal, Windows roots and file operations |
-| `dll`, `io`, `log`, `process`, `stacktrace`, `system`, `timer`, `winapi` | Absent | — | — |
+| `io` | Implemented | [Quoted fields and joins into writers](positional-format.md#quoted-fields) | Stream state preservation |
+| `dll`, `log`, `process`, `stacktrace`, `system`, `timer`, `winapi` | Absent | — | — |
 
 ## Memory and value types
 
