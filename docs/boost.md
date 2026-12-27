@@ -66,7 +66,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 |---|---|---|---|
 | `multi_array` | Implemented | [Fixed-rank arrays, borrowed slices and permutations](multi-array.md) | Negative strides at arbitrary rank, nonzero index bases |
 | `qvm` | Implemented | [Fixed vectors](e-series/fixed-vector.md), [matrix views](e-series/static-matrix.md), [small inverses](e-series/small-inverse.md), [quaternions](e-series/quaternion.md) and [SLERP](e-series/slerp.md) | General fixed-size matrix algebra |
-| `numeric/ublas`, `numeric/odeint` | Implemented | [Dense](dense-matrix.md) and [sparse](sparse-matrix.md) matrices, [sparse products](sparse-products.md), [solvers](linear-systems.md), [Dopri5 and velocity Verlet](time-stepping.md) | Complex sparse products, stiff ODE steppers |
+| `numeric/ublas`, `numeric/odeint` | Implemented | [Dense](dense-matrix.md) and [sparse](sparse-matrix.md) matrices, [sparse products](sparse-products.md), [packed symmetric and Hermitian matrices](packed-matrix.md), [solvers](linear-systems.md), [Dopri5 and velocity Verlet](time-stepping.md) | Complex sparse products, stiff ODE steppers |
 
 ## Numbers and conversions
 
@@ -134,7 +134,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `align`, `any`, `optional`, `smart_ptr`, `tuple`, `variant`, `variant2` | Absent | — | — |
+| `align` | Implemented | [Checked offsets and subspans, aligned buffers and arenas](alignment.md) | Allocator adaptors |
+| `any`, `optional`, `smart_ptr`, `tuple`, `variant`, `variant2` | Absent | — | — |
 
 ## Functions and expressions
 
@@ -152,7 +153,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `assert`, `compat`, `config`, `contract`, `core`, `detail`, `exception`, `headers`, `leaf`, `msm`, `outcome`, `predef`, `scope`, `scope_exit`, `statechart`, `stl_interfaces`, `test`, `throw_exception`, `utility`, `wave` | Absent | — | — |
+| `scope` | Implemented | [Exit, success and failure actions and typed resource ownership](scope.md) | Rearming guards and custom exception predicates |
+| `assert`, `compat`, `config`, `contract`, `core`, `detail`, `exception`, `headers`, `leaf`, `msm`, `outcome`, `predef`, `scope_exit`, `statechart`, `stl_interfaces`, `test`, `throw_exception`, `utility`, `wave` | Absent | — | — |
 
 ## Accelerators and bindings
 

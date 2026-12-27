@@ -29,12 +29,12 @@ module once, regardless of how many operations Kiln implements.
 | [Concurrency and parallelism](docs/boost.md#concurrency-and-parallelism) | 0/9 |
 | [Networking and services](docs/boost.md#networking-and-services) | 0/6 |
 | [System and application support](docs/boost.md#system-and-application-support) | 6/13 |
-| [Memory and value types](docs/boost.md#memory-and-value-types) | 0/7 |
+| [Memory and value types](docs/boost.md#memory-and-value-types) | 1/7 |
 | [Functions and expressions](docs/boost.md#functions-and-expressions) | 0/13 |
 | [Generic programming](docs/boost.md#generic-programming) | 0/19 |
-| [Language support and testing](docs/boost.md#language-support-and-testing) | 0/20 |
+| [Language support and testing](docs/boost.md#language-support-and-testing) | 1/20 |
 | [Accelerators and bindings](docs/boost.md#accelerators-and-bindings) | 0/3 |
-| **Total** | **62/159** |
+| **Total** | **64/159** |
 
 ## Quick start
 
