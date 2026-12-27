@@ -131,6 +131,10 @@ example-e-series = { depends-on = [
     "example-rayleigh-distribution",
     "example-extreme-value-distribution",
     "example-generalized-extreme-value-distribution",
+    "example-noncentral-beta-distribution",
+    "example-noncentral-chi-squared-distribution",
+    "example-noncentral-f-distribution",
+    "example-noncentral-t-distribution",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -257,7 +261,19 @@ test-e-series = { depends-on = [
     "test-rayleigh-distribution",
     "test-extreme-value-distribution",
     "test-generalized-extreme-value-distribution",
+    "test-noncentral-beta-distribution",
+    "test-noncentral-chi-squared-distribution",
+    "test-noncentral-f-distribution",
+    "test-noncentral-t-distribution",
 ] }
+test-noncentral-t-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_t_distribution.mojo"
+example-noncentral-t-distribution = "mojo run --fp-mode contract=off -I src examples/noncentral_t_distribution.mojo"
+test-noncentral-f-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_f_distribution.mojo"
+example-noncentral-f-distribution = "mojo run --fp-mode contract=off -I src examples/noncentral_f_distribution.mojo"
+test-noncentral-chi-squared-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_chi_squared_distribution.mojo"
+example-noncentral-chi-squared-distribution = "mojo run --fp-mode contract=off -I src examples/noncentral_chi_squared_distribution.mojo"
+test-noncentral-beta-distribution = "mojo run --fp-mode contract=off -I src tests/test_noncentral_beta_distribution.mojo"
+example-noncentral-beta-distribution = "mojo run --fp-mode contract=off -I src examples/noncentral_beta_distribution.mojo"
 test-generalized-extreme-value-distribution = "mojo run --fp-mode contract=off -I src tests/test_generalized_extreme_value_distribution.mojo"
 example-generalized-extreme-value-distribution = "mojo run --fp-mode contract=off -I src examples/generalized_extreme_value_distribution.mojo"
 test-extreme-value-distribution = "mojo run --fp-mode contract=off -I src tests/test_extreme_value_distribution.mojo"

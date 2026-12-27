@@ -7219,6 +7219,29 @@ the exact binary inputs to `cpp_bin_float_quad` for the second
 reference and round only the five outputs back to double. Use
 [Wave 31](e-series/review-wave31.md) for tolerances and endpoints.
 
+## Noncentral distribution panels
+
+Use [non_central_beta](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/non_central_beta.hpp),
+[non_central_chi_squared](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/non_central_chi_squared.hpp),
+[non_central_f](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/non_central_f.hpp)
+and [non_central_t](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/non_central_t.hpp).
+Apply the [positive law procedure](#positive-distribution-panels)
+under ignored `sources/E125`. Generate 97 rows in each group 0
+through 7 of [noncentral_inputs](../benchmarks/noncentral_inputs.mojo).
+Use (a,b,c) for beta and F, (a,c) for chi-squared and t.
+Run both double and `cpp_bin_float_quad` on the same binary inputs.
+
+For F upper inverses in groups 4 and 5 also evaluate
+`quantile(complement(law,p))` with `cpp_bin_float<160>`. For t,
+bound individual reference runs and retain any missing indices.
+Compare all t rows with a separate long double integral. Substitute
+the square of the integration coordinate for the radius after
+scaling by hypot(x,√ν), integrate on sixteen intervals of width
+0.5 by `boost::math::quadrature::gauss<long double,30>` and
+bisect the smaller tail for up to 70 steps, doubling a bracket
+from [−1,1]. For the extended grid use the
+[log-radius check](e-series/review-wave32.md#additional-panels).
+
 ## Horizon continuation
 
 
