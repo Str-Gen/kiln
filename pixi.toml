@@ -151,6 +151,10 @@ test-f-series = { depends-on = [
     "test-pointer-transfer",
     "test-pointer-clone",
     "test-pointer-map",
+    "test-alignment",
+    "test-aligned-subspan",
+    "test-aligned-buffer",
+    "test-aligned-arena",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -297,6 +301,10 @@ example-f-series = { depends-on = [
     "example-pointer-transfer",
     "example-pointer-clone",
     "example-pointer-map",
+    "example-alignment",
+    "example-aligned-subspan",
+    "example-aligned-buffer",
+    "example-aligned-arena",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -586,6 +594,14 @@ test-pointer-clone = "mojo run -I src tests/test_pointer_clone.mojo"
 example-pointer-clone = "mojo run -I src examples/pointer_clone.mojo"
 test-pointer-map = "mojo run -I src tests/test_pointer_map.mojo"
 example-pointer-map = "mojo run -I src examples/pointer_map.mojo"
+test-alignment = "mojo run -I src tests/test_alignment.mojo"
+example-alignment = "mojo run -I src examples/alignment.mojo"
+test-aligned-subspan = "mojo run -I src tests/test_aligned_subspan.mojo"
+example-aligned-subspan = "mojo run -I src examples/aligned_subspan.mojo"
+test-aligned-buffer = "mojo run -I src tests/test_aligned_buffer.mojo"
+example-aligned-buffer = "mojo run -I src examples/aligned_buffer.mojo"
+test-aligned-arena = "mojo run -I src tests/test_aligned_arena.mojo"
+example-aligned-arena = "mojo run -I src examples/aligned_arena.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
