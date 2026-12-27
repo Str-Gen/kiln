@@ -147,6 +147,10 @@ example-e-series = { depends-on = [
     "example-beta-sampler",
     "example-chi-squared-sampler",
     "example-fisher-f-sampler",
+    "example-students-t-sampler",
+    "example-weibull-sampler",
+    "example-inverse-gaussian-sampler",
+    "example-extreme-value-sampler",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -289,7 +293,19 @@ test-e-series = { depends-on = [
     "test-beta-sampler",
     "test-chi-squared-sampler",
     "test-fisher-f-sampler",
+    "test-students-t-sampler",
+    "test-weibull-sampler",
+    "test-inverse-gaussian-sampler",
+    "test-extreme-value-sampler",
 ] }
+test-extreme-value-sampler = "mojo run --fp-mode contract=off -I src tests/test_extreme_value_sampler.mojo"
+example-extreme-value-sampler = "mojo run --fp-mode contract=off -I src examples/extreme_value_sampler.mojo"
+test-inverse-gaussian-sampler = "mojo run --fp-mode contract=off -I src tests/test_inverse_gaussian_sampler.mojo"
+example-inverse-gaussian-sampler = "mojo run --fp-mode contract=off -I src examples/inverse_gaussian_sampler.mojo"
+test-weibull-sampler = "mojo run --fp-mode contract=off -I src tests/test_weibull_sampler.mojo"
+example-weibull-sampler = "mojo run --fp-mode contract=off -I src examples/weibull_sampler.mojo"
+test-students-t-sampler = "mojo run --fp-mode contract=off -I src tests/test_students_t_sampler.mojo"
+example-students-t-sampler = "mojo run --fp-mode contract=off -I src examples/students_t_sampler.mojo"
 test-fisher-f-sampler = "mojo run --fp-mode contract=off -I src tests/test_fisher_f_sampler.mojo"
 example-fisher-f-sampler = "mojo run --fp-mode contract=off -I src examples/fisher_f_sampler.mojo"
 test-chi-squared-sampler = "mojo run --fp-mode contract=off -I src tests/test_chi_squared_sampler.mojo"

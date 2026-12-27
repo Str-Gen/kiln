@@ -816,6 +816,12 @@ from .digital_net import (
 )
 from .faure import FaureSequence
 from .random_sampler import RandomSampler
+from .tail_sampling import (
+    StudentsTSampler,
+    WeibullSampler,
+    InverseGaussianSampler,
+    ExtremeValueSampler,
+)
 from .gamma_sampling import (
     GammaSampler,
     BetaSampler,

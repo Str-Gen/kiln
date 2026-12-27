@@ -7316,6 +7316,35 @@ degrees above four and both moments above eight. Check the
 in all cases. Run `pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/gamma_sampling.mojo`
 for the [timings](../benchmarks/gamma_sampling.mojo).
 
+## Tail sampler panels
+
+E141–E144 use the [four distribution headers](../prompts/e-series.md#wave-36--tail-generation)
+in [Boost.Random](https://github.com/boostorg/random/tree/edf1d832230b608ab633d9e0756469a309430b68)
+and `boost/math/distributions/{students_t,weibull,inverse_gaussian,extreme_value}.hpp`
+in [Boost.Math](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10).
+Use the linked commits under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Build the `sources/E141` comparison separately with the [count engine setup](#count-sampler-panels).
+Seed by zero-based row across groups. Pair columns by position.
+
+| Law | First parameter | Second parameter |
+|---|---|---|
+| Student | 0.125, 0.25, 0.5, 1, 1.5, 2, 3, 5, 8, 50, 10000 | — |
+| Weibull | 0.125, 0.25, 0.5, 1, 1, 2, 2, 5, 10, 150, 500 | 3, 0.5, 0.5, 1, 7, 1, 3, 10, 0.5, 200, 1000 |
+| Inverse Gaussian | 0.125, 0.5, 0.5, 1, 2, 3, 4, 7, 8, 50, 1000 | 1, 0.05, 1, 1, 1, 4, 16, 24, 16, 100, 1500 |
+| Gumbel | −1000, −100, −50, −1, 0, 0, 1, 2, 3, 50, 5000 | 1, 2, 1, 5, 1, 10, 25, 30, 20, 500, 1000 |
+
+For coordinate replay use shapes 0.125, 0.25, 0.5, 1, 1.5, 2,
+4, 50 and 700. For zero-based i use scale (i+1)/8, Gumbel
+location −3.25(i−4) and Gumbel scale (i+1)/4. Take 32,768 samples
+per row with MT19937 seeded by 20261227+i. For the high precision
+panel use seed 20261227 and three independent 63-bit integers per
+row reduced modulo 0x7FEFFFFFFFFFFFFE then incremented by two.
+Reinterpret as binary64 and negate the third value on odd rows.
+Cycle the selection unit through 0, 0.25, 0.6 and 0.95.
+Use [Wave 36](e-series/review-wave36.md) for formulas and bounds.
+Run `pixi run --locked mojo run --fp-mode contract=off -I src benchmarks/tail_sampling.mojo`
+for the [timings](../benchmarks/tail_sampling.mojo).
+
 ## Horizon continuation
 
 
