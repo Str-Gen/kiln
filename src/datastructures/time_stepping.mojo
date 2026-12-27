@@ -111,7 +111,26 @@ def _initial(data: ImmSpan[Float64, _]) raises StepError -> List[Float64]:
     return result^
 
 
-def _evaluate(
+def _all_finite[width: Int](values: List[Float64]) -> Bool:
+    var i = 0
+    comptime if width > 1:
+        # SAFETY: the loop bound restricts loads to full blocks.
+        while i <= len(values) - width:
+            if not isfinite(
+                values.unsafe_ptr().unsafe_load[width=width](i)
+            ).reduce_and():
+                return False
+            i += width
+    while i < len(values):
+        if not isfinite(values[i]):
+            return False
+        i += 1
+    return True
+
+
+def _evaluate[
+    width: Int = 1
+](
     system: Some[def(Float64, List[Float64], mut List[Float64])],
     stage: Int,
     t: Float64,
@@ -121,16 +140,28 @@ def _evaluate(
     # A previous failing callback may have changed the buffer length.
     if len(dy) != len(y):
         dy = List[Float64](length=len(y), fill=0)
-    for i in range(len(y)):
+    var i = 0
+    comptime if width > 1:
+        var unset = SIMD[DType.float64, width](nan[.float64]())
+        # SAFETY: both lists have equal length. Only full blocks are
+        # accessed here and all pointers expire before the callback.
+        while i <= len(y) - width:
+            if not isfinite(
+                y.unsafe_ptr().unsafe_load[width=width](i)
+            ).reduce_and():
+                raise StepError.arithmetic_failure()
+            dy.unsafe_ptr().unsafe_store[width=width](i, unset)
+            i += width
+    while i < len(y):
         if not isfinite(y[i]):
             raise StepError.arithmetic_failure()
         dy[i] = nan[.float64]()
+        i += 1
     system(t, y, dy)
     if len(dy) != len(y):
         raise StepError.invalid_derivative(stage)
-    for value in dy:
-        if not isfinite(value):
-            raise StepError.invalid_derivative(stage)
+    if not _all_finite[width](dy):
+        raise StepError.invalid_derivative(stage)
 
 
 struct Dopri5(Copyable, Movable, Sized):

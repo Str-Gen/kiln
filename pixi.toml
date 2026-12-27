@@ -187,6 +187,10 @@ example-e-series = { depends-on = [
     "example-tensor-vector",
     "example-tensor-matrix",
     "example-tensor-contraction",
+    "example-rk4",
+    "example-modified-midpoint",
+    "example-cash-karp",
+    "example-integrate-n-steps",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -369,7 +373,19 @@ test-e-series = { depends-on = [
     "test-tensor-vector",
     "test-tensor-matrix",
     "test-tensor-contraction",
+    "test-rk4",
+    "test-modified-midpoint",
+    "test-cash-karp",
+    "test-integrate-n-steps",
 ] }
+test-integrate-n-steps = "mojo run --fp-mode contract=off -I src tests/test_integrate_n_steps.mojo"
+example-integrate-n-steps = "mojo run --fp-mode contract=off -I src examples/integrate_n_steps.mojo"
+test-cash-karp = "mojo run --fp-mode contract=off -I src tests/test_cash_karp.mojo"
+example-cash-karp = "mojo run --fp-mode contract=off -I src examples/cash_karp.mojo"
+test-modified-midpoint = "mojo run --fp-mode contract=off -I src tests/test_modified_midpoint.mojo"
+example-modified-midpoint = "mojo run --fp-mode contract=off -I src examples/modified_midpoint.mojo"
+test-rk4 = "mojo run --fp-mode contract=off -I src tests/test_rk4.mojo"
+example-rk4 = "mojo run --fp-mode contract=off -I src examples/rk4.mojo"
 test-tensor-contraction = "mojo run --fp-mode contract=off -I src tests/test_tensor_contraction.mojo"
 example-tensor-contraction = "mojo run --fp-mode contract=off -I src examples/tensor_contraction.mojo"
 test-tensor-matrix = "mojo run --fp-mode contract=off -I src tests/test_tensor_matrix.mojo"

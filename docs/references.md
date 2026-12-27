@@ -8147,3 +8147,21 @@ over (1,2,0) in each view. Convert axes to Boost's one-based
 convention and supply the unpaired axes first in each permutation.
 Compare all result lengths and all values scaled by 64 exactly.
 See the [review](e-series/review-wave45.md) for counts.
+
+## Boost.Odeint explicit steps
+
+Compare [RK4](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/runge_kutta4_classic.hpp),
+[modified midpoint](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/modified_midpoint.hpp),
+[Cash–Karp](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/runge_kutta_cash_karp54.hpp)
+and [fixed-count integration](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/integrate/integrate_n_steps.hpp)
+with the [native solver](explicit-steps.md).
+
+For s = 0 through 2,047 take dimension 1 + (47s mod 39), clock
+((s mod 23)−11)/8 and step (−1)ˢ(1 + s mod 8)/128. Set component i
+to (((37i+17s) mod 113)−52)/8. When bit 1 of s is set use
+(y[(i+1) mod n]−y[i])/4 + t/8. Otherwise use t/2−y[i]/4.
+Cycle through widths 1, 2, 4, 8 and 16. Restart for each stepper.
+Use 1 + (13s mod 16) midpoint substeps. Compare Cash–Karp estimates,
+each observation of an RK4 grid with 17s mod 33 steps, and the
+returned time and state. Check clocks and call counts exactly.
+See the [review](e-series/review-wave46.md) for numerical limits.

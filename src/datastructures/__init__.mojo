@@ -1080,3 +1080,4 @@ from .tensor_product import (
     tensor_times_matrix,
     tensor_contract,
 )
+from .explicit_stepper import ExplicitStepper, ExplicitMethod, integrate_n_steps
