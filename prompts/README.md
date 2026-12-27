@@ -4,9 +4,12 @@
 
 Use the [paired opening prompt and recovery guide](paired.md) when one
 session owns both worktrees. On blue0 follow C128 with
-[F001–F040](f-series.md), [F041–F080](f-continuation.md) and
-[F081–F120](f-next.md).
-On blue1 follow D128 with [E001–E144](e-series.md).
+[F001–F040](f-series.md), [F041–F080](f-continuation.md),
+[F081–F120](f-next.md), [F121–F168](f-extensions.md) and
+[F169–F208](f-adapters.md).
+On blue1 follow D128 with [E001–E144](e-series.md),
+[E145–E192](e-next.md), [E193–E232](e-extensions.md) and
+[E233–E264](e-numerics.md).
 The [earlier expansion](expansion/README.md) is a source of ideas. Check
 current exports before picking up an older assignment.
 

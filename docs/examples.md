@@ -64,6 +64,9 @@ Check each numerical contract for floating-point options such as
 | [Round a 128-bit quotient](integer-128.md) | `example-rounded-division` |
 | [Reuse a format pattern](positional-format.md) | `example-positional-format` |
 | [Join values into a writer](positional-format.md#writing-a-sequence) | `example-write-join` |
+| [Quote a path](text-fields.md) | `example-quote-path` |
+| [Read an IPv6 literal](ip-address.md) | `example-ipv6-address` |
+| [Report incremental progress](elapsed-time.md) | `example-progress-display` |
 | [Read and combine settings](program-options.md) | `example-option-values` |
 | [Parse typed columns](field-conversion.md) | `example-convert-column` |
 | [Normalize line endings](byte-streams.md) | `example-newline-filter` |
@@ -78,6 +81,10 @@ Check each numerical contract for floating-point options such as
 | [Evaluate elliptic functions](elliptic-integrals.md) | `example-jacobi-elliptic` |
 | [Compute a count quantile](count-distributions.md) | `example-hypergeometric-distribution` |
 | [Compute a noncentral tail](noncentral-distributions.md) | `example-noncentral-t-distribution` |
+| [Generate simulation words](random-words.md) | `example-splitmix64` |
+| [Minimize an objective on an interval](objective-minimization.md) | `example-brent-minimum` |
+| [Solve a triangular system](banded-triangular.md) | `example-triangular-solve` |
+| [Multiply complex sparse matrices](complex-sparse.md) | `example-complex-product` |
 | [Draw counts](count-sampling.md) | `example-poisson-sampler` |
 | [Draw a positive amount](gamma-sampling.md) | `example-gamma-sampler` |
 | [Simulate a lifetime](tail-sampling.md) | `example-weibull-sampler` |

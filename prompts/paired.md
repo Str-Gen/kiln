@@ -20,8 +20,8 @@ run concurrently. Do not start subagents, a coordinator or a scheduled task.
 
 | Worktree | Local branch | Verification host | Source of work | Checkpoint |
 |---|---|---|---|---|
-| kiln-blue0 | astra/blue0 | blue0 | [F001–040](f-series.md), [F041–080](f-continuation.md), then [F081–120](f-next.md) | profiling/blue0/horizon.md |
-| kiln-blue1 | astra/blue1 | blue1 | [E-series](e-series.md) after D128 | profiling/blue1/E.md |
+| kiln-blue0 | astra/blue0 | blue0 | [F001–040](f-series.md), [F041–080](f-continuation.md), [F081–120](f-next.md), [F121–168](f-extensions.md), [F169–208](f-adapters.md) | profiling/blue0/horizon.md |
+| kiln-blue1 | astra/blue1 | blue1 | [E001–144](e-series.md), [E145–192](e-next.md), [E193–232](e-extensions.md), [E233–264](e-numerics.md) after D128 | profiling/blue1/E.md |
 
 In paired mode the table determines which host runs each candidate. The
 older single-session prompts describe historical additional CPU checks.

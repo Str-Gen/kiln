@@ -7,12 +7,14 @@ boundaries and priorities against Boost HEAD.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for the public API and gaps by module. The [E-series](../prompts/e-series.md)
-covers its first 144 assignments. The [next 48](../prompts/e-next.md)
-are complete. The [extension](../prompts/e-extensions.md) is implemented
-through E232. The counts below refer to
-assignments with implementations in the package. Consult the linked evidence
-for tests on each CPU and the domain of each Boost comparison.
+for supported subsets and gaps by module. Kiln implements E001–E232 and
+F001–F204. The next groups are [sparse vectors](../prompts/e-numerics.md#wave-59--sparse-vectors)
+and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
+Each review describes the tested domain and hardware.
+
+The [E-series](../prompts/e-series.md) covers the first 144 numerical
+assignments. The [next 48](../prompts/e-next.md) and the [40 extensions](../prompts/e-extensions.md)
+are complete. The [next numerical queue](../prompts/e-numerics.md) plans E233–E264.
 
 | Work | Implemented | Open |
 |---|---|---|
@@ -524,8 +526,8 @@ uses a different unit and counts only Kiln's own APIs.
 | Search-tree variants | 4 | 0 | AVL, splay, scapegoat and treap are implemented |
 | Interval algebra | 2 | 0 | Joining and [split sets](blue1/split_interval_set.md) and [maps](blue1/split_interval_map.md) with half-open bounds |
 | Spatial indexing | 1 | 0 | Dynamic quadratic R-tree and bulk packing |
-| Concurrent containers | 4 | 4 | Lock-free stack, queue, SPSC queue, concurrent hash map/set |
-| **Total** | **26** | **4** | **22 families represented** |
+| Concurrent containers | 4 | 3 | [Single-producer queue](handoff.md) implemented. Stack, multi-producer queue and concurrent hash map/set remain open. |
+| **Total** | **26** | **3** | **23 families represented** |
 
 [Addressable Fibonacci priorities](addressable-storage.md#addressable-priorities)
 support cascading cuts. The [mutable d-ary heap](blue1/handle_heap.md)

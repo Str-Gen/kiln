@@ -10,10 +10,9 @@ comparisons. Kiln builds and runs without Boost.
 
 ## Boost and Kiln at a glance
 
-Each row counts modules with at least one core operation in Kiln out of all
-modules in that family. Follow a family to see its APIs and limits.
-The [inventory](docs/references.md#boost-module-inventory) counts each Boost
-module once, regardless of how many operations Kiln implements.
+Each row shows how many Boost modules in that family have at least one core
+operation implemented in Kiln. The [inventory](docs/references.md#boost-module-inventory)
+counts each module once. Follow a family to see supported APIs and gaps.
 
 | Boost family | Modules implemented |
 |---|---:|
@@ -28,13 +27,13 @@ module once, regardless of how many operations Kiln implements.
 | [Data formats, dates and checksums](docs/boost.md#data-formats-dates-and-checksums) | 9/9 |
 | [Concurrency and parallelism](docs/boost.md#concurrency-and-parallelism) | 2/9 |
 | [Networking and services](docs/boost.md#networking-and-services) | 0/6 |
-| [System and application support](docs/boost.md#system-and-application-support) | 6/13 |
+| [System and application support](docs/boost.md#system-and-application-support) | 7/13 |
 | [Memory and value types](docs/boost.md#memory-and-value-types) | 1/7 |
 | [Functions and expressions](docs/boost.md#functions-and-expressions) | 1/13 |
 | [Generic programming](docs/boost.md#generic-programming) | 0/19 |
 | [Language support and testing](docs/boost.md#language-support-and-testing) | 2/20 |
 | [Accelerators and bindings](docs/boost.md#accelerators-and-bindings) | 0/3 |
-| **Total** | **72/159** |
+| **Total** | **73/159** |
 
 ## Quick start
 

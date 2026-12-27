@@ -27,9 +27,10 @@ that module. A related API solves a narrower problem or has a different
 ownership model. For example, an owning AVL set cannot act as an intrusive
 index over the caller's nodes. A comparison helper, a private implementation
 detail or a Mojo standard library facility alone earns no entry in either
-group. Decimal conversion here corresponds to Charconv. Kiln has no public
-decimal floating-point type. Likewise, ICL-style interval sets differ from
-interval arithmetic.
+group. [Decimal text conversion](decimal.md) corresponds to Charconv.
+[Decimal arithmetic](decimal64.md) supplies a separate Decimal subset.
+Likewise, [interval sets](interval-algebra.md) and [interval arithmetic](real-intervals.md)
+cover ICL and Numeric.Interval respectively.
 
 From the project root, check the paths against a local copy of that tree.
 Keep duplicates in the comparison so a repeated entry also fails the check.
