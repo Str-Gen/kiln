@@ -8377,3 +8377,18 @@ Generate the right sides by multiplying by solutions (k mod 13) − 6
 for linear row-major index k over 1 + s mod 11 columns. Compare
 `inplace_solve` with the planted solutions and the native result.
 See [wave 57](e-series/review-wave57.md).
+
+## Boost.uBLAS complex sparse products
+
+Use [compressed storage and sparse operations](../prompts/e-extensions.md#wave-58--complex-sparse-products)
+at `212d9b43ad02080bb5a5d8729fcbc2e281516708`. For s from 0 to 1,023,
+let m = 1 + s mod 13, n = 1 + (37s mod 27) and k = 1 + (17s mod 11).
+Build row-major m × n and n × k `compressed_matrix` objects over
+`complex<double>`. Use ordered real and imaginary pairs.
+
+Set a(i,j) = (i−j, j+1) unless i+j+s is divisible by four. Set
+b(j,p) = (p+1, −j) unless j+p+s is divisible by three. Leave the
+other entries zero. Use x(j) = (1, j−1) and y(i) = (i, −2).
+Compare the first nonzero count, `prod(a,x)`, `prod(herm(a),y)`
+and every cell of `sparse_prod(a,b,c)`, including implicit zeros,
+with the native and independent dense results. See [wave 58](e-series/review-wave58.md).

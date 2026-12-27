@@ -235,6 +235,10 @@ example-e-series = { depends-on = [
     "example-banded-product",
     "example-triangular-matrix",
     "example-triangular-solve",
+    "example-complex-csr",
+    "example-complex-matvec",
+    "example-complex-adjoint",
+    "example-complex-product",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -465,7 +469,19 @@ test-e-series = { depends-on = [
     "test-banded-product",
     "test-triangular-matrix",
     "test-triangular-solve",
+    "test-complex-csr",
+    "test-complex-matvec",
+    "test-complex-adjoint",
+    "test-complex-product",
 ] }
+test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
+example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
+test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"
+example-complex-adjoint = "mojo run --fp-mode contract=off -I src examples/complex_adjoint.mojo"
+test-complex-matvec = "mojo run --fp-mode contract=off -I src tests/test_complex_matvec.mojo"
+example-complex-matvec = "mojo run --fp-mode contract=off -I src examples/complex_matvec.mojo"
+test-complex-csr = "mojo run --fp-mode contract=off -I src tests/test_complex_csr.mojo"
+example-complex-csr = "mojo run --fp-mode contract=off -I src examples/complex_csr.mojo"
 test-triangular-solve = "mojo run --fp-mode contract=off -I src tests/test_triangular_solve.mojo"
 example-triangular-solve = "mojo run --fp-mode contract=off -I src examples/triangular_solve.mojo"
 test-triangular-matrix = "mojo run --fp-mode contract=off -I src tests/test_triangular_matrix.mojo"

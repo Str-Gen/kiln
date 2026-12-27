@@ -1143,3 +1143,4 @@ from .objective_minimization import (
     random_search,
 )
 from .triangular_matrix import TriangularMatrix
+from .complex_sparse import ComplexSparseEntry, ComplexCSRMatrix
