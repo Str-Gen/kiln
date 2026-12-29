@@ -2,9 +2,52 @@
 
 from std.collections import ImmSpan
 from std.math import isfinite
+from ._exact_products import _Bins, _Factor, _add_product, _round_products
 from .bounds import lower_bound
 from .dense_matrix import MatrixError
 from .sparse_matrix import _merge_supports, _sum_entries
+
+
+trait _DotReduction:
+    """Consume matched pairs left to right, using the same order at any width.
+    """
+
+    def add[
+        width: Int
+    ](mut self, a: SIMD[.float64, width], b: SIMD[.float64, width]):
+        ...
+
+    def finish(mut self) -> Float64:
+        ...
+
+
+@fieldwise_init
+struct _ExactDot(_DotReduction):
+    var bins: _Bins
+
+    def add[
+        width: Int
+    ](mut self, a: SIMD[.float64, width], b: SIMD[.float64, width]):
+        for lane in range(width):
+            _add_product(self.bins, _Factor(a[lane]), _Factor(b[lane]), 1)
+
+    def finish(mut self) -> Float64:
+        return _round_products(self.bins)
+
+
+@fieldwise_init
+struct _OrderedDot(_DotReduction):
+    var total: Float64
+
+    def add[
+        width: Int
+    ](mut self, a: SIMD[.float64, width], b: SIMD[.float64, width]):
+        var products = a * b
+        comptime for lane in range(width):
+            self.total += products[lane]
+
+    def finish(mut self) -> Float64:
+        return self.total
 
 
 @fieldwise_init
@@ -142,3 +185,70 @@ struct SparseVector(Copyable, Movable, Sized):
             beta,
         )
         return result^
+
+    def dot[
+        width: Int = 1, *, exact: Bool = True
+    ](self, other: Self) raises MatrixError -> Float64:
+        """Multiply common entries of equal-length vectors in index order.
+
+        Round once by default, or after each product and addition with
+        exact=False. Reject nonfinite rounded results. Empty intersections
+        return +0. O(1+nnz(self)+nnz(other)) worst-case work and O(1)
+        space for width 1, 2, 4 or 8. Neither vector changes.
+        """
+        comptime assert width in (1, 2, 4, 8), "invalid sparse dot width"
+        if self._size != other._size:
+            raise MatrixError.incompatible_shapes()
+        if not self.nnz() or not other.nnz():
+            return 0
+        comptime if exact:
+            var state = _ExactDot(_Bins(fill=0))
+            return self._intersect[width](other, state)
+        else:
+            var state = _OrderedDot(0)
+            return self._intersect[width](other, state)
+
+    def _intersect[
+        width: Int
+    ](
+        self, other: Self, mut state: Some[_DotReduction]
+    ) raises MatrixError -> Float64:
+        var p = 0
+        var q = 0
+        while p < self.nnz() and q < other.nnz():
+            var left = self._indices[p]
+            var right = other._indices[q]
+            if left < right:
+                p += 1
+            elif right < left:
+                q += 1
+            else:
+                comptime if width > 1:
+                    if self.nnz() - p >= width and other.nnz() - q >= width:
+                        # SAFETY: both supports contain a full block. Each
+                        # weight array has the length of its index array.
+                        var a = self._indices.unsafe_ptr().unsafe_load[
+                            width=width
+                        ](p)
+                        var b = other._indices.unsafe_ptr().unsafe_load[
+                            width=width
+                        ](q)
+                        if a.eq(b).reduce_and():
+                            state.add[width](
+                                self._values.unsafe_ptr().unsafe_load[
+                                    width=width
+                                ](p),
+                                other._values.unsafe_ptr().unsafe_load[
+                                    width=width
+                                ](q),
+                            )
+                            p += width
+                            q += width
+                            continue
+                state.add[1](self._values[p], other._values[q])
+                p += 1
+                q += 1
+        var result = state.finish()
+        if not isfinite(result):
+            raise MatrixError.arithmetic_failure()
+        return result

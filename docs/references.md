@@ -10280,3 +10280,10 @@ generator while keeping n fixed. Set α = s mod 7 − 3 and
 β = ⌊s/7⌋ mod 9 − 4. Materialize αa+βb as a compressed vector.
 Compare the same normalized fields. General binary64 inputs can
 differ because Kiln rounds the two products together.
+
+For each of those two inputs compare `inner_prod(a,b)` and
+`inner_prod(a,a)` using the sparse iterator path in
+[functional.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/functional.hpp).
+Check integer results exactly in both Kiln modes at widths 1, 2, 4
+and 8. Boost performs ordered product and sum rounding, so the exact
+mode uses a separate BigRational oracle for arbitrary exponents.

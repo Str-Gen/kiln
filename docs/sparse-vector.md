@@ -65,3 +65,32 @@ The cursors advance at most p+q positions for active support lengths p
 and q. Total work is O(1+p+q), including geometric growth of the two
 lists. Space is O(1+z) including growth for z surviving entries. There
 is no dense scratch, and the result can outlive both inputs.
+
+## E235 · Inner product
+
+`x.dot(y)` requires equal logical sizes and returns a binary64 scalar.
+It visits only common indices, in ascending order. Empty or disjoint
+supports give +0. The default `exact=True` sums exact products into
+the [fixed bins](quadrature.md#exact-summation-and-rounding), then
+rounds once. This can recover a finite result even after cancellation
+of individually overflowing terms. A negative result that underflows
+to zero retains its sign. Exact cancellation gives +0.
+
+For the evaluation order of an unfused scalar loop use
+`x.dot[exact=False](y)`. Each product rounds before addition to the
+running sum, initially +0. Any nonfinite rounded product, intermediate
+sum or final result raises an arithmetic failure. Once infinite or
+NaN, an ordered sum of binary64 terms cannot become finite again.
+The [example](../examples/sparse_dot.mojo) illustrates the difference.
+
+Both modes take a compile-time lane count (1 by default, also 2, 4
+or 8). The intersection skips the smaller head because no later index
+can match it. Equal heads consume one pair, or an entire block if
+both lists have enough remaining entries and all index lanes match.
+Logical indices can have gaps. Only storage positions need to be
+consecutive. The block loads need scalar alignment. The ordered mode
+multiplies lanes together and adds products in position order, without
+a horizontal reduction. Exact mode decomposes each pair independently.
+For fixed width, at most p+q cursor advances and bounded work per
+step give O(1+p+q) worst-case time for p and q stored entries.
+The accumulator and lane scratch need O(1) space and no heap allocation.

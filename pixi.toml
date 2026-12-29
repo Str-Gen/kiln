@@ -1062,6 +1062,7 @@ example-e-series = { depends-on = [
     "example-complex-product",
     "example-sparse-vector",
     "example-sparse-scaled-add",
+    "example-sparse-dot",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1298,11 +1299,14 @@ test-e-series = { depends-on = [
     "test-complex-product",
     "test-sparse-vector",
     "test-sparse-scaled-add",
+    "test-sparse-dot",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
 example-sparse-scaled-add = "mojo run --fp-mode contract=off -I src examples/sparse_scaled_add.mojo"
 test-sparse-scaled-add = "mojo run --fp-mode contract=off -I src tests/test_sparse_scaled_add.mojo"
+example-sparse-dot = "mojo run --fp-mode contract=off -I src examples/sparse_dot.mojo"
+test-sparse-dot = "mojo run --fp-mode contract=off -I src tests/test_sparse_dot.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"
