@@ -10322,3 +10322,10 @@ count. All pairs agreed after conversion and all round trips passed.
 49,099 counts lost precision in binary64, by up to 1,022 positions.
 Every count through 2⁵³ in magnitude is exactly representable. Beyond
 that point the spacing doubles at each power of two.
+
+For [ulp.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ulp.hpp)
+use the advance grid with the same fractions and signs and extend
+the encoded exponents through 2046. Compare Kiln spacing and Boost
+`ulp` bitwise. All 24,562 returned values matched. At both largest
+finite magnitudes Boost reports overflow, while Kiln and pinned Mojo
+`std.math.ulp` use the inward gap 2⁹⁷¹.

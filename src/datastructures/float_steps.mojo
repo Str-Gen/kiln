@@ -142,3 +142,38 @@ def float_distance_many[
         return _distance[width](x, _load_tail[width](b, i), i)
 
     return _special_blocks[width, .int128](a, apply)
+
+
+def _spacing[
+    w: Int
+](x: SIMD[.float64, w], base: Int) raises SpecialFunctionError -> SIMD[
+    .float64, w
+]:
+    comptime V = SIMD[.int64, w]
+    var e = (bitcast[.int64](x) >> 52) & 2047
+    var invalid = e.eq(2047)
+    if invalid.reduce_or():
+        for j in range(w):
+            if invalid[j]:
+                raise SpecialFunctionError.nonfinite_argument(base + j)
+    # Even discarded lanes must use a shift count in range.
+    var normal = e.gt(52)
+    var shift = (e.gt(0) & e.le(52)).select(e - 1, V(0))
+    var bits = (normal.select(e, V(52)) - 52) << 52
+    return bitcast[.float64](normal.select(bits, V(1) << shift))
+
+
+def float_spacing(x: Float64) raises SpecialFunctionError -> Float64:
+    """Return one ULP at finite |x| in O(1), including zero and max finite."""
+    return _spacing[1](x, 0)
+
+
+def float_spacing_many[
+    width: Int = 1
+](values: ImmSpan[Float64, _]) raises SpecialFunctionError -> List[Float64]:
+    """Return owned ULPs in order, rejecting the first nonfinite value.
+
+    Borrow the input. Empty input gives an empty list. O(1+n) time and
+    result storage, O(1) scratch for width 1, 2, 4 or 8.
+    """
+    return _special_values[width](values, _spacing[width])

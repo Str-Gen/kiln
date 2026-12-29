@@ -55,3 +55,21 @@ crosses the entire finite range. The [tests](../tests/test_float_distance.mojo)
 count adjacent values directly with `std.math.nextafter` and use
 power-of-two intervals as independent large distances. The pinned
 stdlib does not provide a wide signed step count.
+
+## E239 · Spacing at a magnitude
+
+`float_spacing(x)` returns one unit in the last place at |x|.
+This is the gap to the next larger magnitude, except that at the
+largest finite magnitude we use the gap to its predecessor, 2⁹⁷¹.
+Both zeros and every subnormal give 2⁻¹⁰⁷⁴. Reject infinities and
+NaNs. [Example](../examples/float_spacing.mojo) and
+[tests](../tests/test_float_spacing.mojo) include
+`float_spacing_many(values)` and direct comparisons to pinned
+`std.math.ulp`, which also handles nonfinite values.
+
+For a normal input with biased exponent e the least significant
+fraction bit has weight 2^(e−1023−52). Encode that power directly
+using the biased exponent e−52 for e > 52. For smaller e the
+answer is subnormal and has just fraction bit max(e−1,0) set.
+This includes the normal to subnormal boundary without subtracting
+nearby numbers or forming an infinite neighbor.

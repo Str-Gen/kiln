@@ -1493,4 +1493,6 @@ from .float_steps import (
     float_advance_many,
     float_distance,
     float_distance_many,
+    float_spacing,
+    float_spacing_many,
 )
