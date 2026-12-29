@@ -10265,3 +10265,15 @@ accidental system headers. Build comparisons separately with
   added count and all newly appended ordered endpoint pairs with
   [connecting_edges](graph-augmentation.md#f205--connecting-components).
   All 33,868 rows matched. Kiln returns additions separately.
+- F206 uses [make_biconnected_planar.hpp](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/make_biconnected_planar.hpp).
+  Generate all 46,234 increasing rooted trees on 1 through 9 vertices.
+  For each n, take codes from 0 to (n−1)! exclusive. For i from 1 to
+  n−1 insert (i, code mod i), then integer-divide code by i. Assign
+  consecutive edge indices and take each row in incidence order. Use
+  the F205 graph with an integer edge index. Compare augmented edge
+  count, articulation count, component count and planarity, in order,
+  with the [native augmentation](graph-augmentation.md#f206--bypassing-articulation-vertices).
+  Boost recomputes planarity with `boyer_myrvold_planarity_test` and Kiln
+  checks the returned rotation. All rows agreed. The particular bypasses
+  can differ because Kiln updates the embedding during insertion.
+  Nested branches and loops use independent native witnesses.

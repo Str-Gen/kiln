@@ -1022,7 +1022,11 @@ from .text_fields import (
 )
 from .ip_address import IPAddressError, IPv4Address, IPv6Address
 from .elapsed_time import TimerError, WallTimer, format_elapsed, ProgressDisplay
-from .graph_augmentation import connecting_edges
+from .graph_augmentation import (
+    connecting_edges,
+    PlanarAugmentation,
+    augment_biconnected_planar,
+)
 from .property_tree import (
     PropertyTree,
     PropertyKind,
