@@ -10384,3 +10384,12 @@ Append all pairs of positive subnormal indices 1 through 128,
 the pairs (max finite, least subnormal) and (1, least subnormal),
 then (0,0). The worst gap was three steps in 49,139 wide comparisons.
 All 7,819 ordinary double comparisons agreed exactly.
+
+For [centered_continued_fraction.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/centered_continued_fraction.hpp)
+use the same Boost.Math revision. Compare `partial_denominators()`
+with all Kiln terms for each integer k from −32 through 32 and
+k ± 2⁻ᵖ for p = 1 through 20. Both recurrences terminate at the
+same integer in this domain. All 2,665 lengths and 5,265 coefficients
+agreed. Elsewhere Boost uses floating reciprocals, a tolerance and a
+bounded coefficient type. Kiln's exact quotient choices, truncation
+and reconstruction use separate rational tests.

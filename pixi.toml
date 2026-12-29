@@ -1071,6 +1071,7 @@ example-e-series = { depends-on = [
     "example-summation-condition",
     "example-evaluation-condition",
     "example-agm",
+    "example-centered-fraction",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1316,6 +1317,7 @@ test-e-series = { depends-on = [
     "test-summation-condition",
     "test-evaluation-condition",
     "test-agm",
+    "test-centered-fraction",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1339,6 +1341,8 @@ example-evaluation-condition = "mojo run --fp-mode contract=off -I src examples/
 test-evaluation-condition = "mojo run --fp-mode contract=off -I src tests/test_evaluation_condition.mojo"
 example-agm = "mojo run --fp-mode contract=off -I src examples/agm.mojo"
 test-agm = "mojo run --fp-mode contract=off -I src tests/test_agm.mojo"
+example-centered-fraction = "mojo run --fp-mode contract=off -I src examples/centered_fraction.mojo"
+test-centered-fraction = "mojo run --fp-mode contract=off -I src tests/test_centered_fraction.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

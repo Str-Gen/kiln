@@ -161,3 +161,53 @@ Time and extra space are O(1) per scalar. Batches cost O(1+n) time
 and result storage, O(1) scratch. The tests use complete elliptic
 integrals, Carlson RF, extreme logarithmic limits and exact power
 scaling. The pinned stdlib supplies square root and exponent operations.
+
+## E244 · Centered continued fractions
+
+[Source](../src/datastructures/centered_fraction.mojo) · [Example](../examples/centered_fraction.mojo) · [Tests](../tests/test_centered_fraction.mojo)
+
+`CenteredContinuedFraction(x, max_terms=1075)` accepts a finite
+Float64 (interpreted exactly) or a borrowed BigRational. The optional
+term cap is keyword-only. Raise `CenteredFractionError.invalid_budget`
+for a nonpositive cap before checking for `nonfinite_input`. Zero
+of either sign gives a single zero. Construction stops at an exact
+remainder of zero or the cap. A truncated prefix is a valid result.
+
+The immutable result owns its signed BigInt terms. `len(f)` is
+positive. `f.is_exact()` distinguishes completion from truncation even
+if the final term exactly fills the budget. `f.coefficients()` borrows
+an immutable span tied to the owner, invalidated on replacement,
+move or destruction. These three queries take O(1). Copies own
+independent lists and take time and storage linear in the stored
+terms and their words. `f.convergent()` returns the exact reduced
+BigRational for the available terms. `f.convergent(k)` uses the
+first k and raises `invalid_prefix` unless 1 ≤ k ≤ len(f).
+
+### Choice and termination
+
+For each signed quotient divide the magnitudes A by B > 0 exactly.
+Let A = qB + r, 0 ≤ r < B. If 2r ≥ B choose q+1, replace r by B−r
+and reverse the sign for the next term. Otherwise keep q, r and the
+current sign. Apply the original sign to this coefficient. If the
+residual is nonzero, continue with the reciprocal using B and the
+new remainder. This rounds ties away from zero. For example, 1/2
+gives [1,−2] and 7/4 gives [2,−4]. Pinned `std.math.round` agrees
+away from ties and rounds exact halves to even. The existing
+`simple_convergents` uses floor division and Int64 coefficients.
+
+Each nonzero next denominator is at most B/2. All terms following
+the first have absolute value at least two. The denominator of a
+finite binary64 input in lowest terms is at most 2¹⁰⁷⁴, proving
+the default cap suffices. General rationals may need a higher cap.
+Reconstruction starts at (1,0) and visits coefficients c in reverse,
+updating (p,q) to (cp+q,p). This preserves coprimality. Each inner
+suffix has magnitude above one by induction, so the final denominator
+cannot be zero. Normalize its sign to obtain a reduced rational.
+
+With at most W 32-bit words in either input component, constructing
+k terms takes O(k W²) time by long division, O(W) scratch and
+O(k W) result space. No allocation is proportional to an unused
+budget. For a k-term reconstruction with at most M words in any
+coefficient or intermediate value, schoolbook products cost O(k M²)
+time with O(M) scratch and result space. All sizes are bounded for
+binary64 inputs.
