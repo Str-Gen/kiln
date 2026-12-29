@@ -10356,3 +10356,13 @@ with Kiln width four. Compare bits, classifying NaNs together. All
 12,288 fields agreed. These short integer sequences have exact
 intermediate totals. Kiln's exact merging and rounding for general
 finite inputs are stronger guarantees.
+
+For `tools::evaluation_condition_number` in the same header use
+x = i/64 for 32 ≤ |i| ≤ 256, with x², x⁵ and exp(x). Compare default
+finite-difference estimates with each other and with 2, 5 and |x|
+respectively. Require absolute error divided by 1 plus the analytic
+answer at most 10⁻⁸. The largest of the 1,350 pairwise discrepancies
+was 5.63 × 10⁻¹⁴ in these units. The Kiln analytic comparison peaked
+at 3.34 × 10⁻¹⁴ with nine calls per estimate. Boost uses its own step
+and fallback policy. Select the Kiln stencil explicitly for half-line
+domains. Invalid samples raise an error immediately.

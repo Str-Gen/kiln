@@ -63,3 +63,60 @@ The tests compare representable short totals with pinned
 `SIMD.reduce_add`. It performs rounded arithmetic. Independent
 integer and rational models check accumulation, and explicit midpoint
 fixtures check the final rounding shared by rational conversion.
+
+## E242 · Conditioning a function evaluation
+
+[Source](../src/datastructures/evaluation_condition.mojo) · [Example](../examples/evaluation_condition.mojo) · [Tests](../tests/test_evaluation_condition.mojo)
+
+For a differentiable scalar function put y = f(x) and d = f′(x).
+To first order a relative perturbation of x of magnitude δ produces
+a relative change of magnitude |xd/y| δ when x and y are nonzero.
+Choose one of three ways to supply the inputs.
+
+* `relative_condition_number(x,y,d)` accepts finite arguments and
+  returns |xd/y| rounded once. Reject other inputs with
+  `DifferenceError.nonfinite_input`. Work and scratch are O(1).
+* `evaluation_condition_number[order,side](f,x,...)` borrows a scalar
+  callback. Check the budget (at least order + 3), finite nonnegative
+  tolerances and step, then finite x before the first call. Evaluate
+  f(x) first. Reject nonfinite samples. Give the rest of the budget
+  to `adaptive_difference` with orders 2, 4, 6 (default), 8 and
+  centered (0, default), forward (1) or backward (−1) nodes.
+  One-sided grids sample the center again. A zero step chooses an
+  initial scale. Call order, derivative failures and the stopping
+  test follow [the adaptive routine](../src/datastructures/adaptive_difference.mojo).
+  No callback effects are undone on failure. Work is O(k) plus k
+  calls, with O(order) scratch. The default total budget is 129.
+  The two default tolerances of 10⁻¹⁰ apply to the derivative.
+* `jet_condition_numbers[F,width](points)` borrows a span and returns a
+  fresh list of condition numbers in order. Evaluate `F: JetFunction`
+  once per block with a first-order Taylor variable. Use independent
+  lanes at width 1 (default), 2, 4 or 8. Repeat the first live input of
+  a partial block for padding. Empty spans need no evaluations.
+  Propagate `DifferentiationError` without exposing partial output.
+  Use O(1+n) time and result space plus ⌈n/width⌉ jet evaluations
+  and O(1) scratch apart from F.
+
+The estimate contains `value`, `function_value`, `derivative` (the
+full adaptive result) and total `evaluations`. Inspect its derivative
+status for exhausted budgets and grid limits. Its error indicator is
+local and does not bound the condition number. The jet and adaptive
+variants use the computed value and derivative, including their
+rounding errors. All three use the following conventions. For y = 0
+return NaN if either factor is zero, positive infinity otherwise.
+For y ≠ 0 return +0 when either factor vanishes. Overflow yields +∞.
+
+### Rounding without intermediate overflow
+
+Normalize each nonzero magnitude to 53 significand bits and a
+separate binary exponent, including subnormals. Divide the exact
+106-bit product by the third significand. Before integer division
+shift the numerator or denominator by at most one bit to bring the
+quotient to [2⁵²,2⁵³), compensating in the exponent. If the exponent
+of the least significant bit is below −1127, even rounding upward
+cannot reach the smallest subnormal under round-to-nearest. Otherwise
+shift the denominator by at most 53 additional positions to align with
+the subnormal grid. Both operands fit 107 bits. Divide once and
+compare twice the remainder to the denominator to resolve ties to
+even. Packing the rounded significand includes an automatic carry
+at the normal and overflow boundaries.
