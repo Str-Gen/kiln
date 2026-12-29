@@ -64,3 +64,26 @@ checks. Under simple uniform hashing, expected work is O(1 + n/b)
 for constant-cost keys. Worst case is O(1 + n). Buckets do not grow
 automatically. Clear visits each bucket and each member once, taking
 O(b + n). All three operations use O(1) auxiliary space.
+
+## F219 · Lookup and buckets
+
+[Example](../examples/intrusive_hash_lookup.mojo) · [Tests](../tests/test_intrusive_hash_lookup.mojo)
+· [Invalidation probe](../tests/compile_fail/intrusive_hash_stale.mojo)
+
+`find[h](key)` returns the matching slot or `None` if absent or empty.
+`bucket[h](key)` returns the bucket number even on a miss. Both borrow
+the query for one hash only. Find traverses exactly the one possible
+chain up to a hit or its end. It checks full cached digests before key
+equality, so distinct keys with identical digests remain distinct.
+Use the insertion lookup bounds. Bucket computation costs O(1) plus
+the hash.
+
+`bucket_slots[h](j)` borrows the current chain of slot numbers in
+O(1) and yields each once, empty if the head is absent. New insertions
+appear first. No order across a rebuild is promised. A fresh traversal
+starts at the head. Copies cost O(1). Finish all uses before mutating
+or moving the table, even when editing another index. The compiler
+invalidates the interior chain origin on mutable calls. A traversal
+or `bucket_size[h](j)` costs O(1 + k) for k members. Neither hashes
+keys nor compares them. Both reject j outside [0,b) with
+`HookError.invalid_index`. All queries use O(1) scratch.

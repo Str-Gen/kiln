@@ -10467,3 +10467,11 @@ and [borrows records](intrusive-hash.md) like Boost.
   conflict), both sizes and all 83 membership bit pairs. All 12,288
   rows agreed. Native traces additionally compare with two pinned
   dictionaries and inspect both directions in every chain.
+- F219 uses the same table with identity hashing. For bucket counts
+  1, 2, 3, 5, 16, 29 and 128, and each n = 0 through 89, insert the
+  first n slots of 89 in increasing order with key 37i mod 83.
+  Query integers 0 through 116. Compare the bucket and matching
+  slot (−1 on a miss), then size and sorted slot IDs of every bucket
+  via local iterators. Chain order is implementation-specific. All
+  90,270 rows matched. Native tests check prepend order, digest filter
+  counts, invalidation and noncopyable query keys independently.

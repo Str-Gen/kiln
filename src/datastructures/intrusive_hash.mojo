@@ -1,10 +1,11 @@
 """Unique chained hash indices over caller-owned slots. See docs/intrusive-hash.md."""
 
-from std.collections import Array, MutSpan
+from std.collections import Array, ImmSpan, MutSpan
+from std.iter import Iterator, StopIteration
 from std.sys import size_of
 
 from .hash_map import _default_hash
-from .intrusive import HookError, _check_hook, _END, _FREE
+from .intrusive import HookError, _check_hook, _END, _FREE, _position
 
 
 @fieldwise_init
@@ -142,7 +143,7 @@ struct IntrusiveHash[
         self._index(i)
         return self._nodes[i].value
 
-    def _bucket[hook: Int](self, digest: UInt64) -> Int:
+    def _bucket[hook: Int](self, digest: UInt64) -> Int __accesses(none Self.o):
         return Int(digest % UInt64(len(self._heads[hook])))
 
     def _find[
@@ -220,3 +221,80 @@ struct IntrusiveHash[
                 i = following
             self._heads[hook][bucket] = _END
         self._sizes[hook] = 0
+
+    def bucket[hook: Int = 0](self, key: Self.K) -> Int __accesses(none Self.o):
+        """Return the bucket for a borrowed key even on a miss or empty index.
+
+        O(1) time plus one hash, O(1) scratch. No key retained.
+        """
+        _check_hook[hook, Self.hooks]()
+        return self._bucket[hook](Self.hash_key(key))
+
+    def find[
+        hook: Int = 0
+    ](self, key: Self.K) -> Optional[Int] __accesses(imm Self.o):
+        """Return a slot or None on a miss, including on an empty index.
+
+        Borrow the key for one hash. With constant-time keys, uniform
+        hashing and n members in b buckets, use expected O(1 + n/b)
+        work, O(1 + n) worst case and O(1) scratch.
+        """
+        _check_hook[hook, Self.hooks]()
+        var digest = Self.hash_key(key)
+        var group = self._bucket[hook](digest)
+        return _position(self._find[hook](key, digest, group))
+
+    def bucket_slots[
+        hook: Int = 0
+    ](self, j: Int) raises HookError -> _Bucket[
+        Self.K,
+        Self.V,
+        Self.hooks,
+        hook,
+        ImmOrigin(Self.o),
+        origin_of(self)._get_owned_interior["chains"],
+    ]:
+        """Borrow slots from the head in O(1). Empty chains yield nothing.
+
+        Reject out-of-range buckets with invalid_index. Finish using the
+        iterator and its copies before a table edit. O(1) per step and
+        O(1) scratch. Rebuilding can change the order.
+        """
+        if j < 0 or j >= self.bucket_count[hook]():
+            raise HookError.invalid_index
+        return {self._nodes.as_imm(), self._heads[hook][j]}
+
+    def bucket_size[hook: Int = 0](self, j: Int) raises HookError -> Int:
+        """Count a bucket in O(1 + members) time and O(1) space.
+
+        Return zero for empty. Invalid bucket numbers raise invalid_index.
+        """
+        var count = 0
+        for _ in self.bucket_slots[hook](j):
+            count += 1
+        return count
+
+
+@fieldwise_init
+struct _Bucket[
+    K: Hashable & Equatable & Movable & Deinitable,
+    V: Movable & Deinitable,
+    hooks: Int,
+    hook: Int,
+    o: ImmOrigin,
+    # The chain topology belongs to the table even though records do not.
+    chains: ImmOrigin,
+](Copyable, Iterator, Movable):
+    comptime Element = Int
+    var _nodes: ImmSpan[HashNode[Self.K, Self.V, Self.hooks], Self.o]
+    var _next: Int
+
+    def __iter__(self) -> Self:
+        return self.copy()
+
+    def __next__(mut self) raises StopIteration -> Int:
+        var i = self._next
+        if i == _END:
+            raise StopIteration()
+        self._next = self._nodes[i]._links[Self.hook].following
+        return i
