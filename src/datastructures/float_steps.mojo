@@ -177,3 +177,89 @@ def float_spacing_many[
     result storage, O(1) scratch for width 1, 2, 4 or 8.
     """
     return _special_values[width](values, _spacing[width])
+
+
+def _difference[
+    w: Int, in_epsilons: Bool
+](a: SIMD[.float64, w], b: SIMD[.float64, w]) -> SIMD[.float64, w]:
+    comptime F = SIMD[.float64, w]
+    comptime I = SIMD[.int64, w]
+    comptime infinity = Int64(0x7FF0000000000000)
+    comptime floor = Int64(1) << 52
+    var u = bitcast[.int64](a)
+    var v = bitcast[.int64](b)
+    var x = u & Int64.max
+    var y = v & Int64.max
+    var equal_infinity = u.eq(v) & x.eq(infinity)
+    var opposite = (u ^ v).lt(0) & x.ne(0) & y.ne(0)
+    var valid = x.lt(infinity) & y.lt(infinity) & ~opposite
+
+    # Classify and replace exceptional lanes before any floating
+    # operations, including comparisons on signaling NaNs.
+    var p = bitcast[.float64]((valid & x.ge(floor)).select(x, I(floor)))
+    var q = bitcast[.float64]((valid & y.ge(floor)).select(y, I(floor)))
+    var r = abs(p - q) / p.lt(q).select(p, q)
+    var top = F(Float64.max_finite)
+    comptime if in_epsilons:
+        comptime scale = Float64(1 << 52)
+        var limit = F(Float64.max_finite / scale)
+        r = r.gt(limit).select(limit, r) * scale
+    else:
+        r = r.gt(top).select(top, r)
+    return valid.select(r, equal_infinity.select(F(0), top))
+
+
+def relative_difference(a: Float64, b: Float64) -> Float64:
+    """Return |A-B|/min(A,B) for magnitudes floored at 2^-1022, in O(1).
+
+    Equal infinities give zero. NaNs, unequal infinities, opposite
+    nonzeros and overflow give the largest finite value.
+    """
+    return _difference[1, False](a, b)
+
+
+def epsilon_difference(a: Float64, b: Float64) -> Float64:
+    """Scale relative_difference by 2^52 in O(1), saturating at max finite."""
+    return _difference[1, True](a, b)
+
+
+def _differences[
+    width: Int, in_epsilons: Bool
+](
+    a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
+) raises SpecialFunctionError -> List[Float64]:
+    if len(a) != len(b):
+        raise SpecialFunctionError.length_mismatch()
+
+    def apply(
+        x: SIMD[.float64, width], i: Int
+    ) raises SpecialFunctionError {b} -> SIMD[.float64, width]:
+        return _difference[width, in_epsilons](x, _load_tail[width](b, i))
+
+    return _special_values[width](a, apply)
+
+
+def relative_difference_many[
+    width: Int = 1
+](
+    a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
+) raises SpecialFunctionError -> List[Float64]:
+    """Apply relative_difference to equal-length borrowed spans in order.
+
+    Raise on length mismatch. Return a new list, empty for empty inputs.
+    O(1+n) time and result storage, O(1) scratch at width 1, 2, 4 or 8.
+    """
+    return _differences[width, False](a, b)
+
+
+def epsilon_difference_many[
+    width: Int = 1
+](
+    a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
+) raises SpecialFunctionError -> List[Float64]:
+    """Apply epsilon_difference to equal-length borrowed spans in order.
+
+    Raise on length mismatch. Return a new list, empty for empty inputs.
+    O(1+n) time and result storage, O(1) scratch at width 1, 2, 4 or 8.
+    """
+    return _differences[width, True](a, b)

@@ -73,3 +73,31 @@ using the biased exponent e−52 for e > 52. For smaller e the
 answer is subnormal and has just fraction bit max(e−1,0) set.
 This includes the normal to subnormal boundary without subtracting
 nearby numbers or forming an infinite neighbor.
+
+## E240 · Relative and epsilon differences
+
+`relative_difference(a,b)` and `epsilon_difference(a,b)` give
+symmetric nonnegative diagnostics. Apply these rules in order.
+
+1. Any NaN gives the largest finite binary64 value M, including
+   comparison with itself. Identical infinities give +0. Every other
+   pair involving infinity gives M.
+2. Nonzero arguments of opposite sign give M. Either sign of zero
+   bypasses this test.
+3. Clamp each magnitude from below at the smallest positive normal
+   (2⁻¹⁰²²), obtaining A and B. Use |A−B|/min(A,B) for the relative
+   difference. This equals the greater of the two relative errors
+   since both denominators are positive. Round the subtraction and
+   division separately in binary64 and saturate overflow at M.
+4. For epsilon units multiply the rounded relative result by 2⁵²,
+   saturating again at M. This is a fixed scaling by 1/ulp(1), so
+   the answer generally differs from a count of representable steps.
+
+Both `_many` forms require equal span lengths and permit coincident
+inputs. All element bit patterns are accepted. Use the usual IEEE
+nontrapping environment. These are diagnostics, not metrics. For
+example, zero and a positive subnormal have difference zero.
+The [example](../examples/relative_difference.mojo) illustrates
+the units. The [tests](../tests/test_relative_difference.mojo)
+include the overlap with pinned `std.math.isclose` for exactly
+scaled comparisons. Its default tolerance uses the larger magnitude.

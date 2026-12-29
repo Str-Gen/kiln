@@ -10329,3 +10329,14 @@ the encoded exponents through 2046. Compare Kiln spacing and Boost
 `ulp` bitwise. All 24,562 returned values matched. At both largest
 finite magnitudes Boost reports overflow, while Kiln and pinned Mojo
 `std.math.ulp` use the inward gap 2⁹⁷¹.
+
+For [relative_difference.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/relative_difference.hpp)
+repeat the distance panel, this time retaining nonfinite encodings.
+Add all 256 signed pairs over magnitudes 0, least and greatest
+subnormal, least normal, 1, greatest finite, infinity and quiet NaN.
+Compare both diagnostics bitwise after saturating a positive Boost
+relative overflow to the greatest finite value, as specified by
+[the contract](float-steps.md#e240--relative-and-epsilon-differences).
+All 65,792 pairs agreed for both diagnostics. Boost returned positive
+infinity for 4,113 relative differences. Neither epsilon path needed
+any correction.
