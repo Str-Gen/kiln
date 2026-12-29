@@ -214,6 +214,7 @@ test-f-series = { depends-on = [
     "test-connecting-edges",
     "test-planar-augmentation",
     "test-betweenness-clustering",
+    "test-random-spanning-tree",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -423,6 +424,7 @@ example-f-series = { depends-on = [
     "example-connecting-edges",
     "example-planar-augmentation",
     "example-betweenness-clustering",
+    "example-random-spanning-tree",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -838,6 +840,8 @@ test-planar-augmentation = "mojo run -I src tests/test_planar_augmentation.mojo"
 example-planar-augmentation = "mojo run -I src examples/planar_augmentation.mojo"
 test-betweenness-clustering = "mojo run -I src tests/test_betweenness_clustering.mojo"
 example-betweenness-clustering = "mojo run -I src examples/betweenness_clustering.mojo"
+test-random-spanning-tree = "mojo run -I src tests/test_random_spanning_tree.mojo"
+example-random-spanning-tree = "mojo run -I src examples/random_spanning_tree.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

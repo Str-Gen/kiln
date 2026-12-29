@@ -10288,3 +10288,16 @@ accidental system headers. Build comparisons separately with
   and surviving IDs with [Kiln](betweenness-clustering.md). All 5,120
   rows agreed. Independent native shortest path counts also cover
   multigraphs, stopping budgets and isolates.
+- F208 uses [random_spanning_tree.hpp](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/random_spanning_tree.hpp),
+  `loop_erased_random_walk.hpp`, `random.hpp` and
+  [Boost.Random](https://github.com/boostorg/random/tree/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random)
+  at `edf1d832230b608ab633d9e0756469a309430b68`
+  (`mersenne_twister.hpp`, `uniform_int_distribution.hpp`).
+  Enumerate connected five-vertex masks in increasing F205 order and
+  roots 0 through 4 per graph. Use one continuous MT19937 stream seeded
+  with 109, counting generator calls. Use a constant unit weight map
+  in Boost and a 1,024-word budget per tree in
+  [Kiln](random-spanning-tree.md). Replace Boost's null root predecessor
+  with the root. All 3,640 parent vectors and per-tree draw counts
+  matched. Short tapes, small alphabets and exhaustion use independent
+  tests because the Boost walk does not impose a word budget.

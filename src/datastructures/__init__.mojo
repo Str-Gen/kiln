@@ -1032,6 +1032,11 @@ from .betweenness_clustering import (
     BetweennessClusters,
     betweenness_clustering,
 )
+from .random_spanning_tree import (
+    SpanningTreeError,
+    SampledTree,
+    random_spanning_tree,
+)
 from .property_tree import (
     PropertyTree,
     PropertyKind,

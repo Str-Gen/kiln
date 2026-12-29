@@ -32,7 +32,13 @@ def connected_components(
     n: Int, edges: List[UndirectedEdge]
 ) raises -> List[Int]:
     """Label components by first vertex in O(V+E+1) time and space."""
-    var adj = _incidence(n, edges)
+    return _component_labels(edges, _incidence(n, edges))
+
+
+def _component_labels(
+    edges: List[UndirectedEdge], adj: List[List[Int]]
+) -> List[Int]:
+    var n = len(adj)
     var label = List[Int](length=n, fill=-1)
     var todo = List[Int]()
     var count = 0
