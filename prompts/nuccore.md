@@ -1,5 +1,7 @@
 # Kiln on blue0 and blue1 · two batches
 
+For a 14-hour run use [persistent mode](persistent.md) in place of the two-batch schedule.
+
 ## Paste on nuccore
 
 > Coordinate Kiln from nuccore. Follow prompts/nuccore.md in the prepared

@@ -1,5 +1,7 @@
 # Persistent Astra sessions
 
+For the 14-hour run follow [persistent mode](prompts/persistent.md) in each worker tree. Its schedule and verification cadence take precedence.
+
 When asked to start or resume the persistent Kiln queue, check
 `git branch --show-current` and `git status --short` before editing.
 On `astra/blue0`, follow [prompts/blue0.md](prompts/blue0.md).

@@ -1,5 +1,7 @@
 # Kiln prompts for GPT-6.3 Astra
 
+For two independent 14-hour sessions, use [persistent mode](persistent.md).
+
 For the coordinated two-batch run through F212 and E240, use the
 [nuccore and worker prompts](nuccore.md).
 
