@@ -10435,3 +10435,23 @@ lookup. For erasure fold successor slot + 1, using zero at end.
 Check the tree is empty after each cycle. For n = 16, 256, 4096 and
 65536 run max(2, floor(4096/n)) cycles per sample. Discard two warmups,
 time seven samples per process and repeat three times.
+
+## Boost.Intrusive hash indices
+
+Use [Intrusive](https://github.com/boostorg/intrusive/tree/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive)
+at `de5924929620f34073ff21abe1ca0f84ba3bdb54` with the
+[same superproject, license and separate builds](#boostgraph-augmentation-and-clustering).
+Compare two `unordered_set` instances over separate
+[unordered_set_member_hook](https://github.com/boostorg/intrusive/blob/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive/unordered_set_hook.hpp)
+fields in each fixed record. Use safe links, stored hashes, hash
+comparison before key comparison, and the default modulo bucket policy.
+Supply external bucket arrays in Boost. Kiln owns the bucket heads
+and [borrows records](intrusive-hash.md) like Boost.
+
+- F217 uses [unordered_set.hpp](https://github.com/boostorg/intrusive/blob/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive/unordered_set.hpp).
+  For n = 0 through 128, use 1, 3, 7, 31 and 128 buckets per hook.
+  Set key i mod 7 and payload i. Keep both sets empty, add five to
+  each payload, and compare bucket counts, sizes, keys, payloads, hook
+  membership, address stability and destruction counts before and
+  after releasing records. All 645 rows matched. Claim conflicts,
+  invalid counts and out-of-range hooks are independent native checks.
