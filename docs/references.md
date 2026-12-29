@@ -10366,3 +10366,21 @@ was 5.63 × 10⁻¹⁴ in these units. The Kiln analytic comparison peaked
 at 3.34 × 10⁻¹⁴ with nine calls per estimate. Boost uses its own step
 and fallback policy. Select the Kiln stencil explicitly for half-line
 domains. Invalid samples raise an error immediately.
+
+For [agm.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/agm.hpp)
+use Boost.Multiprecision
+[cpp_bin_float_quad](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588` from the same
+superproject and license. Evaluate Boost AGM at 113 bits then convert
+to binary64. Also evaluate directly in double if both arguments
+are in [2⁻⁵⁰⁰,2⁵⁰⁰], avoiding overflow and loss of the geometric
+iterate in Boost's unscaled product. Require at most eight binary64
+steps for either comparison.
+
+Start the step generator at 20261230. For k = 0 through 15, then
+i = 0 through 2046, use two successive low 52-bit fractions with
+positive sign and encoded exponents i and (41i+387k) mod 2047.
+Append all pairs of positive subnormal indices 1 through 128,
+the pairs (max finite, least subnormal) and (1, least subnormal),
+then (0,0). The worst gap was three steps in 49,139 wide comparisons.
+All 7,819 ordinary double comparisons agreed exactly.

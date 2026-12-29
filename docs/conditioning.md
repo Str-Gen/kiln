@@ -120,3 +120,44 @@ the subnormal grid. Both operands fit 107 bits. Divide once and
 compare twice the remainder to the denominator to resolve ties to
 even. Packing the rounded significand includes an automatic carry
 at the normal and overflow boundaries.
+
+## E243 · Arithmetic–geometric mean
+
+[Source](../src/datastructures/arithmetic_geometric.mojo) · [Example](../examples/agm.mojo) · [Tests](../tests/test_agm.mojo)
+
+`agm(x,y)` accepts finite nonnegative inputs in either order. Either
+zero gives +0, and a positive diagonal returns its input. The batch
+`agm_many[width](xs,ys)` borrows equal-length spans with element
+alignment. Return a fresh list in order, empty for empty input. Widths
+are 1 (default), 2, 4 and 8. Pad a tail with its first live pair.
+Report `SpecialFunctionError.length_mismatch` before element errors,
+then check pairs from index zero. Nonfinite arguments take precedence
+over a negative argument at the same index, even opposite zero. Raise
+`nonfinite_argument(i)` or `domain(i)` respectively. A scalar uses i = 0.
+
+Order the inputs as a ≥ g > 0. Replace the pair by ((a+g)/2, √(ag)).
+The lower endpoint increases and the upper decreases by the
+arithmetic–geometric mean inequality. The common limit is unchanged
+by each update. This step is shared with the complete elliptic
+integrals. Each SIMD lane stops independently at a relative gap
+of 10⁻¹⁰. Return the final arithmetic midpoint, whose remaining
+exact-arithmetic error is at most (√a−√g)²/2. Clamp to the original
+interval after rescaling.
+
+For inputs outside [2⁻⁵⁰⁰,2⁵⁰⁰], write a = A·2ᵉ and g = G·2ᶠ with
+A and G in [1/2,1). Compute the first iterates in units of 2^(e−64).
+The midpoint uses 2⁶³(A+G·2^(f−e)). Omit the smaller addend for an
+exponent gap above 54, below half a rounding unit. Halve AG for an
+odd gap before taking the square root and multiply that root by
+2^(64−⌊(e−f)/2⌋). Even with a gap of 2,097 the root and subsequent
+products are normal. Restore the original scale only at output.
+
+The logarithm of the ratio at least halves each round since
+(a+g)/(2√(ag)) ≤ √(a/g). After 12 rounds even the extreme ratio
+is below 1.5. Thereafter the next ratio minus one is at most the
+square of the current excess divided by eight. Twenty refinement
+rounds suffice, with `convergence_failure(i)` as a defensive bound.
+Time and extra space are O(1) per scalar. Batches cost O(1+n) time
+and result storage, O(1) scratch. The tests use complete elliptic
+integrals, Carlson RF, extreme logarithmic limits and exact power
+scaling. The pinned stdlib supplies square root and exponent operations.

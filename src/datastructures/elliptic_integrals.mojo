@@ -5,6 +5,7 @@ from std.math import atan2, copysign, cos, floor, isfinite, pi, round, sin, sqrt
 from ._float_pair import _FloatPair
 from ._probability import _load_tail
 from ._special import SpecialFunctionError, _special_blocks, _special_width
+from .arithmetic_geometric import _agm_step
 from .carlson import _duplicate, _Form
 
 
@@ -88,8 +89,8 @@ def _complete[
                 var c = active.select((a - b) * 0.5, 0)
                 ratio = (-c).fma(c * weight, ratio)
                 weight *= 2
-            var mid = (a + b) * 0.5
-            b = active.select(sqrt(a * b), b)
+            var mid, root = _agm_step(a, b)
+            b = active.select(root, b)
             a = active.select(mid, a)
         var first = V(pi) / (a + b)
         comptime if form == _Kind.second:
