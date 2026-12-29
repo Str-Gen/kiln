@@ -1027,6 +1027,11 @@ from .graph_augmentation import (
     PlanarAugmentation,
     augment_biconnected_planar,
 )
+from .betweenness_clustering import (
+    BetweennessCut,
+    BetweennessClusters,
+    betweenness_clustering,
+)
 from .property_tree import (
     PropertyTree,
     PropertyKind,

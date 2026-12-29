@@ -10277,3 +10277,14 @@ accidental system headers. Build comparisons separately with
   checks the returned rotation. All rows agreed. The particular bypasses
   can differ because Kiln updates the embedding during insertion.
   Nested branches and loops use independent native witnesses.
+- F207 uses [bc_clustering.hpp](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/bc_clustering.hpp).
+  Generate all simple graphs on five vertices as in F205 but insert
+  (u,v) and store sequential input edge indices. Use
+  `betweenness_centrality_clustering` with an external double score map
+  indexed by original ID. Have the callback record each proposal and
+  return `bc_clustering_threshold<double>(t)` applied to that proposal,
+  using t in {0, 1.5, 2, 3.75, 10}. Compare the mask, 4t, all proposal IDs
+  and scores rounded to the nearest billionth (half up), component labels
+  and surviving IDs with [Kiln](betweenness-clustering.md). All 5,120
+  rows agreed. Independent native shortest path counts also cover
+  multigraphs, stopping budgets and isolates.
