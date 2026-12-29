@@ -10273,3 +10273,10 @@ skip them when reporting the support. Compare the size, normalized
 nonzero count, every retained index and value and all n logical
 weights as integers. These sums are exact. Native [assembly tests](sparse-vector.md)
 also exercise inputs for which serial addition can lose a residual.
+
+For [vector_expression.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/vector_expression.hpp)
+at the same revision, form b by replacing s with s+193 in the pair
+generator while keeping n fixed. Set α = s mod 7 − 3 and
+β = ⌊s/7⌋ mod 9 − 4. Materialize αa+βb as a compressed vector.
+Compare the same normalized fields. General binary64 inputs can
+differ because Kiln rounds the two products together.

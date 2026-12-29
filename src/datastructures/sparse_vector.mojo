@@ -4,7 +4,7 @@ from std.collections import ImmSpan
 from std.math import isfinite
 from .bounds import lower_bound
 from .dense_matrix import MatrixError
-from .sparse_matrix import _sum_entries
+from .sparse_matrix import _merge_supports, _sum_entries
 
 
 @fieldwise_init
@@ -115,3 +115,30 @@ struct SparseVector(Copyable, Movable, Sized):
         if k < self.nnz() and self._indices[k] == index:
             return self._values[k]
         return 0
+
+    def scaled_add(
+        self, other: Self, alpha: Float64 = 1, beta: Float64 = 1
+    ) raises MatrixError -> Self:
+        """Return alpha*self + beta*other, rounded once at each index.
+
+        Require equal sizes and finite scales, even for empty vectors.
+        Aliasing is valid. Omit zeros and reject overflow or more than
+        Int.max//16 result pairs. O(1+p+q) total work for the two active
+        support lengths, O(1+result nnz) storage including list growth.
+        """
+        if self._size != other._size:
+            raise MatrixError.incompatible_shapes()
+        if not isfinite(alpha) or not isfinite(beta):
+            raise MatrixError.nonfinite_input()
+        var result = Self(self._size)
+        _merge_supports[True](
+            result._indices,
+            result._values,
+            self.indices(),
+            self.values(),
+            other.indices(),
+            other.values(),
+            alpha,
+            beta,
+        )
+        return result^

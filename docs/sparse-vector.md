@@ -44,3 +44,24 @@ Its collections lack an equivalent compressed vector. The
 sums with a Dict and sorted keys and compare representation and lookup
 with one-row CSR. Exact cancellation, ownership, extreme dimensions
 and invalid inputs are checked separately.
+
+## E234 · Scaled addition
+
+`x.scaled_add(y, alpha=1, beta=1)` returns a new vector with entries
+αxᵢ + βyᵢ. Require equal sizes and finite scales even for empty
+supports. A zero coefficient skips that support. Aliasing, including
+`x.scaled_add(x, 1, -1)`, is valid. Omit rounded zeros. Reject
+nonfinite rounded results and more than `Int.max // 16` stored
+entries. The [example](../examples/sparse_scaled_add.mojo) drops a
+coordinate after exact cancellation.
+
+The same merge handles a CSR row and a vector. The smaller unconsumed
+index is the next coordinate of the union. Equal heads consume both.
+Int.max is a safe end marker even for the largest dimension. Only
+matching heads require a two-product sum. The [CSR scaled pair](sparse-matrix.md#c51--scaled-addition)
+uses an exact FMA shortcut or exact bins and one final rounding.
+Intermediate overflow or underflow need not lose a representable sum.
+The cursors advance at most p+q positions for active support lengths p
+and q. Total work is O(1+p+q), including geometric growth of the two
+lists. Space is O(1+z) including growth for z surviving entries. There
+is no dense scratch, and the result can outlive both inputs.
