@@ -118,13 +118,13 @@ def _validate[
 
 @inline(.always)
 def _load_tail[
-    w: Int
-](values: ImmSpan[Float64, _], i: Int) -> SIMD[.float64, w]:
+    w: Int, dtype: DType = .float64
+](values: ImmSpan[Scalar[dtype], _], i: Int) -> SIMD[dtype, w]:
     if len(values) - i >= w:
         # SAFETY: i is a live index with w elements available.
         return values.unsafe_ptr().unsafe_load[width=w](i)
     # Pad the last group with its first real lane. No synthetic domain.
-    var r = SIMD[.float64, w](values[i])
+    var r = SIMD[dtype, w](values[i])
     for j in range(1, len(values) - i):
         r[j] = values[i + j]
     return r

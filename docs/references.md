@@ -10293,3 +10293,19 @@ form a as before, and b with seed s+193 and dimension 17s mod 23.
 Materialize `outer_prod(a,b)` in a row-major compressed matrix.
 Compare shape, every cell in row order and the count of nonzero
 values. Include empty dimensions.
+
+### Boost.Math binary64 steps
+
+Use the [numerical panel setup](#numerical-panels-from-e233) with
+[Boost.Math next.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/next.hpp)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10`. For encoded exponents
+0 through 2045, use fractions 0, 1, 7, 2⁵¹, 2⁵²−3 and 2⁵²−1 and both
+signs. Compare the raw bits from `float_advance` at steps −7, −2, −1,
+0, 1, 2 and 7, retaining any Boost exceptions separately.
+
+All 171,858 results returned by Boost agreed. Six other calls threw
+while computing distance to an infinite binade boundary. These start
+one or three representable positions below 2¹⁰²³ in magnitude and
+move past it by a finite jump. The [native tests](../tests/test_float_advance.mojo)
+check both signs against repeated `nextafter`. The two APIs also differ
+in the accepted count type, C++ int versus Mojo Int128.

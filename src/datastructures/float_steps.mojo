@@ -1,0 +1,89 @@
+"""Steps and distances on the finite binary64 number line."""
+
+from std.collections import ImmSpan
+from std.math import isfinite
+from std.memory import bitcast
+from ._probability import _load_tail
+from ._special import SpecialFunctionError, _special_values
+
+
+comptime _MAX_RANK = Int128(0x7FEFFFFFFFFFFFFF)
+
+
+@inline(.always)
+def _rank[w: Int](x: SIMD[.float64, w]) -> SIMD[.int64, w]:
+    var bits = bitcast[.int64](x)
+    var magnitude = bits & Int64.max
+    return bits.lt(0).select(-magnitude, magnitude)
+
+
+def _advance[
+    w: Int
+](
+    x: SIMD[.float64, w], steps: SIMD[.int128, w], base: Int
+) raises SpecialFunctionError -> SIMD[.float64, w]:
+    var source = _rank[w](x).cast[.int128]()
+    var limit = SIMD[.int128, w](_MAX_RANK)
+    var finite = isfinite(x)
+    # Check before adding. A jump can be Int128.min or Int128.max.
+    var valid = steps.ge(-limit - source) & steps.le(limit - source)
+    if not (finite & valid).reduce_and():
+        for j in range(w):
+            if not finite[j]:
+                raise SpecialFunctionError.nonfinite_argument(base + j)
+            if not valid[j]:
+                raise SpecialFunctionError.overflow(base + j)
+    var target = (source + steps).cast[.int64]()
+    var negative = target.lt(0) | (target.eq(0) & bitcast[.int64](x).lt(0))
+    var magnitude = abs(target)
+    return bitcast[.float64](negative.select(magnitude | Int64.min, magnitude))
+
+
+def float_advance(
+    x: Float64, steps: Int128
+) raises SpecialFunctionError -> Float64:
+    """Move a finite x by signed steps in O(1), rejecting endpoint overflow.
+
+    Zeros share one rank. On reaching zero, preserve the source sign.
+    """
+    return _advance[1](x, steps, 0)
+
+
+def float_advance_many[
+    width: Int = 1
+](
+    values: ImmSpan[Float64, _], steps: Int128
+) raises SpecialFunctionError -> List[Float64]:
+    """Shift all finite values by a common count, raising at the first error.
+
+    Borrow the input and return an owned list, empty for empty input.
+    O(1+n) time and output space, O(1) scratch for width 1, 2, 4 or 8.
+    """
+
+    def apply(
+        x: SIMD[.float64, width], i: Int
+    ) raises SpecialFunctionError {steps} -> SIMD[.float64, width]:
+        return _advance[width](x, SIMD[.int128, width](steps), i)
+
+    return _special_values[width](values, apply)
+
+
+def float_advance_many[
+    width: Int = 1
+](
+    values: ImmSpan[Float64, _], steps: ImmSpan[Int128, _]
+) raises SpecialFunctionError -> List[Float64]:
+    """Shift by corresponding counts, checking equal lengths before values.
+
+    Return a fresh list or raise at the first invalid pair. Empty spans
+    give an empty list. O(1+n) time and output space, O(1) scratch.
+    """
+    if len(steps) != len(values):
+        raise SpecialFunctionError.length_mismatch()
+
+    def apply(
+        x: SIMD[.float64, width], i: Int
+    ) raises SpecialFunctionError {steps} -> SIMD[.float64, width]:
+        return _advance[width](x, _load_tail[width, .int128](steps, i), i)
+
+    return _special_values[width](values, apply)
