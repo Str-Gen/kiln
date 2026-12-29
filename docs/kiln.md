@@ -73,7 +73,7 @@ stems. The initializer remains the compatibility layer.
 | packed masks | tribool, blocked_bloom, _fold_hash | [Nullable Boolean columns and word-local membership](packed-masks.md) |
 | histograms | histogram_nd, histogram_batch, histogram_transform | [Flow bins, weighted columns and reductions](multidimensional-histograms.md) |
 | arrays | _array_layout, multi_array, tensor_view | [Row-major ownership, borrowed transforms and packing](multi-array.md) |
-| sparse products | csr_matmul, csr_dense | [Compressed rows times sparse or dense matrices](sparse-products.md) |
+| sparse products | sparse_vector, csr_matmul, csr_dense | [Compressed vectors](sparse-vector.md) and [compressed rows times sparse or dense matrices](sparse-products.md) |
 | streaming statistics | paired_stats, weighted_stats, rolling_variance, p_square_quantile | [Centered moments, bounded windows and five-marker quantiles](streaming-summaries.md) |
 | ranges | fenwick_tree, segment_tree, lazy_segment_tree, sparse_table, interval_map, interval_set, interval_overlap_tree | Aggregate queries, updates and interval algebra |
 | spatial | ball_tree, r_tree, _box_distance | Point distances and bounding boxes |
