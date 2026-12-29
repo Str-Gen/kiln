@@ -211,6 +211,7 @@ test-f-series = { depends-on = [
     "test-resume-timer",
     "test-format-elapsed",
     "test-progress-display",
+    "test-connecting-edges",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -417,6 +418,7 @@ example-f-series = { depends-on = [
     "example-resume-timer",
     "example-format-elapsed",
     "example-progress-display",
+    "example-connecting-edges",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -826,6 +828,8 @@ test-format-elapsed = "mojo run -I src tests/test_format_elapsed.mojo"
 example-format-elapsed = "mojo run -I src examples/format_elapsed.mojo"
 test-progress-display = "mojo run -I src tests/test_progress_display.mojo"
 example-progress-display = "mojo run -I src examples/progress_display.mojo"
+test-connecting-edges = "mojo run -I src tests/test_connecting_edges.mojo"
+example-connecting-edges = "mojo run -I src examples/connecting_edges.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

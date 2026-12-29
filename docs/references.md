@@ -10242,3 +10242,26 @@ other entries zero. Use x(j) = (1, j−1) and y(i) = (i, −2).
 Compare the first nonzero count, `prod(a,x)`, `prod(herm(a),y)`
 and every cell of `sparse_prod(a,b,c)`, including implicit zeros,
 with the native and independent dense results. See [wave 58](e-series/review-wave58.md).
+
+## Boost.Graph augmentation and clustering
+
+Use the [Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+at `b814cc4b177ee46477139c5a2f4e9af5c80b4e43` and its
+[Graph](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph)
+at `fca983ec9ddb07bfc89c8da391757e09ca95bdfd`.
+Retain the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt)
+and the header notices in `sources/`. Use the include roots of the
+superproject's pinned modules, checking compiler dependencies for
+accidental system headers. Build comparisons separately with
+`g++ -std=c++20 -O3 -march=native -DNDEBUG` and
+`pixi run --locked mojo build -O 3 -I src`.
+
+- F205 uses [make_connected.hpp](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/make_connected.hpp)
+  and its stable `planar_detail/bucket_sort.hpp`. Enumerate every simple
+  graph for n = 0 through 6. Assign bits from least significant in
+  lexicographic order of u < v, insert (v,u) into an undirected
+  `adjacency_list<vecS,vecS,undirectedS>` with n vertices and save the
+  edge count. Call `boost::graph::make_connected`. Compare n, mask,
+  added count and all newly appended ordered endpoint pairs with
+  [connecting_edges](graph-augmentation.md#f205--connecting-components).
+  All 33,868 rows matched. Kiln returns additions separately.
