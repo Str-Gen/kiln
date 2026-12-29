@@ -2,10 +2,12 @@
 
 from std.collections import ImmSpan
 from std.math import isfinite
+from std.sys import size_of
 from ._exact_products import _Bins, _Factor, _add_product, _round_products
 from .bounds import lower_bound
+from .csr_matmul import _emit
 from .dense_matrix import MatrixError
-from .sparse_matrix import _merge_supports, _sum_entries
+from .sparse_matrix import CSRMatrix, _merge_supports, _sum_entries
 
 
 trait _DotReduction:
@@ -252,3 +254,39 @@ struct SparseVector(Copyable, Movable, Sized):
         if not isfinite(result):
             raise MatrixError.arithmetic_failure()
         return result
+
+    def outer(
+        self, other: Self, *, max_bytes: Int = Int.max
+    ) raises MatrixError -> CSRMatrix:
+        """Return self times the transpose of other as owned compressed rows.
+
+        Before allocating, bound the offset payload and all p*q possible
+        pairs by max_bytes, for support sizes p and q. Reject overflow and
+        omit rounded zeros. Empty supports still need len(self)+1 offsets.
+        O(1+len(self)+p*q) time and reserved space, O(1) extra scratch.
+        """
+        comptime offset_size = size_of[Int]()
+        comptime pair_size = offset_size + size_of[Float64]()
+        if max_bytes < 0 or self._size >= max_bytes // offset_size:
+            raise MatrixError.storage_bounds()
+        var available = max_bytes - (self._size + 1) * offset_size
+        if self.nnz() and other.nnz() > available // pair_size // self.nnz():
+            raise MatrixError.storage_bounds()
+        var result = CSRMatrix(self._size, other._size)
+        var count = self.nnz() * other.nnz()
+        if not count:
+            return result^
+        result._columns.reserve(count)
+        result._values.reserve(count)
+        for p in range(self.nnz()):
+            var start = result.nnz()
+            for q in range(other.nnz()):
+                _emit(
+                    result,
+                    other._indices[q],
+                    self._values[p] * other._values[q],
+                )
+            result._offsets[self._indices[p] + 1] = result.nnz() - start
+        for i in range(self._size):
+            result._offsets[i + 1] += result._offsets[i]
+        return result^

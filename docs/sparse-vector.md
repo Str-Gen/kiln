@@ -94,3 +94,29 @@ a horizontal reduction. Exact mode decomposes each pair independently.
 For fixed width, at most p+q cursor advances and bounded work per
 step give O(1+p+q) worst-case time for p and q stored entries.
 The accumulator and lane scratch need O(1) space and no heap allocation.
+
+## E236 · Outer product
+
+`x.outer(y, max_bytes=Int.max)` returns [CSRMatrix](sparse-matrix.md)
+of shape (len(x), len(y)). Empty supports yield all zeros and the
+offset array still contains one boundary per row plus a final boundary.
+Each nonzero pair gives one binary64 multiplication. Omit signed zeros,
+including products rounded to zero. Overflow raises an arithmetic
+failure. The inputs may alias and the matrix retains no views.
+
+For r rows and supports of lengths p and q, require the upper bound
+8(r+1)+16pq bytes to fit in the requested nonnegative budget.
+Check offsets, then divide the remaining allowance by the pair size
+and p (when nonzero) before multiplying. A storage error occurs
+before any allocation, even if some products would underflow.
+This budget covers the three list payloads on the 64-bit target.
+It excludes descriptors, allocator overhead and inputs. The result
+reserves pq entries, including capacity for any omitted zeros.
+
+Traverse the p rows and q columns in their respective sorted orders.
+Every output position has one possible source pair. No sorting,
+duplicate merge or column workspace is needed. A prefix sum of stored
+row lengths gives the CSR boundaries. The work is O(1+r+pq) worst
+case with O(1) scratch beyond the result. If no products underflow,
+writing the three arrays already requires that much work.
+See the [bounded example](../examples/sparse_outer.mojo).

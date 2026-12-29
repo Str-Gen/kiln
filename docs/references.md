@@ -10287,3 +10287,9 @@ For each of those two inputs compare `inner_prod(a,b)` and
 Check integer results exactly in both Kiln modes at widths 1, 2, 4
 and 8. Boost performs ordered product and sum rounding, so the exact
 mode uses a separate BigRational oracle for arbitrary exponents.
+
+For [matrix_expression.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/matrix_expression.hpp)
+form a as before, and b with seed s+193 and dimension 17s mod 23.
+Materialize `outer_prod(a,b)` in a row-major compressed matrix.
+Compare shape, every cell in row order and the count of nonzero
+values. Include empty dimensions.
