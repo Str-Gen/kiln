@@ -3,6 +3,7 @@
 from std.collections import Array
 from std.math import inf, nan, nextafter
 from std.memory import bitcast
+from std.sys import simd_width_of
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from datastructures import (
     BarycentricRational,
@@ -188,6 +189,37 @@ def test_domains_and_cancellation() raises:
     with assert_raises(error=Failure.ill_conditioned):
         _ = bad.tangent(0.5)
     assert_equal(bad.value(1), y[1])
+
+
+def _lanes[dim: Int]() raises:
+    comptime Point = Array[Float64, dim]
+    var t = List[Float64]()
+    var y = List[Point]()
+    for i in range(35):
+        t.append(Float64(3 * i + i % 2) / 4 - 2)
+        var a = Point(fill=0)
+        for k in range(dim):
+            a[k] = Float64(((i + 19) * (k + 3) * 17) % 83 - 41) / 8
+        y.append(a^)
+    for d in [0, 1, 3, 6]:
+        var f = Curve[dim](t[1:34], y[1:34], d)
+        for i in range(1, 33):
+            for x in [t[i], t[i] + 0.125, nextafter(t[i], t[i + 1])]:
+                var v = f.value[1](x)
+                var a = f.tangent[1](x)
+                var vs = f._query[False, 1, True](x)
+                var ds = f._query[True, 1, True](x)
+                for k in range(dim):
+                    near(v[k], vs[k])
+                    near(a[k], ds[k])
+                comptime for w in [1, 2, 4, 8, simd_width_of[Float64]()]:
+                    assert_equal(v, f.value[w](x))
+                    assert_equal(a, f.tangent[w](x))
+
+
+def test_coordinate_widths() raises:
+    _lanes[3]()
+    _lanes[9]()
 
 
 def main() raises:

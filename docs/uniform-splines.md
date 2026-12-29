@@ -226,3 +226,24 @@ use a binary search and one pass over samples, O(nm) worst-case
 time and O(m) scratch. At exact knots `value` takes O(log(n+1)+m).
 Tests compare each coordinate to a scalar interpolator and check
 analytic polynomial and nonpolynomial derivatives independently.
+
+### Coordinate lanes
+
+Use `value[width]` or `tangent[width]` to select width 1 (default),
+2, 4 or 8. The constructor also stores n normalized signed doubles
+when a single scale suffices. Require a time range at most 2⁹⁶,
+adjacent spacings at least 2⁻⁹⁶, a weight exponent spread at most
+96 and all nonzero coordinates in magnitude between 2⁻⁹⁶ and 2⁹⁶.
+Except at exact knots, use this table only for queries separated
+from all knots by at least 2⁻⁹⁶.
+
+Then nonzero normalized weights have magnitude at least 2⁻⁹⁷
+and at most one. Divided weights have magnitude between 2⁻¹⁹³
+and 2⁹⁶. Choosing the nearest knot bounds |(xₚ−xᵢ)/(t−xᵢ)| by two
+and |(t−xₚ)/(t−xᵢ)| by one. A coordinate difference has magnitude
+at most 2⁹⁷. Even a machine-sized number of terms leaves ample
+headroom for compensated accumulation. Coordinate lanes sum in
+sample order and pad the last partial group with zeros. Other
+queries use the scalar exponent-scaled path independent of width.
+Tests compare these paths directly and require identical outputs
+across widths for dimensions three and nine.

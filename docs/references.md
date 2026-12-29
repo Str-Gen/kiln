@@ -10504,3 +10504,6 @@ Compare Boost `eval_with_prime` to `value` and `tangent` at each
 sixteenth of every interval and at the final knot. Use absolute
 budgets 2×10⁻¹⁰ and 2×10⁻⁸. The exponent-scaled implementation's
 116,022 coordinate pairs agreed within 4.27×10⁻¹⁴ and 4.03×10⁻¹³.
+Repeating the vector panel with normalized signed weights and
+width one gave maximum differences of 4.27×10⁻¹⁴ and 4.02×10⁻¹³
+or less across the same 116,022 coordinate pairs.
