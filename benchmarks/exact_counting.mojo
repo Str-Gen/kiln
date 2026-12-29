@@ -1,6 +1,7 @@
 """Exact result construction with bit-length checksums and no decimal output."""
 
 from std.benchmark import keep
+from std.math import comb, factorial, perm
 from datastructures import (
     BigInt,
     big_factorial,
@@ -80,6 +81,32 @@ def _case(n: Int) raises:
     ):
         raise Error("counting preflight failed")
     var reps = max(1, 4096 // n)
+    # Convert the pinned machine result to the same owned output.
+    if n <= 20:
+
+        def small_factorial(rep: Int) {n} -> Int:
+            return _consume(BigInt(factorial(n)))
+
+        def small_falling(rep: Int) {n, k} -> Int:
+            return _consume(BigInt(perm(n, k)))
+
+        def reflected(rep: Int) {n, k} -> Int:
+            var x = perm(n, k)
+            return _consume(BigInt(-x if k % 2 else x))
+
+        measure("factorial", n, "stdlib", reps, small_factorial)
+        measure("falling", n, "stdlib", reps, small_falling)
+        measure("rising", n, "stdlib", reps, reflected)
+    if n <= 66:
+
+        def small_central(rep: Int) {n, k} -> Int:
+            return _consume(BigInt(comb(n, k)))
+
+        def small_sparse(rep: Int) {n} -> Int:
+            return _consume(BigInt(comb(n, 5)))
+
+        measure("central", n, "stdlib", reps, small_central)
+        measure("choose5", n, "stdlib", 1024, small_sparse)
     measure("factorial", n, "plain", reps, plain)
     measure("factorial", n, "tree", reps, balanced)
     measure("double", n, "tree", reps, parity)
@@ -114,7 +141,7 @@ def _fib(n: Int) raises:
 
 def main() raises:
     header()
-    for n in [7, 33, 127, 513, 2049, 4097]:
+    for n in [7, 20, 33, 127, 513, 2049, 4097]:
         _case(n)
     for n in [33, 93, 257, 4097, 16385, 65537]:
         _fib(n)

@@ -20,8 +20,8 @@ does not fit. No partial result escapes on failure.
 `big_factorial(n)` multiplies 1 through n. `double_factorial(n)`
 multiplies the positive integers through n of the same parity as n.
 Both require n ≥ 0, raising `negative_index` otherwise. The empty
-product is one. Kiln uses pinned `std.math.factorial` within its
-machine result range, through 20 on a 64-bit target. Tests also
+product is one. Up to 20 a direct UInt64 product suffices. Tests compare it to
+pinned `std.math.factorial` in the machine result range. They also
 multiply directly and check prime valuations and parity identities.
 
 ### Balanced products
@@ -85,8 +85,10 @@ and check explicit signed products across both machine endpoints.
 of an n-element set as an independent BigInt. Reject negative n
 or k with `CountingError.negative_index`. As in pinned `std.math.comb`,
 return zero if k > n and one if k = 0 or k = n. The default bit
-cap applies. Use the pinned computation up to row 66 on 64-bit
-machines, where the largest coefficient fits in Int.
+cap applies. Compare to the pinned computation through row 66 on 64-bit
+machines. For rows up to 62 compute the multiplicative recurrence
+in UInt64. The largest transient numerator is at most 31 C(62,31),
+which fits even before division.
 
 Otherwise use symmetry to choose r = min(k,n−k). For r > 0,
 each factor (n−j)/(r−j) for 0 ≤ j < r is at least n/r. Thus
@@ -99,9 +101,12 @@ the same number as picking an i-set and then one new element.
 Thus the division is exact at every step. Coefficients increase up
 to the middle. If an intermediate coefficient exceeds the budget,
 so will the result. The check excludes the transient numerator.
-For 32-bit factors update the magnitude words in place, otherwise
-use the existing BigInt product and division with a two-word bound
-on each machine operand. There is no factorial table.
+For factors of at most 32 bits let w be the bit length of n.
+Group up to ⌊32/w⌋ consecutive steps. Both products of factors
+fit one word. Their ratio telescopes to the same exact coefficient
+update. This saves full passes over the magnitude words, updated
+in place. For larger factors use the existing BigInt product and
+division with a two-word bound on each machine operand. There is no factorial table.
 
 For W result words, work is O(1+rW) and storage is O(1+W)
 including the transient product. Each pass multiplies and divides

@@ -56,6 +56,32 @@ def test_divisibility_and_wide_indices() raises:
     assert_equal(choose(0, Int.max, max_bits=0), BigInt())
 
 
+def test_word_group_boundaries() raises:
+    for n in [
+        61,
+        62,
+        63,
+        64,
+        127,
+        128,
+        255,
+        256,
+        1023,
+        1024,
+        65535,
+        65536,
+        65537,
+    ]:
+        var x = BigInt(1)
+        for k in range(1, 25):
+            var q, r = (x * BigInt(n - k + 1)).div_rem(BigInt(k))
+            assert_equal(r, BigInt())
+            assert_equal(choose(n, k, max_bits=q.bit_length()), q)
+            with assert_raises(error=Failure.output_limit):
+                _ = choose(n, k, max_bits=q.bit_length() - 1)
+            x = q^
+
+
 def test_large_central_and_budgets() raises:
     var x = choose(4096, 2048)
     assert_equal(x, choose(4095, 2047) * BigInt(2))

@@ -1,8 +1,6 @@
 """Exact integer counts with result bit limits and word-sized product leaves."""
 
 from std.bit import count_leading_zeros
-from std.math import comb, factorial
-from std.sys import size_of
 from ._big_words import _divide_word, _multiply_add_word
 from ._big_division import _divide_words
 from .big_integer import BigInt
@@ -127,8 +125,11 @@ def big_factorial(
     _budget(max_bits)
     if n < 0:
         raise CountingError.negative_index
-    if n <= (12 if size_of[Int]() == 4 else 20):
-        return _word_result(UInt64(factorial(n)), max_bits)
+    if n <= 20:
+        var product = UInt64(1)
+        for i in range(2, n + 1):
+            product *= UInt64(i)
+        return _word_result(product, max_bits)
     return _progression[1](1, n, max_bits)
 
 
@@ -259,9 +260,13 @@ def binomial_coefficient(
         return _word_result(1, max_bits)
     if r == 1:
         return _word_result(UInt64(n), max_bits)
-    # Every coefficient through row 66 (33 on 32-bit) fits Int.
-    if n <= (33 if size_of[Int]() == 4 else 66):
-        return _word_result(UInt64(comb(n, k)), max_bits)
+    # The largest transient numerator is bounded by 31*C(62,31),
+    # which fits UInt64. Higher rows may require additional bits.
+    if n <= 62:
+        var word = UInt64(1)
+        for i in range(r):
+            word = (word * UInt64(n - i)) // UInt64(i + 1)
+        return _word_result(word, max_bits)
 
     # C(n,r) >= (n/r)^r. Use a conservative integer logarithm so
     # a huge central index cannot exhaust a small caller budget.
@@ -270,11 +275,18 @@ def binomial_coefficient(
         raise CountingError.output_limit
     var value = BigInt(1)
     if UInt64(n) <= UInt64(UInt32.max):
-        # C(n,i+1)=C(n,i)*(n-i)/(i+1). The transient product
-        # needs at most one extra word beyond C(n,i).
-        for i in range(r):
-            _multiply_add_word(value._words, UInt32(n - i), 0)
-            var rem = _divide_word(value._words, UInt32(i + 1))
+        # Pack adjacent recurrence steps. Both partial products
+        # fit one word since each factor uses at most width bits.
+        var width = 64 - Int(count_leading_zeros(UInt64(n)))
+        var block = 32 // width
+        for start in range(0, r, block):
+            var top = UInt32(1)
+            var bottom = UInt32(1)
+            for i in range(start, min(start + block, r)):
+                top *= UInt32(n - i)
+                bottom *= UInt32(i + 1)
+            _multiply_add_word(value._words, top, 0)
+            var rem = _divide_word(value._words, bottom)
             debug_assert(rem == 0, "non-exact binomial division")
             _fits(value.bit_length(), max_bits)
     else:
