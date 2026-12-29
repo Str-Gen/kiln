@@ -10468,3 +10468,16 @@ to the left (256 queries). Kiln uses the derivative of the constant
 zero exterior. Boost rejects second derivatives below degree three
 at compile time. Kiln tests the quadratic directly against its
 piecewise second derivative including all four jumps.
+
+For [cardinal_quadratic_b_spline.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/cardinal_quadratic_b_spline.hpp)
+and [its detail header](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/cardinal_quadratic_b_spline_detail.hpp)
+use the same revision and double precision. For n in {3,4,8,17,64,257}
+sample (((67i + 3i²) mod 89) − 44)/16 for i = 0,…,n−1. Use origin
+−1.5 and h in {1/8,1,4}. Independently supply slopes 1.25 at left
+and −0.75 at right or omit them (NaN for Boost). At each sixteenth
+of a cell, including the last sample, compare value and h times
+`prime` to Kiln value and h times `derivative`. Use a 2×10⁻¹²
+absolute budget. The maximum discrepancies in 66,696 pairs were
+8.89×10⁻¹⁶ and 1.78×10⁻¹⁵ or less. Kiln rejects extrapolation
+past the final sample even though the Boost detail guard admits
+a further step beyond its advertised `t_max()`.

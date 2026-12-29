@@ -1077,6 +1077,7 @@ example-e-series = { depends-on = [
     "example-binomial-coefficient",
     "example-fibonacci",
     "example-cardinal-b-spline",
+    "example-uniform-quadratic-spline",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1328,6 +1329,7 @@ test-e-series = { depends-on = [
     "test-binomial-coefficient",
     "test-fibonacci",
     "test-cardinal-b-spline",
+    "test-uniform-quadratic-spline",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1363,6 +1365,8 @@ example-fibonacci = "mojo run --fp-mode contract=off -I src examples/fibonacci.m
 test-fibonacci = "mojo run --fp-mode contract=off -I src tests/test_fibonacci.mojo"
 example-cardinal-b-spline = "mojo run --fp-mode contract=off -I src examples/cardinal_b_spline.mojo"
 test-cardinal-b-spline = "mojo run --fp-mode contract=off -I src tests/test_cardinal_b_spline.mojo"
+example-uniform-quadratic-spline = "mojo run --fp-mode contract=off -I src examples/uniform_quadratic_spline.mojo"
+test-uniform-quadratic-spline = "mojo run --fp-mode contract=off -I src tests/test_uniform_quadratic_spline.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

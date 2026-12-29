@@ -53,3 +53,66 @@ scratch beyond the output. SIMD across points preserves each
 lane's operation order. The pinned standard library has no spline
 counterpart. Tests include independent truncated-power sums,
 partition and parity identities, shifted subspans and tail widths.
+
+## Owned uniform interpolation
+
+[Source](../src/datastructures/uniform_splines.mojo) · [Grid conventions](interpolation.md)
+
+The spline constructors copy finite observations, leaving borrowed
+input unchanged on success and failure. Copies own independent arrays.
+Use a positive finite step h (default 1) and finite origin (default 0).
+As for `UniformCubicSpline`, require increasing finite knots
+`Float64(i).fma(h, origin)` with finite differences whose normalized
+indices admit a one-cell repair. Queries check the closed interval
+and interpolate in the local fraction of the actual rounded cell.
+Derivatives use the nominal h. Thus on a poorly resolved grid they
+describe the intended uniform model, even if adjacent rounded widths
+differ. Choose a smaller origin for better resolution.
+
+Failures use `InterpolationError`. Too few samples give
+`invalid_shape`, invalid grids give `invalid_axis`, and nonfinite
+observations or boundary data give `nonfinite_data`. A nonfinite
+query gives `nonfinite_argument` and extrapolation gives
+`out_of_domain`. The library returns observations and supplied
+endpoint data exactly at their corresponding knots.
+
+Form derivatives in unit-grid coordinates by multiplying by the
+appropriate power of h using separate mantissas and exponents.
+For extreme inputs rescale the observations and these constraints
+by a common power of two. Reject a scale that loses any observation
+on a round trip or maps a nonzero endpoint constraint to zero.
+Both cases and nonfinite results give `arithmetic_failure`.
+Interior differences and small outputs still incur rounding and may
+underflow. Each construction takes O(n) worst-case work and scratch,
+including the axis scan. Each copy uses O(n) time and space. Queries
+take constant time and scratch, and leave the spline unchanged.
+The pinned stdlib supplies no matching interpolation types.
+
+## E250 · Quadratic interpolation
+
+[Example](../examples/uniform_quadratic_spline.mojo) · [Tests](../tests/test_uniform_quadratic_spline.mojo)
+
+`UniformQuadraticSpline(values, step, origin, left_slope, right_slope)`
+requires n ≥ 3. Supply optional endpoint derivatives independently.
+An omitted slope uses the quadratic through the nearest three
+samples. In unit coordinates the left derivative is
+(−3y₀ + 4y₁ − y₂)/2. Reverse and negate for the right derivative.
+Use `value(x)` and `derivative(x)` for the C¹ curve and its slope.
+
+The polynomial pieces meet halfway between adjacent samples. Let
+rᵢ be the unit-grid derivative at sample i and mᵢ the one at the
+following midpoint. Integrating the two linear halves of the
+derivative on cell i yields
+
+    mᵢ = 2(yᵢ₊₁ − yᵢ) − (rᵢ + rᵢ₊₁)/2.
+
+Linearity across the interior sample requires 2rᵢ = mᵢ₋₁ + mᵢ.
+Substitution gives a tridiagonal system with bands (1,6,1) and
+right side 4(yᵢ₊₁ − yᵢ₋₁). The known endpoints reduce the problem
+to n−2 unknowns. Each elimination pivot is 6 minus the previous
+reciprocal, hence at least 5 by induction. Forward elimination and
+back substitution uniquely determine the n slopes. Store them
+alongside the observations. At each query recover one midpoint
+and integrate the linear derivative from the nearer endpoint.
+Tests independently sum squared positive parts with breaks at the
+midpoints, and cover all four endpoint modes on global quadratics.
