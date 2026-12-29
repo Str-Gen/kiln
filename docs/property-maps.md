@@ -49,3 +49,23 @@ hashes, constant-cost element operations and capacity C, a lookup
 takes expected O(1) and worst O(C+1), an update expected amortized
 O(1). A resize takes O(C+1) extra space and can require O((C+1)²)
 work with adversarial collisions.
+
+## F223 · Transformed reads
+
+[Example](../examples/transform_property.mojo) · [Tests](../tests/test_transform_property.mojo)
+
+`transform_properties(map, operation^)` borrows any readable map and
+takes a `PropertyTransform`. Its `Input` must match the source value
+type and `apply` returns an owned `Output`. Construction takes O(1)
+plus moving the policy and makes no reads. The result is readable
+even when the policy is move-only. Copying is available for copyable
+policies and copies the policy, retaining the same source. Keep that
+source alive and in place until the last view use.
+
+`get` performs one source read. Propagate its error or absence
+unchanged, including a miss on an empty dictionary. For a present
+value call `apply` exactly once and propagate its result or error.
+There is no cache. Each layer needs space for a single intermediate
+value and adds one call on hits. Dense and sparse vertex maps also
+support the general readable and writable traits without changing
+the requirements on custom vertex maps.

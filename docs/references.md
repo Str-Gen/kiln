@@ -10523,3 +10523,7 @@ and ownership independently.
   is nonzero. All 8,192 rows of index, previous value, cardinality
   and current value matched, with −1 for absence. Native tests
   compare `Dict.find` and an independent table under collisions.
+- F223 uses [transform_value_property_map](https://github.com/boostorg/property_map/blob/e50f16089854fe0a987f8b10d65c19e69021ff78/include/boost/property_map/transform_value_property_map.hpp).
+  Use the F221 layout for n = 1…128 and r = 11. For t = 0…3n−1
+  read edge (137t+5) mod n, applying v ↦ 7v−1. All 24,768
+  values and cumulative transform call counts matched.

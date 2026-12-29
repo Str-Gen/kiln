@@ -125,3 +125,48 @@ def keyed_properties[
     before moving or dropping the dictionary. Lookups return copies.
     """
     return _KeyedMap[K, V, S, origin_of(table)](Pointer(to=table))
+
+
+trait PropertyTransform(Deinitable, Movable):
+    """Policy taking a borrowed property and producing an owned result."""
+
+    comptime Input: Copyable & Deinitable
+    comptime Output: Copyable & Deinitable
+
+    def apply(self, value: Self.Input) raises -> Self.Output:
+        """Transform one present value or raise."""
+        ...
+
+
+@fieldwise_init
+struct _Transformed[
+    M: ReadablePropertyMap, Op: PropertyTransform, o: ImmOrigin
+](Copyable where conforms_to(Op, Copyable), Movable, ReadablePropertyMap):
+    """Read-only transformation with an owned, statically dispatched policy."""
+
+    comptime Key = Self.M.Key
+    comptime Value = Self.Op.Output
+    var _source: Pointer[Self.M, Self.o]
+    var _op: Self.Op
+
+    def get(self, key: Self.Key) raises -> Optional[Self.Value]:
+        """Do one read, then one transform on hits. Preserve errors and misses.
+        """
+        var value = self._source[].get(key)
+        if not value:
+            return None
+        return Optional[Self.Value](
+            self._op.apply(rebind[Self.Op.Input](value.value()))
+        )
+
+
+def transform_properties[
+    M: ReadablePropertyMap, Op: PropertyTransform, o: ImmOrigin
+](ref[o] source: M, var operation: Op) -> _Transformed[M, Op, o]:
+    """Borrow source and take a policy in O(1) plus moving the policy.
+
+    Read lazily even on empty input. End all uses of the returned view
+    before moving or dropping source. See docs/property-maps.md.
+    """
+    comptime assert M.Value == Op.Input, "wrong property transform input"
+    return _Transformed[M, Op, o](Pointer(to=source), operation^)

@@ -222,6 +222,8 @@ from .property_map import (
     WritablePropertyMap,
     EdgePropertyMap,
     keyed_properties,
+    PropertyTransform,
+    transform_properties,
 )
 from .vertex_property import (
     ReadableVertexMap,

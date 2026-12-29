@@ -3,6 +3,7 @@
 from std.collections import ImmSpan, Span
 from std.sys import size_of
 from .hash_map import HashMap
+from .property_map import WritablePropertyMap
 from ._fold_hash import _fold_hash
 
 
@@ -41,7 +42,7 @@ def _check_vertex(v: Int, count: Int) raises:
 
 
 struct DenseVertexMap[T: Copyable & Deinitable](
-    Copyable, Movable, WritableVertexMap
+    Copyable, Movable, WritablePropertyMap, WritableVertexMap
 ):
     """Own one value per vertex, with O(1) access plus copy costs.
 
@@ -49,6 +50,7 @@ struct DenseVertexMap[T: Copyable & Deinitable](
     End all value and storage borrows before moving or replacing the map.
     """
 
+    comptime Key = Int
     comptime Value = Self.T
 
     var _values: List[Self.T]
@@ -92,7 +94,7 @@ def _vertex_digest(vertex: Int) -> UInt64:
 
 
 struct SparseVertexMap[T: Copyable & Deinitable, probe_width: Int = 1](
-    Copyable, Movable, _GroupedVertexMap
+    Copyable, Movable, WritablePropertyMap, _GroupedVertexMap
 ):
     """Own properties only for assigned IDs. Missing keys stay absent on read.
 
@@ -101,6 +103,7 @@ struct SparseVertexMap[T: Copyable & Deinitable, probe_width: Int = 1](
     1, 8, 16, 32 or 64 selects the HashMap probe implementation.
     """
 
+    comptime Key = Int
     comptime Value = Self.T
     comptime _Table = HashMap[Int, Self.T, _vertex_digest, Self.probe_width]
 
