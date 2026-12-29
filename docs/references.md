@@ -10475,3 +10475,30 @@ and [borrows records](intrusive-hash.md) like Boost.
   via local iterators. Chain order is implementation-specific. All
   90,270 rows matched. Native tests check prepend order, digest filter
   counts, invalidation and noncopyable query keys independently.
+- F220 uses `rehash` from the F218 header with fresh bucket storage.
+  For each old count 1 through 19 and new count 1 through 23, give
+  index A the old count and B eleven buckets. Use identity hashing
+  with 97 slots, key 37i mod 89. In increasing order insert into A
+  when i mod 3 is nonzero and B when i mod 5 is nonzero. Resize A
+  and query 0 through 100. Compare counts, sizes, buckets and slot
+  hits in both tables. All 44,137 rows matched.
+
+### Intrusive hash timing procedure
+
+Use the [driver](../benchmarks/intrusive_hash.mojo) and the F217
+hook setup with one active index. For n = 16, 256, 1024, 4096 and
+65536, payload i has key 331i mod n. Mode 10p + s uses p = 0 for
+n buckets and p = 1 for n/8 buckets, hashing x to
+11400714819323198485x mod 2⁶⁴. Through n = 1024 also use p = 2,
+n buckets and a constant all-ones hash. Prepare records and the
+initial bucket array before timing. Use the same records throughout.
+
+Time insertion of slots in order (s = 0), lookup of all keys 0
+through 2n−1 (1), resizing to 2n + 1 buckets including allocation
+and old head release (2), and unlink by slot in order (3). For
+lookup fold hits as slot + 1 and misses as zero into a 64-bit h,
+starting at zero, h ← 257h + x. Compare against a separately timed
+pinned `Dict` with its standard hash. Other checksums are insert
+count, new bucket count and number of removals. Check emptiness.
+For each process discard two warmup samples and retain seven, each
+of max(2, floor(2048/n)) cycles. Use three processes per binary.

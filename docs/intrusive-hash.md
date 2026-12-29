@@ -87,3 +87,26 @@ invalidates the interior chain origin on mutable calls. A traversal
 or `bucket_size[h](j)` costs O(1 + k) for k members. Neither hashes
 keys nor compares them. Both reject j outside [0,b) with
 `HookError.invalid_index`. All queries use O(1) scratch.
+
+## F220 · Rehash one membership
+
+[Example](../examples/intrusive_hash_rehash.mojo) · [Tests](../tests/test_intrusive_hash_rehash.mojo)
+
+`rehash[h](b)` requests exactly b buckets for index h, including a
+shrink below the member count. Validate b as at construction. An invalid
+request raises `HookError.invalid_range` without changing the table.
+Requesting the current count does no work beyond the check. Empty
+indices can grow or shrink. All slot numbers and addresses remain
+stable, and other indices keep their bucket counts and chain order.
+End iterator borrows before this call. Reacquire bucket numbers and
+iterators afterwards.
+
+Allocate the replacement heads before changing any link. Walk each
+old chain once, saving the next slot before prepending the current
+one to its new chain. The visited slots form the new chains and
+the saved suffixes contain exactly the unvisited slots. No key is
+rehashed or compared. For a old buckets, b new buckets and n linked
+records, work is O(a + b + n) in the worst case, including a single
+collision chain. Use O(b) additional space until the old head array
+is released. Only the head arrays allocate. The default pinned
+`Dict` has no matching external record or exact bucket-count interface.

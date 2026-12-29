@@ -274,6 +274,29 @@ struct IntrusiveHash[
             count += 1
         return count
 
+    def rehash[hook: Int = 0](mut self, buckets: Int) raises HookError:
+        """Set the exact bucket count, including on an empty index.
+
+        Reject unrepresentable or nonpositive counts with invalid_range.
+        Equal counts are a no-op. Other hooks and slot identities stay
+        fixed. Invalidate iterators. Use O(old + buckets + members) time,
+        O(buckets) new storage and no hash or equality calls.
+        """
+        _check_buckets(buckets)
+        if buckets == self.bucket_count[hook]():
+            return
+        var old = List[Int](length=buckets, fill=_END)
+        swap(old, self._heads[hook])
+        for head in old:
+            var i = head
+            while i != _END:
+                # The remaining old suffix and the rebuilt prefixes
+                # partition this chain. Save the suffix before relinking.
+                var following = self._nodes[i]._links[hook].following
+                var group = self._bucket[hook](self._nodes[i]._digest)
+                self._prepend[hook](i, group)
+                i = following
+
 
 @fieldwise_init
 struct _Bucket[
