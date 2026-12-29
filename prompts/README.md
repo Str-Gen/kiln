@@ -1,5 +1,8 @@
 # Kiln prompts for GPT-6.3 Astra
 
+For the coordinated two-batch run through F212 and E240, use the
+[nuccore and worker prompts](nuccore.md).
+
 ## One persistent session, two machines
 
 Use the [paired opening prompt and recovery guide](paired.md) when one
