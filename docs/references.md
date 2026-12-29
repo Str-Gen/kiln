@@ -10316,3 +10316,9 @@ guard slots and resumption are independent native contracts.
   Compare n, m, predicate call count, two returned iterator distances,
   and every item of the true and false prefixes, in that order.
   All 8,191 rows matched [partition_copy](bounded-selection.md#f209--partition-copy).
+- F210 uses [copy_if.hpp](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/cxx11/copy_if.hpp)
+  at the F209 revision. Compare n, m, predicate call count, returned
+  iterator distance and the written prefix. All 8,191 rows matched
+  the [scalar overload](bounded-selection.md#f210--copy-if). The
+  [benchmark](../benchmarks/bounded_selection.mojo) also compares
+  each specialized numeric output with the pinned standard filter.

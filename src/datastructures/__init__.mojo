@@ -1037,7 +1037,7 @@ from .random_spanning_tree import (
     SampledTree,
     random_spanning_tree,
 )
-from .bounded_selection import PartitionCounts, partition_copy
+from .bounded_selection import PartitionCounts, partition_copy, copy_if
 from .property_tree import (
     PropertyTree,
     PropertyKind,

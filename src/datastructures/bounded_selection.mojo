@@ -1,17 +1,22 @@
 """Stable streaming selection into bounded storage. See docs/bounded-selection.md."""
 
+from std.bit import count_trailing_zeros, pop_count
 from std.collections import ImmSpan, MutSpan
+from std.sys import compressed_store
+
+from ._lane_mask import _lane_mask
+from .stable_partition import LanePredicate
 
 
 @fieldwise_init
 struct PartitionCounts(Equatable, ImplicitlyCopyable, Writable):
-    """Written lengths of the two stable prefixes. Constant storage."""
+    """Classification counts for the consumed prefix. Constant storage."""
 
     var matched: Int
     """Items written to the true destination."""
 
     var rejected: Int
-    """Items written to the false destination."""
+    """Nonmatches, either written to the false destination or skipped."""
 
     def consumed(self) -> Int:
         """Return the input prefix length in constant time."""
@@ -49,3 +54,80 @@ def partition_copy[
             rejects[no] = source[i].copy()
             no += 1
     return PartitionCounts(yes, no)
+
+
+def copy_if[
+    T: Copyable & Deinitable
+](
+    source: ImmSpan[T, _],
+    output: MutSpan[T, _],
+    selected: Some[def(T) -> Bool],
+) -> PartitionCounts:
+    """Copy matches in order and count both matches and skipped values.
+
+    Require disjoint spans and initialized output. Preserve the unwritten
+    suffix. Test once per item through the first match that does not fit.
+    Exclude this item from both counts. Empty gives zeros. Even a full
+    buffer skips rejects. No references escape. For c consumed items use
+    O(1 + c) work plus predicate and replacement costs, and O(1) scratch.
+    """
+    var written = 0
+    for i in range(len(source)):
+        if selected(source[i]):
+            if written == len(output):
+                return PartitionCounts(written, i - written)
+            output[written] = source[i].copy()
+            written += 1
+    return PartitionCounts(written, len(source) - written)
+
+
+def copy_if[
+    dtype: DType, P: LanePredicate, //, width: Int = 1
+](
+    source: ImmSpan[Scalar[dtype], _],
+    output: MutSpan[Scalar[dtype], _],
+    selected: P,
+) -> PartitionCounts where (P.dtype == dtype):
+    """Copy numeric matches using a pure lane-independent predicate.
+
+    Use the scalar overload's bounds, ownership and prefix rules. Complete
+    groups may classify up to width - 1 lanes past the stopping point.
+    Width is a power of two in [1, 64]. No padding or extra alignment is
+    needed. Use O(width) temporary values and O(1 + consumed + width) work.
+    """
+    comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid copy width"
+    var written = 0
+    var i = 0
+    comptime if width > 1:
+        while len(source) - i >= width:
+            # SAFETY: the complete group fits, using scalar alignment.
+            var x = source.unsafe_ptr().unsafe_load[width=width](i)
+            var keep = selected.matches[width](rebind[SIMD[P.dtype, width]](x))
+            var bits = _lane_mask(keep)
+            var count = Int(pop_count(bits))
+            if count > len(output) - written:
+                # The next set bit after these writes is the blocked item.
+                while written < len(output):
+                    output[written] = source[
+                        i + Int(count_trailing_zeros(bits))
+                    ]
+                    bits &= bits - 1
+                    written += 1
+                return PartitionCounts(
+                    written, i + Int(count_trailing_zeros(bits)) - written
+                )
+            if count:
+                # SAFETY: exactly count selected values fit starting at written.
+                compressed_store(
+                    x, output.unsafe_ptr().unsafe_offset(written), keep
+                )
+                written += count
+            i += width
+    while i < len(source):
+        if selected.matches[1](rebind[Scalar[P.dtype]](source[i])):
+            if written == len(output):
+                break
+            output[written] = source[i]
+            written += 1
+        i += 1
+    return PartitionCounts(written, i - written)

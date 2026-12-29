@@ -30,3 +30,28 @@ the partition invariant of CLRS, fourth edition §7.1 to two stable
 destinations. [Stable partition](sequence-rearrangement.md) instead
 moves records inside one buffer. Two `std.iter.filter` traversals give
 the corresponding complete output sequences for a pure predicate.
+
+## F210 · Copy if
+
+[Example](../examples/copy_if.mojo) · [Tests](../tests/test_copy_if.mojo)
+
+`copy_if(source, output, selected)` copies only true items. The same
+`PartitionCounts` now counts written matches and skipped rejects.
+Even with zero space, skip all leading rejects. Stop just before the
+first match that does not fit, or consume the entire input if no such
+match exists. Resume at `counts.consumed()`. The scalar callback runs
+once in input order for each consumed item and once on the blocked
+match, if present. Rejects and blocked items are never copied.
+
+For numeric data use `copy_if[width](source, output, predicate)` with a
+pure [LanePredicate](sequence-rearrangement.md). Width is a power of
+two from 1 through 64. Width one is the default. Each complete vector
+is classified together, including any lanes after the first blocked
+match in that vector. A short tail uses scalar classification. Every
+true mask bit denotes one input position. Emit in increasing lane order
+and write only the accepted prefix. Neither end needs extra padding or
+vector alignment. Compared with [compact_masked](streaming.md), the
+predicate generates its own flags. No auxiliary flag array is needed.
+Work is O(1 + c) for c consumed items and fixed width. The lane path
+uses O(width) temporary values, and the scalar path uses O(1).
+The pinned `std.iter.filter` covers the ordered sequence of matches.
