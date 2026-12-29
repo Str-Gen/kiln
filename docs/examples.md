@@ -86,6 +86,10 @@ Check each numerical contract for floating-point options such as
 | [Minimize an objective on an interval](objective-minimization.md) | `example-brent-minimum` |
 | [Solve a triangular system](banded-triangular.md) | `example-triangular-solve` |
 | [Multiply complex sparse matrices](complex-sparse.md) | `example-complex-product` |
+| [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
+| [Count representable steps exactly](float-steps.md) | `example-float-distance` |
+| [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
+| [Measure relative and epsilon differences](float-steps.md) | `example-relative-difference` |
 | [Assemble a compressed vector](sparse-vector.md) | `example-sparse-vector` |
 | [Draw counts](count-sampling.md) | `example-poisson-sampler` |
 | [Draw a positive amount](gamma-sampling.md) | `example-gamma-sampler` |

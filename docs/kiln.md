@@ -46,6 +46,7 @@ stems. The initializer remains the compatibility layer.
 | statistics | statistics, sample_statistics, distributions, rolling, resampling | Streaming summaries, probability and resampling |
 | model checks | _binary_scale, linear_regression, chatterjee, anderson_darling, signal_statistics | [Least squares, rank dependence, normality and signal power](model-checks.md) |
 | inference | _inference, _test_tails, student_test, mean_z_test, runs_test, ljung_box | [Mean comparisons and tests of serial structure](inference.md) |
+| binary64 diagnostics | float_steps | [Representable steps, spacing and comparisons](float-steps.md) |
 | special functions | _special, _float_pair, gamma_functions, _psi, digamma, trigamma, polygamma | [Signed log gamma, ratios and derivatives](gamma-functions.md) |
 | probability kernels | _gamma_density, _gaussian_coordinates, _probability, incomplete_gamma, incomplete_beta, inverse_error, owens_t | [Incomplete integrals, quantiles and normal tails](probability-kernels.md) |
 | count distributions | count_distribution, count_laws | [Mass, direct tails and integer inverses](count-distributions.md) |

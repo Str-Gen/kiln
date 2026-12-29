@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E236 and
-F001–F204. The next groups are [floating-point steps](../prompts/e-numerics.md#wave-60--floating-point-steps)
+for supported subsets and gaps by module. Kiln implements E001–E240 and
+F001–F204. The next groups are [conditioning and convergence](../prompts/e-numerics.md#wave-61--conditioning-and-convergence)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -49,6 +49,7 @@ are complete. The [next numerical queue](../prompts/e-numerics.md) covers E233�
 | [Structured systems](../prompts/e-extensions.md#wave-57--dense-structure) | E225–E228 [banded rows and triangular solves](e-series/review-wave57.md) | [Storage and pivots](banded-triangular.md) |
 | [Complex sparse products](../prompts/e-extensions.md#wave-58--complex-sparse-products) | E229–E232 [assembly, adjoints and multiplication](e-series/review-wave58.md) | [Ordering and temporary storage](complex-sparse.md) |
 | [Compressed vectors](../prompts/e-numerics.md#wave-59--sparse-vectors) | E233–E236 [assembly, scaled addition, dot and outer products](e-series/review-wave59.md) | [Rounding and storage limits](sparse-vector.md) |
+| [Floating-point steps](../prompts/e-numerics.md#wave-60--floating-point-steps) | E237–E240 [movement, distance, spacing and diagnostics](e-series/review-wave60.md) | [Zero, overflow and saturation](float-steps.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed
