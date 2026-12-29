@@ -232,6 +232,7 @@ test-f-series = { depends-on = [
     "test-transform-property",
     "test-compose-property",
     "test-padded-zip",
+    "test-zip-three",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -459,6 +460,7 @@ example-f-series = { depends-on = [
     "example-transform-property",
     "example-compose-property",
     "example-padded-zip",
+    "example-zip-three",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -910,6 +912,8 @@ test-compose-property = "mojo run -I src tests/test_compose_property.mojo"
 example-compose-property = "mojo run -I src examples/compose_property.mojo"
 test-padded-zip = "mojo run -I src tests/test_padded_zip.mojo"
 example-padded-zip = "mojo run -I src examples/padded_zip.mojo"
+test-zip-three = "mojo run -I src tests/test_zip_three.mojo"
+example-zip-three = "mojo run -I src examples/zip_three.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

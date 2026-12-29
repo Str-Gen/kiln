@@ -38,3 +38,25 @@ to w results, so the policy must be pure. `collect()` drains exactly
 the remaining r items, including buffered lanes, to a fresh list
 in O(1+r) time and space. Empty drains produce an empty list.
 The iterator holds O(w) scratch and does O(1+max(n,m)) total work.
+
+## F226 · Three-way zip
+
+[Example](../examples/zip_three.mojo) · [Tests](../tests/test_zip_three.mojo)
+
+`zip_three(a, b, c)` borrows three spans or three strided views.
+The shortest policy yields the common logical prefix, empty when
+any input is empty. With `policy=ZipPolicy.equal` the three lengths
+must agree or construction raises `ViewError.length_mismatch` before
+reading any element. Both policies use the same domain check, exact
+bounds and exhaustion behavior as padded zip.
+
+Each row holds three independent references. `first()`, `second()`
+and `third()` retain their respective input mutabilities, even for
+move-only fields. Use immutable spans for overlapping inputs.
+Copies of a row or view alias the original cells. A borrowed iterator
+also depends on its view. Consuming iteration moves the view state.
+No elements are copied. Any valid i is less than all three lengths,
+so each column's existing stride invariant covers the corresponding
+physical position. Construction, copying, `len`, indexing, pulling
+and accessing a column take O(1) time and space. A full traversal
+costs O(1 + min(a,b,c)) time for lengths a, b and c.

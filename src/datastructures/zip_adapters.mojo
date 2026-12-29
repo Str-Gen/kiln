@@ -3,7 +3,7 @@
 from std.iter import Iterable, IterableOwned, Iterator, StopIteration
 from .strided_view import StridedView, ViewError, _LaneInput, _lane_input
 from .transformed import _LaneKernel, _LaneMap
-from .zip_view import LanePairTransform
+from .zip_view import LanePairTransform, ZipPolicy
 
 
 trait _RowSource(Copyable, Deinitable):
@@ -213,3 +213,95 @@ def padded_zip_lanes[
         },
         len(view),
     }
+
+
+@fieldwise_init
+struct _Triple[
+    A: Movable, B: Movable, C: Movable, oa: Origin, ob: Origin, oc: Origin
+](Copyable, Movable):
+    """Three borrowed cells. Copies alias the same original positions."""
+
+    var _a: Pointer[Self.A, Self.oa]
+    var _b: Pointer[Self.B, Self.ob]
+    var _c: Pointer[Self.C, Self.oc]
+
+    def first(
+        self,
+    ) -> ref[Self.oa] Self.A __accesses(
+        none Self.oa, none Self.ob, none Self.oc
+    ):
+        """Lend the first cell with the first source's mutability in O(1)."""
+        return self._a[]
+
+    def second(
+        self,
+    ) -> ref[Self.ob] Self.B __accesses(
+        none Self.oa, none Self.ob, none Self.oc
+    ):
+        """Lend the second cell with the second source's mutability in O(1)."""
+        return self._b[]
+
+    def third(
+        self,
+    ) -> ref[Self.oc] Self.C __accesses(
+        none Self.oa, none Self.ob, none Self.oc
+    ):
+        """Lend the third cell with the third source's mutability in O(1)."""
+        return self._c[]
+
+
+def _position[
+    T: Movable, o: Origin
+](view: StridedView[T, o], i: Int) -> Pointer[T, o]:
+    return Pointer(to=view._data[view._start + i * view._step])
+
+
+@fieldwise_init
+struct _Columns[
+    A: Movable, B: Movable, C: Movable, oa: Origin, ob: Origin, oc: Origin
+](Copyable, Movable, _RowSource):
+    comptime Row = _Triple[Self.A, Self.B, Self.C, Self.oa, Self.ob, Self.oc]
+    var _a: StridedView[Self.A, Self.oa]
+    var _b: StridedView[Self.B, Self.ob]
+    var _c: StridedView[Self.C, Self.oc]
+
+    def _row(self, i: Int) -> Self.Row:
+        return {
+            _position(self._a, i),
+            _position(self._b, i),
+            _position(self._c, i),
+        }
+
+
+def zip_three[
+    A: Movable, B: Movable, C: Movable, oa: Origin, ob: Origin, oc: Origin
+](
+    a: StridedView[A, oa],
+    b: StridedView[B, ob],
+    c: StridedView[C, oc],
+    *,
+    policy: ZipPolicy = ZipPolicy.shortest,
+) raises ViewError -> _Zip[_Columns[A, B, C, oa, ob, oc]]:
+    """Borrow the common prefix in O(1). Any empty column ends it.
+
+    Equal policy rejects length mismatch before access. Rows retain
+    each column's origin. Keep all backing storage live and stationary.
+    """
+    if policy == ZipPolicy.equal and (len(a) != len(b) or len(a) != len(c)):
+        raise ViewError.length_mismatch
+    return {{a.copy(), b.copy(), c.copy()}, min(len(a), min(len(b), len(c)))}
+
+
+def zip_three[
+    A: Movable, B: Movable, C: Movable, oa: Origin, ob: Origin, oc: Origin
+](
+    a: Span[A, oa],
+    b: Span[B, ob],
+    c: Span[C, oc],
+    *,
+    policy: ZipPolicy = ZipPolicy.shortest,
+) raises ViewError -> _Zip[_Columns[A, B, C, oa, ob, oc]]:
+    """Borrow three spans with the strided overload's rules and O(1) costs."""
+    return zip_three(
+        StridedView(a, 1), StridedView(b, 1), StridedView(c, 1), policy=policy
+    )

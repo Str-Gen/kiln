@@ -10586,3 +10586,13 @@ consume the sum of length, first, middle (floor(n/2)) and last items.
 Rotate scalar pair iteration and widths 1,4,8,16,32,64 by one place
 per sample. Use max(2, floor(512/n)) repetitions per sample, two
 warmups and seven timed samples in each of three processes.
+
+### Three-way and shared traversal
+
+- F226 uses the same `zip_iterator` with three underlying iterators.
+  Enumerate all three lengths from 0 through 24. Store 19i, 5−i
+  and 2i respectively. Reverse the first input, stop at the minimum
+  length and add the product of the first two fields to the third.
+  Compare lengths, positions, operands and resulting third-column
+  storage. All 105,625 rows matched. Pinned `zip` covers the common
+  prefix. Native tests check equal-length rejection and origin rules.
