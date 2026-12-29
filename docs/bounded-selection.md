@@ -76,3 +76,25 @@ visible. No count is returned on failure. The default path accepts every
 item at compile time. Both paths use constant scratch and O(1 + k) work
 for k items visited, plus callback costs. A loop over `std.iter.filter`
 gives the same subsequence for a non-throwing sink.
+
+## F212 · Indirect reads
+
+[Example](../examples/indirected.mojo) · [Tests](../tests/test_indirected.mojo)
+· [Lifetime probe](../tests/compile_fail/indirected_escape.mojo) · [Read-only probe](../tests/compile_fail/indirected_readonly.mojo)
+
+`indirected(owners)` borrows a contiguous span of `OwnedPointer[T]` or
+`ArcPointer[T]`. Index i reads `owners[i][]` by immutable reference.
+Negative indices and every index at or beyond the length raise
+`ViewError.index_out_of_bounds`. Traversal advances one slot per step
+and therefore preserves order, duplicates and shared identities, even
+with move-only payloads. An empty view yields nothing. Copyable payloads
+also work with generic `Iterable` algorithms that may request copies.
+
+The view and its copies share the original span. Neither construction
+nor traversal takes ownership, clones an owner, copies the value or
+allocates a buffer. End all borrows before moving, replacing or
+destroying any owner. During the borrow keep shared payloads stable
+through other aliases too. The span origin bounds the lifetime of the
+view, cursor and returned references. Construction, copying, indexing,
+length and each iterator step cost O(1) time and space. A complete
+traversal costs O(1 + n) and constant auxiliary storage.

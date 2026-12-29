@@ -218,6 +218,7 @@ test-f-series = { depends-on = [
     "test-partition-copy",
     "test-copy-if",
     "test-consume",
+    "test-indirected",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -431,6 +432,7 @@ example-f-series = { depends-on = [
     "example-partition-copy",
     "example-copy-if",
     "example-consume",
+    "example-indirected",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -854,6 +856,8 @@ test-copy-if = "mojo run -I src tests/test_copy_if.mojo"
 example-copy-if = "mojo run -I src examples/copy_if.mojo"
 test-consume = "mojo run -I src tests/test_consume.mojo"
 example-consume = "mojo run -I src examples/consume.mojo"
+test-indirected = "mojo run -I src tests/test_indirected.mojo"
+example-indirected = "mojo run -I src examples/indirected.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

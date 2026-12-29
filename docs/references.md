@@ -10331,3 +10331,14 @@ guard slots and resumption are independent native contracts.
   Both [sink traversals](bounded-selection.md#f211--consume-via-callback)
   matched the predicate and delivery counts, error flag and ordered
   attempt list in all 40,962 rows.
+- F212 uses Boost.Range `7481e429b023655a6e77799d5f2cf4788145d494`,
+  [indirected.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/indirected.hpp)
+  with Boost.Iterator
+  [indirect_iterator.hpp](https://github.com/boostorg/iterator/blob/9340e6ebdf17e487faf990b9d2ec7abd6cbac180/include/boost/iterator/indirect_iterator.hpp).
+  Read a noncopyable integer record per owner through the adaptor.
+  For each n from 0 to 8, use n unique owners with IDs n down to 1,
+  then all length-n sequences of three shared owners with IDs 0, 1, 2
+  in least-significant-trit-first order. Compare length, forward
+  iteration and reverse indexed access. All 9,850 rows matched
+  [indirected](bounded-selection.md#f212--indirect-reads). Invalid
+  indices, mutation and lifetime errors are native-only checks.

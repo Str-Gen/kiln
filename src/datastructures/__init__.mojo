@@ -1009,6 +1009,7 @@ from .substitution import (
     PermutationView,
 )
 from .borrowed import JoinedView, sliced_view, map_keys, map_values
+from .indirected import indirected
 from .function_adapters import compose, flow, flip, partial
 from .sequence_builder import BuilderError, SequenceBuilder
 from .variant_collection import VariantCollection, on_segment
