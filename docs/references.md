@@ -10596,3 +10596,13 @@ warmups and seven timed samples in each of three processes.
   Compare lengths, positions, operands and resulting third-column
   storage. All 105,625 rows matched. Pinned `zip` covers the common
   prefix. Native tests check equal-length rejection and origin rules.
+- F227 uses [shared_container_iterator.hpp](https://github.com/boostorg/iterator/blob/9340e6ebdf17e487faf990b9d2ec7abd6cbac180/include/boost/iterator/shared_container_iterator.hpp).
+  For n = 0…96 and each prefix length p = 0…n, populate a shared
+  vector with 19i+3 and advance a cursor by p. Return that cursor
+  out of the creating scope and copy it. Traverse the remainder
+  with the copy. Compare position, current and initial values, storage
+  identity and the number of items released during and after traversal.
+  The C++ vector counts its elements on final release. Mojo counts
+  each element destructor separately. All 161,602 rows matched.
+  Native tests also track moves, per-ID destruction, illegal writes
+  and dangling references.

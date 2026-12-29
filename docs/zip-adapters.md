@@ -60,3 +60,31 @@ so each column's existing stride invariant covers the corresponding
 physical position. Construction, copying, `len`, indexing, pulling
 and accessing a column take O(1) time and space. A full traversal
 costs O(1 + min(a,b,c)) time for lengths a, b and c.
+
+## F227 · Shared-owner traversal
+
+[Example](../examples/shared_traversal.mojo) · [Tests](../tests/test_shared_traversal.mojo)
+
+`SharedTraversal(items^)` takes an entire list, including empty,
+and holds one shared allocation for its descriptor. No element moves
+or copies. Each cursor copy takes a share and starts at the same
+logical position. Advancing either cursor leaves the other unchanged.
+The private list never resizes. A cursor can outlive its creator.
+Unlike [indirected](bounded-selection.md#f212--indirect-reads),
+the cursor itself keeps the storage alive.
+
+`len` and both `bounds()` fields give the exact remaining count.
+Index zero refers to the next item. Invalid indices, including all
+indices on exhaustion, raise `ViewError.index_out_of_bounds`.
+`__next__` advances by one or permanently raises `StopIteration` at
+the end. Indexing and direct traversal lend immutable references
+tied to the cursor. Finish borrows before moving or replacing it.
+For copyable values standard `next` can return an owned copy.
+A borrowed loop walks an independent cursor. A consuming loop takes
+the current cursor. Neither restarts at the beginning.
+
+All operations above have O(1) time and space excluding element
+costs. Walking r items takes O(1+r). The allocation and list buffer
+are shared, so even exhausted cursors keep the original capacity
+live. Releasing the last share destroys all n original elements
+once in O(1+n) time. Earlier releases cost O(1).
