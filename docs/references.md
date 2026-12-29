@@ -10527,3 +10527,28 @@ and ownership independently.
   Use the F221 layout for n = 1…128 and r = 11. For t = 0…3n−1
   read edge (137t+5) mod n, applying v ↦ 7v−1. All 24,768
   values and cumulative transform call counts matched.
+- F224 uses [compose_property_map](https://github.com/boostorg/property_map/blob/e50f16089854fe0a987f8b10d65c19e69021ff78/include/boost/property_map/compose_property_map.hpp).
+  For n = 1…256 use the F223 layout with a first map sending i to
+  (12i+7) mod n. Pass the maps to Boost in reverse argument order.
+  At each F223 query read, assign −t and read again. All 98,688
+  before/after values and physical destination values matched.
+
+### Property map timing procedure
+
+Use the [driver](../benchmarks/property_maps.mojo) and the same
+Boost maps with signed 64-bit integers. For n = 17, 257, 4096,
+65536 and 1048579 initialize edge IDs and first-map keys to i,
+storage values to 19i. Pattern p = 0 leaves both orders intact.
+For p = 1 shuffle IDs and keys independently by the
+[AVL procedure](#intrusive-avl-timing-procedure), seeds 20261230 and
+205 respectively. Mode 10p copies storage, allocates and checks the
+inverse index, consumes edge 0 and destroys both arrays. Boost
+receives an externally checked index with identical work.
+
+Mode 10p+1 reads indices 0…n−1 from the already built first map,
+looks up each resulting edge, then transforms v to 7v+3. Fold the
+result into h, initially zero, with h ← 257h + x modulo 2⁶⁴.
+Compare against pinned List indexing through both tables and the
+same arithmetic. Use max(2, floor(k/n)) repetitions, k = 2048 for
+construction and 16384 for queries. Discard two warmups, retain
+seven samples in each of three processes and compare checksums.

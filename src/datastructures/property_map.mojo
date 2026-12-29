@@ -170,3 +170,58 @@ def transform_properties[
     """
     comptime assert M.Value == Op.Input, "wrong property transform input"
     return _Transformed[M, Op, o](Pointer(to=source), operation^)
+
+
+@fieldwise_init
+struct _Composed[
+    writable: Bool,
+    //,
+    A: ReadablePropertyMap,
+    B: ReadablePropertyMap,
+    a: ImmOrigin,
+    b: Origin[mut=writable],
+](
+    Copyable,
+    Movable,
+    ReadablePropertyMap,
+    WritablePropertyMap where writable and conforms_to(B, WritablePropertyMap),
+):
+    """Two live maps in access order, with conditional forwarding of writes."""
+
+    comptime Key = Self.A.Key
+    comptime Value = Self.B.Value
+    var _first: Pointer[Self.A, Self.a]
+    var _second: Pointer[Self.B, Self.b]
+
+    def get(self, key: Self.Key) raises -> Optional[Self.Value]:
+        """Do one read per reached layer. Stop on the first miss or error."""
+        var intermediate = self._first[].get(key)
+        if not intermediate:
+            return None
+        return self._second[].get(rebind[Self.B.Key](intermediate.value()))
+
+    def put(
+        mut self, key: Self.Key, var value: Self.Value
+    ) raises where Self.writable and conforms_to(Self.B, WritablePropertyMap):
+        """Consume the value. Read once, raising on a miss, then assign once."""
+        var intermediate = self._first[].get(key)
+        if not intermediate:
+            raise Error("missing intermediate property key")
+        # SAFETY: Self.writable constrains the second origin to be mutable.
+        ref target = self._second.unsafe_mut_cast[True]()[]
+        target.put(rebind[Self.B.Key](intermediate.value()), value^)
+
+
+def compose_properties[
+    A: ReadablePropertyMap,
+    B: ReadablePropertyMap,
+    a: ImmOrigin,
+    b: Origin,
+](ref[a] first: A, ref[b] second: B) -> _Composed[A, B, a, b]:
+    """Borrow two maps in access order. O(1), including empty maps.
+
+    Each read or write looks up first, then uses its value as a key
+    in second. Finish all uses before moving or dropping either map.
+    """
+    comptime assert A.Value == B.Key, "intermediate property type mismatch"
+    return _Composed[A, B, a, b](Pointer(to=first), Pointer(to=second))

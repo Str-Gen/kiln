@@ -69,3 +69,22 @@ There is no cache. Each layer needs space for a single intermediate
 value and adds one call on hits. Dense and sparse vertex maps also
 support the general readable and writable traits without changing
 the requirements on custom vertex maps.
+
+## F224 · Composed maps
+
+[Example](../examples/compose_property.mojo) · [Tests](../tests/test_compose_property.mojo)
+
+`compose_properties(first, second)` borrows the two maps **in access
+order**. The first map's value type must equal the second's key type.
+Construction and copies store two pointers in O(1), even for empty
+maps. Keep both sources alive and in place until the last view use.
+
+`get(k)` first reads k, propagating absence or errors immediately.
+On a hit it passes the resulting key to the second map. The second
+read can also be absent or fail. If the second map is writable and
+borrowed mutably, `put(k, v^)` takes the same route and assigns v to
+that destination, consuming v even on failure. A missing first key
+raises before the second map is touched. Missing destination keys
+follow that map's assignment rules. Multiple keys may address one
+property. Copies share the maps. Each access adds O(1) control work
+and one temporary value to the cost of the operations it performs.

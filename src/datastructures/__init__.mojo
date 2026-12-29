@@ -224,6 +224,7 @@ from .property_map import (
     keyed_properties,
     PropertyTransform,
     transform_properties,
+    compose_properties,
 )
 from .vertex_property import (
     ReadableVertexMap,
