@@ -116,3 +116,62 @@ alongside the observations. At each query recover one midpoint
 and integrate the linear derivative from the nearer endpoint.
 Tests independently sum squared positive parts with breaks at the
 midpoints, and cover all four endpoint modes on global quadratics.
+
+## E251 · Quintic interpolation
+
+[Example](../examples/uniform_quintic_spline.mojo) · [Tests](../tests/test_uniform_quintic_spline.mojo)
+
+`UniformQuinticSpline(values, step, origin, left_slope, right_slope,
+left_second, right_second)` takes finite first and second derivatives
+at the endpoints. Each can be omitted independently. Supply all four
+to use as few as two samples. Estimating a missing first derivative
+requires seven samples, estimating a missing second derivative
+requires eight. Use `value(x)`, `derivative(x)` and `derivative[2](x)`.
+The derivative order is checked at compile time.
+
+Differentiate the polynomial through the nearest seven or eight
+samples to estimate endpoint data. The one-sided weights for order
+d satisfy Σwⱼjᵏ = d! when k = d and zero for the other powers
+through degree 5+d. Subtract the endpoint observation before summing
+and reverse the sign for the first derivative at the right. Constants
+then have exactly zero derivatives.
+
+### Matching four derivatives
+
+On each cell use the unique quintic Hermite interpolant with given
+values and two derivatives at each end. The values, slopes and
+second derivatives are shared between cells. In unit coordinates
+write zᵢ = (2pᵢ,qᵢ), where p and q are the first and second derivatives.
+Equating the third and fourth derivatives at interior knots gives
+
+    Bᵀ zᵢ₋₁ + A zᵢ + B zᵢ₊₁ =
+        (60(yᵢ₊₁ − yᵢ₋₁), 20((yᵢ₊₁ − yᵢ) − (yᵢ − yᵢ₋₁)))
+    A = diag(32,6)
+    B = [[14,−4],[4,−1]].
+
+The block matrix is positive definite. To see why, set all sample
+values and the outer derivative data to zero. On each cell integrate
+the squared third derivative by parts three times. The sixth derivative
+vanishes inside each cell. The remaining endpoint terms are the
+third derivative times q minus the fourth derivative times p.
+Substitution of the endpoint quintics and summation gives three
+times the quadratic form of the displayed matrix. Zero energy
+would give a single quadratic across all cells by continuity of
+the first two derivatives. The left endpoint data force it to be
+identically zero. This also proves uniqueness.
+
+Subtract the known endpoint contributions. Eliminate each block
+using the previous normalized upper block, so the next pivot is
+the positive-definite Schur complement. Check the first diagonal
+and determinant before each inverse. Two Float64 lanes store each
+column. A forward and backward pass use O(n) operations and memory.
+The resulting C⁴ curve retains one observation and one derivative
+pair per sample. The two-sample case needs no solve.
+
+For ordinary queries use the [factored Hermite basis](shape-interpolation.md)
+from the nearer end. In both uniform splines a non-knot local distance
+below 10⁻⁴⁰ selects Horner evaluation with separate binary exponents
+for the distance ratio and partial results. A small normalized power
+can otherwise round to zero before multiplication by a large sample.
+Tests cover exact endpoint data, all 16 boundary modes, truncated
+fifth powers, reversal, underflow and output overflow.

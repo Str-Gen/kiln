@@ -131,5 +131,14 @@ def test_invalid_inputs() raises:
         y[1] = 2
 
 
+def test_tiny_offset_large_sample() raises:
+    var y: List[Float64] = [0, 1e300, 2e300]
+    var line = Spline(y, 1e300)
+    assert_true(abs(line.value(1e-200) / 1e-200 - 1) < 1e-13)
+    var z: List[Float64] = [0, 1e300, 4e300]
+    var parabola = Spline(z)
+    assert_true(abs(parabola.value(1e-180) / 1e-60 - 1) < 1e-13)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

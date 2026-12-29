@@ -10481,3 +10481,15 @@ absolute budget. The maximum discrepancies in 66,696 pairs were
 8.89×10⁻¹⁶ and 1.78×10⁻¹⁵ or less. Kiln rejects extrapolation
 past the final sample even though the Boost detail guard admits
 a further step beyond its advertised `t_max()`.
+
+For [cardinal_quintic_b_spline.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/cardinal_quintic_b_spline.hpp)
+and [its detail header](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/cardinal_quintic_b_spline_detail.hpp)
+use the quadratic protocol with n in {8,9,17,64,257}. Also independently
+supply second derivatives −0.5 and 0.25 or omit them. Pass the
+endpoint pairs in (first, second) order to Boost. Compare value,
+h times first derivative and h² times second derivative, using
+absolute budgets of 2×10⁻¹¹, 2×10⁻¹⁰ and 2×10⁻⁹. Across 269,040
+triples the worst differences were below 3.82×10⁻¹⁴, 8.89×10⁻¹⁴
+and 3.70×10⁻¹³ respectively. Boost requires eight samples even
+when derivatives are supplied. Shorter Kiln cases use independent
+quintic fixtures.
