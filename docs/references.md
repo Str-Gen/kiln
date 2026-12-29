@@ -10399,3 +10399,10 @@ key. The Kiln span adds exclusive binding and local indices.
   number, size and slot IDs in both traversal directions. All 83,653
   rows matched. The [native model](../tests/intrusive_avl_model.mojo)
   uses pinned stable sort and recomputes heights and parent links.
+- F215 uses `equal_range` from the same
+  [AVL tree](https://github.com/boostorg/intrusive/blob/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive/avltree.hpp).
+  Build the F214 sequences in reverse slot order. Query each integer
+  from −1 through 3. Compare both endpoints (end = −1) and the ordered
+  slot sequence between them. All 49,205 rows matched. Native
+  comparisons additionally count each descent and check nonidentical
+  equivalent strings, move-only keys and invalidation on mutation.

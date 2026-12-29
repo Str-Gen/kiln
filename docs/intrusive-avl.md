@@ -14,7 +14,8 @@ index does not allocate or free individual nodes.
 initially with no linked records. A record is free, bound but detached,
 or linked. A free slot has a distinct parent sentinel. Height zero separates
 a bound detached slot from a root. A nonroot member has a parent slot.
-The constructor checks the whole span for existing claims before marking any record bound.
+The constructor checks the whole span for existing claims before marking
+any record bound.
 An overlap raises `HookError.already_bound`, leaving every hook unchanged.
 Disjoint spans are independent. Dropping the view clears every claim,
 including linked records, without moving or destroying keys or payloads.
@@ -67,3 +68,29 @@ O(log(n+1)) for n linked records. Search and repair take O(log(n+2))
 worst-case time with constant-time comparisons. Each navigation call
 has the same worst-case bound. A complete walk costs O(1 + n) because
 each link is crossed at most twice. All paths use constant scratch.
+
+## F215 · Equivalent keys
+
+[Example](../examples/intrusive_avl_equal_range.mojo) · [Tests](../tests/test_intrusive_avl_equal_range.mojo)
+· [Invalidation probe](../tests/compile_fail/intrusive_avl_stale.mojo)
+
+`lower_bound(key)` returns the first slot whose key does not precede
+the query. `upper_bound(key)` returns the first strictly later slot.
+Both return `None` if no such slot exists. The half-open interval
+between these bounds is precisely the set of equivalent keys under
+the selected ordering. `equal_range(key)` computes the two endpoints
+once and yields slot indices in stable order. It retains a borrow of
+the tree and does not retain the query. Missing keys and empty trees
+give empty ranges. End iteration and discard all cursor copies before
+moving or structurally editing the tree.
+The cursor carries an interior origin for tree links. A mutating
+call invalidates copies even if that call leaves the order unchanged.
+
+On a candidate, descend left looking for an earlier qualifying slot.
+Otherwise the entire left subtree and the current node precede the
+boundary. Keeping the last candidate therefore finds the first slot
+at the boundary. Each descent takes at most one comparison per level,
+O(log(n+2)) worst-case. Successor traversal over k matches visits at
+most O(k) interior links and O(log(n+2)) links at the two fringes,
+giving O(log(n+2) + k) time and constant scratch for the complete
+query with constant-time comparisons. No key or value copy is needed.

@@ -221,6 +221,7 @@ test-f-series = { depends-on = [
     "test-indirected",
     "test-intrusive-avl-hooks",
     "test-intrusive-avl-insert",
+    "test-intrusive-avl-equal-range",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -437,6 +438,7 @@ example-f-series = { depends-on = [
     "example-indirected",
     "example-intrusive-avl-hooks",
     "example-intrusive-avl-insert",
+    "example-intrusive-avl-equal-range",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -866,6 +868,8 @@ test-intrusive-avl-hooks = "mojo run -I src tests/test_intrusive_avl_hooks.mojo"
 example-intrusive-avl-hooks = "mojo run -I src examples/intrusive_avl_hooks.mojo"
 test-intrusive-avl-insert = "mojo run -I src tests/test_intrusive_avl_insert.mojo"
 example-intrusive-avl-insert = "mojo run -I src examples/intrusive_avl_insert.mojo"
+test-intrusive-avl-equal-range = "mojo run -I src tests/test_intrusive_avl_equal_range.mojo"
+example-intrusive-avl-equal-range = "mojo run -I src examples/intrusive_avl_equal_range.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

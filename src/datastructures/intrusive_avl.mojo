@@ -1,6 +1,7 @@
 """A balanced multiset over fixed records. See docs/intrusive-avl.md."""
 
 from std.collections import MutSpan
+from std.iter import Iterator, StopIteration
 
 from .intrusive import HookError, _END, _FREE, _position
 
@@ -259,3 +260,82 @@ struct IntrusiveAVL[
         if not self.linked(i):
             raise HookError.wrong_owner
         return _position(self._step[False](i))
+
+    def _bound[upper: Bool](self, key: Self.K) -> Int:
+        var candidate = _END
+        var here = self._root
+        while here != _END:
+            var qualifies: Bool
+            comptime if upper:
+                qualifies = Self.less(key, self._nodes[here].key)
+            else:
+                qualifies = not Self.less(self._nodes[here].key, key)
+            if qualifies:
+                candidate = here
+                here = self._nodes[here]._hook.left
+            else:
+                here = self._nodes[here]._hook.right
+        return candidate
+
+    def lower_bound(self, key: Self.K) -> Optional[Int]:
+        """First slot not ordered before key, or None if absent or empty.
+
+        Borrow key for this query only. O(log(n+2)) time and comparisons
+        with constant-time comparison. O(1) scratch.
+        """
+        return _position(self._bound[False](key))
+
+    def upper_bound(self, key: Self.K) -> Optional[Int]:
+        """First slot strictly after key in the order. See lower_bound."""
+        return _position(self._bound[True](key))
+
+    def equal_range(
+        self, key: Self.K
+    ) -> _Equal[
+        Self.K,
+        Self.V,
+        Self.o,
+        Self.less,
+        origin_of(self),
+        origin_of(self)._get_owned_interior["links"],
+    ]:
+        """Borrow equivalent slots in insertion order, empty on a miss.
+
+        No retained key. End the borrow before editing or moving the tree.
+        O(log(n+2)) comparisons to find the bounds and O(log(n+2) + k)
+        time including k results for O(1) comparisons. O(1) scratch.
+        """
+        return {
+            Pointer(to=self),
+            self._bound[False](key),
+            self._bound[True](key),
+        }
+
+
+@fieldwise_init
+struct _Equal[
+    K: Comparable & Movable & Deinitable,
+    V: Movable & Deinitable,
+    o: MutOrigin,
+    less: def(K, K) thin -> Bool,
+    t: ImmOrigin,
+    # The tree pointer keeps the view alive. This separate interior
+    # origin invalidates all cursor copies on a mutating tree call.
+    links: ImmOrigin,
+](Copyable, Iterator, Movable):
+    comptime Element = Int
+    var _tree: ImmPointer[
+        IntrusiveAVL[Self.K, Self.V, Self.o, Self.less], Self.t
+    ]
+    var _current: Int
+    var _end: Int
+
+    def __iter__(self) -> Self:
+        return self.copy()
+
+    def __next__(mut self) raises StopIteration -> Int:
+        if self._current == self._end:
+            raise StopIteration()
+        var i = self._current
+        self._current = self._tree[]._step[True](i)
+        return i
