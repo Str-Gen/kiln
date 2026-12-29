@@ -64,9 +64,9 @@ words in sequence. These cases do not justify a SIMD or parallel API.
 | Intel Mojo | 7.60 | 349436 | 128648 | 21812 |
 | Intel Boost | 2.07 | 554792 | 41777 | 13700 |
 
-For a separate Intel allocation check restrict the driver to n = 65
+For separate allocation checks on both CPUs restrict the driver to n = 65
 and one sample, with one and then two repetitions. The aligned
-allocation counts were 5,250 and 7,048. The extra pass through the
+allocation counts on each CPU were 5,250 and 7,048. The extra pass through the
 seven cases therefore requested 1,798 allocations, including temporary
 graph storage and results. The full timing workloads were run separately.
 See `profiling/F205/{amd,intel}/trial1/` locally.

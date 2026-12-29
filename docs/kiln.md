@@ -101,6 +101,8 @@ stems. The initializer remains the compatibility layer.
 | graph communities | community | [Modularity, moves, contraction and Louvain clustering](community.md) |
 | graph augmentation | graph_augmentation, betweenness_clustering, random_spanning_tree | [Connectivity and planar repairs](graph-augmentation.md), [cuts](betweenness-clustering.md) and [tree sampling](random-spanning-tree.md) |
 | bounded selection | bounded_selection, indirected | [Stable copies, fallible sinks and indirect reads](bounded-selection.md) |
+| F213–F216 intrusive ordering | intrusive_avl | [AVL hooks, stable insertion, equal ranges and unlinking](intrusive-avl.md) |
+| F217–F220 intrusive hashing | intrusive_hash | [Independent hash hooks, unique keys, buckets and rehashing](intrusive-hash.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

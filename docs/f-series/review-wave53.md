@@ -73,7 +73,7 @@ The AMD executable uses AVX-512 `vpcompressd`. The Intel host has
 AVX2 and lacks that operation. Input predictability and size change the
 ranking. Keep the scalar default. Choose a wider policy only after
 measuring the intended distribution. The scalar callback and lane
-paths allocate no output buffers. A separate Intel run counted exactly
+paths allocate no output buffers. Separate runs on both CPUs each counted
 385 aligned allocations, corresponding to the 35 fixtures with input,
 reference, eight validation buffers and one timed output per fixture.
 

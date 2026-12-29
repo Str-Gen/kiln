@@ -31,7 +31,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `heap` | Implemented | [D-ary, binomial, Fibonacci, pairing and skew heaps](heaps.md), [mutable d-ary handles](blue1/handle_heap.md) and [addressable Fibonacci priorities](addressable-storage.md) | Stable references across melds |
 | `icl` | Implemented | [Joining sets and maps](interval-algebra.md), [split sets](blue1/split_interval_set.md) and [split maps](blue1/split_interval_map.md) | General open and closed endpoint policies |
 | `dynamic_bitset`, `bloom` | Implemented | [DynamicBitSet](dynamic-bitset.md), [block import/export](blue1/bit_blocks.md), [rank and select](blue1/bit_select.md), [BloomFilter](blue1/bloom_filter.md), [blocked Bloom keys and packed queries](packed-masks.md#blocked-bloom-membership) | Multiple blocks per key and custom block types |
-| `intrusive` | Implemented | [Borrowed record lists, multiple hooks and a queue](intrusive.md) | Intrusive tree and hash indices |
+| `intrusive` | Implemented | [Borrowed record lists, multiple hooks and a queue](intrusive.md), [AVL multiset](intrusive-avl.md) and [independent hash indices](intrusive-hash.md) | Intrusive treaps and automatic unlink |
 | `ptr_container` | Implemented | [Sequences of unique owners, cloning, transfer and sorted maps](pointer-container.md) | Unordered containers and circular buffers |
 | `flyweight`, `pool` | Implemented | [Contiguous byte runs, object blocks and generic interning](block-pools.md), [StringPool](blue1/string_pool.md), [SlotArena](blue1/slot_arena.md) | Global factories and custom upstream allocators |
 | `assign` | Implemented | [Bounded generation, repetition, extension and fixed-array output](sequence-builder.md) | Associative container insertion |

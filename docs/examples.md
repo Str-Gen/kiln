@@ -45,6 +45,14 @@ Check each numerical contract for floating-point options such as
 | [Resume a bounded copy](bounded-selection.md#f210--copy-if) | `example-copy-if` |
 | [Feed a stateful sink](bounded-selection.md#f211--consume-via-callback) | `example-consume` |
 | [Read shared records by reference](bounded-selection.md#f212--indirect-reads) | `example-indirected` |
+| [Borrow records for an AVL tree](intrusive-avl.md#f213--hooks-and-ownership) | `example-intrusive-avl-hooks` |
+| [Insert equivalent keys in stable order](intrusive-avl.md#f214--ordered-insertion) | `example-intrusive-avl-insert` |
+| [Find an equivalent run](intrusive-avl.md#f215--equivalent-keys) | `example-intrusive-avl-equal-range` |
+| [Unlink an AVL slot for reuse](intrusive-avl.md#f216--unlink-and-reuse) | `example-intrusive-avl-unlink` |
+| [Bind two indices over the same slots](intrusive-hash.md#f217--independent-hooks) | `example-intrusive-hash-hooks` |
+| [Check unique keys per index](intrusive-hash.md#f218--unique-insertion-and-detachment) | `example-intrusive-hash-insert` |
+| [Visit a hash bucket](intrusive-hash.md#f219--lookup-and-buckets) | `example-intrusive-hash-lookup` |
+| [Rebuild one index while retaining the other](intrusive-hash.md#f220--rehash-one-membership) | `example-intrusive-hash-rehash` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

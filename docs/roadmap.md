@@ -119,6 +119,8 @@ See the last row for the latest reviewed F-series group.
 | F201–F204 | [Wall time, decimal seconds and progress](elapsed-time.md) | [Wave 51](f-series/review-wave51.md) |
 | F205–F208 | [Graph augmentation](graph-augmentation.md), [clustering](betweenness-clustering.md) and [sampling](random-spanning-tree.md) | [Wave 52](f-series/review-wave52.md) |
 | F209–F212 | [Stable bounded copies, fallible sinks and indirect reads](bounded-selection.md) | [Wave 53](f-series/review-wave53.md) |
+| F213–F216 | [AVL hooks, stable insertion, equal ranges and unlinking](intrusive-avl.md) | [Wave 54](f-series/review-wave54.md) |
+| F217–F220 | [Independent hash hooks, unique keys, buckets and rehashing](intrusive-hash.md) | [Wave 55](f-series/review-wave55.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
