@@ -2,7 +2,7 @@
 
 from std.collections import MutSpan
 
-from .intrusive import HookError, _END, _FREE
+from .intrusive import HookError, _END, _FREE, _position
 
 
 def _ascending[K: Comparable](a: K, b: K) -> Bool:
@@ -116,3 +116,146 @@ struct IntrusiveAVL[
         """Borrow the payload in O(1), even for a detached record."""
         self._index(i)
         return self._nodes[i].value
+
+    def _height(self, i: Int) -> Int:
+        return 0 if i == _END else self._nodes[i]._hook.height
+
+    def height(self) -> Int:
+        """Return the number of levels in O(1), zero when empty."""
+        return self._height(self._root)
+
+    @inline(.always)
+    def _child[right: Bool](self, i: Int) -> Int:
+        comptime if right:
+            return self._nodes[i]._hook.right
+        else:
+            return self._nodes[i]._hook.left
+
+    @inline(.always)
+    def _attach[right: Bool](mut self, parent: Int, child: Int):
+        comptime if right:
+            self._nodes[parent]._hook.right = child
+        else:
+            self._nodes[parent]._hook.left = child
+        if child != _END:
+            self._nodes[child]._hook.parent = parent
+
+    def _replace(mut self, previous: Int, new: Int):
+        var parent = self._nodes[previous]._hook.parent
+        if parent == _END:
+            self._root = new
+            if new != _END:
+                self._nodes[new]._hook.parent = _END
+        elif self._nodes[parent]._hook.left == previous:
+            self._attach[False](parent, new)
+        else:
+            self._attach[True](parent, new)
+
+    def _refresh(mut self, i: Int):
+        var left = self._height(self._nodes[i]._hook.left)
+        var right = self._height(self._nodes[i]._hook.right)
+        self._nodes[i]._hook.height = 1 + max(left, right)
+
+    def _balance(self, i: Int) -> Int:
+        return self._height(self._nodes[i]._hook.left) - self._height(
+            self._nodes[i]._hook.right
+        )
+
+    def _rotate[left: Bool](mut self, i: Int):
+        # A left rotation promotes the right child. The inside subtree
+        # changes parent but stays between the same two records in order.
+        var pivot = self._child[left](i)
+        var inside = self._child[not left](pivot)
+        self._replace(i, pivot)
+        self._attach[left](i, inside)
+        self._attach[not left](pivot, i)
+        self._refresh(i)
+        self._refresh(pivot)
+
+    def _repair(mut self, start: Int):
+        var i = start
+        while i != _END:
+            var parent = self._nodes[i]._hook.parent
+            var delta = self._balance(i)
+            if delta > 1:
+                var left = self._nodes[i]._hook.left
+                if self._balance(left) < 0:
+                    self._rotate[True](left)
+                self._rotate[False](i)
+            elif delta < -1:
+                var right = self._nodes[i]._hook.right
+                if self._balance(right) > 0:
+                    self._rotate[False](right)
+                self._rotate[True](i)
+            else:
+                self._refresh(i)
+            i = parent
+
+    def insert(mut self, i: Int) raises HookError:
+        """Link slot i after equivalent keys, without moving any record.
+
+        Reject a linked slot with already_linked. Works on an empty tree.
+        Worst-case O(log(n+2)) comparisons and time for n linked slots
+        with constant-time comparisons. Use O(1) scratch.
+        """
+        if self.linked(i):
+            raise HookError.already_linked
+        var parent = _END
+        var here = self._root
+        var left = False
+        while here != _END:
+            parent = here
+            left = Self.less(self._nodes[i].key, self._nodes[here].key)
+            here = self._child[False](here) if left else self._child[True](here)
+        self._nodes[i]._hook = _Hook(parent, _END, _END, 1)
+        if parent == _END:
+            self._root = i
+        elif left:
+            self._nodes[parent]._hook.left = i
+        else:
+            self._nodes[parent]._hook.right = i
+        self._size += 1
+        self._repair(parent)
+
+    def _extreme[last: Bool](self, start: Int) -> Int:
+        var i = start
+        while i != _END:
+            var child = self._child[last](i)
+            if child == _END:
+                break
+            i = child
+        return i
+
+    def first(self) -> Optional[Int]:
+        """Return the first slot or None when empty in O(log(n+2)) time."""
+        return _position(self._extreme[False](self._root))
+
+    def last(self) -> Optional[Int]:
+        """Return the last slot or None when empty in O(log(n+2)) time."""
+        return _position(self._extreme[True](self._root))
+
+    def _step[forward: Bool](self, start: Int) -> Int:
+        var child = self._child[forward](start)
+        if child != _END:
+            return self._extreme[not forward](child)
+        var i = start
+        var parent = self._nodes[i]._hook.parent
+        while parent != _END and i == self._child[forward](parent):
+            i = parent
+            parent = self._nodes[i]._hook.parent
+        return parent
+
+    def after(self, i: Int) raises HookError -> Optional[Int]:
+        """Return the next slot or None at the end in O(log(n+2)) time.
+
+        Require a linked slot. A detached slot raises wrong_owner.
+        """
+        if not self.linked(i):
+            raise HookError.wrong_owner
+        return _position(self._step[True](i))
+
+    def before(self, i: Int) raises HookError -> Optional[Int]:
+        """Return the preceding slot or None at the start. See after."""
+        if not self.linked(i):
+            raise HookError.wrong_owner
+        return _position(self._step[False](i))

@@ -10391,3 +10391,11 @@ key. The Kiln span adds exclusive binding and local indices.
   and destruction counts before and after releasing record storage.
   All 8,385 rows matched. [Native tests](intrusive-avl.md) also cover
   overlapping claims, moved views and rejected writes to keys.
+- F214 uses the same member hook and multiset, including
+  [avltree_algorithms.hpp](https://github.com/boostorg/intrusive/blob/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive/avltree_algorithms.hpp).
+  Enumerate ternary key sequences of length 0 through 8 in
+  least-significant-trit-first order. Insert slots in storage order,
+  without hints. At every prefix including zero, compare n, sequence
+  number, size and slot IDs in both traversal directions. All 83,653
+  rows matched. The [native model](../tests/intrusive_avl_model.mojo)
+  uses pinned stable sort and recomputes heights and parent links.
