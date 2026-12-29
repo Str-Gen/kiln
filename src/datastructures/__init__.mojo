@@ -1487,3 +1487,4 @@ from .objective_minimization import (
 )
 from .triangular_matrix import TriangularMatrix
 from .complex_sparse import ComplexSparseEntry, ComplexCSRMatrix
+from .sparse_vector import SparseVector, SparseVectorEntry

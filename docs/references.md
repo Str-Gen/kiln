@@ -10242,3 +10242,34 @@ other entries zero. Use x(j) = (1, j−1) and y(i) = (i, −2).
 Compare the first nonzero count, `prod(a,x)`, `prod(herm(a),y)`
 and every cell of `sparse_prod(a,b,c)`, including implicit zeros,
 with the native and independent dense results. See [wave 58](e-series/review-wave58.md).
+
+## Numerical panels from E233
+
+The [Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+at HEAD on 2026-12-29 pins the following comparison modules and
+dependencies under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use their include trees at the recorded gitlinks. Keep the sources,
+notices and adapters under ignored `sources/`. Build isolated C++17
+adapters with GCC 13.3, `-O3 -DNDEBUG -ffp-contract=off -MD`. Inspect
+dependencies for system Boost headers. Use the [pinned stdlib](#shared-sources-for-the-cpu-algorithms)
+and `pixi run --locked mojo build -O3 --fp-mode contract=off -I src`
+for the native counterparts under `experiments/<ID>/tests/`. Compare
+the complete output streams. Timings use separate programs.
+
+### Boost.uBLAS compressed vectors
+
+Use [vector_sparse.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/vector_sparse.hpp)
+at `212d9b43ad02080bb5a5d8729fcbc2e281516708`. Use a zero-based
+`compressed_vector<double>` with std::vector index and value arrays.
+For s from 0 to 1,023 set n = s mod 41. For n positive insert the
+following pairs in increasing j for 0 ≤ j < (31s mod 89).
+
+- i = (17j+s+j²) mod n
+- v = (19j+11s) mod 23 − 11
+- Also insert (i,−v) immediately after (i,v) when j mod 7 = 0.
+
+Use `a(i) += v` in Boost. Its storage can retain explicit zeros, so
+skip them when reporting the support. Compare the size, normalized
+nonzero count, every retained index and value and all n logical
+weights as integers. These sums are exact. Native [assembly tests](sparse-vector.md)
+also exercise inputs for which serial addition can lose a residual.

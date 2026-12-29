@@ -86,6 +86,7 @@ Check each numerical contract for floating-point options such as
 | [Minimize an objective on an interval](objective-minimization.md) | `example-brent-minimum` |
 | [Solve a triangular system](banded-triangular.md) | `example-triangular-solve` |
 | [Multiply complex sparse matrices](complex-sparse.md) | `example-complex-product` |
+| [Assemble a compressed vector](sparse-vector.md) | `example-sparse-vector` |
 | [Draw counts](count-sampling.md) | `example-poisson-sampler` |
 | [Draw a positive amount](gamma-sampling.md) | `example-gamma-sampler` |
 | [Simulate a lifetime](tail-sampling.md) | `example-weibull-sampler` |

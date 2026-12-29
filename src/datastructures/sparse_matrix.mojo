@@ -42,16 +42,18 @@ def _check_entries(
     return ordered
 
 
-def _sum_entries(group: ImmSpan[SparseEntry, _]) -> Float64:
+def _sum_entries[
+    T: AnyType
+](group: ImmSpan[T, _], weight: Some[def(T) -> Float64]) -> Float64:
     # Each entry was validated and this group is nonempty.
     if len(group) == 1:
-        return group[0].value
+        return weight(group[0])
     if len(group) == 2:
-        return group[0].value + group[1].value
+        return weight(group[0]) + weight(group[1])
     var bins = _Bins(fill=0)
     var unit = _Factor(1)
     for item in group:
-        _add_product(bins, unit, _Factor(item.value), 1)
+        _add_product(bins, unit, _Factor(weight(item)), 1)
     return _round_products(bins)
 
 
@@ -69,7 +71,7 @@ def _compact(mut data: List[SparseEntry]) raises MatrixError -> Int:
             and data[stop].col == first.col
         ):
             stop += 1
-        var value = _sum_entries(data[start:stop])
+        var value = _sum_entries(data[start:stop], lambda e: e.value)
         if not isfinite(value):
             raise MatrixError.arithmetic_failure()
         if value != 0:
