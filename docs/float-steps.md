@@ -36,3 +36,22 @@ rank back to magnitude and sign. Work is independent of jump length.
 The [tests](../tests/test_float_advance.mojo) compare small movements
 bit-for-bit with repeated pinned `std.math.nextafter`. The latter
 accepts a direction value and moves by at most one position.
+
+## E238 · Exact signed distance
+
+`float_distance(a,b)` returns the signed Int128 count of steps from
+finite a to finite b. Raise a nonfinite argument error for NaNs or
+infinities. Widen each rank before subtracting. The maximum absolute
+count 2M is less than 2⁶⁴ but exceeds Int64.max. Every finite
+rank corresponds to exactly one numerical value, so the distance is
+antisymmetric and additive. Advancing by this count recovers b up to
+the sign of a zero. The two zeros are zero steps apart.
+
+`float_distance_many(a,b)` returns a new list of Int128 values.
+The spans may coincide. Reject unequal lengths, then reject output
+payloads above Int.max bytes with overflow at the first unaddressable
+index, then check elements in order. The [example](../examples/float_distance.mojo)
+crosses the entire finite range. The [tests](../tests/test_float_distance.mojo)
+count adjacent values directly with `std.math.nextafter` and use
+power-of-two intervals as independent large distances. The pinned
+stdlib does not provide a wide signed step count.

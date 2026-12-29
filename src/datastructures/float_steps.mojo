@@ -3,8 +3,14 @@
 from std.collections import ImmSpan
 from std.math import isfinite
 from std.memory import bitcast
+from std.sys import size_of
 from ._probability import _load_tail
-from ._special import SpecialFunctionError, _special_values
+from ._special import (
+    SpecialFunctionError,
+    _special_blocks,
+    _special_values,
+    _special_width,
+)
 
 
 comptime _MAX_RANK = Int128(0x7FEFFFFFFFFFFFFF)
@@ -87,3 +93,52 @@ def float_advance_many[
         return _advance[width](x, _load_tail[width, .int128](steps, i), i)
 
     return _special_values[width](values, apply)
+
+
+def _distance[
+    w: Int
+](
+    a: SIMD[.float64, w], b: SIMD[.float64, w], base: Int
+) raises SpecialFunctionError -> SIMD[.int128, w]:
+    var valid = isfinite(a) & isfinite(b)
+    if not valid.reduce_and():
+        for j in range(w):
+            if not valid[j]:
+                raise SpecialFunctionError.nonfinite_argument(base + j)
+    return _rank[w](b).cast[.int128]() - _rank[w](a).cast[.int128]()
+
+
+def float_distance(
+    a: Float64, b: Float64
+) raises SpecialFunctionError -> Int128:
+    """Count signed steps from finite a to finite b exactly in O(1).
+
+    Positive means increasing. The two zeros are zero steps apart.
+    """
+    return _distance[1](a, b, 0)
+
+
+def float_distance_many[
+    width: Int = 1
+](
+    a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
+) raises SpecialFunctionError -> List[Int128]:
+    """Count exact steps from a to b per pair. Equal lengths are required.
+
+    Reject unaddressable output before checking finite elements in order.
+    Borrow both spans and return a new list, empty for empty inputs.
+    O(1+n) time and output space, O(1) scratch for width 1, 2, 4 or 8.
+    """
+    _special_width[width]()
+    if len(a) != len(b):
+        raise SpecialFunctionError.length_mismatch()
+    comptime limit = Int.max // size_of[Int128]()
+    if len(a) > limit:
+        raise SpecialFunctionError.overflow(limit)
+
+    def apply(
+        x: SIMD[.float64, width], i: Int
+    ) raises SpecialFunctionError {b} -> SIMD[.int128, width]:
+        return _distance[width](x, _load_tail[width](b, i), i)
+
+    return _special_blocks[width, .int128](a, apply)

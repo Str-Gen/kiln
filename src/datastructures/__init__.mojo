@@ -1488,4 +1488,9 @@ from .objective_minimization import (
 from .triangular_matrix import TriangularMatrix
 from .complex_sparse import ComplexSparseEntry, ComplexCSRMatrix
 from .sparse_vector import SparseVector, SparseVectorEntry
-from .float_steps import float_advance, float_advance_many
+from .float_steps import (
+    float_advance,
+    float_advance_many,
+    float_distance,
+    float_distance_many,
+)

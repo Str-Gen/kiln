@@ -1065,6 +1065,7 @@ example-e-series = { depends-on = [
     "example-sparse-dot",
     "example-sparse-outer",
     "example-float-advance",
+    "example-float-distance",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1304,6 +1305,7 @@ test-e-series = { depends-on = [
     "test-sparse-dot",
     "test-sparse-outer",
     "test-float-advance",
+    "test-float-distance",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1315,6 +1317,8 @@ example-sparse-outer = "mojo run --fp-mode contract=off -I src examples/sparse_o
 test-sparse-outer = "mojo run --fp-mode contract=off -I src tests/test_sparse_outer.mojo"
 example-float-advance = "mojo run --fp-mode contract=off -I src examples/float_advance.mojo"
 test-float-advance = "mojo run --fp-mode contract=off -I src tests/test_float_advance.mojo"
+example-float-distance = "mojo run --fp-mode contract=off -I src examples/float_distance.mojo"
+test-float-distance = "mojo run --fp-mode contract=off -I src tests/test_float_distance.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

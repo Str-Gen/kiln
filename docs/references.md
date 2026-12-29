@@ -10309,3 +10309,16 @@ one or three representable positions below 2¹⁰²³ in magnitude and
 move past it by a finite jump. The [native tests](../tests/test_float_advance.mojo)
 check both signs against repeated `nextafter`. The two APIs also differ
 in the accepted count type, C++ int versus Mojo Int128.
+
+For `float_distance` from the same header draw 65,536 ordered pairs.
+Start s = 20261230. For each value update s to
+6364136223846793005s + 1442695040888963407 modulo 2⁶⁴. Interpret the
+bits as binary64 after toggling bit 52 if all exponent bits were set.
+Index pairs from zero. Replace b by the neighbor of a toward zero
+at indices 0 mod 4, and by −a at indices 1 mod 4. Compare the raw
+bits of the Boost result to the correctly rounded conversion of the
+Kiln Int128 count. Round-trip through Kiln advance using the integer
+count. All pairs agreed after conversion and all round trips passed.
+49,099 counts lost precision in binary64, by up to 1,022 positions.
+Every count through 2⁵³ in magnitude is exactly representable. Beyond
+that point the spacing doubles at each power of two.
