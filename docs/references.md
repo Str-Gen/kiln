@@ -10340,3 +10340,19 @@ relative overflow to the greatest finite value, as specified by
 All 65,792 pairs agreed for both diagnostics. Boost returned positive
 infinity for 4,113 relative differences. Neither epsilon path needed
 any correction.
+
+### Boost.Math conditioning and convergence
+
+Use the [E233 numerical setup](#numerical-panels-from-e233) and
+[condition_numbers.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/condition_numbers.hpp)
+at Boost.Math `4786dccb6968cc60996879e6eefd19bcc8ad0f10`.
+For cases k = 0 through 4,095 start each accumulator empty. Draw
+k mod 129 words from the continuous [step generator](#boostmath-binary64-steps)
+with seed 20261230. Use bits 32–43 minus 2,048, replacing every
+term by zero when 11 divides k. Also subtract each term immediately
+after adding it when 7 divides k. Compare sum, L1 norm and condition
+of `tools::summation_condition_number<double>` (default Kahan mode)
+with Kiln width four. Compare bits, classifying NaNs together. All
+12,288 fields agreed. These short integer sequences have exact
+intermediate totals. Kiln's exact merging and rounding for general
+finite inputs are stronger guarantees.

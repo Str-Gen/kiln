@@ -198,34 +198,39 @@ struct BigRational(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
         Overflow yields signed infinity. Scale by no more than 1074
         bits and round a single integer quotient with its exact residual.
         """
-        if not self:
-            return 0
-        # Exactly representable operands below 2^53 need just one
-        # binary64 division, far from the subnormal boundary.
-        if self._num.bit_length() <= 53 and self._den.bit_length() <= 53:
-            var x = Float64(self._num._unsigned()) / Float64(
-                self._den._unsigned()
-            )
-            return -x if self._num._negative else x
-        var sign_bit = UInt64(self._num._negative) << 63
-        var diff = self._num.bit_length() - self._den.bit_length()
-        if diff > 1024:
-            return bitcast[.float64](sign_bit | 0x7FF0000000000000)
-        if diff < -1075:
-            return bitcast[.float64](sign_bit)
-        # Keep a guard bit if available. On the subnormal grid,
-        # one unit is already 2^-1074 and must be rounded only once.
-        var shift = min(1074, 53 - diff)
-        var raw: UInt64
-        if shift > 0:
-            raw = _round_bits(
-                _left_words(self._num._words, shift), self._den._words, shift
-            )
-        else:
-            raw = _round_bits(
-                self._num._words, _left_words(self._den._words, -shift), shift
-            )
-        return bitcast[.float64](sign_bit | raw)
+        return _ratio_to_float64(self._num, self._den)
+
+
+def _ratio_to_float64(numerator: BigInt, denominator: BigInt) -> Float64:
+    # Requires a positive denominator. Rounding needs no GCD reduction.
+    if not numerator:
+        return 0
+    # Exactly representable operands below 2^53 need just one
+    # binary64 division, far from the subnormal boundary.
+    if numerator.bit_length() <= 53 and denominator.bit_length() <= 53:
+        var x = Float64(numerator._unsigned()) / Float64(
+            denominator._unsigned()
+        )
+        return -x if numerator._negative else x
+    var sign_bit = UInt64(numerator._negative) << 63
+    var diff = numerator.bit_length() - denominator.bit_length()
+    if diff > 1024:
+        return bitcast[.float64](sign_bit | 0x7FF0000000000000)
+    if diff < -1075:
+        return bitcast[.float64](sign_bit)
+    # Keep a guard bit if available. On the subnormal grid,
+    # one unit is already 2^-1074 and must be rounded only once.
+    var shift = min(1074, 53 - diff)
+    var raw: UInt64
+    if shift > 0:
+        raw = _round_bits(
+            _left_words(numerator._words, shift), denominator._words, shift
+        )
+    else:
+        raw = _round_bits(
+            numerator._words, _left_words(denominator._words, -shift), shift
+        )
+    return bitcast[.float64](sign_bit | raw)
 
 
 def _round_bits(a: List[UInt32], b: List[UInt32], var shift: Int) -> UInt64:

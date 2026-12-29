@@ -1500,3 +1500,4 @@ from .float_steps import (
     epsilon_difference,
     epsilon_difference_many,
 )
+from .summation_condition import SummationCondition
