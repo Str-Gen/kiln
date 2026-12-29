@@ -1515,4 +1515,5 @@ from .exact_counting import (
     double_factorial,
     rising_factorial,
     falling_factorial,
+    binomial_coefficient,
 )

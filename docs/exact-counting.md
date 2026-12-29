@@ -76,3 +76,34 @@ This gives O(1+(mL)²) time and O(1+mL) space. Order zero is constant
 work even for a large base. The tests compare the falling product
 and the shifted rising product to pinned `std.math.perm` through 20
 and check explicit signed products across both machine endpoints.
+
+## E247 · Binomial coefficients
+
+[Example](../examples/binomial_coefficient.mojo) · [Tests](../tests/test_binomial_coefficient.mojo)
+
+`binomial_coefficient(n,k)` returns the number of k-element subsets
+of an n-element set as an independent BigInt. Reject negative n
+or k with `CountingError.negative_index`. As in pinned `std.math.comb`,
+return zero if k > n and one if k = 0 or k = n. The default bit
+cap applies. Use the pinned computation up to row 66 on 64-bit
+machines, where the largest coefficient fits in Int.
+
+Otherwise use symmetry to choose r = min(k,n−k). For r > 0,
+each factor (n−j)/(r−j) for 0 ≤ j < r is at least n/r. Thus
+r⌊log₂(⌊n/r⌋)⌋ is a lower bound on the binary exponent. Check it
+against the budget in Int128 before iterating.
+
+Start at C(n,0) = 1. Multiply C(n,i) by n−i and divide by i+1.
+Counting pairs of an (i+1)-set and one distinguished element gives
+the same number as picking an i-set and then one new element.
+Thus the division is exact at every step. Coefficients increase up
+to the middle. If an intermediate coefficient exceeds the budget,
+so will the result. The check excludes the transient numerator.
+For 32-bit factors update the magnitude words in place, otherwise
+use the existing BigInt product and division with a two-word bound
+on each machine operand. There is no factorial table.
+
+For W result words, work is O(1+rW) and storage is O(1+W)
+including the transient product. Each pass multiplies and divides
+by at most two words. Tests check Pascal rows, sums, symmetry and
+integer remainders across the transition to wide factors.

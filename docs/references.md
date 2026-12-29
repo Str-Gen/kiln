@@ -10430,3 +10430,12 @@ values, 11,627 were exact and the other 982 met that bound. At
 factorial, pinned `perm(0,0)` and both Kiln empty products give one.
 Boost's reciprocal extension for negative rising orders is outside
 this integer contract.
+
+For [binomial.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/binomial.hpp)
+use the same configuration. Compare every coefficient for 0 ≤ k ≤ n
+through row 256 to `binomial_coefficient` at 1,024 binary digits
+and to the exact `cpp_int` recurrence. Also compare the latter
+for k = 0 through 120 at rows 4,096, 2³² and 2⁶³−1, plus the
+middle coefficient of row 4,096. All 33,517 fields agreed. For
+k > n Boost.Math reports a domain error and pinned Mojo and Kiln
+return zero.

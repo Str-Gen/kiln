@@ -1,8 +1,10 @@
 """Exact integer counts with result bit limits and word-sized product leaves."""
 
 from std.bit import count_leading_zeros
-from std.math import factorial
+from std.math import comb, factorial
 from std.sys import size_of
+from ._big_words import _divide_word, _multiply_add_word
+from ._big_division import _divide_words
 from .big_integer import BigInt
 
 
@@ -100,7 +102,7 @@ def _tree[
 def _progression[
     step: Int
 ](first: UInt64, count: Int, max_bits: Int) raises CountingError -> BigInt:
-    comptime assert step in (1, 2)
+    comptime assert step in (1, 2), "factor stride must be 1 or 2"
     if not count:
         return _word_result(1, max_bits)
     # At most one factor can equal one. Charge a stronger lower
@@ -236,3 +238,51 @@ def falling_factorial(
     per factor use O(1+(order L)^2) time and O(1+order L) space.
     """
     return _shifted[False](x, order, max_bits)
+
+
+def binomial_coefficient(
+    n: Int, k: Int, *, max_bits: Int = _DEFAULT_BITS
+) raises CountingError -> BigInt:
+    """Return an exact owned count of k-subsets of an n-set.
+
+    Reject a negative budget, negative index or oversized result.
+    Return zero for k>n and one for k=0. With r=min(k,n-k) and W
+    result words, use O(1+rW) time and O(1+W) space when k<=n.
+    """
+    _budget(max_bits)
+    if n < 0 or k < 0:
+        raise CountingError.negative_index
+    if k > n:
+        return BigInt()
+    var r = min(k, n - k)
+    if not r:
+        return _word_result(1, max_bits)
+    if r == 1:
+        return _word_result(UInt64(n), max_bits)
+    # Every coefficient through row 66 (33 on 32-bit) fits Int.
+    if n <= (33 if size_of[Int]() == 4 else 66):
+        return _word_result(UInt64(comb(n, k)), max_bits)
+
+    # C(n,r) >= (n/r)^r. Use a conservative integer logarithm so
+    # a huge central index cannot exhaust a small caller budget.
+    var bound = 63 - Int(count_leading_zeros(UInt64(n // r)))
+    if Int128(r) * Int128(bound) >= Int128(max_bits):
+        raise CountingError.output_limit
+    var value = BigInt(1)
+    if UInt64(n) <= UInt64(UInt32.max):
+        # C(n,i+1)=C(n,i)*(n-i)/(i+1). The transient product
+        # needs at most one extra word beyond C(n,i).
+        for i in range(r):
+            _multiply_add_word(value._words, UInt32(n - i), 0)
+            var rem = _divide_word(value._words, UInt32(i + 1))
+            debug_assert(rem == 0, "non-exact binomial division")
+            _fits(value.bit_length(), max_bits)
+    else:
+        for i in range(r):
+            var product = value * BigInt(n - i)
+            var divisor = BigInt(i + 1)
+            var q, rest = _divide_words(product._words, divisor._words)
+            debug_assert(not rest, "non-exact binomial division")
+            value = BigInt(_words=q^, negative=False)
+            _fits(value.bit_length(), max_bits)
+    return value^
