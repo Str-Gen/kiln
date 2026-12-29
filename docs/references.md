@@ -10301,3 +10301,18 @@ accidental system headers. Build comparisons separately with
   with the root. All 3,640 parent vectors and per-tree draw counts
   matched. Short tapes, small alphabets and exhaustion use independent
   tests because the Boost walk does not impose a word budget.
+
+## Boost.Algorithm stable copies and output adapters
+
+Use the [same superproject, license and separate builds](#boostgraph-augmentation-and-clustering).
+For each length n = 0 through 12 and mask m = 0 through 2ⁿ − 1,
+construct value i as 2i + ((m >> i) & 1). Test oddness. The low bit
+gives the class and the remaining bits identify the source position.
+Use n initialized slots per output for comparison. Truncation,
+guard slots and resumption are independent native contracts.
+
+- F209 uses Boost.Algorithm `b2ce2859f938e076e39bd35b22cab10c24d9a235`,
+  [partition_copy.hpp](https://github.com/boostorg/algorithm/blob/b2ce2859f938e076e39bd35b22cab10c24d9a235/include/boost/algorithm/cxx11/partition_copy.hpp).
+  Compare n, m, predicate call count, two returned iterator distances,
+  and every item of the true and false prefixes, in that order.
+  All 8,191 rows matched [partition_copy](bounded-selection.md#f209--partition-copy).
