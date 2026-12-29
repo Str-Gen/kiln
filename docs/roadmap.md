@@ -8,9 +8,9 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E232 and
-F001–F204. The next groups are [sparse vectors](../prompts/e-numerics.md#wave-59--sparse-vectors)
-and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
+for supported subsets and gaps by module. The combined baseline
+covers E001–E232 and F001–F204. Later F-series reviews below record
+the checks for each group in the [persistent queue](../prompts/persistent.md#blue0--24-waves).
 Each review describes the tested domain and hardware.
 
 The [E-series](../prompts/e-series.md) covers the first 144 numerical
@@ -59,10 +59,10 @@ The [first 40 targets](../prompts/f-series.md) are available in the
 package. The [next 40](../prompts/f-continuation.md) are implemented through F080.
 The [following 40](../prompts/f-next.md) are implemented through F120.
 The [next 48](../prompts/f-extensions.md) are implemented through F168.
-The [adapter queue](../prompts/f-adapters.md) is implemented through F204.
-[F205–F208](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering) cover graph augmentation, clustering and tree sampling.
-Each review separates local checks from
-outstanding verification on other hardware.
+The [adapter queue](../prompts/f-adapters.md) continues through F208.
+The [next adapters](../prompts/nuccore.md#wave-53) and subsequent
+waves follow the [frozen build procedure](f-series/verification.md).
+See the last row for the latest reviewed F-series group.
 
 | IDs | Scope | Validation |
 |---|---|---|
@@ -117,6 +117,8 @@ outstanding verification on other hardware.
 | F193–F196 | [Quoted paths, directional erasure and joins](text-fields.md) | [Wave 49](f-series/review-wave49.md) |
 | F197–F200 | [Numeric IPv4 and IPv6 values and bounded writers](ip-address.md) | [Wave 50](f-series/review-wave50.md) |
 | F201–F204 | [Wall time, decimal seconds and progress](elapsed-time.md) | [Wave 51](f-series/review-wave51.md) |
+| F205–F208 | [Graph augmentation](graph-augmentation.md), [clustering](betweenness-clustering.md) and [sampling](random-spanning-tree.md) | [Wave 52](f-series/review-wave52.md) |
+| F209–F212 | [Stable bounded copies, fallible sinks and indirect reads](bounded-selection.md) | [Wave 53](f-series/review-wave53.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

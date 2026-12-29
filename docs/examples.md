@@ -37,6 +37,14 @@ Check each numerical contract for floating-point options such as
 | [Handle deferred events](state-machine.md) | `example-state-deferral` |
 | [Contract a pair of tensors](tensor-products.md) | `example-tensor-contraction` |
 | [Detect weighted communities](community.md) | `example-louvain` |
+| [Connect graph components](graph-augmentation.md) | `example-connecting-edges` |
+| [Bypass articulation vertices](graph-augmentation.md#f206--bypassing-articulation-vertices) | `example-planar-augmentation` |
+| [Split communities by edge betweenness](betweenness-clustering.md) | `example-betweenness-clustering` |
+| [Replay a sampled tree](random-spanning-tree.md) | `example-random-spanning-tree` |
+| [Route records into two outputs](bounded-selection.md) | `example-partition-copy` |
+| [Resume a bounded copy](bounded-selection.md#f210--copy-if) | `example-copy-if` |
+| [Feed a stateful sink](bounded-selection.md#f211--consume-via-callback) | `example-consume` |
+| [Read shared records by reference](bounded-selection.md#f212--indirect-reads) | `example-indirected` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

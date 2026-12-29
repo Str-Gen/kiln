@@ -99,6 +99,8 @@ stems. The initializer remains the compatibility layer.
 | binary archives | archive | [Typed records, collections and optional fields](archive.md) |
 | handoff | handoff | [SPSC queues, latest values and bounded reservations](handoff.md) |
 | graph communities | community | [Modularity, moves, contraction and Louvain clustering](community.md) |
+| graph augmentation | graph_augmentation, betweenness_clustering, random_spanning_tree | [Connectivity and planar repairs](graph-augmentation.md), [cuts](betweenness-clustering.md) and [tree sampling](random-spanning-tree.md) |
+| bounded selection | bounded_selection, indirected | [Stable copies, fallible sinks and indirect reads](bounded-selection.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |
