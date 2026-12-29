@@ -175,3 +175,54 @@ for the distance ratio and partial results. A small normalized power
 can otherwise round to zero before multiplication by a large sample.
 Tests cover exact endpoint data, all 16 boundary modes, truncated
 fifth powers, reversal, underflow and output overflow.
+
+## E252 · Vector barycentric rational curves
+
+[Source](../src/datastructures/vector_barycentric.mojo) · [Example](../examples/vector_barycentric.mojo) · [Tests](../tests/test_vector_barycentric.mojo)
+
+`VectorBarycentricRational[m](times, points, degree)` owns an
+interpolating curve in a positive compile-time dimension m. Choose
+a borrowed span of `Array[Float64,m]` or a [CurvePoints](parametric-curves.md)
+provider of matching dimension. Copy each of n points once in
+increasing index order. Original storage is unchanged and unneeded
+after construction. Returned arrays are independent values. Copies
+of the curve own independent data. Querying the length is O(1).
+
+Use the same requirements and `InterpolationError` cases as
+[scalar Floater–Hormann interpolation](interpolation.md). Require
+equal nonempty inputs, strictly increasing finite times of finite
+total width, finite coordinates and 0 ≤ degree < n, with degree
+at most Int.max // 4096 for exponent arithmetic. Reject nonfinite
+query arguments and extrapolation. Return exact observations at
+knots. A single sample with degree zero admits only its own time
+and has a zero tangent. Severe denominator cancellation raises
+`ill_conditioned`, unrepresentable outputs raise `arithmetic_failure`.
+No matching vector interpolator exists in the pinned standard library.
+
+### Shared weights and knot derivatives
+
+Compute the same signed local weights wᵢ as the scalar interpolator
+once per time. For `value(t)` away from knots divide the coordinate
+sums of wᵢyᵢ/(t−xᵢ) by the common sum of wᵢ/(t−xᵢ). For
+`tangent(t)` choose a nearest sample p and multiply both sums by
+t−xₚ. The new weights and their derivatives are
+
+    qₚ = wₚ, q′ₚ = 0
+    qᵢ = wᵢ(t−xₚ)/(t−xᵢ)
+    q′ᵢ = wᵢ(xₚ−xᵢ)/(t−xᵢ)²    for i ≠ p.
+
+Write D = Σqᵢ and T = Σqᵢ(yᵢ−yₚ). The value is yₚ + T/D.
+Its tangent (T′ − (T/D)D′)/D remains defined at t = xₚ. This
+avoids dividing by a very small distance to the nearest sample
+and subtracting two almost equal curve values. Separate binary
+exponents keep intermediate weights and differences in range.
+The denominator guard compares the absolute sum result with
+16ε(degree+1) times the sum of absolute contributions, ε = 2⁻⁵².
+
+Sliding each node's window costs O(1+degree) work per sample.
+For O(m) point access, construction takes O(n(m+degree)) worst-case
+time and O(nm) storage. Copying takes O(nm) time and space. Queries
+use a binary search and one pass over samples, O(nm) worst-case
+time and O(m) scratch. At exact knots `value` takes O(log(n+1)+m).
+Tests compare each coordinate to a scalar interpolator and check
+analytic polynomial and nonpolynomial derivatives independently.

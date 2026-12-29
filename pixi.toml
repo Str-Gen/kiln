@@ -1079,6 +1079,7 @@ example-e-series = { depends-on = [
     "example-cardinal-b-spline",
     "example-uniform-quadratic-spline",
     "example-uniform-quintic-spline",
+    "example-vector-barycentric",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1332,6 +1333,7 @@ test-e-series = { depends-on = [
     "test-cardinal-b-spline",
     "test-uniform-quadratic-spline",
     "test-uniform-quintic-spline",
+    "test-vector-barycentric",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1371,6 +1373,8 @@ example-uniform-quadratic-spline = "mojo run --fp-mode contract=off -I src examp
 test-uniform-quadratic-spline = "mojo run --fp-mode contract=off -I src tests/test_uniform_quadratic_spline.mojo"
 example-uniform-quintic-spline = "mojo run --fp-mode contract=off -I src examples/uniform_quintic_spline.mojo"
 test-uniform-quintic-spline = "mojo run --fp-mode contract=off -I src tests/test_uniform_quintic_spline.mojo"
+example-vector-barycentric = "mojo run --fp-mode contract=off -I src examples/vector_barycentric.mojo"
+test-vector-barycentric = "mojo run --fp-mode contract=off -I src tests/test_vector_barycentric.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

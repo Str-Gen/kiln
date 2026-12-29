@@ -306,6 +306,7 @@ from .interpolation import (
 from .shape_cubic import pchip, makima
 from .higher_hermite import QuinticHermite, SepticHermite
 from .parametric import BezierCurve, CatmullRom, CurvePoints
+from .vector_barycentric import VectorBarycentricRational
 from .cardinal import CardinalTrigonometric, WhittakerShannon
 from .cardinal_b_spline import cardinal_b_spline, cardinal_b_spline_many
 from .uniform_splines import UniformQuadraticSpline, UniformQuinticSpline

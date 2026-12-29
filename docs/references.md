@@ -10493,3 +10493,14 @@ triples the worst differences were below 3.82×10⁻¹⁴, 8.89×10⁻¹⁴
 and 3.70×10⁻¹³ respectively. Boost requires eight samples even
 when derivatives are supplied. Shorter Kiln cases use independent
 quintic fixtures.
+
+For [vector_barycentric_rational.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/vector_barycentric_rational.hpp)
+and [its detail header](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/vector_barycentric_rational_detail.hpp)
+use the same revision with vectors of double times and three-coordinate
+double arrays. For n in {2,4,8,17,65,257} use all degrees from 0
+through min(n−1,6). At i = 0,…,n−1 take xᵢ = (3i + (i mod 2))/4 − 2
+and coordinate k = 0,1,2 equal to (((i+19)(k+3)17 mod 83) − 41)/8.
+Compare Boost `eval_with_prime` to `value` and `tangent` at each
+sixteenth of every interval and at the final knot. Use absolute
+budgets 2×10⁻¹⁰ and 2×10⁻⁸. The exponent-scaled implementation's
+116,022 coordinate pairs agreed within 4.27×10⁻¹⁴ and 4.03×10⁻¹³.
