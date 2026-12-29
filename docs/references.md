@@ -10417,3 +10417,16 @@ is 100. Larger factorials use a gamma evaluation and rounding. A
 second adapter reproduced the discrepancy and checked both functions
 at 1,536 bits against exact integer products before conversion. All
 342 higher-precision results agreed.
+
+For rising and falling products in the same header use all starts
+−48 through 48 and orders 0 through 64. Also check both signs of
+2ᵈ for d in {63,64,127,128,255,400} and orders 0 through 20. Both
+Kiln products agree with successive `cpp_int` multiplication on all
+13,114 fields. For the small starts also evaluate the corresponding
+Boost.Math functions at 1,024 binary digits. Before rounding to an
+integer require absolute error below 1/4. Of the 12,609 comparable
+values, 11,627 were exact and the other 982 met that bound. At
+(0,0) Boost's falling factorial returns zero, while its rising
+factorial, pinned `perm(0,0)` and both Kiln empty products give one.
+Boost's reciprocal extension for negative rising orders is outside
+this integer contract.

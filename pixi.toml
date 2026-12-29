@@ -1073,6 +1073,7 @@ example-e-series = { depends-on = [
     "example-agm",
     "example-centered-fraction",
     "example-big-factorial",
+    "example-shifted-factorial",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1320,6 +1321,7 @@ test-e-series = { depends-on = [
     "test-agm",
     "test-centered-fraction",
     "test-big-factorial",
+    "test-shifted-factorial",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1347,6 +1349,8 @@ example-centered-fraction = "mojo run --fp-mode contract=off -I src examples/cen
 test-centered-fraction = "mojo run --fp-mode contract=off -I src tests/test_centered_fraction.mojo"
 example-big-factorial = "mojo run --fp-mode contract=off -I src examples/big_factorial.mojo"
 test-big-factorial = "mojo run --fp-mode contract=off -I src tests/test_big_factorial.mojo"
+example-shifted-factorial = "mojo run --fp-mode contract=off -I src examples/shifted_factorial.mojo"
+test-shifted-factorial = "mojo run --fp-mode contract=off -I src tests/test_shifted_factorial.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"
