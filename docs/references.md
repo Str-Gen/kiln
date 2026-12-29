@@ -10393,3 +10393,27 @@ same integer in this domain. All 2,665 lengths and 5,265 coefficients
 agreed. Elsewhere Boost uses floating reciprocals, a tolerance and a
 bounded coefficient type. Kiln's exact quotient choices, truncation
 and reconstruction use separate rational tests.
+
+### Boost.Math exact counting
+
+Use the [E233 setup](#numerical-panels-from-e233),
+[Boost.Math factorials.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/factorials.hpp)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10`, and
+[Boost.Multiprecision cpp_int.hpp](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+and [cpp_bin_float.hpp](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588`. Use the superproject
+gitlinks and Boost Software License 1.0 linked above. Require exact
+decimal equality to `cpp_int` products. For the floating reference
+use `number<cpp_bin_float<Bits, digit_base_2>>`.
+
+Accumulate an integer factorial and separate odd and even products,
+all initialized to one. Compare n! and n!! at each n from 0 through
+1,024. All 2,050 fields agreed. For n through 170 also evaluate
+Boost.Math `factorial` and `double_factorial`. At 1,024 bits, converting
+the results to integers matched 341 of 342 values. Boost.Math's 170!
+was five too high, though the true result has only 1,020 bits. This
+configuration's [table limit](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/unchecked_factorial.hpp)
+is 100. Larger factorials use a gamma evaluation and rounding. A
+second adapter reproduced the discrepancy and checked both functions
+at 1,536 bits against exact integer products before conversion. All
+342 higher-precision results agreed.
