@@ -4,10 +4,11 @@
 
 The four test runners cover 21 cases, including exact budget boundaries,
 wide indices, negative starting values and prime valuations. They
-and the four examples passed from source on both Linux x86-64 hosts
-and from the Intel package. On AMD all eight generic x86-64
-and AddressSanitizer clients passed. Eight AArch64
-Linux objects compiled. Arm execution remains unverified.
+and the four examples passed from source and package on both Linux
+x86-64 hosts. The frozen AMD run at `e551b82` passed 3,103 cases,
+three standalone runners, 714 examples and eight package clients.
+All eight generic x86-64 and AddressSanitizer clients also passed
+on AMD. Eight AArch64 Linux objects compiled. Arm execution remains unverified.
 
 ## Four-wave review
 
