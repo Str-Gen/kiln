@@ -131,3 +131,37 @@ def copy_if[
             written += 1
         i += 1
     return PartitionCounts(written, i - written)
+
+
+def consume_if[
+    T: Movable
+](
+    source: ImmSpan[T, _],
+    selected: Some[def(T) -> Bool],
+    write: Some[def(T) raises],
+) raises -> PartitionCounts:
+    """Deliver borrowed matches immediately and return sent and skipped counts.
+
+    Keep the source stable. Test once per item in order, writing each match
+    before the next test. Propagate a sink error immediately, retaining
+    effects. No calls on empty input, no references retained. O(1) scratch,
+    O(1 + visited) work plus callback costs.
+    """
+    var sent = 0
+    for i in range(len(source)):
+        if selected(source[i]):
+            write(source[i])
+            sent += 1
+    return PartitionCounts(sent, len(source) - sent)
+
+
+def consume[
+    T: Movable
+](source: ImmSpan[T, _], write: Some[def(T) raises]) raises -> Int:
+    """Send every item to a sink, borrowing each in source order.
+
+    Keep the source stable. Return the number delivered, zero on empty.
+    Stop on the first sink error without undoing effects. No references
+    retained. O(1) scratch and O(1 + visited) work plus callback costs.
+    """
+    return consume_if(source, lambda item: True, write).matched

@@ -10322,3 +10322,12 @@ guard slots and resumption are independent native contracts.
   the [scalar overload](bounded-selection.md#f210--copy-if). The
   [benchmark](../benchmarks/bounded_selection.mojo) also compares
   each specialized numeric output with the pinned standard filter.
+- F211 uses Boost.Iterator `9340e6ebdf17e487faf990b9d2ec7abd6cbac180`,
+  [function_output_iterator.hpp](https://github.com/boostorg/iterator/blob/9340e6ebdf17e487faf990b9d2ec7abd6cbac180/include/boost/iterator/function_output_iterator.hpp).
+  Use the same masks through n = 10. Assign each input through the
+  output iterator or use F210's Boost predicate with that iterator.
+  For each limit from zero to n, append each attempt to the trace,
+  then throw if the previous delivery count equals the limit.
+  Both [sink traversals](bounded-selection.md#f211--consume-via-callback)
+  matched the predicate and delivery counts, error flag and ordered
+  attempt list in all 40,962 rows.

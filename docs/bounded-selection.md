@@ -55,3 +55,24 @@ predicate generates its own flags. No auxiliary flag array is needed.
 Work is O(1 + c) for c consumed items and fixed width. The lane path
 uses O(width) temporary values, and the scalar path uses O(1).
 The pinned `std.iter.filter` covers the ordered sequence of matches.
+
+## F211 · Consume via callback
+
+[Example](../examples/consume.mojo) · [Tests](../tests/test_consume.mojo)
+
+`consume(source, write)` calls a sink on each borrowed element and returns
+the number delivered. `consume_if(source, selected, write)` first tests
+each element exactly once, calls the sink immediately for each match
+and returns `PartitionCounts` for delivered and skipped elements. Empty
+input produces zero counts and no callbacks. Both functions borrow the
+source, including move-only elements, with no transfer or retained view.
+Use the same closure across calls to accumulate state. Keep the source
+stable throughout the traversal.
+
+After each completed iteration, the sink has seen exactly the eligible
+subsequence of the processed prefix, in order. A sink error propagates
+before the next test or write. Effects through the throwing call remain
+visible. No count is returned on failure. The default path accepts every
+item at compile time. Both paths use constant scratch and O(1 + k) work
+for k items visited, plus callback costs. A loop over `std.iter.filter`
+gives the same subsequence for a non-throwing sink.
