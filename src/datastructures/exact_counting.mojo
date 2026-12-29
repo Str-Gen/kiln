@@ -286,3 +286,84 @@ def binomial_coefficient(
             value = BigInt(_words=q^, negative=False)
             _fits(value.bit_length(), max_bits)
     return value^
+
+
+def _fib_seed(n: Int) -> Tuple[UInt64, UInt64]:
+    # n <= 92 so even F(n+1) fits in a word.
+    var a = UInt64(0)
+    var b = UInt64(1)
+    for _ in range(n):
+        var next = a + b
+        a = b
+        b = next
+    return a, b
+
+
+def _even_fib(a: BigInt, b: BigInt) -> BigInt:
+    return a * (b + (b - a))
+
+
+def _odd_fib(a: BigInt, b: BigInt) -> BigInt:
+    return a * a + b * b
+
+
+def _fib_pair(n: Int) -> Tuple[BigInt, BigInt]:
+    var prefix = n
+    var remaining = 0
+    while prefix > 92:
+        prefix >>= 1
+        remaining += 1
+    var u, v = _fib_seed(prefix)
+    var a = BigInt.from_unsigned(u)
+    var b = BigInt.from_unsigned(v)
+    # (a,b) = (F(p), F(p+1)) for the prefix p consumed so far.
+    for i in range(remaining - 1, -1, -1):
+        var even = _even_fib(a, b)
+        var odd = _odd_fib(a, b)
+        if (n >> i) & 1:
+            b = even + odd
+            a = odd^
+        else:
+            a = even^
+            b = odd^
+    return a^, b^
+
+
+def fibonacci(
+    n: Int, *, max_bits: Int = _DEFAULT_BITS
+) raises CountingError -> BigInt:
+    """Return owned F(n) from F(0)=0 and F(1)=1.
+
+    Reject negative budget or index, then oversized F(n) alone.
+    Use O(log(n+2)) arithmetic steps, O(1+W^2) word work and
+    O(1+W) space for W result words.
+    """
+    _budget(max_bits)
+    if n < 0:
+        raise CountingError.negative_index
+    # F(n+2) >= 2 F(n) for n >= 1.
+    _fits(n // 2 + n % 2, max_bits)
+    if n <= 92:
+        return _word_result(_fib_seed(n)[0], max_bits)
+    var a, b = _fib_pair(n // 2)
+    var result = _odd_fib(a, b) if n % 2 else _even_fib(a, b)
+    _fits(result.bit_length(), max_bits)
+    return result^
+
+
+def fibonacci_pair(
+    n: Int, *, max_bits: Int = _DEFAULT_BITS
+) raises CountingError -> Tuple[BigInt, BigInt]:
+    """Return independent F(n) and F(n+1) in order, starting at (0,1).
+
+    Reject negative budget or index, then either result above max_bits.
+    Use O(log(n+2)) arithmetic steps, O(1+W^2) word work and O(1+W)
+    space for W words in the larger result.
+    """
+    _budget(max_bits)
+    if n < 0:
+        raise CountingError.negative_index
+    _fits(n // 2 + 1, max_bits)
+    var a, b = _fib_pair(n)
+    _fits(b.bit_length(), max_bits)
+    return a^, b^

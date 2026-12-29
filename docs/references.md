@@ -10439,3 +10439,10 @@ for k = 0 through 120 at rows 4,096, 2³² and 2⁶³−1, plus the
 middle coefficient of row 4,096. All 33,517 fields agreed. For
 k > n Boost.Math reports a domain error and pinned Mojo and Kiln
 return zero.
+
+For [fibonacci.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/fibonacci.hpp)
+use `fibonacci<cpp_int>(n)` and the first two outputs of
+`fibonacci_generator<cpp_int>` after `set(n)`. Compare the scalar to
+the first term and print both integers in decimal. Check n = 0
+through 2,048 and 2ᵉ−1, 2ᵉ, 2ᵉ+1 for e = 12 through 17.
+All 2,067 scalar checks and 4,134 pair fields agreed.

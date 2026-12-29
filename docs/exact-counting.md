@@ -107,3 +107,38 @@ For W result words, work is O(1+rW) and storage is O(1+W)
 including the transient product. Each pass multiplies and divides
 by at most two words. Tests check Pascal rows, sums, symmetry and
 integer remainders across the transition to wide factors.
+
+## E248 · Indexed Fibonacci numbers
+
+[Example](../examples/fibonacci.mojo) · [Tests](../tests/test_fibonacci.mojo)
+
+`fibonacci(n)` returns F(n), starting with F(0) = 0 and F(1) = 1.
+`fibonacci_pair(n)` returns two independent BigInt values (F(n),F(n+1)).
+Each requires n ≥ 0 (`negative_index` otherwise). The bit budget
+applies to each requested output. For example, n = 0 with a zero-bit
+budget succeeds for the single value and fails for the pair.
+
+For n ≥ 1, F(n+2) ≥ 2F(n), so F(n) needs at least ⌈n/2⌉ bits.
+Check the bound first, using ⌊n/2⌋+1 for the pair without forming
+n+1 as a machine index. Compute an initial prefix p ≤ 92 by simple
+addition. Its neighbor F(p+1) fits UInt64. Maintain the invariant
+(a,b) = (F(p),F(p+1)) as each remaining binary digit extends p.
+The addition formula F(p+q) = F(p)F(q+1) + F(p−1)F(q) for p ≥ 1
+follows by induction on q. In particular,
+
+* F(2p) = a(2b−a)
+* F(2p+1) = a²+b²
+* F(2p+2) = F(2p)+F(2p+1)
+
+Select the adjacent pair for the next prefix, transferring the new
+integers into place. For a single large index, compute the pair for
+⌊n/2⌋ and use just the required final formula. Check actual output
+lengths before return.
+
+There are O(log(n+2)) arithmetic steps. F(n) ≤ 2ⁿ by induction, so
+the bounds on bits per step grow geometrically with the prefix index.
+With W words in the larger requested answer, schoolbook multiplication
+gives O(1+W²) total word operations and O(1+W) storage. The pinned
+stdlib has no corresponding indexed Fibonacci operation. Tests use
+sequential addition, binomial diagonals, Cassini's identity and pair
+relations including the UInt64 boundary.

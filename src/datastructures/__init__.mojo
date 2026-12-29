@@ -1516,4 +1516,6 @@ from .exact_counting import (
     rising_factorial,
     falling_factorial,
     binomial_coefficient,
+    fibonacci,
+    fibonacci_pair,
 )
