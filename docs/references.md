@@ -10446,3 +10446,25 @@ use `fibonacci<cpp_int>(n)` and the first two outputs of
 the first term and print both integers in decimal. Check n = 0
 through 2,048 and 2ᵉ−1, 2ᵉ, 2ᵉ+1 for e = 12 through 17.
 All 2,067 scalar checks and 4,134 pair fields agreed.
+
+### Boost.Math uniform splines and vector curves
+
+Use the [E233 setup](#numerical-panels-from-e233), including
+the Boost Software License 1.0, with
+[cardinal_b_spline.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/cardinal_b_spline.hpp)
+at Math revision `4786dccb6968cc60996879e6eefd19bcc8ad0f10`.
+For n in {0,1,2,3,4,5,8,13,32,64}, evaluate at i/128 for all
+integers with |i| ≤ 64(n+3). Compare double values and first
+derivatives and, for n ≥ 3, second derivatives to the
+[centered basis](uniform-splines.md#e249--centered-cardinal-basis).
+Use a 4×10⁻¹⁴ absolute budget. All 20,746 values and 20,488
+comparable first derivatives agreed exactly. The largest absolute
+gap among the 19,207 second derivatives was 2.23×10⁻¹⁶ or less.
+
+At the two degree-zero jumps Boost returns signed infinity and
+Kiln signals an undefined derivative. For degree one beyond the
+support Boost's first derivative returns −1 to the right and +1
+to the left (256 queries). Kiln uses the derivative of the constant
+zero exterior. Boost rejects second derivatives below degree three
+at compile time. Kiln tests the quadratic directly against its
+piecewise second derivative including all four jumps.

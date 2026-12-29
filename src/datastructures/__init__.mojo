@@ -307,6 +307,7 @@ from .shape_cubic import pchip, makima
 from .higher_hermite import QuinticHermite, SepticHermite
 from .parametric import BezierCurve, CatmullRom, CurvePoints
 from .cardinal import CardinalTrigonometric, WhittakerShannon
+from .cardinal_b_spline import cardinal_b_spline, cardinal_b_spline_many
 from .continuous_distribution import ContinuousDistribution
 from .noncentral_t import NoncentralTDistribution
 from .specialized_distributions import (
