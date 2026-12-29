@@ -1,5 +1,6 @@
 """Property access independent of graph ownership and physical layout."""
 
+from std.hash import HasherBuilder
 from std.sys import size_of
 
 
@@ -79,3 +80,48 @@ struct EdgePropertyMap[T: Copyable & Deinitable](
     def values(ref self) -> type_of(Span(self._values)):
         """Lend storage in physical order with owner mutability in O(1)."""
         return Span(self._values)
+
+
+comptime _PropertyKey = Copyable & Deinitable & Hashable & Equatable
+
+
+@fieldwise_init
+struct _KeyedMap[
+    mut: Bool,
+    //,
+    K: _PropertyKey,
+    V: Copyable & Deinitable,
+    S: HasherBuilder,
+    o: Origin[mut=mut],
+](Copyable, Movable, ReadablePropertyMap, Sized, WritablePropertyMap where mut):
+    """Borrow a dictionary. Copies point to the same owner."""
+
+    comptime Key = Self.K
+    comptime Value = Self.V
+    var _owner: Pointer[Dict[Self.K, Self.V, Self.S], Self.o]
+
+    def __len__(self) -> Int:
+        """Return the number of present keys in O(1)."""
+        return len(self._owner[])
+
+    def get(self, key: Self.K) raises -> Optional[Self.V]:
+        """Copy an assignment or return None. Same costs as Dict.find."""
+        return self._owner[].find(key)
+
+    def put(mut self, key: Self.K, var value: Self.V) raises where Self.mut:
+        """Copy a key, consume a value and assign. Dict insertion costs."""
+        # SAFETY: Self.mut requires exactly the mutable origin. The
+        # generic pointer type needs its mutability restated for assignment.
+        ref table = self._owner.unsafe_mut_cast[True]()[]
+        table[key.copy()] = value^
+
+
+def keyed_properties[
+    K: _PropertyKey, V: Copyable & Deinitable, S: HasherBuilder
+](ref table: Dict[K, V, S]) -> _KeyedMap[K, V, S, origin_of(table)]:
+    """Lend a dictionary, including empty, as a property map in O(1).
+
+    A mutable dictionary allows assignment. Finish using the view
+    before moving or dropping the dictionary. Lookups return copies.
+    """
+    return _KeyedMap[K, V, S, origin_of(table)](Pointer(to=table))

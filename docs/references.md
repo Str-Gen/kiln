@@ -10516,3 +10516,10 @@ and ownership independently.
   and r = 0…n−1, slot i stores value 19i−3 for edge (r+n−i) mod n.
   For t = 0…2n−1 read edge t mod n, assign −5t and read again.
   All 178,880 IDs, slots and before/after values matched.
+- F222 uses `associative_property_map` from the same header with
+  `std::map<std::string,int>`. Guard Boost reads by membership so
+  an absent key stays absent. Start empty. For i = 0…8191 read
+  "arc" followed by decimal 137i mod 997. Assign 7i if i mod 5
+  is nonzero. All 8,192 rows of index, previous value, cardinality
+  and current value matched, with −1 for absence. Native tests
+  compare `Dict.find` and an independent table under collisions.

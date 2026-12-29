@@ -228,6 +228,7 @@ test-f-series = { depends-on = [
     "test-intrusive-hash-lookup",
     "test-intrusive-hash-rehash",
     "test-edge-property",
+    "test-keyed-property",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -451,6 +452,7 @@ example-f-series = { depends-on = [
     "example-intrusive-hash-lookup",
     "example-intrusive-hash-rehash",
     "example-edge-property",
+    "example-keyed-property",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -894,6 +896,8 @@ test-intrusive-hash-rehash = "mojo run -I src tests/test_intrusive_hash_rehash.m
 example-intrusive-hash-rehash = "mojo run -I src examples/intrusive_hash_rehash.mojo"
 test-edge-property = "mojo run -I src tests/test_edge_property.mojo"
 example-edge-property = "mojo run -I src examples/edge_property.mojo"
+test-keyed-property = "mojo run -I src tests/test_keyed_property.mojo"
+example-keyed-property = "mojo run -I src examples/keyed_property.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

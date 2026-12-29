@@ -27,3 +27,25 @@ or dropping the owner. Use IDs from the same numbering scheme, such
 as the original positions returned by a filtered CSR view. Parallel
 arcs and loops keep separate values. Materializing a filtered graph
 can renumber its edges.
+
+## F222 · Application keys
+
+[Example](../examples/keyed_property.mojo) · [Tests](../tests/test_keyed_property.mojo)
+
+`keyed_properties(table)` borrows a pinned stdlib `Dict`, including
+an empty one, without duplicating its index. O(1) construction, view
+copies and `len`. Copies alias the same table. Finish using the view
+before moving or dropping that owner. A mutable origin enables
+`WritablePropertyMap` and `put`. Immutable input permits only reads.
+Each assignment copies the key and transfers the value. `get` uses
+`Dict.find`, so a miss leaves the dictionary alone. Even an optional
+value containing None counts as present.
+
+The adapter holds a pointer to the dictionary itself. Every access
+looks up the key anew, so growth through any view preserves the
+others. Respect the dictionary's own borrow and invalidation rules.
+Require stable hashes consistent with equality. With well-distributed
+hashes, constant-cost element operations and capacity C, a lookup
+takes expected O(1) and worst O(C+1), an update expected amortized
+O(1). A resize takes O(C+1) extra space and can require O((C+1)²)
+work with adversarial collisions.
