@@ -10552,3 +10552,37 @@ Compare against pinned List indexing through both tables and the
 same arithmetic. Use max(2, floor(k/n)) repetitions, k = 2048 for
 construction and 16384 for queries. Discard two warmups, retain
 seven samples in each of three processes and compare checksums.
+
+## Boost zip and traversal adapters
+
+Use [Iterator](https://github.com/boostorg/iterator/tree/9340e6ebdf17e487faf990b9d2ec7abd6cbac180/include/boost/iterator)
+at `9340e6ebdf17e487faf990b9d2ec7abd6cbac180` and
+[Range](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range)
+at `7481e429b023655a6e77799d5f2cf4788145d494` with the
+[same superproject, Boost license and separate builds](#boostgraph-augmentation-and-clustering).
+
+- F225 uses [join.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/join.hpp)
+  to append the missing fills to each side before pairing with
+  [zip_iterator.hpp](https://github.com/boostorg/iterator/blob/9340e6ebdf17e487faf990b9d2ec7abd6cbac180/include/boost/iterator/zip_iterator.hpp).
+  No single padded adapter was identified. For n,m = 0…64 take
+  left values 19i, right values 5−i and fills −13 and 97 respectively.
+  Compare lengths and ordered triples of position and values. All
+  185,185 rows matched. Use pinned `zip` on the unpadded prefix and
+  on independently extended lists in the native tests.
+
+### Padded zip timing procedure
+
+Use the [driver](../benchmarks/padded_zip.mojo) and the F225 setup.
+Take signed 32-bit inputs at offsets 1 and 3 with values 19i and 7i
+at physical index i, fills 13 and 97. Use n = 7, 65, 4099, 65539,
+1048583. The left/right lengths by mode are (n,n), (n,n−3),
+(floor(n/3),n), (0,n), (n,floor(n/3)). In the last case reverse the
+left side with [reversed.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/reversed.hpp).
+
+Prebuild inputs and Boost fill vectors before timing. Drain 3a+b
+to a fresh list or reserved vector and destroy it each repetition.
+Check all native output positions separately. Keep the output and
+consume the sum of length, first, middle (floor(n/2)) and last items.
+Rotate scalar pair iteration and widths 1,4,8,16,32,64 by one place
+per sample. Use max(2, floor(512/n)) repetitions per sample, two
+warmups and seven timed samples in each of three processes.

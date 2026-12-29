@@ -274,6 +274,7 @@ from .reverse_search import (
 from .partition_queries import partition_point, partitioned_until
 from .sorted_until import sorted_until
 from .zip_view import ZipView, zip_view, ZipPolicy, LanePairTransform, zip_lanes
+from .zip_adapters import padded_zip, padded_zip_lanes
 from .transformed import transformed, LaneTransform, transform_lanes
 from .filtered import filtered, filter_lanes
 from .indexed_view import IndexedCell, IndexedView, indexed_view, indexed_lanes
