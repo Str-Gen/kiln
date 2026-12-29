@@ -10502,3 +10502,17 @@ pinned `Dict` with its standard hash. Other checksums are insert
 count, new bucket count and number of removals. Check emptiness.
 For each process discard two warmup samples and retain seven, each
 of max(2, floor(2048/n)) cycles. Use three processes per binary.
+
+## Boost.PropertyMap adapters
+
+Use [PropertyMap](https://github.com/boostorg/property_map/tree/e50f16089854fe0a987f8b10d65c19e69021ff78/include/boost/property_map)
+at `e50f16089854fe0a987f8b10d65c19e69021ff78` with the
+[same superproject, Boost license and isolated builds](#boostgraph-augmentation-and-clustering).
+Compare successive outputs exactly. Native tests cover invalid domains
+and ownership independently.
+
+- F221 uses [iterator_property_map](https://github.com/boostorg/property_map/blob/e50f16089854fe0a987f8b10d65c19e69021ff78/include/boost/property_map/property_map.hpp)
+  with an array of slots indexed by original edge ID. For n = 1…64
+  and r = 0…n−1, slot i stores value 19i−3 for edge (r+n−i) mod n.
+  For t = 0…2n−1 read edge t mod n, assign −5t and read again.
+  All 178,880 IDs, slots and before/after values matched.
