@@ -10406,3 +10406,31 @@ key. The Kiln span adds exclusive binding and local indices.
   slot sequence between them. All 49,205 rows matched. Native
   comparisons additionally count each descent and check nonidentical
   equivalent strings, move-only keys and invalidation on mutation.
+- F216 uses `erase(iterator_to(record))` on all pairs of insertion and
+  deletion permutations of five slots. Map each permutation index
+  0 through 119 to the permutation by repeatedly removing the slot
+  at index mod r among the remaining r slots in increasing order and
+  dividing the index by r. Use keys [0,1,2,3,4], then [1,2,1,1,2].
+  Compare the two permutation numbers, slot, returned successor
+  (end = −1), erased hook membership, size and all remaining slots
+  in order. All 144,000 rows matched.
+
+### Intrusive AVL timing procedure
+
+Use the [native driver](../benchmarks/intrusive_avl.mojo) and the
+same multiset with signed 64-bit keys and payloads. Construct n
+records outside timing. The payload is the slot i. Mode 10p + s
+uses p = 0 for ordered unique keys, 1 for shuffled unique keys, 2
+for shuffled keys i mod (n/8). Shuffle slots with descending
+Fisher–Yates. Start x at 20261230 and at each i from n−1 to 1 use
+x ← 1664525x + 1013904223 mod 2³² and j = x mod (i+1).
+
+Time binding empty hooks (s = 0, Kiln only), insertion in this order
+(1), querying every integer from −1 through the distinct count (2)
+and unlinking slots 0 through n−1 (3) separately. Use the same records
+for all stages. Fold returned payloads into a 64-bit checksum starting
+at zero with h ← 257h + x. Report that checksum for insertion and
+lookup. For erasure fold successor slot + 1, using zero at end.
+Check the tree is empty after each cycle. For n = 16, 256, 4096 and
+65536 run max(2, floor(4096/n)) cycles per sample. Discard two warmups,
+time seven samples per process and repeat three times.

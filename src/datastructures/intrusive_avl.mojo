@@ -311,6 +311,61 @@ struct IntrusiveAVL[
             self._bound[True](key),
         }
 
+    def unlink(mut self, i: Int) raises HookError -> Optional[Int]:
+        """Detach a linked slot and return its successor, or None at the end.
+
+        A detached slot raises wrong_owner even in an empty tree. Keep
+        all records bound and invalidate ranges. No key comparisons.
+        O(log(n+2)) worst-case time and constant scratch.
+        """
+        if not self.linked(i):
+            raise HookError.wrong_owner
+        var link = self._nodes[i]._hook
+        var successor = self._step[True](i)
+        var repair = link.parent
+        if link.left == _END:
+            self._replace(i, link.right)
+        elif link.right == _END:
+            self._replace(i, link.left)
+        else:
+            # Transplant the actual successor. Moving its key would change
+            # which record a caller's slot identifies.
+            var parent = self._nodes[successor]._hook.parent
+            if parent == i:
+                repair = successor
+            else:
+                repair = parent
+                var child = self._nodes[successor]._hook.right
+                self._replace(successor, child)
+                self._attach[True](successor, link.right)
+            self._replace(i, successor)
+            self._attach[False](successor, link.left)
+        self._nodes[i]._hook = _Hook(_END, _END, _END, 0)
+        self._size -= 1
+        self._repair(repair)
+        return _position(successor)
+
+    def clear(mut self):
+        """Detach all slots, preserving bindings and invalidating ranges.
+
+        Empty is a no-op. Visit only linked slots in O(1 + n) time and
+        O(1) space without comparing keys or touching payloads.
+        """
+        var i = self._root
+        while i != _END:
+            var link = self._nodes[i]._hook
+            if link.left != _END:
+                self._nodes[i]._hook.left = _END
+                i = link.left
+            elif link.right != _END:
+                self._nodes[i]._hook.right = _END
+                i = link.right
+            else:
+                self._nodes[i]._hook = _Hook(_END, _END, _END, 0)
+                i = link.parent
+        self._size = 0
+        self._root = _END
+
 
 @fieldwise_init
 struct _Equal[

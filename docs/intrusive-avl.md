@@ -94,3 +94,30 @@ O(log(n+2)) worst-case. Successor traversal over k matches visits at
 most O(k) interior links and O(log(n+2)) links at the two fringes,
 giving O(log(n+2) + k) time and constant scratch for the complete
 query with constant-time comparisons. No key or value copy is needed.
+
+## F216 · Unlink and reuse
+
+[Example](../examples/intrusive_avl_unlink.mojo) · [Tests](../tests/test_intrusive_avl_unlink.mojo)
+· [Invalidation probe](../tests/compile_fail/intrusive_avl_unlink_stale.mojo)
+
+`unlink(i)` detaches exactly slot i. It returns the next slot in the
+old order or `None` if i was last. A detached slot, including any valid
+slot in an empty tree, raises `HookError.wrong_owner`. Errors leave the
+tree unchanged. Reinserting an unlinked slot places it after current
+equivalent keys. `clear()` detaches all linked slots and preserves
+bindings. It does nothing on an empty tree. Both operations invalidate
+ranges. All slot numbers and addresses remain stable. Keys and payloads
+stay in their original records, with no moves, copies or destruction.
+
+With at most one child, replace the target by that child. Otherwise
+transplant the successor slot itself, using CLRS, fourth edition §12.3.
+The successor has no left child, so its right child can fill its old
+position. If the successor is already the target's right child, keep
+its right subtree. Repair heights and balance from the lowest changed
+parent through the successor and up to the root. Only this ancestor
+path can lose a level. The same rotations as insertion restore balance
+at each level, including when a heavy child has equal-height subtrees.
+Slot removal needs O(log(n+2)) worst-case time with no key comparisons.
+Clear traverses links in postorder, severing each child edge before
+descending and following parents back. It visits only the n linked
+records in O(1 + n) time. Both algorithms use O(1) scratch.
