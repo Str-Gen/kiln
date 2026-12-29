@@ -10302,6 +10302,36 @@ accidental system headers. Build comparisons separately with
   matched. Short tapes, small alphabets and exhaustion use independent
   tests because the Boost walk does not impose a word budget.
 
+### Graph timing panel
+
+The [native driver](../benchmarks/graph_augmentation.mojo) uses
+n = 7, 65, 257, 4097. Prepare inputs outside timing. Repeat each case
+max(2, floor(4096 / n)) times per sample, replacing n by n² for modes
+5 and 6. Run two warmups and seven samples. Print nanoseconds per
+call and a sum of 64-bit results modulo 2⁶⁴. Use three processes per
+binary. Use the F205–F208 revisions above for these Boost workloads.
+
+- Modes 0–2 use isolates, the edges (i−3,i) for i = 3 through n−1,
+  and a path with edges (i−1,i) for i = 1 through n−1. Use
+  `make_connected` with a visitor appending pairs to a fresh vector.
+  Fold each pair into the edge count as h ← 257h + 31u + v.
+- Modes 3–4 use the path and the star centered at zero with the
+  rotation from `planarity`. Check the embedding before timing and
+  fold the entire augmented edge list. Boost does not supply the
+  updated embedding, so these two timings are native only.
+- Through n = 257, mode 5 copies the path in Boost, runs clustering
+  until two edges are gone, and labels the remaining components.
+  Fold removed IDs, vertex labels and remaining IDs into zero in
+  that order, using h ← 257h + x. Use the original zero-based edge IDs.
+  Mode 6 closes the path with (n−1,0) and samples a tree rooted at 0.
+  Copy the initial seed-109 MT19937 state per call. Kiln limits draws
+  to 64n². Fold parents into the word count using the same recurrence.
+
+Use the F205 adjacency list with edge indices in Boost. Its adjacency
+storage is ready on entry. Kiln accepts the original edge list and builds
+internal incidence tables within the call. Include allocation, results,
+checksums and destruction in both. These are end-to-end API costs.
+
 ## Boost.Algorithm stable copies and output adapters
 
 Use the [same superproject, license and separate builds](#boostgraph-augmentation-and-clustering).

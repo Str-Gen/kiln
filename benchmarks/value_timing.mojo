@@ -14,8 +14,10 @@ def measure(
     width: Int,
     sample: Int,
     run: Some[def() raises -> UInt64],
+    *,
+    repetitions: Int = 0,
 ) raises:
-    var reps = max(2, 16384 // n)
+    var reps = repetitions if repetitions > 0 else max(2, 16384 // n)
     var checksum = UInt64(0)
     var start = perf_counter_ns()
     for _ in range(reps):
