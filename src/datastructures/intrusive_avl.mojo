@@ -162,7 +162,7 @@ struct IntrusiveAVL[
             self._nodes[i]._hook.right
         )
 
-    def _rotate[left: Bool](mut self, i: Int):
+    def _rotate[left: Bool](mut self, i: Int) -> Int:
         # A left rotation promotes the right child. The inside subtree
         # changes parent but stays between the same two records in order.
         var pivot = self._child[left](i)
@@ -172,25 +172,34 @@ struct IntrusiveAVL[
         self._attach[not left](pivot, i)
         self._refresh(i)
         self._refresh(pivot)
+        return pivot
 
     def _repair(mut self, start: Int):
         var i = start
         while i != _END:
-            var parent = self._nodes[i]._hook.parent
-            var delta = self._balance(i)
-            if delta > 1:
-                var left = self._nodes[i]._hook.left
-                if self._balance(left) < 0:
-                    self._rotate[True](left)
-                self._rotate[False](i)
-            elif delta < -1:
-                var right = self._nodes[i]._hook.right
-                if self._balance(right) > 0:
-                    self._rotate[False](right)
-                self._rotate[True](i)
+            var link = self._nodes[i]._hook
+            var left = self._height(link.left)
+            var right = self._height(link.right)
+            if left - right > 1:
+                if self._balance(link.left) < 0:
+                    _ = self._rotate[True](link.left)
+                i = self._rotate[False](i)
+            elif right - left > 1:
+                if self._balance(link.right) > 0:
+                    _ = self._rotate[False](link.right)
+                i = self._rotate[True](i)
             else:
-                self._refresh(i)
-            i = parent
+                var height = 1 + max(left, right)
+                if height == link.height:
+                    return
+                self._nodes[i]._hook.height = height
+                i = link.parent
+                continue
+            # A rotation can also restore the previous height. No
+            # ancestor can detect a change below a subtree of equal height.
+            if self._nodes[i]._hook.height == link.height:
+                return
+            i = link.parent
 
     def insert(mut self, i: Int) raises HookError:
         """Link slot i after equivalent keys, without moving any record.
@@ -340,6 +349,9 @@ struct IntrusiveAVL[
                 self._attach[True](successor, link.right)
             self._replace(i, successor)
             self._attach[False](successor, link.left)
+            # Its new position had this height before the edit. If the
+            # old right subtree keeps its height repair stops below us.
+            self._nodes[successor]._hook.height = link.height
         self._nodes[i]._hook = _Hook(_END, _END, _END, 0)
         self._size -= 1
         self._repair(repair)

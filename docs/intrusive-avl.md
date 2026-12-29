@@ -61,7 +61,9 @@ Recompute heights from the new leaf towards the root. If left and right
 heights differ by two, rotate the taller child up. For an inward-leaning
 child, first rotate its taller subtree up. The rotations preserve
 in-order position, repair both parent directions and update the
-demoted node before the promoted node. With child heights differing
+demoted node before the promoted node. Stop once the repaired subtree
+retains its old height. All higher balance factors are unchanged.
+With child heights differing
 by at most one, the minimum node count at height h obeys
 N(h) = 1 + N(h−1) + N(h−2), N(0) = 0, N(1) = 1. Thus height is
 O(log(n+1)) for n linked records. Search and repair take O(log(n+2))
@@ -114,7 +116,10 @@ transplant the successor slot itself, using CLRS, fourth edition §12.3.
 The successor has no left child, so its right child can fill its old
 position. If the successor is already the target's right child, keep
 its right subtree. Repair heights and balance from the lowest changed
-parent through the successor and up to the root. Only this ancestor
+parent towards the root. Assign the successor the old height of the
+target subtree before repair. If propagation stops below the successor,
+its new left and right subtrees have the same heights as the target’s
+original children. Otherwise repair recomputes its height. Only this ancestor
 path can lose a level. The same rotations as insertion restore balance
 at each level, including when a heavy child has equal-height subtrees.
 Slot removal needs O(log(n+2)) worst-case time with no key comparisons.

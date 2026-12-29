@@ -62,6 +62,23 @@ def test_all_five_slot_insert_erase_orders() raises:
     _exhaust([1, 2, 1, 1, 2])
 
 
+def test_successor_transplant_preserves_subtree_height() raises:
+    # Removing slot 0 promotes slot 5. Its old parent still has a right
+    # leaf, so the first repair step sees no height change.
+    var keys: List[Int] = [4, 2, 6, 1, 3, 5, 7]
+    var rows = List[AVLNode[Int, Int]]()
+    var order = List[Int]()
+    for i in range(len(keys)):
+        rows.append(AVLNode(keys[i], i))
+    var tree = IntrusiveAVL(Span(rows))
+    for i in range(len(keys)):
+        tree.insert(i)
+        order.append(i)
+    assert_equal(tree.unlink(0), _remove(order, keys, 0))
+    check_avl(tree, keys, order)
+    assert_equal(tree.height(), 3)
+
+
 def test_repeated_toggles_and_root_deletions() raises:
     comptime n = 127
     var keys = List[Int](length=n, fill_with=lambda i: (i * 73) % 17)
