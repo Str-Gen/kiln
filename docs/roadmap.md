@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E244 and
-F001–F204. The next groups are [exact counting](../prompts/e-numerics.md#wave-62--exact-counting)
+for supported subsets and gaps by module. Kiln implements E001–E248 and
+F001–F204. The next groups are [uniform splines and vector curves](../prompts/e-numerics.md#wave-63--uniform-splines-and-vector-curves)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -51,6 +51,7 @@ are complete. The [next numerical queue](../prompts/e-numerics.md) covers E233�
 | [Compressed vectors](../prompts/e-numerics.md#wave-59--sparse-vectors) | E233–E236 [assembly, scaled addition, dot and outer products](e-series/review-wave59.md) | [Rounding and storage limits](sparse-vector.md) |
 | [Floating-point steps](../prompts/e-numerics.md#wave-60--floating-point-steps) | E237–E240 [movement, distance, spacing and diagnostics](e-series/review-wave60.md) | [Zero, overflow and saturation](float-steps.md) |
 | [Conditioning and convergence](../prompts/e-numerics.md#wave-61--conditioning-and-convergence) | E241–E244 [sum and evaluation conditioning, AGM and centered fractions](e-series/review-wave61.md) | [Exact rounding and budgets](conditioning.md) |
+| [Exact counting](../prompts/e-numerics.md#wave-62--exact-counting) | E245–E248 [factorials, signed products, binomial coefficients and Fibonacci numbers](e-series/review-wave62.md) | [Bit budgets and word costs](exact-counting.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

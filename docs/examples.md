@@ -90,6 +90,10 @@ Check each numerical contract for floating-point options such as
 | [Estimate the conditioning of a function](conditioning.md) | `example-evaluation-condition` |
 | [Compute an arithmetic–geometric mean](conditioning.md) | `example-agm` |
 | [Expand a centered fraction](conditioning.md) | `example-centered-fraction` |
+| [Build exact factorials and double factorials](exact-counting.md) | `example-big-factorial` |
+| [Multiply rising or falling integer factors](exact-counting.md) | `example-shifted-factorial` |
+| [Compute an exact binomial coefficient](exact-counting.md) | `example-binomial-coefficient` |
+| [Return consecutive Fibonacci numbers](exact-counting.md) | `example-fibonacci` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
