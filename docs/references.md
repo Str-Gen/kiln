@@ -10372,3 +10372,22 @@ guard slots and resumption are independent native contracts.
   iteration and reverse indexed access. All 9,850 rows matched
   [indirected](bounded-selection.md#f212--indirect-reads). Invalid
   indices, mutation and lifetime errors are native-only checks.
+
+## Boost.Intrusive AVL multiset
+
+Use [Intrusive](https://github.com/boostorg/intrusive/tree/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive)
+at `de5924929620f34073ff21abe1ca0f84ba3bdb54` with the
+[same superproject, license and separate builds](#boostgraph-augmentation-and-clustering).
+Compare fixed-address records with `avl_set_member_hook<safe_link>`
+and an `avl_multiset` using this member. Order solely by the record
+key. The Kiln span adds exclusive binding and local indices.
+
+- F213 uses [avl_set_hook.hpp](https://github.com/boostorg/intrusive/blob/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive/avl_set_hook.hpp)
+  and [avl_set.hpp](https://github.com/boostorg/intrusive/blob/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive/avl_set.hpp).
+  For n = 0 through 128 and each suffix starting at 0 through n,
+  initialize n slots with key 17i mod 11 and payload i. Bind the suffix
+  in Kiln, keep the index empty, and add three to each suffix payload.
+  Compare keys, payloads, membership, payload address stability, size
+  and destruction counts before and after releasing record storage.
+  All 8,385 rows matched. [Native tests](intrusive-avl.md) also cover
+  overlapping claims, moved views and rejected writes to keys.

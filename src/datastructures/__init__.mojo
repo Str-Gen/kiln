@@ -939,6 +939,7 @@ from .positional_format import (
     write_join,
     write_join_iter,
 )
+from .intrusive_avl import AVLNode, IntrusiveAVL
 from .intrusive import (
     ListNode,
     HookError,
