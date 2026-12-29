@@ -141,3 +141,82 @@ struct IntrusiveHash[
         """Borrow a payload in O(1), including detached slots."""
         self._index(i)
         return self._nodes[i].value
+
+    def _bucket[hook: Int](self, digest: UInt64) -> Int:
+        return Int(digest % UInt64(len(self._heads[hook])))
+
+    def _find[
+        hook: Int
+    ](self, key: Self.K, digest: UInt64, bucket: Int) -> Int __accesses(
+        imm Self.o
+    ):
+        var i = self._heads[hook][bucket]
+        while i != _END:
+            if self._nodes[i]._digest == digest and self._nodes[i].key == key:
+                return i
+            i = self._nodes[i]._links[hook].following
+        return _END
+
+    def _prepend[hook: Int](mut self, i: Int, bucket: Int):
+        var head = self._heads[hook][bucket]
+        self._nodes[i]._links[hook] = _Chain(bucket, _END, head)
+        if head != _END:
+            self._nodes[head]._links[hook].prev = i
+        self._heads[hook][bucket] = i
+
+    def insert[hook: Int = 0](mut self, i: Int) raises HookError -> Bool:
+        """Link slot i unless an equal key is present. Never grow the table.
+
+        A linked slot raises already_linked. A different slot with the
+        same key stays detached and returns False. An empty index accepts
+        any valid slot. Use O(1) space, one hash and expected O(1 + n/b)
+        work under uniform hashing, O(1 + n) worst case, for constant-cost
+        keys, n members and b buckets. Other hooks remain unchanged.
+        """
+        if self.linked[hook](i):
+            raise HookError.already_linked
+        var digest = Self.hash_key(self._nodes[i].key)
+        var bucket = self._bucket[hook](digest)
+        if self._find[hook](self._nodes[i].key, digest, bucket) != _END:
+            return False
+        # The key and hash policy are identical for all memberships.
+        self._nodes[i]._digest = digest
+        self._prepend[hook](i, bucket)
+        self._sizes[hook] += 1
+        return True
+
+    def unlink[hook: Int = 0](mut self, i: Int) raises HookError:
+        """Detach this membership in O(1) time and space without hashing.
+
+        A detached slot raises wrong_owner, including in an empty index.
+        Keep the record bound and leave all other hooks alone.
+        """
+        if not self.linked[hook](i):
+            raise HookError.wrong_owner
+        var link = self._nodes[i]._links[hook]
+        if link.prev == _END:
+            self._heads[hook][link.bucket] = link.following
+        else:
+            self._nodes[link.prev]._links[hook].following = link.following
+        if link.following != _END:
+            self._nodes[link.following]._links[hook].prev = link.prev
+        self._nodes[i]._links[hook] = _Chain(_END, _END, _END)
+        self._sizes[hook] -= 1
+
+    def clear[hook: Int = 0](mut self):
+        """Detach all members of one index without touching other hooks.
+
+        O(b + n) time for b buckets and n members. O(1) space. No record
+        moves or key operations. Empty is a no-op.
+        """
+        _check_hook[hook, Self.hooks]()
+        if not self._sizes[hook]:
+            return
+        for bucket in range(self.bucket_count[hook]()):
+            var i = self._heads[hook][bucket]
+            while i != _END:
+                var following = self._nodes[i]._links[hook].following
+                self._nodes[i]._links[hook] = _Chain(_END, _END, _END)
+                i = following
+            self._heads[hook][bucket] = _END
+        self._sizes[hook] = 0

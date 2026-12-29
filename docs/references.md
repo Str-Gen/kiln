@@ -10455,3 +10455,15 @@ and [borrows records](intrusive-hash.md) like Boost.
   membership, address stability and destruction counts before and
   after releasing records. All 645 rows matched. Claim conflicts,
   invalid counts and out-of-range hooks are independent native checks.
+- F218 uses unique insertion, iterator erasure and clear from
+  [hashtable.hpp](https://github.com/boostorg/intrusive/blob/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive/hashtable.hpp).
+  Use 83 slots with key 43i mod 53. Force all hashes to 2⁶⁴−1.
+  For each bucket count 1, 13 and 128 restart x = 20261230. At each
+  step j = 0 through 4095 advance x ← 1664525x + 1013904223 modulo
+  2³². Select slot (x >> 8) mod 83. Every 257th step starting at
+  zero clears index A. Otherwise select A if bit 7 is set, B if clear.
+  Erase a linked slot by iterator and attempt insertion otherwise.
+  Compare bucket count, step, slot, action (clear, erase, insert or
+  conflict), both sizes and all 83 membership bit pairs. All 12,288
+  rows agreed. Native traces additionally compare with two pinned
+  dictionaries and inspect both directions in every chain.

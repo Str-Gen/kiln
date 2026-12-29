@@ -34,3 +34,33 @@ arrays in O(H(N + 1)) time. Moving the view takes O(H) time. Queries
 above take O(1). Unlike the [owning hash map](hash-probing.md) and
 the pinned `Dict`, the index leaves key and payload storage with its
 caller and supports several memberships per record.
+
+## F218 · Unique insertion and detachment
+
+[Example](../examples/intrusive_hash_insert.mojo) · [Tests](../tests/test_intrusive_hash_insert.mojo)
+
+`insert[h](i)` links a detached slot if no equal key belongs to h.
+Return true on insertion and false on a conflicting key in another
+slot. Repeating the same slot raises `HookError.already_linked`.
+`unlink[h](i)` removes one linked slot or raises
+`HookError.wrong_owner` if detached. `clear[h]()` detaches the entire
+index, including the empty case. These operations preserve all other
+memberships and leave records in place. Invalid indices and rejected
+edits change nothing. Each key may therefore identify a different slot
+in each index.
+
+Use a pure, stable hash and equality relation. Equal keys must hash
+identically. The default uses the pinned standard hash. CLRS, fourth
+edition §11.2, gives the separate chaining model. Each bucket head
+anchors a doubly linked list. The only possible duplicate is in the
+bucket at digest mod b. Compare cached digests before key equality.
+Only after excluding a duplicate, prepend in constant time and repair
+the former head's backlink. Keeping both neighbors makes unlink by slot
+O(1) even under adversarial collisions. Neither unlink nor clear hashes
+keys. No edit copies payloads or allocates storage.
+
+For n linked records, insertion takes one hash and at most n equality
+checks. Under simple uniform hashing, expected work is O(1 + n/b)
+for constant-cost keys. Worst case is O(1 + n). Buckets do not grow
+automatically. Clear visits each bucket and each member once, taking
+O(b + n). All three operations use O(1) auxiliary space.
