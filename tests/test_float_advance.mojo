@@ -113,5 +113,53 @@ def test_lane_precedence() raises:
             _ = float_advance_many[8](a, b)
 
 
+def test_common_interval_endpoints() raises:
+    var top = Int128(0x7FEFFFFFFFFFFFFF)
+    for count in [
+        Int128.min,
+        -2 * top - 1,
+        -2 * top,
+        -top - 1,
+        -top,
+        -Int128(Int64.max) - 1,
+        -1,
+        0,
+        1,
+        top,
+        top + 1,
+        Int128(Int64.max) + 1,
+        2 * top,
+        2 * top + 1,
+        Int128.max,
+    ]:
+        var xs = List[Float64]()
+        if -2 * top <= count and count <= 2 * top:
+            var low = -top - min(Int128(0), count)
+            var high = top - max(Int128(0), count)
+            for i in range(17):
+                xs.append(
+                    float_advance(0, low + (high - low) * Int128(i) // 16)
+                )
+        var counts = List[Int128](length=len(xs), fill=count)
+        comptime for w in [1, 2, 4, 8]:
+            var actual = float_advance_many[w](xs, count)
+            var expected = float_advance_many[w](xs, counts)
+            assert_equal(len(actual), len(expected))
+            for i in range(len(xs)):
+                assert_equal(
+                    bitcast[.uint64](actual[i]), bitcast[.uint64](expected[i])
+                )
+            if count != 0:
+                var bad = xs.copy()
+                bad.append(
+                    Float64.max_finite if count > 0 else -Float64.max_finite
+                )
+                bad.append(nan[.float64]())
+                with assert_raises(error=Failure.overflow(len(xs))):
+                    _ = float_advance_many[w](bad, count)
+                with assert_raises(error=Failure.nonfinite_argument(0)):
+                    _ = float_advance_many[w](bad[len(xs) + 1 :], count)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

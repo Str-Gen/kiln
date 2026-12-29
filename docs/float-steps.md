@@ -33,6 +33,15 @@ zero. Let M = 0x7fefffffffffffff. Check each shift against
 even the most negative supplied jump is safe. Convert the resulting
 rank back to magnitude and sign. Work is independent of jump length.
 
+For a common shift d, intersect the finite interval with its
+translation by −d once, using Int128 arithmetic. The intersection
+is empty for |d| > 2M, including Int128.min. Otherwise its endpoints
+are −M−min(0,d) and M−max(0,d). Every nonfinite encoding lies outside
+the finite interval of ranks, so the first rejected lane can be
+classified on demand. For accepted lanes r+d fits Int64. Adding
+the low 64 bits as unsigned values therefore gives exactly the
+two's complement representation even for |d| > Int64.max.
+
 The [tests](../tests/test_float_advance.mojo) compare small movements
 bit-for-bit with repeated pinned `std.math.nextafter`. The latter
 accepts a direction value and moves by at most one position.

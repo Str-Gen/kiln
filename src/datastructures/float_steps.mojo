@@ -39,7 +39,13 @@ def _advance[
                 raise SpecialFunctionError.nonfinite_argument(base + j)
             if not valid[j]:
                 raise SpecialFunctionError.overflow(base + j)
-    var target = (source + steps).cast[.int64]()
+    return _from_rank[w]((source + steps).cast[.int64](), x)
+
+
+@inline(.always)
+def _from_rank[
+    w: Int
+](target: SIMD[.int64, w], x: SIMD[.float64, w]) -> SIMD[.float64, w]:
     var negative = target.lt(0) | (target.eq(0) & bitcast[.int64](x).lt(0))
     var magnitude = abs(target)
     return bitcast[.float64](negative.select(magnitude | Int64.min, magnitude))
@@ -66,10 +72,30 @@ def float_advance_many[
     O(1+n) time and output space, O(1) scratch for width 1, 2, 4 or 8.
     """
 
+    # Intersect the input and translated output intervals once. An
+    # impossible shift leaves the interval empty even for Int128.min.
+    var lo = Int64(1)
+    var hi = Int64(0)
+    if -2 * _MAX_RANK <= steps and steps <= 2 * _MAX_RANK:
+        lo = Int64(-_MAX_RANK - min(steps, Int128(0)))
+        hi = Int64(_MAX_RANK - max(steps, Int128(0)))
+    var delta = UInt64(steps)
+
     def apply(
         x: SIMD[.float64, width], i: Int
-    ) raises SpecialFunctionError {steps} -> SIMD[.float64, width]:
-        return _advance[width](x, SIMD[.int128, width](steps), i)
+    ) raises SpecialFunctionError {lo, hi, delta} -> SIMD[.float64, width]:
+        var source = _rank[width](x)
+        var valid = source.ge(lo) & source.le(hi)
+        if not valid.reduce_and():
+            for j in range(width):
+                if not valid[j]:
+                    if not isfinite(x[j]):
+                        raise SpecialFunctionError.nonfinite_argument(i + j)
+                    raise SpecialFunctionError.overflow(i + j)
+        # Each sum is in [-M,M]. Unsigned addition modulo 2^64
+        # yields its exact bits even if the shift alone exceeds Int64.
+        var bits = bitcast[.uint64](source) + delta
+        return _from_rank[width](bitcast[.int64](bits), x)
 
     return _special_values[width](values, apply)
 
