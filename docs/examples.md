@@ -86,6 +86,10 @@ Check each numerical contract for floating-point options such as
 | [Minimize an objective on an interval](objective-minimization.md) | `example-brent-minimum` |
 | [Solve a triangular system](banded-triangular.md) | `example-triangular-solve` |
 | [Multiply complex sparse matrices](complex-sparse.md) | `example-complex-product` |
+| [Accumulate a sum condition number](conditioning.md) | `example-summation-condition` |
+| [Estimate the conditioning of a function](conditioning.md) | `example-evaluation-condition` |
+| [Compute an arithmetic–geometric mean](conditioning.md) | `example-agm` |
+| [Expand a centered fraction](conditioning.md) | `example-centered-fraction` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
