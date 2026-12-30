@@ -1,0 +1,186 @@
+"""Extended decimal64 values. See docs/decimal-special.md."""
+
+from std.collections import ImmSpan
+from .decimal64 import Decimal64, Decimal64Error, _MIN_Q, _MAX_Q
+
+
+enum DecimalKind(Equatable, ImplicitlyCopyable, Writable):
+    """Stored form, independent of sign and finite magnitude."""
+
+    case finite
+    case infinity
+    case quiet_nan
+    case signaling_nan
+
+
+enum DecimalSpecialError(Equatable, ImplicitlyCopyable, Writable):
+    """Malformed decimal field or diagnostic outside the 15-digit range."""
+
+    case invalid_syntax
+    case invalid_payload
+
+
+def _matches(raw: ImmSpan[UInt8, _], start: Int, lower: StringSpan) -> Bool:
+    # Called only for a valid start and fixed lowercase ASCII letters.
+    var word = lower.as_bytes()
+    if len(raw) - start < len(word):
+        return False
+    for i in range(len(word)):
+        if (raw[start + i] | 32) != word[i]:
+            return False
+    return True
+
+
+struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
+    """Immutable finite decimal64, signed infinity or signed NaN.
+
+    Preserve the quantum of finite values, including both zeros. Keep
+    NaN payloads as 0 through 10^15-1. Construction and access are O(1)
+    except where stated. Values own their representation.
+    """
+
+    var _magnitude: Int
+    var _exponent: Int16
+    var _kind: DecimalKind
+    var _negative: Bool
+
+    def __init__(out self, value: Decimal64, *, negative_zero: Bool = False):
+        """Copy the finite value. Only zero uses the optional sign."""
+        var c = value.coefficient()
+        self._magnitude = abs(c)
+        self._exponent = Int16(value.exponent())
+        self._kind = DecimalKind.finite
+        self._negative = c < 0 or (c == 0 and negative_zero)
+
+    def __init__(
+        out self, *, _kind: DecimalKind, _payload: Int, _negative: Bool
+    ):
+        self._magnitude = _payload
+        self._exponent = 0
+        self._kind = _kind
+        self._negative = _negative
+
+    @staticmethod
+    def zero(exponent: Int = 0, *, negative: Bool = False) -> Self:
+        """Create signed zero with exponent clamped to [-398,369]."""
+        var q = max(_MIN_Q, min(exponent, _MAX_Q))
+        return Self(
+            Decimal64(_coefficient=0, _exponent=q), negative_zero=negative
+        )
+
+    @staticmethod
+    def infinity(*, negative: Bool = False) -> Self:
+        """Create an infinity of the requested sign."""
+        return Self(_kind=DecimalKind.infinity, _payload=0, _negative=negative)
+
+    @staticmethod
+    def nan(
+        payload: Int = 0, *, negative: Bool = False, signaling: Bool = False
+    ) raises DecimalSpecialError -> Self:
+        """Create a NaN. Require 0 <= payload < 10^15. Default to quiet."""
+        if payload < 0 or payload >= 1000000000000000:
+            raise DecimalSpecialError.invalid_payload
+        return Self(
+            _kind=DecimalKind.signaling_nan if signaling else DecimalKind.quiet_nan,
+            _payload=payload,
+            _negative=negative,
+        )
+
+    def kind(self) -> DecimalKind:
+        """Get the stored kind without quieting a signaling NaN."""
+        return self._kind
+
+    def is_negative(self) -> Bool:
+        """Get the sign bit, also for zero and NaNs."""
+        return self._negative
+
+    def payload(self) -> Optional[Int]:
+        """Get the NaN payload, including zero, or None for other kinds."""
+        if (
+            self._kind == DecimalKind.quiet_nan
+            or self._kind == DecimalKind.signaling_nan
+        ):
+            return self._magnitude
+        return None
+
+    def _finite(self) -> Decimal64:
+        # Only used for a finite kind. The magnitude and exponent came
+        # from a validated finite value or the clamped zero constructor.
+        return Decimal64(
+            _coefficient=-self._magnitude if self._negative else self._magnitude,
+            _exponent=Int(self._exponent),
+        )
+
+    def as_finite(self) -> Optional[Decimal64]:
+        """Copy a finite value, dropping a zero sign. Return None otherwise."""
+        if self._kind == DecimalKind.finite:
+            return self._finite()
+        return None
+
+    def same_representation(self, other: Self) -> Bool:
+        """Require equal kind, sign, coefficient or payload and quantum."""
+        return (
+            self._kind == other._kind
+            and self._negative == other._negative
+            and self._magnitude == other._magnitude
+            and self._exponent == other._exponent
+        )
+
+    def __neg__(self) -> Self:
+        """Return a copy with the sign reversed, preserving every other field.
+        """
+        var x = self
+        x._negative = not self._negative
+        return x
+
+    @staticmethod
+    def parse(text: StringSpan) raises DecimalSpecialError -> Self:
+        """Parse a complete signed decimal, inf, infinity, nan or snan.
+
+        Accept either case and up to 15 payload digits after nan or snan.
+        Reject empty and malformed inputs. Finite overflow gives signed
+        infinity. O(bytes) worst-case work, O(1) scratch, no retained borrow.
+        """
+        var raw = text.as_bytes()
+        var negative = len(raw) > 0 and raw[0] == 45
+        var start = Int(negative or (len(raw) > 0 and raw[0] == 43))
+        var n = len(raw) - start
+        if (n == 3 and _matches(raw, start, "inf")) or (
+            n == 8 and _matches(raw, start, "infinity")
+        ):
+            return Self.infinity(negative=negative)
+        var signal = _matches(raw, start, "snan")
+        if signal or _matches(raw, start, "nan"):
+            start += 3 + Int(signal)
+            if len(raw) - start > 15:
+                raise DecimalSpecialError.invalid_payload
+            var payload = 0
+            for i in range(start, len(raw)):
+                if raw[i] < 48 or raw[i] > 57:
+                    raise DecimalSpecialError.invalid_syntax
+                payload = 10 * payload + Int(raw[i]) - 48
+            return Self.nan(payload, negative=negative, signaling=signal)
+        try:
+            return Self(Decimal64.parse(text), negative_zero=negative)
+        except e:
+            if e == Decimal64Error.overflow:
+                return Self.infinity(negative=negative)
+            raise DecimalSpecialError.invalid_syntax
+
+    def write_to(self, mut writer: Some[Writer]):
+        """Append a round-trippable spelling, omitting a zero NaN payload."""
+        if self._kind == DecimalKind.finite:
+            if self._negative and not self._magnitude:
+                writer.write("-")
+            writer.write(self._finite())
+            return
+        if self._negative:
+            writer.write("-")
+        if self._kind == DecimalKind.infinity:
+            writer.write("Infinity")
+            return
+        if self._kind == DecimalKind.signaling_nan:
+            writer.write("s")
+        writer.write("NaN")
+        if self._magnitude:
+            writer.write(self._magnitude)

@@ -1,5 +1,7 @@
 # Finite decimal arithmetic
 
+See [ExtendedDecimal64](decimal-special.md) for signed zeros, infinities and NaNs.
+
 [Prices](../examples/decimal64.mojo) · [Addition](../examples/decimal_sum.mojo) · [Text](../examples/decimal_text.mojo) · [Rounding](../examples/decimal_quantize.mojo) · [Review](e-series/review-wave42.md)
 
 `Decimal64(coefficient, exponent)` represents the coefficient times

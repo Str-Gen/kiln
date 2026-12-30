@@ -11448,3 +11448,27 @@ the same spelling and end pointer on the exact fit and
 that failure leaves the buffer intact. Check this and all guards
 against byte 160 at all four widths. The length, spelling and
 short-buffer status agreed for all 71,750 words.
+
+## Boost.Decimal special values
+
+Use the [Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Decimal](https://github.com/boostorg/decimal/tree/4f95b7e0dd3e5865e45b86ceec584f6391ec40e0/include/boost/decimal)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use the [exact matrix build procedure](#boostqvm-exact-integer-matrices).
+Read `decimal64_t.hpp`, `cmath.hpp`, `detail/cmath/nan.hpp`
+and `detail/write_payload.hpp`. Use `decimal64_t` without fast
+math. Preserve the [finite decimal procedures](#boostdecimal-finite-quantities)
+for existing operations.
+
+For E301 visit positive then negative. Construct unsigned
+coefficient zero with each exponent from −398 through 369 and
+the explicit sign, then infinity via `numeric_limits`. Generate
+8,193 payloads per sign using consecutive full states of the
+[tail recurrence](#boostaccumulators-weighted-tails) seeded once
+with 20261230. Reduce modulo 10¹⁵, overriding the first two
+payloads per sign with 0 and 10¹⁵−1. Use unpadded digit strings
+with `nan<decimal64_t>` and `snan<decimal64_t>` in order. Apply
+unary negation for negative specials. Compare kind, sign bit,
+`read_payload` (zero outside NaNs) and finite `quantexpd64`
+(zero outside finite values). Require exact native text round
+trips independently. All 137,240 fields agreed.
