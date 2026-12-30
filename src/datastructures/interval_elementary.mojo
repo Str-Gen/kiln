@@ -372,3 +372,13 @@ def interval_sin(x: RealInterval) -> RealInterval:
     space for binary64, including huge finite arguments.
     """
     return _trig[False](x)
+
+
+def interval_cos(x: RealInterval) -> RealInterval:
+    """Enclose cosine in radians, including all interior extrema.
+
+    Accept any interval. Return empty for empty and [-1,1] for unbounded
+    input. No mutation or retained storage. Constant worst-case time and
+    space for binary64, including huge finite arguments.
+    """
+    return _trig[True](x)

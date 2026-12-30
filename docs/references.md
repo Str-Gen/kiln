@@ -11317,3 +11317,9 @@ at least seven radians.
 Kiln matched all 40,960 point and 23,428 interval brackets.
 Boost.Interval matched 47 and 6,556 respectively, with 3,622 and
 1,061 failing to cover the high-precision brackets on this build.
+
+For E292 repeat the E291 panels with cosine, using the tiny cosine
+bounds and the shifted integer extrema. Kiln matched all 40,960
+point and 23,428 interval brackets. Boost.Interval matched 54 and
+6,496 respectively, with 7,797 and 1,120 missing coverage. The
+discrepancies motivate checking comparable timing inputs individually.

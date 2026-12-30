@@ -213,3 +213,30 @@ Tests also cover rational alternating sums, odd symmetry, every
 binary exponent field, close approaches to zero and the largest
 finite argument. The [example](../examples/interval_sin.mojo)
 bounds a rotating arm near its highest point.
+
+## E292 · Cosine in radians
+
+Call `interval_cos(x)`. The identity cos x = sin(x+π/2) lets
+the same [reduction](#quarter-turns) serve cosine. Add one
+to the quarter index **after** reduction, preserving the
+residual. This is exact even when adding π/2 to a floating-point
+input would leave it unchanged. The same shift in the extrema
+scan selects +1 at even multiples of π and −1 at odd ones.
+For 0 < |x| ≤ 2⁻²⁷, use one and its predecessor since
+0 ≤ 1−cos x ≤ x²/2 < 2⁻⁵³. At zero return exactly one.
+
+Run `pixi run test-interval-cos` and `pixi run example-interval-cos`.
+The [tests](../tests/test_interval_cos.mojo) check exact rational
+brackets, sign changes across π/2, even symmetry, intervals spanning
+almost a period and containment of one in sin² x + cos² x over
+every finite exponent field. The [example](../examples/interval_cos.mojo)
+models horizontal reach.
+
+## Portability
+
+These are scalar single-interval operations. Each endpoint can
+select a different domain, scaling, quadrant or precision, and
+128-bit products have serial carries. Padding inactive inputs
+would require separate guards for all such paths. Compile-time
+series coefficients and function choices share the integer
+kernel without requiring a vector ISA.
