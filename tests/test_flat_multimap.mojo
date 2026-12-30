@@ -5,7 +5,7 @@ from std.testing import (
     assert_true,
     assert_false,
 )
-from datastructures import FlatMultiMap
+from datastructures import FlatMultiMap, MapEntry
 
 
 @fieldwise_init
@@ -63,6 +63,34 @@ def test_stability() raises:
     assert_equal(len(m), 0)
     with assert_raises():
         _ = m[0]
+
+
+def test_insert_range_matches_single_insertions() raises:
+    var state = UInt64(78)
+    for n in [0, 1, 2, 7, 40]:
+        for m in [0, 1, 2, 3, 33, 200]:
+            for ids in [1, 17, 900]:
+                var single = FlatMultiMap[Tag, Int]()
+                for i in range(n):
+                    state = state * 6364136223846793005 + 1442695040888963407
+                    single.insert(Tag(Int((state >> 33) % UInt64(ids))), -i)
+                var bulk = single.copy()
+                var rows = List[MapEntry[Tag, Int]]()
+                for i in range(m):
+                    state = state * 6364136223846793005 + 1442695040888963407
+                    var id = Int((state >> 33) % UInt64(ids))
+                    rows.append(MapEntry(Tag(id), i))
+                    single.insert(Tag(id), i)
+                bulk.insert_range(rows)
+                assert_equal(len(bulk), n + m)
+                for i in range(n + m):
+                    assert_equal(bulk[i].key.id, single[i].key.id)
+                    assert_equal(bulk[i].value, single[i].value)
+                if not n:
+                    var built = FlatMultiMap[Tag, Int](rows)
+                    assert_equal(len(built), m)
+                    for i in range(m):
+                        assert_equal(built[i].value, single[i].value)
 
 
 def main() raises:

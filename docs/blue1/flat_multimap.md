@@ -11,7 +11,10 @@ No borrow escapes. Payload independence follows element copies.
 Both ranks use FlatMap's binary partition. Each probe halves the
 range, O(log(n+1)) comparisons. Insertion at the upper boundary
 puts the new owned pair after all equivalents, shifting O(n) entries.
-Erasure swaps each surviving suffix entry into its final rank in
+insert_range(entries), also available as a constructor, copies m
+entries in any order in O(n+m log(m+1)) time and O(n+m) temporary
+space. A stable sort and one merge give the same order as m single
+insertions. Erasure swaps each surviving suffix entry into its final rank in
 increasing order, then destroys the displaced tail. This preserves
 order in O(1+n−first) time and constant scratch, O(1) for an empty
 range. No repeated middle pops. Scalar swaps respect generic ownership.
