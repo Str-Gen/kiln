@@ -128,3 +128,47 @@ struct MixedJet[dimension: Int, width: Int = 1](Copyable, Movable):
     def __sub__(self, rhs: Self) raises DifferentiationError -> Self:
         """Subtract all fields in O(d²). Reject nonfinite results."""
         return self._linear[True](rhs)
+
+    def __mul__(self, rhs: Self) raises DifferentiationError -> Self:
+        """Multiply in O(d²), including both gradient cross terms.
+
+        Reject nonfinite results. Keep the written addition order in
+        every lane and store one entry for each symmetric pair.
+        """
+        var z = Self(_checked(self._value * rhs._value))
+        var k = 0
+        for i in range(Self.dimension):
+            z._first[i] = _checked(
+                self._first[i] * rhs._value + self._value * rhs._first[i]
+            )
+            for j in range(i + 1):
+                var h = (
+                    self._second[k] * rhs._value + self._value * rhs._second[k]
+                )
+                h += self._first[i] * rhs._first[j]
+                h += self._first[j] * rhs._first[i]
+                z._second[k] = _checked(h)
+                k += 1
+        return z^
+
+    def __truediv__(self, rhs: Self) raises DifferentiationError -> Self:
+        """Solve z*rhs = self in O(d²), without forming a reciprocal.
+
+        Reject either signed zero in the denominator with domain_error.
+        Reject nonfinite results, including intermediate overflow.
+        """
+        if rhs._value.eq(0).reduce_or():
+            raise DifferentiationError.domain_error()
+        var z = Self(_checked(self._value / rhs._value))
+        var k = 0
+        for i in range(Self.dimension):
+            z._first[i] = _checked(
+                (self._first[i] - z._value * rhs._first[i]) / rhs._value
+            )
+            for j in range(i + 1):
+                var h = self._second[k] - z._value * rhs._second[k]
+                h -= z._first[i] * rhs._first[j]
+                h -= z._first[j] * rhs._first[i]
+                z._second[k] = _checked(h / rhs._value)
+                k += 1
+        return z^

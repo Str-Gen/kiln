@@ -11224,3 +11224,9 @@ Mojo with gradient (y,x) and packed curvature (0,1,0).
 Boost differentiates the product directly. All 147,456 fields
 agreed exactly. Negative compilation probes rejected dimensions
 zero and 17 and SIMD width 16.
+
+For E286 compare x²y+y²x+(xy)² exactly and compare (x+y)/(y²+1)
+and (xy+x²)/(x²+y²+1) with the stated tolerance. All 49,152
+polynomial fields agreed exactly. Across the 98,304 rational
+fields the respective maximum absolute differences were
+8.89e−16 and 4.45e−16 rounded upward.

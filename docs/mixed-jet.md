@@ -41,3 +41,35 @@ The [tests](../tests/test_mixed_jet.mojo) check basis vectors,
 all pair indices including dimension 16, arbitrary packed entries,
 ordinary array literals, ownership, the one-dimensional Taylor
 restriction and failure of individual lanes.
+
+## E286 · Product and quotient
+
+For mixed jets a and b of the same specialization, use `a*b` and
+`a/b`. Both return fresh jets in O(d²) work and space. Require a
+nonzero denominator in each lane. Either signed zero raises
+`DifferentiationError.domain_error()` before arithmetic. A
+nonfinite result raises `nonfinite_result()`. Finite inputs can
+overflow before cancellation.
+
+For z = ab, differentiating once gives zᵢ = aᵢb + abᵢ. Applying
+the same rule again gives
+
+    zᵢⱼ = aᵢⱼb + abᵢⱼ + aᵢbⱼ + aⱼbᵢ.
+
+This counts both cross terms when i = j as required for actual
+second derivatives. For division solve zb = a in increasing order
+of derivative degree. Compute the value first, then each zᵢ before
+the corresponding packed second row, so zⱼ is available for j ≤ i.
+
+    zᵢ  = (aᵢ − zbᵢ) / b
+    zᵢⱼ = (aᵢⱼ − zbᵢⱼ − zᵢbⱼ − zⱼbᵢ) / b
+
+This formulation can evaluate x/x for a tiny nonzero coordinate
+even when 1/x would overflow.
+
+Run `pixi run test-mixed-product` and `pixi run example-mixed-product`.
+The [tests](../tests/test_mixed_product.mojo) use a three-variable
+cubic, a rational function, arbitrary prior curvature and a Taylor
+expansion along 81 directions through a two-variable expression.
+They also cover zero denominators and derivative overflow with
+finite primal results.
