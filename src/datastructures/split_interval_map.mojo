@@ -28,13 +28,15 @@ struct SplitIntervalMap(Copyable, Movable, Sized):
         _check_interval(low, high)
         if low == high or not delta:
             return
-        for s in self._map._segments:
+        ref tree = self._map._segments
+        var link = tree.seek(low)
+        while link:
+            ref s = tree.at(link)
             if s.low >= high:
                 break
-            if s.high <= low:
-                continue
             if (delta > 0 and s.value > Int.max - delta) or (
                 delta < 0 and s.value < Int.min - delta
             ):
                 raise Error("interval sum overflow")
+            link = tree.next(link)
         self._map.add(low, high, delta)

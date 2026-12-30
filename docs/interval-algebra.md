@@ -85,14 +85,14 @@ combines by addition with identity zero. All intermediate Int sums must fit.
 |---|---|---|
 | `IntervalMap[T,P]()` | Identity everywhere; no stored segments | O(1) |
 | `len(map)` | Canonical nonidentity segment count | O(1) |
-| `add(low,high,value)` | Combine on overlaps, fill gaps, absorb identity results | O(s+1) |
-| `assign(low,high,value)` | Replace range; identity assignment erases coverage | O(s+1) |
-| `erase(low,high)` | Set range to identity, preserving values outside it | O(s+1) |
+| `add(low,high,value)` | Combine on overlaps, fill gaps, absorb identity results | O(log(s+1) + k) |
+| `assign(low,high,value)` | Replace range; identity assignment erases coverage | O(log(s+1) + k) |
+| `erase(low,high)` | Set range to identity, preserving values outside it | O(log(s+1) + k) |
 | `get(point)` | Independent value copy, or identity outside support | O(log(s+1)) |
 | `contains(point)` | Membership in nonidentity support; empty False | O(log(s+1)) |
 | `segments()` | Independent ascending List of IntervalMapEntry | O(s+1) |
 | `domain()` | Independent IntervalSet of all nonidentity support | O(s+1) |
-| `clipped(low,high)` | New restriction to range; empty returns empty | O(s+1) |
+| `clipped(low,high)` | New restriction to range; empty returns empty | O(log(s+1) + k) |
 | `combined(other)` | New pointwise combine(self,other), preserving operand order | O(s+t+1) |
 | `clear()` | Destroy segments and release capacity | O(s+1) |
 | `copy()` | Independent container | O(s+1) |
@@ -115,19 +115,25 @@ and arbitrary codomain inverse/section policies are not part of this API.
 
 ## Representation, invariants and bounds
 
-The scalar baseline owns sorted Lists of segments. Let s,t be operand segment
-counts. Bounds above assume constant-cost endpoint comparisons/copies, values,
-policy operations and allocator bookkeeping. Variable-size values add actual
-copy/combine/destruction work and payload memory. Container storage is O(s+1),
-single-range mutations use O(s+1) temporary space, and binary operations use
-O(s+t+1) result/temporary space. Appended result counts only grow: adjacent
-merging extends the last segment without building a larger intermediate list.
-Geometric List growth therefore remains bounded by output count. Clear releases
-capacity rather than retaining historical peak storage.
+`IntervalMap` keeps its segments in a red-black tree ordered by low endpoint.
+`IntervalSet` owns a sorted List of ranges. Let s,t be operand segment counts and
+k the number of stored segments that meet or touch an edited or clipped range.
+Bounds above assume constant-cost endpoint comparisons/copies, values, policy
+operations and allocator bookkeeping. Variable-size values add actual
+copy/combine/destruction work and payload memory. Container storage is O(s+1).
+A map edit uses O(k+1) temporary space, a set edit O(s+1), and binary operations
+use O(s+t+1) result/temporary space. Clear releases all nodes and capacity.
+
+A map edit finds the first affected segment by descending the tree, walks the k
+affected segments and builds their replacement, at most 2k+3 pieces. It reuses
+the old nodes in place. Up to four missing or surplus nodes are inserted or
+removed one at a time. A larger difference is handled by cutting the tree at the
+range and joining the parts again, O(log(s+1) + k) in total. This is a worst-case
+bound, not an amortized one.
 
 Set ranges are sorted, nonempty and separated by strict gaps. Map segments are
 sorted, nonempty, nonoverlapping and nonidentity, with no equal-valued touching
-neighbors. Binary search locates the last start not greater than a point, then
+neighbors. Binary or tree search locates the last start not greater than a point, then
 checks the excluded high endpoint: this proves logarithmic point lookup.
 
 Set insertion merges sorted input with the new range; append extends the last
@@ -149,8 +155,8 @@ piece. Each endpoint is consumed once, proving linear work in segment counts.
 CLRS, *Introduction to Algorithms*, **fourth edition §2.3**, supplies the
 sorted-merge foundation and invariant-based analysis. The interval-specific
 invariants and algebra are specified here, not attributed to an exact CLRS
-interval-container algorithm. Boost.ICL uses tree-based storage; this flat
-baseline does not claim matching update complexity or a speed advantage.
+interval-container algorithm. Boost.ICL also uses tree-based storage. No speed
+advantage over it is claimed.
 
 ## Validation and examples
 

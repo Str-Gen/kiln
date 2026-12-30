@@ -6,6 +6,7 @@ from std.testing import (
     TestSuite,
 )
 from datastructures import IntervalMap, IntervalValuePolicy, IntIntervalSum
+from test_ordered_collections import audit
 
 
 def check_model(mapping: IntervalMap[Int], model: List[Int]) raises:
@@ -220,6 +221,99 @@ def test_default_policy_laws() raises:
                     IntIntervalSum.combine(IntIntervalSum.combine(a, b), c),
                     IntIntervalSum.combine(a, IntIntervalSum.combine(b, c)),
                 )
+
+
+def check_cells(mapping: IntervalMap[Int], model: List[Int]) raises:
+    audit(mapping._segments._tree)
+    assert_true(mapping.validate())
+    var segments = mapping.segments()
+    assert_equal(len(mapping), len(segments))
+    var count = 0
+    var i = 0
+    while i < len(model):
+        var start = i
+        i += 1
+        while i < len(model) and model[i] == model[start]:
+            i += 1
+        if model[start]:
+            assert_equal(segments[count].low, start)
+            assert_equal(segments[count].high, i)
+            assert_equal(segments[count].value, model[start])
+            count += 1
+    assert_equal(count, len(segments))
+
+
+def test_edits_across_many_segments() raises:
+    # Fragment the line again and again, then edit spans of 0 to N cells.
+    # Edits therefore replace, drop and add from none to hundreds of segments.
+    comptime N = 300
+    var mapping = IntervalMap[Int]()
+    var model = List[Int](length=N, fill=0)
+    var state = UInt64(77)
+    for step in range(3000):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var low = Int((state >> 32) % N)
+        var width = 1 << Int((state >> 20) % 9)
+        var high = min(N, low + Int((state >> 40) % UInt64(width + 1)))
+        var value = Int((state >> 24) % 5) - 2
+        var op = Int((state >> 12) % 8)
+        if step % 60 == 0:
+            # Every second cell: additions over it must fill many gaps.
+            mapping.clear()
+            for i in range(N):
+                model[i] = i % 2 * (1 + i % 3)
+                mapping.assign(i, i + 1, model[i])
+        elif op < 5:
+            mapping.add(low, high, value)
+            for i in range(low, high):
+                model[i] += value
+        elif op < 7:
+            mapping.assign(low, high, value)
+            for i in range(low, high):
+                model[i] = value
+        else:
+            mapping.erase(low, high)
+            for i in range(low, high):
+                model[i] = 0
+        check_cells(mapping, model)
+        var clipped = mapping.clipped(low, high)
+        var inside = List[Int](length=N, fill=0)
+        for i in range(low, high):
+            inside[i] = model[i]
+        check_cells(clipped, inside)
+        if step % 10 == 0:
+            var doubled = mapping.combined(clipped)
+            for i in range(N):
+                inside[i] += model[i]
+            check_cells(doubled, inside)
+
+
+def test_drop_and_add_around_the_cutoff() raises:
+    # Replace exactly k segments by one, erase k, and fill k gaps.
+    for k in range(1, 12):
+        for offset in range(4):
+            var mapping = IntervalMap[Int]()
+            var model = List[Int](length=40, fill=0)
+            for i in range(1, 40, 2):
+                model[i] = 1 + i % 4
+                mapping.assign(i, i + 1, model[i])
+            var low = 2 * offset + 1
+            var high = low + 2 * k - 1
+            var assigned = mapping.copy()
+            var erased = mapping.copy()
+            check_cells(assigned, model)
+            assigned.assign(low, high, 9)
+            erased.erase(low, high)
+            mapping.add(low, high, 5)
+            var a = model.copy()
+            var b = model.copy()
+            for i in range(low, high):
+                a[i] = 9
+                b[i] = 0
+                model[i] += 5
+            check_cells(assigned, a)
+            check_cells(erased, b)
+            check_cells(mapping, model)
 
 
 def main() raises:

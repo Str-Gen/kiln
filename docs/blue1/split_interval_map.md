@@ -11,10 +11,13 @@ Preflight tests every overlap against a sign-specific safe bound.
 Then the unjoined IntervalMap sweep emits exterior pieces unchanged,
 splits at each overlap and fills uncovered gaps before the cursor.
 Zero pieces disappear with their interior cuts. Each input piece
-produces constant work and output. For s segments edits cost O(s+1)
-time and scratch. Storage, snapshots, copy and destruction are O(s+1).
+produces constant work and output. For s segments of which k meet the
+edited range, edits cost O(log(s+1) + k) time and O(k+1) scratch. The
+preflight visits the same k segments. Storage, snapshots, copy and destruction are O(s+1).
 Construction, move and len take O(1), get takes O(log(s+2)) via
-binary search. Output-dependent scalar emission preserves boundaries.
+tree search. Output-dependent scalar emission preserves boundaries.
 Two List models check dense sums and the live endpoint ledger.
+
+The linked timings predate the tree storage and describe the old O(s) rebuild.
 
 [Boost replay and timings](references.md#b18)

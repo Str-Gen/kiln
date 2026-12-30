@@ -6,6 +6,7 @@ from std.testing import (
     assert_false,
 )
 from datastructures import SplitIntervalMap
+from test_ordered_collections import audit
 
 
 def test_ledger() raises:
@@ -61,6 +62,27 @@ def test_checked() raises:
     assert_equal(m.get(1), Int.max)
     assert_equal(m.get(2), Int.min)
     assert_equal(len(m), 2)
+
+
+def test_many_pieces() raises:
+    # Pieces never join, so one edit can meet hundreds of them.
+    comptime N = 200
+    var s = SplitIntervalMap()
+    for step in range(3):
+        for i in range(step % 2, N, 2):
+            s.add(i, i + 1, 1)
+        s.add(0, N, 1)
+        assert_equal(len(s), N)
+        audit(s._map._segments._tree)
+        var rows = s.segments()
+        for i in range(N):
+            assert_equal(rows[i].low, i)
+            assert_equal(rows[i].high, i + 1)
+        s.erase(10, N - 10 + step)
+        assert_equal(len(s), 20 - step)
+        audit(s._map._segments._tree)
+        s.erase(-5, N)
+        assert_equal(len(s), 0)
 
 
 def main() raises:

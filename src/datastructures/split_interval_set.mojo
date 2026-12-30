@@ -25,6 +25,10 @@ struct SplitIntervalSet(Copyable, Movable, Sized):
 
     def segments(self) -> List[IntervalRange[Int]]:
         var out_ranges = List[IntervalRange[Int]](capacity=len(self))
-        for s in self._map._segments:
-            out_ranges.append(IntervalRange[Int](s.low, s.high))
+        ref tree = self._map._segments
+        var link = tree.first()
+        while link:
+            ref item = tree.at(link)
+            out_ranges.append(IntervalRange[Int](item.low, item.high))
+            link = tree.next(link)
         return out_ranges^
