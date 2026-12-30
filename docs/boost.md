@@ -82,7 +82,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `multiprecision` | Implemented | [Signed integers and exact roots](big-integer.md), [arbitrary-precision fractions](big-rational.md) | Arbitrary-precision floating point |
 | `int128` | Implemented | [Integer text](integer-text.md), [Saturation, rounded quotients, midpoint and byte conversion](integer-128.md) | Checked fused arithmetic on 128-bit words |
 | `ratio` | Implemented | [Reduced constants, arithmetic, order and common ticks](static-ratio.md) | Named SI aliases |
-| `decimal` | Implemented | [Finite decimal64 arithmetic, fused products and adjacent values](decimal64.md) | Decimal32, decimal128, special values and interchange encodings |
+| `decimal` | Implemented | [Decimal special values](decimal-special.md), [Finite decimal64 arithmetic, fused products and adjacent values](decimal64.md) | Decimal32, decimal128 and interchange encodings |
 
 ## Strings and parsing
 

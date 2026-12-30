@@ -146,6 +146,10 @@ Check each numerical contract for floating-point options such as
 | [Unsigned 128-bit strings](integer-text.md) | `example-unsigned-128-text` |
 | [Parsing 128-bit prefixes](integer-text.md) | `example-parse-128` |
 | [Bounded 128-bit output](integer-text.md) | `example-format-128` |
+| [Signed zeros and diagnostics](decimal-special.md) | `example-decimal-special` |
+| [Decimal classification and counts](decimal-special.md) | `example-decimal-classify` |
+| [Numeric and total order](decimal-special.md) | `example-decimal-order` |
+| [Decimal special arithmetic](decimal-special.md) | `example-decimal-arithmetic` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
