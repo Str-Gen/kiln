@@ -13888,3 +13888,24 @@ count fold the first and last key bytes and their child counts
 in base 257 modulo 2^64. Use n in 1, 17, 257 and 4,099 and
 max(1, floor(512/n)) repetitions. For native allocation runs use
 1 and 17, one sample and one then two repetitions in each mode.
+
+## Intrusive list order
+
+Use [Boost.Intrusive](https://github.com/boostorg/intrusive/tree/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive)
+at `de5924929620f34073ff21abe1ca0f84ba3bdb54` from the
+[December HEAD checkout](#boostgraph-augmentation-and-clustering)
+under Boost Software License 1.0. Read `list.hpp`,
+`list_hook.hpp` and `circular_list_algorithms.hpp`. Compile as
+for the earlier [treap](#intrusive-treap). Use two lists with
+one safe member hook per record, stable backing storage and
+constant-time sizes. Restrict comparisons to valid memberships.
+The pinned stdlib has List.reverse, Deque.rotate and stable
+sorting of copied indices. It lacks matching embedded hooks.
+
+For F393 take each length n from 0 to 128. Alternate the lowest
+and highest unused index, starting at zero. For each cut from
+zero through n put the prefix and suffix into separate lists.
+Reverse the first. Compare both sizes and every forward and
+backward ID with Boost list::reverse. All 8,385 traces agreed.
+Native tests also reverse a second hook independently, follow
+reversals with splices and unlinks, and compare with List.reverse.

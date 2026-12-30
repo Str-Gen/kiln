@@ -268,6 +268,25 @@ struct IntrusiveLists[T: Movable & Deinitable, hooks: Int, o: MutOrigin](
                 i = following
         self._heads[k] = _Head(_END, _END, 0)
 
+    def reverse[hook: Int = 0](mut self, group: Int) raises HookError:
+        """Reverse one list in O(size+1) time and constant scratch.
+
+        Validate the group before any edit. Leave empty lists, all
+        payloads, other hooks and record identities unchanged.
+        """
+        var k = self._head[hook](group)
+        var head = self._heads[k]
+        if head.count < 2:
+            return
+        var i = head.first
+        while i != _END:
+            ref link = self._nodes[i]._links[hook]
+            var next = link.following
+            link.following = link.prev
+            link.prev = next
+            i = next
+        self._heads[k] = _Head(head.last, head.first, head.count)
+
     def splice_before[
         hook: Int = 0
     ](

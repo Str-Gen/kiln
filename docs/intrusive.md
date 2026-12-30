@@ -61,7 +61,7 @@ to at most one group. Hook numbers are checked at compile time.
   time to validate and, when needed, to change membership.
 - `clear(group)` detaches the members in O(size+1) time.
 
-All other edits and queries cost O(1). For n records, h hooks
+The other edits and queries in this list cost O(1). For n records, h hooks
 and g groups, the headers use O(gh) space. Binding takes
 O((n+g)h) time and release O(nh+1). Each embedded hook holds
 three integers. There is no per-edit allocation.
@@ -80,3 +80,18 @@ in O(len+1) time.
 
 For a sequence that owns the nodes and accepts growth, see
 [LinkedDeque](addressable-storage.md) and [ForwardList](forward-list.md).
+
+## F393 · Reverse a list
+
+`view.reverse[hook](group)` reverses one group's record order,
+defaulting to hook zero. Empty and single-member lists are
+unchanged. An invalid group raises `HookError.invalid_group`
+before any changes. Every record index, address, payload,
+group assignment and other hook survives. A saved neighbor
+position still identifies the same record, but its neighbors
+can change. No payload move, allocation or destruction occurs.
+
+Follow the old successor of every visited member, exchanging
+predecessor and successor in that hook. Every old edge is
+therefore present in reverse. Exchange the endpoints to finish.
+For n members use O(1+n) time and O(1) scratch.
