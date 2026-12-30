@@ -12971,3 +12971,11 @@ E381 requires absolute error ≤2×10⁻¹³ times max(1,|ref|)
 per coordinate. Test poles and their immediate neighbors
 separately. Boost's forward kernel excludes a band of
 10⁻¹⁰ radians around either pole.
+
+For E382 use the same centers and indices with
+x = ((349k mod 769)−384)/128 and
+y = ((331k mod 2049)−1024)/128. Apply the Mercator
+kernel's `inv` to x,y, convert to degrees and add the
+central meridian. Bound latitude and wrapped longitude
+errors by 5×10⁻¹² degrees. All 330,240 fields per panel
+passed for E381 and E382.

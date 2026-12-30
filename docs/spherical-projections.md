@@ -34,3 +34,22 @@ meridian raises `SphericalError.coordinate`. This is a
 spherical Mercator with no clipping to a square map.
 
 [Dateline example](../examples/mercator.mojo) · [Tests](../tests/test_mercator.mojo)
+
+## E382 · Inverse Mercator
+
+Use `inverse(ProjectedPoint(x,y))` for one geographical
+point or `inverse_many[width](points)` for a span. The
+batch ownership, complexity, width choices, failure and
+empty semantics are those of the forward map. Nonfinite
+x or y and |x| > π raise `SphericalError.coordinate`.
+Both strip edges denote the same meridian.
+
+Undo the wrap by adding the central meridian to the
+angle x. Since tan is increasing on the open latitude
+range, atan(sinh y) inverts the northing. The angular
+distance to the closer pole is 2 atan(exp(−|y|)), less
+than 9×10⁻¹⁸ radians for |y| > 40. Clamp y there before
+taking sinh to avoid overflow. An extreme finite northing
+can round to a pole, with canonical longitude zero.
+
+[Grid example](../examples/inverse_mercator.mojo) · [Tests](../tests/test_inverse_mercator.mojo)

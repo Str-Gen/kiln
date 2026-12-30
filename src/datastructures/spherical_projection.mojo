@@ -1,7 +1,7 @@
 """Unit-sphere maps. See docs/spherical-projections.md."""
 
 from std.collections import ImmSpan
-from std.math import abs, asinh, sin
+from std.math import abs, asinh, sin, sinh, atan, isfinite, pi
 from .spherical_path import SphericalPoint, SphericalError, _Rad
 
 
@@ -58,7 +58,60 @@ trait _Forward(ImplicitlyCopyable):
         return result^
 
 
-struct Mercator(_Forward):
+def _wrap[w: Int](lon: SIMD[.float64, w]) -> SIMD[.float64, w]:
+    return lon.ge(180).select(lon - 360, lon.lt(-180).select(lon + 360, lon))
+
+
+trait _Inverse(ImplicitlyCopyable):
+    def _inverse[
+        w: Int
+    ](
+        self, x: SIMD[.float64, w], y: SIMD[.float64, w]
+    ) raises SphericalError -> Tuple[SIMD[.float64, w], SIMD[.float64, w]]:
+        ...
+
+    def inverse(
+        self, p: ProjectedPoint
+    ) raises SphericalError -> SphericalPoint:
+        """Recover one geographic point in O(1). Reject invalid coordinates."""
+        if not isfinite(p.x) or not isfinite(p.y):
+            raise SphericalError.coordinate
+        var (lon, lat) = self._inverse[1](p.x, p.y)
+        return SphericalPoint(lon, lat)
+
+    def inverse_many[
+        width: Int = 4
+    ](self, points: ImmSpan[ProjectedPoint, _]) raises SphericalError -> List[
+        SphericalPoint
+    ]:
+        """Borrow n finite coordinate pairs, own n points. O(n+1) time and space.
+
+        Choose widths 1, 2, 4 or 8. Preserve input order. Empty gives
+        empty and a domain error discards all partial results.
+        """
+        comptime assert width in (1, 2, 4, 8), "invalid projection width"
+        var result = List[SphericalPoint](capacity=len(points))
+        comptime V = SIMD[.float64, width]
+        var i = 0
+        while len(points) - i >= width:
+            var x = V(0)
+            var y = V(0)
+            comptime for j in range(width):
+                x[j] = points[i + j].x
+                y[j] = points[i + j].y
+            if not (isfinite(x) & isfinite(y)).reduce_and():
+                raise SphericalError.coordinate
+            var (lon, lat) = self._inverse[width](x, y)
+            comptime for j in range(width):
+                result.append(SphericalPoint(lon[j], lat[j]))
+            i += width
+        while i < len(points):
+            result.append(self.inverse(points[i]))
+            i += 1
+        return result^
+
+
+struct Mercator(_Forward, _Inverse):
     """Principal cylindrical strip on a sphere. Poles raise coordinate."""
 
     var _lon: Float64
@@ -76,6 +129,19 @@ struct Mercator(_Forward):
         if abs(lat).eq(90).reduce_or():
             raise SphericalError.coordinate
         var x = lon - V(self._lon)
-        x = x.ge(180).select(x - 360, x.lt(-180).select(x + 360, x))
+        x = _wrap[w](x)
         var t = sin(lat * V(_Rad)) / sin((90 - abs(lat)) * V(_Rad))
         return x * V(_Rad), asinh(t)
+
+    def _inverse[
+        w: Int
+    ](
+        self, x: SIMD[.float64, w], y: SIMD[.float64, w]
+    ) raises SphericalError -> Tuple[SIMD[.float64, w], SIMD[.float64, w]]:
+        comptime V = SIMD[.float64, w]
+        if abs(x).gt(V(Float64(pi))).reduce_or():
+            raise SphericalError.coordinate
+        var lon = _wrap[w](x / V(_Rad) + V(self._lon))
+        # At |y| > 40 the latitude already rounds to the pole.
+        var lat = atan(sinh(max(V(-40), min(V(40), y)))) / V(_Rad)
+        return lon, min(V(90), max(V(-90), lat))
