@@ -194,6 +194,11 @@ struct BiMap[
             return .left_conflict
         if r >= 0:
             return .right_conflict
+        self._make_space()
+        self._append(Self._Row(left^, right^), left_code, right_code)
+        return .inserted
+
+    def _make_space(mut self) raises:
         var n = len(self)
         if n == self._pairs.capacity():
             comptime MAX_INT = (1 << (size_of[Int]() * 8 - 1)) - 1
@@ -203,10 +208,15 @@ struct BiMap[
             if n > LIMIT // 2 or LIMIT < 8:
                 raise Error("BiMap capacity exhausted")
             self._resize(max(8, 2 * n))
-        self._pairs.append(Self._Row(left^, right^))
+
+    def _append(
+        mut self, var row: Self._Row, left_code: UInt64, right_code: UInt64
+    ):
+        # The caller established capacity and uniqueness on both sides.
+        var n = len(self)
+        self._pairs.append(row^)
         self._left.link(left_code, n)
         self._right.link(right_code, n)
-        return .inserted
 
     def replace_left(mut self, old: Self.L, var new: Self.L) -> Bool:
         """Consume new and rename old on the left in expected O(1).
@@ -350,6 +360,29 @@ struct BiMap[
             return False
         _ = self._extract(i, Self.hash_left(self._pairs[i].left), code)
         return True
+
+    def merge(mut self, mut source: Self) raises -> Int:
+        """Move disjoint pairs, retaining conflicts. Empty source returns zero.
+
+        End borrows on both maps. Capacity failure preserves the current
+        pair and all prior transfers. Expected amortized O(s+1), worst
+        O(1+s*(s+d+1)) for source size s and destination size d.
+        """
+        var count = 0
+        # A relocated tail was already examined and rejected.
+        for i in range(len(source) - 1, -1, -1):
+            var l, left_code = self._find_left(source._pairs[i].left)
+            if l >= 0:
+                continue
+            var r, right_code = self._find_right(source._pairs[i].right)
+            if r >= 0:
+                continue
+            self._make_space()
+            self._append(
+                source._extract(i, left_code, right_code), left_code, right_code
+            )
+            count += 1
+        return count
 
     def clear(mut self):
         """Destroy every pair and release storage in O(n+1), empty allowed."""

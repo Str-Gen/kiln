@@ -225,3 +225,22 @@ the dense List temporarily to obtain two distinct mutable
 fields. A pop leaves room for its matching append. No chain
 walk or callback observes intermediate rows. Relink only the
 right indices and only if the buckets differ.
+
+## F404 · Merge disjoint relations
+
+`destination.merge(source)` requires distinct mutable owners of
+the same BiMap type, with the same stable hash and equality policies.
+End borrows from both maps. Return the number of transfers, zero
+for empty source. Move each source pair whose two representatives
+are free in the destination, keeping every conflict in the source.
+The order of visits is unspecified. No copies, replacements or
+destruction of keys. A capacity error leaves earlier transfers in
+place and retains the current pair in the source.
+
+Walk dense positions backward. After a successful removal only
+an already examined final row can fill that hole. It was kept
+due to a conflict, which cannot disappear as the destination grows.
+Unexamined positions stay fixed even if the table shrinks. For
+initial sizes d and s this costs expected amortized O(s+1), worst
+O(1+s(d+s+1)) with collisions and geometric rebuilds. Auxiliary
+space is O(1) except for O(d+s+1) temporary table space on resize.

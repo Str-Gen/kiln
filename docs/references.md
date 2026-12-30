@@ -14069,3 +14069,35 @@ and both lookup directions over the full key universe after every edit.
   Compose two finds and, for distinct hits, erase both and
   reinsert with partners exchanged. Include both boundary
   probes in the dump. Compare all 12,529 rows.
+- F404 seeds the source as above, n = 0…32. Seed the destination
+  with (i,500−((i+m) mod n)) for i from start to n exclusive by
+  step. Vary start and m from 0 to 7, step from 1 to 8. Iterate
+  source left keys and erase only after successful insertion in
+  the destination. Compare transfer count and both owners over
+  16,896 runs. The native tests also clear and retry the rejects.
+
+### BiMap edit timing procedure
+
+Run [bimap_edits](../benchmarks/bimap_edits.mojo) and the
+[dual-host procedure](f-series/verification.md) with one CPU.
+Use identity hashing and n = 7, 65, 257, 4,099 and 65,539.
+Before each of max(1, floor(4096/n)) repetitions insert
+(i,n−1−i) into A for i in [0,n). B starts empty except for
+(4) even i or (5) all i mapped to 2n−1−i. Time one batch.
+
+- (0) Extract i in order using left i when even, right n−1−i
+  otherwise. Fold returned left then right into h starting from
+  zero, multiplying by 257 and adding each value plus one.
+- (1) Replace row i with (n+i,2n−1−i) in order. (2) Exchange
+  partners of i and (i+1) mod n in order. Let h count successes.
+- (3–5) Merge A into B. Use transfer count for h. Use the same
+  Boost compositions as the edit controls, with iteration order
+  local to each engine. Default growth, shrink and node policies
+  are part of these operations.
+
+Outside timing compute each owner digest from its size. Visit
+present left keys in increasing order and fold their partner and
+the lookup back to the left as in mode 0. Sum 257h + 31A + B
+using these digests, modulo 2^64. Reduce to n = 7 and 257, one
+retained sample, one then two repetitions for allocation checks
+including preparation and cleanup.
