@@ -12989,3 +12989,11 @@ Euclidean difference by 3×10⁻¹¹ times max(1, reference
 radius). The 330,240 fields passed. Test polar frames
 and nearly antipodal directions independently. The
 oblique kernel rejects 1 + dot ≤10⁻¹⁰.
+
+For E384 take E382's plane grid and E383's centers
+and parameters. Apply the stereographic kernel's
+`inv` and compare as for E382 with a 4×10⁻¹⁰ degree
+budget including the less well conditioned longitudes.
+All 330,240 fields passed. Native tests additionally
+check both polar modes, the radial law and simultaneous
+maximum finite x and y.

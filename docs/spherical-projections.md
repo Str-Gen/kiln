@@ -76,3 +76,27 @@ invalidates a batch. As in other maps, callers should
 allow for the conditioning at the cut.
 
 [Polar station](../examples/stereographic.mojo) · [Tests](../tests/test_stereographic.mojo)
+
+## E384 · Inverse stereographic
+
+Use `inverse` and `inverse_many` as in E382 with the
+entire finite plane as domain. Both signed zero pairs
+map exactly to the center. Any nonfinite input raises
+`SphericalError.coordinate`. The intersection with the
+unit sphere in the local frame is
+
+```text
+(4x, 4y, 4−x²−y²) / (4+x²+y²).
+```
+
+Substitution gives unit norm and recovers x,y on the
+forward map. Only direction matters, so drop the positive
+denominator. Divide each of x, y and 2 by
+max(2, |x|, |y|) before evaluating the homogeneous
+quadratics. The new vector has norm between one and
+three. Rotate back into the geographic frame and recover
+both angles with atan2. Extremely distant plane points
+can round to the antipode. Polar longitude is canonical
+when the latitude rounds to a pole.
+
+[Polar inverse](../examples/inverse_stereographic.mojo) · [Tests](../tests/test_inverse_stereographic.mojo)

@@ -1,7 +1,7 @@
 """Unit-sphere maps. See docs/spherical-projections.md."""
 
 from std.collections import ImmSpan
-from std.math import abs, asinh, sin, sinh, atan, isfinite, pi
+from std.math import abs, asinh, sin, sinh, atan, atan2, isfinite, pi
 from .spherical_path import SphericalPoint, SphericalError, _Rad, _Origin, _norm
 
 
@@ -147,7 +147,7 @@ struct Mercator(_Forward, _Inverse):
         return lon, min(V(90), max(V(-90), lat))
 
 
-struct Stereographic(_Forward):
+struct Stereographic(_Forward, _Inverse):
     """Chart tangent at center. An unresolved antipode raises ambiguous."""
 
     var _center: _Origin
@@ -179,3 +179,27 @@ struct Stereographic(_Forward):
             if not (isfinite(x) & isfinite(y)).reduce_and():
                 raise SphericalError.overflow
         return x, y
+
+    def _inverse[
+        w: Int
+    ](
+        self, x: SIMD[.float64, w], y: SIMD[.float64, w]
+    ) raises SphericalError -> Tuple[SIMD[.float64, w], SIMD[.float64, w]]:
+        comptime V = SIMD[.float64, w]
+        # Homogeneous form of (4x, 4y, 4-x²-y²). Scale first, even
+        # when neither x²+y² nor hypot(x,y) is representable.
+        var q = max(V(2), max(abs(x), abs(y)))
+        var a = x / q
+        var b = y / q
+        var c = 2 / q
+        var east = 2 * c * a
+        var north = 2 * c * b
+        var up = c * c - (a * a + b * b)
+        var r = V(self._center.c) * up - V(self._center.s) * north
+        var z = V(self._center.s) * up + V(self._center.c) * north
+        var lon = _wrap[w](V(self._center.lon) + atan2(east, r) / V(_Rad))
+        var lat = atan2(z, _norm[w](r, east)) / V(_Rad)
+        var zero = x.eq(0) & y.eq(0)
+        return zero.select(V(self._center.lon), lon), zero.select(
+            V(self._center.lat), min(V(90), max(V(-90), lat))
+        )

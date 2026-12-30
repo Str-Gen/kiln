@@ -1211,6 +1211,7 @@ example-e-series = { depends-on = [
     "example-mercator",
     "example-inverse-mercator",
     "example-stereographic",
+    "example-inverse-stereographic",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1596,6 +1597,7 @@ test-e-series = { depends-on = [
     "test-mercator",
     "test-inverse-mercator",
     "test-stereographic",
+    "test-inverse-stereographic",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1899,6 +1901,8 @@ example-inverse-mercator = "mojo run --fp-mode contract=off -I src examples/inve
 test-inverse-mercator = "mojo run --fp-mode contract=off -I src tests/test_inverse_mercator.mojo"
 example-stereographic = "mojo run --fp-mode contract=off -I src examples/stereographic.mojo"
 test-stereographic = "mojo run --fp-mode contract=off -I src tests/test_stereographic.mojo"
+example-inverse-stereographic = "mojo run --fp-mode contract=off -I src examples/inverse_stereographic.mojo"
+test-inverse-stereographic = "mojo run --fp-mode contract=off -I src tests/test_inverse_stereographic.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"
