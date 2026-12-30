@@ -11,7 +11,9 @@ tracking the advance of a nonperiodic integral need different
 large-angle strategies.
 
 The four source runners (23 tests) and examples passed on Intel
-and AMD. The Intel package passed all eight clients. All eight also
+and AMD. Both packages passed all eight clients. The locked AMD
+wave at `dc3f6c7` passed 3,202 cases, three standalone checks and
+730 examples. All eight new clients also
 passed generic x86-64 and AddressSanitizer runs on AMD and compiled
 to AArch64 Linux objects. Arm execution remains unverified. Separate
 probes reject width 16 for each API. Independent models use direct

@@ -1463,6 +1463,11 @@ from .quantile_markers import (
     PSquareCDF,
 )
 from .streaming_tails import StreamingDensity, TailStats, TailSummary
+from .weighted_tails import (
+    WeightedTailCut,
+    WeightedTailStats,
+    WeightedTailSummary,
+)
 from .weighted_moments import (
     WeightedPairedStats,
     weighted_moment,

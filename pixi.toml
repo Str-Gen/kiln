@@ -1092,6 +1092,7 @@ example-e-series = { depends-on = [
     "example-ellint-d",
     "example-jacobi-zeta",
     "example-heuman-lambda",
+    "example-weighted-tail-cut",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1358,6 +1359,7 @@ test-e-series = { depends-on = [
     "test-ellint-d",
     "test-jacobi-zeta",
     "test-heuman-lambda",
+    "test-weighted-tail-cut",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1423,6 +1425,8 @@ example-jacobi-zeta = "mojo run --fp-mode contract=off -I src examples/jacobi_ze
 test-jacobi-zeta = "mojo run --fp-mode contract=off -I src tests/test_jacobi_zeta.mojo"
 example-heuman-lambda = "mojo run --fp-mode contract=off -I src examples/heuman_lambda.mojo"
 test-heuman-lambda = "mojo run --fp-mode contract=off -I src tests/test_heuman_lambda.mojo"
+example-weighted-tail-cut = "mojo run --fp-mode contract=off -I src examples/weighted_tail_cut.mojo"
+test-weighted-tail-cut = "mojo run --fp-mode contract=off -I src tests/test_weighted_tail_cut.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

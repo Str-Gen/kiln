@@ -10809,3 +10809,44 @@ All Kiln calls met budget with maximum relative difference below
 Boost calls on the original inputs rejected 1,614 cases and
 missed budget on another 48. Endpoint and outside-quarter domains
 differ, particularly where 1−k² rounds to one.
+
+## Boost.Accumulators weighted tails
+
+Use the [Boost tree](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Take [Accumulators](https://github.com/boostorg/accumulators/tree/6bd97b3843f3488af28c18aa9d0f06275b6c6c75/include/boost/accumulators/statistics)
+at the linked gitlink, including `stats.hpp`, `sum.hpp`, `tail.hpp`,
+`tail_variate.hpp`, `tail_quantile.hpp` and `weighted_tail_quantile.hpp`.
+Build a C++17 adapter with GCC 13.3, `-O3 -DNDEBUG -ffp-contract=off`
+and the merged pinned headers. Compare against locked Mojo 1.3.0
+`-O3 --fp-mode contract=off`. See [contracts](weighted-tails.md).
+
+For s = 0…1023 use n = 17 + (37s mod 191), with full capacity
+when s is a multiple of three and floor(n/2)+1 otherwise. Start
+u at 20261230+s. Before each word replace u with
+6364136223846793005u + 1442695040888963407 modulo 2⁶⁴.
+For zero-based row i, take h = u >> 32, x = 256((h mod 201)−100)+i
+and w = (1 + u mod 13)/4. On multiples of five replace x with
+(h mod 7)−3 to force ties.
+
+For each side and p = j/16, j = 1…15, stable-sort by extreme first
+and compare integer quarter weights to the exact target. On covered
+distinct keys also call `weighted_tail_quantile` with
+`tag::tail<Side>::cache_size` set to the same capacity and double
+sample and weight. All 16,576 such results agreed. Compare tied rows
+against the stable model because heap tie order is unspecified in
+Boost. All 4,157 ties-panel results and 9,987 missing queries agreed,
+checking weight, index and rank as well as value for every hit.
+
+For a separate exact comparison use [Multiprecision cpp_int.hpp](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+with checked 8,192-bit signed integers. Use the same seeds and capacity
+rule with n = 11 + (37s mod 23). For each row draw a then b. Preserve
+a's binary64 sign and fraction with exponent field (a >> 12) mod 2047.
+On multiples of four use (a mod 7)−3 instead. For the weight use b's
+fraction with low bit set, positive sign and exponent field
+(b >> 12) mod 2047. On multiples of five alternate fields 0 and
+2046 starting at 0. Use the two smallest positive binary64 values,
+10⁻³⁰⁰, 10⁻¹⁶⁰, 10⁻³⁰, .01, .1, 1/3, .5 and both neighbors,
+.7, .9 and the predecessor of one. Scale weights and probabilities
+by 2¹⁰⁷⁴, stable-sort and compare integer cross products. All 28,672
+results agreed, including the exact bits of 19,637 covered cuts.

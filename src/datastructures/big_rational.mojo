@@ -276,17 +276,25 @@ def _sqrt_ratio_to_float64(a: BigInt, b: BigInt, power: Int) -> Float64:
     return bitcast[.float64](min(bits, UInt64(0x7FF0000000000000)))
 
 
+enum _RatioRounding(Equatable, ImplicitlyCopyable):
+    case nearest
+    case upward
+    case downward
+
+
 def _round_bits[
-    upward: Bool = False
+    rounding: _RatioRounding = .nearest
 ](a: List[UInt32], b: List[UInt32], var shift: Int) -> UInt64:
-    # Round the positive magnitude. Cumulative cuts need a ceiling so
-    # comparing a binary64 coordinate to the cut is exact.
+    # Round a positive magnitude. Directed cuts preserve the order
+    # of comparisons with binary64 coordinates at exact boundaries.
     var q, r = _divide_words(a, b)
     var digits = BigInt(_words=q^, negative=False)._unsigned()
     if digits >= UInt64(1) << 53:
-        comptime if upward:
+        comptime if rounding == _RatioRounding.upward:
             var discarded = Bool(digits & 1) or Bool(r)
             digits = (digits >> 1) + UInt64(discarded)
+        elif rounding == _RatioRounding.downward:
+            digits >>= 1
         else:
             # Drop the guard bit. Any residual breaks a tie upward.
             if (digits & 1) and (r or (digits & 2)):
@@ -294,9 +302,9 @@ def _round_bits[
             digits >>= 1
         shift -= 1
     else:
-        comptime if upward:
+        comptime if rounding == _RatioRounding.upward:
             digits += UInt64(Bool(r))
-        else:
+        elif rounding == _RatioRounding.nearest:
             var cmp = _compare_words(_left_words(r, 1), b)
             if cmp > 0 or (cmp == 0 and (digits & 1)):
                 digits += 1
