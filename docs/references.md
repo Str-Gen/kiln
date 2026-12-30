@@ -12925,3 +12925,23 @@ on wide paths. ASCII yields matching lengths despite different
 element widths and ownership. Each sample uses max(2, 4096 div n)
 operations. For native allocation counts keep n of 17 and 257,
 one sample at one then two repetitions.
+
+## Multi-column zip comparisons
+
+Use the [same Boost.Iterator and Range revisions and license](#boost-zip-and-traversal-adapters)
+and [Tuple](https://github.com/boostorg/tuple/tree/704830d883825357a83e49a2aed2a07e734a74bb)
+at `704830d883825357a83e49a2aed2a07e734a74bb` under the Boost
+Software License 1.0. Read Range's `include/boost/range/join.hpp`,
+`combine.hpp` and `detail/combine_cxx11.hpp`, Iterator's
+`include/boost/iterator/zip_iterator.hpp` and Tuple's
+`include/boost/tuple/tuple.hpp`. Compile separately using the
+[shared settings](f-series/verification.md). The pinned
+`std.iter.zip` provides a common prefix for a compile-time arity. It has no
+per-column padding. Use independently extended lists with it.
+
+F345 joins each input with a repeated-fill range to the maximum
+length and combines the three results. Compare every triple and
+the length for each choice of n, m, k from 0 through 16. Use
+values 19i, 5−i and i², fills −13, 97 and −8. No direct padded
+triple adapter was identified.
+The comparison covers 4,913 shapes and 60,112 output triples.

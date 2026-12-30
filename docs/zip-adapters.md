@@ -112,3 +112,22 @@ positions and f failed attempts costs O(1+n+f) plus those costs.
 State is O(1) excluding captured storage. Keep source and captured
 origins live until the last use. For pure numeric transformations
 [the existing lane adapter](lazy-ranges.md) can evaluate groups ahead.
+
+## F345 · Padded triples
+
+`padded_zip_three(a, b, c, fills=(x, y, z))` takes three fills and
+borrows three spans or three strided views. The columns and fills
+may have different types. Each fill matches its column. A row is
+an owned tuple copied left to right, using the corresponding fill
+only where the column has ended. Equal indices on reversed columns
+still refer to logical positions. Copies of the view copy the fills
+and preserve all borrows. Borrowed iteration leaves the fills in
+the view. Consuming iteration moves them.
+
+The length is the maximum of the three lengths. Three empty columns
+give zero rows. The [padded pair](#f225--padded-zip) bounds, errors,
+lifetime rules and costs apply with one more column. Each selection
+checks its own logical length before computing a physical index.
+Construction, indexing, length, copying and pulling use O(1) time
+and space plus element costs. A complete iteration uses O(1+n) time
+at maximum length n and O(1) auxiliary space.

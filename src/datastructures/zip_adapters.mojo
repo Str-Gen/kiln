@@ -229,3 +229,68 @@ def zip_three[
     return zip_three(
         StridedView(a, 1), StridedView(b, 1), StridedView(c, 1), policy=policy
     )
+
+
+@fieldwise_init
+struct _PaddedThree[
+    A: Copyable & Deinitable,
+    B: Copyable & Deinitable,
+    C: Copyable & Deinitable,
+    oa: Origin,
+    ob: Origin,
+    oc: Origin,
+](Copyable, Movable, _RowSource):
+    comptime Row = Tuple[Self.A, Self.B, Self.C]
+    var _columns: _Columns[Self.A, Self.B, Self.C, Self.oa, Self.ob, Self.oc]
+    var _fills: Self.Row
+
+    def _row(self, i: Int) -> Self.Row:
+        var a = _padded(self._columns._a, self._fills[0], i)
+        var b = _padded(self._columns._b, self._fills[1], i)
+        return a^, b^, _padded(self._columns._c, self._fills[2], i)
+
+
+def padded_zip_three[
+    A: Copyable & Deinitable,
+    B: Copyable & Deinitable,
+    C: Copyable & Deinitable,
+    oa: Origin,
+    ob: Origin,
+    oc: Origin,
+](
+    a: StridedView[A, oa],
+    b: StridedView[B, ob],
+    c: StridedView[C, oc],
+    *,
+    var fills: Tuple[A, B, C],
+) -> _RowView[_PaddedThree[A, B, C, oa, ob, oc]]:
+    """Borrow columns and take fills. All empty gives no rows.
+
+    Copy three cells or fills from left to right per row through
+    the longest length. Keep all inputs stationary while in use.
+    Construction, copying and access cost O(1) plus element costs.
+    """
+    return {
+        {{a.copy(), b.copy(), c.copy()}, fills^},
+        max(len(a), max(len(b), len(c))),
+    }
+
+
+def padded_zip_three[
+    A: Copyable & Deinitable,
+    B: Copyable & Deinitable,
+    C: Copyable & Deinitable,
+    oa: Origin,
+    ob: Origin,
+    oc: Origin,
+](
+    a: Span[A, oa],
+    b: Span[B, ob],
+    c: Span[C, oc],
+    *,
+    var fills: Tuple[A, B, C],
+) raises ViewError -> _RowView[_PaddedThree[A, B, C, oa, ob, oc]]:
+    """Borrow three spans with the strided overload's rules and O(1) costs."""
+    return padded_zip_three(
+        StridedView(a, 1), StridedView(b, 1), StridedView(c, 1), fills=fills^
+    )

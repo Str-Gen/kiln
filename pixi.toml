@@ -351,6 +351,7 @@ test-f-series = { depends-on = [
     "test-windows-parts",
     "test-windows-join",
     "test-windows-normal",
+    "test-padded-zip-three",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -697,6 +698,7 @@ example-f-series = { depends-on = [
     "example-windows-parts",
     "example-windows-join",
     "example-windows-normal",
+    "example-padded-zip-three",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1386,6 +1388,8 @@ test-windows-join = "mojo run -I src tests/test_windows_join.mojo"
 example-windows-join = "mojo run -I src examples/windows_join.mojo"
 test-windows-normal = "mojo run -I src tests/test_windows_normal.mojo"
 example-windows-normal = "mojo run -I src examples/windows_normal.mojo"
+test-padded-zip-three = "mojo run -I src tests/test_padded_zip_three.mojo"
+example-padded-zip-three = "mojo run -I src examples/padded_zip_three.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
