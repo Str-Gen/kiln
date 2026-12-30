@@ -290,6 +290,62 @@ struct PropertyTree(Copyable, Movable, Sized):
             self._node(i).children.reverse()
             self._reindex(i)
 
+    def sort_children(mut self, parent: SlotKey) raises PropertyError:
+        """Stably order a live parent's children by name, keeping all handles.
+
+        Skip rows of size zero and one. O(d log(d+1)) comparisons
+        and O(1+d) scratch for d children.
+        """
+        var i = self._index(parent)
+        if len(self._node(i).children) < 2:
+            return
+        var ids = self._node(i).children.copy()
+
+        def before(a: Int, b: Int) {self} -> Bool:
+            return self._node(a).key < self._node(b).key
+
+        sort[stable=True](Span(ids), before)
+        # Equal names keep their relative order, including the first.
+        self._node(i).children = ids^
+
+    def sort_children[
+        K: Movable & Deinitable
+    ](
+        mut self,
+        parent: SlotKey,
+        *,
+        key: Some[def(String, String) raises -> K],
+        less: Some[def(K, K) -> Bool],
+    ) raises:
+        """Stably order by keys projected once per child from name and value.
+
+        Validate the parent, then skip rows of size zero and one.
+        Project in sibling order before mutation. Require a strict
+        weak ordering. Use O(d log(d+1)) comparisons, O(1+d) scratch
+        and d keys, plus the first-match index rebuild as in F381.
+        """
+        var i = self._index(parent)
+        var n = len(self._node(i).children)
+        if n < 2:
+            return
+        var keys = List[K](capacity=n)
+        var order = List[Int](capacity=n)
+        for j in self._node(i).children:
+            ref item = self._node(j)
+            order.append(len(keys))
+            keys.append(key(item.key, item.value))
+
+        def before(a: Int, b: Int) {keys, less} -> Bool:
+            return less(keys[a], keys[b])
+
+        sort[stable=True](Span(order), before)
+        # Each sorted offset maps to its old ID. Reuse order for
+        # the new sequence. The old row stays intact until commit.
+        for j in range(n):
+            order[j] = self._node(i).children[order[j]]
+        self._node(i).children = order^
+        self._reindex(i)
+
     def erase(mut self, position: SlotKey) raises PropertyError -> Int:
         """Erase a live nonroot subtree. Return the number of removed nodes.
 

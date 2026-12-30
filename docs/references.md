@@ -13635,3 +13635,23 @@ plus 7i+k at each zero-based position i. Store i as decimal data
 and a z child with data 7i. Reverse the root row and compare the
 size and each name, value and nested value with ptree::reverse.
 All 3,920 traces agreed.
+
+F382 sorts two fresh copies of each F381 row, one by ascending
+name and one by descending data modulo five. The latter uses a
+native sort key computed once per child. With the default name
+sort and a comparator on the remainder alone in Boost, all 7,840
+primary orders and permutations agreed. Tied entries appeared in
+a different order on 3,892 name sorts and 640 remainder sorts.
+Even two equal names can change places in Boost. Kiln preserves
+the input order of ties in all rows. Boost uses the sequenced
+index merge in [Boost.MultiIndex](https://github.com/boostorg/multi_index/tree/ba30d1e16e3623c4f17c6b4f089cadb68901fa35)
+at `ba30d1e16e3623c4f17c6b4f089cadb68901fa35`, Boost Software
+License 1.0, `include/boost/multi_index/{sequenced_index.hpp,detail/seq_index_ops.hpp}`.
+
+For equivalent stable output pass an explicit secondary ascending
+original index to each Boost comparator. All 7,840 complete rows
+then agreed. Retain the direct and adjusted outputs in
+`profiling/F382/amd/{trace,stable}.tar.gz` and the ordering checks
+in `profiling/blue0/dec29/382-review`. Native failure injection
+checks every projection position, the prefix of visible effects
+and destruction of exactly the keys built before failure.

@@ -120,3 +120,30 @@ bytes of names, expected O(1+d+b) time and O(1+d+b) scratch for
 an indexed node. Account separately for comparisons on collisions,
 up to O(d²) comparisons. Below the index threshold take O(1+d)
 time and O(1) scratch. No descendants need to be traversed.
+
+## F382 · Sort siblings stably
+
+`tree.sort_children(parent)` orders direct children by their
+literal names using String comparison. Equal names keep their
+relative order, so the first-match index remains valid. The
+root is a valid parent. A stale or foreign position raises
+`PropertyError.invalid_node` before any work. A row of length
+zero or one requires no comparison or callback. Every handle,
+parent link, subtree, value and kind survives.
+
+`tree.sort_children(parent, key=project, less=before)` takes an
+owned, possibly move-only sorting key from each borrowed name and
+value pair, in the original order, once per child when d ≥ 2.
+The projection may raise. The tree is unchanged on failure.
+External callback effects through the failing pair remain visible.
+The comparator borrows two projected keys and must define a
+nonraising strict weak ordering. Comparison order is unspecified.
+Ties retain their input order. The first-match index is rebuilt
+because two children with equal names can have different keys.
+
+Both forms sort d integer positions with the pinned stable merge
+sort. Sorting positions instead of moving subtrees preserves
+node identity. Use O(1+d log(d+1)) worst-case work for bounded
+comparisons plus projection, key destruction and any index rebuild
+as in F381. Scratch is O(1+d) positions plus projected keys and
+any index storage. Allocation failure follows stdlib List.
