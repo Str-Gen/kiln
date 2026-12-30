@@ -119,3 +119,30 @@ Run `pixi run example-signed-tensor-slice` and
 `pixi run test-signed-tensor-slice` for [short exhaustive intervals,
 reversal composition, unused strides and packing through the
 last physical cell](../tests/test_signed_tensor_slice.mojo).
+
+## E276 · Nested slices and fixed coordinates
+
+At rank r > 1, `v.fixed(axis,label)` fixes one axis and returns
+an IndexedTensorView of rank r−1. Retain the remaining axes in
+order with their current labels and strides. Require a valid
+axis and label, otherwise raise `index_out_of_bounds`. An empty
+axis has no valid labels and cannot be fixed. A different empty
+axis remains empty. Time and new metadata are O(r). At rank one,
+use ordinary indexing to borrow the selected cell.
+
+Fixing the coordinate contributes the constant offset p × stride
+for that axis. Drop it from the sum and add the constant to the
+physical base when a cell exists. Divide the logical count by
+the size of the fixed axis, which is positive after validation.
+Every output label tuple then has a unique parent, and every
+parent with the fixed label has a corresponding tuple. This
+ensures distinct addresses after any chain of signed slices,
+reversals, reindexing and projections. Intermediate views may
+expire independently of the original storage. Each returned
+view owns its complete metadata, so lookup cost depends only
+on the final rank.
+
+Run `pixi run example-tensor-plane` and `pixi run test-tensor-plane`.
+The [tests](../tests/test_tensor_plane.mojo) trace mixed steps
+through up to four dimensions, compare every storage element
+after writes and exercise move-only cells.

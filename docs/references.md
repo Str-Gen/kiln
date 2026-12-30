@@ -11021,3 +11021,15 @@ label for a positive step or one before the first for a negative
 step. In Mojo enumerate until outside the axis to get the count.
 Compare the two output extents and all positions in zero-based
 order. All 24,640 shapes and 176,352 address and value pairs agreed.
+
+For nested slices start with (5,7,9) at the same offset and
+all eight axis directions. For each of eight step-sign choices
+take the full first axis and every other position of the next
+two axes from the corresponding ends. Reindex to (−3,5,11).
+Fix the middle label in turn to 5…8. Reverse the first remaining
+axis and take labels 11,13,15 on the second. Fix each row and
+reverse its three elements. Use scalar indices alongside Boost
+index ranges to remove axes and compare every final absolute
+offset and value. All 3,840 pairs agreed. Four Kiln probes
+separately rejected mutation through an immutable projection,
+use after moving the owner, width 32 and fixing the only axis.

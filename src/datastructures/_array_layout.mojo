@@ -14,6 +14,7 @@ enum ArrayError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_step
 
 
+@fieldwise_init
 struct _ArrayLayout[rank: Int](Copyable, Movable):
     var shape: Array[Int, Self.rank]
     var step: Array[Int, Self.rank]

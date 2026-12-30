@@ -190,3 +190,32 @@ struct IndexedTensorView[
         """
         var v = self._layout.sliced[True](self._bases, start, counts, steps)
         return Self(self._data, Array[Int, Self.rank](fill=0), _validated=v)
+
+    def fixed(
+        self, axis: Int, label: Int
+    ) raises ArrayError -> IndexedTensorView[
+        Self.T, Self.rank - 1, Self.origin
+    ] where (Self.rank > 1) __accesses(none Self.origin):
+        """Borrow a view with one fewer axis by fixing a valid label.
+
+        Preserve the other labels in order. An empty axis cannot be
+        fixed. Other empty axes remain empty. O(rank) time and metadata.
+        """
+        var n = self._layout.extent(axis)
+        var p = self._relative(axis, label)
+        comptime r = Self.rank - 1
+        var bases = Array[Int, r](fill=0)
+        var shape = Array[Int, r](fill=0)
+        var steps = Array[Int, r](fill=0)
+        for i in range(r):
+            var j = i if i < axis else i + 1
+            bases[i] = self._bases[j]
+            shape[i] = self._layout.shape[j]
+            steps[i] = self._layout.step[j]
+        var offset = self._layout.base
+        if self._layout.count:
+            offset += p * self._layout.step[axis]
+        var v = _ArrayLayout[r](shape^, steps^, self._layout.count // n, offset)
+        return IndexedTensorView[Self.T, r, Self.origin](
+            self._data, bases, _validated=v
+        )
