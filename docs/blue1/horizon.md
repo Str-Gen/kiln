@@ -3645,6 +3645,7 @@ trace lines and 108 timing keys. At n = 8,193 the native
 medians for 64 arbitrary windows including construction were
 lower than repeated sorting on both hosts. For the prebuilt
 full-range case both CPUs favored the single sorted vector.
+These timings predate the fractional-cascading queries.
 
 | n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
 |---|---:|---:|---:|---:|

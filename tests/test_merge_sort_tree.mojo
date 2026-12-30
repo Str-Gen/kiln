@@ -106,7 +106,8 @@ def test_order_equivalence_no_query_copies() raises:
     assert_equal(copy.count_equal(1, n - 3, low), eq)
     assert_equal(t.count(1, n - 3, low, high), inside)
     assert_equal(copies[], 0)
-    assert_true(comparisons[] <= 8 * 14 * 14 + 1)
+    # Two searches of 13 steps per query, plus the check of high and low.
+    assert_true(comparisons[] <= 4 * 13 + 1)
 
 
 def test_uneven_levels_and_duplicate_runs() raises:
@@ -121,6 +122,33 @@ def test_uneven_levels_and_duplicate_runs() raises:
         assert_equal(t.count_equal(l, n, 8), n - l - 1)
         assert_equal(t.count(0, l, -1, 9), l)
     assert_equal(t.count(0, n, 7, 10), n - 1)
+
+
+def test_word_and_block_boundaries() raises:
+    var state = UInt64(6907)
+    for n in [1, 2, 63, 64, 65, 127, 128, 129, 511, 512, 513, 1024, 1500]:
+        var values = List[Int](capacity=n)
+        for _ in range(n):
+            state = state * 6364136223846793005 + 1442695040888963407
+            values.append(Int((state >> 32) % 41) - 20)
+        var tree = MergeSortTree[Int](values)
+        for step in range(300):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var start = Int((state >> 8) % UInt64(n + 1))
+            var end = Int((state >> 24) % UInt64(n + 1))
+            if end < start:
+                swap(start, end)
+            if step % 5 == 0:
+                end = n
+            var low = Int((state >> 40) % 45) - 22
+            var high = low + Int((state >> 50) % 20)
+            var inside = 0
+            var equal = 0
+            for i in range(start, end):
+                inside += Int(low <= values[i] < high)
+                equal += Int(values[i] == low)
+            assert_equal(tree.count(start, end, low, high), inside)
+            assert_equal(tree.count_equal(start, end, low), equal)
 
 
 def main() raises:
