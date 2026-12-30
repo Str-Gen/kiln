@@ -145,5 +145,75 @@ def test_large_clique_and_tiny_budgets() raises:
     assert_equal(width, 128)
 
 
+def _plain(adj: List[Int], r: Int, var p: Int, var x: Int, mut out: List[Int]):
+    # Bron-Kerbosch over machine words, without a pivot or an order.
+    if p == 0 and x == 0 and r:
+        out.append(r)
+    for v in range(len(adj)):
+        var bit = 1 << v
+        if p & bit:
+            _plain(adj, r | bit, p & adj[v], x & adj[v], out)
+            p ^= bit
+            x |= bit
+
+
+def test_random_graphs_against_plain_search() raises:
+    var state = UInt64(17)
+    for n in [9, 16, 25, 40, 60]:
+        for rate in [3, 10, 25, 45]:
+            var edges = List[E]()
+            var adj = List[Int](length=n, fill=0)
+            for v in range(n):
+                for u in range(v):
+                    state = state * 6364136223846793005 + 1442695040888963407
+                    # A few hubs make degrees far exceed the degeneracy.
+                    if Int((state >> 33) % 100) < rate or (
+                        u < 2 and v % 3 != u
+                    ):
+                        edges.append(E(u, v))
+                        adj[u] |= 1 << v
+                        adj[v] |= 1 << u
+            var expected = List[Int]()
+            _plain(adj, 0, (1 << n) - 1, 0, expected)
+            var actual = List[Int]()
+
+            def emit(c: List[Int]) {mut actual} -> Bool:
+                var bits = 0
+                for u in c:
+                    bits |= 1 << u
+                actual.append(bits)
+                return True
+
+            var result = maximal_cliques(
+                SimpleUndirectedGraph(n, edges), emit, max_states=Int.max
+            )
+            assert_equal(result.status, Status.complete)
+            sort(expected)
+            sort(actual)
+            assert_equal(actual, expected)
+
+
+def test_sparse_states_follow_degeneracy() raises:
+    # A wheel around a hub has degeneracy three. Every state beyond the
+    # root belongs to a triangle found from its first peeled vertex.
+    var n = 4097
+    var edges = List[E]()
+    for u in range(1, n):
+        edges.append(E(0, u))
+        edges.append(E(u, u % (n - 1) + 1))
+    var widths = 0
+
+    def count(c: List[Int]) {mut widths} -> Bool:
+        widths += len(c)
+        return True
+
+    var g = SimpleUndirectedGraph(n, edges)
+    var result = maximal_cliques(g, count, max_states=Int.max)
+    assert_equal(result.status, Status.complete)
+    assert_equal(result.reported, n - 1)
+    assert_equal(widths, 3 * (n - 1))
+    assert_true(result.states <= 8 * n)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

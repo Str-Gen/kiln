@@ -35,6 +35,15 @@ available to extend R and X is excluded by earlier sibling
 choices. A leaf qualifies exactly when both are empty. In
 particular, a vertex in X can still enlarge the clique.
 
+The first level follows Eppstein, Löffler and Strash (ISAAC 2010).
+Remove minimum-degree vertices one at a time as in the
+[smallest-last order](smallest_last.md). Each vertex has at most d
+neighbors that are removed later, for degeneracy d. Take each vertex
+in removal order as the first of its cliques, with its later
+neighbors as P and its earlier ones as X. Every clique has exactly
+one first vertex. If some vertex of X neighbors all of P, no clique
+here can be maximal. Skip that first vertex without a state.
+
 Choose a pivot u in P or X maximizing its number of neighbors
 in P. A maximal extension avoiding X must contain a vertex of P
 outside the pivot's neighborhood. Otherwise the pivot could be
@@ -55,18 +64,22 @@ entered states S is at most min(max_states, 2^V). The unbounded
 search can be exponential. Even reporting the maximal cliques
 of p independent triples joined across triples takes 3^p calls.
 
-Pivot selection scans each row at most once plus the pivot row
-twice for marking. Intersections scan at most V entries and the
-chosen row twice. Total scalar time is O(1+S(V+E+1)) plus visitor
-work. One shared Bool marker and one path occupy O(V+1) space.
-The stack retains up to min(V,S) frames with O(V) integers
-each. Peak auxiliary storage is O(1+V min(V,S)), excluding
-caller copies. The zero and one state shortcuts use O(1). The
-graph bounds cover doubled Int list capacity. Before allocating,
-check frame capacity in bytes. Check the state limit before each
-increment, so reports ≤ states ≤ Int.max. The algorithm never
+For each first vertex, list the neighbors in P of every vertex in
+P and X. Each such edge is found from its earlier endpoint, so all
+lists take O(E(d+1)) time in total. A child state moves the
+neighbors still in its P to the front of each list. The prefix
+length is the count needed to choose the pivot. Leaving the state
+restores the lengths. For maximum degree D a state costs
+O((d+1)(D+1)), so S states take O(1+V+E(d+1)+S(d+1)(D+1)) time plus
+visitor work. A complete search takes O(1+V+E+dV3^(d/3)), by the
+analysis of the cited paper. On sparse graphs this is close to
+linear, where one root holding all vertices costs O(V) per state.
+The stack has at most d+1 frames with O(D) integers each. Peak
+auxiliary storage is O(1+V+E+(d+1)D), excluding caller copies. The
+zero and one state shortcuts use O(1). Check the state limit before
+each increment, so reports ≤ states ≤ Int.max. The algorithm never
 computes the exponential upper bound. A caller must still provision
-memory for the selected budget.
+memory for copies it keeps.
 
 ## Review
 
@@ -76,6 +89,8 @@ retains duplicate evidence. Exhaust every callback cut and state
 limit on a graph with 81 maximal cliques. Check a 128-clique,
 8,192 isolates and a budget of ten on 20 joined triples. The
 review traced sibling exclusions and the lifetime of copies
-retained past callbacks, checked the root and last report, and
-included a full frame for the last permitted state. There is
-no matching pinned stdlib enumerator. See [measurements](horizon.md#d36).
+retained past callbacks and checked the root and last report.
+Larger random graphs with hubs compare against a search without
+pivots. There is
+no matching pinned stdlib enumerator. See [measurements](horizon.md#d36), taken
+before the degeneracy order was added.

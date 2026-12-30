@@ -1,7 +1,7 @@
-"""Nonrecursive pivoted Bron–Kerbosch. See docs/blue1/maximal_cliques.md."""
+"""Nonrecursive Bron–Kerbosch in degeneracy order. See docs/blue1/maximal_cliques.md."""
 
-from std.sys import size_of
 from .simple_undirected_graph import SimpleUndirectedGraph
+from .smallest_last import smallest_last_order
 
 
 enum CliqueSearchStatus(Equatable, ImplicitlyCopyable, Writable):
@@ -24,72 +24,126 @@ struct CliqueSearchResult(ImplicitlyCopyable):
     var reported: Int
 
 
-struct _CliqueFrame(Movable):
-    """Common neighbors split into remaining and excluded vertices."""
-
-    var candidates: List[Int]
+@fieldwise_init
+struct _Frame(Movable):
+    # Candidates left to branch on. The others neighbor the pivot.
+    var branch: List[Int]
+    # Common neighbors whose cliques were already searched.
     var excluded: List[Int]
-    var stop: Int
+    # Candidates at entry, then excluded vertices, with the prefix
+    # lengths to restore on leaving.
+    var members: List[Int]
+    var candidates: Int
+    var saved: List[Int]
 
-    def __init__(
-        out self,
-        g: SimpleUndirectedGraph,
-        var p: List[Int],
-        var x: List[Int],
-        mut marked: List[Bool],
-    ) raises:
-        # A nonempty P guarantees a pivot. Maximize its neighbors in P
-        # to minimize the immediate branch count, breaking ties by order.
+
+struct _Subgraph(Movable):
+    """Candidate neighbors of the vertices around one outer vertex.
+
+    _level[u] is the depth of the deepest frame with candidate u, or -1.
+    The first _length[u] entries of _near[u] contain all its neighbors
+    among the candidates that the current frame had at entry.
+    """
+
+    var _near: List[List[Int]]
+    var _length: List[Int]
+    var _level: List[Int]
+    var _marked: List[Bool]
+
+    def __init__(out self, n: Int):
+        self._near = List[List[Int]](length=n, fill=List[Int]())
+        self._length = List[Int](length=n, fill=0)
+        self._level = List[Int](length=n, fill=-1)
+        self._marked = List[Bool](length=n, fill=False)
+
+    def load(
+        mut self, later: List[List[Int]], p: List[Int], x: List[Int]
+    ) -> Bool:
+        # Every relevant edge is seen from its earlier endpoint. Return
+        # False if an excluded vertex neighbors every candidate.
         for u in p:
-            marked[u] = True
+            self._near[u].clear()
+            self._level[u] = 0
+        var open = True
+        for u in x:
+            self._near[u].clear()
+            for v in later[u]:
+                if self._level[v] == 0:
+                    self._near[u].append(v)
+            self._length[u] = len(self._near[u])
+            open = open and self._length[u] < len(p)
+        if open:
+            for u in p:
+                for v in later[u]:
+                    if self._level[v] == 0:
+                        self._near[u].append(v)
+                        self._near[v].append(u)
+            for u in p:
+                self._length[u] = len(self._near[u])
+        for u in p:
+            self._level[u] = -1
+        return open
+
+    def enter(
+        mut self, depth: Int, var p: List[Int], var x: List[Int]
+    ) -> _Frame:
+        # Move the neighbors among p to the front of each prefix. Choose
+        # the first vertex with most of them as the pivot.
+        for u in p:
+            self._level[u] = depth
+        var members = List[Int](capacity=len(p) + len(x))
+        members.extend(Span(p))
+        members.extend(Span(x))
+        var saved = List[Int](capacity=len(members))
         var best = -1
-        var pivot = p[0]
-        for i in range(len(p) + len(x)):
-            var u = p[i] if i < len(p) else x[i - len(p)]
+        var pivot = -1
+        for u in members:
+            ref row = self._near[u]
             var count = 0
-            for v in g.neighbors(u):
-                count += Int(marked[v])
+            for i in range(self._length[u]):
+                if self._level[row[i]] == depth:
+                    if i != count:
+                        row.swap_elements(i, count)
+                    count += 1
+            saved.append(self._length[u])
+            self._length[u] = count
             if count > best:
                 best = count
                 pivot = u
+        for i in range(best):
+            self._marked[self._near[pivot][i]] = True
+        var branch = List[Int]()
         for u in p:
-            marked[u] = False
+            if self._marked[u]:
+                self._marked[u] = False
+            else:
+                branch.append(u)
+        return _Frame(branch^, x^, members^, len(p), saved^)
 
-        # The suffix P minus N(pivot) is exactly the set to branch on.
-        for v in g.neighbors(pivot):
-            marked[v] = True
-        var stop = 0
-        for i in range(len(p)):
-            if marked[p[i]]:
-                p.swap_elements(i, stop)
-                stop += 1
-        for v in g.neighbors(pivot):
-            marked[v] = False
-        self.stop = stop
-        self.candidates = p^
-        self.excluded = x^
+    def leave(mut self, depth: Int, frame: _Frame):
+        for i in range(len(frame.members)):
+            self._length[frame.members[i]] = frame.saved[i]
+        for i in range(frame.candidates):
+            self._level[frame.members[i]] = depth - 1
 
     def descend(
-        mut self, g: SimpleUndirectedGraph, mut marked: List[Bool]
-    ) raises -> Tuple[Int, List[Int], List[Int]]:
-        var u = self.candidates.pop()
+        mut self, depth: Int, mut frame: _Frame, v: Int
+    ) -> Tuple[List[Int], List[Int]]:
+        # Common neighbors after adding v. Later siblings exclude v.
         var p = List[Int]()
+        for i in range(self._length[v]):
+            var u = self._near[v][i]
+            if self._level[u] == depth:
+                p.append(u)
         var x = List[Int]()
-        if g.degree(u) > 0:
-            for v in g.neighbors(u):
-                marked[v] = True
-            for v in self.candidates:
-                if marked[v]:
-                    p.append(v)
-            for v in self.excluded:
-                if marked[v]:
-                    x.append(v)
-            for v in g.neighbors(u):
-                marked[v] = False
-        # Move u to X for all later siblings. No self-loops, so u
-        # cannot be in either of the child's two intersections.
-        self.excluded.append(u)
-        return (u, p^, x^)
+        for u in frame.excluded:
+            for i in range(self._length[u]):
+                if self._near[u][i] == v:
+                    x.append(u)
+                    break
+        self._level[v] = -1
+        frame.excluded.append(v)
+        return p^, x^
 
 
 def maximal_cliques(
@@ -103,8 +157,9 @@ def maximal_cliques(
     Borrow g. The visitor borrows the current clique for one call. Copy
     it to retain. Negative budgets and unrepresentable buffers raise.
     Empty completes with zero states. Otherwise the root costs one state.
-    At most S=min(max_states,2^V) states, O(1+S*(V+E+1)) search time
-    plus callbacks and O(1+V*min(V+1,S)) auxiliary storage. Exhaustion
+    For degeneracy d and maximum degree D, S states take
+    O(1+V+E(d+1)+S(d+1)(D+1)) time plus callbacks and O(1+V+E+(d+1)D)
+    space. A complete search takes O(1+V+E+d*V*3^(d/3)). Exhaustion
     leaves any reports valid but makes no completeness guarantee.
     """
     comptime Result = CliqueSearchResult
@@ -116,35 +171,62 @@ def maximal_cliques(
         return Result(Status.complete, 0, 0)
     if max_states < 2:
         return Result(Status.exhausted, max_states, 0)
-    var limit = min(n, max_states)
-    if limit > Int.max // size_of[_CliqueFrame]():
-        raise Error("clique frame capacity overflow")
-    var stack = List[_CliqueFrame](capacity=limit)
-    var path = List[Int](capacity=limit)
-    var marked = List[Bool](length=n, fill=False)
-    var vertices = List[Int](capacity=n)
-    for v in range(n):
-        vertices.append(v)
-    stack.append(_CliqueFrame(g, vertices^, List[Int](), marked))
+    # Peel minimum degrees. Each vertex has at most d later neighbors, and
+    # each clique is found only from its first vertex in this order.
+    var peeled = smallest_last_order(g).order.copy()
+    peeled.reverse()
+    var rank = List[Int](length=n, fill=0)
+    for i in range(n):
+        rank[peeled[i]] = i
+    var later = List[List[Int]](capacity=n)
+    for u in range(n):
+        var row = List[Int]()
+        for v in g.neighbors(u):
+            if rank[v] > rank[u]:
+                row.append(v)
+        later.append(row^)
+    var around = _Subgraph(n)
+    var stack = List[_Frame]()
+    var path = List[Int]()
     var states = 1
     var reported = 0
-    while stack:
-        if len(stack[len(stack) - 1].candidates) == stack[len(stack) - 1].stop:
-            _ = stack.pop()
-            if stack:
-                _ = path.pop()
+    for root in peeled:
+        var earlier = List[Int]()
+        for v in g.neighbors(root):
+            if rank[v] < rank[root]:
+                earlier.append(v)
+        if not around.load(later, later[root], earlier):
             continue
         if states == max_states:
             return Result(Status.exhausted, states, reported)
         states += 1
-        var u, p, x = stack[len(stack) - 1].descend(g, marked)
-        path.append(u)
-        if p:
-            stack.append(_CliqueFrame(g, p^, x^, marked))
-            continue
-        if not x:
+        path.append(root)
+        if later[root]:
+            stack.append(around.enter(0, later[root].copy(), earlier^))
+        else:
             reported += 1
             if not visit(path):
                 return Result(Status.cancelled, states, reported)
+        while stack:
+            var depth = len(stack) - 1
+            if not stack[depth].branch:
+                around.leave(depth, stack.pop())
+                if stack:
+                    _ = path.pop()
+                continue
+            if states == max_states:
+                return Result(Status.exhausted, states, reported)
+            states += 1
+            var u = stack[depth].branch.pop()
+            var p, x = around.descend(depth, stack[depth], u)
+            path.append(u)
+            if p:
+                stack.append(around.enter(depth + 1, p^, x^))
+                continue
+            if not x:
+                reported += 1
+                if not visit(path):
+                    return Result(Status.cancelled, states, reported)
+            _ = path.pop()
         _ = path.pop()
     return Result(Status.complete, states, reported)
