@@ -146,6 +146,7 @@ stems. The initializer remains the compatibility layer.
 | F381–F384 Property tree edits | `PropertyTree.reverse_children`, `sort_children`, `erase_children`, `clone_subtree` | [Reordering, bulk removal and detached subtree copies](property-tree.md) |
 | F385–F388 Regex syntax | `ByteRegex` groups, boundaries, `ignore_case` and `state_limit` | [Noncapturing groups, boundaries, case folding and counts](byte-regex.md) |
 | F389–F392 JSON Merge Patch | `json_merge_patch`, `json_merge_all`, `json_merge_diff` | [Value and text merging, ordered plans and generated patches](json-merge.md) |
+| F393–F396 Intrusive list order | `IntrusiveLists.reverse`, `rotate`, `merge`, `sort` | [Reversal, rotation, ordered transfer and stable link sorting](intrusive.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

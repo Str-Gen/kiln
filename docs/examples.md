@@ -225,6 +225,10 @@ Check each numerical contract for floating-point options such as
 | [Apply a UTF-8 merge patch](json-merge.md#f390--merge-utf-8-input) | `example-json-merge-text` |
 | [Apply a sequence of merge patches](json-merge.md#f391--apply-a-sequence-of-merge-patches) | `example-json-merge-all` |
 | [Generate a merge patch](json-merge.md#f392--generate-a-merge-patch) | `example-json-merge-diff` |
+| [Reverse one intrusive order](intrusive.md#f393--reverse-a-list) | `example-intrusive-reverse` |
+| [Rotate from either endpoint](intrusive.md#f394--rotate-a-list) | `example-intrusive-rotate` |
+| [Merge ordered intrusive groups](intrusive.md#f395--merge-two-ordered-lists) | `example-intrusive-merge` |
+| [Sort intrusive records stably](intrusive.md#f396--sort-one-linked-list) | `example-intrusive-sort` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
