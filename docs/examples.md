@@ -157,6 +157,10 @@ Check each numerical contract for floating-point options such as
 | [Insert jobs with explicit priorities](intrusive-treap.md#f322--priority-insertion) | `example-intrusive-treap-insert` |
 | [Scan treap intervals and select ranks](intrusive-treap.md#f323--ranges-and-positions) | `example-intrusive-treap-range` |
 | [Detach and reuse a treap slot](intrusive-treap.md#f324--physical-unlink-and-reuse) | `example-intrusive-treap-unlink` |
+| [Adopt a table of unique owners](pointer-hash.md#f325--fixed-payload-addresses) | `example-pointer-hash-map` |
+| [Keep a rejected owner](pointer-hash.md#f326--checked-insertion-and-exchange) | `example-pointer-hash-insert` |
+| [Extract a stored key and owner](pointer-hash.md#f327--extraction) | `example-pointer-hash-extract` |
+| [Transfer nonconflicting owners](pointer-hash.md#f328--transfer-and-merge) | `example-pointer-hash-transfer` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
