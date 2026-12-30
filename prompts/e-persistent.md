@@ -207,9 +207,25 @@ for forced systems.
 | E315 | Controlled steps with bounded retries, feedback from accepted errors and a signed step proposal. | Stiff analytic solutions, exhausted retries, direction changes and floating time resolution. |
 | E316 | Owned continuous extensions over successful steps. | Exact endpoints, interior convergence, derivatives, reversed time and lifetime independence. |
 
+## Wave 80 · Orthogonal polygon overlays
+
+`IntRect` and `IntPoint` already support union measures,
+point classification and convex clipping. Build an owned
+orthogonal set that can be used as input to another operation.
+Use exact bounded integers, even-odd ring filling and unions
+of rectangle lists. Retain regularized area and hole boundaries.
+Check the pinned stdlib's half-open intervals on shared cases.
+
+| ID | Contract | Check |
+|---|---|---|
+| E317 | Set construction, canonical vertical strips, point classification and union. | Exhaust tiny occupancy grids. Compare with rectangle measures and independent ring crossings. |
+| E318 | Intersection and an early-exit positive-area overlap query. | Half-open intervals, corner and edge contacts, containment, distributivity and holes. |
+| E319 | Ordered difference and inclusion. | Independent cell subtraction, partitions, nested cuts and proper holes. |
+| E320 | Symmetric difference and discrepancy area. | Parity, cancellation, area identities and checkerboards. |
+
 ## Following priorities
 
-Continue E317–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E321–E328 in [table order](persistent.md#blue1--24-waves).
 Expand each row here after checking its dependencies.
 
 ## First extension · E329–E360

@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E312 and
-F001–F204. The next groups are [adaptive Rosenbrock integration](../prompts/e-persistent.md#wave-79--adaptive-rosenbrock-integration)
+for supported subsets and gaps by module. Kiln implements E001–E316 and
+F001–F204. The next groups are [orthogonal polygon overlays](../prompts/e-persistent.md#wave-80--orthogonal-polygon-overlays)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -69,6 +69,7 @@ are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
 | [Decimal special values](../prompts/e-persistent.md#wave-76--decimal-special-values) | E301–E304 [Signed zero, classification, total order and propagation](e-series/review-wave76.md) | [Extended decimal64](decimal-special.md) |
 | [Custom dimensions](../prompts/e-persistent.md#wave-77--custom-dimensions) | E305–E308 [Typed bases, dimension algebra, exact scales and mixed readings](e-series/review-wave77.md) | [Dimension contracts](custom-dimensions.md) |
 | [Sparse matrix transforms](../prompts/e-persistent.md#wave-78--sparse-matrix-transforms) | E309–E312 [Signed diagonals, scaling and transposed products](e-series/review-wave78.md) | [Ordering and storage](sparse-transforms.md) |
+| [Adaptive Rosenbrock integration](../prompts/e-persistent.md#wave-79--adaptive-rosenbrock-integration) | E313–E316 [Trial solves, feedback and cubic snapshots](e-series/review-wave79.md) | [Ownership and error control](rosenbrock-control.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

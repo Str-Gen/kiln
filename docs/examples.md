@@ -158,6 +158,10 @@ Check each numerical contract for floating-point options such as
 | [Scale observations by row](sparse-transforms.md) | `example-csr-scale-rows` |
 | [Sparse column weights](sparse-transforms.md) | `example-csr-scale-columns` |
 | [Apply a transposed sparse matrix](sparse-transforms.md) | `example-csr-transpose-product` |
+| [Inspect solved stages](rosenbrock-control.md) | `example-rosenbrock-trial` |
+| [Compare error norms](rosenbrock-control.md) | `example-rosenbrock-error` |
+| [Control a stiff advance](rosenbrock-control.md) | `example-rosenbrock-control` |
+| [Sample the cubic and its slope](rosenbrock-control.md) | `example-rosenbrock-dense` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
