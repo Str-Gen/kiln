@@ -1,4 +1,5 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
+from std.memory import bitcast
 from std.math import nan, inf
 from datastructures import (
     BinomialObservation,
@@ -77,6 +78,17 @@ def test_endpoint_counts_and_extreme_probabilities() raises:
     near(BinomialObservation(1000000, 500000).p_value(0.5), Float64(1))
     near(BinomialObservation(10, 0).p_value(0.5), 1.0 / 512)
     near(BinomialObservation(10, 10).p_value(0.5), 1.0 / 512)
+
+
+def test_doubling_before_underflow() raises:
+    # Each one-sided boundary tail is precisely half a subnormal unit.
+    var unit = bitcast[.float64](UInt64(1))
+    for k in [0, 1075]:
+        assert_equal(BinomialObservation(1075, k).p_value(0.5), unit)
+    # P(X<=1)=(1+n)*2^-n. The inclusive mass dominates the strict tail.
+    var expected = Float64(2050) * bitcast[.float64](UInt64(1) << 50)
+    near(BinomialObservation(1024, 1).p_value(0.5), expected)
+    near(BinomialObservation(1024, 1023).p_value(0.5), expected)
 
 
 def test_invalid_probabilities() raises:

@@ -12716,6 +12716,21 @@ tail at zero. Compare scalar results and the first
 the E361 tolerance. For batches skip a leading
 0.5 and append .5, .0625 and .9375 to force tails.
 All 133,440 values passed. The worst relative error
-was 2.77e−13. Native tests independently check
+was 2.99e−13 after the single-integral optimization. Native tests independently check
 each output, including the tail, against the
 recurrence on unaligned slices of lengths 0…17.
+
+For a second E364 panel reset the E357 recurrence
+to 20261230 and use the top 40 bits per draw.
+For i = 0…2047 draw n = 16 + draw mod 999985,
+then k = draw mod (n+1). For i mod 4 equal to
+0, 1 or 2 replace k with (i div 4) mod 8, n
+minus that count or n div 2 respectively.
+Use 0, 1, the minimum subnormal, the predecessor
+of one, k/n, 1e−300, the next draw shifted right
+by eight divided by 2^32, and k/n plus j/2048
+for j = −4…4 clipped to the unit interval.
+Use binary64 arithmetic and repeat the same
+alternatives, widths and comparisons. All
+491,520 fields passed, worst relative error
+3.02e−13.

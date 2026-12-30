@@ -80,8 +80,8 @@ of the individual outcomes would define a
 different test. Zero trials give one for all
 alternatives. At p = 0 or 1 the distribution
 is a point mass. Small probabilities may
-underflow. Each call uses at most two bounded
-incomplete beta evaluations.
+underflow. Each call uses at most one bounded
+incomplete beta evaluation.
 
 `p_values[width](probabilities, alternative)`
 borrows a span of null probabilities, checks
@@ -97,3 +97,24 @@ real argument in inactive lanes and emit only
 the requested outputs. For m nulls this costs
 O(1+m) time at the fixed evaluation limits
 and O(width) auxiliary space besides m outputs.
+
+For the two-sided test at an interior count, use
+the regularized beta with shapes k and n−k+1.
+This gives G and Pₚ(X < k). The density factor
+already computed by the beta kernel equals
+
+    p^k (1−p)^(n−k+1) / B(k,n−k+1)
+        = k(1−p) Pₚ(X=k).
+
+Thus adding the observed mass to the strict
+lower tail gives L without another beta integral.
+If G ≤ ½ throughout a group then L ≥ 1−G ≥ G
+and the mass calculation can be omitted. Apply
+the factor two before exponentiating tiny tails
+and recovered masses. Handle p = 0 or 1 separately
+in this identity. At boundary counts the only
+nonconstant tail is a power, evaluated with log
+or log1p. For example, with 1,075 failures at
+p = ½, the two-sided probability is the smallest
+positive binary64 value. Rounding the one-sided
+probability before doubling would erase it.

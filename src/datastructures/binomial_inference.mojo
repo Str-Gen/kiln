@@ -1,11 +1,12 @@
 """Exact binomial inference for a fixed number of independent trials."""
 
 from std.collections import ImmSpan
-from std.math import isfinite
+from std.math import isfinite, log, log1p
 from .continuous_distribution import DistributionError
 from .distributions import BinomialDistribution
 from .incomplete_beta import _Beta, ibeta_inv, ibetac_inv
 from ._inference import Alternative, _check_width
+from ._special import _wide_exp
 from ._probability import _load_tail, _Shape
 
 
@@ -92,7 +93,7 @@ struct BinomialObservation(ImplicitlyCopyable):
 
         Use P(X <= k) for less and P(X >= k) for greater. The default
         doubles the smaller tail and caps at one. Zero trials give one.
-        Constant space, at most two bounded beta evaluations. No mutation.
+        Constant space, at most one bounded beta evaluation. No mutation.
         Raise invalid_probability or convergence_failure as for bounds.
         """
         _probability(p)
@@ -130,60 +131,78 @@ struct BinomialObservation(ImplicitlyCopyable):
         return result^
 
 
-def _prepare[w: Int](a: Float64, b: Float64, enabled: Bool) -> _Shape[w]:
-    comptime V = SIMD[.float64, w]
-    if not enabled:
-        return {V(0), V(0), V(0)}
-    var s = _Beta.prepare[1](a, b)
-    return {V(s.scale), V(s.left), V(s.right)}
-
-
 struct _NullTest[w: Int](ImplicitlyCopyable):
-    # The observation fixes both beta shapes across the whole batch.
+    # Reuse a single pair of beta shapes across the whole batch.
     comptime V = SIMD[.float64, Self.w]
-    var _k: Float64
-    var _failures: Float64
+    var _a: Float64
+    var _b: Float64
     var _alternative: Alternative
-    var _less: _Shape[Self.w]
-    var _greater: _Shape[Self.w]
+    var _log_half_k: Float64
+    var _terms: _Shape[Self.w]
 
     def __init__(out self, n: Int, k: Int, alternative: Alternative):
-        self._k = Float64(k)
-        self._failures = Float64(n - k)
         self._alternative = alternative
-        self._less = _prepare[Self.w](
-            Float64(k + 1),
-            Float64(n - k),
-            k < n and alternative != Alternative.greater,
-        )
-        self._greater = _prepare[Self.w](
-            Float64(k),
-            Float64(n - k + 1),
-            k > 0 and alternative != Alternative.less,
-        )
+        self._log_half_k = 0
+        if not k or k == n:
+            # One zero shape marks a closed-form boundary count.
+            self._a = Float64(k)
+            self._b = Float64(n - k)
+            self._terms = {Self.V(0), Self.V(0), Self.V(0)}
+            return
+        var left = alternative == Alternative.less
+        self._a = Float64(k + Int(left))
+        self._b = Float64(n - k + Int(not left))
+        if alternative == Alternative.two_sided:
+            self._log_half_k = log(Float64(k) * 0.5)
+        var s = _Beta.prepare[1](self._a, self._b)
+        self._terms = {Self.V(s.scale), Self.V(s.left), Self.V(s.right)}
+
+    def _boundary(self, p: Self.V) -> Self.V:
+        var power: Self.V
+        if self._a and self._alternative != Alternative.less:
+            power = Self.V(self._a) * log(p)
+        elif self._b and self._alternative != Alternative.greater:
+            power = Self.V(self._b) * log1p(-p)
+        else:
+            return Self.V(1)
+        if self._alternative == Alternative.two_sided:
+            power += Self.V(0.69314718055994530942)
+        return min(Self.V(1), _wide_exp[Self.w](power))
 
     def evaluate(self, p: Self.V) raises DistributionError -> Self.V:
-        var left = Self.V(1)
-        var right = Self.V(1)
+        if not self._a or not self._b:
+            return self._boundary(p)
         try:
-            if self._failures and self._alternative != Alternative.greater:
-                left = _Beta.evaluate[Self.w](
-                    Self.V(self._k + 1),
-                    Self.V(self._failures),
-                    p,
-                    0,
-                    self._less,
-                ).values()[1]
-            if self._k and self._alternative != Alternative.less:
-                right = _Beta.evaluate[Self.w](
-                    Self.V(self._k),
-                    Self.V(self._failures + 1),
-                    p,
-                    0,
-                    self._greater,
-                ).values()[0]
+            var tails = _Beta.evaluate[Self.w](
+                Self.V(self._a), Self.V(self._b), p, 0, self._terms
+            )
+            var regularized, complement = tails.values()
+            if self._alternative == Alternative.less:
+                return complement
+            if self._alternative == Alternative.greater:
+                return regularized
+            # Here the beta integral is P(X >= k) and its complement
+            # is P(X < k). Double very small direct tails in log space
+            # before rounding away any subnormal units.
+            var ge = regularized * 2
+            var lt = complement * 2
+            var tiny = tails.direct.lt(-700)
+            if tiny.reduce_or():
+                var twice = _wide_exp[Self.w](
+                    tails.direct + Self.V(0.69314718055994530942)
+                )
+                ge = (tiny & tails.lower).select(twice, ge)
+                lt = (tiny & ~tails.lower).select(twice, lt)
+            if ge.le(1).reduce_and():
+                return ge
+            # The density factor already computed is k*(1-p)*P(X=k).
+            var edge = p.eq(0) | p.eq(1)
+            var power = (
+                tails.power
+                - Self.V(self._log_half_k)
+                - log1p(-edge.select(Self.V(0), p))
+            )
+            var mass2 = edge.select(Self.V(0), _wide_exp[Self.w](power))
+            return min(Self.V(1), min(ge, lt + mass2))
         except:
             raise DistributionError.convergence_failure
-        if self._alternative == Alternative.two_sided:
-            return min(Self.V(1), 2 * min(left, right))
-        return min(left, right)
