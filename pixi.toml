@@ -259,6 +259,7 @@ test-f-series = { depends-on = [
     "test-hash-duplicates",
     "test-hash-merge",
     "test-hash-entry-cursor",
+    "test-interval-bounds",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -513,6 +514,7 @@ example-f-series = { depends-on = [
     "example-hash-duplicates",
     "example-hash-merge",
     "example-hash-entry-cursor",
+    "example-interval-bounds",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1018,6 +1020,8 @@ test-hash-merge = "mojo run -I src tests/test_hash_merge.mojo"
 example-hash-merge = "mojo run -I src examples/hash_merge.mojo"
 test-hash-entry-cursor = "mojo run -I src tests/test_hash_entry_cursor.mojo"
 example-hash-entry-cursor = "mojo run -I src examples/hash_entry_cursor.mojo"
+test-interval-bounds = "mojo run -I src tests/test_interval_bounds.mojo"
+example-interval-bounds = "mojo run -I src examples/interval_bounds.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

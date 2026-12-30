@@ -11115,3 +11115,25 @@ Use the [shared procedure](f-series/verification.md) with
 max(2, floor(4096/n)) repetitions per sample, two warmups and seven
 recorded samples per process. For allocation probes use n through
 257, one sample, no warmup and one then two repetitions.
+
+## Boost.ICL continuous interval bounds
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [ICL module](https://github.com/boostorg/icl/tree/7de3f55655984e22f843238f7bd795fea3a5e08d)
+at `7de3f55655984e22f843238f7bd795fea3a5e08d`, Boost Software
+License 1.0. In `include/boost/icl/` see `continuous_interval.hpp`,
+`interval_bounds.hpp`, `concept/interval_bounds.hpp` and
+`concept/interval.hpp`. Follow the [shared procedure](f-series/verification.md).
+Use continuous_interval<double> and even integer coordinates exactly
+representable as doubles. Test every ordered pair of coordinates
+(2a, 2b), including reversed endpoints, with open, right-open,
+left-open and closed bounds. Kiln uses Int coordinates and the same
+continuous interpretation.
+
+For F253 let a and b each range from −32 to 32. Compare the stored
+coordinates, left and right inclusion flags, is_empty and whether
+a nonempty interval has equal endpoints. All 16,900 rows matched.
+The native [model](../tests/continuous_interval_model.mojo) instead
+encodes every point and every intervening gap as distinct bits.
+A single set gap bit stands for infinitely many points. Compare
+ordered right-open cases against the pinned standard Interval.

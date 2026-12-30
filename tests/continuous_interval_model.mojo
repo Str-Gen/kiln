@@ -1,0 +1,37 @@
+"""Represent each endpoint and each intervening gap by a separate bit."""
+from datastructures import IntervalBounds, ContinuousInterval
+
+
+def policy(code: Int) -> IntervalBounds:
+    if code == 0:
+        return IntervalBounds.open
+    if code == 1:
+        return IntervalBounds.right_open
+    if code == 2:
+        return IntervalBounds.left_open
+    return IntervalBounds.closed
+
+
+def mask(a: Int, b: Int, code: Int) -> Int:
+    # Coordinates are small integers in [-4, 4], scaled by two.
+    # Odd ticks sample the gaps. Half a step omits an excluded end.
+    var start = 2 * a + 8 + (1 - (code & 1))
+    var stop = 2 * b + 8 + (code >> 1)
+    var bits = 0
+    for tick in range(start, stop):
+        bits |= 1 << tick
+    return bits
+
+
+def cases() -> List[Tuple[ContinuousInterval[Int], Int]]:
+    var out = List[Tuple[ContinuousInterval[Int], Int]]()
+    for a in range(-4, 5):
+        for b in range(-4, 5):
+            for code in range(4):
+                out.append(
+                    (
+                        ContinuousInterval(2 * a, 2 * b, policy(code)),
+                        mask(a, b, code),
+                    )
+                )
+    return out^

@@ -443,6 +443,7 @@ from .real_interval import (
     interval_horner,
     interval_horner_many,
 )
+from .continuous_interval import ContinuousInterval, IntervalBounds
 from .interval_set import IntervalSet, IntervalRange
 from .interval_map import (
     IntervalMap,

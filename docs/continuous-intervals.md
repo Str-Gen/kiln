@@ -1,0 +1,47 @@
+# Continuous intervals with explicit bounds
+
+[Joining sets and maps](interval-algebra.md) store half-open ranges.
+Use `ContinuousInterval[T]` when endpoints themselves matter, for
+example to distinguish removing a point from adjoining two open
+spans. See CLRS, fourth edition §17.3, for the closed-interval
+overlap test. Here each equal endpoint comparison also considers
+the two inclusion decisions at that point.
+
+## F253 · Choose the endpoints
+
+[Example](../examples/interval_bounds.mojo) · [Tests](../tests/test_interval_bounds.mojo)
+
+`ContinuousInterval(low, high, bounds)` consumes the two coordinates
+and keeps their original order and spelling. Use a stable total
+order consistent with equality. Floating coordinates must exclude
+NaN. Use `IntervalBounds` to decide which endpoints to include.
+
+| Policy | Notation | Includes low | Includes high |
+|---|---|---|---|
+| `right_open` (default) | [a,b) | yes | no |
+| `left_open` | (a,b] | no | yes |
+| `closed` | [a,b] | yes | yes |
+| `open` | (a,b) | no | no |
+
+The names specify both tests. A reversed pair is empty. Equal
+coordinates enclose a singleton only under closed bounds. Between
+any two distinct ordered coordinates there is a gap containing
+points, even if T can only encode its boundaries. In particular
+(1,2) with Int endpoints is nonempty. No rounding, successor
+arithmetic or implicit conversion to a discrete interval occurs.
+
+- `lower()` and `upper()` borrow coordinates, even on empty input.
+  Finish using them before moving or dropping the interval.
+  `bounds()` returns the policy by value. Its `includes_lower()`
+  and `includes_upper()` report the inclusion decisions in the table.
+- `is_empty()` and `is_singleton()` test the cases above.
+  Boolean conversion means nonempty. Equality compares represented
+  sets, so all empty intervals compare equal. Two nonempty sets
+  coincide exactly when both boundary positions and inclusions agree.
+
+Construction, moving, testing and queries use constant time and
+space plus coordinate costs. Copying is available when T can be
+copied and duplicates both coordinates. The pinned
+`std.collections.interval.Interval` supports ordered [a,b)
+inputs with additional endpoint trait requirements. Its equality
+compares stored endpoints, including those of empty intervals.
