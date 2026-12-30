@@ -148,3 +148,22 @@ tokens. A colon inside a quoted ID, including concatenated
 segments, stays in that ID. A colon in a comment is ignored.
 The F333 cursor, empty-input and complexity rules still apply.
 This token alone gives no meaning to a port or direction.
+
+## F426 · Endpoint descriptors
+
+`read_dot_endpoint[width](text)` requires one node ID followed by
+zero, one or two colon-prefixed IDs, with ordinary DOT comments
+and quoting. Require exactly one complete endpoint. Empty input,
+a missing part, a third colon or any trailing token raises
+DOTError.syntax at the offending byte or end. Lexical errors
+retain the lexer diagnostics and width rules.
+
+The returned DOTEndpoint owns a String name and an Optional
+DOTPort. A port owns its first String and an optional second
+String, called compass. A single suffix such as `:sw` stays one
+component. Its interpretation as a port name or compass direction
+depends on the node. Preserve the second ID verbatim, including
+nonstandard spellings. Quoted empty strings are present. No
+layout or port existence checks. All input may be released
+afterward. Parsing and deep copies take O(1 + bytes) work and
+space. Fieldwise constructors consume their owned arguments.

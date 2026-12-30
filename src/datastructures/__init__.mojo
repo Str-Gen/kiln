@@ -465,6 +465,7 @@ from .graphml import (
 )
 from .dot_tokens import DOTLexer, DOTToken, DOTTokenKind, DOTError
 from .dot_defaults import DOTDefaults, DOTScope, read_dot_attributes
+from .dot_ports import DOTPort, DOTEndpoint, read_dot_endpoint
 from .dot_chains import DOTNode, DOTEdge, DOTTopology
 from .dot_reader import DOTDocument, read_graphviz
 from .graphviz import (

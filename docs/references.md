@@ -14442,3 +14442,9 @@ offers byte searches and slices, with no corresponding DOT parser.
   a spaced colon. Compare kind and decoded text at width 16
   for 2,048 inputs. Check positions against the source bytes
   and pinned string rfind.
+- F426 takes ordered pairs of F425 names, each of n, ne, e, se,
+  s, sw, w, nw, c, underscore and other as a compass ID, and
+  zero, one or two suffix components. Place the endpoint before
+  a directed edge to sink. Compare all 2,112 source names and
+  location lists after parsing. Check empty names, ownership and
+  malformed input offsets separately.
