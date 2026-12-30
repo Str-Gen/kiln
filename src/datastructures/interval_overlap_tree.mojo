@@ -312,6 +312,10 @@ struct IntervalOverlapTree[T: Copyable & Deinitable & Comparable](
         self._size -= 1
         return True
 
+    def delete(mut self, id: Int) -> Bool:
+        """Textbook name for `remove`: same result and cost."""
+        return self.remove(id)
+
     def _delete_fix(mut self, var current: _Link, var parent: _Link):
         # Missing children are black leaves. Carry their parent separately;
         # there is no shared mutable sentinel and no null dereference.
@@ -362,6 +366,12 @@ struct IntervalOverlapTree[T: Copyable & Deinitable & Comparable](
             else:
                 current = node[].right
         return None
+
+    def search_overlap(
+        self, low: Self.T, high: Self.T
+    ) raises -> Optional[IntervalRecord[Self.T]]:
+        """CLRS INTERVAL-SEARCH; same contract and cost as find_any_overlap."""
+        return self.find_any_overlap(low, high)
 
     def all_overlaps(
         self, low: Self.T, high: Self.T

@@ -91,7 +91,8 @@ def check_query(
     for record in records:
         if record.low <= high and low <= record.high:
             expected += 1
-    var witness = tree.find_any_overlap(low, high)
+    var witness = tree.search_overlap(low, high)
+    assert_equal(Bool(tree.find_any_overlap(low, high)), Bool(witness))
     assert_equal(Bool(witness), expected > 0)
     if witness:
         var found = False
@@ -182,7 +183,7 @@ def test_mixed_linear_model() raises:
             elif op < 4:
                 var index = Int(state % UInt64(len(model)))
                 var id = model[index].id
-                assert_true(tree.remove(id))
+                assert_true(tree.delete(id))
                 stale.append(id)
                 _ = model.pop(index)
                 assert_false(tree.remove(id))

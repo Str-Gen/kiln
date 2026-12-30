@@ -39,6 +39,7 @@ integer conversion, default endpoint, or numeric minimum/maximum is needed.
 | `insert(low, high)` | Borrow/copy endpoints; fresh integer ID; require low <= high | O(log(n+1)) |
 | `remove(id)` | True exactly when that record was removed; all absent/invalid IDs return False | O(log(n+1)) |
 | `find_any_overlap(low, high)` | Independent `Optional[IntervalRecord[T]]`; None if no witness | O(log(n+1)) |
+| `delete(id)`, `search_overlap(low, high)` | Textbook names for `remove` and `find_any_overlap` | Same as those |
 | `all_overlaps(low, high)` | Independent `List[IntervalRecord[T]]`, ascending (low,ID) order | O(n+1), O(k) output |
 | `len(tree)` | Live record count | O(1) |
 | `clear()` | Release all nodes in both trees; preserve ID counter | O(n+1) |
