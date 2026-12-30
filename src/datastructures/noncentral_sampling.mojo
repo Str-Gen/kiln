@@ -202,23 +202,25 @@ struct NoncentralTSampler(ImplicitlyCopyable, RandomSampler):
         _law_width[width]()
         if len(z) != len(chi_square):
             raise DistributionError.length_mismatch
-        var out = List[Float64](capacity=len(z))
+        var out = List[Float64](length=len(z), fill=0)
         var i = 0
-        comptime if width > 1:
-            while len(z) - i >= width:
-                var x = z.unsafe_ptr().unsafe_load[width=width](i) + self._delta
-                var q = (
-                    chi_square.unsafe_ptr().unsafe_load[width=width](i)
-                    / self._central._df
-                )
-                if (isfinite(x) & isfinite(q) & q.ge(1e-300)).reduce_and():
-                    var values = x / sqrt(q)
-                    comptime for j in range(width):
-                        out.append(_finite_draw(values[j]))
-                else:
-                    for j in range(i, i + width):
-                        out.append(self.from_standard(z[j], chi_square[j]))
-                i += width
+        while len(z) - i >= width:
+            # Equal lengths and the full-group guard cover both loads
+            # and the store. A valid group can only fail on overflow.
+            var x = z.unsafe_ptr().unsafe_load[width=width](i) + self._delta
+            var q = (
+                chi_square.unsafe_ptr().unsafe_load[width=width](i)
+                / self._central._df
+            )
+            if (isfinite(x) & isfinite(q) & q.ge(1e-300)).reduce_and():
+                var values = x / sqrt(q)
+                if not isfinite(values).reduce_and():
+                    raise DistributionError.result_too_large
+                out.unsafe_ptr().unsafe_store(i, values)
+            else:
+                for j in range(i, i + width):
+                    out[j] = self.from_standard(z[j], chi_square[j])
+            i += width
         for j in range(i, len(z)):
-            out.append(self.from_standard(z[j], chi_square[j]))
+            out[j] = self.from_standard(z[j], chi_square[j])
         return out^
