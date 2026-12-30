@@ -42,10 +42,11 @@ All new examples produced identical bytes on both CPUs. Among the
 printed different results, 30 and 22 ns. It measures the time between
 two clock reads.
 
-The AMD format check left every file unchanged in two independent
-archives. The Intel formatter initially skipped its archive because
-an enclosing directory was ignored. The manifest comparison checks
-every path and file digest independently of the formatter.
+Formatting left all 2,698 files unchanged on both hosts. The Intel
+formatter initially skipped its archive because an enclosing directory
+was ignored. A fresh archive outside that directory passed the full
+format check and produced the same package digest. Independent file
+manifests agreed before and after formatting.
 
 The [public initializer](../../src/datastructures/__init__.mojo) exports
 1,595 names exactly once. All 1,419 previous names keep their original
