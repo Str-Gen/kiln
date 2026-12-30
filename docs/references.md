@@ -12662,3 +12662,31 @@ range. Form the residual in signed `cpp_int`
 and compare its mathematical value including
 sign. All 360,448 decisions and residuals agreed
 with 4,096 direct word divisions.
+
+## Boost.Math binomial inference
+
+Use [Boost.Math binomial.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/binomial.hpp)
+and [beta.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/beta.hpp)
+from [Boost](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under BSL-1.0, with the frozen headers and E-series
+compiler flags. The pinned stdlib supplies elementary
+operations for independent power checks. Kiln's
+`BinomialDistribution` provides a separate mass
+recurrence. Test small counts directly with the
+finite sum and integral binomial coefficients.
+
+For E361 use `binomial_distribution<long double>`
+and `find_lower_bound_on_p` with the default
+Clopper–Pearson convention. Use n = 0, 1, 2, 3,
+7, 9, 16, 31, 64, 127, 255, 1,000, 4,096, 65,535
+and 1,000,000. For n ≤ 64 use every valid k.
+Otherwise take floor(in/64) for i = 0…64 then
+1, 2, n−2, n−1. For each pair promote the
+binary64 values 0, 1e−300, 1e−100, 1e−24,
+1e−12, 1e−6, .001, .025, .05, .1, .25, .5,
+.75, .95, the predecessor of one and one. Emit
+21 significant digits. Require [0,1], error at
+most 5e−12 times the rounded reference plus
+2e−323, and exact endpoint results at area zero
+or one. All 8,896 lower limits passed. The worst
+relative error was 4.87e−14.

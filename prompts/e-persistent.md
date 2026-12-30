@@ -417,3 +417,16 @@ division rules and compare against [exact products](../docs/references.md#boosti
 | E358 | Checked unsigned product plus offset. | High products, low carries, exactly full words. |
 | E359 | Rounded signed product division with residual. | Floor and ceiling candidates, signed limits, all tie rules. |
 | E360 | Rounded unsigned product division with signed residual. | Quotient carry, full divisor range and exact identity. |
+
+## Wave 91 · Exact binomial inference
+
+Add observation-based inference to the discrete
+count law. Compare with [Boost.Math](../docs/references.md#boostmath-binomial-inference)
+and direct enumeration of the sampling distribution.
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E361 | Lower Clopper–Pearson limit for one tail area. | Invert inclusive survival and check the all-success power. |
+| E362 | Upper Clopper–Pearson limit. | Invert the inclusive CDF and check zero successes. |
+| E363 | Central interval from a confidence level. | Enumerated coverage, nesting, empty data and reflection. |
+| E364 | Directional and doubled smaller inclusive p-values. | Finite sums, discrete endpoints, repeated null probabilities and SIMD tails. |

@@ -394,6 +394,7 @@ from .positive_distributions import (
     WeibullDistribution,
     LognormalDistribution,
 )
+from .binomial_inference import BinomialObservation
 from .distributions import (
     DistributionError,
     NormalDistribution,
