@@ -186,3 +186,52 @@ the original axes, including their full label and edge lists.
 Scratch beyond the result and policy temporaries is O(r+width).
 Run `pixi run test-mixed-slice` and `pixi run example-mixed-slice`.
 `test-mixed-histogram` also exercises an ordered custom merge.
+
+## E296 · Project or reorder axes
+
+Use `h.project[2,1](inner=True)` to retain axes two and one
+in that order as in this [example](../examples/mixed_projection.mojo).
+Supply a nonempty pack of distinct, in-range dimensions. The
+compiler maps it to the result type, also available as
+`type_of(h).Selection[2,1]`. Each selected axis is copied once,
+keeping its original classifier, current regular window and flow
+flags. All axes may be selected to permute the table. Use
+`total()` for a scalar summary.
+
+By default, merge every stored cell into the result slot with
+matching retained indices. With `inner=True`, exclude every
+source cell touching a flow bin, including on retained dimensions.
+The result still has the same flow slots, initially empty in
+this mode. An empty traversal returns an initialized table on
+the selected axes, which can have positive size even if the
+source is empty. Dropping a zero extent can expose an oversized
+shape. Raise `storage_bounds` before allocation in that case.
+Any merge error abandons the result. The borrowed input is
+unchanged and subsequent fills on either table are independent.
+
+Each dimension has a source stride and either its destination
+stride or zero when dropped. Starting at the first included
+coordinate, advance both offsets by these strides. Reset a
+finished axis by subtracting its displacement. Inductively the
+offsets are the dot products of the physical coordinates and
+each stride vector. Each row visits the last dimension in order,
+so every destination group sees its source cells in row-major
+order, even under a permutation. If the destination stride is
+one, the [slice kernel](#e295--window-a-dimension) can merge a
+contiguous row. Specify `width=1` (default), 2, 4, 8 or 16 after
+the dimensions. A zero or nonunit stride uses ordered scalar
+updates.
+
+For r source axes, v visited cells and t result slots, the work
+is O(r+v+t) plus selected axis copies for fixed-cost cells.
+Skip singleton axes in the row counter. Each active axis wraps
+at most once per two increments, giving a geometric bound on
+the number of carries across all rows. Scratch is O(r+width).
+The result owns t cells, selected classifiers and O(r) metadata.
+
+Run `pixi run test-mixed-projection` and
+`pixi run example-mixed-projection`. The tests include stdlib
+Counter checks under all flow configurations, permutations,
+repeated types, narrowed axes, singletons, projection chains,
+empty storage, unsigned wrap and width tails. The ordered policy
+test in `test-mixed-histogram` checks both coverage modes.

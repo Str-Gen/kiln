@@ -208,6 +208,28 @@ def test_ordered_slice() raises:
     assert_equal(t.at([1, 1]), 33)
 
 
+def test_ordered_projection() raises:
+    var h = MixedHistogram[
+        IntegerAxis, CategoryAxis[Int], IntegerAxis, P=_Last
+    ](
+        MixedAxes(
+            (
+                IntegerAxis(0, 3),
+                CategoryAxis[Int]([2, 4, 6]),
+                IntegerAxis(-1, 4),
+            )
+        )
+    )
+    for i in [3, 2, 1, 0, -1]:
+        for j in [8, 6, 4, 2]:
+            for k in [4, 3, 2, 1, 0, -1, -2]:
+                _ = h.fill((i, j, k), 100 * (i + 2) + 10 * j + k)
+    assert_equal(h.project[1, width=8]().at([0]), 524)
+    assert_equal(h.project[1, width=8](inner=True).at([0]), 423)
+    assert_equal(h.project[2, 0]().at([-1, 1]), 378)
+    assert_equal(h.project[0, 2, width=4](inner=True).at([1, 0]), 359)
+
+
 def test_same_axes_as_regular_histogram() raises:
     for m in range(16):
         var a = HistogramAxis(

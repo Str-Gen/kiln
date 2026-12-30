@@ -222,3 +222,105 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
                         for k in range(start, start + stride):
                             lost = Self.P.merge(lost, self._cells._data[k])
         return dst^, Self.P.result(lost)
+
+    comptime _Axis[d: Int]: BinningAxis = Self.Axes[d]
+    comptime Selection[*dims: Int] = MixedHistogram[
+        *dims.MapToType[Self._Axis](), P=Self.P
+    ]
+
+    def project[
+        *dims: Int, width: Int = 1
+    ](self, *, inner: Bool = False) raises HistogramError -> Self.Selection[
+        *dims
+    ]:
+        """Keep distinct dimensions in the requested order, summing the rest.
+
+        Require a nonempty selection. Set inner to drop source cells
+        with any flow index. Copy selected axes, retaining windows and
+        flags. Merge in source order without mutation, even on failure.
+        See docs/mixed-histogram.md for bounds and examples.
+        """
+        comptime assert dims.length > 0, "select at least one dimension"
+        comptime for i in range(dims.length):
+            comptime assert (
+                0 <= dims[i] < Self.rank
+            ), "invalid projection dimension"
+            comptime for j in range(i):
+                comptime assert (
+                    dims[i] != dims[j]
+                ), "duplicate projection dimension"
+        comptime R = Self.Selection[*dims]
+        comptime Selected = Tuple[*R.Axes]
+        var chosen = Selected(
+            init_with=lambda [i: Int]() -> Selected.Ts[i]: rebind[
+                Selected.Ts[i]
+            ](self._schema._axes[dims[i]]).copy()
+        )
+        var axes = R.Schema(chosen^)
+        var flags = R.Flows(fill=FlowBins(False, False))
+        comptime for i in range(dims.length):
+            axes._first[i] = self._schema._first[dims[i]]
+            axes._sizes[i] = self._schema._sizes[dims[i]]
+            flags[i] = self._flows[dims[i]]
+        var dst = R(axes^, flags)
+        if not len(self):
+            return dst^
+        var steps = Self.Indices(fill=0)
+        comptime for i in range(dims.length):
+            steps[dims[i]] = dst._cells._layout.step[i]
+
+        # A dropped axis has zero destination stride. Restrict each
+        # physical range before traversal so inner rows contain no flows.
+        var lo = Self.Indices(fill=0)
+        var hi = self.shape()
+        var src = 0
+        var pos = 0
+        ref step = self._cells._layout.step
+        if inner:
+            for d in range(Self.rank):
+                lo[d] = Int(self._flows[d].underflow)
+                hi[d] -= Int(self._flows[d].overflow)
+                if lo[d] == hi[d]:
+                    return dst^
+                src += lo[d] * step[d]
+                pos += lo[d] * steps[d]
+
+        comptime last = Self.rank - 1
+        # Omit singleton axes. All remaining radices are at least two,
+        # so the total number of carries is linear in the row count.
+        var active = Self.Indices(fill=0)
+        var count = 0
+        for d in range(last):
+            if hi[d] - lo[d] > 1:
+                active[count] = d
+                count += 1
+        var index = lo.copy()
+        var n = hi[last] - lo[last]
+        while True:
+            if steps[last] == 1:
+                _merge_row[Self.P, width](
+                    dst._cells._data, pos, self._cells._data, src, n
+                )
+            else:
+                for i in range(n):
+                    var k = pos + i * steps[last]
+                    dst._cells._data[k] = Self.P.merge(
+                        dst._cells._data[k], self._cells._data[src + i]
+                    )
+            # Carry over prefix axes, resetting exhausted coordinates
+            # directly to the lower bound without forming one-past offsets.
+            var i = count - 1
+            while i >= 0:
+                var d = active[i]
+                if index[d] < hi[d] - 1:
+                    index[d] += 1
+                    src += step[d]
+                    pos += steps[d]
+                    break
+                src -= (index[d] - lo[d]) * step[d]
+                pos -= (index[d] - lo[d]) * steps[d]
+                index[d] = lo[d]
+                i -= 1
+            if i < 0:
+                break
+        return dst^

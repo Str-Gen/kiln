@@ -11373,3 +11373,13 @@ Compare the E294 triples for lost first, using differences of
 output cell. These dyadic sums are exact. All 1,127,982 fields
 agreed across 194 reductions of both tables. Compile probes also
 rejected a nonexistent dimension and width three.
+
+For E296 visit every permutation of every nonempty subset of
+the four E294 axes. Pass their zero-based indices as unsigned
+integral constants to `algorithm::project`. Repeat for
+`coverage::all` and `coverage::inner`, mapped to native
+`inner=False` and `inner=True` at width eight. Compare every
+triple in projected axis order with flows, even if excluded
+from input traversal. All 577,092 fields agreed for 128 selections
+and coverage modes. Compile probes rejected empty, negative,
+out-of-range and repeated selections and width three.
