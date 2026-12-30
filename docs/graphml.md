@@ -141,3 +141,23 @@ linear, including clearing only present fields. Use O(1+K+M)
 scratch for the largest staged record of M bytes. Live storage
 does not grow with the number of records. Callbacks with ordered
 effects and the graph traversal run on the calling thread.
+
+### Borrowed text
+
+`data.add_text[width](key, span)` accepts a StringSpan for a String
+key. The field checks and serialized result are the same as for
+add. The input may be unaligned and its lifetime ends independently
+of the record. Select width 1 for the scalar baseline or a power of
+two through 64. By default add and add_text use the target byte
+width capped at 64. Additional scratch is O(width). Only the scan
+of independent bytes uses SIMD. Output follows byte order.
+
+For valid UTF-8 only forbidden ASCII controls and the UTF-8 lead
+byte EF can begin a forbidden XML character. The vector predicate
+checks for either, falling back to exact code-point validation
+on a candidate. This admits valid EF sequences such as U+FFFD.
+Next build a mask of the six punctuation or CR bytes to encode
+per full vector. Visit set bits from low to high and finish the
+tail one byte at a time. Every cut lies next to an ASCII byte,
+regardless of how the input characters cross vector boundaries.
+This preserves the scalar spelling and never reads past the span.

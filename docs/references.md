@@ -11502,3 +11502,9 @@ Use function_property_map from
   floor(kB/8) for k = 1 through 7.
 - For allocation counts keep sizes through 257, one sample and
   no warmup. Force one then two repetitions per case.
+
+For the GraphML SIMD revision repeat modes 2 and 3 with
+GraphMLData.add_text at widths 1, 16, 32 and 64. Use the same
+two documents in the scalar and grouped scans. Keep the original
+four-mode default-policy driver for the allocation comparison so
+the retained width count stays identical.

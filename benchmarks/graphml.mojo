@@ -2,6 +2,7 @@
 from std.benchmark import keep
 from datastructures import (
     AdjacencyListGraph,
+    CSRGraph,
     GraphMLSchema,
     GraphMLScope,
     GraphMLKey,
@@ -26,12 +27,12 @@ struct _Numeric(GraphMLProperties, Movable):
 
 
 @fieldwise_init
-struct _Labels(GraphMLProperties, Movable):
+struct _Labels[width: Int](GraphMLProperties, Movable):
     var name: GraphMLKey[String]
     var text: String
 
     def node(mut self, v: Int, mut fields: GraphMLData) raises:
-        fields.add(self.name, self.text)
+        fields.add_text[Self.width](self.name, self.text)
 
 
 def _consume(text: String) -> UInt64:
@@ -54,19 +55,6 @@ def _run(n: Int) raises:
         numbers.add[Int](GraphMLScope.node, "a"),
         numbers.add[Int32](GraphMLScope.edge, "b"),
     )
-    var labels = GraphMLSchema()
-    var key = labels.add[String](GraphMLScope.node, "label")
-    var sparse = _Labels(key.copy(), String())
-    var dense = _Labels(key^, String())
-    for i in range(257):
-        if i % 101 == 3:
-            sparse.text.write("&")
-        else:
-            sparse.text.write("a")
-        if i % 5 == 1:
-            dense.text.write("<")
-        else:
-            dense.text.write("z")
 
     def plain() raises {graph} -> UInt64:
         var out = String()
@@ -77,6 +65,29 @@ def _run(n: Int) raises:
         var out = String()
         write_graphml(out, graph, numbers, num)
         return _consume(out)
+
+    var reps = max(1, 256 // n)
+    for sample in range(-2, 7):
+        measure(0, n, 1, sample, plain, repetitions=reps)
+        measure(1, n, 1, sample, numeric, repetitions=reps)
+    comptime for width in [1, 16, 32, 64]:
+        _text[width](n, graph)
+
+
+def _text[width: Int](n: Int, graph: CSRGraph) raises:
+    var labels = GraphMLSchema()
+    var key = labels.add[String](GraphMLScope.node, "label")
+    var sparse = _Labels[width](key.copy(), String())
+    var dense = _Labels[width](key^, String())
+    for i in range(257):
+        if i % 101 == 3:
+            sparse.text.write("&")
+        else:
+            sparse.text.write("a")
+        if i % 5 == 1:
+            dense.text.write("<")
+        else:
+            dense.text.write("z")
 
     def light() raises {graph, labels, mut sparse} -> UInt64:
         var out = String()
@@ -90,10 +101,8 @@ def _run(n: Int) raises:
 
     var reps = max(1, 256 // n)
     for sample in range(-2, 7):
-        measure(0, n, 1, sample, plain, repetitions=reps)
-        measure(1, n, 1, sample, numeric, repetitions=reps)
-        measure(2, n, 1, sample, light, repetitions=reps)
-        measure(3, n, 1, sample, heavy, repetitions=reps)
+        measure(2, n, width, sample, light, repetitions=reps)
+        measure(3, n, width, sample, heavy, repetitions=reps)
 
 
 def main() raises:

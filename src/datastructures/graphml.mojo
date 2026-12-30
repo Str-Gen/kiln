@@ -1,6 +1,11 @@
 """Typed GraphML output. See docs/graphml.md."""
-from std.memory import ArcPointer
+from std.bit import count_trailing_zeros
 from std.math import isfinite
+from std.memory import ArcPointer
+from std.sys import simd_width_of
+from ._lane_mask import _lane_mask
+from ._lane_search import _find_lane
+from .stable_partition import LanePredicate
 from .graph import DirectedGraph
 from .graph_output import GraphOutputEdge, _vertex_count, _visit_edges
 from .simple_undirected_graph import SimpleUndirectedGraph
@@ -17,31 +22,69 @@ def _check_xml(text: StringSpan) raises:
             raise Error("invalid GraphML character")
 
 
-def _xml[attribute: Bool](mut writer: Some[Writer], text: StringSpan):
+@fieldwise_init
+struct _PossibleControl(LanePredicate):
+    comptime dtype = DType.uint8
+
+    def matches[width: Int](self, x: SIMD[.uint8, width]) -> SIMD[.bool, width]:
+        # In a valid UTF-8 span both excluded non-ASCII scalars start
+        # with EF. Scalar validation distinguishes them from legal text.
+        return (x.lt(32) & x.ne(9) & x.ne(10) & x.ne(13)) | x.eq(0xEF)
+
+
+@inline(.always)
+def _entity[
+    attribute: Bool
+](
+    mut writer: Some[Writer], text: StringSpan, start: Int, i: Int, c: UInt8
+) -> Int:
+    if c == 38:
+        writer.write(text[byte=start:i], "&amp;")
+    elif c == 60:
+        writer.write(text[byte=start:i], "&lt;")
+    elif c == 62:
+        writer.write(text[byte=start:i], "&gt;")
+    elif c == 34:
+        writer.write(text[byte=start:i], "&quot;")
+    elif c == 39:
+        writer.write(text[byte=start:i], "&apos;")
+    elif c == 13:
+        writer.write(text[byte=start:i], "&#13;")
+    elif attribute and c == 9:
+        writer.write(text[byte=start:i], "&#9;")
+    elif attribute and c == 10:
+        writer.write(text[byte=start:i], "&#10;")
+    else:
+        return start
+    return i + 1
+
+
+def _xml[
+    attribute: Bool, width: Int = 1
+](mut writer: Some[Writer], text: StringSpan):
     # Prevalidated UTF-8. Only cut next to single-byte ASCII characters.
     var raw = text.as_bytes()
     var start = 0
-    for i in range(len(raw)):
-        var c = raw[i]
-        if c == 38:
-            writer.write(text[byte=start:i], "&amp;")
-        elif c == 60:
-            writer.write(text[byte=start:i], "&lt;")
-        elif c == 62:
-            writer.write(text[byte=start:i], "&gt;")
-        elif c == 34:
-            writer.write(text[byte=start:i], "&quot;")
-        elif c == 39:
-            writer.write(text[byte=start:i], "&apos;")
-        elif c == 13:
-            writer.write(text[byte=start:i], "&#13;")
-        elif attribute and c == 9:
-            writer.write(text[byte=start:i], "&#9;")
-        elif attribute and c == 10:
-            writer.write(text[byte=start:i], "&#10;")
-        else:
-            continue
-        start = i + 1
+    var i = 0
+    comptime if width > 1:
+        var src = raw.unsafe_ptr()
+        while i <= len(raw) - width:
+            # SAFETY: the entire group fits. UInt8 needs only byte alignment.
+            var x = src.unsafe_load[width=width](i)
+            var hit = (
+                x.eq(38) | x.eq(60) | x.eq(62) | x.eq(34) | x.eq(39) | x.eq(13)
+            )
+            comptime if attribute:
+                hit |= x.eq(9) | x.eq(10)
+            var bits = _lane_mask(hit)
+            while bits:
+                var pos = i + Int(count_trailing_zeros(bits))
+                start = _entity[attribute](writer, text, start, pos, raw[pos])
+                bits &= bits - 1
+            i += width
+    while i < len(raw):
+        start = _entity[attribute](writer, text, start, i, raw[i])
+        i += 1
     writer.write(text[byte=start:])
 
 
@@ -142,12 +185,12 @@ struct GraphMLSchema(Movable, Sized, Writable):
             index += 1
 
 
-def _text_content(mut out: String, text: StringSpan):
+def _text_content[width: Int](mut out: String, text: StringSpan):
     # Preserve an all-space field even for readers that trim whitespace.
     var raw = text.as_bytes()
     for c in raw:
         if c != 32:
-            _xml[False](out, text)
+            _xml[False, width](out, text)
             return
     if len(raw):
         out.write("&#32;", text[byte=1:])
@@ -182,13 +225,7 @@ struct GraphMLData(Movable, Sized):
         self._used.clear()
         self._body.resize(0)
 
-    def add[T: Writable](mut self, key: GraphMLKey[T], value: T) raises:
-        """Borrow and serialize a typed property in call order.
-
-        Foreign, late, wrong-scope or duplicate keys, invalid XML and
-        nonfinite numbers raise without adding anything. Empty strings
-        are present. Amortized O(1+encoded bytes) work and storage.
-        """
+    def _index[T: AnyType](self, key: GraphMLKey[T]) raises -> Int:
         var i = key.id()
         if (
             not (key._owner is self._owner)
@@ -199,14 +236,9 @@ struct GraphMLData(Movable, Sized):
             raise Error("GraphML key outside this record")
         if self._seen[i]:
             raise Error("duplicate GraphML data")
-        comptime if T == String:
-            _check_xml(rebind[String](value))
-        elif T == Float32:
-            if not isfinite(rebind[Float32](value)):
-                raise Error("nonfinite GraphML float")
-        elif T == Float64:
-            if not isfinite(rebind[Float64](value)):
-                raise Error("nonfinite GraphML double")
+        return i
+
+    def _start(mut self, i: Int):
         self._seen[i] = True
         self._used.append(i)
         if self._scope == GraphMLScope.graph:
@@ -214,13 +246,62 @@ struct GraphMLData(Movable, Sized):
         else:
             self._body.write("      ")
         self._body.write('<data key="key', i, '">')
-        comptime if T == String:
-            _text_content(self._body, rebind[String](value))
-        elif T == Bool:
-            self._body.write(Int(rebind[Bool](value)))
+
+    def add_text[
+        width: Int = min(64, simd_width_of[UInt8]())
+    ](mut self, key: GraphMLKey[String], text: StringSpan) raises:
+        """Serialize a borrowed text span with the same checks as add.
+
+        Empty values are present. No retained borrow. Amortized linear
+        work and space in 1+bytes for fixed width, O(width) scratch.
+        """
+        comptime assert width in (
+            1,
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+        ), "invalid XML scan width"
+        var i = self._index(key)
+        comptime if width == 1:
+            _check_xml(text)
         else:
-            self._body.write(value)
+            var raw = text.as_bytes()
+            if _find_lane[width, True, False, False](
+                raw, _PossibleControl()
+            ) < len(raw):
+                _check_xml(text)
+        self._start(i)
+        _text_content[width](self._body, text)
         self._body.write("</data>\n")
+
+    def add[T: Writable](mut self, key: GraphMLKey[T], value: T) raises:
+        """Borrow and serialize a typed property in call order.
+
+        Foreign, late, wrong-scope or duplicate keys, invalid XML and
+        nonfinite numbers raise without adding anything. Empty strings
+        are present. Amortized O(1+encoded bytes) work and storage.
+        """
+        comptime if T == String:
+            self.add_text(
+                rebind[GraphMLKey[String]](key), rebind[String](value)
+            )
+        else:
+            var i = self._index(key)
+            comptime if T == Float32:
+                if not isfinite(rebind[Float32](value)):
+                    raise Error("nonfinite GraphML float")
+            elif T == Float64:
+                if not isfinite(rebind[Float64](value)):
+                    raise Error("nonfinite GraphML double")
+            self._start(i)
+            comptime if T == Bool:
+                self._body.write(Int(rebind[Bool](value)))
+            else:
+                self._body.write(value)
+            self._body.write("</data>\n")
 
 
 def _node(mut writer: Some[Writer], vertex: Int, body: StringSpan) raises:
