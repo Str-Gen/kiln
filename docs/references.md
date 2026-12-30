@@ -11450,3 +11450,13 @@ with the matching descriptor types. Compare the key block alone.
 All 2,145 declarations and 66 counts matched. Native tests also
 check invalid XML characters, whitespace references, unescaped
 Unicode, duplicate fields and a schema move.
+
+For F270 use 513 vertices with keys a through f (node bool,
+int, long long, float, double, string). For vertex i, use oddness,
+31i−700, 12345678901i, 3.125 or −1.5 for even or odd, and −0.75
+or 0.25 respectively. Cycle the strings empty, one space, four
+spaces, ampersand, `<x>`, single then double quote, 東京🙂 and a
+lowercase a between two spaces. Compare the node block of
+write_graphml. All 4,104 lines matched. Check numeric boundaries,
+duplicate and omitted fields, CR escaping and schema isolation
+separately in [native tests](../tests/test_graphml_nodes.mojo).

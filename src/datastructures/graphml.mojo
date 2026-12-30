@@ -1,5 +1,6 @@
 """Typed GraphML output. See docs/graphml.md."""
 from std.memory import ArcPointer
+from std.math import isfinite
 
 
 def _check_xml(text: StringSpan) raises:
@@ -136,3 +137,108 @@ struct GraphMLSchema(Movable, Sized, Writable):
             _xml[True](writer, item.key[1])
             writer.write('" attr.type="', item.value, '" />\n')
             index += 1
+
+
+def _text_content(mut out: String, text: StringSpan):
+    # Preserve an all-space field even for readers that trim whitespace.
+    var raw = text.as_bytes()
+    for c in raw:
+        if c != 32:
+            _xml[False](out, text)
+            return
+    if len(raw):
+        out.write("&#32;", text[byte=1:])
+
+
+struct GraphMLData(Movable, Sized):
+    """Reusable owned fields for one scope and one schema snapshot."""
+
+    var _owner: ArcPointer[UInt8]
+    var _scope: GraphMLScope
+    var _seen: List[Bool]
+    var _used: List[Int]
+    var _body: String
+
+    def __init__(out self, schema: GraphMLSchema, scope: GraphMLScope):
+        """Start empty. Snapshot identity and key count in O(1+keys) space and time.
+        """
+        self._owner = schema._owner
+        self._scope = scope
+        self._seen = List[Bool](length=len(schema), fill=False)
+        self._used = List[Int]()
+        self._body = String()
+
+    def __len__(self) -> Int:
+        """Return the number of present fields in O(1)."""
+        return len(self._used)
+
+    def clear(mut self):
+        """Forget fields in O(1+fields). Retain scope, schema and storage."""
+        for i in self._used:
+            self._seen[i] = False
+        self._used.clear()
+        self._body.resize(0)
+
+    def add[T: Writable](mut self, key: GraphMLKey[T], value: T) raises:
+        """Borrow and serialize a typed property in call order.
+
+        Foreign, late, wrong-scope or duplicate keys, invalid XML and
+        nonfinite numbers raise without adding anything. Empty strings
+        are present. Amortized O(1+encoded bytes) work and storage.
+        """
+        var i = key.id()
+        if (
+            not (key._owner is self._owner)
+            or key.scope() != self._scope
+            or i < 0
+            or i >= len(self._seen)
+        ):
+            raise Error("GraphML key outside this record")
+        if self._seen[i]:
+            raise Error("duplicate GraphML data")
+        comptime if T == String:
+            _check_xml(rebind[String](value))
+        elif T == Float32:
+            if not isfinite(rebind[Float32](value)):
+                raise Error("nonfinite GraphML float")
+        elif T == Float64:
+            if not isfinite(rebind[Float64](value)):
+                raise Error("nonfinite GraphML double")
+        self._seen[i] = True
+        self._used.append(i)
+        if self._scope == GraphMLScope.graph:
+            self._body.write("   ")
+        else:
+            self._body.write("      ")
+        self._body.write('<data key="key', i, '">')
+        comptime if T == String:
+            _text_content(self._body, rebind[String](value))
+        elif T == Bool:
+            self._body.write(Int(rebind[Bool](value)))
+        else:
+            self._body.write(value)
+        self._body.write("</data>\n")
+
+
+def _node(mut writer: Some[Writer], vertex: Int, body: StringSpan) raises:
+    if vertex < 0:
+        raise Error("negative GraphML vertex")
+    writer.write('    <node id="n', vertex, '">\n', body, "    </node>\n")
+
+
+def write_graphml_node(mut writer: Some[Writer], vertex: Int) raises:
+    """Append a bare node in O(1) work. Negative IDs raise before writing."""
+    _node(writer, vertex, "")
+
+
+def write_graphml_node(
+    mut writer: Some[Writer], vertex: Int, data: GraphMLData
+) raises:
+    """Append one node with borrowed fields in O(1+output bytes) time.
+
+    Wrong scope or negative ID raises before writing. Empty data is
+    valid. Constant scratch excluding the destination. Retain no borrow.
+    """
+    if data._scope != GraphMLScope.node:
+        raise Error("GraphML node data required")
+    _node(writer, vertex, data._body)

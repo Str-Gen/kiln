@@ -45,3 +45,37 @@ takes expected amortized constant table work plus linear validation
 and hashing in the name length. Charge rehashes and any key
 comparisons separately. Collisions can make a lookup linear and
 a rebuild quadratic in K. No borrowed text survives a call.
+
+## F270 · Write node records
+
+[Example](../examples/graphml_nodes.mojo) · [Tests](../tests/test_graphml_nodes.mojo)
+
+Start with `GraphMLData(schema, GraphMLScope.node)`. This move-only
+buffer snapshots the current key count, scope and identity without
+borrowing the schema. `data.add(key, value)` requires the declared
+type. It rejects foreign, later, wrong-scope and repeated keys,
+invalid XML text and nonfinite numbers. Rejection leaves the
+buffer unchanged. Fields may be omitted. Additions borrow values
+and own their serialized text in call order. Use finite numbers
+in the pinned Mojo spelling, 1 or 0 for booleans. In a nonempty
+all-space string encode the first space as a character reference
+as Boost does. Keep empty strings distinct from omitted fields.
+
+`write_graphml_node(out, vertex, data)` appends an n-prefixed
+decimal node ID and its data. A negative ID or non-node buffer
+raises before writing. The two-argument overload writes a node
+without fields. The caller supplies enclosing XML and matching
+declarations for standalone records. Writers borrow inputs only
+for the call. A record can be emitted multiple times.
+`data.clear()` removes all fields for reuse and preserves the
+identity, scope and snapshot size. `len(data)` is the current
+field count, available in O(1).
+
+Initialize in O(1+K) time and space for K schema keys. A flag
+per key marks presence and a list of used indices limits clear
+to O(1+fields). Check membership before appending, then mark the
+slot exactly once. Allow O(1+encoded bytes) amortized per addition
+and O(1+output bytes) for writing, excluding the destination's
+own costs. Buffer growth can copy earlier fields. Storage is
+O(1+K+largest encoded record) across reuses. The serializer
+never builds a tree of XML nodes.
