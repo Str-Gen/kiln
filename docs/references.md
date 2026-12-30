@@ -12169,3 +12169,13 @@ binary64 produced a value just below j and Boost
 returned j−1, first at n = 22 and j = 15. Kiln checks
 the actual rounded boundaries. The native suite verifies
 both lookup and growth against the exact integer model.
+
+For E335 start `axis::category<int>` with labels −2 and
+3 in that order. Use the same state sequence and weights
+as E333. Use the high word modulo 257 minus 128 at every
+i, including the prefix. Replace the two endpoint fields
+with the selected label and number of labels. Preserve
+the full count snapshots and prior and updated indices.
+All 409,665 fields matched. The external axis uses a
+linear lookup. Kiln requires stable hashable keys and
+stores a dictionary in addition to the insertion order.

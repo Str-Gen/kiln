@@ -129,3 +129,41 @@ Run `pixi run test-growing-regular` for [edge scans and
 relocation](../tests/test_growing_regular.mojo) and
 `pixi run example-growing-regular` for
 [latency bins](../examples/growing_regular.mojo).
+
+## E335 · Categories in first-seen order
+
+`GrowingCategoryAxis[K]()` starts empty. Alternatively
+pass a span of initial labels to copy in order, rejecting
+duplicates with `invalid_axis`. Require copyable hashable
+keys with stable equivalence and equal hashes for equal
+keys. For a fixed set of labels that only supports equality,
+see [CategoryAxis](mixed-histogram.md#e293--heterogeneous-coordinates).
+
+`index(x)` returns the insertion index or B on a miss.
+`update(x, limit)` appends a copy only on first sight,
+so existing indices stay valid and updates never prepend.
+`label(i)` returns a copy of that first representative
+or raises `invalid_index` outside [0,B). A miss at the
+size limit raises `storage_bounds`. The pinned `Dict`
+uses signed 32-bit insertion-order slots, doubling its
+power-of-two table above 7/8 occupancy. Limit the number
+of labels to 7 × 2²⁸ so every slot index fits. As always,
+require sufficient memory for labels and table storage.
+
+A list records insertion order and a dictionary maps
+each label to its position. Adding a missing label writes
+the same old length to the dictionary and the new list
+slot. The two containers each own their keys. With unit
+hash, comparison and copy costs, space and copying cost
+O(1+B) plus key data. Length and label access take O(1).
+Lookup is expected O(1), worst O(1+B). With dispersed
+hashes, update is expected amortized O(1) and construction
+expected O(1+B). Adversarial collisions can take O(1+B²)
+for a rehash or for the whole construction. Geometric
+growth bounds the sum of those rehash costs by a
+geometric series in the squared capacities.
+
+Run `pixi run test-growing-category` for [forced
+collisions and ownership](../tests/test_growing_category.mojo)
+and `pixi run example-growing-category` for
+[event counts](../examples/growing_category.mojo).

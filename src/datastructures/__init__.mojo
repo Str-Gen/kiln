@@ -404,6 +404,7 @@ from .growing_histogram import (
     GrowingAxis,
     GrowingIntegerAxis,
     GrowingRegularAxis,
+    GrowingCategoryAxis,
     GrowingHistogram,
 )
 from .mixed_axes import CategoryAxis, VariableAxis, MixedAxes

@@ -1,5 +1,6 @@
 """Axes that extend without reclassifying old bins. See docs/growing-histograms.md."""
 
+from std.collections import Dict, ImmSpan
 from std.math import abs, floor, isfinite
 from std.sys import size_of
 from .binning_axis import BinningAxis
@@ -205,6 +206,84 @@ struct GrowingRegularAxis(GrowingAxis, ImplicitlyCopyable):
         self._first = lo
         self._stop = hi
         return AxisGrowth(k - lo, shift)
+
+
+struct GrowingCategoryAxis[K: Copyable & Deinitable & Hashable & Equatable](
+    GrowingAxis
+):
+    """Own distinct keys in order of first insertion.
+
+    Require stable equality, equal hashes for equal keys and independent
+    copies. O(B) storage plus key data. Costs assume unit key operations.
+    """
+
+    comptime Coordinate = Self.K
+    comptime ordered = False
+    # The pinned Dict stores insertion-order slots in Int32 and grows
+    # its power-of-two table above 7/8 occupancy.
+    comptime _max_labels = 7 * (1 << 28)
+    var _labels: List[Self.K]
+    var _ids: Dict[Self.K, Int]
+
+    def __init__(out self):
+        """Start empty in O(1)."""
+        self._labels = List[Self.K]()
+        self._ids = Dict[Self.K, Int]()
+
+    def __init__(out self, labels: ImmSpan[Self.K, _]) raises HistogramError:
+        """Copy initial labels or raise invalid_axis on duplicates.
+
+        Empty is valid. Expected O(1+B), worst O(1+B²) with collisions.
+        """
+        var a = Self()
+        for x in labels:
+            if a.update(x).shift == 0:
+                raise HistogramError.invalid_axis
+        self = a^
+
+    def __len__(self) -> Int:
+        """Number of registered categories in O(1)."""
+        return len(self._labels)
+
+    def has_underflow(self) -> Bool:
+        """Unordered axes have no underflow cell. O(1)."""
+        return False
+
+    def has_overflow(self) -> Bool:
+        """No overflow cell. O(1)."""
+        return False
+
+    def index(self, x: Self.K) -> Int:
+        """Return the index or B on a miss. Expected O(1), worst O(1+B)."""
+        return self._ids.get(x, len(self))
+
+    def label(self, i: Int) raises HistogramError -> Self.K:
+        """Copy the first key for i, rejecting i outside [0,B) with invalid_index.
+        """
+        if i < 0 or i >= len(self):
+            raise HistogramError.invalid_index
+        return self._labels[i].copy()
+
+    def update(
+        mut self, x: Self.K, limit: Int = Int.max
+    ) raises HistogramError -> AxisGrowth:
+        """Register x if new. A new key appends and leaves prior indices valid.
+
+        Copy new keys only. Above limit raise storage_bounds without mutation.
+        Enforce the pinned table limit of 7 * 2^28 keys. Expected
+        amortized O(1) with dispersed hashes, worst O(1+B²) on rehash.
+        """
+        var n = len(self)
+        if limit < n:
+            raise HistogramError.storage_bounds
+        var i = self.index(x)
+        if i < n:
+            return AxisGrowth(i, 0)
+        if n == limit or n == Self._max_labels:
+            raise HistogramError.storage_bounds
+        self._ids[x.copy()] = n
+        self._labels.append(x.copy())
+        return AxisGrowth(n, -1)
 
 
 struct GrowingHistogram[A: GrowingAxis, P: HistogramAccumulator = CountBins](
