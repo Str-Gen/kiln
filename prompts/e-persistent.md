@@ -539,3 +539,16 @@ unpaired endpoint unchanged at the end of each low band.
 | E386 | Synthesis from packed bands. | Explicit transpose, arbitrary coefficients and cancellation. |
 | E387 | Owned multilevel decomposition and inverse. | Independent levels, prefix boundaries, reconstruction and borrow safety. |
 | E388 | Hard and soft detail thresholding. | Exact ties, retained low band and error energy. |
+
+## Wave 98 · Positive stream means
+
+Use [Boost.Accumulators means on transformed samples](../docs/references.md#boostaccumulators-positive-means).
+Keep finite positive domains, atomic bulk updates,
+bounded storage and independent states.
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E389 | Geometric mean in the log domain. | Products, reciprocal symmetry, extreme scales and split streams. |
+| E390 | Harmonic mean via scaled reciprocal sums. | Rational sums, subnormal samples and nearly constant streams. |
+| E391 | Nonnegative weights on geometric means. | Integer replication, weight rescaling and zero mass. |
+| E392 | Nonnegative weights on harmonic means. | Exact weighted sums and overwide weight-to-sample ratios. |

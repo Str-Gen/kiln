@@ -218,6 +218,7 @@ from .streaming import (
 )
 from .integer_sort import integer_sort
 from .statistics import RunningStats, StatisticsError
+from .positive_mean import GeometricMean, PositiveMeanError
 from .p_square_quantile import PSquareQuantile
 from .rolling_variance import RollingVariance
 from .weighted_stats import WeightedStats

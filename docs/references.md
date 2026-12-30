@@ -13044,3 +13044,24 @@ After each edit apply the transposed filters to the
 nested prefixes in reverse order. All 372,520
 reconstructed values matched. Exact ties are covered
 separately using the value of a stored detail.
+
+## Boost.Accumulators positive means
+
+Use [the E325 Boost.Accumulators revision, license and
+builds](#boostaccumulators-threshold-tails). See
+`statistics/mean.hpp`, `statistics/weighted_mean.hpp`
+and their sum dependencies. No direct positive-stream
+geometric or harmonic mean was identified. Use a
+long double `accumulator_set` on transformed samples
+for shared arithmetic and defer a direct standalone
+comparison. Native tests compare the pinned standard
+library's power, square root and other scalar primitives
+plus independent products, rational sums and replication.
+
+For i = 0…4095 take j = 0…(i mod 65) and k =
+113i + 71j + 17. Form x = (0.5 + (37k mod 997)/2048)
+times 2 to the power ((991k mod 2001)−1000). Compare
+one scalar stream and widths 1, 2, 4, 8, 16, allowing
+relative error 5×10⁻¹³ plus three subnormal steps.
+Require finite positive output. For E389 apply
+`tag::mean` to log(x) and exponentiate the result.
