@@ -14228,3 +14228,23 @@ for vertex, target, row position and depth, adding 13 for a tree
 edge and 17 for a black target. For allocation checks include
 setup, reduce to n = 7 and 257, one sample and one then two
 repetitions.
+
+### Incremental Base64
+
+Follow [RFC 4648 §§3–5](https://www.rfc-editor.org/rfc/rfc4648.html#section-3).
+Inspect [Boost.Beast](https://github.com/boostorg/beast/tree/94fc9398f64bf049195e0d9ec5be8a7602c660fb)
+`94fc9398f64bf049195e0d9ec5be8a7602c660fb` from Boost HEAD
+`b814cc4b177ee46477139c5a2f4e9af5c80b4e43`, Boost Software
+License 1.0, `include/boost/beast/core/detail/base64.{hpp,ipp}`.
+Use the internal header-only encode and decode controls on
+whole messages. This is a partial overlap with a Beast detail
+helper. Kiln provides no Beast networking stack. Compare native
+results directly with the pinned stdlib `base64/{base64,_b64encode}.mojo`
+on standard padded input. Use independent checks for progress,
+retry, end of input, invalidation and errors.
+
+- F413 uses n from 0 to 128, seed s from 0 to 15 and byte i
+  equal to (179i + floor(i/5) + 37s) mod 256. Feed at most
+  1 + (s mod 7) input bytes per call and use output windows of
+  1 + (s mod 9) bytes through finish. Compare each of the 2,064
+  concatenated results with Beast encode.

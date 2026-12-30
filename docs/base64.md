@@ -1,0 +1,29 @@
+# Incremental Base64
+
+## F413 · Encode across byte windows
+
+`Base64Encoder()` starts empty with the standard alphabet and
+padding defined by [RFC 4648 §4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4).
+The pinned std.base64.b64encode handles whole messages. This
+stream takes disjoint borrowed input and output spans, retains
+neither, and never needs the full result size. Copies snapshot
+the partial group and any pending output. Construction, copying
+and moving take constant time and space. No internal allocation.
+
+- `feed(data, output)` reads and writes prefixes. Advance the input
+  by StreamProgress.read and use only StreamProgress.written bytes
+  of output. Retry the unread suffix. A zero-sized output consumes
+  nothing. Empty input can drain pending output. Positive capacity
+  and nonempty input always make progress.
+- `finish(output)` ends input, pads any tail and returns the number
+  written. Retry with fresh output until `closed()` becomes True.
+  Even an empty window starts finishing. Once finishing, feed raises
+  ByteStreamError.closed. Repeated finish after closure also raises.
+  Empty messages produce nothing.
+- Concatenate the three input bytes most significant first, split
+  into six-bit indices and emit four ASCII symbols. Zero-fill the
+  last group and use two padding bytes for one input byte, one
+  padding byte for two. Drain any older output before reading
+  another group. This leaves either a partial input group or a
+  pending output suffix, never both. Time is O(1+read+written)
+  per feed, O(1) per finish and closed query. Scratch is O(1).

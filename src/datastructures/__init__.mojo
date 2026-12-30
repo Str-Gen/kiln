@@ -728,6 +728,7 @@ from .byte_stream import (
     copy_bytes,
     tee_bytes,
 )
+from .base64_stream import Base64Encoder
 from .stream_filters import (
     NewlineFilter,
     StreamCounter,
