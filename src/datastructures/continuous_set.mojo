@@ -129,3 +129,25 @@ struct ContinuousIntervalSet[T: Comparable & Copyable & Deinitable](
                 self._items[dst] = right.span()[0].copy()
                 dst += 1
         self._erase(dst, end)
+
+    def intersection(self, other: Self) -> Self:
+        """Borrow possibly identical sets and own their common coverage.
+
+        Either empty gives empty. For n and m components take
+        O(1+n+m) time and O(1) scratch plus the growing output.
+        """
+        var out = Self()
+        var i = 0
+        var j = 0
+        while i < len(self) and j < len(other):
+            ref a = self._items[i]
+            ref b = other._items[j]
+            if not (a._before(b) or b._before(a)):
+                out._items.append(a.intersection(b))
+            # At equal upper coordinates neither component can
+            # reach any later component of the opposite sequence.
+            if a.upper() <= b.upper():
+                i += 1
+            if b.upper() <= a.upper():
+                j += 1
+        return out^

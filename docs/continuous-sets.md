@@ -48,3 +48,18 @@ drop covered interiors and move the suffix once. Since subtraction
 cannot close an existing gap, no joining step is needed. Worst-case
 time is O(1+n) with O(1) scratch except for O(1+n) possible buffer
 growth on a split. No slots move on disjoint cuts.
+
+## F351 · Whole-set intersection
+
+`a.intersection(b)` borrows both sets, permitting aliasing. Return
+a new owner independent of both inputs. Either empty gives empty.
+For n and m components use O(1+n+m) time, O(1) scratch and O(1+k)
+output storage for k common components.
+
+Walk both lists in increasing order. Emit each nonempty pairwise
+intersection. Advance past the smaller upper coordinate, or past
+both when equal. A later component cannot overlap a discarded one.
+In particular, at a tied upper coordinate, any next component
+starting at that coordinate must exclude it. Consecutive emitted
+pieces inherit an uncovered point or gap from at least one source.
+They are already canonical and need no further joins.

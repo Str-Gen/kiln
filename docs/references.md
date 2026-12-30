@@ -13021,3 +13021,11 @@ intervals independently from the 36 possibilities with endpoints
 twice −1, 0 or 1 and four bound choices. Compare canonical segments,
 including point residues. Use longer mixed edit sequences in Mojo.
 All 46,656 add, add and subtract cases agreed.
+
+F351 uses set intersection from `concept/interval_associator.hpp`.
+Using the F349 fixture in lexicographic lower, upper and policy
+order (open, right-open, left-open, closed), build 324 sets.
+For zero-based index i add intervals numbered i and (73i+43) mod 324,
+then remove (211i+31) mod 324. Compare the ordered components for
+each pair of sets with the result of Boost operator ampersand.
+All 104,976 pairwise set intersections agreed.
