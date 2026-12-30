@@ -64,6 +64,10 @@ struct Treap[
         """Test membership without mutation, O(h+1) time; False if empty."""
         return self._find(key) != -1
 
+    def search(self, key: Self.T) -> Bool:
+        """Textbook name for `__contains__`: same result and cost."""
+        return key in self
+
     def insert(mut self, var key: Self.T) -> Bool:
         """Consume key; return True if inserted, False if already equivalent.
 
@@ -168,6 +172,10 @@ struct Treap[
                 self._nodes[right].parent = victim
         return True
 
+    def delete(mut self, key: Self.T) -> Bool:
+        """Textbook name for `remove`: same result and cost."""
+        return self.remove(key)
+
     def minimum(self) raises -> Self.T:
         """Copy the smallest key in O(h+1); raise Error when empty."""
         if self._root == -1:
@@ -185,6 +193,41 @@ struct Treap[
         while self._nodes[current].right != -1:
             current = self._nodes[current].right
         return self._nodes[current].key.copy()
+
+    def successor(self, key: Self.T) -> Optional[Self.T]:
+        """Copy the least key greater than `key`, or None; O(h+1) time.
+
+        `key` need not be stored. No mutation; O(1) auxiliary space.
+        """
+        return self._neighbor[True](key)
+
+    def predecessor(self, key: Self.T) -> Optional[Self.T]:
+        """Copy the greatest key less than `key`, or None; O(h+1) time.
+
+        `key` need not be stored. No mutation; O(1) auxiliary space.
+        """
+        return self._neighbor[False](key)
+
+    def _neighbor[after: Bool](self, key: Self.T) -> Optional[Self.T]:
+        # The last qualifying node on the search path is the closest one.
+        var found = -1
+        var current = self._root
+        while current != -1:
+            comptime if after:
+                if key < self._nodes[current].key:
+                    found = current
+                    current = self._nodes[current].left
+                else:
+                    current = self._nodes[current].right
+            else:
+                if self._nodes[current].key < key:
+                    found = current
+                    current = self._nodes[current].right
+                else:
+                    current = self._nodes[current].left
+        if found == -1:
+            return None
+        return self._nodes[found].key.copy()
 
     def to_list(self) -> List[Self.T]:
         """Copy keys in ascending order: O(n+1) time/output, O(1) extra space.

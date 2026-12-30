@@ -23,6 +23,8 @@ List capacity. Empty operations cost O(1).
 | `insert(key)` | Consume key; True if new; False preserves existing representative and RNG state | O(h+1) tree work plus amortized O(1) append; a growth can cost O(n+1) |
 | `remove(key)` | Destroy equivalent key; True if removed; absent/empty is False | O(h+1), no allocation |
 | `minimum()`, `maximum()` | Owned copy; empty raises Error without mutation | O(h+1) |
+| `successor(key)`, `predecessor(key)` | Owned copy of the nearest strictly greater or smaller key, or None; key need not be stored | O(h+1) |
+| `search(key)`, `delete(key)` | Textbook names for `in` and `remove` | Same as those |
 | `to_list()` | Owned ascending snapshot; empty list if empty | O(n+1) time/output; O(1) extra space |
 | `copy()` | Copy keys, topology, priorities and RNG state; independent future mutations | O(C+n+1) including capacity allocation |
 | `tree^` | Consume source, transfer storage and RNG state | O(1) |
