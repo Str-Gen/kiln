@@ -97,3 +97,41 @@ predicates with the pinned binary `std.math` classifiers on
 common categories. Decimal subnormal limits use a separate
 digit-count model. Run `pixi run test-decimal-classify` and
 `pixi run example-decimal-classify`.
+
+## E303 · Ordering values and representations
+
+`a.numeric_compare(b)` returns an optional Int. Any NaN gives
+None, including comparison with itself. For all other inputs
+return −1 if a < b, 0 if equal, and 1 if a > b. Infinities
+bound the finite numbers. Both zero signs compare equal.
+Numerically equal finite values such as 1.20 and 1.2 form
+a cohort, regardless of scale.
+
+`a.total_compare(b)` always returns −1, 0 or 1. Zero means
+`a.same_representation(b)`. Order the representations as follows.
+
+1. Negative signs precede positive signs.
+2. Within the positive half, take zero, positive finite values
+   in numerical order, infinity, signaling NaNs and quiet NaNs.
+3. Within a finite cohort, including zero, take increasing
+   exponent. Within each NaN kind, take increasing payload.
+4. Reverse this sequence for the negative half.
+
+Thus `-0` precedes `-0.00`, which precedes `0.00`, then `0`.
+Use a negative total comparison for a strict sorting predicate.
+The [example](../examples/decimal_order.mojo) orders prices
+that compare numerically equal.
+
+Both functions observe without mutation or exceptions. Neither
+quiets signaling NaNs. They use constant time and storage. The
+finite comparison aligns exponents for gaps below 16 in Int128.
+For larger gaps, a nonzero coefficient at the higher exponent
+dominates any 16-digit coefficient at the lower exponent. A
+zero coefficient only requires the sign of the other operand.
+These disjoint categories and exact tie breaks give a total
+order independent of any binary floating-point representation.
+
+Run `pixi run test-decimal-order` and `pixi run example-decimal-order`.
+The [tests](../tests/test_decimal_order.mojo) exercise a fixed
+ordering table, all 12,288 power-of-ten representations for
+each sign and small exact Int128 alignments.

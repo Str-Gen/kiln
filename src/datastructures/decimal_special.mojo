@@ -1,7 +1,14 @@
 """Extended decimal64 values. See docs/decimal-special.md."""
 
 from std.collections import ImmSpan
-from .decimal64 import Decimal64, Decimal64Error, _MIN_Q, _MAX_Q, _pow10
+from .decimal64 import (
+    Decimal64,
+    Decimal64Error,
+    _MIN_Q,
+    _MAX_Q,
+    _pow10,
+    _compare,
+)
 
 
 enum DecimalKind(Equatable, ImplicitlyCopyable, Writable):
@@ -167,6 +174,62 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
             and self._negative == other._negative
             and self._magnitude == other._magnitude
             and self._exponent == other._exponent
+        )
+
+    def _ordered_compare(self, other: Self) -> Int:
+        # Both arguments are ordered numbers, possibly infinite.
+        if self.is_infinite():
+            if other.is_infinite() and self._negative == other._negative:
+                return 0
+            return -1 if self._negative else 1
+        if other.is_infinite():
+            return 1 if other._negative else -1
+        var a = self._finite()
+        var b = other._finite()
+        var delta = _compare(
+            a.coefficient(), a.exponent(), b.coefficient(), b.exponent()
+        )
+        return Int(delta > 0) - Int(delta < 0)
+
+    def numeric_compare(self, other: Self) -> Optional[Int]:
+        """Return -1, 0 or 1 for numerical order. Any NaN gives None.
+
+        Both zero signs and equal values at different scales compare equal.
+        Preserve both inputs, including signaling NaNs.
+        """
+        if self.is_nan() or other.is_nan():
+            return None
+        return self._ordered_compare(other)
+
+    def total_compare(self, other: Self) -> Int:
+        """Compare all stored fields. Return -1, 0 or 1 without quieting.
+
+        Negative precedes positive. For positive tied values compare quantum
+        exponents in increasing order. Positive signaling NaNs precede quiet
+        NaNs after infinity, then order each kind by increasing payload.
+        Reverse the order within the negative half.
+        """
+        if self._negative != other._negative:
+            return -1 if self._negative else 1
+        var direction = -1 if self._negative else 1
+        if self.is_nan() or other.is_nan():
+            if self.is_nan() != other.is_nan():
+                return direction if self.is_nan() else -direction
+            if self._kind != other._kind:
+                return (
+                    direction if self._kind
+                    == DecimalKind.quiet_nan else -direction
+                )
+            return direction * (
+                Int(self._magnitude > other._magnitude)
+                - Int(self._magnitude < other._magnitude)
+            )
+        var order = self._ordered_compare(other)
+        if order:
+            return order
+        return direction * (
+            Int(self._exponent > other._exponent)
+            - Int(self._exponent < other._exponent)
         )
 
     def __neg__(self) -> Self:

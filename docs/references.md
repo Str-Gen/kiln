@@ -11483,3 +11483,29 @@ NaNs at payloads 0 and 10¹⁵−1. Compare class, `isfinite`,
 `isinf` and `isnan` for all 75,274 values. All 301,096 fields
 agreed. Cross-check the six class totals at widths 1, 2, 4,
 8 and 16 separately and require width three to fail compilation.
+
+For E303 read `detail/cmath/comparetotal.hpp`. Construct the
+following positive values in order, prepend their negations
+in reverse and compare every ordered pair.
+
+- Zero at exponents −398, −384, −383, −5, −1, 0, 1 and 369.
+- Powers 10ᵉ at e in [−398,−397,−384,−383,−382,−255,−22,
+  −1,0,1,22,255,368,369,370,383,384]. For d descending from 15
+  to zero use coefficient 10ᵈ and exponent e−d whenever it
+  lies in [−398,369].
+- Infinity, then signaling and quiet NaNs, each with payloads
+  0, 1, 9 and 10¹⁵−1 in that order.
+
+For all 458² = 209,764 pairs, require the native total order
+to match indices. For numeric comparison rank powers by signed
+magnitude, coalesce both zeros and mark all NaNs unordered.
+All numeric results agreed with Boost using `isnan`, `<` and
+`>`. The predicate `total_compare <= 0` agreed with
+`comparetotal` for all pairs without NaNs. Among pairs with
+NaNs there were 5,360 differences. The header returns false
+on 16 self-pairs, true on 32 positive-before-negative pairs
+of different NaN kinds and true on 5,312 reversed pairs of
+a number and a NaN. In the last case the ordering falls
+through to the quantum test. Retain the independent order
+table as the contract and exclude NaNs from shared total-order
+timings.
