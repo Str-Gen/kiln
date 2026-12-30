@@ -233,19 +233,30 @@ def _ratio_to_float64(numerator: BigInt, denominator: BigInt) -> Float64:
     return bitcast[.float64](sign_bit | raw)
 
 
-def _round_bits(a: List[UInt32], b: List[UInt32], var shift: Int) -> UInt64:
+def _round_bits[
+    upward: Bool = False
+](a: List[UInt32], b: List[UInt32], var shift: Int) -> UInt64:
+    # Round the positive magnitude. Cumulative cuts need a ceiling so
+    # comparing a binary64 coordinate to the cut is exact.
     var q, r = _divide_words(a, b)
     var digits = BigInt(_words=q^, negative=False)._unsigned()
     if digits >= UInt64(1) << 53:
-        # Drop the guard bit. Any residual breaks a tie upward.
-        if (digits & 1) and (r or (digits & 2)):
-            digits += 1
-        digits >>= 1
+        comptime if upward:
+            var discarded = Bool(digits & 1) or Bool(r)
+            digits = (digits >> 1) + UInt64(discarded)
+        else:
+            # Drop the guard bit. Any residual breaks a tie upward.
+            if (digits & 1) and (r or (digits & 2)):
+                digits += 1
+            digits >>= 1
         shift -= 1
     else:
-        var cmp = _compare_words(_left_words(r, 1), b)
-        if cmp > 0 or (cmp == 0 and (digits & 1)):
-            digits += 1
+        comptime if upward:
+            digits += UInt64(Bool(r))
+        else:
+            var cmp = _compare_words(_left_words(r, 1), b)
+            if cmp > 0 or (cmp == 0 and (digits & 1)):
+                digits += 1
     # The leading bit contributes one exponent unit. A carry
     # automatically promotes a subnormal or increments the binade.
     var rounded = (UInt64(1074 - shift) << 52) + digits

@@ -10565,3 +10565,37 @@ width-four transform. Maximum normalized error was below 3.88×10⁻¹⁶
 against a 2×10⁻¹³ budget. For the independent frequency panel the
 absolute standardized deviations stayed below 2.51 for Kiln and
 1.85 for Boost.
+
+A separate exponent stress test uses every z = i/256 from i =
+−190976 through 181704, location zero and scale one. Compare
+width eight to the standard exponential used by Boost.Random.
+All 372,681 results met a 3×10⁻¹⁵ relative budget plus one least
+subnormal.
+
+For [hyperexponential](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/hyperexponential_distribution.hpp)
+use weights (1,0,3) and rates (0.5,1,3). With the Laplace panel's
+midpoints uᵢ choose rate 0.5 below 1/4 and 3 otherwise. Compare
+the conditional wait at u₍₃₇ᵢ mod ₁₆₃₈₄₎ to the corresponding
+[Boost.Math exponential quantile](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/exponential.hpp).
+Maximum normalized difference was below 1.12×10⁻¹⁶ against
+2×10⁻¹³. For the frequency panel bisect the mixture CDF on
+[0,100] for 80 iterations. Absolute standardized deviations were
+below 2.82 for Kiln and 0.82 for Boost. Replaying a Boost
+[discrete](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/discrete_distribution.hpp)
+and an exponential draw on a separate copy of the Boost engine
+matched every wait and the next word 311879798, with no inactive
+phase selected.
+
+Independently scale the binary64 coordinates and weights by 2¹⁰⁷⁴
+using [Boost.Multiprecision integers](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp).
+Check the first strict prefix by cross multiplication. Use MT19937
+seed 256 for 2,048 nine-phase mixtures. For each weight concatenate
+two words (high first) modulo 0x7ff0000000000000 as a positive
+binary64 encoding. Cycle by mixture between replacing with the
+next word modulo 15, scaling by 2⁻¹⁰³⁰, replacing with
+(1+(word mod 128)/128)2^(−1000 + (word mod 2000)), and keeping
+the original. For the two-word replacement draw the exponent
+first. Force indices 1 and 6 to zero and ensure positive total by
+setting the last entry to one if needed. Probe zero, the predecessor
+of one and each rounded rational cut with its two neighbors,
+clipped to the same endpoints. All 59,392 phase indices agreed.

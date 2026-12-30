@@ -249,6 +249,25 @@ struct _Phase(ImplicitlyCopyable):
     var log_probability: Float64
 
 
+def _check_mixture(
+    weights: ImmSpan[Float64, _], rates: ImmSpan[Float64, _]
+) raises DistributionError -> Tuple[Float64, Int]:
+    if not len(weights) or len(weights) != len(rates):
+        raise DistributionError.invalid_weights
+    var largest = Float64(0)
+    var active = 0
+    for i in range(len(weights)):
+        if not isfinite(weights[i]) or weights[i] < 0:
+            raise DistributionError.invalid_weights
+        if not isfinite(rates[i]) or rates[i] <= 0:
+            raise DistributionError.invalid_rate
+        largest = max(largest, weights[i])
+        active += Int(weights[i] > 0)
+    if largest == 0:
+        raise DistributionError.invalid_weights
+    return largest, active
+
+
 struct HyperexponentialDistribution(
     ContinuousDistribution, Copyable, Movable, _PositiveRoots
 ):
@@ -268,22 +287,12 @@ struct HyperexponentialDistribution(
         Check equal, nonempty lengths and at least one positive weight.
         Spend O(n) work and store O(k) active phases. Retain no borrow.
         """
-        if not len(weights) or len(weights) != len(rates):
-            raise DistributionError.invalid_weights
-        var largest = Float64(0)
-        for i in range(len(weights)):
-            if not isfinite(weights[i]) or weights[i] < 0:
-                raise DistributionError.invalid_weights
-            if not isfinite(rates[i]) or rates[i] <= 0:
-                raise DistributionError.invalid_rate
-            largest = max(largest, weights[i])
-        if largest == 0:
-            raise DistributionError.invalid_weights
+        var largest, active = _check_mixture(weights, rates)
         var sum = _Compensated()
         for v in weights:
             sum.add(v / largest)
         var total = sum.value()
-        self._phases = List[_Phase]()
+        self._phases = List[_Phase](capacity=active)
         for i in range(len(weights)):
             if weights[i] == 0:
                 continue

@@ -2,6 +2,7 @@
 
 from std.collections import ImmSpan
 from std.math import isfinite
+from std.sys import size_of
 from ._binary_scale import _Wide, _mul_div_magnitude
 from ._probability import _load_tail
 from .continuous_distribution import (
@@ -12,10 +13,13 @@ from .continuous_distribution import (
 from .continuous_sampling import _normal_pairs, _open_unit
 from .gamma_sampling import _draw_exp, _finite_draw
 from .location_distributions import CauchyDistribution, LaplaceDistribution
-from .positive_distributions import LognormalDistribution
+from .positive_distributions import LognormalDistribution, _hazard_at
 from ._special import _wide_exp
 from .random_engines import RandomWordEngine
 from .random_sampler import RandomSampler
+from .specialized_distributions import _check_mixture
+from .tail_sampling import _check_unit
+from ._weight_grid import _CumulativeWeights
 
 
 def _open_quantile(
@@ -233,3 +237,90 @@ struct LognormalSampler(ImplicitlyCopyable, RandomSampler):
         """
         var a, b = _normal_pairs[1](engine)
         return self.from_standard(a), self.from_standard(b)
+
+
+@fieldwise_init
+struct _PhaseChoice(ImplicitlyCopyable):
+    var end: Float64
+    var rate: Float64
+    var index: Int
+
+
+struct HyperexponentialSampler(Copyable, Movable, RandomSampler):
+    """Choose one exponential phase, then draw its waiting time.
+
+    Own a table of k positive phases in input order. Copies take O(k)
+    space and work. No stream state or borrows are retained.
+    """
+
+    comptime Output = Float64
+    var _phases: List[_PhaseChoice]
+
+    def __init__(
+        out self, weights: ImmSpan[Float64, _], rates: ImmSpan[Float64, _]
+    ) raises DistributionError:
+        """Check nonempty equal lengths and nonnegative finite weights.
+
+        Require a positive weight and finite positive rates, including
+        inactive phases. O(n) work and O(k) output for fixed binary64.
+        """
+        var _, active = _check_mixture(weights, rates)
+        if active > Int.max // size_of[_PhaseChoice]():
+            raise DistributionError.result_too_large
+        self._phases = List[_PhaseChoice](capacity=active)
+        var cuts = _CumulativeWeights(weights)
+        for i in range(len(weights)):
+            if weights[i] > 0:
+                self._phases.append(
+                    _PhaseChoice(cuts.advance(weights[i]), rates[i], i)
+                )
+
+    def _select(self, u: Float64) raises DistributionError -> _PhaseChoice:
+        _check_unit(u)
+        var lo = 0
+        var hi = len(self._phases) - 1
+        while lo < hi:
+            var mid = lo + (hi - lo) // 2
+            if u < self._phases[mid].end:
+                hi = mid
+            else:
+                lo = mid + 1
+        return self._phases[lo]
+
+    def phase(self, u: Float64) raises DistributionError -> Int:
+        """Return the original index for u in [0,1), O(1+log k).
+
+        Choose the first normalized exact prefix strictly above u.
+        Invalid coordinates raise invalid_probability. Constant scratch.
+        """
+        return self._select(u).index
+
+    def from_units(
+        self, u: Float64, v: Float64
+    ) raises DistributionError -> Float64:
+        """Choose by u and invert that phase's CDF at independent v.
+
+        Require both in [0,1). Allow underflow to zero and report
+        result_too_large on overflow. O(1+log k) work, O(1) scratch.
+        """
+        var choice = self._select(u)
+        _check_unit(v)
+        return _finite_draw(_hazard_at[1, False](v) / choice.rate)
+
+    def sample_with_phase[
+        E: RandomWordEngine
+    ](self, mut engine: E) raises DistributionError -> Tuple[Int, Float64]:
+        """Draw original index and waiting time with two open midpoints.
+
+        Advance only the engine, including on overflow. Expected O(1+log k)
+        time, O(1) scratch. Arbitrary engines can reject indefinitely.
+        """
+        var choice = self._select(_open_unit(engine))
+        var v = _open_unit(engine)
+        return choice.index, _finite_draw(_hazard_at[1, False](v) / choice.rate)
+
+    def sample[
+        E: RandomWordEngine
+    ](self, mut engine: E) raises DistributionError -> Float64:
+        """Use sample_with_phase and return only the waiting time."""
+        return self.sample_with_phase(engine)[1]

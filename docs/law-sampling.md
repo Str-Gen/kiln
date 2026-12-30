@@ -113,3 +113,60 @@ tuple, or fails as a whole. Neither call retains the second normal.
 `sample_into` still consumes one whole pair for each output element.
 Construction, copy, scalar transforms and pair transforms use constant
 time and space apart from the shared engine rules.
+
+## Hyperexponential mixture
+
+`HyperexponentialSampler(weights, rates)` borrows two equally long,
+nonempty spans. All weights must be finite and nonnegative, with
+at least one positive entry (`invalid_weights`). Every rate must be
+finite and positive, even at zero weight (`invalid_rate`). After
+the length check, validate weight then rate in each row. Reject
+an unrepresentable table size with `result_too_large`. Retain
+only the k positive phases in original order. Each record owns a
+cumulative boundary, a rate and the zero-based **original** index.
+Copies own independent storage.
+
+* `phase(u)` accepts 0 ≤ u < 1 and selects the first cumulative
+  weight strictly above u times the total, in exact arithmetic on
+  the supplied binary64 values. An exact tie moves right, skipping
+  all zero weights. For instance, the binary64 value nearest 1/3
+  lies below it, so it selects index 0 with weights (1,2).
+* `from_units(u,v)` selects by u then returns −log1p(−v)/rate for
+  independent v in [0,1). Invalid coordinates in either operation
+  give `invalid_probability`. Zero waits and underflow to zero are
+  allowed. Report overflow as `result_too_large`.
+* `sample_with_phase` returns the original index and waiting time.
+  `sample` returns only the wait. Both consume two successive open
+  52-bit midpoints, phase then time, even with one active phase or
+  an overflowing wait. A positive interval with no grid midpoint
+  cannot be sampled. For ideal independent uniforms, conditioning
+  on index i gives survival exp(−rateᵢ x) for x ≥ 0. Weighting by
+  the normalized phase masses recovers the mixture survival.
+
+### Exact cuts
+
+Remove the largest common power of two from the weights. If the
+integer total fits through 2⁵³, divide exact binary64 operands and
+use the sign of a fused residual to step up exactly when needed.
+Otherwise accumulate integers with at most 2,098 + 63 bits and
+round a scaled integer quotient toward positive infinity, retaining
+both the guard bit and division remainder. A positive ratio below
+the smallest subnormal rounds up to it. This reuses the ratio
+kernel with a compile-time rounding choice. The ordinary rational
+conversion still rounds to nearest, ties even.
+
+Each stored end is the least binary64 value at least as large as
+the true cut c. For representable u, u < end iff u < c. The ends
+are nondecreasing and the last is exactly one. Binary search keeps
+the first end greater than u inside the closed search interval.
+Thus coincident rounded cuts are safe, including when a very small
+mass straddles a representable coordinate.
+
+With binary64 and machine-sized lengths the number of limbs per
+sum and per quotient is bounded. Construction from n rows takes
+O(n) worst-case work and O(1) temporary space beyond the O(k)
+result. Copying takes O(k) time and space. Search takes O(1+log k)
+work, optimal for ordered comparison with k reachable intervals.
+All queries use O(1) scratch with no heap allocation. Engine work
+is additional, as above. The integer `AliasSampler` requires
+machine-sized integer weights and a different two-ticket interface.
