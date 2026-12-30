@@ -14248,3 +14248,9 @@ retry, end of input, invalidation and errors.
   1 + (s mod 7) input bytes per call and use output windows of
   1 + (s mod 9) bytes through finish. Compare each of the 2,064
   concatenated results with Beast encode.
+- F414 decodes the same 2,064 valid padded messages, varying
+  window sizes as for F413. Compare every decoded byte with
+  Beast. Its decoder can stop at padding or invalid input.
+  Compare diagnostics independently, including bad padding,
+  discarded bits, a failure after prior output and absolute
+  positions crossing a chunk boundary.

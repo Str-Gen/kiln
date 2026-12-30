@@ -420,6 +420,7 @@ test-f-series = { depends-on = [
     "test-bfs-depth",
     "test-bfs-predecessors",
     "test-base64-encoder",
+    "test-base64-decoder",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -835,6 +836,7 @@ example-f-series = { depends-on = [
     "example-bfs-depth",
     "example-bfs-predecessors",
     "example-base64-encoder",
+    "example-base64-decoder",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1662,6 +1664,8 @@ test-bfs-predecessors = "mojo run -I src tests/test_bfs_predecessors.mojo"
 example-bfs-predecessors = "mojo run -I src examples/bfs_predecessors.mojo"
 test-base64-encoder = "mojo run -I src tests/test_base64_encoder.mojo"
 example-base64-encoder = "mojo run -I src examples/base64_encoder.mojo"
+test-base64-decoder = "mojo run -I src tests/test_base64_decoder.mojo"
+example-base64-decoder = "mojo run -I src examples/base64_decoder.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

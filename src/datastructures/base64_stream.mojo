@@ -107,3 +107,134 @@ struct Base64Encoder(Copyable, Movable):
         var pos = 0
         self._pending.write(output, pos)
         return pos
+
+
+union Base64Error(Equatable, ImplicitlyCopyable, Writable):
+    """Absolute input position and progress before the rejected byte."""
+
+    case invalid_byte(Int, StreamProgress)
+    case invalid_padding(Int, StreamProgress)
+    case noncanonical(Int, StreamProgress)
+    case overflow(StreamProgress)
+    case incomplete(Int)
+    case closed()
+
+
+def _value(c: UInt8) -> Int:
+    if 65 <= c <= 90:
+        return Int(c) - 65
+    if 97 <= c <= 122:
+        return Int(c) - 71
+    if 48 <= c <= 57:
+        return Int(c) + 4
+    if c == 43:
+        return 62
+    if c == 47:
+        return 63
+    return -1
+
+
+struct Base64Decoder(Copyable, Movable):
+    """Strict padded Base64 with bounded output and absolute input offsets.
+
+    Copies snapshot all state in O(1). Spans must be disjoint and are
+    never retained. Malformed input closes the stream permanently.
+    """
+
+    var _bits: UInt32
+    var _count: Int
+    var _offset: Int
+    var _need_pad: Bool
+    var _padded: Bool
+    var _finishing: Bool
+    var _pending: _Pending
+
+    def __init__(out self):
+        """Start an empty message in O(1) time and space."""
+        self._bits = 0
+        self._count = 0
+        self._offset = 0
+        self._need_pad = False
+        self._padded = False
+        self._finishing = False
+        self._pending = _Pending()
+
+    def closed(self) -> Bool:
+        """Return whether drained after finish or failed. O(1)."""
+        return self._finishing and self._pending.empty()
+
+    def _emit(mut self):
+        var bits = self._bits << UInt32(6 * (4 - self._count))
+        self._pending.first = 0
+        self._pending.end = self._count - 1
+        self._pending.data[0] = UInt8(bits >> 16)
+        self._pending.data[1] = UInt8((bits >> 8) & 255)
+        self._pending.data[2] = UInt8(bits & 255)
+        self._bits = 0
+        self._count = 0
+
+    def feed(
+        mut self, data: ImmSpan[UInt8, _], output: MutSpan[UInt8, _]
+    ) raises Base64Error -> StreamProgress:
+        """Consume and write prefixes in O(1+read+written).
+
+        Empty output consumes nothing. Empty input can drain pending
+        output. Retry the unread suffix. Report errors with prior progress.
+        Feeding after finishing starts raises closed.
+        """
+        if self._finishing:
+            raise Base64Error.closed()
+        var i = 0
+        var pos = 0
+        self._pending.write(output, pos)
+        while i < len(data) and pos < len(output):
+            var c = data[i]
+            var progress = StreamProgress(i, pos)
+            if self._offset == Int.max:
+                self._finishing = True
+                raise Base64Error.overflow(progress)
+            if self._padded or (self._need_pad and c != 61):
+                self._finishing = True
+                raise Base64Error.invalid_padding(self._offset, progress)
+            if c == 61:
+                if self._count < 2:
+                    self._finishing = True
+                    raise Base64Error.invalid_padding(self._offset, progress)
+                var mask: UInt32 = 15 if self._count == 2 else 3
+                if self._bits & mask:
+                    self._finishing = True
+                    raise Base64Error.noncanonical(self._offset - 1, progress)
+                if self._count == 2 and not self._need_pad:
+                    self._need_pad = True
+                else:
+                    self._need_pad = False
+                    self._padded = True
+                    self._emit()
+            else:
+                var index = _value(c)
+                if index < 0:
+                    self._finishing = True
+                    raise Base64Error.invalid_byte(self._offset, progress)
+                self._bits = (self._bits << 6) | UInt32(index)
+                self._count += 1
+                if self._count == 4:
+                    self._emit()
+            i += 1
+            self._offset += 1
+            self._pending.write(output, pos)
+        return StreamProgress(i, pos)
+
+    def finish(mut self, output: MutSpan[UInt8, _]) raises Base64Error -> Int:
+        """End input, drain and return bytes written in O(1).
+
+        Incomplete groups raise at end offset. Empty input succeeds.
+        Retry until closed even with empty windows. Further calls raise.
+        """
+        if self.closed():
+            raise Base64Error.closed()
+        self._finishing = True
+        if self._count:
+            raise Base64Error.incomplete(self._offset)
+        var pos = 0
+        self._pending.write(output, pos)
+        return pos
