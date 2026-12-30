@@ -384,6 +384,22 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         """Independent XOR at scalar width; see bit_xor."""
         return self.bit_xor(other)
 
+    def push_back(mut self, value: Bool) raises:
+        """Append one bit, including to an empty set. Preserve the prefix.
+
+        Reject size overflow before mutation. Amortized O(1) from empty,
+        worst-case O(1+k) work and peak words on reallocation.
+        """
+        if self._size == Int.max:
+            raise Error("bitset size overflow")
+        var shift = self._size % 64
+        if not shift:
+            self._words.append(UInt64(value))
+        elif value:
+            # The first unused bit and all later padding are zero.
+            self._words[self._size // 64] |= UInt64(1) << UInt64(shift)
+        self._size += 1
+
     def resize(mut self, size: Int, value: Bool = False) raises:
         """Preserve the common prefix and fill new bits with value.
 

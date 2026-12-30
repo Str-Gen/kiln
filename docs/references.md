@@ -13265,3 +13265,22 @@ checksum for cut and count arrays, summing these checksums over
 repetitions. Use 64 repetitions for construction and max(1,8192 div n)
 elsewhere. Probe native aligned allocations separately with one
 sample and one then two repetitions for sizes 65 and 4,099 on CPU 3.
+
+## Dynamic bitset growth and intersection
+
+Use [Boost.DynamicBitset](https://github.com/boostorg/dynamic_bitset/tree/6e5931fef13f0da404c5066918ce89e4736b8842)
+at `6e5931fef13f0da404c5066918ce89e4736b8842`, Boost Software
+License 1.0, with the [pinned superproject and build settings](f-series/verification.md).
+See `include/boost/dynamic_bitset/dynamic_bitset.hpp` and
+`include/boost/dynamic_bitset/impl/dynamic_bitset.ipp`. Use
+64-bit unsigned blocks. Bit zero is the first bit of block zero.
+Compare fixed-size membership and equal-size intersections directly
+to the pinned stdlib BitSet. Use List of Bool for changes of length.
+
+For F365 start at each length 0 through 129 filled with either
+Boolean value. Advance the [F356 generator](#tuple-sequence-timing-procedure)
+from its seed for each case. Push the high bit 129 times. After each
+push compare length, count, last bit and the rolling checksum of
+numeric words from low to high, starting at zero and multiplying by
+65599 then adding each word modulo 2⁶⁴.
+All 33,540 post-push observations agreed.

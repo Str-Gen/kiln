@@ -132,3 +132,19 @@ matching semantics and reconstruction protocol are in
 [references](references.md#boostdynamicbitset-runtime-sized-dense-membership).
 External trace runners stay under `experiments/` and `sources/`; output stays
 under `profiling/`. This is correctness validation, not a benchmark.
+
+## F365 · Grow by one bit
+
+`bits.push_back(value)` appends one Boolean at the old length.
+It works on empty bitsets. Reject an unrepresentable new length
+before changing storage. All existing bit indices and values stay
+unchanged. No external storage is borrowed.
+
+At a word boundary append the word zero or one. Otherwise the
+first unused bit is already zero, so setting that single position
+when requested preserves zero padding. Use O(1) time without
+reallocation. The pinned List doubles capacity on a full append.
+From empty, repeated pushes therefore take amortized O(1) time.
+An individual reallocation can require O(1+k) time and temporary
+words for k current words. Storage capacity can reflect a previous
+larger size after popping.
