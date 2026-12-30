@@ -1,7 +1,7 @@
 """Bounded DIMACS maximum-flow records. See docs/blue1/read_dimacs.md."""
 
 from std.collections import ImmSpan
-from .maximum_flow import CapacityEdge, _MAX_FLOW_VERTICES, _MAX_FLOW_EDGES
+from ._flow_network import CapacityEdge, _MAX_FLOW_VERTICES, _MAX_FLOW_EDGES
 
 
 @fieldwise_init

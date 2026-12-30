@@ -3,7 +3,7 @@
 from std.bit import count_leading_zeros
 from std.collections import ImmSpan, Span
 from std.sys import size_of
-from .maximum_flow import CapacityEdge, ResidualArc
+from ._flow_network import CapacityEdge, ResidualArc
 from .push_relabel import _push_relabel
 from .indexed_priority_queue import IndexedPriorityQueue, PriorityEntry
 

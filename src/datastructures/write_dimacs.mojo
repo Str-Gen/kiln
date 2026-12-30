@@ -1,7 +1,7 @@
 """Canonical DIMACS maximum-flow output. See docs/blue1/write_dimacs.md."""
 
 from .read_dimacs import DimacsFlow
-from .maximum_flow import _MAX_FLOW_VERTICES, _MAX_FLOW_EDGES
+from ._flow_network import _MAX_FLOW_VERTICES, _MAX_FLOW_EDGES
 
 
 def write_dimacs(flow: DimacsFlow) raises -> String:

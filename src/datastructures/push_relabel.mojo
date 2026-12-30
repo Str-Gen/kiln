@@ -1,7 +1,7 @@
 """Highest-label push-relabel. See docs/blue1/push_relabel.md."""
 
 from std.collections import ImmSpan
-from .maximum_flow import (
+from ._flow_network import (
     CapacityEdge,
     ResidualArc,
     MaxFlowResult,

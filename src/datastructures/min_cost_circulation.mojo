@@ -2,7 +2,7 @@
 
 from std.sys import size_of
 from .feasible_circulation import BoundedEdge, feasible_circulation
-from .maximum_flow import ResidualArc
+from ._flow_network import ResidualArc
 from .minimum_cost_flow import _CostNetwork
 
 

@@ -1,6 +1,6 @@
 """Lower-bound reduction. See docs/blue1/feasible_circulation.md."""
 
-from .maximum_flow import CapacityEdge, _MAX_FLOW_VERTICES, _MAX_FLOW_EDGES
+from ._flow_network import CapacityEdge, _MAX_FLOW_VERTICES, _MAX_FLOW_EDGES
 from .push_relabel import _push_relabel
 
 
