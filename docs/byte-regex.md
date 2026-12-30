@@ -32,6 +32,7 @@ and input for one call. Only offsets and owned output escape.
 | `^` and `$` | Beginning and end of the entire input span |
 | `[abc]`, `[a-z]`, `[^a-z]` | A set, an inclusive byte range, a complemented set |
 | `(ab)` | A [numbered group](regex-captures.md) |
+| `(?:ab)` | A [noncapturing group](#f385--noncapturing-groups) |
 | `*`, `+`, `?` | Zero or more, one or more, zero or one |
 | `ab` | Concatenation |
 | `a\|b` | Alternatives competing for the longest outer match |
@@ -106,3 +107,21 @@ backward from candidate ends when collecting all hits. No earlier
 origin can cross the skipped gap because no consuming path survived.
 This reuses the visit table and stack. The prepass costs O(m+1)
 and the skipped regions are disjoint.
+
+## F385 · Noncapturing groups
+
+`(?:expression)` groups a nonempty expression for concatenation,
+alternation and repetition without taking a capture number or
+adding a replacement reference. The nearest enclosing numbered
+group remains the parent of nested captures. Pattern positions
+include every byte of the original spelling, including the
+three-byte opener. The same empty-branch and unmatched-parenthesis
+errors apply at the offending byte. Only this exact opener
+introduces a noncapturing group.
+
+The compiler pushes a frame carrying the nearest capture number
+and emits no capture tags for this frame. Returning its completed
+fragment preserves the expression language and branch priority.
+Nesting stays iterative. Ownership, empty input, search order
+and bounds follow the preceding sections and the
+[capture rules](regex-captures.md).

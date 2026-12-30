@@ -13696,3 +13696,32 @@ and add child count. Repeat for each byte of a copy of the first
 and last child data if present. Sum results modulo 2^64. Reduced
 allocation runs use n of 7 and 32 with one sample and one then
 two repetitions. Counts include building all fresh inputs.
+
+## Extended byte regex syntax
+
+Use [Boost.Regex](https://github.com/boostorg/regex/tree/a640597d6e118bf76ca2067b629fa1336f58409a)
+at `a640597d6e118bf76ca2067b629fa1336f58409a`, Boost Software
+License 1.0, with [the pinned headers](f-series/verification.md).
+See `include/boost/regex/v5/{basic_regex_parser,regbase,perl_matcher_common,regex_match,regex_iterator}.hpp`.
+Use C locale, byte strings and normal syntax. For complete
+matches compare captures as in [F230](#boostregex-capture-groups),
+including participation, offsets and whole match. For disjoint
+outer hits use match_posix and match_single_line with explicit
+byte bounds. The pinned string module covers literal find and
+ASCII lowercase on plain inputs. For regular languages use
+explicit membership tables and independent boundary predicates.
+
+For F385 use all ternary words over a,b,c of lengths zero to
+seven, least significant digit first. Compare complete matches
+and captures for the following twelve expressions.
+
+```text
+(?:ab)                (?:(a)|b)+(?:c)?      a(?:bc|c)*
+((?:a(b))+)           (?:(?:a|ab)c)?        (?:a(b?))*(c+)
+(?:a|bc)(b|a)         (?:ab)?(b)(?:ca)*     ((?:ab|ba)*)(?:c|a)
+(?:^a|b$)             (?:a*)(b*)(?:c+)      (?:(?:(a))(?:(b)))+
+```
+
+All 39,360 traces agreed. Native tests include the last captured
+a, sibling numbers, nearest enclosing numbered parent, a raw
+NUL alternative and 12,000 nested noncapturing groups.

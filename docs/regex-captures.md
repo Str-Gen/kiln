@@ -8,16 +8,16 @@ are half-open byte ranges, including on UTF-8 input.
 
 [Example](../examples/regex_groups.mojo) · [Tests](../tests/test_regex_groups.mojo)
 
-`group_count()` counts parenthesized subexpressions, excluding the
+`group_count()` counts capturing subexpressions, excluding the
 whole match. Number them from one in opening-parenthesis order.
 `group_info(k)` returns a detached `RegexGroup` with `pattern` spanning
 both parentheses and their contents, excluding any following quantifier.
-`parent` is the enclosing number, zero at the top level. Zero and all
-other invalid requests raise `RegexError.invalid_capture(k)`. A pattern
+`parent` is the nearest enclosing capture number, zero at the
+top level. Zero and all other invalid requests raise `RegexError.invalid_capture(k)`. A pattern
 without groups, including the empty pattern, has count zero.
 
-The parser opens a numbered record when pushing a frame, then records
-its end before returning to the enclosing frame. Classes and escapes
+The parser opens a numbered record for each capturing frame and
+records its end before returning to the parent. Classes and escapes
 consume their own syntax, so literal parentheses there never create
 groups. The iterative stack handles deep nesting. Each entry is
 opened and closed once, so compiling m bytes still takes O(m+1)

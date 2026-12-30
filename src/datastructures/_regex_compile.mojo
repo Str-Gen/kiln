@@ -60,11 +60,15 @@ struct _Fragment(ImplicitlyCopyable):
 struct _Frame(ImplicitlyCopyable):
     var opened: Int
     var number: Int
+    var emit_tags: Bool
     var choices: _Fragment
     var sequence: _Fragment
 
-    def __init__(out self, opened: Int, number: Int = 0):
+    def __init__(
+        out self, opened: Int, number: Int = 0, emit_tags: Bool = False
+    ):
         self.number = number
+        self.emit_tags = emit_tags
         self.opened = opened
         self.choices = _Fragment(-1, -1, -1, -1)
         self.sequence = self.choices
@@ -268,11 +272,15 @@ struct _Program(Copyable, Movable):
             var c = p[i]
             if c == 40:
                 stack.append(frame)
-                # Number only syntactic groups in the forward pass.
-                if not reverse:
+                var bare = len(p) - i >= 3 and p[i + 1] == 63 and p[i + 2] == 58
+                # A noncapturing frame inherits the nearest enclosing
+                # capture. Reverse scanning needs no capture tags.
+                if not reverse and not bare:
                     groups.append(RegexGroup(ByteRange(i, i), frame.number))
-                frame = _Frame(i, len(groups))
-                i += 1
+                    frame = _Frame(i, len(groups), True)
+                else:
+                    frame = _Frame(i, frame.number)
+                i += 3 if bare else 1
                 continue
             if c == 124:
                 if frame.sequence.entry < 0:
@@ -288,7 +296,7 @@ struct _Program(Copyable, Movable):
                 if frame.sequence.entry < 0:
                     raise RegexError.empty_branch(i)
                 term = self._choice(frame)
-                if not reverse:
+                if frame.emit_tags:
                     groups[frame.number - 1].pattern.stop = i + 1
                     term = self._group(term, frame.number)
                 frame = stack.pop()
