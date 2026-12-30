@@ -98,6 +98,9 @@ validation on the external side beyond the matched mappings.
 
 ## C46 · Dense matrix multiplication
 
+For large inputs that tolerate a weaker error bound, see
+[Strassen's algorithm](strassen.md).
+
 `matmul_scalar(a,b)` and `matmul[width](a,b)` multiply m×k by k×n
 Float64 views and return an independent flat row-major list. Inputs
 can overlap, including A and its transpose. The compiler access
