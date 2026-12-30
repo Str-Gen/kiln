@@ -13551,3 +13551,12 @@ by key. Check address equality against the original owner,
 destruction counts before and after dropping the set and total
 size. All 16,384 traces agreed. Native negative compilation
 checks that the set cannot lend mutable access to the payload.
+
+For F378 repeat F377 with duplicate-preserving insertion. Native
+insert returns a pending owner on a conflict. Boost's bare insert
+destroys rejected objects. First use find and keep the original
+unique_ptr outside the set on a hit. Retain every rejected owner
+until after the set check. Compare also its ID and allocation
+address at each failed insertion. All 16,384 traces agreed with
+this composition. Separately test a native retry after editing
+an immovable rejected object.

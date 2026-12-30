@@ -255,5 +255,27 @@ struct PointerHashSet[
         Return True on insertion, False on duplicate. Project once.
         Expected amortized O(1), with PointerHashMap.insert bounds.
         """
+        return not self.insert(owner^)
+
+    def insert(
+        mut self, var owner: OwnedPointer[Self.Element]
+    ) raises -> Optional[OwnedPointer[Self.Element]]:
+        """Return the unchanged incoming owner on duplicate, None on success.
+
+        A capacity error consumes the argument. Same costs as add.
+        """
         var key = Self.Policy.key(owner[])
-        return not self._index.insert(key^, owner^)
+        return self._index.insert(key^, owner^)
+
+    def try_insert(
+        mut self, mut pending: Optional[OwnedPointer[Self.Element]]
+    ) raises -> Bool:
+        """Take a pending owner only on insertion, returning True.
+
+        Return False for empty input or duplicate. Preserve pending
+        on False and on capacity error. Same costs as add.
+        """
+        if not pending:
+            return False
+        var key = Self.Policy.key(pending.value()[])
+        return self._index.try_insert(key^, pending)

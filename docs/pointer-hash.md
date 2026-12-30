@@ -117,3 +117,19 @@ move or drop. The set delegates `len`, `capacity`, `reserve`, `keys`
 and `clear` to F325 with the same bounds and empty behavior.
 Growth and moves retain payload addresses. Clearing or dropping
 releases each remaining payload once.
+
+## F378 · Keep rejected owners
+
+Choose `s.insert(owner^)` to return an optional containing the
+unchanged incoming owner on duplicate, empty on success. A capacity
+error consumes the argument. For recovery on either kind of
+failure use `s.try_insert(pending)` with a mutable optional owner.
+It returns false for empty input without projecting and false for
+a duplicate. Both failures and capacity errors leave the optional
+and set unchanged. True means insertion consumed the pending owner.
+
+Both forms project a present owner exactly once, retain the first
+representative of each key and follow F377 costs, address stability
+and borrowing rules. The underlying map prepares a slot and finishes
+any growth before taking an owner from the optional. There is no
+fallible step between taking the owner and filling the slot.
