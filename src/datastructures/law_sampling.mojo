@@ -39,6 +39,10 @@ def _open_quantiles[
     # arguments before evaluation, then check failures in input order.
     _law_width[width]()
     var out = List[Float64](capacity=len(u))
+    comptime if width == 1:
+        for p in u:
+            out.append(_open_quantile(law, p))
+        return out^
     for i in range(0, len(u), width):
         var p = _load_tail[width](u, i)
         var valid = p.gt(0) & p.lt(1)
@@ -206,6 +210,10 @@ struct LognormalSampler(ImplicitlyCopyable, RandomSampler):
         _law_width[width]()
         comptime V = SIMD[.float64, width]
         var out = List[Float64](capacity=len(values))
+        comptime if width == 1:
+            for z in values:
+                out.append(self.from_standard(z))
+            return out^
         for i in range(0, len(values), width):
             var z = _load_tail[width](values, i)
             var finite = isfinite(z)
