@@ -58,6 +58,7 @@ All 19,656 checksums across baseline, final and Boost agreed at this
 sampling precision. Check full results separately as above.
 
 Medians ± median absolute deviations in nanoseconds per call at n = 1,027.
+The Hausdorff rows predate the k-d tree and describe the direct scans.
 
 | Group and operation | Initial scalar | Final scalar | Width 4 | Width 16 | Boost |
 |---|---:|---:|---:|---:|---:|

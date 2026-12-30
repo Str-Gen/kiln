@@ -88,9 +88,20 @@ scratch and O(log width) shuffle stages per full vector.
 maximize the nearest target distance, in the first direction or over
 both directions respectively. A single target at or below the best
 completed distance rules out a strict improvement for that source.
-Probe the diagonal and immediate neighbors first, then scan in order
-until the bound holds or the row ends. Work is O(nm) worst case and
-scratch is O(width).
+Probe the diagonal and immediate neighbors first. For the other
+sources scan the targets in order until the bound holds or the row
+ends. Once that has tested 8 m log₂ m targets and m > 16, copy the
+m targets into a k-d tree. Halve each block at the median of its wider
+side down to 16 points and keep its bounding box. A search visits the
+nearer child first. It skips boxes no closer than the nearest target
+so far and stops once the bound holds. Only the final source needs its
+first target, found by one last scan.
+
+Building takes O(m log m) time and O(m) scratch. For scattered vertices
+a search visits O(log m) blocks, so O((n+m) log m) work is typical. No
+box excludes anything when all targets are equally far from a source,
+as with samples of a circle around its center. The worst case stays
+O(nm) with O(m) scratch.
 
 `HausdorffDistance` owns `squared`, `first_index`, `second_index` and
 `from_second`. Call `distance()` to take the root. Ties keep the first

@@ -7,6 +7,7 @@ from datastructures import (
     directed_hausdorff_distance,
     discrete_hausdorff_distance,
 )
+from datastructures.polyline_distance import _Targets
 
 
 def test_asymmetric_and_ties() raises:
@@ -84,6 +85,75 @@ def test_integer_order_past_binary64_precision() raises:
     var x = [P(-1000000000, -1000000000)]
     var y = [P(1000000000, 1000000000)]
     assert_equal(discrete_hausdorff_distance(x, y).squared, 8000000000000000000)
+
+
+def _cloud(n: Int, shape: Int, seed: Int) -> List[IntPoint]:
+    var p = List[IntPoint]()
+    var s = UInt64(17 * seed + shape)
+    for i in range(n):
+        s = s * 6364136223846793005 + 1442695040888963407
+        var x = Int((s >> 33) % 2000) - 1000
+        var y = Int((s >> 11) % 2000) - 1000
+        if shape == 0:
+            p.append(IntPoint(x, y))
+        elif shape == 1:
+            # Many ties and copies.
+            p.append(IntPoint(x % 5, y % 7))
+        elif shape == 2:
+            p.append(IntPoint(n - i, x % 9))
+        elif shape == 3:
+            p.append(IntPoint(1000000 * x, -1000000 * x))
+        else:
+            p.append(IntPoint(12, -5) if i % 2 else IntPoint(-5, 12))
+    return p^
+
+
+def _model(a: List[IntPoint], b: List[IntPoint]) -> Tuple[Int, Int, Int]:
+    var best = (-1, 0, 0)
+    for i in range(len(a)):
+        var near = Int.max
+        var at = 0
+        for j in range(len(b)):
+            var d = distance2(a[i], b[j])
+            if d < near:
+                near = d
+                at = j
+        if near > best[0]:
+            best = (near, i, at)
+    return best
+
+
+def test_indexed_targets_against_all_pairs() raises:
+    var sizes = [1, 15, 16, 17, 33, 257, 700]
+    for shape in range(25):
+        for n in [3, 300, 900]:
+            for m in sizes:
+                var a = _cloud(n, shape % 5, n + m)
+                var b = _cloud(m, shape // 5, n * m)
+                var (d, i, j) = _model(a, b)
+                var one = directed_hausdorff_distance[4](a, b)
+                assert_equal(one.squared, d)
+                assert_equal(one.first_index, i)
+                assert_equal(one.second_index, j)
+                var (e, k, l) = _model(b, a)
+                var two = discrete_hausdorff_distance(a, b)
+                assert_equal(two.squared, max(d, e))
+                assert_equal(two.from_second, e > d)
+                assert_equal(two.first_index, l if e > d else i)
+                assert_equal(two.second_index, k if e > d else j)
+
+
+def test_index_queries_and_early_stop() raises:
+    for m in [1, 2, 16, 17, 31, 32, 33, 64, 65, 200]:
+        for shape in range(5):
+            var b = _cloud(m, shape, m)
+            var index = _Targets(b)
+            for p in _cloud(40, 1 + shape % 3, 3):
+                var expected = _model([p.copy()], b)[0]
+                assert_equal(index.nearest[1](p, -1), expected)
+                assert_equal(index.nearest[8](p, -1), expected)
+                var enough = index.nearest[8](p, 2 * expected)
+                assert_true(expected <= enough and enough <= 2 * expected)
 
 
 def main() raises:

@@ -5,7 +5,10 @@ from .scan import _shift_indices
 from std.collections import ImmSpan
 from std.math import sqrt
 from .convex_hull import IntPoint
+from .kd_nearest import _bound
+from .rectangle_union import IntRect
 from .segment_projection import _squared_length
+from .selection import nth_element
 
 
 def _validate[
@@ -131,13 +134,125 @@ struct HausdorffDistance(ImplicitlyCopyable):
         return sqrt(Float64(self.squared))
 
 
+# Points per leaf of the index.
+comptime _Leaf = 16
+# Scan targets directly until this many of them per point and level of the
+# index. That roughly matches the cost of building it.
+comptime _Patience = 8
+
+
+def _nearest[
+    width: Int
+](
+    p: IntPoint, row: ImmSpan[IntPoint, _], var nearest: Int, enough: Int
+) -> Tuple[Int, Int]:
+    # Lower nearest to the least squared distance. Stop early at enough.
+    # Also return the number of points tested.
+    var j = 0
+    comptime if width > 1:
+        while j <= len(row) - width and nearest > enough:
+            nearest = min(
+                nearest, Int(_distances[width](p, row, j).reduce_min())
+            )
+            j += width
+    while j < len(row) and nearest > enough:
+        nearest = min(nearest, _squared_length(p, row[j]))
+        j += 1
+    return nearest, j
+
+
+@fieldwise_init
+struct _Block(ImplicitlyCopyable):
+    var node: Int
+    var low: Int
+    var high: Int
+    var bound: Int
+
+
+struct _Targets(Movable):
+    # A k-d tree in heap order. Halve each block at the median of its
+    # wider side until at most _Leaf points remain.
+    var _points: List[IntPoint]
+    var _boxes: List[IntRect]
+    var _pending: List[_Block]
+
+    def __init__(out self, points: ImmSpan[IntPoint, _]) raises:
+        self._points = List[IntPoint](capacity=len(points))
+        self._points.extend(points)
+        var nodes = 2
+        var size = len(points)
+        while size > _Leaf:
+            size -= size // 2
+            nodes *= 2
+        self._boxes = List[IntRect](length=nodes, fill=IntRect(0, 0, 0, 0))
+        self._pending = [_Block(1, 0, len(points), 0)]
+        while self._pending:
+            var block = self._pending.pop()
+            var part = Span(self._points)[block.low : block.high]
+            var box = IntRect(part[0].x, part[0].y, part[0].x, part[0].y)
+            for p in part:
+                box.left = min(box.left, p.x)
+                box.right = max(box.right, p.x)
+                box.bottom = min(box.bottom, p.y)
+                box.top = max(box.top, p.y)
+            if len(part) > _Leaf:
+                var half = len(part) // 2
+                if box.right - box.left >= box.top - box.bottom:
+                    nth_element(part, half, lambda a, b: a.x < b.x)
+                else:
+                    nth_element(part, half, lambda a, b: a.y < b.y)
+                var mid = block.low + half
+                self._pending.append(_Block(2 * block.node, block.low, mid, 0))
+                self._pending.append(
+                    _Block(2 * block.node + 1, mid, block.high, 0)
+                )
+            self._boxes[block.node] = box^
+
+    def nearest[width: Int](mut self, p: IntPoint, enough: Int) -> Int:
+        # Least squared distance, or any distance at most enough.
+        var nearest = Int.max
+        self._pending.clear()
+        self._pending.append(_Block(1, 0, len(self._points), 0))
+        while self._pending and nearest > enough:
+            var block = self._pending.pop()
+            if block.bound >= nearest:
+                continue
+            if block.high - block.low <= _Leaf:
+                nearest = _nearest[width](
+                    p,
+                    Span(self._points)[block.low : block.high],
+                    nearest,
+                    enough,
+                )[0]
+                continue
+            var left = 2 * block.node
+            var mid = block.low + (block.high - block.low) // 2
+            var near = _Block(
+                left, block.low, mid, _bound(self._boxes[left], p)
+            )
+            var far = _Block(
+                left + 1, mid, block.high, _bound(self._boxes[left + 1], p)
+            )
+            if far.bound < near.bound:
+                swap(near, far)
+            self._pending.append(far)
+            self._pending.append(near)
+        return nearest
+
+
 def _directed[
     width: Int, reverse: Bool
 ](
     a: ImmSpan[IntPoint, _],
     b: ImmSpan[IntPoint, _],
     var best: HausdorffDistance,
-) -> HausdorffDistance:
+) raises -> HausdorffDistance:
+    var source = -1
+    var index = Optional[_Targets]()
+    # A small target set never repays an index.
+    var patience = Int.max
+    if len(b) > _Leaf:
+        patience = _Patience * len(b) * log2_floor(len(b))
     for i in range(len(a)):
         # One close vertex certifies that this source cannot improve
         # the bound. Try the diagonal and its immediate neighbors.
@@ -151,32 +266,30 @@ def _directed[
             and _squared_length(a[i], b[pivot + 1]) <= best.squared
         ):
             continue
-        var nearest = Int.max
-        var at = -1
-        var j = 0
-        comptime if width > 1:
-            while j <= len(b) - width and nearest > best.squared:
-                var block = _distances[width](a[i], b, j)
-                var d = Int(block.reduce_min())
-                if d < nearest:
-                    nearest = d
-                    var lane = 0
-                    while Int(block[lane]) != d:
-                        lane += 1
-                    at = j + lane
-                j += width
-        while j < len(b) and nearest > best.squared:
-            var d = _squared_length(a[i], b[j])
-            if d < nearest:
-                nearest = d
-                at = j
-            j += 1
+        var nearest: Int
+        if patience > 0:
+            var (found, tested) = _nearest[width](
+                a[i], b, Int.max, best.squared
+            )
+            nearest = found
+            patience -= tested
+        else:
+            if not index:
+                index = _Targets(b)
+            nearest = index.value().nearest[width](a[i], best.squared)
         if nearest > best.squared:
-            comptime if reverse:
-                best = HausdorffDistance(nearest, at, i, True)
-            else:
-                best = HausdorffDistance(nearest, i, at, False)
-    return best
+            best.squared = nearest
+            source = i
+    if source < 0:
+        return best
+    # Only the last improvement needs its first target.
+    var target = 0
+    while _squared_length(a[source], b[target]) != best.squared:
+        target += 1
+    comptime if reverse:
+        return HausdorffDistance(best.squared, target, source, True)
+    else:
+        return HausdorffDistance(best.squared, source, target, False)
 
 
 def directed_hausdorff_distance[
@@ -185,8 +298,10 @@ def directed_hausdorff_distance[
     """Maximize distance to the nearest vertex of b over vertices of a.
 
     Require nonempty borrowed paths with coordinates in ±10⁹. Keep the
-    first source, then the first target on ties. No mutation. O(n*m)
-    worst-case time, O(width) scratch. Width is 1, 2, 4, 8 or 16.
+    first source, then the first target on ties. No mutation. An index of
+    b makes O((n+m) log(m+1)) time typical for scattered vertices. The
+    worst case is O(n*m), as when all of b is equally far from a. O(m)
+    scratch, none for close paths. Width is 1, 2, 4, 8 or 16.
     """
     _validate[width](a, b)
     return _directed[width, False](a, b, HausdorffDistance(-1, -1, -1, False))
@@ -198,8 +313,8 @@ def discrete_hausdorff_distance[
     """Maximize the two directed distances, preferring a to b on ties.
 
     Use directed_hausdorff_distance's nonempty inputs and vertex ties.
-    Borrow without mutation. O(n*m) worst-case time, O(width) scratch
-    for width 1, 2, 4, 8 or 16.
+    Borrow without mutation. O((n+m) log(n+m)) time is typical, O(n*m)
+    the worst case, with O(n+m) scratch for width 1, 2, 4, 8 or 16.
     """
     var forward = directed_hausdorff_distance[width](a, b)
     return _directed[width, True](b, a, forward)
