@@ -298,6 +298,7 @@ test-f-series = { depends-on = [
     "test-typed-alignment",
     "test-checked-layout",
     "test-aligned-scratch",
+    "test-scratch-reuse",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -591,6 +592,7 @@ example-f-series = { depends-on = [
     "example-typed-alignment",
     "example-checked-layout",
     "example-aligned-scratch",
+    "example-scratch-reuse",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1174,6 +1176,8 @@ test-checked-layout = "mojo run -I src tests/test_checked_layout.mojo"
 example-checked-layout = "mojo run -I src examples/checked_layout.mojo"
 test-aligned-scratch = "mojo run -I src tests/test_aligned_scratch.mojo"
 example-aligned-scratch = "mojo run -I src examples/aligned_scratch.mojo"
+test-scratch-reuse = "mojo run -I src tests/test_scratch_reuse.mojo"
+example-scratch-reuse = "mojo run -I src examples/scratch_reuse.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

@@ -11870,3 +11870,39 @@ rolling checksum of the current values, multiplying by 65599
 then adding each value from a zero start modulo 2⁶⁴. All 65,536
 rows agreed. Native probes cover drops, initializer failure,
 borrowing after clear and the pinned List model.
+
+For F292 extend the F291 fixture to r(33,12). On eight reserve
+exactly k slots if needed. On nine grow if needed to the larger
+of k and twice the old capacity. Ten shrinks to the live count.
+Eleven clears and releases storage when capacity exceeds k.
+Use the same Boost allocator, constructing the live elements
+in the new region, destroying the originals and releasing that
+allocation. All 65,536 tuples agreed. Test move-only lifetimes
+and rejection of a stale borrow separately in Mojo.
+
+### Aligned scratch timing procedure
+
+Run [aligned_scratch.mojo](../benchmarks/aligned_scratch.mojo)
+under the [shared procedure](f-series/verification.md) with
+uint32 values 17i + 3 at 64-byte base alignment. Use n = 7,
+65, 257, 4,099 and 65,539. Consume the sum of squares modulo
+2³². Use the same typed Boost allocator as for F292 with uint32.
+
+- Use max(1, floor(4096/n)) repetitions for modes 0 to 3.
+  Mode 0 includes allocation, initialization, checksum and
+  destruction of n elements. Mode 1 clears and refills a reused
+  region of n+1 slots with n elements and checksums them.
+- Through n = 4,099, start empty and append in batches of 17
+  with a final partial batch as needed. Reserve before each batch
+  and grow only when needed. Use exact capacity in mode 2 and
+  geometric in mode 3. Checksum after all appends.
+- For modes 4 and 5 prepare n+1 values outside timing. Checksum
+  n values starting at index one or zero respectively. Mojo uses
+  widths 1, 4, 8 and 16. The typed window sets scalar boundaries
+  around a full-vector body, using loads aligned to four times
+  the width in bytes. Use a simple unsigned C++ loop over the
+  same values, allowing compiler vectorization. Use max(1,
+  floor(32768/n)) repetitions.
+- For allocation counts keep sizes through 4,099, skip warmup
+  and use one sample. Use one repetition in all modes, then two
+  in all modes, then double only reuse and the two prepared scans.

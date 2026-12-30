@@ -1,7 +1,7 @@
 """Whole-element alignment, checked layouts and reusable typed storage."""
 from std.collections import Span
 from std.sys import size_of
-from std.memory import Alignment, Allocation, alloc, dealloc
+from std.memory import Alignment, Allocation, Layout, alloc, dealloc
 from .alignment import AlignmentError, checked_layout, typed_alignment
 
 
@@ -55,6 +55,13 @@ def alignment_window[
             return AlignedWindow(n, 0, 0)
         var tail = (n - head) & (period - 1)
         return AlignedWindow(head, n - head - tail, tail)
+
+
+enum ScratchGrowth(Equatable, ImplicitlyCopyable, Writable):
+    """Grow exactly to the request or at least double when possible."""
+
+    case exact
+    case geometric
 
 
 struct AlignedScratch[T: Movable & Deinitable, minimum: Int = 64](
@@ -144,3 +151,54 @@ struct AlignedScratch[T: Movable & Deinitable, minimum: Int = 64](
     def clear(mut self):
         """Destroy live elements in index order, retaining the allocation."""
         self._discard(0)
+
+    def _relocate(mut self, target: Int):
+        # The caller validated capacity and size. Transfer only the
+        # prefix to fresh, equally aligned storage before releasing it.
+        var next = alloc(Layout[Self.T, alignment=Self._align](length=target))
+        if self._length:
+            # SAFETY: disjoint regions, both of length _length. The old
+            # prefix becomes uninitialized and dealloc runs no destructors.
+            _ = next.storage()[: self._length].unsafe_init_move_from(
+                self.span()
+            )
+        dealloc(self._storage^)
+        self._storage = next^
+
+    def reserve[
+        policy: ScratchGrowth = ScratchGrowth.geometric
+    ](mut self, required: Int) raises AlignmentError:
+        """Grow to at least required slots while preserving all values.
+
+        Keep addresses on a no-op or error. Otherwise move the live
+        prefix in O(1 + length) and invalidate prior addresses.
+        """
+        _ = checked_layout[Self.T, Self.minimum](required)
+        if required <= self.capacity():
+            return
+        var target = required
+        comptime if policy == ScratchGrowth.geometric:
+            comptime limit = (Int.max - (Self._align.bytes() - 1)) // size_of[
+                Self.T
+            ]()
+            if self.capacity() <= limit // 2:
+                target = max(target, 2 * self.capacity())
+            else:
+                target = limit
+        self._relocate(target)
+
+    def shrink_to_fit(mut self):
+        """Remove unused capacity, moving retained values if necessary."""
+        if self.remaining():
+            self._relocate(self._length)
+
+    def reset(mut self, *, retain_limit: Int = Int.max) raises AlignmentError:
+        """Clear and free all slots when capacity exceeds the given limit.
+
+        A negative limit raises before destroying any elements.
+        """
+        if retain_limit < 0:
+            raise AlignmentError.negative
+        self.clear()
+        if self.capacity() > retain_limit:
+            self._relocate(0)

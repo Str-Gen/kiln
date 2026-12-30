@@ -113,3 +113,36 @@ index order. These operations take O(1 + removed slots) plus
 destructor costs, with O(1) scratch. Trivial destruction needs no
 loop. Removed contents are no longer accessible and bytes are not
 scrubbed.
+
+## F292 · Grow and reuse scratch storage
+
+`reserve(required)` takes an absolute minimum capacity in elements.
+Use `reserve[ScratchGrowth.exact]` to grow to exactly the requested
+size. The default `ScratchGrowth.geometric` grows to the larger
+of required and twice the old capacity, saturating the doubling at
+the checked layout limit. Neither mode shrinks. Both preserve the
+live length and values. The checks for negative and unrepresentable
+requests precede allocation and leave the owner unchanged.
+
+`shrink_to_fit()` sets capacity to the current length. This releases
+spare storage, including all slots when empty. `reset(retain_limit=k)`
+clears the live prefix and keeps the allocation only if capacity
+is at most k. Reject a negative limit without changing any elements.
+The default limit is Int.max. Set k to zero to release all slots.
+
+End outstanding borrows before these operations. An unchanged
+capacity preserves addresses. A change discards previous addresses.
+First allocate a disjoint region. Move only the initialized prefix,
+leaving the old slots uninitialized, then release the old allocation
+without destroying any moved values. Each remaining element still
+has exactly one owner. Trivially movable elements use the standard
+library's bulk transfer. Drop costs on reset follow clear.
+
+An unchanged reserve or shrink costs O(1). A change costs O(1+n)
+for n live values plus allocation and actual move costs. Peak
+storage includes the old and new capacities. Reset additionally
+costs O(1+n) plus drops, with no moves of discarded elements.
+Starting empty, reserving one more slot before every append with
+geometric growth takes O(1) amortized moves per append. The sum
+of doubled capacities through N appends is O(N). Exact growth
+or frequent shrinking can cost quadratic total moves.
