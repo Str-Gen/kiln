@@ -13366,3 +13366,11 @@ of the 24 permutations of old vertices build the inverse labels
 and compare the native result with a fresh Boost copy. All 12,288
 traces agreed, including every degree, translated endpoint, copied
 vertex ID, old-to-new entry and original arc position.
+
+F370 uses the F369 graphs and all 65 repetition-free sequences
+of zero through four vertices. For each sequence filter the graph
+by vertex membership with filtered_graph and keep_all on edges,
+then use copy_graph with vertex_copy and edge_copy for original
+IDs. Permute the result to the selected order. All 33,280 traces
+agreed. A separate native graph exposes 50 million arcs in an
+omitted row and rejects attempted reads of those neighbors.

@@ -431,7 +431,7 @@ from .ordered_map import OrderedMap, MapEntry
 from .ordered_multiset import OrderedMultiSet
 
 from .graph import AdjacencyListGraph, CSRGraph, DirectedGraph
-from .graph_copy import GraphCopy, relabel_graph
+from .graph_copy import GraphCopy, relabel_graph, induced_graph
 from .graph_output import GraphOutputEdge
 from .graphml_input import (
     GraphMLReadError,
