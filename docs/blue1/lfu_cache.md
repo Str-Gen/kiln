@@ -5,8 +5,8 @@
 `LFUCache[K,V](limit)` reserves a fixed array for limit records and
 starts empty. A negative or byte-unrepresentable limit raises first.
 The reservation uses uninitialized capacity managed by List. Keys must
-be copyable with a stable strict weak order. Equivalence under that
-order identifies a binding. Values can be move-only.
+be copyable with stable, consistent hashing and equality. Values can
+be move-only.
 
 * `put(key, value)` consumes both arguments even on error. At zero
   capacity it returns the incoming pair. A replacement keeps the old
@@ -18,7 +18,7 @@ order identifies a binding. Values can be move-only.
 * `get(key)` counts a hit and returns a copy for copyable values.
   `touch(key)` counts a hit without copying. A miss returns None or
   false respectively, without advancing age. Every hit and admission
-  receives a new UInt64 age. A hit at maximum frequency or a use with
+  advances a UInt64 age. A hit at maximum frequency or a use with
   no age left raises before any cache change, including eviction.
 * `peek(key)` returns a read-only borrow without counting a hit and
   raises on absence. Finish using it before mutation, movement or
@@ -29,23 +29,27 @@ order identifies a binding. Values can be move-only.
 
 ## Invariant and cost
 
-Two red-black maps (CLRS 4th ed., chapter 13) index the same live slots
-by key and by (frequency,age). Ages increase strictly, so distinct
-bindings cannot have equal priority. On a hit, removing the old priority
-and installing the new one preserves both bijections. On eviction,
-remove both mappings before transferring the entry. Reuse its slot
-immediately. A new low-count entry never competes against its own
-admission. Counter checks precede destructive steps. Allocation follows
-Mojo collections.
+A hash map (CLRS 4th ed., chapter 11) finds the slot of a key. Buckets
+of equal frequency form a doubly linked list (chapter 10) by increasing
+count, and each bucket links its slots from oldest to most recent use.
+A hit moves one slot from the bucket for f to the tail of the bucket
+for f+1, which is the direct successor or is created there, so both
+orders hold without a search. A lone resident raises its bucket's count
+in place unless the successor already has it. An emptied bucket is
+recycled, so there are never more buckets than bindings. The victim is
+the head of the first bucket. On eviction, remove both links before
+transferring the entry and reuse its slot. A new low-count entry never
+competes against its own admission. Counter checks precede destructive
+steps. Allocation follows Mojo collections.
 
-All key operations and victim selection take worst-case O(log(n+2))
-time at n live keys, with constant extra space and constant node
-allocation work. Add actual element comparison, copying, movement and
-destruction costs. The two indexes together make one extra key copy
-per admission. An array reservation during construction prevents
-growth on insertion. Space is O(limit+1) and destruction visits O(n+1)
-initialized entries and nodes. Tree paths, removals and ownership
-transfers run serially.
+With well-distributed hashing, lookup and hits take expected O(1) and
+put takes expected amortized O(1). `victim()` takes worst-case O(1). A
+probe may visit O(n+1) slots, and a put that grows or cleans the hash map
+takes expected O(n+1), worst O((n+1)²) under collisions. Add hashing,
+comparison, copying, movement and destruction costs. The hash map makes
+one extra key copy per admission. An array reservation during
+construction prevents slot growth on insertion. Space is O(limit+1) and
+destruction visits O(limit+1) slots.
 
 ## Review and evidence
 
@@ -55,8 +59,9 @@ tracks values, frequencies and step numbers. Scan it to check the full
 state at each of 4,096 steps for each of five limits using seed 401.
 Two in three requests use a three-key hot subset. A two-key tie in
 which both residents have count two forces admission above a new
-count of one. Inject UInt64.max frequency while maintaining both
-indexes and then the last usable age. Failed updates must preserve
+count of one. Each step also walks every bucket and link. A chain of
+40 distinct counts is collapsed into one bucket and drained again.
+Inject UInt64.max frequency and then the last usable age. Failed updates must preserve
 the value, both counts, age and next victim. A move-only probe
 checks replacement, eviction, failed admission, owner transfer and
 512 hits with no payload movement.

@@ -7,7 +7,6 @@ from std.testing import (
     assert_false,
 )
 from datastructures import LFUCache
-from datastructures.lfu_cache import _Use
 from lifetime_probe import LifetimeProbe
 
 
@@ -38,6 +37,33 @@ def test_ties_and_admission() raises:
     assert_false(c.touch("b"))
     assert_equal(c.put("b", [5]).value().key, "a")
     assert_equal(c.frequency("b").value(), 1)
+
+
+def _check_links(c: LFUCache[Int, Int]) raises -> Int:
+    # Walk every bucket and return the number of linked residents.
+    var seen = 0
+    var before = 0
+    var b = c._buckets[0].next
+    while b:
+        var bucket = c._buckets[b]
+        assert_equal(bucket.prev, before)
+        assert_true(bucket.count > c._buckets[before].count)
+        var prev = -1
+        var i = bucket.head
+        assert_true(i >= 0)
+        while i >= 0:
+            assert_equal(c._slots[i].value().bucket, b)
+            assert_equal(c._slots[i].value().prev, prev)
+            seen += 1
+            prev = i
+            i = c._slots[i].value().next
+        assert_equal(bucket.tail, prev)
+        before = b
+        b = bucket.next
+    assert_equal(c._buckets[0].prev, before)
+    # Buckets are recycled: at most one per slot plus the sentinel.
+    assert_true(len(c._buckets) <= c.capacity() + 1)
+    return seen
 
 
 def _victim(freq: Dict[Int, Int], time: Dict[Int, Int]) raises -> Int:
@@ -90,7 +116,7 @@ def test_skew_updates() raises:
                 last[k] = i
                 freq[k] += 1
             assert_equal(len(cache), len(values))
-            assert_equal(len(cache._by_use), len(values))
+            assert_equal(_check_links(cache), len(values))
             assert_equal(len(cache._by_key), len(values))
             var victim = cache.victim()
             assert_equal(Bool(victim), len(values) != 0)
@@ -105,7 +131,10 @@ def test_error_atomicity() raises:
     var c = LFUCache[Int, Int](2)
     _ = c.put(1, 10)
     _ = c.put(2, 20)
-    c._set_use(0, _Use(UInt64.max, 0))
+    # Give key 1 its own bucket, then exhaust that bucket's counter.
+    assert_true(c.touch(1))
+    c._buckets[c._slots[0].value().bucket].count = UInt64.max
+    c._next = 2
     with assert_raises():
         _ = c.touch(1)
     with assert_raises():
@@ -156,6 +185,36 @@ def test_lifetimes() raises:
     _own(d)
     for n in d[]:
         assert_equal(n, 1)
+
+
+def test_bucket_chain() raises:
+    # Counts 1..n, one bucket each, then collapse them all into one bucket.
+    comptime n = 40
+    var c = LFUCache[Int, Int](n)
+    for k in range(n):
+        _ = c.put(k, k)
+        for _ in range(k):
+            assert_true(c.touch(k))
+    assert_equal(_check_links(c), n)
+    assert_equal(len(c._buckets), n + 1)
+    for k in range(n):
+        for _ in range(n - k):
+            assert_true(c.touch(k))
+        assert_equal(c.frequency(k).value(), n + 1)
+        _ = _check_links(c)
+    # Equal counts leave in order of last use, but a new key goes first.
+    assert_equal(c.victim().value(), 0)
+    assert_equal(c.put(100, 0).value().key, 0)
+    assert_equal(c.put(101, 0).value().key, 100)
+    assert_true(c.touch(1))
+    for _ in range(n):
+        assert_true(c.touch(101))
+    for k in range(2, n):
+        # Each newcomer is itself the next victim.
+        assert_equal(c.victim().value(), k)
+        assert_true(c.touch(k))
+        assert_equal(_check_links(c), n)
+    assert_equal(c.victim().value(), 101)
 
 
 def main() raises:
