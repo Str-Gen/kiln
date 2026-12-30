@@ -157,5 +157,33 @@ def test_read_only_peeks() raises:
     assert_equal(fifo.peek_ref(), "bb")
 
 
+def test_enqueue_and_dequeue() raises:
+    var q = BoundedQueue[Int](30)
+    with assert_raises():
+        _ = q.dequeue()
+    var state = UInt64(12)
+    var added = 0
+    var removed = 0
+    for _ in range(2000):
+        state = state * 6364136223846793005 + 1442695040888963407
+        if len(q) < 30 and (state >> 63 or added == removed):
+            q.enqueue(added)
+            added += 1
+        else:
+            assert_equal(q.dequeue(), removed)
+            removed += 1
+        assert_equal(len(q), added - removed)
+
+
+def test_enqueue_full_queue_raises() raises:
+    var q = BoundedQueue[Int](2)
+    q.enqueue(1)
+    q.enqueue(2)
+    with assert_raises():
+        q.enqueue(3)
+    assert_equal(q.dequeue(), 1)
+    assert_equal(q.dequeue(), 2)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

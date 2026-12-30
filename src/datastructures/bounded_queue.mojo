@@ -67,6 +67,14 @@ struct BoundedQueue[T: Copyable & Deinitable](Copyable, Movable, Sized):
         """Transfer oldest value out in O(1); empty raises before mutation."""
         return self._data.popleft()
 
+    def enqueue(mut self, value: Self.T) raises:
+        """Copy a value to the back. Textbook name for push."""
+        self.push(value)
+
+    def dequeue(mut self) raises -> Self.T:
+        """Transfer the oldest value out. Textbook name for pop."""
+        return self.pop()
+
     def clear(mut self) raises:
         """Destroy live values in O(n), retaining allocation and capacity.
 

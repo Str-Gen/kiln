@@ -76,6 +76,8 @@ or reallocate the container buffer. User element copies/destructors can allocate
 | `clear()` | Destroys all live values, retains allocation and logical capacity | O(n) |
 | `copy()` | Independent buffer and values | O(C+n+1) |
 
+`enqueue(value)` and `dequeue()` are the textbook names for `push` and `pop`.
+
 Zero-capacity queues are both empty and full; push always raises. Clear is
 idempotent and declared raises because stdlib popleft raises; the nonempty loop
 cannot underflow. Storage is O(C+1), move O(1), destruction O(n) element work plus
