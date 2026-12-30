@@ -78,14 +78,24 @@ ensure Pᵢ ≤ B.nnz(). Skip the row when Pᵢ = 0.
   before the first term for the next one. This remains practical
   even if n is Int.max and only two columns occur.
 
-The extra work after reading the row is O(Pᵢ+sᵢ) for compact ranges
-and O(Pᵢ log(hᵢ+1)) for wide ones. Each heap cursor advances exactly
-once per generated term. With P = ΣPᵢ and h = max hᵢ the worst-case
-total is O(1+m+A.nnz()+P log(h+2)), including amortized output growth.
-Compact rows take linear time in the number of terms after the first
-pass. Scratch is O(1+h+s), where s is the largest compact interval
-used, at most 4 max Pᵢ. Output needs O(1+m+C.nnz()) storage. Empty
-maxima are zero.
+- **Wide range after much merging.** Charge each wide row Pᵢ for every
+  heap level beyond the fourth. When the charges exceed n, extend the
+  zeroed buffer to all n columns and use it for the remaining wide
+  rows. List a column when its sum is zero before a term, then store
+  the nonzero sums in list order and clear them. A column listed twice
+  after cancellation is stored once. Finally [transpose](sparse-matrix.md#c50--linear-transpose)
+  the result twice, which orders every row by stable counting.
+
+The extra work after reading the row is O(Pᵢ+sᵢ) for compact ranges,
+O(Pᵢ log(hᵢ+1)) for merged ones and O(Pᵢ) for scattered ones. Each heap
+cursor advances exactly once per generated term. With P = ΣPᵢ and
+h = max hᵢ the worst-case total is
+O(1+m+A.nnz()+P+min(n, P log(h+2))), including amortized output growth
+and the final transposes. This is linear in the terms and the shape.
+Without the full buffer, scratch is O(1+h+s), where s is the largest
+compact interval used, at most 4 max Pᵢ. With it, scratch is O(n+P),
+where n is less than the merging already charged. Output needs
+O(1+m+C.nnz()) storage. Empty maxima are zero.
 
 ## F032 · CSR times dense
 
@@ -134,4 +144,5 @@ witness. The [dense tests](../tests/test_csr_dense.mojo) compare with
 nonfinite padding, generated rows and signed strides.
 Run `pixi run test-csr-matmul` and `pixi run test-csr-dense`.
 See [Boost.uBLAS comparisons](references.md#ublas-products) and
-[wave eight](f-series/review-wave08.md).
+[wave eight](f-series/review-wave08.md). Its timings predate scattered
+rows, which only start at 32 streams.

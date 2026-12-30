@@ -170,6 +170,86 @@ def test_merged_rows_and_nonassociativity() raises:
         assert_equal(c[1, i + 7], Float64(-2 if i % 3 else 0))
 
 
+def test_scattered_rows_against_ordered_model() raises:
+    # Each row merges products * levels past 31 streams, so column counts
+    # on both sides of that work choose either method, or change midway.
+    var state = UInt64(909)
+    for streams in [31, 32, 70, 130]:
+        for n in [2500, 9000, 40000, Int.max]:
+            for shared in [False, True]:
+                var x = List[SparseEntry]()
+                var y = List[SparseEntry]()
+                for i in range(7):
+                    for k in range(streams):
+                        state = (
+                            state * 6364136223846793005 + 1442695040888963407
+                        )
+                        var v = Float64(Int(state >> 40) % 2001 - 1000) / 7
+                        # The fifth row selects compact right rows.
+                        var row = k + (streams if i == 4 else 0)
+                        if i != 2:
+                            x.append(SparseEntry(i, row, v))
+                for k in range(2 * streams):
+                    for j in range(4):
+                        state = (
+                            state * 6364136223846793005 + 1442695040888963407
+                        )
+                        var v = Float64(Int(state >> 40) % 2001 - 1000) / 3
+                        var col = Int(state >> 11) % 40
+                        if k < streams:
+                            col = (
+                                col
+                                * (n // 40) if shared else Int(state >> 9)
+                                % n
+                            )
+                        y.append(SparseEntry(k, col, v))
+                    # Pairs of rows cancel here in rows of equal weights.
+                    y.append(SparseEntry(k, n - 1, Float64(1 if k % 2 else -1)))
+                for k in range(streams):
+                    x.append(SparseEntry(7, k, 1))
+                var a = CSRMatrix(8, 2 * streams, x)
+                var b = CSRMatrix(2 * streams, n, y)
+                var c = csr_matmul[4](a, b)
+                var seen = 0
+                for i in range(8):
+                    var totals = Dict[Int, Float64]()
+                    for k in range(a.row_offsets()[i], a.row_offsets()[i + 1]):
+                        var row = a.column_indices()[k]
+                        for p in range(
+                            b.row_offsets()[row], b.row_offsets()[row + 1]
+                        ):
+                            var col = b.column_indices()[p]
+                            totals[col] = a.values()[k].fma(
+                                b.values()[p], totals.get(col, 0)
+                            )
+                    var columns = List[Int]()
+                    for item in totals.items():
+                        if item.value != 0:
+                            columns.append(item.key)
+                    sort(columns)
+                    assert_equal(c.row_offsets()[i], seen)
+                    for col in columns:
+                        assert_equal(c.column_indices()[seen], col)
+                        assert_equal(c.values()[seen], totals[col])
+                        seen += 1
+                assert_equal(c.nnz(), seen)
+                assert_equal(c.row_offsets()[8], seen)
+
+
+def test_scattered_overflow() raises:
+    var x = List[SparseEntry]()
+    var y = List[SparseEntry]()
+    for k in range(64):
+        for i in range(9):
+            x.append(SparseEntry(i, k, 1))
+        y.append(SparseEntry(k, 0, 1))
+        y.append(SparseEntry(k, 600 + k, 1))
+        y.append(SparseEntry(k, 1999, 0.5 * Float64.max_finite))
+    var b = CSRMatrix(64, 2000, y)
+    with assert_raises():
+        _ = csr_matmul(CSRMatrix(9, 64, x), b)
+
+
 def test_alias_and_shifted_compact_workspace() raises:
     var (a, flat) = _source(11, 11, 41, 58)
     var c = csr_matmul[4](a, a)

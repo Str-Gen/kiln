@@ -1,12 +1,17 @@
-"""Sparse row products without workspace proportional to the column domain."""
+"""Sparse row products. Column-sized workspace is used only once repaid."""
 
-from std.bit import count_trailing_zeros, pop_count
+from std.bit import count_trailing_zeros, log2_floor, pop_count
 from std.math import iota, isfinite
 from std.sys import size_of
 from .dense_matrix import MatrixError
 from .sparse_matrix import CSRMatrix
 from .selection import _sift_down
 from ._lane_mask import _lane_mask
+
+
+# Merging this many heap levels, below 32 streams, costs no more than
+# scattering a row and reordering it later.
+comptime _Levels = 4
 
 
 def _check_product_width[width: Int]():
@@ -72,6 +77,32 @@ def _merged_row(
                 heap[0] = last
             _sift_down(Span(heap), 0, _later)
         _emit(c, col, total)
+
+
+def _scattered_row(
+    a: CSRMatrix,
+    b: CSRMatrix,
+    begin: Int,
+    end: Int,
+    mut sums: List[Float64],
+    mut touched: List[Int],
+    mut c: CSRMatrix,
+) raises MatrixError:
+    # Emit columns in order of first contact. A column whose sum returns to
+    # zero may be listed again, but only its first listing sees the total.
+    touched.clear()
+    for k in range(begin, end):
+        var row = a._columns[k]
+        var x = a._values[k]
+        for p in range(b._offsets[row], b._offsets[row + 1]):
+            var col = b._columns[p]
+            ref total = sums[col]
+            if total == 0:
+                touched.append(col)
+            total = x.fma(b._values[p], total)
+    for col in touched:
+        _emit(c, col, sums[col])
+        sums[col] = 0
 
 
 def _accumulate[
@@ -179,9 +210,10 @@ def csr_matmul[
 
     Let P be the number of generated products and h the maximum number
     of participating right rows per output row. Worst-case total work
-    O(1+a.rows()+a.nnz()+P log(h+2)), linear for compact column ranges.
-    O(h+s) scratch where s is the largest compact range used, at most
-    four times the largest generated row. See docs/sparse-products.md.
+    O(1+a.rows()+a.nnz()+P+min(b.cols(), P log(h+2))). O(h+s) scratch
+    where s is the largest compact range used, at most four times the
+    largest generated row. Once merging has cost more than b.cols(), use
+    O(b.cols()+P) scratch instead. See docs/sparse-products.md.
     """
     _check_product_width[width]()
     if a.cols() != b.rows():
@@ -191,12 +223,16 @@ def csr_matmul[
         return c^
     var sums = List[Float64]()
     var heap = List[_Cursor]()
+    var touched = List[Int]()
+    var comparisons = 0
+    var scatter = False
     for row in range(a.rows()):
         var begin = a._offsets[row]
         var end = a._offsets[row + 1]
         var first = b.cols()
         var stop = 0
         var products = 0
+        var streams = 0
         for k in range(begin, end):
             var r = a._columns[k]
             var lo = b._offsets[r]
@@ -205,6 +241,7 @@ def csr_matmul[
                 # A row picks each B row at most once. Thus products
                 # is bounded by b.nnz(), even for enormous column counts.
                 products += hi - lo
+                streams += 1
                 first = min(first, b._columns[lo])
                 stop = max(stop, b._columns[hi - 1] + 1)
         if products:
@@ -218,6 +255,20 @@ def csr_matmul[
                     )
                 _flush[width](sums, first, size, c)
             else:
-                _merged_row(a, b, begin, end, heap, c)
+                if not scatter:
+                    # Merge until the levels beyond the first few would
+                    # have paid for a table over all columns.
+                    var levels = max(0, log2_floor(streams) - _Levels)
+                    comparisons += products * levels
+                    if comparisons > b.cols():
+                        scatter = True
+                        sums.resize(b.cols(), 0)
+                if scatter:
+                    _scattered_row(a, b, begin, end, sums, touched, c)
+                else:
+                    _merged_row(a, b, begin, end, heap, c)
         c._offsets[row + 1] = c.nnz()
+    if scatter:
+        # Each stable distribution by column orders the rows it creates.
+        return c.transpose().transpose()
     return c^
