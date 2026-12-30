@@ -35,3 +35,27 @@ extrema, since the mean of logarithms lies between the
 extreme logarithms and exp is increasing.
 
 [Growth factors](../examples/geometric_mean.mojo) · [Tests](../tests/test_geometric_mean.mojo)
+
+## E390 · Harmonic mean
+
+`HarmonicMean()` has the same sample, count, value,
+batch and merge contract and the same bounds as E389.
+It computes n divided by the sum of reciprocals. For
+x = f·2ᵉ, with 1/2 ≤ f < 1, accumulate (1/f)·2⁻ᵉ
+without forming the full reciprocal. This includes
+subnormal x whose reciprocal would overflow.
+
+A compensated sum holds a scale equal to the largest
+exponent seen and stores both mantissas in that scale.
+On increasing the scale, multiply the old sum and
+correction by the corresponding nonpositive power of
+two. Otherwise align just the new term. A merge aligns
+both parts of the incoming sum. The stored total is
+bounded by twice the observation count, apart from
+rounding. Apply the opposite power to the final quotient
+in bounded steps. Terms negligible relative to the
+largest may underflow during alignment. This is a
+binary64 estimate. The observed range bounds the
+returned result.
+
+[Equal distances](../examples/harmonic_mean.mojo) · [Tests](../tests/test_harmonic_mean.mojo)

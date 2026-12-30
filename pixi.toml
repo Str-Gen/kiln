@@ -1217,6 +1217,7 @@ example-e-series = { depends-on = [
     "example-haar-pyramid",
     "example-haar-threshold",
     "example-geometric-mean",
+    "example-harmonic-mean",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1608,6 +1609,7 @@ test-e-series = { depends-on = [
     "test-haar-pyramid",
     "test-haar-threshold",
     "test-geometric-mean",
+    "test-harmonic-mean",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1923,6 +1925,8 @@ example-haar-threshold = "mojo run --fp-mode contract=off -I src examples/haar_t
 test-haar-threshold = "mojo run --fp-mode contract=off -I src tests/test_haar_threshold.mojo"
 example-geometric-mean = "mojo run --fp-mode contract=off -I src examples/geometric_mean.mojo"
 test-geometric-mean = "mojo run --fp-mode contract=off -I src tests/test_geometric_mean.mojo"
+example-harmonic-mean = "mojo run --fp-mode contract=off -I src examples/harmonic_mean.mojo"
+test-harmonic-mean = "mojo run --fp-mode contract=off -I src tests/test_harmonic_mean.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

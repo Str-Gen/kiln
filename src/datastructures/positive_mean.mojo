@@ -1,7 +1,7 @@
 """Compensated positive-stream summaries. See docs/positive-means.md."""
 
 from std.collections import ImmSpan
-from std.math import exp, isfinite, log
+from std.math import exp, isfinite, log, frexp, ldexp
 from ._compensated import _compensated_add
 
 
@@ -13,22 +13,47 @@ enum PositiveMeanError(Equatable, ImplicitlyCopyable, Writable):
     case count
 
 
+def _scale(var x: Float64, var e: Int) -> Float64:
+    # Each ldexp construction uses a representable normal power of two.
+    while e < -1022:
+        x = ldexp(x, Int32(-512))
+        e += 512
+    while e > 1023:
+        x = ldexp(x, Int32(512))
+        e -= 512
+    return ldexp(x, Int32(e))
+
+
 struct _Sum(ImplicitlyCopyable):
+    var power: Int
     var total: Float64
     var error: Float64
 
     def __init__(out self):
+        self.power = Int.min
         self.total = 0
         self.error = 0
 
-    def add(mut self, x: Float64):
+    def add(mut self, var x: Float64, power: Int):
+        if self.power == Int.min:
+            self.power = power
+        elif power > self.power:
+            self.total = _scale(self.total, self.power - power)
+            self.error = _scale(self.error, self.power - power)
+            self.power = power
+        elif power < self.power:
+            x = _scale(x, power - self.power)
         self.total, self.error = _compensated_add[1](self.total, self.error, x)
 
     def value(self) -> Float64:
         return self.total + self.error
 
 
-struct GeometricMean(ImplicitlyCopyable):
+comptime GeometricMean = _Positive[True]
+comptime HarmonicMean = _Positive[False]
+
+
+struct _Positive[geometric: Bool](ImplicitlyCopyable):
     """Positive binary64 observations. Constant-size independent copies."""
 
     var _terms: _Sum
@@ -53,7 +78,13 @@ struct GeometricMean(ImplicitlyCopyable):
             raise PositiveMeanError.empty
         if self._low == self._high:
             return self._low
-        var result = exp(self._terms.value() / Float64(self._n))
+        var result: Float64
+        comptime if Self.geometric:
+            result = exp(self._terms.value() / Float64(self._n))
+        else:
+            result = _scale(
+                Float64(self._n) / self._terms.value(), -self._terms.power
+            )
         return min(self._high, max(self._low, result))
 
     def merge(mut self, other: Self) raises PositiveMeanError:
@@ -65,14 +96,14 @@ struct GeometricMean(ImplicitlyCopyable):
         if self._n == 0:
             self = other
             return
-        self._terms.add(other._terms.total)
-        self._terms.add(other._terms.error)
+        self._terms.add(other._terms.total, other._terms.power)
+        self._terms.add(other._terms.error, other._terms.power)
         self._n += other._n
         self._low = min(self._low, other._low)
         self._high = max(self._high, other._high)
 
-    def _record(mut self, x: Float64, term: Float64):
-        self._terms.add(term)
+    def _record(mut self, x: Float64, term: Float64, power: Int):
+        self._terms.add(term, power)
         self._low = min(self._low, x)
         self._high = max(self._high, x)
         self._n += 1
@@ -83,7 +114,11 @@ struct GeometricMean(ImplicitlyCopyable):
             raise PositiveMeanError.sample
         if self._n == Int.max:
             raise PositiveMeanError.count
-        self._record(x, log(x))
+        comptime if Self.geometric:
+            self._record(x, log(x), 0)
+        else:
+            var parts = frexp(x)
+            self._record(x, 1 / parts[0], -Int(parts[1]))
 
     def add_all[
         width: Int = 4
@@ -103,9 +138,15 @@ struct GeometricMean(ImplicitlyCopyable):
             var a = x.unsafe_ptr().unsafe_load[width=width](i)
             if not (isfinite(a) & a.gt(0)).reduce_and():
                 raise PositiveMeanError.sample
-            var terms = log(a)
-            comptime for j in range(width):
-                result._record(a[j], terms[j])
+            comptime if Self.geometric:
+                var terms = log(a)
+                comptime for j in range(width):
+                    result._record(a[j], terms[j], 0)
+            else:
+                var parts = frexp(a)
+                var terms = 1 / parts[0]
+                comptime for j in range(width):
+                    result._record(a[j], terms[j], -Int(parts[1][j]))
             i += width
         while i < len(x):
             result.add(x[i])

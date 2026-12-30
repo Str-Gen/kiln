@@ -13065,3 +13065,9 @@ one scalar stream and widths 1, 2, 4, 8, 16, allowing
 relative error 5×10⁻¹³ plus three subnormal steps.
 Require finite positive output. For E389 apply
 `tag::mean` to log(x) and exponentiate the result.
+
+For E390 use `tag::mean` on 1/x and invert the mean.
+Native checks use exact rational reciprocals for
+small integers and include the smallest positive
+binary64 sample. Both E389 and E390 compare 24,576
+values.
