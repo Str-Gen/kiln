@@ -10704,3 +10704,9 @@ for 11–13, truncating at the end. Leave 21–23 unchanged. Kiln
 takes the span at offset one. Each sample covers 256 constructions
 or max(2, floor(4096/n)) queries. Code 1 denotes native and −2
 Boost. Include allocation, result consumption and destruction.
+
+For the gap scan compare the F231 groups and flags on 12,720 longer
+inputs too. For each F231 pattern, length n = 60…324 and k = 0…3
+start a 32-bit unsigned state at 205+7n+k. Each byte updates the
+state to 1664525 times itself plus 1013904223 modulo 2³². Emit 97
+plus the upper 16 bits modulo (3+17k). All ordered spans agreed.

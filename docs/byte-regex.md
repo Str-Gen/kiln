@@ -13,6 +13,11 @@ see [literal search](byte-search.md).
 | F103 | [Locate disjoint hits](../examples/regex_search.mojo) | `pixi run --locked test-regex-search` |
 | F104 | [Replace matched bytes](../examples/regex_replace.mojo) | `pixi run --locked test-regex-replace` |
 
+For numbered subexpressions, optional spans and checked replacement
+references see [capture operations](regex-captures.md). These use the
+same whole-match ordering. Written order breaks ties between capture
+paths.
+
 ## Pattern language
 
 `ByteRegex(pattern)` takes a `StringSpan` or `ImmSpan[UInt8, _]`.
@@ -29,7 +34,7 @@ and input for one call. Only offsets and owned output escape.
 | `(ab)` | A [numbered group](regex-captures.md) |
 | `*`, `+`, `?` | Zero or more, one or more, zero or one |
 | `ab` | Concatenation |
-| `a\|b` | Alternatives with equal priority |
+| `a\|b` | Alternatives competing for the longest outer match |
 
 Repetition binds most tightly, then concatenation, then alternation.
 Escape punctuation with a backslash. Use `\xHH` for exactly two
@@ -89,3 +94,14 @@ adds O(z) time and space for the result. Plain nonempty literals use
 the existing [Boyer–Moore matcher](byte-search.md) and linear scans.
 See [Wave 26](f-series/review-wave26.md) for invariants, the tradeoff
 between the two scan directions and the measured workloads.
+
+Search over at least 64 bytes can skip gaps when no path continues.
+The entry closure follows all zero-width transitions, treating anchors
+as always satisfied. If it reaches acceptance, a class, a wildcard or
+more than three distinct literals, use ordinary scanning. Otherwise
+every match must start with one of those literals in the direction
+of the scan. Use a lane predicate to find the next candidate, working
+backward from candidate ends when collecting all hits. No earlier
+origin can cross the skipped gap because no consuming path survived.
+This reuses the visit table and stack. The prepass costs O(m+1)
+and the skipped regions are disjoint.

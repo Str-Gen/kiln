@@ -80,5 +80,70 @@ def test_required_bytes_across_choices_and_tails() raises:
     assert_true(any.full_match("x"))
 
 
+def test_sparse_scan_frontiers() raises:
+    # Every skew and tail around four native byte lanes, in both directions.
+    var rx = ByteRegex("a(b)?(c*)")
+    var rev = ByteRegex("(c*)(b)?a")
+    var x = List[UInt8](length=520, fill=120)
+    for n in range(1, 270):
+        for i in range(len(x)):
+            x[i] = UInt8(120 + i % 6)
+        var k = n % 64
+        x[k + n] = 97
+        x[k + n + 1] = 98
+        x[k + n + 2] = 99
+        x[k + n + 3] = 99
+        x[k + n + 4] = 97
+        var data = ImmSpan(x)[k : k + n + 136]
+        for offset in [0, n - 1, n]:
+            var a = ByteRange(n, n + 4)
+            var b = ByteRange(n + 4, n + 5)
+            assert_equal(rx.find_all(data, offset), [a, b])
+            assert_equal(rx.find_first(data, offset).value(), a)
+            assert_equal(
+                rev.find_all(data, offset),
+                [ByteRange(n, n + 1), ByteRange(n + 2, n + 5)],
+            )
+        assert_equal(
+            rx.find_first(data, n + 1).value(), ByteRange(n + 4, n + 5)
+        )
+        assert_equal(rx.find_all(data, n + 1), [ByteRange(n + 4, n + 5)])
+        assert_equal(len(rx.find_all(data, n + 5)), 0)
+
+
+def test_skips_preserve_boundaries() raises:
+    var s = String("z") * 137 + "abc" + String("z") * 129 + "d"
+    for p in [
+        "(^a)|(b$)|(c)",
+        "(a|c|d)",
+        "(a|b|c|d)",
+        "(a?|b?)*",
+        "(a?)*c",
+        "[cd]",
+        "^|$",
+    ]:
+        var rx = ByteRegex(p)
+        var expect = List[ByteRange]()
+        var data = s.as_bytes()
+        for i in range(len(data) + 1):
+            # For these inputs compare with a direct full-match model on
+            # individual substrings, taking absolute anchors separately.
+            if p == "(^a)|(b$)|(c)":
+                if i == 139:
+                    expect.append(ByteRange(i, i + 1))
+            elif p == "^|$":
+                if i == 0 or i == len(data):
+                    expect.append(ByteRange(i, i))
+            elif p == "(a?|b?)*":
+                if i == 137:
+                    expect.append(ByteRange(i, i + 2))
+                elif i != 138 and i != 139:
+                    expect.append(ByteRange(i, i))
+            elif i < len(data) and rx.full_match(data[i : i + 1]):
+                expect.append(ByteRange(i, i + 1))
+        assert_equal(rx.find_all(data), expect)
+        assert_equal(rx.find_first(data).value(), expect[0])
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

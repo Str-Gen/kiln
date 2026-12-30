@@ -20,6 +20,7 @@ from .byte_split import ByteRange
 from ._regex_capture import RegexMatch, _CaptureWorkspace
 from ._regex_format import _template, _expand
 from ._lane_search import _Equals, _find_lane
+from .stable_partition import LanePredicate
 
 
 comptime _WIDTH = min(64, simd_width_of[UInt8]())
@@ -29,6 +30,62 @@ comptime _WIDTH = min(64, simd_width_of[UInt8]())
 struct _Path(ImplicitlyCopyable):
     var pc: Int
     var origin: Int
+
+
+@fieldwise_init
+struct _EntryBytes(ImplicitlyCopyable, LanePredicate):
+    comptime dtype = DType.uint8
+    var a: UInt8
+    var b: UInt8
+    var c: UInt8
+    var enabled: Bool
+
+    def matches[width: Int](self, x: SIMD[.uint8, width]) -> SIMD[.bool, width]:
+        return x.eq(self.a) | x.eq(self.b) | x.eq(self.c)
+
+
+def _entry_bytes(
+    program: _Program, mut seen: List[Int], mut stack: List[Int]
+) -> _EntryBytes:
+    # First consuming transitions in this direction. Ignoring anchors
+    # only adds candidates. Use an impossible scan position for visits.
+    var result = _EntryBytes(0, 0, 0, False)
+    stack.append(program.entry)
+    var count = 0
+    while len(stack):
+        var pc = stack.pop()
+        if seen[pc] == -2:
+            continue
+        seen[pc] = -2
+        var state = program.states[pc]
+        var c = state.code
+        if c == _TAG or c == _BEGIN or c == _END:
+            stack.append(state.next)
+        elif c == _CHOICE or c == _FORK:
+            stack.append(state.next)
+            stack.append(state.other)
+        elif 0 <= c < 256:
+            var x = UInt8(c)
+            if not count:
+                result.a = x
+                result.b = x
+                result.c = x
+            elif x == result.a or x == result.b or x == result.c:
+                continue
+            elif count == 1:
+                result.b = x
+            elif count == 2:
+                result.c = x
+            else:
+                stack.clear()
+                return result
+            count += 1
+        else:
+            # Empty matches, classes and wildcards need the ordinary scan.
+            stack.clear()
+            return result
+    result.enabled = count > 0
+    return result
 
 
 def _scan[
@@ -57,6 +114,10 @@ def _scan[
     var first: Optional[ByteRange] = None
     var i = n if collect else start
     var bound = n
+    var entry = _EntryBytes(0, 0, 0, False)
+    comptime if not whole:
+        if n - start >= 64:
+            entry = _entry_bytes(program, seen, stack)
     while True:
         # The forward pass tries earlier starts first. The reverse pass
         # tries later ends first. The first path to a state dominates.
@@ -111,6 +172,21 @@ def _scan[
             if i == n or (not len(following) and (whole or first)):
                 break
             i += 1
+        comptime if not whole:
+            # With no continuation, only a new origin could match. Never
+            # apply this shortcut when the empty path can reach acceptance.
+            if not len(following) and entry.enabled:
+                comptime if collect:
+                    var offset = _find_lane[_WIDTH, True, True](
+                        data[start:i], entry
+                    )
+                    if offset == i - start:
+                        break
+                    i = start + offset + 1
+                else:
+                    i += _find_lane[_WIDTH, True](data[i:], entry)
+                    if i == n:
+                        break
         current.clear()
         swap(current, following)
     return first
