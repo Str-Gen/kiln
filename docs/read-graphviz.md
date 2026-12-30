@@ -33,3 +33,35 @@ examined plus one, including trivia after quoted strings to detect
 concatenation. A full pass is O(1+n) time for n bytes, since any
 such trailing trivia is scanned at most twice. Scratch uses O(width)
 plus the owned result. An error may scan the remaining input.
+
+## F334 · Scoped attributes
+
+`read_dot_attributes[width](text)` consumes one or more adjacent
+bracket groups, allowing empty groups. Each entry is an identifier,
+equals and an identifier. A comma or semicolon may follow an entry.
+For duplicate keys the last value wins, even across groups. Unquoted
+keywords cannot be keys or values. Empty text, trailing input and
+missing keys or values raise with a byte offset. The returned
+`Dict[String, String]` owns all names and values. With ordinary
+hashing expect O(1+n) time and space for n bytes, including lexing.
+Adversarial collisions can cause quadratic work.
+
+`DOTDefaults()` starts at depth zero with three empty maps for
+`DOTScope.graph`, `.node` and `.edge`. Use `set(scope, key, value)`
+to copy any key and value including empty strings. `apply(scope, map)`
+copies all entries, doing nothing on empty input. `attributes(scope)`
+returns an independent snapshot. Changes affect only future snapshots.
+An `enter()` inherits all current settings. `leave()` restores them,
+raising `DOTError.no_parent` without changes at the root.
+
+Each nested edit records its overwritten value or absence. An entry
+mark gives the first change in that scope. Undoing edits backward to
+that mark restores precisely the parent, including repeated assignments
+and shadowed empty values. Depth lookup costs O(1), entry amortized
+O(1). Under ordinary hashing expect amortized O(1) per change plus
+key and value bytes copied, including saved values. Leaving costs
+one such operation per reverted change plus O(1). Applying a map
+adds the cost of scanning its capacity. Snapshots take time and space
+linear in retained map capacity plus copied text. Memory holds the
+three maps, active history and marks plus retained container capacity.
+There is no full schema copy on scope entry.

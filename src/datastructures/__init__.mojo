@@ -441,6 +441,7 @@ from .graphml import (
     write_graphml,
 )
 from .dot_tokens import DOTLexer, DOTToken, DOTTokenKind, DOTError
+from .dot_defaults import DOTDefaults, DOTScope, read_dot_attributes
 from .graphviz import (
     GraphvizProperties,
     GraphvizAttributes,

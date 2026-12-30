@@ -12701,3 +12701,18 @@ quoted keywords, concatenation, identifiers, numbers and punctuation.
 Test extended UTF-8 bare identifiers, invalid input and exact byte
 positions in Mojo. Boost's default regex character classes are
 locale dependent.
+
+For F334 use `read_graphviz_detail::parse_graphviz_from_string` on
+nested anonymous subgraphs. Compare node snapshots and edge defaults
+on creation, including redefinitions, inherited keys, local overrides
+and restoration. Exercise root assignments separately in the full
+reader. Require explicit equals in Kiln even where Boost accepts a
+bare attribute and supplies true. Use pinned Dict copies as a second
+model without the rollback log.
+Enumerate all four choices of settings independently over a list
+of eight possibilities. They are no edit, node x=a, node x=b and
+y=m, node y=n, edge x=u, edge y=v, node x=c then x=d and edge x=t,
+and node y=q with edge x=j and y=p. Apply at the root, in a child,
+in a grandchild and again at the root. Record an arc on two new
+nodes after each change and after leaving the grandchild. All 4,096
+sequences agreed on x and y for each source and arc.

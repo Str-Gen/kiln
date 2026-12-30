@@ -6,11 +6,12 @@ from .stable_partition import LanePredicate
 
 
 union DOTError(Equatable, ImplicitlyCopyable, Writable):
-    """Report a zero-based byte offset in the supplied text."""
+    """Report source byte offsets or invalid DOT builder operations."""
 
     case syntax(Int)
     case unterminated_string(Int)
     case unterminated_comment(Int)
+    case no_parent()
 
 
 enum DOTTokenKind(Equatable, ImplicitlyCopyable, Writable):
