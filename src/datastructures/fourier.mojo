@@ -1,8 +1,10 @@
 """Reusable Fourier plans. See docs/fourier-transforms.md."""
 
+from std.bit import log2_floor
 from std.collections import ImmSpan, MutSpan
 from std.complex import ComplexFloat64 as C
-from std.math import abs, isfinite, ldexp
+from std.math import abs, isfinite, ldexp, frexp
+from ._binary_scale import _rescale
 from ._real_fft import _Twiddles, _ComplexBuffer, _chirp_root
 
 
@@ -396,3 +398,170 @@ struct RealFFTPlan[width: Int = 4](Movable, Sized):
             raise FFTError.length
         self._inverse(x)
         self._samples(dst)
+
+
+def _product_length(a: Int, b: Int, capacity: Int) raises FFTError -> Int:
+    if not a or not b:
+        return 0
+    if a > capacity or b > capacity - a + 1:
+        raise FFTError.length
+    return a + b - 1
+
+
+def _peak(x: ImmSpan[Float64, _]) raises FFTError -> Float64:
+    var peak: Float64 = 0
+    for a in x:
+        if not isfinite(a):
+            raise FFTError.nonfinite_input
+        peak = max(peak, abs(a))
+    return peak
+
+
+def _embed(mut outbuf: List[Float64], x: ImmSpan[Float64, _], e: Int):
+    if -1022 <= -e <= 1023:
+        var scale = ldexp(Float64(1), Int32(-e))
+        for j in range(len(x)):
+            outbuf[j] = x[j] * scale
+    else:
+        for j in range(len(x)):
+            outbuf[j] = _rescale(x[j], -e)
+    for j in range(len(x), len(outbuf)):
+        outbuf[j] = 0
+
+
+struct ConvolutionPlan[width: Int = 4](Movable):
+    """Reusable real linear convolution with owned scratch and roots.
+
+    Borrow exclusively to multiply, without retaining inputs. The capacity
+    is the maximum output length. See docs/fourier-transforms.md.
+    """
+
+    var _limit: Int
+    var _roots: _Twiddles[Self.width]
+    var _data: _ComplexBuffer
+
+    def __init__(out self, capacity: Int) raises FFTError:
+        """Plan 1..2^53 coefficients at width 1, 2, 4 (default) or 8.
+
+        Raise length otherwise. Require sufficient memory. O(capacity)
+        time and space.
+        """
+        comptime assert Self.width in (1, 2, 4, 8), "invalid FFT width"
+        _check_length(capacity)
+        self._limit = capacity
+        var n = _next_power(capacity)
+        self._roots = _Twiddles[Self.width](n)
+        self._data = _ComplexBuffer(n)
+
+    def capacity(self) -> Int:
+        """Maximum output length in O(1)."""
+        return self._limit
+
+    def _square[w: Int](mut self):
+        # SAFETY: n is a power of two, w divides n. Read both parts
+        # of every disjoint full group before overwriting either one.
+        var re = self._data.real.unsafe_ptr()
+        var im = self._data.imag.unsafe_ptr()
+        for i in range(0, len(self._data.real), w):
+            var a = re.unsafe_load[width=w](i)
+            var b = im.unsafe_load[width=w](i)
+            re.unsafe_store[width=w](i, (a - b) * (a + b))
+            im.unsafe_store[width=w](i, (a + a) * b)
+
+    def _compute(
+        mut self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _], count: Int
+    ) raises FFTError:
+        if not count:
+            return
+        var x = _peak(a)
+        var y = _peak(b)
+        if x == 0 or y == 0:
+            for j in range(count):
+                self._data.real[j] = 0
+            return
+        if len(a) == 1 or len(b) == 1:
+            for j in range(count):
+                var v = a[0] * b[j] if len(a) == 1 else a[j] * b[0]
+                if not isfinite(v):
+                    raise FFTError.overflow
+                self._data.real[j] = v
+            return
+        # Normalize the signals independently. The imaginary component
+        # of the circular square of (a+i*b) is twice the desired product.
+        var ea = Int(frexp(x)[1])
+        var eb = Int(frexp(y)[1])
+        _embed(self._data.real, a, ea)
+        _embed(self._data.imag, b, eb)
+        self._roots.transform[False](self._data)
+        var m = len(self._data.real)
+        if m >= Self.width:
+            self._square[Self.width]()
+        else:
+            self._square[1]()
+        self._roots.transform[True](self._data)
+        var shift = ea + eb - 1 - Int(log2_floor(UInt64(m)))
+        if -1022 <= shift <= 1023:
+            var undo = ldexp(Float64(1), Int32(shift))
+            for j in range(count):
+                var v = self._data.imag[j] * undo
+                if not isfinite(v):
+                    raise FFTError.overflow
+                self._data.real[j] = v
+        else:
+            for j in range(count):
+                var v = _rescale(self._data.imag[j], shift)
+                if not isfinite(v):
+                    raise FFTError.overflow
+                self._data.real[j] = v
+
+    def apply(
+        mut self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
+    ) raises FFTError -> List[Float64]:
+        """Borrow factors and return a new list of len(a)+len(b)-1 values.
+
+        Either empty gives empty without inspecting samples. Raise length
+        above capacity c, nonfinite_input on nonfinite data and overflow
+        for nonfinite outputs. O(c log(1+c)) work plus output space.
+        """
+        var n = _product_length(len(a), len(b), self._limit)
+        self._compute(a, b, n)
+        var y = List[Float64](capacity=n)
+        for i in range(n):
+            y.append(self._data.real[i])
+        return y^
+
+    def apply_into(
+        mut self,
+        a: ImmSpan[Float64, _],
+        b: ImmSpan[Float64, _],
+        dst: MutSpan[Float64, _],
+    ) raises FFTError:
+        """As apply, atomically filling a disjoint, exactly sized buffer.
+
+        Raise length on a size mismatch. O(1) space beyond the plan.
+        """
+        var n = _product_length(len(a), len(b), self._limit)
+        if len(dst) != n:
+            raise FFTError.length
+        self._compute(a, b, n)
+        for i in range(n):
+            dst[i] = self._data.real[i]
+
+
+def linear_convolution[
+    width: Int = 4
+](a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]) raises FFTError -> List[
+    Float64
+]:
+    """Full real convolution at width 1, 2, 4 (default) or 8.
+
+    Borrow finite factors. Either empty gives empty without reading the
+    other. Otherwise return n=len(a)+len(b)-1 owned values. Raise length
+    above 2^53, nonfinite_input or overflow. O(1+n log(1+n)) time,
+    O(1+n) space. Require sufficient memory.
+    """
+    var n = _product_length(len(a), len(b), 1 << 53)
+    if not n:
+        return List[Float64]()
+    var plan = ConvolutionPlan[width](n)
+    return plan.apply(a, b)

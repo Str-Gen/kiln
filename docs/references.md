@@ -12110,3 +12110,17 @@ compare its real parts with the native real inverse using
 the E330 bound on the reconstructed spectrum. Across
 four widths all 222,516 bins and 442,392 inverse samples
 agreed within 3.30×10⁻¹⁶ on the respective scales.
+
+For E332 take n, s and the first factor from the E331
+real panel. Use a second factor of length
+1+((11n+17s) mod 73) with the E329 imaginary component
+formula. Pad each real input separately to the smallest
+power of two covering the output. Use two forward complex
+transforms, pointwise multiplication and the normalized
+complex inverse from the same Boost.Math header. Keep
+the first n+m−1 real coefficients for second length m.
+This uses a different spectral product from the single
+packed transform in Kiln. Allow 10⁻¹¹ times the larger
+of one and the product of the two absolute input sums.
+All 506,588 coefficients across four widths passed
+within 7.41×10⁻¹⁷ on this scale.

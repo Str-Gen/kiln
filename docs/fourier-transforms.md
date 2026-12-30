@@ -152,3 +152,49 @@ totals. This accounts for all n real degrees of freedom.
 Run `pixi run test-real-fft` for [both parities and
 arbitrary spectra](../tests/test_real_fft.mojo) and
 `pixi run example-real-fft` for [Nyquist filtering](../examples/real_fft.mojo).
+
+## E332 · Real linear convolution
+
+`linear_convolution[w](a, b)` borrows two real factors
+and returns a new list. If either is empty the result
+is empty, without inspecting the other. Otherwise the
+output has L = len(a)+len(b)−1 coefficients, in ascending
+order for polynomial multiplication. Limit L to 2⁵³.
+Use O(1+L log(1+L)) time and O(1+L) storage.
+
+For repeated work, `ConvolutionPlan[w](c)` takes O(c)
+time and space to prepare for up to c output coefficients,
+1 ≤ c ≤ 2⁵³. Read c with `capacity()` in constant time.
+As with the transform plans, require enough memory
+and use widths 1, 2, 4 (default) or 8.
+
+* `apply(a, b)` returns a new list with the same rules.
+  `apply_into(a, b, dst)` writes into disjoint storage
+  of exactly the output length on success only.
+* Calls exclusively borrow the plan and retain neither
+  factor. Allow O(c log(1+c)) work in the worst case and
+  constant space beyond the plan and output. A small
+  product can still involve a capacity-sized transform.
+* Raise `FFTError.length` for invalid capacity, an
+  oversized product or a destination mismatch. Reject
+  nonfinite inputs with `nonfinite_input` and nonfinite
+  output coefficients with `overflow`.
+
+For nonzero factors, divide each by a separate power
+of two to put its peak in [1/2,1). This prevents the
+larger signal from obscuring the other simply because of
+its units. Pad both to the same power of two m ≥ c. Form
+the complex signal a+ib from the scaled inputs. The
+positive-sign unnormalized transform of the squared
+spectrum gives m times its circular self-convolution by
+orthogonality. Its imaginary part is 2m times the scaled
+product. Padding prevents wraparound because i+j ≤ L−1.
+Combine both binary exponents with the division by 2m
+before restoring the result. Singletons use ordinary
+multiplication and zero factors return exact zeros.
+As with any floating FFT product, a small or cancelling
+coefficient can be dominated by absolute rounding error.
+
+Run `pixi run test-linear-convolution` for [direct
+products, overflow and impulse checks](../tests/test_linear_convolution.mojo)
+and `pixi run example-linear-convolution` for [polynomials](../examples/linear_convolution.mojo).
