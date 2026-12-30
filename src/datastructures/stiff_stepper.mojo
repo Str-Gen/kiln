@@ -255,6 +255,8 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
     var _rhs: List[Float64]
     var _stages: Self.Rates
     var _estimated: Bool
+    var _pending: Bool
+    var _other_time: Float64
 
     def __init__(
         out self, time: Float64, state: ImmSpan[Float64, _]
@@ -274,7 +276,9 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         self._partial = List[Float64](length=n, fill=0)
         self._rhs = List[Float64](length=n, fill=0)
         self._stages = Self.Rates(fill=List[Float64]())
+        self._other_time = time
         self._estimated = False
+        self._pending = False
 
     def __len__(self) -> Int:
         """Return the number of components."""
@@ -287,6 +291,51 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
     def time(self) -> Float64:
         """Return the accepted time."""
         return self._time
+
+    def _require_pending(self) raises StepError:
+        if not self._pending:
+            raise StepError.no_trial()
+
+    def trial_time(self) raises StepError -> Float64:
+        """Return the pending endpoint in O(1). Raise no_trial if absent."""
+        self._require_pending()
+        return self._other_time
+
+    def trial_state(
+        self,
+    ) raises StepError -> ImmSpan[Float64, origin_of(self._candidate[0])]:
+        """Borrow the pending solution in O(1). Raise no_trial if absent."""
+        self._require_pending()
+        return self._candidate[:]
+
+    def stage(
+        self, number: Int
+    ) raises StepError -> ImmSpan[Float64, origin_of(self._stages[0][0])]:
+        """Borrow a solved increment from the last successful trial in O(1).
+
+        Stage numbers run from 1 through 6. The last is the embedded
+        correction. Stages remain available after acceptance, until
+        another attempt. Raise no_trial before checking the number.
+        """
+        if not self._estimated:
+            raise StepError.no_trial()
+        if number < 1 or number > 6:
+            raise StepError.index_out_of_bounds()
+        return self._stages[number - 1][:]
+
+    def accept(mut self) raises StepError:
+        """Commit a pending trial once in O(1). Raise no_trial if absent."""
+        self._require_pending()
+        swap(self._candidate, self._state)
+        swap(self._other_time, self._time)
+        self._pending = False
+
+    def discard(mut self) raises StepError:
+        """Invalidate a pending trial and its stages in O(1), or raise no_trial.
+        """
+        self._require_pending()
+        self._pending = False
+        self._estimated = False
 
     def estimate(
         self,
@@ -338,6 +387,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         nonconvergence on exhaustion. O(n**3+k*n**2) plus callbacks.
         """
         self._estimated = False
+        self._pending = False
         _check_tolerances(absolute_tolerance, relative_tolerance)
         if max_iterations < 1 or max_iterations >= Int.max:
             raise StepError.invalid_budget()
@@ -422,7 +472,28 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         six solves. Return six derivative calls. O(n**3) work plus
         callbacks. This fixed step does not enforce a tolerance.
         """
+        var calls = self.rosenbrock_trial(system, jacobian, step)
+        self.accept()
+        return calls
+
+    def rosenbrock_trial(
+        mut self,
+        system: Some[def(Float64, List[Float64], mut List[Float64])],
+        jacobian: Some[
+            def(Float64, List[Float64], mut List[Float64], mut List[Float64])
+        ],
+        step: Float64,
+    ) raises StepError -> Int:
+        """Solve all six stages without changing accepted state or time.
+
+        Replace any trial or estimate even on failure. Require finite
+        nonzero step and a distinct finite endpoint. Callback effects
+        persist. On success return six derivative calls and permit
+        inspection, acceptance or replacement. O(n**3) work plus
+        callbacks and O(n**2) storage including the pivoted LU.
+        """
         self._estimated = False
+        self._pending = False
         var target = _next_time(self._time, step)
         var h = target - self._time
         var n = len(self)
@@ -502,7 +573,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
             self._candidate[i] += self._stages[5][i]
         if not _all_finite[Self.width](self._candidate):
             raise StepError.arithmetic_failure()
-        swap(self._candidate, self._state)
-        self._time = target
+        self._other_time = target
         self._estimated = True
+        self._pending = True
         return 6

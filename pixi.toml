@@ -1140,6 +1140,7 @@ example-e-series = { depends-on = [
     "example-csr-scale-rows",
     "example-csr-scale-columns",
     "example-csr-transpose-product",
+    "example-rosenbrock-trial",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1454,6 +1455,7 @@ test-e-series = { depends-on = [
     "test-csr-scale-rows",
     "test-csr-scale-columns",
     "test-csr-transpose-product",
+    "test-rosenbrock-trial",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1615,6 +1617,8 @@ example-csr-scale-columns = "mojo run --fp-mode contract=off -I src examples/csr
 test-csr-scale-columns = "mojo run --fp-mode contract=off -I src tests/test_csr_scale_columns.mojo"
 example-csr-transpose-product = "mojo run --fp-mode contract=off -I src examples/csr_transpose_product.mojo"
 test-csr-transpose-product = "mojo run --fp-mode contract=off -I src tests/test_csr_transpose_product.mojo"
+example-rosenbrock-trial = "mojo run --fp-mode contract=off -I src examples/rosenbrock_trial.mojo"
+test-rosenbrock-trial = "mojo run --fp-mode contract=off -I src tests/test_rosenbrock_trial.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

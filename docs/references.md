@@ -11742,3 +11742,36 @@ the scalar result. All 575,892 records agreed. Native checks
 use an ordered FMA oracle for inexact products. Compiler probes
 reject width three for vectors, width 32 for matrices and an
 integer matrix as the right-hand side.
+
+## Boost.Odeint adaptive Rosenbrock steps
+
+Use the [E233 pin, build and Boost Software License 1.0](#numerical-panels-from-e233).
+Compare [rosenbrock4.hpp](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/rosenbrock4.hpp),
+[rosenbrock4_controller.hpp](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/rosenbrock4_controller.hpp)
+and [rosenbrock4_dense_output.hpp](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/rosenbrock4_dense_output.hpp)
+at Odeint `485a46baa908df8569756ae80d72b0861427788c` with
+[uBLAS](https://github.com/boostorg/ublas/tree/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas)
+at `212d9b43ad02080bb5a5d8729fcbc2e281516708` for vectors,
+matrices and LU. Specialize `rosenbrock4<double,ClockPolicy>`
+with a derived default coefficient policy defining
+`d4 = -0.03620000000000023` as in the
+[forced-system check](e-series/review-wave48.md#time-as-a-state-variable).
+This matters for nonzero partial derivatives with respect to time.
+
+For E313 use the [E192 stiff system](#boostodeint-separable-and-stiff-steps)
+for s from 0 to 16,383. Take one signed step from the initial
+state. When s is divisible by 16 replace the first diagonal
+rate by −1000 in both callbacks. Save the input to each of
+the six right-hand-side calls. Recover increments one through
+four by subtracting the initial state and previously recovered
+weighted increments from the next callback state and dividing
+by a21, a32, a43 or a54, respectively. Subtract the fifth
+input from the sixth for increment five. Use the returned error
+as increment six. Compare calls and times exactly. Require
+each solved increment and trial component to be finite and
+agree within 2×10⁻¹¹ times one plus the larger magnitude.
+At width eight all 16,384 headers and 1,146,915 floating
+values passed. Peak absolute difference was 2.20×10⁻¹³ or less.
+Compiler probes reject width three, interchanged callbacks,
+a stage view live across discard and returning such a view
+from a local stepper with the initial input's origin.
