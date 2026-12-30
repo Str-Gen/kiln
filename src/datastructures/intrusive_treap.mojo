@@ -272,3 +272,44 @@ struct IntrusiveTreap[
         return self._offset(self._tree.bound[True](key)) - self._offset(
             self._tree.bound[False](key)
         )
+
+    def unlink(mut self, i: Int) raises HookError -> Optional[Int]:
+        """Detach exactly slot i. Return its successor or None at the end.
+
+        A detached slot raises wrong_owner even in an empty tree.
+        Keep claims and payloads and invalidate ranges. No key comparison.
+        O(1 + h) time with constant scratch even on a chain.
+        """
+        if not self.linked(i):
+            raise HookError.wrong_owner
+        var successor = self._tree.step[True](i)
+        var link = self._tree.nodes[i]._hook
+        while link.left != _END and link.right != _END:
+            # Merge by promoting the earlier child. On a tie promote
+            # the right one, matching Boost.Intrusive treap erasure.
+            if Self.earlier(
+                self._tree.nodes[link.left].priority,
+                self._tree.nodes[link.right].priority,
+            ):
+                self._rotate[False](i)
+            else:
+                self._rotate[True](i)
+            link = self._tree.nodes[i]._hook
+
+        var child = link.left if link.left != _END else link.right
+        self._tree.replace(i, child)
+        self._tree.nodes[i]._hook = _Hook(_END, _END, _END, 0)
+        self._tree.size -= 1
+        var parent = link.parent
+        while parent != _END:
+            self._tree.nodes[parent]._hook.measure -= 1
+            parent = self._tree.nodes[parent]._hook.parent
+        return _position(successor)
+
+    def clear(mut self):
+        """Detach all slots, preserving bindings and invalidating ranges.
+
+        Empty is a no-op. Visit only linked slots in O(1 + n) time and
+        O(1) space without comparing keys or touching payloads.
+        """
+        self._tree.clear()

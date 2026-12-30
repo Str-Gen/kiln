@@ -160,6 +160,22 @@ struct _Tree[
                 here = self.nodes[here]._link().right
         return candidate
 
+    def clear(mut self):
+        var i = self.root
+        while i != _END:
+            var link = self.nodes[i]._link()
+            if link.left != _END:
+                self.nodes[i]._link().left = _END
+                i = link.left
+            elif link.right != _END:
+                self.nodes[i]._link().right = _END
+                i = link.right
+            else:
+                self.nodes[i]._link() = _Hook(_END, _END, _END, 0)
+                i = link.parent
+        self.size = 0
+        self.root = _END
+
 
 @fieldwise_init
 struct _SlotRange[

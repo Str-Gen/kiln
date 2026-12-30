@@ -246,17 +246,4 @@ struct IntrusiveAVL[
         Empty is a no-op. Visit only linked slots in O(1 + n) time and
         O(1) space without comparing keys or touching payloads.
         """
-        var i = self._tree.root
-        while i != _END:
-            var link = self._tree.nodes[i]._hook
-            if link.left != _END:
-                self._tree.nodes[i]._hook.left = _END
-                i = link.left
-            elif link.right != _END:
-                self._tree.nodes[i]._hook.right = _END
-                i = link.right
-            else:
-                self._tree.nodes[i]._hook = _Hook(_END, _END, _END, 0)
-                i = link.parent
-        self._tree.size = 0
-        self._tree.root = _END
+        self._tree.clear()

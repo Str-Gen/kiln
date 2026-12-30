@@ -12490,3 +12490,36 @@ ranges, multiplicity, traversal, predecessor and successor. For every
 ordered pair of endpoints use two lower bounds for the half-open
 range, returning empty when reversed. Compare zero-based rank and
 selection with enumeration of the Boost iterator sequence.
+
+For F324 cross all insertion and removal permutations of five slots
+under ascending keys or [1,2,1,1,2] and priorities [4,1,3,1,2],
+[1,1,1,1,1] or [0,1,2,3,4]. Compare the iterator returned by erasure,
+remaining membership, root identity, size and slot order after each
+edit. Check subtree counts, rank, detached state, destruction and
+repeated reuse separately in Mojo.
+
+## Intrusive treap timing procedure
+
+Use [intrusive_treap.mojo](../benchmarks/intrusive_treap.mojo) and the
+[Boost.Intrusive configuration](#intrusive-treap) with 64-bit key,
+priority and slot payload. Run the [common procedure](f-series/verification.md)
+on n = 16, 256, 4096 and 65536 preallocated records. Mode tens digit
+0 means sorted insertion, 1 shuffled, 2 shuffled with eight copies of
+each key. For slot i the key is i modulo the distinct count. Generate
+priorities from seed 13579 and Fisher–Yates choices independently
+from seed 20261230. Advance each unsigned 32-bit state before use
+by multiplication by 1664525 and addition of 1013904223 modulo 2³².
+Use the full priority state and reduce shuffle choices modulo the
+remaining count.
+
+The units digit separates binding (0), insertion (1), all equal-range
+visits from −1 through the distinct count (2), and ascending slot
+removal with successor checks (3). Mojo also queries rank and selection
+in insertion order (4) between 2 and 3. Boost lacks the exclusive claim
+and cached ranks. The extra traversal may affect caches before removal.
+Do not compare stages 0 and 4 across libraries. Use the same input
+order and a rolling unsigned 64-bit checksum with multiplier 257 on
+slot identities, successors plus one (zero at end) or rank and slot
+pairs. Consume the insertions through traversal. Each sample averages
+max(2, 4096 div n) repetitions. Allocation checks repeat the same cases
+with one sample at one and two repetitions, excluding warmup.

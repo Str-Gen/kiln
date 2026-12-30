@@ -74,3 +74,6 @@ def check_treap[
             assert_equal(hook.left, -1)
             assert_equal(hook.right, -1)
             assert_equal(hook.parent, -1)
+    for i in range(len(expected)):
+        assert_equal(tree.nth(i).value(), expected[i])
+        assert_equal(tree.rank(expected[i]), i)

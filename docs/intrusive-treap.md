@@ -73,3 +73,25 @@ tree size. Each query costs O(1 + h), plus O(k) for k successive
 results because the in-order walk crosses each interior edge at most
 twice. Scratch space is constant. The same height assumptions apply
 as for insertion.
+
+## F324 · Physical unlink and reuse
+
+`unlink(i)` detaches exactly the linked record at slot i. It returns
+the former next slot, or None for the last record. An unlinked slot
+raises `HookError.wrong_owner`, including on empty input. Each
+successful call preserves every claim, payload and other membership.
+The removed slot may be inserted again as a new arrival. `clear()`
+detaches all members and does nothing to an empty tree. Both edits
+invalidate outstanding ranges.
+
+Find the successor before changing links. When the target has both
+children, promote the child with better priority, choosing the right
+one on equivalence. This merges the two subtrees in order. Except
+for the target on its way out, each promoted parent outranks or ties
+every descendant. Splice out the target once it has at most one child.
+Every remaining ancestor of the splice lost one descendant. Decrement
+those counts after refreshing the rotated pairs. Time is O(1 + h)
+including successor search and both boundary paths. No key comparison
+is needed. Clearing removes each downward link once, walking back
+through parent links in O(1 + n) time for n members. Both algorithms
+use constant scratch even on a chain.
