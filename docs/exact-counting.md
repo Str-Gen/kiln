@@ -41,10 +41,11 @@ so a subtree exceeding the bit cap proves the entire product too large.
 A product of nonzero L- and R-bit integers has L+R−1 or L+R bits.
 Check the lower bound before multiplying and the exact length afterward.
 
-For W result words, cost is O(1+m+W²) time and O(W+log(m+2)) space.
-At depth j there are at most 2ʲ products of O(1+m/2ʲ) words, since
-each input fits two words. Summing schoolbook costs over the tree
-gives O(1+m²). For a nonempty product m ≤ 32W. Retaining one sibling
+Let M(W) be the [cost to multiply](big-integer.md#costs) W-word
+integers. For W result words the tree takes O(1+m+M(W) log W) time and
+O(W+log(m+2)) space. At depth j there are at most 2ʲ products of
+O(1+W/2ʲ) words, and the products of one level cost at most O(M(W))
+together. For a nonempty product m ≤ 32W. Retaining one sibling
 per level costs a geometric sum of word storage. The same worst-case
 bounds apply with W for the uncapped result on rejection.
 
@@ -72,7 +73,7 @@ upper half before recursing. No signed endpoint addition is required.
 For m factors and W result words, machine starts have the balanced
 product bounds above. For a BigInt start with L words bounding every
 factor, each level has at most 2ʲ nodes on O(⌈m/2ʲ⌉ L) words.
-This gives O(1+(mL)²) time and O(1+mL) space. Order zero is constant
+With T = mL this gives O(1+M(T) log T) time and O(1+T) space. Order zero is constant
 work even for a large base. The tests compare the falling product
 and the shifted rising product to pinned `std.math.perm` through 20
 and check explicit signed products across both machine endpoints.
@@ -95,23 +96,29 @@ each factor (n−j)/(r−j) for 0 ≤ j < r is at least n/r. Thus
 r⌊log₂(⌊n/r⌋)⌋ is a lower bound on the binary exponent. Check it
 against the budget in Int128 before iterating.
 
-Start at C(n,0) = 1. Multiply C(n,i) by n−i and divide by i+1.
+If n fits 32 bits and r times its bit length is below 2,048, use a
+recurrence. Start at C(n,0) = 1. Multiply C(n,i) by n−i and divide by i+1.
 Counting pairs of an (i+1)-set and one distinguished element gives
 the same number as picking an i-set and then one new element.
-Thus the division is exact at every step. Coefficients increase up
-to the middle. If an intermediate coefficient exceeds the budget,
-so will the result. The check excludes the transient numerator.
-For factors of at most 32 bits let w be the bit length of n.
+Thus the division is exact at every step. Let w be the bit length of n.
 Group up to ⌊32/w⌋ consecutive steps. Both products of factors
 fit one word. Their ratio telescopes to the same exact coefficient
 update. This saves full passes over the magnitude words, updated
-in place. For larger factors use the existing BigInt product and
-division with a two-word bound on each machine operand. There is no factorial table.
+in place, for O(1+rW) work and O(1+W) storage.
 
-For W result words, work is O(1+rW) and storage is O(1+W)
-including the transient product. Each pass multiplies and divides
-by at most two words. Tests check Pascal rows, sums, symmetry and
-integer remainders across the transition to wide factors.
+Otherwise factor the result. Write it as the product of the r integers
+from n−r+1 through n over r!. Only primes up to r divide r!. Sieve
+those primes and strip each one from its multiples among the r
+integers. Legendre's formula gives the exponent that remains for it
+in the quotient. The stripped integers and the remaining prime powers
+multiply to the result, so nothing larger is ever formed. Pack them
+into words and multiply neighbors level by level.
+
+Stripping prime p takes at most ⌈r/pʲ⌉ divisions for each power
+pʲ ≤ n. Summing gives O(r log log r + r log n / log r) word steps. The
+products add O(M(W) log W) time. Storage is O(1+W) since r ≤ 32W.
+Tests check Pascal rows, sums, symmetry and integer remainders, and
+compare both methods directly around the cutoff.
 
 ## E248 · Indexed Fibonacci numbers
 
@@ -142,8 +149,8 @@ lengths before return.
 
 There are O(log(n+2)) arithmetic steps. F(n) ≤ 2ⁿ by induction, so
 the bounds on bits per step grow geometrically with the prefix index.
-With W words in the larger requested answer, schoolbook multiplication
-gives O(1+W²) total word operations and O(1+W) storage. The pinned
+With W words in the larger requested answer this gives O(1+M(W))
+total word operations and O(1+W) storage. The pinned
 stdlib has no corresponding indexed Fibonacci operation. Tests use
 sequential addition, binomial diagonals, Cassini's identity and pair
 relations including the UInt64 boundary.

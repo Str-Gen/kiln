@@ -2,7 +2,6 @@
 
 from std.bit import count_leading_zeros
 from ._big_words import _divide_word, _multiply_add_word
-from ._big_division import _divide_words
 from .big_integer import BigInt
 
 
@@ -120,7 +119,8 @@ def big_factorial(
     """Return n! as an owned BigInt with 0! = 1.
 
     Reject a negative budget, negative n or a result above max_bits.
-    For W result words use O(1+n+W^2) time and O(W+log(n+2)) space.
+    For W result words use O(1+n+M(W) log W) time and O(W+log(n+2)) space,
+    where M is the cost to multiply.
     """
     _budget(max_bits)
     if n < 0:
@@ -139,7 +139,8 @@ def double_factorial(
     """Return n!! = n(n-2)... as an owned BigInt with 0!! = 1!! = 1.
 
     Reject a negative budget, negative n or a result above max_bits.
-    For W result words use O(1+n+W^2) time and O(W+log(n+2)) space.
+    For W result words use O(1+n+M(W) log W) time and O(W+log(n+2)) space,
+    where M is the cost to multiply.
     """
     _budget(max_bits)
     if n < 0:
@@ -202,7 +203,8 @@ def rising_factorial(
 
     Require nonnegative budget and order. The empty product is one.
     Return an owned BigInt or raise output_limit. For W result words
-    use O(1+order+W^2) time and O(1+W+log(order+2)) space.
+    use O(1+order+M(W) log W) time, where M is the cost to multiply,
+    and O(1+W+log(order+2)) space.
     """
     return _shifted[True](Int128(x), order, max_bits)
 
@@ -213,7 +215,7 @@ def rising_factorial(
     """Borrow x for the same increasing product, including order zero.
 
     Same errors and ownership as the Int overload. With at most L words
-    per factor use O(1+(order L)^2) time and O(1+order L) space.
+    per factor and T = order L use O(1+M(T) log T) time and O(1+T) space.
     """
     return _shifted[True](x, order, max_bits)
 
@@ -225,7 +227,8 @@ def falling_factorial(
 
     Require nonnegative budget and order. The empty product is one.
     Return an owned BigInt or raise output_limit. For W result words
-    use O(1+order+W^2) time and O(1+W+log(order+2)) space.
+    use O(1+order+M(W) log W) time, where M is the cost to multiply,
+    and O(1+W+log(order+2)) space.
     """
     return _shifted[False](Int128(x), order, max_bits)
 
@@ -236,9 +239,94 @@ def falling_factorial(
     """Borrow x for the same decreasing product, including order zero.
 
     Same errors and ownership as the Int overload. With at most L words
-    per factor use O(1+(order L)^2) time and O(1+order L) space.
+    per factor and T = order L use O(1+M(T) log T) time and O(1+T) space.
     """
     return _shifted[False](x, order, max_bits)
+
+
+# Order times bits of n from which factoring beats the recurrence.
+comptime _PRIME_BITS = 2048
+
+
+def _choose_steps(n: Int, r: Int) -> BigInt:
+    # C(n,i+1) = C(n,i) (n-i) / (i+1), exact at every step. Pack adjacent
+    # steps. For n < 2^32 both partial products fit one word since each
+    # factor uses at most width bits.
+    var value = BigInt(1)
+    var width = 64 - Int(count_leading_zeros(UInt64(n)))
+    var block = 32 // width
+    for start in range(0, r, block):
+        var top = UInt32(1)
+        var bottom = UInt32(1)
+        for i in range(start, min(start + block, r)):
+            top *= UInt32(n - i)
+            bottom *= UInt32(i + 1)
+        _multiply_add_word(value._words, top, 0)
+        var rem = _divide_word(value._words, bottom)
+        debug_assert(rem == 0, "non-exact binomial division")
+    return value^
+
+
+def _product_of_words(var words: List[UInt64]) -> BigInt:
+    # Multiply neighbors level by level, so operands stay balanced.
+    var values = List[BigInt](capacity=len(words))
+    for word in words:
+        values.append(BigInt.from_unsigned(word))
+    while len(values) > 1:
+        var products = List[BigInt](capacity=(len(values) + 1) // 2)
+        for i in range(0, len(values) - 1, 2):
+            products.append(values[i] * values[i + 1])
+        if len(values) % 2:
+            products.append(values.pop())
+        values = products^
+    return values.pop() if values else BigInt(1)
+
+
+def _choose_primes(n: Int, r: Int) -> BigInt:
+    # C(n,r) is the product of n-r+1 through n over r!. Strip every prime
+    # p <= r from the numerator, since only those divide r!, then restore
+    # the powers that the quotient keeps. No factor needs a division.
+    var words = List[UInt64]()
+    var word = UInt64(1)
+
+    def push(factor: UInt64) {mut words, mut word}:
+        if word > UInt64.max // factor:
+            words.append(word)
+            word = factor
+        else:
+            word *= factor
+
+    var first = n - r + 1
+    var rest = List[UInt64](capacity=r)
+    for i in range(r):
+        rest.append(UInt64(first + i))
+    var composite = List[Bool](length=r + 1, fill=False)
+    for p in range(2, r + 1):
+        if composite[p]:
+            continue
+        if p <= r // p:
+            for multiple in range(p * p, r + 1, p):
+                composite[multiple] = True
+        var prime = UInt64(p)
+        for i in range((p - first % p) % p, r, p):
+            var value = rest[i]
+            while value % prime == 0:
+                value //= prime
+            rest[i] = value
+        # Legendre's formula for the exponent of p in n!/(r!(n-r)!).
+        var a = n // p
+        var b = r // p
+        var c = (n - r) // p
+        while a:
+            for _ in range(a - b - c):
+                push(prime)
+            a //= p
+            b //= p
+            c //= p
+    for value in rest:
+        push(value)
+    words.append(word)
+    return _product_of_words(words^)
 
 
 def binomial_coefficient(
@@ -248,7 +336,9 @@ def binomial_coefficient(
 
     Reject a negative budget, negative index or oversized result.
     Return zero for k>n and one for k=0. With r=min(k,n-k) and W
-    result words, use O(1+rW) time and O(1+W) space when k<=n.
+    result words, few factors use O(1+rW) time. Others use
+    O(r log log r + r log n / log r) word steps to factor the result,
+    then O(M(W) log W) for multiplication cost M. Space is O(1+W).
     """
     _budget(max_bits)
     if n < 0 or k < 0:
@@ -273,30 +363,11 @@ def binomial_coefficient(
     var bound = 63 - Int(count_leading_zeros(UInt64(n // r)))
     if Int128(r) * Int128(bound) >= Int128(max_bits):
         raise CountingError.output_limit
-    var value = BigInt(1)
-    if UInt64(n) <= UInt64(UInt32.max):
-        # Pack adjacent recurrence steps. Both partial products
-        # fit one word since each factor uses at most width bits.
-        var width = 64 - Int(count_leading_zeros(UInt64(n)))
-        var block = 32 // width
-        for start in range(0, r, block):
-            var top = UInt32(1)
-            var bottom = UInt32(1)
-            for i in range(start, min(start + block, r)):
-                top *= UInt32(n - i)
-                bottom *= UInt32(i + 1)
-            _multiply_add_word(value._words, top, 0)
-            var rem = _divide_word(value._words, bottom)
-            debug_assert(rem == 0, "non-exact binomial division")
-            _fits(value.bit_length(), max_bits)
-    else:
-        for i in range(r):
-            var product = value * BigInt(n - i)
-            var divisor = BigInt(i + 1)
-            var q, rest = _divide_words(product._words, divisor._words)
-            debug_assert(not rest, "non-exact binomial division")
-            value = BigInt(_words=q^, negative=False)
-            _fits(value.bit_length(), max_bits)
+    var width = 64 - Int(count_leading_zeros(UInt64(n)))
+    var value = _choose_steps(
+        n, r
+    ) if width <= 32 and r * width < _PRIME_BITS else _choose_primes(n, r)
+    _fits(value.bit_length(), max_bits)
     return value^
 
 
@@ -347,8 +418,8 @@ def fibonacci(
     """Return owned F(n) from F(0)=0 and F(1)=1.
 
     Reject negative budget or index, then oversized F(n) alone.
-    Use O(log(n+2)) arithmetic steps, O(1+W^2) word work and
-    O(1+W) space for W result words.
+    Use O(log(n+2)) arithmetic steps, O(1+M(W)) word work for
+    multiplication cost M and O(1+W) space for W result words.
     """
     _budget(max_bits)
     if n < 0:
@@ -369,8 +440,9 @@ def fibonacci_pair(
     """Return independent F(n) and F(n+1) in order, starting at (0,1).
 
     Reject negative budget or index, then either result above max_bits.
-    Use O(log(n+2)) arithmetic steps, O(1+W^2) word work and O(1+W)
-    space for W words in the larger result.
+    Use O(log(n+2)) arithmetic steps, O(1+M(W)) word work for
+    multiplication cost M and O(1+W) space for W words in the larger
+    result.
     """
     _budget(max_bits)
     if n < 0:

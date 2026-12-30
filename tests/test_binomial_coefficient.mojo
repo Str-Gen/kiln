@@ -4,8 +4,14 @@ from std.math import comb
 from std.testing import TestSuite, assert_equal, assert_raises
 from datastructures import (
     BigInt,
+    big_factorial,
     CountingError as Failure,
     binomial_coefficient as choose,
+)
+from datastructures.exact_counting import (
+    _PRIME_BITS,
+    _choose_primes,
+    _choose_steps,
 )
 
 
@@ -108,6 +114,33 @@ def test_invalid_arguments() raises:
             _ = choose(i, 0)
         with assert_raises(error=Failure.negative_index):
             _ = choose(0, i)
+
+
+def test_factored_against_recurrence() raises:
+    for n in [2, 3, 10, 100, 511, 512, 1000, 65535, 65536, 4294967295]:
+        for r in [1, 2, 3, 4, 5, 25, 31, 32, 64, 100, 113, 128, 250, 500]:
+            if r > n // 2:
+                continue
+            assert_equal(_choose_primes(n, r), _choose_steps(n, r))
+    # Both sides of the cutoff agree with one more division step.
+    for n in [1000, 4096, 100000, 4294967295]:
+        var width = BigInt(n).bit_length()
+        var cut = _PRIME_BITS // width
+        for r in range(cut - 1, min(cut + 3, n // 2)):
+            var q, rest = (choose(n, r) * BigInt(n - r)).div_rem(BigInt(r + 1))
+            assert_equal(rest, BigInt())
+            assert_equal(choose(n, r + 1), q)
+            with assert_raises(error=Failure.output_limit):
+                _ = choose(n, r + 1, max_bits=q.bit_length() - 1)
+
+
+def test_large_pascal_and_factorial_identities() raises:
+    for n, k in [(5000, 2400), (20011, 9000), (1 << 40, 700)]:
+        assert_equal(choose(n, k) + choose(n, k + 1), choose(n + 1, k + 1))
+    var top = big_factorial(3000)
+    var bottom = big_factorial(1300) * big_factorial(1700)
+    assert_equal(choose(3000, 1300) * bottom, top)
+    assert_equal(choose(3000, 1700) * bottom, top)
 
 
 def main() raises:
