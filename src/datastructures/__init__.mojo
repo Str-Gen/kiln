@@ -1235,7 +1235,7 @@ from .tail_sampling import (
     InverseGaussianSampler,
     ExtremeValueSampler,
 )
-from .noncentral_sampling import NoncentralChiSquaredSampler
+from .noncentral_sampling import NoncentralChiSquaredSampler, NoncentralFSampler
 from .gamma_sampling import (
     GammaSampler,
     BetaSampler,

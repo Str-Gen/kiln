@@ -3,7 +3,7 @@ from .random_engines import RandomWordEngine
 from .random_sampler import RandomSampler
 from .continuous_distribution import DistributionError
 from .count_sampling import PoissonSampler
-from .gamma_sampling import ChiSquaredSampler
+from .gamma_sampling import ChiSquaredSampler, FisherFSampler
 
 
 def _mix_count(
@@ -56,3 +56,38 @@ struct NoncentralChiSquaredSampler(ImplicitlyCopyable, RandomSampler):
         """Draw on the log scale, allowing negative infinity for tiny degrees.
         """
         return self._component(engine).sample_log(engine)
+
+
+struct NoncentralFSampler(ImplicitlyCopyable, RandomSampler):
+    """F ratio with a noncentral numerator and independent denominator.
+
+    Expected O(1) work and constant storage. Consume the borrowed engine
+    in Poisson, numerator, denominator order. Zero noncentrality preserves
+    the central F stream.
+    """
+
+    comptime Output = Float64
+    var _central: FisherFSampler
+    var _count: PoissonSampler
+
+    def __init__(
+        out self, df1: Float64, df2: Float64, noncentrality: Float64 = 0
+    ) raises DistributionError:
+        """Check finite degrees with positive halves, then squared shift in [0,2^41].
+        """
+        self._central = FisherFSampler(df1, df2)
+        self._count = _mix_count(noncentrality)
+
+    def sample[
+        E: RandomWordEngine
+    ](self, mut engine: E) raises DistributionError -> Float64:
+        """Return the ratio. Underflow rounds to zero. Overflow raises."""
+        var j = self._count.sample(engine)
+        return self._central._ratio[False](engine, j)
+
+    def sample_log[
+        E: RandomWordEngine
+    ](self, mut engine: E) raises DistributionError -> Float64:
+        """Return the natural log ratio, allowing infinite logs."""
+        var j = self._count.sample(engine)
+        return self._central._ratio[True](engine, j)

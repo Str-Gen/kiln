@@ -12229,3 +12229,15 @@ throughout. Test (df, λ) = (0.5, 0), (0.5, 0.25),
 of two from 0.5 through 1024. Both passed all 120
 checks. Maximum absolute CDF errors were 0.003181
 for Kiln and 0.002829 for Boost, rounded up.
+
+E338 uses `non_central_f.hpp`. No dedicated noncentral
+F sampler was found in the pinned Boost.Random tree.
+Compose the E337 draw X with an independent central
+chi-square Y and compute (X/df1)/(Y/df2), in that
+order. Use (df1, df2, λ) = (0.5, 7, 0), (0.5, 1, 0.25),
+(1, 5, 4), (1.5, 2, 2), (2, 9, 20), (5.5, 3.5, 9),
+(16, 64, 100), (64, 128, 500). Compare at 0.001,
+0.01, 0.05, 0.1 and powers of two from 0.25 through
+256. Both passed all 120 checks. The maximum absolute
+CDF errors were under 0.002916 and 0.003053 respectively
+for Kiln and the Boost composition.

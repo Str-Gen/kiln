@@ -52,3 +52,29 @@ Run `pixi run test-noncentral-chi-squared-sampler`
 for [stream and distribution checks](../tests/test_noncentral_chi_squared_sampler.mojo)
 and `pixi run example-noncentral-chi-squared-sampler`
 for a [biased sensor example](../examples/noncentral_chi_squared_sampler.mojo).
+
+## E338 · Noncentral F
+
+`NoncentralFSampler(df1, df2, noncentrality=0)`
+checks the two degrees in order as in E337, then
+the same λ range. Put a = df1/2 and b = df2/2.
+Draw J as above, followed by independent unit-scale
+gamma draws X with shape a+J and Y with shape b.
+Return (X/a)/(Y/b). Doubling X and Y produces
+the required chi-square components. The denominator
+of X/a stays fixed at a since the statistic is
+defined with the original degrees.
+
+`sample` allows zero after underflow and raises on
+overflow. `sample_log` returns the natural logarithm
+from the same component draws, possibly infinite.
+If a shape correction requires a power of an open
+uniform, combine the adjustments before division on
+the log scale. This preserves a finite ratio even
+when both components have underflowed. With zero
+Poisson rate both methods reproduce `FisherFSampler`.
+
+Run `pixi run test-noncentral-f-sampler` for
+[normalization and range checks](../tests/test_noncentral_f_sampler.mojo)
+and `pixi run example-noncentral-f-sampler` to
+[estimate a rejection probability](../examples/noncentral_f_sampler.mojo).
