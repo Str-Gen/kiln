@@ -17,8 +17,8 @@ element copy, move, allocation or destruction is required by unpack.
 On this pin `Tuple.consume_elements` visits fields individually by
 transfer and the splat operator accepts a VariadicPack. Build that
 pack one reference at a time. At depth i the pack has precisely
-fields 0 through i−1, with the original types and origins. Appending
-field i maintains the invariant. The last specialization checks
+the final i fields in order, with the original types and origins.
+Prepending the preceding field maintains the invariant. The last specialization checks
 each type and forwards the complete pack. There is no library
 arity limit. Compiler resources bound practical arities.
 
@@ -46,3 +46,28 @@ are O(1+k) for k fields with constant-time moves and bounded
 field sizes. More generally the slots need the combined field
 storage plus tags and padding. No dynamic index or heap table
 is required. Pairwise uniqueness checks run at compile time.
+
+## F295 · Bind a tuple prefix
+
+`bind_front(f, prefix^)` takes an ordinary function or callable
+with a known signature and owns it and the tuple. Each type in
+prefix must exactly match the corresponding borrowed parameter
+of f. The prefix can be empty or cover the entire signature.
+Construction performs no calls. Pass the remaining fields as
+individual borrowed arguments to the result. Calling the adapter
+with no arguments runs a fully bound function.
+
+On each call the adapter lends its fields, adds the supplied
+suffix, invokes f once and forwards its result or failure. Reuse
+is valid after a failure. The owned prefix moves with the adapter
+and is released when it dies. Existing borrows of a moved tuple
+end at binding. Each invocation has the same bounds as unpack
+on the full signature. Binding takes O(1+p) field moves and
+stores the p fields and the callback inline. The adapter adds
+no heap allocations. This generalizes binding one leading field
+with partial and lets callers reuse move-only trailing arguments.
+
+On the pinned compiler the private standard-library tuple trait
+supplies the type list used to determine p. An exact Tuple type
+check precedes binding. The remaining types are tabulated from
+parameter p onward at compile time. No run-time count is needed.

@@ -1,5 +1,6 @@
 """Call ordinary functions with heterogeneous argument lists."""
 
+from std.builtin._enum import __TupleLike
 from std.builtin.rebind import downcast
 
 
@@ -16,9 +17,9 @@ struct _Unpack[
     @staticmethod
     @inline(.always)
     def feed[
-        *Args: Movable & Deinitable
-    ](f: Self.F, fields: Tuple[*Self.Ts], *prefix: *Args) raises -> Self.R:
-        # Keep each pack borrowed. At depth i the pack is fields[0:i].
+        P: __TupleLike, *Args: Movable & Deinitable
+    ](f: Self.F, fields: P, *suffix: *Args) raises -> Self.R:
+        # Complete a borrowed suffix by prepending the missing fields.
         comptime if Args.length == Self.Ts.length:
             # The compiler treats the two packs as distinct even at full
             # length. Prove element equality before refining the signature.
@@ -27,9 +28,11 @@ struct _Unpack[
             comptime Target = downcast[
                 Self.F, def(*values: *Args) raises -> Self.R
             ]
-            return _call(rebind[Target](f), *prefix)
+            return _call(rebind[Target](f), *suffix)
         else:
-            return Self.feed(f, fields, *prefix, fields[Args.length])
+            comptime i = Self.Ts.length - Args.length - 1
+            comptime assert type_of(fields[i]) == Self.Ts[i]
+            return Self.feed(f, fields, rebind[Self.Ts[i]](fields[i]), *suffix)
 
 
 def unpack[
@@ -92,3 +95,47 @@ struct TuplePermutation[*order: Int]:
             return slot.take()
 
         return Result(init_with=take)
+
+
+comptime _Arity[P: __TupleLike] = TypeList[
+    Trait=AnyType, P.__element_types
+].length
+comptime _Remaining[
+    P: __TupleLike, *Ts: Movable & Deinitable, i: Int
+]: Movable & Deinitable = Ts[_Arity[P] + i]
+comptime _Suffix[P: __TupleLike, *Ts: Movable & Deinitable] = TypeList.Tabulate[
+    Ts.length - _Arity[P], _Remaining[P, *Ts, i=_]
+]
+
+
+@fieldwise_init
+struct _Bound[
+    R: Movable,
+    *Ts: Movable & Deinitable,
+    F: def(*values: *Ts) raises -> R,
+    P: __TupleLike & Movable & Deinitable,
+](Movable, def(*suffix: *_Suffix[P, *Ts]()) raises -> R):
+    var _f: Self.F
+    var _prefix: Self.P
+
+    def __call__(self, *suffix: *_Suffix[Self.P, *Self.Ts]()) raises -> Self.R:
+        return _Unpack[Self.R, *Self.Ts, F=Self.F].feed(
+            self._f, self._prefix, *suffix
+        )
+
+
+def bind_front[
+    R: Movable,
+    *Ts: Movable & Deinitable,
+    F: def(*values: *Ts) raises -> R,
+    P: __TupleLike & Movable & Deinitable,
+](var f: F, var prefix: P) -> _Bound[R, *Ts, F=F, P=P]:
+    """Own f and its leading tuple. Require exact types, from zero to all.
+
+    Store p leading fields inline with O(1+p) transfers. Borrow them and
+    the remaining arguments on every call, forwarding results and errors
+    as in unpack. Call even a fully bound adapter explicitly to invoke f.
+    """
+    comptime assert _Arity[P] <= Ts.length, "too many bound fields"
+    comptime assert P == Tuple[*Ts.Slice[0, _Arity[P]]()], "wrong prefix types"
+    return {f^, prefix^}

@@ -11933,3 +11933,11 @@ once. Print the Boolean as an integer, a and the pointee, then
 the F293 score via hof::unpack with that signature. Use explicit
 field reads, the pinned Tuple.reverse, move and destruction checks
 and compile-time rejection probes in Mojo.
+
+For F295 bind a and b from F293 using hof::partial. Passing the
+unique owner by value failed to compile under GCC 13.3.0 when
+pack_join tried to build a new pack from a const unique owner.
+Keep b alive in the C++ driver and bind std::cref(b). Invoke the
+same bound callable twice, with c and its complement. Compare
+both scores. Kiln owns the prefix. Check that lifetime, cleanup
+after raising, zero and complete prefixes separately in Mojo.

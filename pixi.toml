@@ -301,6 +301,7 @@ test-f-series = { depends-on = [
     "test-scratch-reuse",
     "test-tuple-unpack",
     "test-tuple-permutation",
+    "test-tuple-partial",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -597,6 +598,7 @@ example-f-series = { depends-on = [
     "example-scratch-reuse",
     "example-tuple-unpack",
     "example-tuple-permutation",
+    "example-tuple-partial",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1186,6 +1188,8 @@ test-tuple-unpack = "mojo run -I src tests/test_tuple_unpack.mojo"
 example-tuple-unpack = "mojo run -I src examples/tuple_unpack.mojo"
 test-tuple-permutation = "mojo run -I src tests/test_tuple_permutation.mojo"
 example-tuple-permutation = "mojo run -I src examples/tuple_permutation.mojo"
+test-tuple-partial = "mojo run -I src tests/test_tuple_partial.mojo"
+example-tuple-partial = "mojo run -I src examples/tuple_partial.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
