@@ -11033,3 +11033,37 @@ index ranges to remove axes and compare every final absolute
 offset and value. All 3,840 pairs agreed. Four Kiln probes
 separately rejected mutation through an immutable projection,
 use after moving the owner, width 32 and fixing the only axis.
+
+## Boost.QVM exact integer matrices
+
+For [exact matrices](exact-matrix.md) use the
+[Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Inspect [QVM](https://github.com/boostorg/qvm/tree/2e574dd16f812b99423ad20fa72b3738ff053390/include/boost/qvm)
+`mat.hpp`, `mat_operations.hpp`, the dimension specializations
+and `detail/{determinant_impl,cofactor_impl}.hpp`. For exact
+comparison use [Boost.Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+`cpp_int`. Compile the C++17 adapter on AMD with GCC 13.3 and
+`-O3 -DNDEBUG -ffp-contract=off`. Compile locked Mojo 1.3.0
+with `-O3 --fp-mode contract=off`.
+
+At each size n = 1…8 take q = 0…95. Reset u to 20261230+q and
+advance the [tail recurrence](#boostaccumulators-weighted-tails)
+once per row-major position. For q < 64 use the unsigned high
+word modulo 13 minus six. Otherwise interpret u as signed Int64
+in two's complement. Replace q = 0,1,3 with identity, zeros and
+ones respectively. For q = 2 or 71 and n > 1 replace the last
+row by the first.
+
+Compute the determinant and each deleted submatrix determinant
+in row-major deletion order. Use independent fraction-free
+elimination in cpp_int. At each column swap in the first nonzero
+pivot when needed and track the sign. Return zero if none exists.
+Update each trailing entry by the two-by-two determinant with the
+pivot divided by the previous pivot, initially one. The final
+signed pivot is the determinant. Set the empty determinant to one.
+For q < 64 and result dimensions 2 through 5 also compare directly
+with QVM `determinant` on signed 64-bit matrices. All intermediates
+fit for this bounded panel. All 20,352 results agreed, including
+5,760 direct QVM calls. Negative probes rejected rectangular,
+nine-row and floating input matrices.

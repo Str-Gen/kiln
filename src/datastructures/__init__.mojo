@@ -1148,6 +1148,7 @@ from .small_determinant import (
     small_determinant,
 )
 from .small_inverse import small_inverse
+from .exact_matrix import exact_determinant, exact_minor
 from .quaternion import (
     Quaternion,
     rotation_quaternion,

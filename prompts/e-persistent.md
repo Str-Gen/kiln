@@ -53,9 +53,26 @@ absolute offsets in the original span to compare across transformations.
 | E275 | Select a subarray by start, count and signed step | Independently enumerate endpoints, unused extreme steps, negatives and unaligned tails. |
 | E276 | Nest slices and fix an axis to reduce rank | Compare explicit coordinate chains, rank-two matrix aliases and origin rejection. |
 
+## Wave 70 · Exact fixed matrices
+
+[Boost.QVM](https://github.com/boostorg/qvm/tree/2e574dd16f812b99423ad20fa72b3738ff053390/include/boost/qvm)
+has fixed-coordinate deletion, determinant and inverse operations.
+Kiln already has a [deletion view](../src/datastructures/minor_matrix.mojo),
+a checked 128-bit [small determinant](../src/datastructures/small_determinant.mojo)
+and a [floating inverse](../docs/e-series/small-inverse.md). Use the
+integer and rational gap in this family. Support dimensions 1–8
+through MatrixRead. Test full-range integers and exact identities.
+
+| ID | Contract | Check |
+|---|---|---|
+| E277 | Exact scalar minor and its determinant kernel | Delete by runtime coordinates. Compare small expansions, huge products, the empty determinant and selective reads. |
+| E278 | Signed cofactor and full cofactor table | Check every sign and Laplace expansion, including singular matrices. |
+| E279 | Exact adjugate | Verify both matrix products against det(A) times identity, including rank-deficient cases. |
+| E280 | Checked exact rational inverse | Reject exactly singular matrices and require zero rational residual on both sides. |
+
 ## Following priorities
 
-Continue E277–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E281–E328 in [table order](persistent.md#blue1--24-waves).
 Add detailed contracts here as gaps are checked. When four rows
 remain, append eight new four-operation waves, keeping the IDs
 unique and prioritizing recurring uses, prerequisites and strong
