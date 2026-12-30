@@ -128,6 +128,8 @@ See the last row for the latest reviewed F-series group.
 | F237–F240 | [Scheme, authority, path and query setters](uri-editor.md) | [Wave 60](f-series/review-wave60.md) |
 | F241–F244 | [Resumable line filters](line-filters.md) | [Wave 61](f-series/review-wave61.md) |
 | F245–F248 | [Bounded owners, eviction, rotation and cloning](pointer-ring.md) | [Wave 62](f-series/review-wave62.md) |
+| F249–F252 | [Borrowed insertion, conflict policies, merge and pages](hash-batches.md) | [Wave 63](f-series/review-wave63.md) |
+| F253–F256 | [Endpoint policies, membership and set operations](continuous-intervals.md) | [Wave 64](f-series/review-wave64.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
@@ -332,7 +334,9 @@ clipping and pointwise whole-map combination. The scalar flat baseline has
 O(log(s+1)) point lookup, O(s+1) single-range mutation and O(s+t+1) binary
 combination. See [contracts, invariants and tests](interval-algebra.md).
 Boost.ICL joining interval_set/interval_map supplies the pinned semantic
-comparison; the stdlib interval tree preserves a different contract.
+comparison. The stdlib interval tree preserves a different contract.
+[Continuous intervals](continuous-intervals.md) support all four
+endpoint policies, numeric lane predicates and inline difference results.
 
 ### Heap variants (value API implemented)
 

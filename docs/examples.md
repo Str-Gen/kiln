@@ -81,6 +81,14 @@ Check each numerical contract for floating-point options such as
 | [Transfer owners and recover evictions](pointer-ring.md#f246--transfer-with-eviction) | `example-pointer-ring-transfer` |
 | [Rotate full and partial rings](pointer-ring.md#f247--rotate-either-ring) | `example-ring-rotation` |
 | [Clone with a custom payload rule](pointer-ring.md#f248--clone-live-payloads) | `example-pointer-ring-clone` |
+| [Keep the first row for each key](hash-batches.md#f249--insert-absent-rows) | `example-hash-insert-range` |
+| [Resolve repeated keys in input order](hash-batches.md#f250--resolve-duplicates-in-input-order) | `example-hash-duplicates` |
+| [Transfer nonconflicting hash entries](hash-batches.md#f251--merge-without-copying) | `example-hash-merge` |
+| [Read map entries into a bounded buffer](hash-batches.md#f252--read-bounded-pages) | `example-hash-entry-cursor` |
+| [Choose open or closed interval ends](continuous-intervals.md#f253--choose-the-endpoints) | `example-interval-bounds` |
+| [Select measurements in a window](continuous-intervals.md#f254--test-membership-and-coverage) | `example-interval-membership` |
+| [Check for a common point](continuous-intervals.md#f255--intersect-two-intervals) | `example-interval-intersection` |
+| [Split an interval by removing a point](continuous-intervals.md#f256--subtract-an-interval) | `example-interval-difference` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

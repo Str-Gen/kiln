@@ -1,5 +1,8 @@
 # Interval sets and maps
 
+Use [continuous intervals](continuous-intervals.md) to choose open or
+closed endpoints independently on a single interval.
+
 `IntervalSet[T]` owns a union of covered ranges. `IntervalMap[T,P]` owns a
 piecewise-constant function with `P.identity()` outside its stored support.
 Both use **half-open intervals `[low,high)`**. Low is included, high excluded;
