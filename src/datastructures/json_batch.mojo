@@ -8,13 +8,35 @@ from .json_edit import (
     json_move,
     json_replace,
 )
+from .json_equality import json_equal
+from .json_pointer import json_pointer
 from .json_tree import JSONDocument
+
+
+def json_test(
+    doc: JSONDocument, path: StringSpan, value: JSONDocument
+) raises JSONTransferError -> Bool:
+    """Compare a selected value by exact JSON equality. Empty path means root.
+
+    Borrow all inputs without copying the documents. Return false on a
+    mismatch. Report lookup and duplicate-name errors separately. Time
+    and space add json_pointer and json_equal costs. See docs/json-patch.md.
+    """
+    var index: Int
+    try:
+        index = json_pointer(doc, path)
+    except err:
+        raise JSONTransferError.target(err)
+    try:
+        return json_equal(doc, value, left_node=index)
+    except err:
+        raise JSONTransferError.comparison(err)
 
 
 union JSONEdit(Copyable, Movable):
     """Own a document edit. Resolve paths only when applying the plan.
 
-    The first two cases own a path and value, remove owns one path,
+    Add, replace and test own a path and value, remove owns one path,
     and transfers own source and destination paths in that order.
     Copying takes O(1+stored bytes and nodes) time and space. Moves
     take O(1). Empty paths name the root.
@@ -22,13 +44,14 @@ union JSONEdit(Copyable, Movable):
 
     case add(String, JSONDocument)
     case replace(String, JSONDocument)
+    case test(String, JSONDocument)
     case remove(String)
     case copy_from(String, String)
     case move_from(String, String)
 
     def _apply(
         self, doc: JSONDocument
-    ) raises JSONTransferError -> JSONDocument:
+    ) raises JSONTransferError -> Optional[JSONDocument]:
         match self:
             case .add(path, value):
                 try:
@@ -40,6 +63,10 @@ union JSONEdit(Copyable, Movable):
                     return json_replace(doc, path, value)
                 except err:
                     raise JSONTransferError.target(err)
+            case .test(path, value):
+                if not json_test(doc, path, value):
+                    raise JSONTransferError.test_failed()
+                return None
             case .remove(path):
                 try:
                     return json_erase(doc, path)
@@ -53,7 +80,7 @@ union JSONEdit(Copyable, Movable):
 
 @fieldwise_init
 struct JSONBatchError(Equatable, ImplicitlyCopyable, Writable):
-    """The first failed edit and the pointer or move rule it violated."""
+    """The first failed edit and its specific reason."""
 
     var index: Int
     var reason: JSONTransferError
@@ -74,18 +101,22 @@ def json_apply(
 
     Stop at the first failure. Return a detached snapshot, even for an
     empty plan. Time sums the step costs, space is bounded by the largest
-    single step. Empty costs O(input size+1) time and space.
+    single step. All-test and empty plans add one O(1+input size) copy.
     """
-    if not edits:
-        return doc.copy()
-    var i = 0
-    try:
-        # Apply the first command directly to the caller's document.
-        var current = edits[0]._apply(doc)
-        i = 1
-        while i < len(edits):
-            current = edits[i]._apply(current)
-            i += 1
-        return current^
-    except err:
-        raise JSONBatchError(i, err)
+    var current = Optional[JSONDocument]()
+    for i in range(len(edits)):
+        try:
+            # Tests return no replacement. Keep borrowing the original
+            # until the first mutating edit produces a private snapshot.
+            var result: Optional[JSONDocument]
+            if current:
+                result = edits[i]._apply(current.value())
+            else:
+                result = edits[i]._apply(doc)
+            if result:
+                current = result^
+        except err:
+            raise JSONBatchError(i, err)
+    if current:
+        return current.take()
+    return doc.copy()

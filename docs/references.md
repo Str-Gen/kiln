@@ -12789,3 +12789,14 @@ Use nine base values `null`, `false`, `true`, `0`, `-7`, `"a"`,
 `[]`, `{}` and `{"q":[3,0]}`. For each ordered pair also include
 the two-element array and the object with names a and b in both
 member orders. All 63,504 pairwise results agreed.
+
+For F338 compare a guard before and after a replacement using
+Boost `value::at_pointer` and `operator==` in the F337 shared domain.
+Check command index, guard outcome and unchanged original input on
+failure. Validate missing names, ambiguous subtrees and exact decimal
+semantics separately in Mojo.
+For each n from 1 through 64 use an object with member a/b holding
+the array 0 through n−1. For each k test element k through `/a~1b/k`,
+replace it by k+10 and test again. Independently increment each
+expected value by zero or one. Return the original element upon
+failure. All 8,320 outcomes agreed.

@@ -9,7 +9,14 @@ from .json_pointer import (
     _resolve,
     _select,
 )
-from .json_tree import JSONDocument, JSONKind, _DocumentStorage, _Node, _Branch
+from .json_tree import (
+    JSONAccessError,
+    JSONDocument,
+    JSONKind,
+    _DocumentStorage,
+    _Node,
+    _Branch,
+)
 
 
 def _past(doc: JSONDocument, var i: Int) -> Int:
@@ -306,11 +313,13 @@ def _add(
 
 
 union JSONTransferError(Equatable, ImplicitlyCopyable, Writable):
-    """The failed endpoint and its original pointer error and byte offset."""
+    """A pointer error, invalid move or failed JSON Patch guard."""
 
     case source(JSONPointerError)
     case target(JSONPointerError)
     case descendant()
+    case comparison(JSONAccessError)
+    case test_failed()
 
 
 def json_copy(

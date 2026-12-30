@@ -344,6 +344,7 @@ test-f-series = { depends-on = [
     "test-dot-chains",
     "test-read-graphviz",
     "test-json-equal",
+    "test-json-test",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -683,6 +684,7 @@ example-f-series = { depends-on = [
     "example-dot-chains",
     "example-read-graphviz",
     "example-json-equal",
+    "example-json-test",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1358,6 +1360,8 @@ test-read-graphviz = "mojo run -I src tests/test_read_graphviz.mojo"
 example-read-graphviz = "mojo run -I src examples/read_graphviz.mojo"
 test-json-equal = "mojo run -I src tests/test_json_equal.mojo"
 example-json-equal = "mojo run -I src examples/json_equal.mojo"
+test-json-test = "mojo run -I src tests/test_json_test.mojo"
+example-json-test = "mojo run -I src examples/json_test.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

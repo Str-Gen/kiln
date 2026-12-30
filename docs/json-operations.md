@@ -98,7 +98,8 @@ All traversal is iterative.
 
 `JSONEdit` owns its path strings and any value document. Use
 `.add(path, value)`, `.replace(path, value)`, `.remove(path)`,
-`.copy_from(source, path)` or `.move_from(source, path)`. Copying
+`.copy_from(source, path)` or `.move_from(source, path)`. F338 adds a
+[nonmutating test](json-patch.md#f338--testing-an-edit-precondition). Copying
 a command costs O(1+stored bytes and nodes) time and space. Moving
 one costs O(1). The typed variants cannot omit a required value or
 source. Paths are checked when the command runs.
@@ -113,8 +114,8 @@ consumes the commands. Only the complete result escapes.
 On the first failure, discard the private intermediate document
 and raise `JSONBatchError`. Its `index` is zero-based relative to
 the supplied span. Its `reason` is a `JSONTransferError` with the
-source, target or descendant error. Single-path commands always
-report a target error. Later commands are never examined.
+source, target, descendant or test error. A failed pointer in a
+single-path command reports a target error. Later commands are never examined.
 
 Inductively each private snapshot equals the valid prefix applied
 so far. Retaining at most the current step's input, intermediate
