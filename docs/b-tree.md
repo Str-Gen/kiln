@@ -28,6 +28,8 @@ concurrent access and reentrant mutation from key operations.
 | `remove(key) -> Bool` | Borrows query; destroys one equivalent stored key; False with no mutation if absent. |
 | `len(tree)` | Number of unique keys; zero when empty. |
 | `minimum()` / `maximum()` | Return independent key copies; raise Error when empty, with the existing tree error messages. |
+| `successor(key)` / `predecessor(key)` | Independent copy of the nearest strictly greater or smaller key, or None; key need not be stored. |
+| `search(key)` / `delete(key)` | Textbook names for `in` and `remove`. |
 | `to_list()` | Independent ascending key copies; empty list for an empty tree. |
 | `tree.copy()` | Independent nodes, lists, and key copies, including empty trees. |
 | `var moved = tree^` | Constant-time ownership transfer; Mojo consumes the source. Assignment also destroys the destination's old contents. |
@@ -113,6 +115,7 @@ not elapsed-time claims or averages:
 | Insert | O(H), including duplicate precheck | O(log(n+1)) comparisons, O(t H) moves/shifts | At most H+1 new nodes; none for duplicates |
 | Remove | O(H), including existence precheck and sibling/extreme accesses | O(log(n+1)) comparisons, O(t H) moves; O(H) key copies | No new nodes or List buffer growth; O(H) node frees; key copies may allocate |
 | Minimum/maximum | O(H) | No key comparisons, one key copy | Key-copy allocation only |
+| Successor/predecessor | O(H) | O(log(n+1)) comparisons, at most one key copy | Key-copy allocation only |
 | to_list | O(N) | Exactly n key copies, O(n+N) traversal work | One output buffer of n slots, plus key-copy allocations |
 | copy | O(N) | n key copies, O(n+N) traversal/link work | N nodes, their reserved buffers, and key-copy allocations |
 | clear/destruction | O(N) | n key destructions, O(n+N) traversal work | N node/buffer releases |

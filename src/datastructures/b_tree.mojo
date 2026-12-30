@@ -109,6 +109,49 @@ struct BTree[T: Copyable & Deinitable & Comparable, t: Int](
             current = node[].children[i]
         return False
 
+    def search(self, key: Self.T) -> Bool:
+        """Textbook name for `__contains__`: same result and cost."""
+        return key in self
+
+    def successor(self, key: Self.T) -> Optional[Self.T]:
+        """Copy the least key greater than `key`, or None if there is none.
+
+        `key` need not be stored. O(log(n+1)) comparisons, O(H) nodes.
+        """
+        return self._neighbor[True](key)
+
+    def predecessor(self, key: Self.T) -> Optional[Self.T]:
+        """Copy the greatest key less than `key`, or None if there is none.
+
+        `key` need not be stored. O(log(n+1)) comparisons, O(H) nodes.
+        """
+        return self._neighbor[False](key)
+
+    def _neighbor[after: Bool](self, key: Self.T) -> Optional[Self.T]:
+        # The deepest separator next to the search path is the closest key.
+        var holder: _Link = None
+        var slot = 0
+        var current = self._root
+        while current:
+            var node = self._node(current)
+            var i = self._index(current, key)
+            comptime if after:
+                if i < len(node[].keys) and not key < node[].keys[i]:
+                    i += 1
+                if i < len(node[].keys):
+                    holder = current
+                    slot = i
+            else:
+                if i > 0:
+                    holder = current
+                    slot = i - 1
+            if len(node[].children) == 0:
+                break
+            current = node[].children[i]
+        if not holder:
+            return None
+        return self._node(holder)[].keys[slot].copy()
+
     def _split(mut self, parent: _Link, i: Int):
         var p = self._node(parent)
         var left = self._node(p[].children[i])
@@ -249,6 +292,10 @@ struct BTree[T: Copyable & Deinitable & Comparable, t: Int](
                 self._root = None
             self._destroy(old)
         return True
+
+    def delete(mut self, key: Self.T) -> Bool:
+        """Textbook name for `remove`: same result and cost."""
+        return self.remove(key)
 
     def minimum(self) raises -> Self.T:
         """Copy least key, O(H) nodes; raise Error if empty."""
