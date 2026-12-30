@@ -337,3 +337,25 @@ arithmetic and bit models to resolve disagreements.
 | E342 | Exact binary64 string using the same API. | Extreme exponents, neighboring doubles, trailing nibbles and sign. |
 | E343 | Atomic bounded writes for both types. | All short capacities, offset buffers, guards and nonfinite errors. |
 | E344 | Prefix parser rounded once to the target type. | Ties, overflow, subnormals, long mantissas and exact round trips. |
+
+## Second extension · E361–E392
+
+Renewed at the end of wave 86, with four rows
+still available. Start with reusable inference,
+sparse solves and frequency-domain operations.
+The next rows depend on the mixed-axis, custom
+dimension and spherical work already in the tree.
+Check overlaps and external coverage again before
+each wave. Keep the same four-ID validation cadence
+and add another eight rows by wave 94.
+
+| Wave | IDs | Four operations in order | Independent check |
+|---|---|---|---|
+| 91 | E361–364 | Exact binomial lower confidence bound, upper bound, two-sided interval, one-sided and equal-tail tests | Enumerate small binomial probabilities, invert tail equations, check zero and all successes. |
+| 92 | E365–368 | Lower CSR substitution, upper substitution, transposed solve, multiple right-hand sides | Reconstruct the original right-hand sides and compare with packed triangular solves, including implicit unit diagonals. |
+| 93 | E369–372 | Real circular convolution, circular correlation, lag-ordered linear correlation, one-sided energy spectrum | Direct cyclic and lag sums, alternating signs, prime lengths and Parseval normalization. |
+| 94 | E373–376 | Mixed histogram axis coarsening, remainder and flow handling, ordered axis permutation, same-layout checked merge | Tuple-key aggregation and exact accounting of every removed cell under order-sensitive policies. |
+| 95 | E377–380 | Typed affine units, absolute conversion, difference of points, translation by a mixed-scale quantity | Exact rational models, signed offsets, representable cancellation and forbidden point addition. |
+| 96 | E381–384 | Spherical Mercator forward and inverse, stereographic forward and inverse | Equator, poles, antipodal exclusion, central meridians, round trips and independent geometric formulas. |
+| 97 | E385–388 | Haar analysis, synthesis, multilevel decomposition, thresholded reconstruction | Explicit sum and difference trees, odd endpoints, impulse response, exact energy on dyadic examples. |
+| 98 | E389–392 | Geometric mean, harmonic mean, weighted geometric mean, weighted harmonic mean for positive streams | Exact rational reciprocals, logarithmic symmetry, replicated samples and mixed magnitudes. |
