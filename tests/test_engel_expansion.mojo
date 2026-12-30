@@ -126,5 +126,25 @@ def test_rejections() raises:
             _ = f.prefix(k)
 
 
+def test_word_boundary_and_prefix_carry() raises:
+    for bits in [31, 32, 63, 64, 65, 127]:
+        var power = BigInt(1) << bits
+        for offset in [-1, 0, 1]:
+            var b = power + BigInt(offset)
+            var tiny = BigRational(BigInt(1), b.copy())
+            var z = EngelExpansion(tiny)
+            assert_equal(z.digits()[0], b)
+            assert_equal(z.prefix(), tiny)
+        for whole in [0, 1, 3]:
+            var x = BigRational(
+                BigInt(whole + 1) * power - BigInt(1), power.copy()
+            )
+            var f = EngelExpansion(x)
+            assert_equal(len(f), bits + whole)
+            assert_equal(f.prefix(), x)
+            for i in range(len(f)):
+                assert_equal(f.digits()[i], BigInt(1 if i < whole else 2))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

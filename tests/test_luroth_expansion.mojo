@@ -138,5 +138,28 @@ def test_caps_and_errors() raises:
         _ = LurothExpansion(one, max_terms=-1)
 
 
+def test_word_boundary_and_prefix_carry() raises:
+    for bits in [31, 32, 63, 64, 65, 127]:
+        var power = BigInt(1) << bits
+        for offset in [-1, 0, 1]:
+            var b = power + BigInt(offset)
+            var x = BigRational(BigInt(1), b.copy())
+            var f = LurothExpansion(x)
+            assert_equal(f.digits()[1], b - BigInt(1))
+            var lo, hi = f.cylinder(2)
+            assert_equal(lo, x)
+            assert_equal(hi, BigRational(BigInt(1), b - BigInt(1)))
+        var y = BigRational(BigInt(-1), power.copy())
+        var g = LurothExpansion(y)
+        assert_equal(len(g), bits + 1)
+        assert_equal(g.prefix(), y)
+        assert_equal(g.cylinder(len(g))[1], BigRational())
+    var max_word = BigInt.from_unsigned(UInt64.max)
+    var z = BigRational(max_word - BigInt(2), max_word.copy())
+    var h = LurothExpansion(z, max_terms=66)
+    var a, b = h.cylinder(len(h))
+    assert_true(a <= z and z < b)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

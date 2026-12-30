@@ -10636,6 +10636,14 @@ Compare both endpoints p/q and (p+1)/q, every digit, length
 and completion flag, including the integer part in the 19-term
 cap. All 8,647 cases matched the integer and rational model above.
 
+To stress the word-sized paths, reset s to 20261230 and use
+successive outputs of the recurrence above (with low bit forced
+on after each update, retaining the original state) as unsigned
+numerator and denominator. For 4,096 pairs compare Engel with cap
+37 and Lüroth for both signs with cap 19. Check length, completion
+and exact prefix plus the upper Lüroth endpoint against the same
+integer models. All 12,288 expansions agreed.
+
 ### Boost.Math square and box integration
 
 Use the same Boost.Math revision and Boost Software License as for

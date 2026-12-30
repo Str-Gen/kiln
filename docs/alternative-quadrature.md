@@ -84,6 +84,15 @@ and O(M) scratch for M words in the largest intermediate. Add one
 can require O(j W) words even for a small reduced result. Cylinder
 queries have the same bounds with two final reductions.
 
+When the post-floor numerator magnitude and denominator fit UInt64,
+use the same recurrences directly in words. The new numerator cannot
+overflow since q(a−s) ≤ qa ≤ b, and a quotient increment requires
+a nonzero remainder. During reconstruction fold a suffix in words,
+checking products in UInt128 before narrowing. If the denominator
+factor qd already exceeds UInt64, switch before multiplying it by
+d+1. Otherwise even that second product fits UInt128. Resume at
+the same unprocessed digit with arbitrary precision as needed.
+
 ## Unit-square cubature
 
 [`integrate_unit_square(f)`](../examples/unit_square.mojo) integrates

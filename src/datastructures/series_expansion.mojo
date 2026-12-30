@@ -79,6 +79,24 @@ struct _SeriesExpansion[luroth: Bool](Copyable, Movable, Sized):
                 rest = _difference_words(b, rest)
             self._digits.append(BigInt(_words=integer^, negative=negative))
             a = rest^
+        if len(a) <= 2 and len(b) <= 2:
+            # Stay in machine words throughout. For Engel, a-r < a.
+            # For Lüroth, q*(a-r) <= q*a <= b. A nonzero remainder
+            # implies q < b, so the upward adjustment fits as well.
+            var num = BigInt(_words=a^, negative=False)._unsigned()
+            var den = value.denominator()._unsigned()
+            while num and len(self._digits) < max_terms:
+                var digit = den // num
+                var rem = den % num
+                comptime if Self.luroth:
+                    num = digit * (num - rem) if rem else 0
+                    digit -= UInt64(not rem)
+                else:
+                    num = num - rem if rem else 0
+                    digit += UInt64(Bool(rem))
+                self._digits.append(BigInt.from_unsigned(digit))
+            self._exact = not num
+            return
         while a and len(self._digits) < max_terms:
             # Write b=q*a+r. Engel takes ceil(b/a). Lüroth takes
             # ceil(b/a)-1. Either terminates at the first exact quotient.
@@ -109,11 +127,37 @@ struct _SeriesExpansion[luroth: Bool](Copyable, Movable, Sized):
         return self._digits[:]
 
     def _fold(self, terms: Int) -> Tuple[BigInt, BigInt]:
-        var a = BigInt()
-        var b = BigInt(1)
+        # Fold the longest suffix that fits two UInt64s. Form one
+        # product at a time in UInt128 and widen before losing a bit.
+        var stop = Int(Self.luroth)
+        var end = terms
+        var p = UInt64(0)
+        var q = UInt64(1)
+        while end > stop:
+            ref digit = self._digits[end - 1]
+            if len(digit._words) > 2:
+                break
+            var d = UInt128(digit._unsigned())
+            var scaled = UInt128(q) * d
+            if scaled > UInt128(UInt64.max):
+                break
+            var next_p = UInt128(p)
+            var next_q = scaled
+            comptime if Self.luroth:
+                next_p += scaled
+                next_q *= d + 1
+            else:
+                next_p += UInt128(q)
+            if (next_p | next_q) > UInt128(UInt64.max):
+                break
+            p = UInt64(next_p)
+            q = UInt64(next_q)
+            end -= 1
+        var a = BigInt.from_unsigned(p)
+        var b = BigInt.from_unsigned(q)
         # Defer reduction so consecutive Lüroth endpoints differ
         # by exactly one unit of the unreduced denominator.
-        for i in range(terms - 1, Int(Self.luroth) - 1, -1):
+        for i in range(end - 1, stop - 1, -1):
             ref d = self._digits[i]
             comptime if Self.luroth:
                 var scaled = b * d
