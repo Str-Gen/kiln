@@ -14448,3 +14448,11 @@ offers byte searches and slices, with no corresponding DOT parser.
   a directed edge to sink. Compare all 2,112 source names and
   location lists after parsing. Check empty names, ownership and
   malformed input offsets separately.
+- F427 tests all directed and undirected three-endpoint chains
+  over the following 16 spellings, with a single x=q attribute.
+  Use a, b, a:p, b:p, a:sw, c:p:n, c:q:w, b:s:e, "u:v",
+  "u:v":c, a:"p:q", b:"node":_, 0:1, −2:u (ASCII minus),
+  a:p:q and b:p:s. Compare 8,192 ordered chains, both locations
+  and node names on both links, plus the attribute. Check
+  reversed strict updates and loops with independent fixtures
+  because Boost's strict-edge rules differ as noted in F335.

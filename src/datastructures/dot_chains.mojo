@@ -2,6 +2,7 @@
 
 from std.collections import ImmSpan
 from .dot_defaults import DOTDefaults, DOTScope, _Attrs
+from .dot_ports import DOTEndpoint, DOTPort
 from .dot_tokens import DOTError
 from .graph import AdjacencyListGraph
 
@@ -14,13 +15,30 @@ struct DOTNode(Copyable, Movable):
     var attributes: _Attrs
 
 
-@fieldwise_init
 struct DOTEdge(Copyable, Movable):
     """First encounter orientation, dense endpoints and owned attributes."""
 
     var source: Int
     var target: Int
     var attributes: _Attrs
+    var source_port: Optional[DOTPort]
+    var target_port: Optional[DOTPort]
+
+    def __init__(
+        out self,
+        source: Int,
+        target: Int,
+        var attributes: _Attrs,
+        *,
+        var source_port: Optional[DOTPort] = None,
+        var target_port: Optional[DOTPort] = None,
+    ):
+        """Own both endpoint annotations and the attribute map by transfer."""
+        self.source = source
+        self.target = target
+        self.attributes = attributes^
+        self.source_port = source_port^
+        self.target_port = target_port^
 
 
 struct DOTTopology(Copyable, Movable):
@@ -105,17 +123,46 @@ struct DOTTopology(Copyable, Movable):
         self._nodes[id].attributes.update(attrs)
         return id
 
-    def _link(mut self, u: Int, v: Int, defaults: DOTDefaults, attrs: _Attrs):
+    def _link(
+        mut self,
+        u: Int,
+        v: Int,
+        defaults: DOTDefaults,
+        attrs: _Attrs,
+        source: Optional[DOTPort] = None,
+        target: Optional[DOTPort] = None,
+    ):
         if self._strict:
             var key = (v, u) if not self._directed and u > v else (u, v)
             var found = self._pairs.get(key, -1)
             if found >= 0:
-                self._edges[found].attributes.update(attrs)
+                ref edge = self._edges[found]
+                edge.attributes.update(attrs)
+                # A strict undirected repeat can reverse the stored link.
+                # Omitted fields leave the existing annotations untouched.
+                if edge.source == u:
+                    if source:
+                        edge.source_port = source.copy()
+                    if target:
+                        edge.target_port = target.copy()
+                else:
+                    if source:
+                        edge.target_port = source.copy()
+                    if target:
+                        edge.source_port = target.copy()
                 return
             self._pairs[key] = len(self._edges)
         var effective = defaults.attributes(DOTScope.edge)
         effective.update(attrs)
-        self._edges.append(DOTEdge(u, v, effective^))
+        self._edges.append(
+            DOTEdge(
+                u,
+                v,
+                effective^,
+                source_port=source.copy(),
+                target_port=target.copy(),
+            )
+        )
 
     def add_chain(
         mut self,
@@ -135,6 +182,31 @@ struct DOTTopology(Copyable, Movable):
         for i in range(1, len(names)):
             var v = self._intern(names[i], defaults)
             self._link(u, v, defaults, attrs)
+            u = v
+        return len(self._edges) - before
+
+    def add_endpoints(
+        mut self,
+        endpoints: ImmSpan[DOTEndpoint, _],
+        defaults: DOTDefaults = DOTDefaults(),
+        attrs: _Attrs = _Attrs(),
+    ) raises DOTError -> Int:
+        """Expand a borrowed chain. Return the number of new logical edges.
+
+        Reject fewer than two endpoints before mutation. Intern by name,
+        retaining explicit ports per edge in first-encounter orientation.
+        Expected amortized linear work in endpoints and bytes plus maps.
+        As with add_chain, end all record borrows before mutation.
+        """
+        if len(endpoints) < 2:
+            raise DOTError.short_chain()
+        var before = len(self._edges)
+        var u = self._intern(endpoints[0].name, defaults)
+        for i in range(1, len(endpoints)):
+            var v = self._intern(endpoints[i].name, defaults)
+            self._link(
+                u, v, defaults, attrs, endpoints[i - 1].port, endpoints[i].port
+            )
             u = v
         return len(self._edges) - before
 

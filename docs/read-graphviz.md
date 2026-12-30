@@ -167,3 +167,27 @@ nonstandard spellings. Quoted empty strings are present. No
 layout or port existence checks. All input may be released
 afterward. Parsing and deep copies take O(1 + bytes) work and
 space. Fieldwise constructors consume their owned arguments.
+
+## F427 · Port-qualified edge chains
+
+Pass `ports=True` to `read_graphviz` to accept F426 endpoints
+on node and edge statements. The default retains F336 syntax.
+Only the name identifies a node. A standalone node statement
+discards its port. Each chain link owns independent source_port
+and target_port fields on DOTEdge. Unqualified endpoints have
+None. A middle endpoint contributes to both adjacent links.
+These annotations have no effect on adjacency, attributes or
+default scopes. The reader retains the F336 bounds with extra
+linear work and space for expanded port text.
+
+`DOTTopology.add_endpoints(endpoints, defaults, attrs)` borrows
+a span of DOTEndpoint values and has the same defaults, return
+value, short-chain rejection and invalidation as add_chain.
+Time is expected amortized linear in occurrences and bytes plus
+map operations and attribute copies. Store at most two ports
+per edge, copying strings into the topology. A strict repeat
+updates only explicit ports and attributes. An omitted port
+preserves the previous value. Keep the first edge orientation.
+For an undirected reverse, swap the incoming ports to match
+that orientation. A loop uses written order. Non-strict edges
+always retain their own endpoint records.

@@ -3,6 +3,7 @@
 from std.collections import Set
 from .dot_chains import DOTTopology
 from .dot_defaults import DOTDefaults, DOTScope, _Attrs, _DOTInput
+from .dot_ports import DOTEndpoint, _endpoint
 from .dot_tokens import DOTError, DOTTokenKind
 
 
@@ -27,6 +28,7 @@ def _statement[
     mut stream: _DOTInput[width, o],
     mut graph: DOTTopology,
     mut defaults: DOTDefaults,
+    ports: Bool,
 ) raises DOTError:
     var kind = stream.current.kind
     if kind == _K.graph or kind == _K.node or kind == _K.edge:
@@ -46,12 +48,25 @@ def _statement[
         var value = stream.name()
         defaults.set(DOTScope.graph, first, value)
         return
+    var op = _K.arrow if graph.directed() else _K.dash
+    if ports:
+        var start = _endpoint(stream, first^)
+        if stream.current.kind != _K.arrow and stream.current.kind != _K.dash:
+            _ = graph.add_node(start.name, defaults, stream.attrs())
+            return
+        var endpoints = List[DOTEndpoint]()
+        endpoints.append(start^)
+        while stream.current.kind == _K.arrow or stream.current.kind == _K.dash:
+            stream.expect(op)
+            var name = stream.name()
+            endpoints.append(_endpoint(stream, name^))
+        _ = graph.add_endpoints(endpoints, defaults, stream.attrs())
+        return
     if stream.current.kind != _K.arrow and stream.current.kind != _K.dash:
         _ = graph.add_node(first, defaults, stream.attrs())
         return
     var names = List[String]()
     names.append(first^)
-    var op = _K.arrow if graph.directed() else _K.dash
     while stream.current.kind == _K.arrow or stream.current.kind == _K.dash:
         stream.expect(op)
         names.append(stream.name())
@@ -60,9 +75,10 @@ def _statement[
 
 def read_graphviz[
     o: ImmOrigin, //, width: Int = 1
-](text: StringSpan[o]) raises DOTError -> DOTDocument:
+](text: StringSpan[o], *, ports: Bool = False) raises DOTError -> DOTDocument:
     """Parse one DOT document and own all results. Use DOTLexer widths.
 
+    Set ports=True to retain optional edge port suffixes.
     Require a complete graph or digraph. Reject blank input and trailing
     tokens. Nested blocks scope defaults and share node identity.
     Expected linear work in input plus map operations and expanded
@@ -103,6 +119,6 @@ def read_graphviz[
         elif kind == _K.semicolon:
             _ = stream.take()
         else:
-            _statement(stream, graph, defaults)
+            _statement(stream, graph, defaults, ports)
     stream.expect(_K.end)
     return {name^, defaults.attributes(DOTScope.graph), graph^}
