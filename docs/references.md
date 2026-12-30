@@ -12481,3 +12481,13 @@ odd symmetry, exact zero, and the analytic small
 and saturation brackets for |x| < 2^−28 and
 |x| ≥ 20. All 49,166 pairs matched exactly.
 The Boost.Interval policy missed 27,115 brackets.
+
+For E352 compare `atan` using odd symmetry, exact
+zero, analytic brackets for |x| < 2^−28 and
+high precision otherwise. All 49,166 pairs matched.
+The Boost.Interval policy missed 47,109 brackets.
+Of the first 25,601 point records, only zero gave
+the same two endpoints under that policy. Retain
+mixed-endpoint intervals for the performance
+comparison. Parameterizing the odd reciprocal tables
+also preserved all 27,199 E290 log records.

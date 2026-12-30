@@ -135,9 +135,9 @@ def interval_exp(x: RealInterval) -> RealInterval:
     return RealInterval(first.lower(), _exp_point(x.upper()).upper())
 
 
-def _odd_reciprocals[first: Int]() -> Array[Int128, 13]:
-    var a = Array[Int128, 13](fill=0)
-    for i in range(13):
+def _odd_reciprocals[first: Int, n: Int = 13]() -> Array[Int128, n]:
+    var a = Array[Int128, n](fill=0)
+    for i in range(n):
         a[i] = _ONE // Int128(4 * i + first)
     return a^
 
@@ -538,3 +538,53 @@ def interval_tanh(x: RealInterval) -> RealInterval:
     retained storage. Constant worst-case time and space. Return by value.
     """
     return _odd_image(x, _tanh_point)
+
+
+def _atan_reduced(a: Int128) -> Int128:
+    # Split the series at degree 111 into positive Horner chains
+    # at z^2=a^4. Both chains use the same odd divisors as log.
+    comptime ce = _odd_reciprocals[1, 28]()
+    comptime co = _odd_reciprocals[3, 28]()
+    ref evens = global_constant[ce]()
+    ref odds = global_constant[co]()
+    var z = _product(a, a)
+    var even, odd = _interleaved(_product(z, z), evens, odds)
+    return _product(a, even - _product(z, odd))
+
+
+def _atan_point(x: Float64) -> RealInterval:
+    if x == 0:
+        return RealInterval(0)
+    if x < _CUBIC_CUTOFF:
+        return RealInterval(nextafter(x, Float64(0)), x)
+    if x >= Float64(1 << 56):
+        # The distance to the limiting angle is at most 1/x.
+        return _bounds(_HALF_PI, (Int128(1) << 56) + 1)
+    if x == 1:
+        return _bounds(_HALF_PI >> 1, 1)
+    var f = _Factor(x)
+    var a: Int128
+    if x > 1:
+        var significand = Int128(f.mantissa) << 60
+        a = _reciprocal_fixed(significand) >> Int128(f.shift - 1022)
+    else:
+        a = Int128(f.mantissa) << Int128(f.shift - 962)
+    var shift = a > (_ONE >> 1)
+    if shift:
+        a = _product(_ONE - a, _reciprocal_fixed(_ONE + a))
+    var y = _atan_reduced(a)
+    if shift:
+        y = (_HALF_PI >> 1) - y
+    if x > 1:
+        y = _HALF_PI - y
+    return _bounds(y, 48)
+
+
+def interval_atan(x: RealInterval) -> RealInterval:
+    """Enclose atan in radians, preserving empty input.
+
+    Any closed interval is accepted, with limits -pi/2 and pi/2 at
+    unbounded ends. Return by value, retaining no storage and changing
+    no inputs. Constant worst-case time and space for binary64.
+    """
+    return _odd_image(x, _atan_point)

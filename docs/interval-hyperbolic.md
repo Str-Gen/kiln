@@ -150,3 +150,54 @@ Run `pixi run test-interval-tanh` for
 [exact ratio bounds](../tests/test_interval_tanh.mojo)
 and `pixi run example-interval-tanh` for
 [a saturated interval](../examples/interval_tanh.mojo).
+
+## E352 · Arctangent
+
+`interval_atan(x)` returns a radian enclosure using
+odd symmetry, monotonicity and the limits ±π/2.
+At t = 0 return zero. For 0 < t < 2^−28 integrate
+s²/(1+s²) to see that t−atan(t) < t³/3. Use
+the predecessor and t. At t ≥ 2^56 the distance
+to π/2 is at most 1/t ≤ 2^−56. Widen the floored
+half-pi constant by 2^56+1 fixed-point units.
+At one use the quarter-pi constant with one unit
+of error. Both constants follow from
+[Machin's formula](../tests/test_interval_sin.mojo).
+
+For larger-than-one finite inputs below the cutoff,
+normalize t = D·2^e with 1 ≤ D < 2. Use the
+[reciprocal](#reciprocal-refinement) of D and a
+right shift by e to enclose the reduction error
+in 1/t by five units. The final angle is π/2
+minus the reduced angle. Otherwise start with the
+exact fixed-point t. For a reduced argument u above
+1/2 use π/4−atan((1−u)/(1+u)). The denominator
+lies in [1,2), since t = 1 was removed and the
+binary64 neighbors around one are many units
+away. The computed ratio has at most five further
+units of error. The derivative of atan is bounded
+by one, so each perturbation costs at most its
+absolute size in the final angle.
+
+For the resulting 0 ≤ a ≤ 1/2 take z = a² and
+sum the alternating series as
+
+    a (A(z²) − z B(z²))
+    A(y) = Σ y^j/(4j+1)     B(y) = Σ y^j/(4j+3).
+
+Use j = 0…27. The omitted term a^113/113 is
+below one unit. The squared variable z² has error
+below two units. Each Horner suffix is bounded by
+16/15, with error below five units by induction
+since 2·16/15 + 5/16 + 2 < 5. Multiplying B by z
+costs below four units including the input errors.
+The final multiplication and truncation of the
+series give less than eight units in all. Two
+angular subtractions cost at most two constant
+units. A 48-unit allowance covers the reductions,
+series and constants before directed conversion.
+
+Run `pixi run test-interval-atan` for
+[alternating bounds and reciprocal identities](../tests/test_interval_atan.mojo)
+and `pixi run example-interval-atan` for
+[an unbounded slope](../examples/interval_atan.mojo).
