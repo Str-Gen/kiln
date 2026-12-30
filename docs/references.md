@@ -12124,3 +12124,29 @@ packed transform in Kiln. Allow 10⁻¹¹ times the larger
 of one and the product of the two absolute input sums.
 All 506,588 coefficients across four widths passed
 within 7.41×10⁻¹⁷ on this scale.
+
+## Boost.Histogram growing axes
+
+Use [Histogram f9017f94684583eeef80eb230768c932a8a6e76c](https://github.com/boostorg/histogram/tree/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43).
+Use the [E233 build and Boost Software License 1.0](#numerical-panels-from-e233).
+Read `axis/integer.hpp`, `axis/regular.hpp`,
+`axis/category.hpp`, `axis/option.hpp` and
+`detail/fill.hpp`. Set `axis::option::growth_t` alone
+and use `make_histogram_with(std::vector<uint64_t>(),axis)`.
+Keep a separate copy of the axis to observe `update`
+and signed shifts. Kiln's pinned standard library has
+lists and dictionaries but no matching histogram API.
+Use dictionary counts as a separate native model.
+
+For E333 start an `axis::integer<int>` with the above
+options at [−2,3). Set unsigned 64-bit state to 20261230.
+Advance by multiplying by 6364136223846793005 and adding
+1442695040888963407 modulo 2⁶⁴ before each i = 0,…,65536.
+For i < 1024 use x = i for odd i and −i for even i.
+Otherwise use the high word modulo 2049 minus 1024.
+Insert with weight i mod 17, including zero. Emit the
+prior index, new index, signed shift, low and high
+endpoints and new cell count. For i divisible by 1024
+also emit all counts in bin order. All 524,358 integer
+fields matched exactly.

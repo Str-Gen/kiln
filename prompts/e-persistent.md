@@ -291,3 +291,19 @@ two and lengths with large prime factors.
 | E330 | Normalized inverse transform on the same plan. | Direct positive-sign sums, round trips, conjugate reflection, large intermediates. |
 | E331 | Real half-spectrum forward and inverse, with explicit original length. | Even and odd mirrors, DC and Nyquist constraints, full complex reconstruction. |
 | E332 | Linear convolution of finite real sequences. | Independent nested sums, offset spans, empty factors, impulses and dynamic range. |
+
+## Wave 84 · Growing histograms
+
+Keep all previously registered cells at the same
+coordinates. Report index shifts and bound dense storage.
+Reuse the existing accumulator policies and support
+independent frozen axis snapshots. Compare exact bins
+and shifts to Boost.Histogram growth axes and to pinned
+standard library dictionaries.
+
+| ID | Contract | Check |
+|---|---|---|
+| E333 | Growing integer intervals and two-ended histogram storage. | Alternating prepend and append, weighted cells, checked keys and rejected growth. |
+| E334 | Anchored regular bins with stable floating boundaries. | Neighboring representable values, fractional steps, collapsed edges and nonfinite rejection. |
+| E335 | Categories assigned in first-seen order. | Owned labels, collisions, initial duplicates and independent copies. |
+| E336 | Atomic span updates with optional parallel amounts. | Scalar replay, shifts, ordered policies, repeated bins, late errors and offsets. |

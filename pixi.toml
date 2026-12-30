@@ -1160,6 +1160,7 @@ example-e-series = { depends-on = [
     "example-inverse-fft",
     "example-real-fft",
     "example-linear-convolution",
+    "example-growing-integer",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1494,6 +1495,7 @@ test-e-series = { depends-on = [
     "test-inverse-fft",
     "test-real-fft",
     "test-linear-convolution",
+    "test-growing-integer",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1695,6 +1697,8 @@ example-real-fft = "mojo run --fp-mode contract=off -I src examples/real_fft.moj
 test-real-fft = "mojo run --fp-mode contract=off -I src tests/test_real_fft.mojo"
 example-linear-convolution = "mojo run --fp-mode contract=off -I src examples/linear_convolution.mojo"
 test-linear-convolution = "mojo run --fp-mode contract=off -I src tests/test_linear_convolution.mojo"
+example-growing-integer = "mojo run --fp-mode contract=off -I src examples/growing_integer.mojo"
+test-growing-integer = "mojo run --fp-mode contract=off -I src tests/test_growing_integer.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

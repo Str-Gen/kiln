@@ -399,6 +399,12 @@ from .sample_statistics import (
     population_excess_kurtosis,
 )
 from .binning_axis import BinningAxis
+from .growing_histogram import (
+    AxisGrowth,
+    GrowingAxis,
+    GrowingIntegerAxis,
+    GrowingHistogram,
+)
 from .mixed_axes import CategoryAxis, VariableAxis, MixedAxes
 from .mixed_histogram import FlowBins, MixedHistogram
 from .histogram import RegularAxis, RegularHistogram

@@ -1,0 +1,196 @@
+"""Axes that extend without reclassifying old bins. See docs/growing-histograms.md."""
+
+from std.sys import size_of
+from .binning_axis import BinningAxis
+from .histogram_nd import HistogramError, HistogramAccumulator, CountBins
+
+
+@fieldwise_init
+struct AxisGrowth(ImplicitlyCopyable):
+    """New bin index and signed change. Positive prepends, negative appends."""
+
+    var index: Int
+    var shift: Int
+
+
+trait GrowingAxis(BinningAxis):
+    """Stable extension at one end at a time with no separate flow cells.
+
+    For a known coordinate, update must preserve the layout. A missing
+    coordinate must land in a new bin. All old bins retain their meaning
+    and move right by max(shift,0). Copies are independent.
+    """
+
+    def update(
+        mut self, x: Self.Coordinate, limit: Int
+    ) raises HistogramError -> AxisGrowth:
+        """Extend to contain x, rejecting size above limit without mutation."""
+        ...
+
+
+struct GrowingIntegerAxis(GrowingAxis, ImplicitlyCopyable):
+    """Extend a half-open interval of Int keys. O(1) time and space."""
+
+    comptime Coordinate = Int
+    comptime ordered = True
+    var _low: Int
+    var _high: Int
+
+    def __init__(out self, low: Int, high: Int) raises HistogramError:
+        """Start at [low,high). Reject nonpositive or unrepresentable size."""
+        if low >= high or Int128(high) - Int128(low) > Int128(Int.max):
+            raise HistogramError.invalid_axis
+        self._low = low
+        self._high = high
+
+    def has_underflow(self) -> Bool:
+        """No underflow cell. O(1)."""
+        return False
+
+    def has_overflow(self) -> Bool:
+        """No overflow cell. O(1)."""
+        return False
+
+    def __len__(self) -> Int:
+        """Current number of bins."""
+        return self._high - self._low
+
+    def low(self) -> Int:
+        """Lowest included key."""
+        return self._low
+
+    def high(self) -> Int:
+        """Exclusive upper bound."""
+        return self._high
+
+    def index(self, x: Int) -> Int:
+        """Without growth, classify below as -1 and above as len(self)."""
+        if x < self._low:
+            return -1
+        if x >= self._high:
+            return len(self)
+        return x - self._low
+
+    def update(
+        mut self, x: Int, limit: Int = Int.max
+    ) raises HistogramError -> AxisGrowth:
+        """Include x using the fewest new bins and return the new index and shift.
+
+        Raise storage_bounds if the new extent exceeds limit or its
+        exclusive upper endpoint would overflow. No change on failure.
+        """
+        if x == Int.max:
+            raise HistogramError.storage_bounds
+        var low = min(self._low, x)
+        var high = max(self._high, x + 1)
+        if Int128(high) - Int128(low) > Int128(limit):
+            raise HistogramError.storage_bounds
+        var shift = (self._low - low) - (high - self._high)
+        self._low = low
+        self._high = high
+        return AxisGrowth(x - low, shift)
+
+
+struct GrowingHistogram[A: GrowingAxis, P: HistogramAccumulator = CountBins](
+    Copyable, Movable, Sized
+):
+    """One extensible axis with a hard bound and policy-defined cells.
+
+    Own the axis and cells. Copy independently in O(B) plus axis copy
+    cost for B bins, assuming constant-cost cell operations.
+    """
+
+    var _axis: Self.A
+    var _limit: Int
+    # Lower extensions are stored backwards. Neither end ever inserts
+    # into the other list or shifts a previously occupied logical bin.
+    var _lower: List[Self.P.Cell]
+    var _upper: List[Self.P.Cell]
+
+    def __init__(out self, var axis: Self.A, limit: Int) raises HistogramError:
+        """Take the axis. Initialize B empty cells in O(1+B) work and space.
+
+        Require 0 <= B <= limit and room for geometric list growth.
+        Raise storage_bounds otherwise. Allocate only as needed.
+        """
+        if (
+            len(axis) < 0
+            or len(axis) > limit
+            or limit > Int.max // 2 // max(1, size_of[Self.P.Cell]())
+        ):
+            raise HistogramError.storage_bounds
+        self._lower = List[Self.P.Cell]()
+        self._upper = List[Self.P.Cell](length=len(axis), fill=Self.P.empty())
+        self._axis = axis^
+        self._limit = limit
+
+    def __len__(self) -> Int:
+        """Current number of bins in O(1)."""
+        return len(self._lower) + len(self._upper)
+
+    def limit(self) -> Int:
+        """Maximum number of bins in O(1)."""
+        return self._limit
+
+    def axis(self) -> Self.A:
+        """Return an independent snapshot at the cost of one axis copy."""
+        return self._axis.copy()
+
+    def index(self, x: Self.A.Coordinate) -> Int:
+        """Borrow x for one nonmutating axis lookup, returning its sentinel on a miss.
+        """
+        return self._axis.index(x)
+
+    def _cell(self, i: Int) -> Self.P.Cell:
+        var split = len(self._lower)
+        if i < split:
+            return self._lower[split - 1 - i]
+        return self._upper[i - split]
+
+    def _put(mut self, i: Int, value: Self.P.Cell):
+        var split = len(self._lower)
+        if i < split:
+            self._lower[split - 1 - i] = value
+        else:
+            self._upper[i - split] = value
+
+    def at(self, i: Int) raises HistogramError -> Self.P.Output:
+        """Read a result in O(1). Reject indices outside [0,B) with invalid_index.
+        """
+        if i < 0 or i >= len(self):
+            raise HistogramError.invalid_index
+        return Self.P.result(self._cell(i))
+
+    def _extend(mut self, shift: Int):
+        if shift > 0:
+            self._lower.resize(len(self._lower) + shift, Self.P.empty())
+        elif shift < 0:
+            self._upper.resize(len(self._upper) - shift, Self.P.empty())
+
+    def fill(
+        mut self, x: Self.A.Coordinate, amount: Self.P.Input
+    ) raises HistogramError -> AxisGrowth:
+        """Add one amount and return the current index and signed growth.
+
+        Borrow x. The axis can copy new keys. Even a zero amount registers
+        a key. On error preserve all bins. A prepend shifts old indices.
+        Beyond axis and policy costs allow amortized O(1+g) for g new
+        bins, worst-case O(1+B+g) including possible reallocation.
+        """
+        var i = self.index(x)
+        if 0 <= i < len(self):
+            var value = Self.P.add(self._cell(i), amount)
+            self._put(i, value)
+            return AxisGrowth(i, 0)
+        # Finish fallible cell arithmetic before committing axis growth.
+        var value = Self.P.add(Self.P.empty(), amount)
+        var step = self._axis.update(x, self._limit)
+        self._extend(step.shift)
+        self._put(step.index, value)
+        return step
+
+    def fill(
+        mut self, x: Self.A.Coordinate
+    ) raises HistogramError -> AxisGrowth:
+        """As fill(x,amount), with the policy unit."""
+        return self.fill(x, Self.P.unit())
