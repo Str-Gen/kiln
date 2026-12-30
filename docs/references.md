@@ -11926,3 +11926,10 @@ For F293 invoke hof::unpack with a const tuple and a callable
 borrowing all three fields. Compare the result and the value behind
 the retained owner with the native output. Check zero arguments,
 throwing callbacks and capture effects independently in Mojo.
+
+For F294 reuse the F293 inputs. Form (c, a, b) with the one-based
+hof::arg_c selectors 3, 1 and 2, transferring the selected owner
+once. Print the Boolean as an integer, a and the pointee, then
+the F293 score via hof::unpack with that signature. Use explicit
+field reads, the pinned Tuple.reverse, move and destruction checks
+and compile-time rejection probes in Mojo.

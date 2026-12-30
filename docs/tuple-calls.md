@@ -27,3 +27,22 @@ all intermediate packs can take O(1+k²) reference slots and work.
 The final call uses k arguments. With a fixed tuple type the adapter
 overhead is constant, independent of the sizes of referenced data.
 These bounds exclude the callback.
+
+## F294 · Permute owned arguments
+
+`TuplePermutation[2, 0, 1].apply(args^)` forms a new tuple from
+the third, first and second fields respectively. The zero-based
+indices must be a permutation of all input positions. Reject
+wrong arity, duplicates and out-of-range indices at compile time.
+The empty permutation accepts the empty tuple. Pass the result
+to unpack to call a function in a different argument order.
+
+Like the pinned Tuple.reverse, apply consumes its input. Earlier
+borrows cannot outlive this transfer. Field types follow the
+chosen indices. Each input is moved into one optional slot and
+each slot is taken exactly once during construction of the
+result, so no user copy operation is required. Work and scratch
+are O(1+k) for k fields with constant-time moves and bounded
+field sizes. More generally the slots need the combined field
+storage plus tags and padding. No dynamic index or heap table
+is required. Pairwise uniqueness checks run at compile time.

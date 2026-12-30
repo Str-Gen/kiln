@@ -42,3 +42,53 @@ def unpack[
     and work before inlining, excluding f. No heap storage is needed.
     """
     return _Unpack[R, *Ts, F=F].feed(f, fields)
+
+
+struct TuplePermutation[*order: Int]:
+    """A zero-based compile-time permutation of all tuple positions."""
+
+    comptime _Field[
+        *Ts: Movable & Deinitable, idx: Int
+    ]: Movable & Deinitable = Ts[idx]
+    comptime _Result[*Ts: Movable & Deinitable] = Tuple[
+        *Self.order.MapToType[Self._Field[*Ts, idx=_]]()
+    ]
+
+    @staticmethod
+    def apply[
+        *Ts: Movable & Deinitable
+    ](var fields: Tuple[*Ts]) -> Self._Result[*Ts]:
+        """Consume fields and return them in order, preserving their types.
+
+        Reject non-permutations at compile time. Empty input yields an
+        empty tuple. O(1+k) field transfers and temporary slots for k
+        fields. Borrows into the old tuple expire with the transfer.
+        """
+        comptime assert (
+            Self.order.length == Ts.length
+        ), "wrong permutation length"
+        comptime for i in range(Self.order.length):
+            comptime assert (
+                0 <= Self.order[i] < Ts.length
+            ), "invalid field index"
+            comptime for j in range(i):
+                comptime assert (
+                    Self.order[i] != Self.order[j]
+                ), "duplicate field index"
+
+        comptime Cell[
+            T: Movable & Deinitable
+        ]: Movable & Deinitable & Defaultable = Optional[T]
+        var slots = Tuple[*Ts.Map[Cell]()]()
+
+        def store[i: Int](var field: Ts[i]) {mut slots}:
+            rebind[Optional[Ts[i]]](slots[i]) = Optional[Ts[i]](field^)
+
+        fields^.consume_elements(store)
+        comptime Result = Self._Result[*Ts]
+
+        def take[i: Int]() {mut slots} -> Result.Ts[i]:
+            ref slot = rebind[Optional[Result.Ts[i]]](slots[Self.order[i]])
+            return slot.take()
+
+        return Result(init_with=take)
