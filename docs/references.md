@@ -11272,3 +11272,29 @@ Use max(1, floor(4096/n)) repetitions except where specified.
 
 For allocation checks keep sizes through 257, one sample, no warmup,
 all modes and force one then two repetitions for each.
+
+## Boost.MultiIndex composite lookups and edits
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [MultiIndex module](https://github.com/boostorg/multi_index/tree/ba30d1e16e3623c4f17c6b4f089cadb68901fa35)
+at `ba30d1e16e3623c4f17c6b4f089cadb68901fa35`, Boost Software
+License 1.0. In `include/boost/` see `multi_index_container.hpp`,
+`multi_index/{composite_key,hashed_index,member,ordered_index}.hpp`
+and `multi_index/detail/ord_index_impl.hpp`. Follow the
+[shared procedure](f-series/verification.md).
+
+Use [these rows](../tests/index_edit_model.mojo) and a Boost
+multi_index_container with hashed_unique composite_key on
+(id mod 5, floor(id/5)) and ordered_unique composite_key on
+(group, day, room, ticket). Initialize the ticket at zero and
+advance it only after successful insertion. Preserve it across
+changes. This makes the ordering on ties explicit in Boost.
+All fields are small integers.
+
+For F261 replay the 540 edits in
+[test_index_composite](../tests/test_index_composite.mojo).
+After each compare size and every (id, stamp) in order, then
+the ordered IDs in every equal_range for group −1 to 5,
+day 0 to 2, room 0 to 1. Omit the final ticket in Boost probes.
+All 23,220 rows matched. Use pinned Dict and sorted tuples in
+the native model, with both ordinary and forced-collision hashes.

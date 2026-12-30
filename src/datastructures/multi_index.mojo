@@ -115,19 +115,60 @@ struct MultiIndex[
             raise Error("primary key not found")
         return self._rows[position].record
 
-    def _lower(self, key: Self.T.Secondary) -> _Link:
-        # Compare only the borrowed secondary key. Equivalence descends
-        # left, before even the oldest ticket in a duplicate group.
+    def _bound[upper: Bool](self, key: Self.T.Secondary) -> _Link:
+        # Never compare tickets. Pass every equivalent key for the upper
+        # bound and stop before even the oldest ticket for the lower.
         var current = self._ordered._root
         var result: _Link = None
         while current:
             var node = self._ordered._node(current)
-            if node[].key.key < key:
+            var past: Bool
+            comptime if upper:
+                past = not key < node[].key.key
+            else:
+                past = node[].key.key < key
+            if past:
                 current = node[].right
             else:
                 result = current
                 current = node[].left
         return result
+
+    def _view(
+        self, first: _Link, end: _Link
+    ) -> _OrderedRange[
+        Self.T, origin_of(self._rows[0]), origin_of(self._ordered)
+    ]:
+        return _OrderedRange[
+            Self.T, origin_of(self._rows[0]), origin_of(self._ordered)
+        ](self._rows[:], Pointer(to=self._ordered), first, end)
+
+    def equal_range(
+        self, key: Self.T.Secondary
+    ) -> _OrderedRange[
+        Self.T, origin_of(self._rows[0]), origin_of(self._ordered)
+    ]:
+        """Borrow all secondary order ties, oldest ticket first.
+
+        Empty for missing keys. O(1+log(n+1)+k) for k matches, O(1)
+        scratch. End all uses before mutating, moving or dropping self.
+        """
+        return self._view(self._bound[False](key), self._bound[True](key))
+
+    def ordered(
+        self,
+    ) -> _OrderedRange[
+        Self.T, origin_of(self._rows[0]), origin_of(self._ordered)
+    ]:
+        """Borrow the full secondary view, breaking ties by original ticket.
+
+        O(1+log(n+1)) setup, O(1+n) traversal, O(1) scratch. Empty
+        for empty input. End all uses before mutation, move or drop.
+        """
+        var first = self._ordered._root
+        while self._ordered._child(first, False):
+            first = self._ordered._child(first, False)
+        return self._view(first, None)
 
     def range(
         self, lo: Self.T.Secondary, hi: Self.T.Secondary
@@ -142,11 +183,9 @@ struct MultiIndex[
         var first: _Link = None
         var end: _Link = None
         if lo < hi:
-            first = self._lower(lo)
-            end = self._lower(hi)
-        return _OrderedRange[
-            Self.T, origin_of(self._rows[0]), origin_of(self._ordered)
-        ](self._rows[:], Pointer(to=self._ordered), first, end)
+            first = self._bound[False](lo)
+            end = self._bound[False](hi)
+        return self._view(first, end)
 
     def insert(mut self, var record: Self.T) raises -> Bool:
         """Consume record. Duplicate returns False. Capacity errors raise.
