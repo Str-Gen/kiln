@@ -1,7 +1,8 @@
 """Rosenbrock trial lifetime, stage equations and accepted-state ownership."""
 
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
-from datastructures import StiffStepper, StepError
+from std.memory import bitcast
+from datastructures import StiffStepper, StepError, LUFactorization, MatrixView
 from rosenbrock_model import decay, jac, solution, zero_jac
 
 
@@ -215,6 +216,80 @@ def test_repeated_pivots_and_reused_workspaces() raises:
     copy.accept()
     assert_equal(a.state()[0], Float64(5))
     assert_equal(copy.time(), Float64(1.25))
+
+
+def test_banded_first_solve_against_full_lu() raises:
+    for n in [7, 8, 17, 33]:
+        for pivot in [False, True]:
+            var j = List[Float64](length=n * n, fill=0)
+            var force = List[Float64](length=n, fill=-0.0)
+            var rhs = List[Float64](length=n, fill=0)
+            var matrix = List[Float64](length=n * n, fill=0)
+            for i in range(n):
+                if i % 7 == 0:
+                    force[i] = Float64(1 + i)
+                rhs[i] = force[i] / 4
+                j[i * n + i] = -4
+                if i > 0:
+                    j[i * n + i - 1] = 16 if pivot and i == 1 else 1
+                if i + 1 < n:
+                    j[i * n + i + 1] = 0.5
+            for i in range(n * n):
+                matrix[i] = -j[i] / 4
+            for i in range(n):
+                matrix[i * n + i] += 1
+            var exact = LUFactorization(MatrixView(Span(matrix), n, n)).solve(
+                rhs
+            )
+
+            def system(
+                t: Float64, x: List[Float64], mut dx: List[Float64]
+            ) {imm j, imm force, n}:
+                for i in range(n):
+                    dx[i] = force[i]
+                    if t != 0:
+                        for k in range(n):
+                            dx[i] += j[i * n + k] * x[k]
+
+            def jacobian(
+                t: Float64,
+                x: List[Float64],
+                mut out_j: List[Float64],
+                mut ft: List[Float64],
+            ) {imm j, n}:
+                for i in range(n * n):
+                    out_j[i] = j[i]
+                for i in range(n):
+                    ft[i] = -0.0
+
+            var zeros = List[Float64](length=n, fill=0)
+            var a = StiffStepper[8](0, zeros)
+            _ = a.rosenbrock_trial(system, jacobian, 1)
+            for i in range(n):
+                assert_equal(
+                    bitcast[.uint64](a.stage(1)[i]), bitcast[.uint64](exact[i])
+                )
+
+
+def test_column_peak_overflow_and_retry() raises:
+    var initial = List[Float64](length=17, fill=1)
+    var a = StiffStepper[8](0, initial)
+    for k in [0, 7, 8, 15, 16]:
+
+        def jacobian(
+            t: Float64,
+            x: List[Float64],
+            mut j: List[Float64],
+            mut ft: List[Float64],
+        ) {k}:
+            zero_jac(t, x, j, ft)
+            j[17 + k] = 1.7e308
+
+        with assert_raises(error=StepError.linear_failure()):
+            _ = a.rosenbrock_trial(decay, jacobian, 8)
+        _ = a.rosenbrock_trial(decay, jac, 0.001)
+        assert_equal(a.time(), 0.0)
+        a.discard()
 
 
 def main() raises:

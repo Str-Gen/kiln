@@ -204,7 +204,9 @@ struct _Bands(ImplicitlyCopyable):
     var upper: Int
 
 
-def _bands(matrix: List[Float64], n: Int) -> _Bands:
+def _bands[w: Int](matrix: List[Float64], n: Int) -> _Bands:
+    if n < 8:
+        return _Bands(n, n)
     # Search inward from opposite corners. After each row, neither
     # search needs to look inside the band already established.
     var lower = 0
@@ -214,10 +216,28 @@ def _bands(matrix: List[Float64], n: Int) -> _Bands:
         if last <= min(lower, upper):
             break
         var distance = last
+        comptime if w > 1:
+            # SAFETY: scan complete groups of columns below the diagonal.
+            while distance - lower >= w:
+                var block = matrix.unsafe_ptr().unsafe_load[width=w](
+                    last * n + last - distance
+                )
+                if not block.eq(0).reduce_and():
+                    break
+                distance -= w
         while distance > lower and matrix[last * n + last - distance] == 0:
             distance -= 1
         lower = max(lower, distance)
         distance = last
+        comptime if w > 1:
+            # SAFETY: the w columns ending at i+distance are in row i.
+            while distance - upper >= w:
+                var block = matrix.unsafe_ptr().unsafe_load[width=w](
+                    i * n + i + distance + 1 - w
+                )
+                if not block.eq(0).reduce_and():
+                    break
+                distance -= w
         while distance > upper and matrix[i * n + i + distance] == 0:
             distance -= 1
         upper = max(upper, distance)
@@ -246,16 +266,30 @@ def _factor[
         for j in range(n):
             matrix[start + j] *= -scale
         matrix[start + i] += 1
-        for j in range(n):
-            var entry = matrix[start + j]
-            if not isfinite(entry):
-                raise StepError.linear_failure()
-            peaks[j] = max(peaks[j], abs(entry))
+        var j = 0
+        comptime if w > 1:
+            while n - j >= w:
+                # SAFETY: the row and peak vector both contain n elements.
+                var entries = matrix.unsafe_ptr().unsafe_load[width=w](
+                    start + j
+                )
+                var previous = peaks.unsafe_ptr().unsafe_load[width=w](j)
+                peaks.unsafe_ptr().unsafe_store[width=w](
+                    j, max(previous, abs(entries))
+                )
+                j += w
+        while j < n:
+            peaks[j] = max(peaks[j], abs(matrix[start + j]))
+            j += 1
+    # Finite Jacobian and scale can produce infinity but never NaN.
+    # A nonfinite column always has an infinite peak.
+    if not _all_finite[w](peaks):
+        raise StepError.linear_failure()
     try:
         _factor_lu(matrix, permutation, peaks, _default_lu_tolerance(n))
     except:
         raise StepError.linear_failure()
-    return _bands(matrix, n)
+    return _bands[w](matrix, n)
 
 
 def _solve(
