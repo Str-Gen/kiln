@@ -24,6 +24,8 @@ assumed constant-time below; account separately for expensive keys.
 | `tree.insert(key)` | Consume key; True iff inserted; duplicates retain the original | O(log(n+1)) amortized, O(n+1) worst case |
 | `tree.remove(key)` | Borrow key; True iff removed; absent/empty is a no-op | O(log(n+1)) amortized, O(n+1) worst case |
 | `tree.minimum()`, `maximum()` | Read-only owned copy; Error if empty | O(log(n+1)) worst case |
+| `successor(key)`, `predecessor(key)` | Owned copy of the nearest strictly greater or smaller key, or None; key need not be stored | O(log(n+1)) worst case |
+| `search(key)`, `delete(key)` | Textbook names for `in` and `remove` | Same as those |
 | `tree.to_list()` | Independent sorted snapshot; empty list if empty | O(n) time/output, O(1) extra space |
 | `tree.copy()` | Independent keys, topology and rebuild counter | O(n) time/storage |
 | `tree^` | Transfer ownership | O(1) |

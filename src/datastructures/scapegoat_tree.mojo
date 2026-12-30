@@ -66,6 +66,10 @@ struct ScapegoatTree[T: Copyable & Deinitable & Comparable](
         """
         return self._find(key) != -1
 
+    def search(self, key: Self.T) -> Bool:
+        """Textbook name for `__contains__`: same result and cost."""
+        return key in self
+
     def insert(mut self, var key: Self.T) -> Bool:
         """Consume key; return True if inserted, False if already equivalent.
 
@@ -248,6 +252,10 @@ struct ScapegoatTree[T: Copyable & Deinitable & Comparable](
             self._max_size = len(self)
         return True
 
+    def delete(mut self, key: Self.T) -> Bool:
+        """Textbook name for `remove`: same result and cost."""
+        return self.remove(key)
+
     def minimum(self) raises -> Self.T:
         """Copy the smallest key in O(log(n+1)) worst-case time; Error if empty.
         """
@@ -267,6 +275,41 @@ struct ScapegoatTree[T: Copyable & Deinitable & Comparable](
         while self._nodes[current].right != -1:
             current = self._nodes[current].right
         return self._nodes[current].key.copy()
+
+    def successor(self, key: Self.T) -> Optional[Self.T]:
+        """Copy the least key greater than `key`, or None; O(log(n+1)) worst-case time.
+
+        `key` need not be stored. No mutation; O(1) auxiliary space.
+        """
+        return self._neighbor[True](key)
+
+    def predecessor(self, key: Self.T) -> Optional[Self.T]:
+        """Copy the greatest key less than `key`, or None; O(log(n+1)) worst-case time.
+
+        `key` need not be stored. No mutation; O(1) auxiliary space.
+        """
+        return self._neighbor[False](key)
+
+    def _neighbor[after: Bool](self, key: Self.T) -> Optional[Self.T]:
+        # The last qualifying node on the search path is the closest one.
+        var found = -1
+        var current = self._root
+        while current != -1:
+            comptime if after:
+                if key < self._nodes[current].key:
+                    found = current
+                    current = self._nodes[current].left
+                else:
+                    current = self._nodes[current].right
+            else:
+                if self._nodes[current].key < key:
+                    found = current
+                    current = self._nodes[current].right
+                else:
+                    current = self._nodes[current].left
+        if found == -1:
+            return None
+        return self._nodes[found].key.copy()
 
     def to_list(self) -> List[Self.T]:
         """Copy ascending keys without mutation; empty yields an empty list.
