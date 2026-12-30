@@ -12523,3 +12523,22 @@ slot identities, successors plus one (zero at end) or rank and slot
 pairs. Consume the insertions through traversal. Each sample averages
 max(2, 4096 div n) repetitions. Allocation checks repeat the same cases
 with one sample at one and two repetitions, excluding warmup.
+
+## Unordered pointer owners
+
+Use [Boost.Pointer Container](https://github.com/boostorg/ptr_container/tree/43d147a4bd1c05a0e669698e2f6137e94eccfe32/include/boost/ptr_container)
+at `43d147a4bd1c05a0e669698e2f6137e94eccfe32`, Boost Software
+License 1.0, files `ptr_unordered_map.hpp`, `ptr_map_adapter.hpp`
+and `detail/reversible_ptr_container.hpp`. The unique map stores
+non-null payloads and delegates lookup to Boost.Unordered. Compare
+logical outcomes, address identity and destruction counts. Exclude
+bucket counts, iteration order and unrepresentable memory requests.
+Use the [December build procedure](f-series/verification.md).
+
+For F325 prepopulate with distinct integer keys, then repeatedly
+rehash, mutate and find over 0–128 entries with a forced collision.
+Compare live size and all values in key order, identity at the
+original address, release on clear and total destruction. In native
+tests also compare ownership and ordinary lookup with the pinned
+`std.collections.Dict` using `std.memory.OwnedPointer`. Neither
+Dict nor Boost has the identical compile-time probe-width policy.

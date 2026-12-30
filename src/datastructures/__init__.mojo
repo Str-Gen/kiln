@@ -1056,6 +1056,7 @@ from .intrusive import (
     QueueNode,
     IntrusiveQueue,
 )
+from .pointer_hash import PointerHashMap
 from .pointer_ring import PointerCircularBuffer
 from .pointer_container import PointerVector, PointerMap, PointerContainerError
 from .aligned_scratch import (

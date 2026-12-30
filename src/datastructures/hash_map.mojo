@@ -10,10 +10,10 @@ def _default_hash[K: Hashable](key: K) -> UInt64:
 
 
 @fieldwise_init
-struct HashEntry[K: Copyable & Deinitable, V: Copyable & Deinitable](
-    Copyable, Movable
+struct HashEntry[K: Copyable & Deinitable, V: Movable & Deinitable](
+    Copyable where conforms_to(V, Copyable), Movable
 ):
-    """An owned snapshot entry. Mutating it never mutates its source table."""
+    """Own a key/value pair. Copying is available for copyable values."""
 
     var key: Self.K
     var value: Self.V
@@ -23,8 +23,8 @@ comptime _Grouped[width: Int] = width > 1 and Endian.native() == Endian.little
 
 
 struct _Slot[
-    K: Copyable & Deinitable, V: Copyable & Deinitable, grouped: Bool = False
-](Copyable, Movable):
+    K: Copyable & Deinitable, V: Movable & Deinitable, grouped: Bool = False
+](Copyable where conforms_to(V, Copyable), Movable):
     var entry: Optional[HashEntry[Self.K, Self.V]]
     # The grouped layout records the used state in a separate byte.
     var used: Array[Bool, Int(not Self.grouped)]
@@ -37,7 +37,7 @@ struct _Slot[
 @fieldwise_init
 struct _EntryCursor[
     K: Copyable & Deinitable,
-    V: Copyable & Deinitable,
+    V: Movable & Deinitable,
     width: Int,
     o: ImmOrigin,
     c: ImmOrigin,
@@ -59,7 +59,7 @@ struct _EntryCursor[
 
     def read(
         mut self, destination: MutSpan[HashEntry[Self.K, Self.V], _]
-    ) -> Int:
+    ) -> Int where conforms_to(Self.V, Copyable):
         """Replace the fitting prefix with copies in snapshot order.
 
         Return the count, zero on empty input or output. O(1+slots
@@ -105,11 +105,15 @@ struct _EntryCursor[
 
 struct HashMap[
     K: Copyable & Deinitable & Hashable & Equatable,
-    V: Copyable & Deinitable,
+    V: Movable & Deinitable,
     hash_key: def(K) thin -> UInt64 = _default_hash[K],
     probe_width: Int = 1,
-](Copyable, Movable, Sized):
+](Copyable where conforms_to(V, Copyable), Movable, Sized):
     """Own unique keys and values; equality must imply identical stable hashes.
+
+    Move-only values support insertion, borrowing, key copies, merge,
+    retention and removal. Copying the map or any of its values requires
+    Copyable, including get, entries, entry_cursor and copying batches.
 
     Probe one slot by default. Width 8, 16, 32 or 64 enables SIMD
     fingerprint checks on little-endian targets, even in a short table.
@@ -269,7 +273,9 @@ struct HashMap[
         """Membership operator; same contract and bounds as contains."""
         return self.contains(key)
 
-    def get(self, key: Self.K) -> Optional[Self.V]:
+    def get(
+        self, key: Self.K
+    ) -> Optional[Self.V] where conforms_to(Self.V, Copyable):
         """Return an owned value copy, or None for a missing/empty lookup.
 
         Borrow key, no mutation; expected O(1), worst O(n+d+1), plus copying.
@@ -290,7 +296,9 @@ struct HashMap[
                 .unsafe_bitcast[UInt8]()
             )
 
-    def _get_hashed(self, key: Self.K, digest: UInt64) -> Optional[Self.V]:
+    def _get_hashed(
+        self, key: Self.K, digest: UInt64
+    ) -> Optional[Self.V] where conforms_to(Self.V, Copyable):
         """Get a copy given the exact digest from this table's policy."""
         var found, index = self._probe_hashed[False](key, digest)
         if found:
@@ -348,7 +356,11 @@ struct HashMap[
     def _rehash_prefix(mut self, cap: Int, end: Int):
         # All live entries are before end. The old probe chains are
         # irrelevant because this pass reads only occupied optionals.
-        var fresh = List[Self._Storage](length=cap, fill=Self._Storage())
+        var fresh: List[Self._Storage]
+        comptime if conforms_to(Self.V, Copyable):
+            fresh = {length = cap, fill = Self._Storage()}
+        else:
+            fresh = {length = cap, fill_with = lambda i: Self._Storage()}
         comptime if Self._grouped:
             var count = cap + Self.probe_width - 1 if cap else 0
             self._controls[0] = List[UInt8](length=count, fill=0)
@@ -396,7 +408,7 @@ struct HashMap[
 
     def insert_range(
         mut self, rows: ImmSpan[HashEntry[Self.K, Self.V], _]
-    ) raises -> Int:
+    ) raises -> Int where conforms_to(Self.V, Copyable):
         """Copy only absent pairs in order and return the new-key count.
 
         Preserve the first representative and value on every hit.
@@ -415,7 +427,7 @@ struct HashMap[
 
     def insert_or_assign_range(
         mut self, rows: ImmSpan[HashEntry[Self.K, Self.V], _]
-    ) raises -> Int:
+    ) raises -> Int where conforms_to(Self.V, Copyable):
         """Insert in order, copying only the replacement value on hits.
 
         Preserve the first key and last value. Same return count,
@@ -434,7 +446,7 @@ struct HashMap[
         rows: ImmSpan[HashEntry[Self.K, Self.V], _],
         *,
         on_duplicate: Some[def(Self.K, mut Self.V, HashEntry[Self.K, Self.V])],
-    ) raises -> Int:
+    ) raises -> Int where conforms_to(Self.V, Copyable):
         """Insert missing pairs and combine every hit once in input order.
 
         Borrow the resident key, mutable value and incoming row for the
@@ -629,7 +641,7 @@ struct HashMap[
         self,
     ) -> Self._Cursor[
         origin_of(self._slots[0]), origin_of(self._controls[0][0])
-    ]:
+    ] where conforms_to(Self.V, Copyable):
         """Borrow for bounded reads in O(1), including empty tables.
 
         End all cursor uses before mutation, move or drop. Consume all
@@ -649,7 +661,9 @@ struct HashMap[
             self._size,
         )
 
-    def entries(self) -> List[HashEntry[Self.K, Self.V]]:
+    def entries(
+        self,
+    ) -> List[HashEntry[Self.K, Self.V]] where conforms_to(Self.V, Copyable):
         """Return an independent owned snapshot in unspecified order.
 
         No mutation; empty yields an empty list. O(C+n) time, O(n) result slots,

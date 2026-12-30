@@ -28,7 +28,13 @@ def collide(key: Int) -> UInt64:
 ```
 
 - `HashMap[K,V,hash_key]`: K is `Copyable & Deinitable & Hashable & Equatable`;
-  V is `Copyable & Deinitable`. `HashSet[K,hash_key]` uses the same K constraint.
+  V is `Movable & Deinitable`. `HashSet[K,hash_key]` uses the same K constraint.
+  Copying a map or entry, `get`, `entries`, `entry_cursor` and the
+  copying range insertions require `Copyable` values. Key snapshots,
+  borrowing, insertion, replacement, merge, retention and deletion
+  support move-only values. Rehash moves entries into independently
+  initialized empty slots. [Unique owners](pointer-hash.md) use this
+  path without transferring payloads.
 - `hash_key` is a compile-time `def(K) thin -> UInt64` function. The default
   invokes stdlib `hash(key)`. An override replaces that hash completely; K still
   has the same trait constraints. It enables exact constant-hash and identity-
@@ -52,8 +58,8 @@ def collide(key: Int) -> UInt64:
 
 Let n be live entries, d tombstones, and C physical slots. A fresh container
 has C=0; otherwise C is a power of two at least eight. `HashEntry[K,V]` is a
-copyable/movable owned record with writable `key` and `value` fields. It is a
-snapshot type, not a view into the map.
+movable owned record with writable `key` and `value` fields. Its copyability
+follows the value type.
 
 | Operation | Ownership, behavior, empty cases | Time under constant-cost elements |
 |---|---|---|

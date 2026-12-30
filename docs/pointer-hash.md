@@ -1,0 +1,35 @@
+# Hash-indexed owners
+
+## F325 · Fixed payload addresses
+
+`PointerHashMap[K,T]` stores each key with one non-null
+`OwnedPointer[T]` in the [linear-probing map](hash-probing.md).
+`T` need only be deinitializable. It can be constructed in place
+without a move constructor. The map is move-only. Move a compatible
+`HashMap[K,OwnedPointer[T]]` into it, or create it empty. Neither
+operation iterates or allocates. The probe width and hash policy are
+compile-time parameters. Width 1 is scalar. Widths 8, 16, 32 and 64
+use grouped tags on little-endian CPUs. Every candidate still requires
+key equality. Equal keys must have equal stable hashes.
+
+`len(m)` and `capacity()` report the live and physical slot counts
+in constant time. `key in m` and `m[key]` borrow the key for lookup.
+A miss yields false or raises `PointerContainerError.missing_key`,
+including on empty input. Indexing borrows the payload with the map's
+mutability. End all borrows before moving, editing or dropping the map.
+An unchanged numerical address conveys no additional access rights.
+`keys()` copies the keys in unspecified order. It costs O(1 + C) time
+and O(n) result space given capacity C and n entries. `clear()` destroys
+the entries, retains capacity and resets all tombstones in O(1 + C).
+Dropping destroys all remaining owners once.
+
+As for open addressing in CLRS, 3rd edition, §11.4, expected probe
+cost assumes well-distributed hashing. The table keeps at most half
+its slots live and three quarters occupied. Lookups cost expected
+O(1), worst O(1 + n + d) with d tombstones. `reserve(n)` provides room
+for n total live entries, takes constant time when already sufficient
+and rejects negative or unrepresentable counts before changing state.
+Growth with capacity C′ costs expected O(1 + C + C′), worst
+O(1 + C + C′ + n²) for collisions. Storage is O(1 + C) plus payloads,
+with a second array during growth. Costs exclude user operations.
+See [comparison notes](references.md#unordered-pointer-owners).
