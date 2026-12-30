@@ -126,6 +126,7 @@ stems. The initializer remains the compatibility layer.
 | F301–F304 URI authority fields | `uri_editor` | [Encoded user, password, literal host and port edits](uri-fields.md) |
 | F305–F308 JSON operations | `json_edit`, `json_batch` | [Pointer add, subtree copy, move and atomic batches](json-operations.md) |
 | F309–F312 borrowed span groups | `sliding_windows`, `chunks`, `adjacent_pairs`, `flatten` | [Sliding windows, chunks, adjacent pairs and flattening](span-groups.md) |
+| F313–F316 property XML | `unescape_xml`, `XMLLexer`, `read_property_xml`, `write_property_xml` | [Entity decoding, pull tokens and mixed-content XML](property-xml.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

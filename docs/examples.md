@@ -145,6 +145,10 @@ Check each numerical contract for floating-point options such as
 | [Split into disjoint chunks](span-groups.md#f310--disjoint-chunks) | `example-chunks` |
 | [Borrow adjacent pairs](span-groups.md#f311--adjacent-pairs) | `example-adjacent-pairs` |
 | [Traverse ragged rows](span-groups.md#f312--flatten-one-level) | `example-flatten` |
+| [Decode XML references once](property-xml.md#f313--decode-character-and-entity-references) | `example-xml-entities` |
+| [Borrow XML tokens and inspect offsets](property-xml.md#f314--borrow-xml-tokens) | `example-xml-tokens` |
+| [Read mixed XML content in order](property-xml.md#f315--read-one-document) | `example-property-xml` |
+| [Serialize a property tree to XML](property-xml.md#f316--write-canonical-xml) | `example-write-property-xml` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
