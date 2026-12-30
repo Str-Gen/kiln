@@ -192,16 +192,23 @@ first compute extrema from whole groups and a scalar
 tail. Try the two extreme coordinates on a temporary
 axis. When both fit, monotonicity ensures all intermediate
 coordinates also fit, and the endpoints are independent
-of arrival order. Allocate both extensions once.
+of arrival order. Build the final layout in one new
+list. Place each old bin j at j + prepended, and use
+this list as the new upper storage with no lower
+extension. This removes a side test on each update.
 An invalid coordinate or size instead triggers scalar
 replay so an earlier policy error still wins.
 
 Subtract the final integer low bound in parallel, or
 estimate regular bin indices and check both boundaries
 in every lane before converting to integers. Retry
-ambiguous groups by scalar lookup. Always commit lane
-effects to the trial cells in arrival order, including
-repeated indices. Fill the trailing partial group
+ambiguous groups by scalar lookup. Commit lane effects
+in arrival order, including repeated indices. Only
+for unit counts under `CountBins`, a whole group in one
+bin uses one checked add of w. Monotonicity ensures
+overflow exactly when the individual adds would fail,
+with no other error possible in this admitted group.
+Fill the trailing partial group
 through the same scalar API.
 
 For n inputs, B original cells and g additions, allow

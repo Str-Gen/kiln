@@ -182,5 +182,36 @@ def test_extreme_valid_and_repeated_lanes() raises:
         assert_equal(h.at(2), UInt64(65))
 
 
+def test_repeated_relocations_and_single_bin_overflow() raises:
+    comptime for w in [1, 2, 4, 8, 16]:
+        var h = GrowingHistogram[I](I(0, 1), 512)
+        var oracle = h.copy()
+        for k in range(1, 63):
+            _ = h.fill(-2 * k)
+            _ = oracle.fill(-2 * k)
+            var lo = h.axis().low()
+            var hi = h.axis().high()
+            var keys = List[Int](length=35, fill=k)
+            keys[1] = -3 * k
+            keys[5] = k if k % 2 else k * 4
+            keys[32] = 2 * k
+            for x in keys:
+                _ = oracle.fill(x)
+            var growth = h.fill_all[w](keys)
+            assert_equal(growth.prepended, lo - oracle.axis().low())
+            assert_equal(growth.appended, oracle.axis().high() - hi)
+            assert_equal(len(h), len(oracle))
+            for j in range(len(h)):
+                assert_equal(h.at(j), oracle.at(j))
+        var repeated = List[Int](length=32, fill=5)
+        var t = GrowingHistogram[I](I(5, 6), 10)
+        _ = t.fill(5, UInt64.max - 31)
+        with assert_raises(error=Failure.count_overflow):
+            _ = t.fill_all[w](repeated)
+        assert_equal(t.at(0), UInt64.max - 31)
+        _ = t.fill_all[w](repeated[:31])
+        assert_equal(t.at(0), UInt64.max)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -463,32 +463,71 @@ struct GrowingHistogram[A: GrowingAxis, P: HistogramAccumulator = CountBins](
         """As fill(x,amount), with the policy unit."""
         return self.fill(x, Self.P.unit())
 
-    def _admit(mut self, a: Self.A.Coordinate, b: Self.A.Coordinate) -> Bool:
-        # Only used for monotone grid extensions. All intermediate
-        # lengths and edges then lie within the final valid interval.
+    def _admit(
+        self, a: Self.A.Coordinate, b: Self.A.Coordinate
+    ) -> Tuple[Self, Optional[BatchGrowth]]:
+        # Check the final window before allocating. If either endpoint
+        # fails, replay from the original layout for first-error priority.
         var axis = self._axis.copy()
         try:
-            var low = axis.update(a, self._limit)
-            var high = axis.update(b, self._limit)
-            self._axis = axis^
-            self._extend(low.shift)
-            self._extend(high.shift)
-            return True
+            var x = axis.update(a, self._limit)
+            var y = axis.update(b, self._limit)
+            var growth = BatchGrowth(
+                max(x.shift, 0) + max(y.shift, 0),
+                max(-x.shift, 0) + max(-y.shift, 0),
+            )
+            var trial = Self(axis^, self._limit)
+            # Copy old cells to their final indices. The entire batch can
+            # then address one contiguous array, even after prior prepends.
+            for j in range(len(self)):
+                trial._upper[growth.prepended + j] = self._cell(j)
+            return trial^, Optional[BatchGrowth](growth)
         except:
-            return False
+            return self.copy(), Optional[BatchGrowth]()
+
+    def _plan[
+        width: Int
+    ](self, xs: ImmSpan[Self.A.Coordinate, _]) -> Tuple[
+        Self, Optional[BatchGrowth]
+    ]:
+        if len(xs) >= width:
+            comptime if width > 1 and Self.A == GrowingIntegerAxis:
+                var keys = rebind[ImmSpan[Int, xs.origin]](xs)
+                var a, b = _integer_bounds[width](keys)
+                return self._admit(
+                    rebind[Self.A.Coordinate](a), rebind[Self.A.Coordinate](b)
+                )
+            elif width > 1 and Self.A == GrowingRegularAxis:
+                var keys = rebind[ImmSpan[Float64, xs.origin]](xs)
+                var a, b = _regular_bounds[width](keys)
+                return self._admit(
+                    rebind[Self.A.Coordinate](a), rebind[Self.A.Coordinate](b)
+                )
+        return self.copy(), Optional[BatchGrowth]()
 
     def _known[
-        unit: Bool
+        unit: Bool, w: Int
     ](
-        mut self, k: Int, amounts: ImmSpan[Self.P.Input, _], i: Int
+        mut self,
+        bins: SIMD[DType.int, w],
+        amounts: ImmSpan[Self.P.Input, _],
+        i: Int,
     ) raises HistogramError:
-        var amount: Self.P.Input
-        comptime if unit:
-            amount = Self.P.unit()
-        else:
-            amount = amounts[i]
-        var cell = Self.P.add(self._cell(k), amount)
-        self._put(k, cell)
+        # Combining equal unit counts is exact. Only CountBins has the
+        # monotone overflow property required to do this in one add.
+        comptime if unit and Self.P == CountBins:
+            if bins.eq(bins[0]).reduce_and():
+                var k = Int(bins[0])
+                self._upper[k] = Self.P.add(
+                    self._upper[k], rebind[Self.P.Input](UInt64(w))
+                )
+                return
+        for j in range(w):
+            var k = Int(bins[j])
+            comptime if unit:
+                self._upper[k] = Self.P.add(self._upper[k], Self.P.unit())
+            else:
+                self._upper[k] = Self.P.add(self._upper[k], amounts[i + j])
 
     def _batch[
         width: Int, unit: Bool
@@ -503,49 +542,41 @@ struct GrowingHistogram[A: GrowingAxis, P: HistogramAccumulator = CountBins](
                 raise HistogramError.length_mismatch
         if not len(xs):
             return BatchGrowth(0, 0)
-        var trial = self.copy()
+        var trial, planned = self._plan[width](xs)
         var i = 0
-        # Preflight on a copy. Failed preflight must fall back so that
-        # earlier policy errors have the same priority as scalar fills.
-        comptime if width > 1 and Self.A == GrowingIntegerAxis:
-            if len(xs) >= width:
+        if planned:
+            comptime if width > 1 and Self.A == GrowingIntegerAxis:
                 var keys = rebind[ImmSpan[Int, xs.origin]](xs)
-                var a, b = _integer_bounds[width](keys)
-                if trial._admit(
-                    rebind[Self.A.Coordinate](a), rebind[Self.A.Coordinate](b)
-                ):
-                    var low = rebind[GrowingIntegerAxis](trial._axis).low()
-                    while len(keys) - i >= width:
-                        var bins = (
-                            keys.unsafe_ptr().unsafe_load[width=width](i) - low
-                        )
-                        for j in range(width):
-                            trial._known[unit](Int(bins[j]), amounts, i + j)
-                        i += width
-        elif width > 1 and Self.A == GrowingRegularAxis:
-            if len(xs) >= width:
+                var low = rebind[GrowingIntegerAxis](trial._axis).low()
+                while len(keys) - i >= width:
+                    var bins = (
+                        keys.unsafe_ptr().unsafe_load[width=width](i) - low
+                    )
+                    trial._known[unit](bins, amounts, i)
+                    i += width
+            elif width > 1 and Self.A == GrowingRegularAxis:
                 var keys = rebind[ImmSpan[Float64, xs.origin]](xs)
-                var a, b = _regular_bounds[width](keys)
-                if trial._admit(
-                    rebind[Self.A.Coordinate](a), rebind[Self.A.Coordinate](b)
-                ):
-                    var axis = rebind[GrowingRegularAxis](trial._axis)
-                    while len(keys) - i >= width:
-                        var x = keys.unsafe_ptr().unsafe_load[width=width](i)
-                        var bins = _regular_indices[width](axis, x)
-                        for j in range(width):
-                            trial._known[unit](Int(bins[j]), amounts, i + j)
-                        i += width
+                var axis = rebind[GrowingRegularAxis](trial._axis)
+                while len(keys) - i >= width:
+                    var x = keys.unsafe_ptr().unsafe_load[width=width](i)
+                    trial._known[unit](
+                        _regular_indices[width](axis, x), amounts, i
+                    )
+                    i += width
         while i < len(xs):
             comptime if unit:
                 _ = trial.fill(xs[i])
             else:
                 _ = trial.fill(xs[i], amounts[i])
             i += 1
-        var growth = BatchGrowth(
-            len(trial._lower) - len(self._lower),
-            len(trial._upper) - len(self._upper),
-        )
+        var growth: BatchGrowth
+        if planned:
+            growth = planned.value()
+        else:
+            growth = BatchGrowth(
+                len(trial._lower) - len(self._lower),
+                len(trial._upper) - len(self._upper),
+            )
         self = trial^
         return growth
 
