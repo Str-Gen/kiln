@@ -261,6 +261,38 @@ struct BiMap[
         self._pairs[i] = Self._Row(new_left^, new_right^)
         return True
 
+    def swap_partners(mut self, a: Self.L, b: Self.L) -> Bool:
+        """Exchange stored right keys, returning False if either left is absent.
+
+        End borrows first. Equal present probes succeed unchanged, empty
+        maps fail. Expected O(1), worst O(n+1), O(1) scratch.
+        """
+        var first, _ = self._find_left(a)
+        if first < 0:
+            return False
+        var second, _ = self._find_left(b)
+        if second < 0:
+            return False
+        if first == second:
+            return True
+        var i = min(first, second)
+        var j = max(first, second)
+        var x = Self.hash_right(self._pairs[i].right)
+        var y = Self.hash_right(self._pairs[j].right)
+        self._right.rekey(i, x, y)
+        self._right.rekey(j, y, x)
+
+        # Hold j outside the List. i < j is live even after the pop.
+        var partner = self._pairs.pop()
+        var displaced = j < len(self)
+        if displaced:
+            swap(self._pairs[j], partner)
+        swap(self._pairs[i].right, partner.right)
+        if displaced:
+            swap(self._pairs[j], partner)
+        self._pairs.append(partner^)
+        return True
+
     def _extract(
         mut self, i: Int, left_code: UInt64, right_code: UInt64
     ) -> Self._Row:

@@ -14065,3 +14065,7 @@ and both lookup directions over the full key universe after every edit.
   left-view find and replace attempts including misses, unchanged
   rows and one- and two-sided conflicts. Probe n+1 possible keys
   in each direction after each attempt.
+- F403 uses n = 0…32, both probes independently 0…n.
+  Compose two finds and, for distinct hits, erase both and
+  reinsert with partners exchanged. Include both boundary
+  probes in the dump. Compare all 12,529 rows.

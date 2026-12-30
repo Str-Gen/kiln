@@ -211,3 +211,17 @@ End borrows first. The operation performs both conflict checks
 before changing either chain. Relink only the sides that change
 buckets and replace the dense row once. Expected O(1), worst O(n+1)
 time under the same key assumptions, O(1) auxiliary space.
+
+## F403 · Swap partners
+
+`map.swap_partners(a, b)` borrows two left probes. If either is
+absent return False unchanged, including on an empty map. Two
+probes finding one row succeed without edits. Otherwise return
+True and exchange the actual right owners, keeping both left
+representatives and every other association. End map borrows
+first. Expected O(1), worst O(n+1) including collisions. Use
+O(1) scratch with no table allocation. Hold one row outside
+the dense List temporarily to obtain two distinct mutable
+fields. A pop leaves room for its matching append. No chain
+walk or callback observes intermediate rows. Relink only the
+right indices and only if the buckets differ.
