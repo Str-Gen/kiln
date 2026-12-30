@@ -5,21 +5,14 @@ from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_true
 from datastructures import RealInterval, interval_sinh, BigInt
 
+from hyperbolic_model import series
+
 comptime I = RealInterval
 
 
 def test_series() raises:
     for k in range(1, 33):
-        var den = BigInt(1)
-        var p = BigInt()
-        var power = BigInt(1)
-        for j in range(1, 41):
-            power = power * BigInt(k)
-            var scale = BigInt(32 * j)
-            p = p * scale
-            den = den * scale
-            if j % 2 == 1:
-                p = p + power
+        var p, _, den, power = series(k)
         var a = interval_sinh(I(Float64(k) / 32))
         var q = Float64(1 << 60)
         assert_true(BigInt(Int(a.lower() * q)) * den <= p << 60)

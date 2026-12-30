@@ -475,3 +475,33 @@ def interval_sinh(x: RealInterval) -> RealInterval:
     No mutation or retained storage. Constant worst-case time and space.
     """
     return _odd_image(x, _sinh_point)
+
+
+def _cosh_point(x: Float64) -> RealInterval:
+    if x == 0:
+        return RealInterval(1)
+    if x < _CUBIC_CUTOFF:
+        return RealInterval(1, nextafter(Float64(1), inf[.float64]()))
+    if x >= 1024:
+        return RealInterval(Float64.max_finite, inf[.float64]())
+    var h = _hyperbolic(x)
+    return _bounds(h.even, h.error, h.scale)
+
+
+def interval_cosh(x: RealInterval) -> RealInterval:
+    """Enclose cosh on any closed interval, preserving empty input.
+
+    Include the exact minimum one if zero belongs to x. An unbounded
+    argument gives an infinite upper limit. Return a new interval with
+    no mutation or retained storage. Constant worst-case time and space.
+    """
+    if x.is_empty():
+        return x
+    var a = x.lower()
+    var b = x.upper()
+    var near = max(a, -b, Float64(0))
+    var far = max(-a, b)
+    var hi = _cosh_point(far)
+    if near == far:
+        return hi
+    return RealInterval(_cosh_point(near).lower(), hi.upper())

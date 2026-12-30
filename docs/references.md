@@ -12468,3 +12468,10 @@ matched exactly. The Boost.Interval policy missed
 endpoints for some negative arguments. The shared
 series change also reproduced all 33,790 E289
 point enclosures bit for bit.
+
+For E350 apply the same procedure to `cosh`
+with exact one at zero, even reflection, analytic
+brackets at the same thresholds and minimum one
+on intervals containing zero. All 49,166 pairs
+matched exactly. The Boost.Interval policy missed
+4,301 independent brackets.

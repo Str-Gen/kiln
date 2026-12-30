@@ -71,3 +71,29 @@ Run `pixi run test-interval-sinh` for the
 [rational bounds](../tests/test_interval_sinh.mojo)
 and `pixi run example-interval-sinh` for
 [a signed interval](../examples/interval_sinh.mojo).
+
+## E350 · Hyperbolic cosine
+
+`interval_cosh(x)` uses even symmetry and monotone
+growth on the nonnegative axis. For nonempty [a,b]
+the least absolute argument is max(0,a,−b) and
+the greatest is max(−a,b). Enclose those points
+and take the outer endpoints. If the input contains
+zero, the lower endpoint is exactly one, including
+when both arguments are unbounded. Either infinite
+end gives an infinite upper bound.
+
+For 0 < t < 2^−28 the positive series gives
+0 < cosh(t)−1 < t² < 2^−56. Use one and its
+successor. At t ≥ 1024 use the same overflow
+bracket as sinh. In between, use the even
+component of the [shared pair](#shared-fixed-point-pair).
+The [exact rational test model](../tests/hyperbolic_model.mojo)
+forms numerator recurrences over the common
+denominator 32^j j! for both parity classes.
+At j = 40 the last term bounds all omitted terms.
+
+Run `pixi run test-interval-cosh` for
+[reflection and crossing tests](../tests/test_interval_cosh.mojo)
+and `pixi run example-interval-cosh` to
+[recover the interior minimum](../examples/interval_cosh.mojo).

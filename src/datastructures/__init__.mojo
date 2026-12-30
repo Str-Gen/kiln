@@ -466,6 +466,7 @@ from .scapegoat_tree import ScapegoatTree
 from .interval_elementary import (
     interval_exp,
     interval_sinh,
+    interval_cosh,
     interval_log,
     interval_sin,
     interval_cos,
