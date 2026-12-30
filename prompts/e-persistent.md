@@ -472,3 +472,28 @@ storage to the permuted result.
 | E374 | Keep, reject or exclude a final partial group, with explicit flow accounting. | Model every physical source coordinate, including disabled flows. |
 | E375 | Consume and permute a complete table with no second cell array. | Inverse permutations, reference projection, source allocation and cycles. |
 | E376 | Merge compatible tables without input mutation. | Classifier differences, noncommutative policies, checked tails and overflow. |
+
+## Third extension · E393–E424
+
+Renewed during wave 94. Put familiar image and
+matrix operations first, then streaming summaries
+and Fourier reuse. The later rows build on existing
+exact rings, rational arithmetic, geographic types
+and distribution contracts. Inspect the current
+exports, pinned standard library and actual Boost
+headers again at the start of each row. When Boost
+only supplies the primitives, compare the shared
+operations and keep a separate native model for
+the composition. Renew by wave 102, with four rows
+still queued.
+
+| Wave | IDs | Four operations in order | Independent check |
+|---|---|---|---|
+| 99 | E393–396 | Grayscale opening, closing, morphological gradient, white top hat | Direct neighborhood extrema on padded images, flat fields, isolated pixels, idempotence and border conventions. |
+| 100 | E397–400 | Materialize complex CSR transpose, adjoint, elementwise product, scaled addition | Dense complex arithmetic, empty rows, conjugate involution, cancellation and canonical zero removal. |
+| 101 | E401–404 | Fixed-window covariance, correlation, regression slope, fitted value at a query | Recompute centered sums after every eviction, including nearly constant windows and large offsets. |
+| 102 | E405–408 | Windowed real Fourier frames, overlapping frame analysis, per-frame energy, overlap-add synthesis | Direct DFT per frame, explicit coverage weights, short final frames and samples with zero window coverage. |
+| 103 | E409–412 | Formal polynomial derivative, translation by a scalar, polynomial composition, simultaneous value and derivative | Coefficient expansion, Horner identities, prime-field and checked integer rings, leading cancellations. |
+| 104 | E413–416 | Exact Bernoulli sequence, Bernoulli polynomial evaluation, tangent numbers, sums of powers | Rational recurrences, finite differences, odd-term zeros and direct integer power sums. |
+| 105 | E417–420 | Spherical azimuthal equidistant forward and inverse, Lambert azimuthal equal-area forward and inverse | Center and antipodal cut, meridians, radial distance, area of polar disks and round trips. |
+| 106 | E421–424 | Arcsine, Rayleigh, Pareto and skew-normal random variates | Reproduce deterministic input streams, endpoint rules, reflected shapes, empirical ranks and existing distribution CDFs. |
