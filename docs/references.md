@@ -12770,3 +12770,11 @@ For E366 repeat E365 over i < j with
 They all agreed. Repeat E365 after sharing
 the orientation code and require unchanged
 results.
+
+For E367 repeat both orientations and diagonal
+policies but use Aᵀx as the right-hand side.
+Apply `inplace_solve(trans(a),b,tag)` with
+the opposite orientation and the same diagonal
+policy. All 137,440 answers matched. Native
+tests also explicitly transpose the matrix
+and compare solves with non-dyadic right sides.

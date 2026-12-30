@@ -77,6 +77,21 @@ struct CSRTriangular[unit_diagonal: Bool, o: ImmOrigin, upper: Bool = False](
         Apply fused updates in substitution order. Reject a nonfinite result.
         Neither input is modified. No RHS reference escapes.
         """
+        return self._solve[False](rhs)
+
+    def solve_transpose(
+        self, rhs: ImmSpan[Float64, _]
+    ) raises MatrixError -> List[Float64]:
+        """Solve the transposed system in O(1+n+nnz) with constant scratch.
+
+        Apply each solved value to the remaining rows without materializing
+        the transpose. Same validation, ownership and errors as solve.
+        """
+        return self._solve[True](rhs)
+
+    def _solve[
+        transpose: Bool
+    ](self, rhs: ImmSpan[Float64, _]) raises MatrixError -> List[Float64]:
         if len(rhs) != self.order():
             raise MatrixError.incompatible_shapes()
         for x in rhs:
@@ -88,17 +103,24 @@ struct CSRTriangular[unit_diagonal: Bool, o: ImmOrigin, upper: Bool = False](
         var values = self._matrix[].values()
         var n = self.order()
         for step in range(n):
-            var i = n - 1 - step if Self.upper else step
+            var i = n - 1 - step if Self.upper != transpose else step
             var first, stop, pivot = self._row(i)
             var x = y[i]
-            for u in range(stop - first):
-                var k = stop - 1 - u if Self.upper else first + u
-                x = (-values[k]).fma(y[cols[k]], x)
+            comptime if not transpose:
+                for u in range(stop - first):
+                    var k = stop - 1 - u if Self.upper else first + u
+                    x = (-values[k]).fma(y[cols[k]], x)
             comptime if not Self.unit_diagonal:
                 x /= pivot
             if not isfinite(x):
                 raise MatrixError.arithmetic_failure()
             y[i] = x
+            comptime if transpose:
+                # A row becomes a column. Every target occurs at most
+                # once here and will be solved in a later step.
+                for k in range(first, stop):
+                    var j = cols[k]
+                    y[j] = (-values[k]).fma(x, y[j])
         return y^
 
 

@@ -57,3 +57,22 @@ off-diagonal columns in descending order.
 Each dependency then belongs to a row already
 solved. This order also matches the packed
 upper solver on shared nonzero terms.
+
+## Transposed solve
+
+`view.solve_transpose(rhs)` has the same input,
+output, error and cost contract. Reverse the row
+order of substitution. Each stored row of A is
+a column of Aᵀ. The working vector holds each
+unsolved right-hand side minus the contributions
+from solved columns. Divide the next entry by the
+original diagonal when explicit, then subtract
+the solved value times each stored off-diagonal
+entry from its destination. Each update uses one
+fused operation. All targets are unsolved and
+distinct within a step. Thus this maintains the
+invariant with the same update order as solving
+the explicit transpose. Any nonfinite intermediate
+persists through subsequent finite updates and
+is rejected when its row is solved. No transpose
+or extra vector is stored.
