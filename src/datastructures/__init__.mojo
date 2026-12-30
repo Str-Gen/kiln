@@ -444,7 +444,7 @@ from .splay_tree import SplayTree
 
 from .scapegoat_tree import ScapegoatTree
 
-from .interval_elementary import interval_exp, interval_log
+from .interval_elementary import interval_exp, interval_log, interval_sin
 from .real_interval import (
     RealInterval,
     IntervalRelation,

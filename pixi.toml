@@ -1118,6 +1118,7 @@ example-e-series = { depends-on = [
     "example-jet-hessian",
     "example-interval-exp",
     "example-interval-log",
+    "example-interval-sin",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1410,6 +1411,7 @@ test-e-series = { depends-on = [
     "test-jet-hessian",
     "test-interval-exp",
     "test-interval-log",
+    "test-interval-sin",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1527,6 +1529,8 @@ example-interval-exp = "mojo run --fp-mode contract=off -I src examples/interval
 test-interval-exp = "mojo run --fp-mode contract=off -I src tests/test_interval_exp.mojo"
 example-interval-log = "mojo run --fp-mode contract=off -I src examples/interval_log.mojo"
 test-interval-log = "mojo run --fp-mode contract=off -I src tests/test_interval_log.mojo"
+example-interval-sin = "mojo run --fp-mode contract=off -I src examples/interval_sin.mojo"
+test-interval-sin = "mojo run --fp-mode contract=off -I src tests/test_interval_sin.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

@@ -11290,3 +11290,30 @@ for k = −1074…1023 and the bit pattern of 1.0 plus each integer
 all 27,199 bracketing pairs. Boost.Interval contained every
 pair and matched 27,198 exactly. Test domain cuts separately
 in the native suite.
+
+For E291 use the common panel and both signs of the largest finite
+value. For k = 1…1024 also multiply k by the binary64 pattern
+0x3ff921fb54442d18 and take the resulting pattern plus each
+integer −3…3. For sine use analytic tiny bounds through 2⁻²⁷,
+100 decimal digits through 2⁶⁰ and `cpp_bin_float<400>` beyond
+that magnitude. Convert the last result to 100 decimal digits
+before extracting neighbors.
+
+Check wider intervals by taking the endpoint hull and enumerating
+integer multiples of π/2 in the interval using 100 decimal digits
+and [Boost.Math constants](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/constants/constants.hpp).
+Add the exact value at each such multiple. Use [−1,1] for spans
+at least seven radians.
+
+- Let t be the same binary64 multiple with k = −1024…1024.
+  Pair its immediate neighbors. Also add offsets (−1/8,1/8),
+  (1/8,49/8) and (1/16,101/16) to t.
+- For k = 0…54 take 64 adjacent pairs starting at 2ᵏ.
+  Include their negatives with endpoints exchanged.
+- From the same seed use 8,192 recurrence words u. Set the
+  left endpoint to (u >> 24)/262144 − 2097152 and add the low
+  sixteen bits divided by 8192 for the right endpoint.
+
+Kiln matched all 40,960 point and 23,428 interval brackets.
+Boost.Interval matched 47 and 6,556 respectively, with 3,622 and
+1,061 failing to cover the high-precision brackets on this build.

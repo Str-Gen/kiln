@@ -123,3 +123,93 @@ bounds from successive partial sums of log(1+x), all binary
 power exponents, neighboring inputs around one and monotone
 images. The [example](../examples/interval_log.mojo) applies
 the domain cut to a probability that may be zero.
+
+## E291 · Sine in radians
+
+Call `interval_sin(x)`. Zero maps to exactly zero. For
+0 < |x| ≤ 2⁻²⁷, use |x| and the preceding binary64 value,
+reflecting for negative x. The distance from |x| is at most
+|x|³/6, less than one downward spacing even at a binade boundary
+or in the subnormal range. Elsewhere use the reduction below.
+
+### Quarter turns
+
+The [native test](../tests/test_interval_sin.mojo) certifies both
+integer constants. At scale 2¹⁴⁰⁸ compute 16 atan(1/5)−4 atan(1/239)
+from 320 and 100 alternating terms. This is π by the tangent
+addition law. Four times the first angle has tangent 120/119.
+Subtracting the second gives tangent one in the first quadrant.
+Each floored magnitude and each omitted tail costs less than one
+unit at this scale. The test widens by 8,192 units, more than
+16·321 + 4·101. Both bounds give the same floor for Qπ/2.
+Cross-products establish the two inequalities defining
+C = floor(2¹²⁸⁰·2/π).
+
+For 2⁻⁵⁵ ≤ |x| ≤ 0.75 use x exactly with quarter index zero.
+Below this threshold also retain index zero and conservatively
+allow an endpoint at the origin during extrema checks. For larger
+arguments multiply the binary64 significand by C in 64-bit limbs.
+Write |x| = m·2^(s−1074). Then
+
+    floor(m C / 2^(1280+1074−s−112))
+
+gives Q times the approximate quarter count rounded down.
+Extract three integer and 112 fractional bits. Adding half
+and discarding the fraction gives a nearest quarter index
+modulo eight. Subtract the chosen integer to obtain a signed
+fraction in [−1/2,1/2]. Reflect both for negative x. Each
+64-by-53-bit product plus carry fits in 128 bits.
+
+Even the largest finite |x| incurs less than 2⁻²⁵⁶ absolute
+quarter error from C. The fraction truncation adds less than
+one unit. Multiply by floor(Qπ/2) with the fixed-point product.
+Converting the fraction error to radians, truncating π/2 and
+flooring the product cost less than four units together. The
+true residual for that index has magnitude below 0.786.
+
+When the computed fraction has magnitude below 2⁻⁴⁹, read the
+product again 32 bits lower. At scale 2¹⁴⁴ every integer quarter
+vanishes modulo 2¹²⁸. The signed fractional part relative to the
+chosen quarter fits in 97 bits. Multiplying by the same π/2
+constant costs less than four **finer** units including reduction
+since the residual is below 2⁻⁴⁸. Its sine differs from the
+residual by less than one finer unit. Widen by five finer units.
+For cosine use one and its predecessor since 1−cos r ≤ r²/2.
+
+### Reduced series and extrema
+
+For other residuals evaluate the degree 29 sine or degree 28
+cosine series, selecting the series and sign by quarter index.
+Factor out the argument for the odd series. Both polynomials
+use fifteen reciprocal factorials and Horner evaluation in
+the squared magnitude. Alternate subtraction from the coefficient.
+All exact suffixes are between zero and one. The integer recurrence
+also stays nonnegative since floored coefficients decrease and
+the squared argument is below 0.62.
+
+The squared argument loses less than one unit. With an inner
+error below eight units, the next error is below 0.62·8 + 3 < 8,
+counting coefficient, argument and product truncation. A final odd
+multiplication costs at most 0.786·8 + 1 units including propagated
+error. The first omitted term bounds either tail by at most
+0.786³⁰/30!, less than one unit. Both functions have derivative
+bounded by one. Adding the argument reduction error gives less
+than sixteen units. Round outward and intersect with [−1,1].
+
+For an unbounded interval or a computed width at least seven
+radians return [−1,1]. This cutoff has ample margin beyond 2π
+even after rounding the subtraction. Otherwise the ordered
+nearest quarter indices differ by at most five, so subtraction
+modulo eight recovers the full count. The rounded count increases
+monotonically since the reduction uses a common positive constant.
+Enumerate every quarter from the first through the last. Exclude
+an endpoint quarter only when the residual bound proves it
+outside. Add +1 for indices congruent to one modulo four and
+−1 for three. Between those extrema sine is monotone, so the
+hull with both endpoint enclosures is sufficient.
+
+Run `pixi run test-interval-sin` and `pixi run example-interval-sin`.
+Tests also cover rational alternating sums, odd symmetry, every
+binary exponent field, close approaches to zero and the largest
+finite argument. The [example](../examples/interval_sin.mojo)
+bounds a rotating arm near its highest point.

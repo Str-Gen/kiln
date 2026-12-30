@@ -185,3 +185,190 @@ def interval_log(x: RealInterval) -> RealInterval:
     if x.upper() == top:
         return RealInterval(low, top)
     return RealInterval(low, _log_point(x.upper()).upper())
+
+
+# The tests recover both constants independently from Machin's identity.
+comptime _HALF_PI = Int128(0x1921FB54442D18469898CC51701B8)
+
+
+def _reciprocal_quarter() -> Array[UInt64, 20]:
+    # floor(2^1280 * 2/pi), least significant word first.
+    return [
+        0xF0CFBC209AF4361D,
+        0x56033046FC7B6BAB,
+        0x6BFB5FB11F8D5D08,
+        0x3D0739F78A5292EA,
+        0x7527BAC7EBE5F17B,
+        0x4F463F669E5FEA2D,
+        0x6D367ECF27CB09B7,
+        0xEF2F118B5A0A6D1F,
+        0x1FF897FFDE05980F,
+        0x9C845F8BBDF9283B,
+        0x3991D639835339F4,
+        0xE99C7026B45F7E41,
+        0xE88235F52EBB4484,
+        0xFE1DEB1CB129A73E,
+        0x06492EEA09D1921C,
+        0xB7246E3A424DD2E0,
+        0xFE5163ABDEBBC561,
+        0xDB6295993C439041,
+        0xFC2757D1F534DDC0,
+        0xA2F9836E4E441529,
+    ]
+
+
+comptime _TWO_OVER_PI = _reciprocal_quarter()
+
+
+@fieldwise_init
+struct _Phase(ImplicitlyCopyable):
+    # Nearest quarter turn modulo eight and reduced radians.
+    # Use 2^-144 units near a quarter turn, 2^-112 elsewhere.
+    var quarter: Int
+    var remainder: Int128
+    var fine: Bool
+
+
+def _window(p: Array[UInt64, 22], shift: Int) -> UInt128:
+    # Low 128 bits of the product after a right shift.
+    var j = shift >> 6
+    var r = shift & 63
+    var window = UInt128(p[j]) | (UInt128(p[j + 1]) << 64)
+    window >>= UInt128(r)
+    if r:
+        window |= UInt128(p[j + 2]) << UInt128(128 - r)
+    return window
+
+
+def _reduce(x: Float64) -> _Phase:
+    var a = abs(x)
+    if a < _SMALL:
+        # Tiny points use separate bounds. Keep zero as a possible
+        # critical point when scanning an interval endpoint.
+        return _Phase(0, 0, False)
+    var f = _Factor(x)
+    if a <= 0.75:
+        return _Phase(
+            0, Int128(f.sign * Int(f.mantissa)) << Int128(f.shift - 962), False
+        )
+
+    ref c = global_constant[_TWO_OVER_PI]()
+    var p = Array[UInt64, 22](fill=0)
+    var carry = UInt128(0)
+    for i in range(20):
+        var w = UInt128(c[i]) * UInt128(f.mantissa) + carry
+        p[i] = UInt64(w)
+        carry = w >> 64
+    p[20] = UInt64(carry)
+
+    # Keep three quotient bits plus 112 fractional bits. The two
+    # limiting indices are 3 and 19. Word 21 is zero padding.
+    var shift = 1280 + 1074 - f.shift - 112
+    var window = _window(p, shift)
+    var scaled = Int128(window & UInt128(8 * _ONE - 1))
+    var q = (scaled + (_ONE >> 1)) >> 112
+    var delta = scaled - q * _ONE
+    # A tiny residual needs more relative precision. Removing 32
+    # fewer low bits makes the unit 2^-144. Each integer quarter
+    # then vanishes modulo 2^128 and the signed fraction fits.
+    var fine = abs(delta) < (_ONE >> 49)
+    if fine:
+        delta = bitcast[.int128](_window(p, shift - 32))
+    var reduced = _product(abs(delta), _HALF_PI)
+    if (delta < 0) != (x < 0):
+        reduced = -reduced
+    return _Phase((Int(q) * f.sign) & 7, reduced, fine)
+
+
+def _coefficients[even: Bool]() -> Array[Int128, 15]:
+    var a = Array[Int128, 15](fill=0)
+    var factorial = Int128(1)
+    for j in range(30):
+        if j > 1:
+            factorial *= Int128(j)
+        if ((j & 1) == 0) == even:
+            a[j >> 1] = _ONE // factorial
+    return a^
+
+
+def _reduced_series[even: Bool](a: Int128) -> Int128:
+    # Nonnegative alternating suffixes on [0,pi/4].
+    comptime table = _coefficients[even]()
+    ref c = global_constant[table]()
+    var z = _product(a, a)
+    var y = c[14]
+    for j in range(13, -1, -1):
+        y = c[j] - _product(z, y)
+    comptime if even:
+        return y
+    else:
+        return _product(a, y)
+
+
+def _trig_point[cosine: Bool](x: Float64, p: _Phase) -> RealInterval:
+    if abs(x) <= Float64(1) / Float64(1 << 27):
+        if x == 0:
+            return RealInterval(Float64(1 if cosine else 0))
+        var a = Float64(1) if cosine else abs(x)
+        var small = RealInterval(nextafter(a, Float64(0)), a)
+        return -small if not cosine and x < 0 else small
+
+    var q = (p.quarter + Int(cosine)) & 3
+    if p.fine:
+        # The true residual is below 2^-48 in magnitude. Its cubic
+        # correction is less than one unit and cosine rounds near one.
+        var bound: RealInterval
+        if q & 1:
+            bound = RealInterval(nextafter(Float64(1), Float64(0)), 1)
+        else:
+            bound = _bounds(p.remainder, 5, -32)
+        return -bound if q >= 2 else bound
+    var a = abs(p.remainder)
+    var y: Int128
+    if q & 1:
+        y = _reduced_series[True](a)
+    else:
+        y = _reduced_series[False](a)
+        if p.remainder < 0:
+            y = -y
+    if q >= 2:
+        y = -y
+    return _bounds(y, 16).intersection(RealInterval(-1, 1))
+
+
+def _trig[cosine: Bool](x: RealInterval) -> RealInterval:
+    if x.is_empty():
+        return x
+    var a = x.lower()
+    var b = x.upper()
+    if b - a >= 7:
+        return RealInterval(-1, 1)
+    var left = _reduce(a)
+    var result = _trig_point[cosine](a, left)
+    if a == b:
+        return result
+    var right = _reduce(b)
+    result = result.hull(_trig_point[cosine](b, right))
+
+    # Width below seven radians gives at most five quarter-turn
+    # steps. Include each possible extremum on the closed interval.
+    var steps = (right.quarter - left.quarter) & 7
+    for i in range(steps + 1):
+        if i == 0 and left.remainder > 4:
+            continue
+        if i == steps and right.remainder < -4:
+            continue
+        var q = (left.quarter + i + Int(cosine)) & 3
+        if q & 1:
+            result = result.hull(RealInterval(Float64(1 if q == 1 else -1)))
+    return result
+
+
+def interval_sin(x: RealInterval) -> RealInterval:
+    """Enclose sine in radians, including all interior extrema.
+
+    Accept any interval. Return empty for empty and [-1,1] for unbounded
+    input. No mutation or retained storage. Constant worst-case time and
+    space for binary64, including huge finite arguments.
+    """
+    return _trig[False](x)
