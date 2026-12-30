@@ -25,6 +25,12 @@ enum StateHistory(Equatable, ImplicitlyCopyable, Writable):
     case deep
 
 
+def _history_mode(shallow: Bool) -> Optional[StateHistory]:
+    if shallow:
+        return StateHistory.shallow
+    return None
+
+
 enum DispatchStatus(Equatable, ImplicitlyCopyable, Writable):
     """Disposition of the submitted event, before automatic replay."""
 
@@ -82,7 +88,7 @@ struct _Rule(ImplicitlyCopyable):
     var id: Int
     var target: Int
     var guarded: Bool
-    var history: Bool
+    var history: Optional[StateHistory]
 
 
 struct _Node(Movable):
@@ -204,6 +210,38 @@ struct StateMachine[Actions: StateActions](Movable):
         Set guarded to consult actions.allow. Set history to restore the
         target's most recent immediate child, then follow initial states.
         """
+        return self._connect(
+            source,
+            signal,
+            target,
+            guarded,
+            _history_mode(history),
+        )
+
+    def connect(
+        mut self,
+        source: Int,
+        signal: Int,
+        target: Int,
+        *,
+        history: StateHistory,
+        guarded: Bool = False,
+    ) raises StateError -> Int:
+        """Append a rule that restores a direct child or a full leaf path.
+
+        Missing history follows initial children. Reentering an active
+        target uses the configuration being exited.
+        """
+        return self._connect(source, signal, target, guarded, history)
+
+    def _connect(
+        mut self,
+        source: Int,
+        signal: Int,
+        target: Int,
+        guarded: Bool,
+        history: Optional[StateHistory],
+    ) raises StateError -> Int:
         self._building()
         self._check(source)
         self._check(target)
@@ -222,7 +260,7 @@ struct StateMachine[Actions: StateActions](Movable):
         self._check(state)
         if signal < 0:
             raise StateError.invalid_signal
-        self._nodes[state].rules.append(_Rule(signal, -1, -1, False, False))
+        self._nodes[state].rules.append(_Rule(signal, -1, -1, False, None))
 
     def state(self) -> Optional[Int]:
         """Return the active leaf, or None when stopped."""
@@ -270,14 +308,16 @@ struct StateMachine[Actions: StateActions](Movable):
         """Count events available for replay."""
         return len(self._ready)
 
-    def _resolve(self, var target: Int, history: Bool) -> Int:
+    def _resolve(self, var target: Int, history: Optional[StateHistory]) -> Int:
         if history:
-            var child = self._nodes[target].last
+            var deep = history.value() == StateHistory.deep
+            ref node = self._nodes[target]
+            var child = node.last_leaf if deep else node.last
             # Reentry can restore the child being exited right now.
             var i = self._leaf
             while i >= 0:
                 if self._nodes[i].parent == target:
-                    child = i
+                    child = self._leaf if deep else i
                     break
                 i = self._nodes[i].parent
             if child >= 0:
@@ -317,6 +357,13 @@ struct StateMachine[Actions: StateActions](Movable):
 
     def start(mut self, state: Int, *, history: Bool = False) raises:
         """Enter from the top. Freeze configuration on the first success."""
+        self._start(state, _history_mode(history))
+
+    def start(mut self, state: Int, *, history: StateHistory) raises:
+        """Enter the saved child or leaf, falling back to initial states."""
+        self._start(state, history)
+
+    def _start(mut self, state: Int, history: Optional[StateHistory]) raises:
         if self._leaf >= 0:
             raise StateError.already_started
         self._check(state)

@@ -70,5 +70,5 @@ plus callbacks and O(q) if it releases held events. Charge each
 replayed event separately. The queues grow on demand and can
 retain capacity. Total space is O(states + rules + capacity),
 excluding user payload storage. Searches and ancestry walks are
-iterative. Parallel regions, asynchronous scheduling and deep
-history are outside the contract.
+iterative. See [state history](state-history.md) for deep restoration.
+Parallel regions and asynchronous scheduling are outside the contract.

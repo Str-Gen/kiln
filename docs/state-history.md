@@ -26,3 +26,27 @@ succeeds. The frozen parent relation makes the stored leaf a
 permanent descendant of that child. No subtrees are copied.
 The two IDs per state keep total storage linear. Recording takes
 O(1) per departing state with no allocation or recursion.
+
+## F282 · Restore a leaf
+
+Use `history=StateHistory.deep` on start or connect for the target's
+last recorded leaf. A saved leaf identifies the entire path because
+each state has one immutable parent. Enter every state on that path
+below the transition boundary in outer-to-inner order. The boundary
+depends on the declared source and target. A transition reentering
+an active target restores its current leaf, taking precedence over
+any older record. No saved state means normal initial descent.
+
+`history=StateHistory.shallow` is equivalent to history=True. Restore
+only the last direct child, then its initial path. Omitting history
+or passing False follows initial children throughout. Neither form
+implicitly consults the saved record of a descendant. A leaf target
+always resolves to itself.
+
+Configuration checks, rule priority, guards, held event release,
+callback order and failures follow the original contract. Adding
+a rule is amortized O(1). Start requires a stopped machine and a
+valid state. Resolve and enter in O(1+depth) plus callbacks using
+the reusable path buffer. Restoration adds O(1+depth) worst-case
+time and O(1) scratch to a transition, retaining the original bound.
+An entry failure publishes no state or history changes.

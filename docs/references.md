@@ -11699,3 +11699,9 @@ exit methods in Boost. Set s to 20261230 and use the recurrence in
 For F281 use its high 31 bits modulo four as the command. Compare
 the leaf and cumulative code after every event and after termination.
 All 32,769 rows agreed.
+
+For F282 extend to six commands. Command 4 takes Off to
+`shallow_history<Group>`, command 5 to `deep_history<Group>`.
+The fallback in each case enters the default path of Run.
+All 32,769 rows agreed. Test active-target reentry, guarded
+nested restoration, replay and start directly in Mojo.
