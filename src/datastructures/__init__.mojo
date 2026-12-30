@@ -1520,6 +1520,7 @@ from .quantile_markers import (
     PSquareCDF,
 )
 from .streaming_tails import StreamingDensity, TailStats, TailSummary
+from .threshold_tail import ThresholdTail
 from .weighted_tails import (
     WeightedTailCut,
     WeightedTailStats,

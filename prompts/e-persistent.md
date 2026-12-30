@@ -239,10 +239,23 @@ spherical-equatorial strategies on their common domain.
 | E323 | Reusable shorter great-circle arc and fractional interpolation. | Rotation, endpoint preservation, constant speed, reversal and near-antipodal arcs. |
 | E324 | Signed cross-track distance to a directed great circle and shortest distance to its finite arc. | Normal projection, interior feet, both endpoints, degenerate arcs and poles. |
 
-## Following priorities
+## Wave 82 · Threshold tails
 
-Continue E325–E328 in [table order](persistent.md#blue1--24-waves).
-Expand each row here after checking its dependencies.
+Use both directions at a fixed finite threshold. Count
+only strict exceedances and keep the sample mass for
+unconditional probabilities. Distinguish the conditional
+mean, excess above or below the threshold and any fitted
+model. Check against the pinned standard library's
+`Span.count` and Boost.Accumulators with an explicit
+threshold. Existing `TailStats` instead keeps a requested
+number of extreme observations.
+
+| ID | Contract | Check |
+|---|---|---|
+| E325 | Stable selection and mergeable frequency of strict threshold exceedances. | Prefix counts, aligned and offset masks, ties and transactional failures. |
+| E326 | Empirical excess mean, conditional mean and population variance. | Exact rational moments, mirrored streams, merged histories and large offsets. |
+| E327 | Fit generalized Pareto shape and scale by the method of moments. | Synthetic exact ratios, exponential limit, degenerate samples and scale invariance. |
+| E328 | Tail probabilities, unconditional quantiles and observation return levels. | Inversion, monotonicity, bounded endpoints and extreme periods. |
 
 ## First extension · E329–E360
 

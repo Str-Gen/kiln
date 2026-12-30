@@ -1152,6 +1152,7 @@ example-e-series = { depends-on = [
     "example-spherical-bearing",
     "example-spherical-interpolation",
     "example-cross-track",
+    "example-threshold-tail",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1478,6 +1479,7 @@ test-e-series = { depends-on = [
     "test-spherical-bearing",
     "test-spherical-interpolation",
     "test-cross-track",
+    "test-threshold-tail",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1663,6 +1665,8 @@ example-spherical-interpolation = "mojo run --fp-mode contract=off -I src exampl
 test-spherical-interpolation = "mojo run --fp-mode contract=off -I src tests/test_spherical_interpolation.mojo"
 example-cross-track = "mojo run --fp-mode contract=off -I src examples/cross_track.mojo"
 test-cross-track = "mojo run --fp-mode contract=off -I src tests/test_cross_track.mojo"
+example-threshold-tail = "mojo run --fp-mode contract=off -I src examples/threshold_tail.mojo"
+test-threshold-tail = "mojo run --fp-mode contract=off -I src tests/test_threshold_tail.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

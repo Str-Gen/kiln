@@ -11962,3 +11962,32 @@ for signed distance to the unbounded great circle.
 Compare the sine of that angle with the independent
 Cartesian dot product Q·(A×B)/|A×B|. All 66,048 values
 agreed within 3×10⁻¹⁴ against a 3×10⁻¹² limit.
+
+## Boost.Accumulators threshold tails
+
+Use [Boost.Accumulators 6bd97b3843f3488af28c18aa9d0f06275b6c6c75](https://github.com/boostorg/accumulators/tree/6bd97b3843f3488af28c18aa9d0f06275b6c6c75/include/boost/accumulators/statistics)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43),
+[Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Use the matching dependency headers and the compiler
+settings for the spherical comparison above. See
+`stats.hpp`, `count.hpp`, `peaks_over_threshold.hpp`
+and `pot_quantile.hpp`. Use the explicit threshold rule
+and both tail directions, with strict comparisons.
+
+For s = 0,…,1023 use u = ((47s mod 1025)−512)/16.
+Take 259+(s mod 127) samples. At zero-based i divisible
+by 11 set x to u. Otherwise use x =
+(((i(71+s mod 17)+151s) mod 4093)−2046)/16, with
+71 added to the remainder of s modulo 17. Process
+each stream first as a lower tail, then as an upper tail.
+
+For E325 run two `accumulator_set<double,stats<tag::count>>`
+instances over the full and strictly selected inputs.
+The external adapter supplies the selected subsequence,
+since the threshold estimator does not expose it. Emit
+both counts and the selected samples multiplied by 16
+as integers in arrival order. Kiln width eight agreed
+on all 302,890 fields. Native tests compare every prefix
+with the pinned standard library's `Span.count`. Compile
+a call to `update_all[32]` or a merge of opposite
+directions separately and require rejection.
