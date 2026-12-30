@@ -229,6 +229,10 @@ Check each numerical contract for floating-point options such as
 | [Rotate from either endpoint](intrusive.md#f394--rotate-a-list) | `example-intrusive-rotate` |
 | [Merge ordered intrusive groups](intrusive.md#f395--merge-two-ordered-lists) | `example-intrusive-merge` |
 | [Sort intrusive records stably](intrusive.md#f396--sort-one-linked-list) | `example-intrusive-sort` |
+| [Pair strided ranges without copying](cartesian.md#f397--pair-two-ranges) | `example-cartesian-pairs` |
+| [Invert a Cartesian row number](cartesian.md#f398--convert-positions-and-coordinates) | `example-cartesian-index` |
+| [Traverse triples in nested-loop order](cartesian.md#f399--product-of-three-ranges) | `example-cartesian-triples` |
+| [Write a page of Cartesian projections](cartesian.md#f400--write-a-bounded-page) | `example-project-product` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

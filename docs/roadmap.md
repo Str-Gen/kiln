@@ -165,6 +165,7 @@ See the last row for the latest reviewed F-series group.
 | F385–F388 | [Noncapturing groups, boundaries, case folding and counts](byte-regex.md) | [Wave 97](f-series/review-wave97.md) |
 | F389–F392 | [Value and text merging, ordered plans and generated patches](json-merge.md) | [Wave 98](f-series/review-wave98.md) |
 | F393–F396 | [Reversal, rotation, ordered transfer and stable link sorting](intrusive.md) | [Wave 99](f-series/review-wave99.md) |
+| F397–F400 | [Borrowed products, checked indexing and bounded SIMD projection](cartesian.md) | [Wave 100](f-series/review-wave100.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
