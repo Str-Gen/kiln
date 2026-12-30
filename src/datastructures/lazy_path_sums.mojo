@@ -45,6 +45,10 @@ struct LazyPathSums(Copyable, Movable, Sized):
         self._hld = HeavyLightDecomposition(parents)
         self._values = List[Int](capacity=n)
         self._spans = List[_Span](capacity=n)
+        # Each update affects any one vertex at most once.
+        self._room = _W.max // _W(max(n, 1)) + _W(Int.min)
+        # Mojo 1.3.0 frees locals too early in nested loops that run before
+        # every field is set, so set them all first.
         var sums = List[_W](capacity=n + 1)
         sums.append(0)
         var links = _path_trees(self._hld._forest)
@@ -63,8 +67,6 @@ struct LazyPathSums(Copyable, Movable, Sized):
                     links[i].parent, width, sums[i + 1] - sums[i + 1 - width], 0
                 )
             )
-        # Each update affects any one vertex at most once.
-        self._room = _W.max // _W(max(n, 1)) + _W(Int.min)
 
     def __len__(self) -> Int:
         """Vertex count in O(1)."""
