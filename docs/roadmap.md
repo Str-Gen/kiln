@@ -163,6 +163,7 @@ See the last row for the latest reviewed F-series group.
 | F377–F380 | [Read-only residents, duplicate recovery, extraction and transfer between projections](pointer-hash.md) | [Wave 95](f-series/review-wave95.md) |
 | F381–F384 | [Reordering, bulk removal and detached subtree copies](property-tree.md) | [Wave 96](f-series/review-wave96.md) |
 | F385–F388 | [Noncapturing groups, boundaries, case folding and counts](byte-regex.md) | [Wave 97](f-series/review-wave97.md) |
+| F389–F392 | [Value and text merging, ordered plans and generated patches](json-merge.md) | [Wave 98](f-series/review-wave98.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

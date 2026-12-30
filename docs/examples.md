@@ -221,6 +221,10 @@ Check each numerical contract for floating-point options such as
 | [Match at an ASCII word boundary](byte-regex.md#f386--ascii-word-boundaries) | `example-regex-boundaries` |
 | [Ignore ASCII case](byte-regex.md#f387--ascii-case-insensitive-patterns) | `example-regex-ignore-case` |
 | [Limit a counted repetition](byte-regex.md#f388--counted-repetition) | `example-regex-counts` |
+| [Merge a JSON document](json-merge.md#f389--merge-a-document) | `example-json-merge-patch` |
+| [Apply a UTF-8 merge patch](json-merge.md#f390--merge-utf-8-input) | `example-json-merge-text` |
+| [Apply a sequence of merge patches](json-merge.md#f391--apply-a-sequence-of-merge-patches) | `example-json-merge-all` |
+| [Generate a merge patch](json-merge.md#f392--generate-a-merge-patch) | `example-json-merge-diff` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

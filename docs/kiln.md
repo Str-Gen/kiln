@@ -145,6 +145,7 @@ stems. The initializer remains the compatibility layer.
 | F377–F380 Projected owner sets | `PointerKey`, `PointerHashSet` | [Read-only residents, duplicate recovery, extraction and transfer between projections](pointer-hash.md) |
 | F381–F384 Property tree edits | `PropertyTree.reverse_children`, `sort_children`, `erase_children`, `clone_subtree` | [Reordering, bulk removal and detached subtree copies](property-tree.md) |
 | F385–F388 Regex syntax | `ByteRegex` groups, boundaries, `ignore_case` and `state_limit` | [Noncapturing groups, boundaries, case folding and counts](byte-regex.md) |
+| F389–F392 JSON Merge Patch | `json_merge_patch`, `json_merge_all`, `json_merge_diff` | [Value and text merging, ordered plans and generated patches](json-merge.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |
