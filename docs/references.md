@@ -11991,3 +11991,13 @@ on all 302,890 fields. Native tests compare every prefix
 with the pinned standard library's `Span.count`. Compile
 a call to `update_all[32]` or a merge of opposite
 directions separately and require rejection.
+
+For E326 use the same selected streams with `mean.hpp`
+and `variance.hpp`. Feed long-double accumulators with
+`tag::mean` and `tag::lazy_variance` for the original
+levels and absolute excesses respectively. Compare both
+means and the latter population variance to within
+10⁻¹⁴ times max(1, |reference|). All 6,144 comparisons
+passed within 1.7×10⁻¹⁶ on that scale. Splitting each
+stream at s modulo its length and merging at each of
+the five native widths gave identical results.

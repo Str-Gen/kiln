@@ -2,11 +2,33 @@
 
 from std.bit import count_trailing_zeros
 from std.collections import ImmSpan
-from std.math import isfinite
+from std.math import abs, isfinite
+from ._exact_products import _Bins, _Factor, _add_product, _magnitude
+from ._weight_grid import _integer_weight
+from .summation_condition import _Digits, _accumulate, _integer
 from ._lane_mask import _lane_mask
 from .big_integer import BigInt
 from .big_rational import _ratio_to_float64
 from .statistics import StatisticsError
+
+
+def _packed[n: Int](var bins: Array[Int128, n], lo: Int) -> BigInt:
+    # Remove common zero digits before allocating wide integers.
+    var (negative, hi) = _magnitude(bins)
+    if not bins[hi]:
+        return BigInt()
+    var total = _integer(bins, lo, hi)
+    total._negative = negative
+    return total^
+
+
+def _rounded(
+    numerator: BigInt, denominator: BigInt, power: Int
+) raises StatisticsError -> Float64:
+    var value = _ratio_to_float64(numerator, denominator, power)
+    if not isfinite(value):
+        raise StatisticsError.arithmetic_overflow
+    return value
 
 
 def _beyond[upper: Bool](value: Float64, threshold: Float64) -> Bool:
@@ -57,6 +79,9 @@ struct ThresholdTail[upper: Bool = True](Copyable, Movable, Sized):
     var _threshold: Float64
     var _n: Int
     var _k: Int
+    var _total: _Digits
+    var _square: _Bins
+    var _lo: Int
 
     def __init__(out self, threshold: Float64) raises StatisticsError:
         """Start empty. Reject a nonfinite threshold."""
@@ -65,6 +90,11 @@ struct ThresholdTail[upper: Bool = True](Copyable, Movable, Sized):
         self._threshold = threshold
         self._n = 0
         self._k = 0
+        self._total = _Digits(fill=0)
+        self._square = _Bins(fill=0)
+        self._lo = (
+            _Factor(self._threshold).shift // 60 if self._threshold else 34
+        )
 
     def threshold(self) -> Float64:
         """Return the chosen cutoff even on an empty state."""
@@ -90,6 +120,11 @@ struct ThresholdTail[upper: Bool = True](Copyable, Movable, Sized):
         """Clear all observations, preserving the threshold and direction."""
         self._n = 0
         self._k = 0
+        self._total = _Digits(fill=0)
+        self._square = _Bins(fill=0)
+        self._lo = (
+            _Factor(self._threshold).shift // 60 if self._threshold else 34
+        )
 
     def _capacity(self, n: Int) raises StatisticsError:
         if n > Int.max - self._n:
@@ -97,6 +132,11 @@ struct ThresholdTail[upper: Bool = True](Copyable, Movable, Sized):
 
     def _accept(mut self, x: Float64):
         self._k += 1
+        if x:
+            var f = _Factor(x)
+            var (i, _, _) = _accumulate(self._total, f)
+            self._lo = min(self._lo, i)
+            _add_product(self._square, f, f, 1)
 
     def update(mut self, value: Float64) raises StatisticsError:
         """Add a finite value, rejecting a full state first."""
@@ -126,7 +166,7 @@ struct ThresholdTail[upper: Bool = True](Copyable, Movable, Sized):
         self = trial^
 
     def merge(mut self, other: Self) raises StatisticsError:
-        """Combine counts in O(1), borrowing the other state.
+        """Combine counts and moments in O(1), borrowing the other state.
 
         Require equal thresholds or raise invalid_rule. Reject count
         overflow. A matching empty state is an identity.
@@ -136,6 +176,11 @@ struct ThresholdTail[upper: Bool = True](Copyable, Movable, Sized):
         self._capacity(other._n)
         self._k += other._k
         self._n += other._n
+        self._lo = min(self._lo, other._lo)
+        for i in range(len(self._total)):
+            self._total[i] += other._total[i]
+        for i in range(len(self._square)):
+            self._square[i] += other._square[i]
 
     def select[
         width: Int = 4
@@ -153,3 +198,51 @@ struct ThresholdTail[upper: Bool = True](Copyable, Movable, Sized):
 
         _scan[Self.upper, width](xs, self._threshold, collect)
         return result^
+
+    def _sum(self) raises StatisticsError -> BigInt:
+        if not self._k:
+            raise StatisticsError.insufficient_samples
+        return _packed(self._total.copy(), self._lo)
+
+    def _unit(self) -> Int:
+        return 60 * self._lo - 1074
+
+    def _excess(self, total: BigInt) -> BigInt:
+        var cut = _integer_weight(abs(self._threshold), 60 * self._lo)
+        var mass = cut * BigInt(self._k)
+        if self._threshold < 0:
+            mass = -mass
+        comptime if Self.upper:
+            return total - mass
+        else:
+            return mass - total
+
+    def _scatter(self, total: BigInt) -> BigInt:
+        # Positive exactly when at least two selected values differ.
+        var q = _packed(self._square.copy(), 2 * self._lo)
+        return BigInt(self._k) * q - total * total
+
+    def conditional_mean(self) raises StatisticsError -> Float64:
+        """Mean of the selected levels, rounded once in O(1).
+
+        No peaks raises insufficient_samples. No update or input mutation.
+        """
+        return _rounded(self._sum(), BigInt(self._k), self._unit())
+
+    def mean_excess(self) raises StatisticsError -> Float64:
+        """Mean positive distance from the cutoff in O(1), rounded once.
+
+        No peaks raises insufficient_samples. Raise arithmetic_overflow
+        only for a nonfinite result. No input or history mutation.
+        """
+        return _rounded(
+            self._excess(self._sum()), BigInt(self._k), self._unit()
+        )
+
+    def excess_variance(self) raises StatisticsError -> Float64:
+        """Population variance of the excesses in O(1), rounded once.
+
+        A singleton gives zero. Same errors and ownership as mean_excess.
+        """
+        var k = BigInt(self._k)
+        return _rounded(self._scatter(self._sum()), k * k, 2 * self._unit())

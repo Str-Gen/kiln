@@ -42,3 +42,49 @@ Run `pixi run test-threshold-tail` for
 [prefix comparisons](../tests/test_threshold_tail.mojo)
 and `pixi run example-threshold-tail` for
 [a temperature stream](../examples/threshold_tail.mojo).
+
+## E326 · Empirical moments
+
+All three calls borrow the state. With no selected values
+raise `insufficient_samples`. Round once to binary64,
+including subnormal values and zero. Raise
+`arithmetic_overflow` on a nonfinite result.
+
+* `conditional_mean()` gives the mean of the k selected
+  raw levels. A finite sample always has a finite mean.
+* `mean_excess()` gives the mean of the positive distances
+  from u in the chosen direction. Subtracting the cutoff
+  from an already rounded conditional mean can lose this
+  information.
+* `excess_variance()` returns the population variance of
+  those distances. Translation and reflection preserve
+  variance. A singleton has zero variance.
+
+Use the [summation bins](conditioning.md) for the signed
+raw sum S and separate exact product bins for the sum of
+squares Q. Each finite binary64 value is an integer times
+2⁻¹⁰⁷⁴ and its square an integer times 2⁻²¹⁴⁸. Decompose
+into base 2⁶⁰ digits, at most two per value and three
+per square. Each digit slot accumulates fewer than 2⁶³
+terms of magnitude below 2⁶⁰, leaving room for carries
+in signed 128-bit slots. S needs at most 2,161 magnitude
+bits and Q at most 4,259. Arrays of 37 and 72 slots
+suffice, respectively. Merge by adding corresponding
+slots. Order, grouping and vector width cannot change
+these sums. Bulk updates work on a copy until success.
+
+On a read remove common trailing zero slots, counting
+twice the shift for Q. Use wide integers to form
+E = |S−ku| and D = kQ−S². The requested ratios are
+S/k, E/k and D/k² with their respective binary scales.
+D is the sum of squared differences over unordered pairs,
+so cancellation cannot make it negative. The bounded
+integer scratch for these queries costs more than a
+running floating estimate. In exchange, repeated values
+have exactly zero variance and even a raw square larger
+than the binary64 range is safe.
+
+Run `pixi run test-mean-excess` for the
+[exact moment checks](../tests/test_mean_excess.mojo)
+and `pixi run example-mean-excess` for
+[pooled shortfalls](../examples/mean_excess.mojo).
