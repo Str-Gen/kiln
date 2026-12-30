@@ -36,19 +36,18 @@ ordering see [radix ordering](radix-ordering.md).
 Attach the encounter number to each admitted record. If a precedes b
 in the input, a wins exactly when `less(b, a)` is false. If a came later,
 it must be strictly better to win. This gives a strict total ordering on
-entries with a single element comparison. Use the existing heap
-operations from [selection](../src/datastructures/selection.mojo),
-following CLRS, *Introduction to Algorithms*, fourth edition, Sections
-6.2 through 6.5.
+entries with a single element comparison. Use worst-case linear
+[selection](../src/datastructures/selection.mojo), following CLRS,
+*Introduction to Algorithms*, fourth edition, Section 9.3.
 
-Collect the first k entries, then build a max-heap bottom up. Its root
-is the worst selected record. A subsequent record outside the cutoff
-cannot belong to the first k. A strictly better record displaces the
-root, and sifting down restores the invariant. A tie always loses
-because the newcomer has a later encounter number. The cutoff therefore
-never increases. Finally heap-sort the retained entries, including
-the case where the stream ended before filling the heap. Move out
-the records in ascending order.
+Collect the first k entries and select the worst of them as the cutoff.
+A subsequent record outside the cutoff cannot belong to the first k. A
+strictly better record waits behind the first k. A tie always loses
+because the newcomer has a later encounter number. When max(k, 32)
+records wait, select the first k of all kept entries again and drop the
+rest. The cutoff therefore never increases. Finally select once more if
+records are waiting and sort the retained entries, including the case
+where the stream ended early. Move out the records in ascending order.
 
 The `Int` SIMD path compares a complete group with a snapshot of the
 cutoff. Every clear lane is safely excluded by monotonicity. Check
@@ -56,13 +55,14 @@ candidate lanes again in encounter order as earlier lanes can lower
 the cutoff. Loads require a full group, support unaligned starts and
 leave the tail to the scalar loop.
 
-For k > 0 and h = min(n, k), construction costs O(h), scanning costs
-O(n + n log(1+h)) in the worst case and final sorting costs
-O(h log(1+h)). Total work is O(1 + n log(1+h)) with constant-time
-element operations. Auxiliary storage and output each use O(1+h)
-space. k = 0 and invalid requests take constant time.
+For k > 0 and h = min(n, k), each selection costs O(k) and follows at
+least k new records, so scanning costs O(n) in the worst case. Final
+sorting costs O(h log(1+h)). Total work is O(1 + n + h log(1+h)) with
+constant-time element operations. Auxiliary storage holds at most
+k + max(k, 32) entries and output h records. k = 0 and invalid requests take constant time.
 
 [Tests](../tests/test_partial_sort_copy.mojo) use the pinned sort and
 `BinaryHeap`, counting iterators, tagged ties, tails and destruction
 probes. See the [Boost.Range comparison](references.md#ordering-and-index-panels)
-and [measurement record](f-series/review-wave05.md).
+and [measurement record](f-series/review-wave05.md). Its timings describe
+the bounded heap that linear selection replaced.

@@ -1,7 +1,7 @@
 """One pass, bounded storage, stable order and zero consumption."""
 from std.collections import BinaryHeap
 from std.iter import Iterator, StopIteration
-from std.testing import TestSuite, assert_equal, assert_raises
+from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from datastructures import partial_sort_copy, SelectionError
 
 
@@ -148,6 +148,39 @@ def test_moves_records_from_one_shot_source() raises:
     assert_equal(len(out), 13)
     for i in range(len(out)):
         assert_equal(out[i].ordinal, 4095 - i * 7)
+
+
+def test_waiting_records_and_linear_comparisons() raises:
+    for k in [1, 2, 3, 31, 32, 33, 40, 100]:
+        # Counts around the first and second selection of waiting records.
+        var group = max(k, 32)
+        for extra in [-1, 0, 1, group - 1, group, group + 1, 2 * group + 1]:
+            var rows = List[_Row]()
+            for i in range(k + extra):
+                rows.append(_Row((k + extra - i) // 3, i, String(i)))
+            var want = rows.copy()
+            sort[stable=True](want, lambda a, b: a.rank < b.rank)
+            var got = partial_sort_copy(
+                Span(rows), k, lambda a, b: a.rank < b.rank
+            )
+            assert_equal(len(got), min(k, len(want)))
+            for i in range(len(got)):
+                assert_equal(got[i].id, want[i].id)
+    # Every record displaces an earlier one here.
+    var n = 60000
+    var falling = List[Int]()
+    for i in range(n):
+        falling.append(n - i)
+    for k in [1, 50, 1500]:
+        var calls = 0
+
+        def counted(a: Int, b: Int) {mut calls} -> Bool:
+            calls += 1
+            return a < b
+
+        var got = partial_sort_copy(Span(falling), k, counted)
+        assert_equal(got[k - 1], k)
+        assert_true(calls < 10 * n)
 
 
 def main() raises:
