@@ -1525,6 +1525,7 @@ from .integer_128 import (
     UnsignedResidual,
     DivisionRounding,
     rounded_div_rem,
+    rounded_product_div_rem,
     saturating_add,
     saturating_subtract,
     saturating_multiply,

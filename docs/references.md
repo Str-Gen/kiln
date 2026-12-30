@@ -12626,3 +12626,33 @@ interpreting all inputs and final ranges as
 unsigned. All 131,072 rows matched, including
 the additional checked addition on the 82,075
 products in range.
+
+For E359 generate the first 32,768 triples as in
+E357. Replace the transformation by the following
+sequence by zero-based row index i modulo 16.
+Let M be the final positive limit. All shifts
+operate on unsigned words before interpretation.
+
+* 0 shifts all three right by 64, 1 shifts only b and c.
+* 2 replaces c by 2^((i div 16) mod 128).
+* 3 and 4 shift b right by 64 and use c equal to
+  2^64 or 2^127 respectively plus (i div 16) mod
+  9 minus four.
+* 5 sets both low operand bits to one and c to two.
+  6 copies a to c and 7 copies b to c.
+* 8 uses M−1, M−1, M−2. 9 sets c to zero.
+* 10 shifts a and b right by 64 and sets c to
+  2^127. 11 shifts b and c right by 96.
+* 12 through 15 retain unmodified triples.
+
+Compute the `cpp_int` floor and ceiling from
+the truncated product quotient and remainder.
+Compare distances to the two multiples, choose
+each of the eleven rules independently, check
+the selected range, then form the residual by
+subtraction. Check the division-by-zero tag
+before the quotient. Compare Boost.Int128 `/`
+and `%` directly where the intermediate product
+and truncated quotient both fit. All 360,448
+decisions and residuals matched, including 3,442
+direct word divisions.

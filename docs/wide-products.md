@@ -38,3 +38,41 @@ The same API accepts UInt128 groups. The upper
 word must be zero and the lower word at most
 `UInt128.max - z`. These conditions are necessary
 and sufficient because both summands are nonnegative.
+
+## Rounded product division
+
+`rounded_product_div_rem(x, y, d, rule)` returns
+a quotient q and residual r satisfying xy = qd + r
+and |r| < |d|. Signed inputs return two Int128
+values. The default rounds toward zero. Choose
+any of the eleven `DivisionRounding` rules as
+for `rounded_div_rem`. Euclidean rounding makes
+the residual nonnegative. Ties in nearest modes
+refer to the quotient. Zero divisors always raise
+`WideIntegerError.division_by_zero`. Any rounded
+quotient outside the result range raises
+`WideIntegerError.overflow`. Both values are
+independent, with no mutation or allocation.
+Work and space are bounded by constants for
+128-bit arguments.
+
+Divide the full magnitude into high and low words.
+A high word at least the divisor implies at least
+2^128 in the quotient and no rounding mode can
+recover it. With zero high word use native word
+division. Otherwise each successive input bit
+maps the partial remainder r to 2r + bit. This is
+less than twice the divisor, so one comparison and
+subtraction suffice. Retain the outgoing carry
+when testing the comparison and shift each output
+bit into the low word. After 128 steps the low
+word is the truncated quotient magnitude.
+
+To round, compare the remainder to its complement
+in the divisor. A step away from zero increases
+the quotient magnitude by one and flips the
+residual sign while replacing the magnitude with
+its complement. Check the original quotient against
+the signed limit less the increment. Even with
+the minimum signed divisor, every remainder
+magnitude fits in the positive signed range.

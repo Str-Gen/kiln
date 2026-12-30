@@ -274,3 +274,51 @@ def checked_multiply_add[
                 raise WideIntegerError.overflow
             result[i] = Scalar[d](low) + z[i]
     return result
+
+
+def _product_divide(
+    a: UInt128, b: UInt128, d: UInt128
+) raises WideIntegerError -> Tuple[UInt128, UInt128]:
+    if not d:
+        raise WideIntegerError.division_by_zero
+    var high, low = _full_product(a, b)
+    if high >= d:
+        raise WideIntegerError.overflow
+    if not high:
+        return low // d, low % d
+    # The upper word is a partial remainder. Each bit shifted out
+    # of the low word leaves room for one more quotient bit.
+    for _ in range(128):
+        var carry = high >> 127
+        high = (high << 1) | (low >> 127)
+        low <<= 1
+        if carry or high >= d:
+            high -= d
+            low |= 1
+    return low, high
+
+
+def rounded_product_div_rem(
+    x: Int128,
+    y: Int128,
+    d: Int128,
+    rule: DivisionRounding = DivisionRounding.toward_zero,
+) raises WideIntegerError -> Tuple[Int128, Int128]:
+    """Return rounded q and exact r with x*y = q*d + r and |r| < |d|.
+
+    Reject zero d first, then any rounded quotient outside Int128.
+    Products may exceed the word range. Fixed time bound and constant
+    space for 128-bit arguments, with no mutation or allocation.
+    """
+    var divisor = _magnitude(d)
+    var q, r = _product_divide(_magnitude(x), _magnitude(y), divisor)
+    var product_negative = (x < 0) != (y < 0)
+    var negative = product_negative != (d < 0)
+    var increment = _increment(rule, negative, product_negative, q, r, divisor)
+    if q > UInt128(Int128.max) + UInt128(negative) - UInt128(increment):
+        raise WideIntegerError.overflow
+    if increment:
+        return _signed(q + 1, negative), _signed(
+            divisor - r, not product_negative
+        )
+    return _signed(q, negative), _signed(r, product_negative)

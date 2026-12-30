@@ -1,7 +1,12 @@
 """Independent models using arbitrarily large signed integers."""
 from std.memory import bitcast
 from std.testing import assert_equal, assert_true
-from datastructures import BigInt, WideIntegerError, checked_multiply_add
+from datastructures import (
+    BigInt,
+    DivisionRounding,
+    WideIntegerError,
+    checked_multiply_add,
+)
 
 
 def exact[d: DType](value: Scalar[d]) raises -> BigInt:
@@ -46,3 +51,60 @@ def check_lanes[d: DType, w: SIMDLength]() raises:
             assert_equal(err, WideIntegerError.overflow)
             continue
         assert_true(False)
+
+
+def rounding_rules() -> List[DivisionRounding]:
+    comptime R = DivisionRounding
+    return [
+        R.toward_zero,
+        R.away_zero,
+        R.down,
+        R.up,
+        R.euclidean,
+        R.nearest_zero,
+        R.nearest_away,
+        R.nearest_down,
+        R.nearest_up,
+        R.nearest_even,
+        R.nearest_odd,
+    ]
+
+
+def rounded_ratio(
+    a: BigInt, b: BigInt, rule: DivisionRounding
+) raises -> BigInt:
+    # Order candidates from negative to positive. Compare their distances
+    # to the exact rational independently of the product sign.
+    comptime R = DivisionRounding
+    var lo, r = a.floor_div_rem(b)
+    if not r:
+        return lo^
+    var hi = lo + BigInt(1)
+    if rule == R.euclidean:
+        return lo^ if b > BigInt(0) else hi^
+    if rule == R.down:
+        return lo^
+    if rule == R.up:
+        return hi^
+    if rule != R.toward_zero and rule != R.away_zero:
+        var left = r.magnitude()
+        var right = (a - hi * b).magnitude()
+        if left != right:
+            return lo^ if left < right else hi^
+        if rule == R.nearest_even or rule == R.nearest_odd:
+            return (
+                lo^ if Bool(lo & BigInt(1)) == (rule == R.nearest_odd) else hi^
+            )
+        if rule == R.nearest_down:
+            return lo^
+        if rule == R.nearest_up:
+            return hi^
+    var toward = rule == R.toward_zero or rule == R.nearest_zero
+    return lo^ if toward == (lo >= BigInt(0)) else hi^
+
+
+def operands(mut seed: UInt64) -> UInt128:
+    seed = seed * 6364136223846793005 + 1442695040888963407
+    var high = UInt128(seed) << 64
+    seed = seed * 6364136223846793005 + 1442695040888963407
+    return high | UInt128(seed)
