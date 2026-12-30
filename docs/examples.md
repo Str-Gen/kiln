@@ -113,6 +113,10 @@ Check each numerical contract for floating-point options such as
 | [Return a heterogeneous tuple](parse-attributes.md#f278--tuples-and-branch-rollback) | `example-attribute-sequence` |
 | [Parse an optional sign](parse-attributes.md#f279--optional-fields) | `example-attribute-optional` |
 | [Extract repeated records](parse-attributes.md#f280--repeated-attributes) | `example-attribute-repeat` |
+| [Read saved state IDs](state-history.md#f281--inspect-committed-history) | `example-state-snapshot` |
+| [Restore a nested state](state-history.md#f282--restore-a-leaf) | `example-state-restore` |
+| [Forget the last active leaf](state-history.md#f283--clear-saved-history) | `example-state-reset` |
+| [Initialize states from the triggering event](state-history.md#f284--enter-with-the-triggering-event) | `example-state-entry` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

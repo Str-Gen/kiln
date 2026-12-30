@@ -136,6 +136,7 @@ See the last row for the latest reviewed F-series group.
 | F269–F272 | [GraphML keys, nodes, edges and documents](graphml.md) | [Wave 68](f-series/review-wave68.md) |
 | F273–F276 | [Bounded INFO reading, escaping and writing](property-info.md) | [Wave 69](f-series/review-wave69.md) |
 | F277–F280 | [Typed captures, tuples, optionals and repetitions](parse-attributes.md) | [Wave 70](f-series/review-wave70.md) |
+| F281–F284 | [Saved paths, selective reset and event-aware entry](state-history.md) | [Wave 71](f-series/review-wave71.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
