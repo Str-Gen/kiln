@@ -139,3 +139,25 @@ def bind_front[
     comptime assert _Arity[P] <= Ts.length, "too many bound fields"
     comptime assert P == Tuple[*Ts.Slice[0, _Arity[P]]()], "wrong prefix types"
     return {f^, prefix^}
+
+
+@fieldwise_init
+struct _Fused[
+    R: Movable, *Ts: Movable & Deinitable, F: def(*values: *Ts) raises -> R
+](Movable, def(Tuple[*Ts]) raises -> R):
+    var _f: Self.F
+
+    @inline(.always)
+    def __call__(self, fields: Tuple[*Self.Ts]) raises -> Self.R:
+        return unpack(self._f, fields)
+
+
+def fused[
+    R: Movable, *Ts: Movable & Deinitable, F: def(*values: *Ts) raises -> R
+](var f: F) -> _Fused[R, *Ts, F=F]:
+    """Own f in a unary callable accepting a borrowed tuple, possibly empty.
+
+    Construction takes one move with inline storage. Each invocation has
+    the same bounds, lifetime, result and error behavior as unpack.
+    """
+    return {f^}

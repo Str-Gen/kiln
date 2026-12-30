@@ -71,3 +71,17 @@ On the pinned compiler the private standard-library tuple trait
 supplies the type list used to determine p. An exact Tuple type
 check precedes binding. The remaining types are tabulated from
 parameter p onward at compile time. No run-time count is needed.
+
+## F296 · Fuse the call signature
+
+`fused(f)` owns f and returns a callable that borrows a single
+tuple with exactly the parameter types of f. Construction takes
+one move and stores f inline. It performs no call. Move the
+adapter into another algorithm to transfer f along with it. An
+adapter holding a closure remains subject to its capture lifetimes.
+
+Each invocation calls unpack once, with the same result, errors,
+ownership and bounds. A nullary function still takes a single
+empty tuple through this adapter. To bind a prefix and later
+supply a tuple of trailing arguments, use
+`fused(bind_front(f, prefix^))`. The tail remains reusable.

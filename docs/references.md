@@ -11941,3 +11941,34 @@ Keep b alive in the C++ driver and bind std::cref(b). Invoke the
 same bound callable twice, with c and its complement. Compare
 both scores. Kiln owns the prefix. Check that lifetime, cleanup
 after raising, zero and complete prefixes separately in Mojo.
+
+For F296 adapt std::tuple with `boost/fusion/adapted/std_tuple.hpp`.
+Construct a fusion::fused score function once, borrow each F293
+tuple twice and compare the two scores and the retained pointee.
+In Mojo additionally fuse a bound prefix and check a move-only
+callback, captures, nullary calls and failure propagation.
+
+### Tuple call timing procedure
+
+Run [tuple_calls.mojo](../benchmarks/tuple_calls.mojo) under the
+[shared procedure](f-series/verification.md) with n = 1, 17, 257,
+4,099 and 65,539. Prepare n tuples of unsigned integers with widths
+64, 32, 16 and 8. Take a = 20261230 and b = 17n + 3. Start x at
+a. Update x for each record by the [statechart recurrence](#booststatechart-hierarchical-dispatch).
+Use bits 48 through 63 for c and 32 through 39 for d. The score
+is 65537a + 257b + 17c + d. Accumulate in input order by
+h ← 65599h + score from zero modulo 2⁶⁴. Use max(1, floor(16384/n))
+repetitions per sample.
+
+- Mode 0 calls directly. Mode 1 unpacks with the native adapter
+  or hof::unpack. Mode 2 starts with (d,a,c,b), restores order
+  with TuplePermutation or hof::arg_c and then unpacks.
+- Mode 3 binds (a,b) once with bind_front or hof::partial.
+  Mode 4 uses fused or fusion::fused on each row. Mode 5 binds
+  the first two fields from each row inside the loop.
+- Mode 6 uses a fresh unique owner for b, makes that allocation
+  observable, invokes the fused adapter and destroys the row.
+  Mode 7 uses the same invocation on prepared owned tuples.
+- Count allocations for sizes through 257 with a single sample
+  and no warmup. Compare one repetition with two, then double
+  all modes except fresh owner creation.
