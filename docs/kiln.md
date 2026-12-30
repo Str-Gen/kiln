@@ -103,6 +103,8 @@ stems. The initializer remains the compatibility layer.
 | bounded selection | bounded_selection, indirected | [Stable copies, fallible sinks and indirect reads](bounded-selection.md) |
 | F213–F216 intrusive ordering | intrusive_avl | [AVL hooks, stable insertion, equal ranges and unlinking](intrusive-avl.md) |
 | F217–F220 intrusive hashing | intrusive_hash | [Independent hash hooks, unique keys, buckets and rehashing](intrusive-hash.md) |
+| F221–F224 graph properties | `property_map` | [Edge, keyed, transformed and composed property maps](property-maps.md) |
+| F225–F228 traversal | `zip_adapters`, `shared_traversal`, `indexed_view` | [Padded and three-way zip, shared traversal and indexed projection](zip-adapters.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

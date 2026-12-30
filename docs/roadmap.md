@@ -121,6 +121,8 @@ See the last row for the latest reviewed F-series group.
 | F209–F212 | [Stable bounded copies, fallible sinks and indirect reads](bounded-selection.md) | [Wave 53](f-series/review-wave53.md) |
 | F213–F216 | [AVL hooks, stable insertion, equal ranges and unlinking](intrusive-avl.md) | [Wave 54](f-series/review-wave54.md) |
 | F217–F220 | [Independent hash hooks, unique keys, buckets and rehashing](intrusive-hash.md) | [Wave 55](f-series/review-wave55.md) |
+| F221–F224 | [Edge, keyed, transformed and composed property maps](property-maps.md) | [Wave 56](f-series/review-wave56.md) |
+| F225–F228 | [Padded and three-way zip, shared traversal and indexed projection](zip-adapters.md) | [Wave 57](f-series/review-wave57.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

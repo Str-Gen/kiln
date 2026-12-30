@@ -53,6 +53,14 @@ Check each numerical contract for floating-point options such as
 | [Check unique keys per index](intrusive-hash.md#f218--unique-insertion-and-detachment) | `example-intrusive-hash-insert` |
 | [Visit a hash bucket](intrusive-hash.md#f219--lookup-and-buckets) | `example-intrusive-hash-lookup` |
 | [Rebuild one index while retaining the other](intrusive-hash.md#f220--rehash-one-membership) | `example-intrusive-hash-rehash` |
+| [Index properties by edge ID](property-maps.md#f221--edge-identities) | `example-edge-property` |
+| [Borrow an application dictionary](property-maps.md#f222--application-keys) | `example-keyed-property` |
+| [Transform assigned values](property-maps.md#f223--transformed-reads) | `example-transform-property` |
+| [Route a write through two maps](property-maps.md#f224--composed-maps) | `example-compose-property` |
+| [Pair unequal sequences with fills](zip-adapters.md#f225--padded-zip) | `example-padded-zip` |
+| [Edit a third column in place](zip-adapters.md#f226--three-way-zip) | `example-zip-three` |
+| [Keep a shared owner alive](zip-adapters.md#f227--shared-owner-traversal) | `example-shared-traversal` |
+| [Retry a failed projection](zip-adapters.md#f228--fallible-indexed-projection) | `example-project-indexed` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
