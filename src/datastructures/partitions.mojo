@@ -101,41 +101,104 @@ def squared_error_partition(
     return ErrorPartition(prev[width - 1] / scale / scale, ends^)
 
 
-def _palindromes_ending[
+@fieldwise_init
+struct _StartRun(TrivialRegisterPassable):
+    # Starts first, first + gap, ... of suffix palindromes in one prefix.
+    # Each one lies gap after the next smaller start of a palindrome.
+    var first: Int
+    var gap: Int
+    var count: Int
+
+    def last(self) -> Int:
+        return self.first + (self.count - 1) * self.gap
+
+
+def _add_run(mut runs: List[_StartRun], run: _StartRun):
+    # Adjacent runs with one gap continue the same progression.
+    if runs and runs[len(runs) - 1].gap == run.gap:
+        runs[len(runs) - 1].count += run.count
+    else:
+        runs.append(run)
+
+
+def _extend_runs[
     T: Equatable
-](data: ImmSpan[T, _], end: Int, mut row: List[Bool]):
-    # Ascending starts leave row[start+1] at the preceding end.
-    for start in range(end + 1):
-        row[start] = (end - start <= 1 or row[start + 1]) and data[
-            start
-        ] == data[end]
+](
+    data: ImmSpan[T, _],
+    end: Int,
+    runs: List[_StartRun],
+    mut out: List[_StartRun],
+):
+    # From all palindromes ending just before end, find those ending at it.
+    # The elements before the starts of one run are equal, so they extend
+    # together. Then only the first start of a run can see its gap change.
+    out.clear()
+    # No start precedes the first. This gap is larger than any real one.
+    var previous = -end - 2
+    for run in runs:
+        if run.first == 0 or data[run.first - 1] != data[end]:
+            continue
+        var first = run.first - 1
+        if first - previous == run.gap:
+            _add_run(out, _StartRun(first, run.gap, run.count))
+        else:
+            _add_run(out, _StartRun(first, first - previous, 1))
+            if run.count > 1:
+                _add_run(
+                    out, _StartRun(first + run.gap, run.gap, run.count - 1)
+                )
+        previous = run.last() - 1
+    if end and data[end - 1] == data[end]:
+        _add_run(out, _StartRun(end - 1, end - 1 - previous, 1))
+        previous = end - 1
+    _add_run(out, _StartRun(end, end - previous, 1))
 
 
 def palindrome_partition[T: Equatable](data: ImmSpan[T, _]) -> List[Int]:
     """Own exclusive ends of a minimum partition into nonempty palindromes.
 
     Start at zero. Empty returns []. Choose the earliest last cut on ties
-    at each prefix. Require stable equivalence. O(1+n²) worst-case work at
-    unit equality cost and O(n) scratch and output. No element copies,
+    at each prefix. Require stable equivalence. O(1+n log(n+1)) worst-case
+    work at unit equality cost and O(n) scratch and output. No element copies,
     input mutation or escaping borrows.
     """
     var n = len(data)
-    var row = List[Bool](length=n, fill=False)
-    var best = List[Int](length=n, fill=0)
-    var cut = List[Int](length=n, fill=0)
+    # A plan pairs a piece count with the start of its last piece. Smaller
+    # counts win, then smaller starts. Entry i covers the first i elements.
+    var counts = List[Int](length=n + 1, fill=0)
+    var cuts = List[Int](length=n + 1, fill=0)
+    # Best plan over a run, stored at the start just before the run. The
+    # run with one start less was stored there gap elements ago.
+    var run_counts = List[Int](length=n, fill=0)
+    var run_cuts = List[Int](length=n, fill=0)
+    var runs = List[_StartRun]()
+    var next_runs = List[_StartRun]()
     for end in range(n):
-        _palindromes_ending(data, end, row)
-        for start in range(end + 1):
-            if row[start]:
-                var count = 1 if not start else best[start - 1] + 1
-                if not best[end] or count < best[end]:
-                    best[end] = count
-                    cut[end] = start
+        _extend_runs(data, end, runs, next_runs)
+        swap(runs, next_runs)
+        var best = Int.max
+        var cut = 0
+        for run in runs:
+            var start = run.last()
+            var count = counts[start] + 1
+            var before = run.first - run.gap
+            if run.count > 1 and run_counts[before] <= count:
+                # Stored starts are smaller, so they also win ties.
+                count = run_counts[before]
+                start = run_cuts[before]
+            if before >= 0:
+                run_counts[before] = count
+                run_cuts[before] = start
+            if count < best:
+                best = count
+                cut = start
+        counts[end + 1] = best
+        cuts[end + 1] = cut
     var ends = List[Int]()
     var stop = n
     while stop:
         ends.append(stop)
-        stop = cut[stop - 1]
+        stop = cuts[stop]
     ends.reverse()
     return ends^
 

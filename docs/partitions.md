@@ -101,20 +101,29 @@ nonempty contiguous palindromes covering the input. Require stable
 equivalence. Elements can be arbitrary values, including bytes.
 No element copies or text decoding occur.
 
-Consider slices ending at i inclusive, processing starts j in
-increasing order. A singleton always works. Longer slices require
-equal endpoints and a palindromic interior. For lengths above two
-the previous row's entry j+1 describes precisely that interior.
-It has yet to be overwritten. For each palindromic suffix use one
-plus the previous optimum ending at j−1, or one if j=0. As in
-C73, keep the first minimizing predecessor. The singleton ensures
-every prefix can be covered and every reconstruction step removes
-at least one element. At unit equality cost the two triangular
-passes take O(1+n²) time. Store n flags and two n-element index
-arrays, O(n) scratch, plus the cuts.
+Follow Fici, Gagie, Kärkkäinen and Kempa. Cover prefixes in order and
+keep the starts of all palindromes ending at the current element. Let
+the gap of a start be its distance from the next smaller one. Starts
+with equal gaps form O(log(n+1)) runs, since the lengths of palindromic
+suffixes shrink geometrically from one gap to the next. The elements just before the
+starts of a run are equal, so one comparison extends or drops the whole
+run at the next element. Only the first start of a run can change gap.
+
+A run with gap g and more than one start also occurred g elements
+earlier with its last start missing. Store the best plan of each run
+at the start before it. The current best is then the stored one or the
+plan through the last start. As in C73, prefer fewer pieces and then
+the first predecessor. The singleton ensures every prefix can be
+covered and every reconstruction step removes at least one element.
+
+At unit equality cost this takes O(1+n log(n+1)) worst-case time. Only
+equality is needed, no order or hash. Store four index arrays of about
+n elements and the runs, O(n) scratch, plus the cuts.
 
 On each of the 4,095 binary words through length eleven enumerate
 every cut pattern and check slices by a direct mirrored scan.
+Compare exact cuts with a quadratic table on all ternary words through
+length eight and on periodic, Fibonacci and random words.
 Also cover strings, a tie with two optimal cuts, a long constant
 run and 1,025 distinct elements. [Boost.Algorithm](references.md#c74--palindromic-slices)
 checks only individual slices. On the timed fixtures verify
@@ -124,8 +133,8 @@ strictly earlier center. Measure checking the supplied cuts and
 their mirrored pairs separately.
 
 Both CPUs agreed with all 165,734 external slice decisions and
-passed 16 timing fixtures. At n=513 both planning loops visit
-131,841 slices each, even for an input of equal values.
+passed 16 timing fixtures. The plan timings describe an earlier
+quadratic table, which visited 131,841 slices at n=513.
 
 | Fixture | AMD plan | AMD check | Intel plan | Intel check |
 |---|---:|---:|---:|---:|

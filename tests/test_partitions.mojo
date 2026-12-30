@@ -159,6 +159,62 @@ def test_palindrome_cuts_exhaustive() raises:
             assert_equal(start, n)
 
 
+def _table_cuts(x: List[Int]) -> List[Int]:
+    # Quadratic plan over every palindromic slice, earliest last cut.
+    var n = len(x)
+    var mirrored = List[Bool](length=n + 1, fill=True)
+    var counts = List[Int](length=n + 1, fill=0)
+    var cuts = List[Int](length=n + 1, fill=0)
+    for end in range(n):
+        counts[end + 1] = n + 1
+        for start in range(end + 1):
+            mirrored[start] = x[start] == x[end] and (
+                end - start < 2 or mirrored[start + 1]
+            )
+            if mirrored[start] and counts[start] + 1 < counts[end + 1]:
+                counts[end + 1] = counts[start] + 1
+                cuts[end + 1] = start
+    var ends = List[Int]()
+    var stop = n
+    while stop:
+        ends.append(stop)
+        stop = cuts[stop]
+    ends.reverse()
+    return ends^
+
+
+def test_palindrome_plan_matches_table() raises:
+    var count = 1
+    for n in range(9):
+        for code in range(count):
+            var x = _digits(n, code, 3)
+            assert_equal(palindrome_partition(x), _table_cuts(x))
+        count *= 3
+    # Periodic and Fibonacci words have many runs of palindromic suffixes.
+    var seed = UInt64(7401)
+    for n in [64, 377, 610]:
+        for kind in range(7):
+            var x = List[Int]()
+            var phase = 0
+            for i in range(n):
+                seed = seed * 6364136223846793005 + 1442695040888963407
+                if kind < 4:
+                    x.append(Int(i % (2 * kind + 2) > kind))
+                elif kind == 4:
+                    phase += 377
+                    x.append(phase // 610)
+                    phase %= 610
+                elif kind == 5:
+                    x.append(Int(seed >> 63))
+                else:
+                    x.append(Int(i * i % 7 < 4))
+            assert_equal(palindrome_partition(x), _table_cuts(x))
+            x[n // 2] = 2
+            assert_equal(palindrome_partition(x), _table_cuts(x))
+            x[n - 1] = 2
+            assert_equal(palindrome_partition(x), _table_cuts(x))
+
+
 def test_palindrome_cuts_ties() raises:
     var words: List[String] = ["a", "b", "a", "b"]
     var expected: List[Int] = [1, 4]
