@@ -27,9 +27,22 @@ second search starts at the lower bound and partitions equal from
 greater. Each step discards a half containing no possible boundary,
 preserving the boundary in the closed interval [lo,hi].
 
-The two searches take O(1+(m+1) log(n+1)) worst-case time and
-O(1) scratch. Empty pattern takes O(1). Materializing k offsets
-adds O(k+1) time and storage. Build cost is separate. The pinned
+On a plain `SuffixArray` the two searches take
+O(1+(m+1) log(n+1)) worst-case time and O(1) scratch. Empty pattern takes O(1). Materializing k offsets
+adds O(k+1) time and storage. Build cost is separate.
+
+`SuffixSearchIndex(index^)` takes over a suffix array and adds two
+Ints per suffix in O(n+1) time. The same functions accept it and
+return the same results in O(1+m+log(n+1)) worst-case time. As in
+Manber and Myers's search, each midpoint of the fixed search tree
+stores its common prefixes with both ends of its rank interval.
+Compare that length with the longer match among the ends. A
+larger or smaller one decides the half without reading the
+pattern. An equal one resumes after the matched bytes, so every
+matched byte raises the maximum for good. `index()` lends the
+suffix array.
+
+The pinned
 Span.binary_search_by supplies a matching rank when one exists.
 Tests check this overlap, compare sorted offsets with KMP, and
 count lesser and equal prefixes independently for both boundaries

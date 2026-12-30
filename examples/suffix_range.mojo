@@ -1,4 +1,9 @@
-from datastructures import SuffixArray, suffix_range, suffix_occurrences
+from datastructures import (
+    SuffixArray,
+    SuffixSearchIndex,
+    suffix_range,
+    suffix_occurrences,
+)
 
 
 def main() raises:
@@ -8,3 +13,6 @@ def main() raises:
     print(lo, hi)  # ranks 1 and 2
     print(suffix_occurrences(s, pattern))  # [3, 1] in suffix order
     print(suffix_occurrences(s, List[UInt8]()))  # all seven boundaries
+    # Extra prefix lengths speed up long patterns.
+    var fast = SuffixSearchIndex(s^)
+    print(suffix_occurrences(fast, pattern))  # [3, 1]
