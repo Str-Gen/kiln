@@ -1,9 +1,49 @@
 """Exact affine points and displacements. See docs/affine-units.md."""
 
 from .dimension_system import _Basis, _DimensionType, Dimension
-from .exact_unit import _Unit, _component
-from .rational import Rational
+from .exact_unit import _Unit, _component, _rescale
+from .big_rational import BigRational
+from .rational import Rational, RationalError
 from .static_ratio import StaticRatio
+
+
+def _expand(x: Rational) raises -> BigRational:
+    return BigRational(Int(x.numerator()), Int(x.denominator()))
+
+
+def _narrow(x: BigRational) raises -> Rational:
+    return Rational._canonical(
+        Rational.W(x.numerator().to_int()), Rational.W(x.denominator().to_int())
+    )
+
+
+def _absolute[
+    n: Int, d: Int, o: Int, p: Int, m: Int, e: Int, u: Int, v: Int
+](x: Rational) raises -> BigRational:
+    var coherent = _expand(x) * BigRational(n, d) + BigRational(o, p)
+    return (coherent - BigRational(u, v)) * BigRational(e, m)
+
+
+def _coordinate[
+    n: Int, d: Int, o: Int, p: Int, m: Int, e: Int, u: Int, v: Int
+](x: Rational) raises RationalError -> Rational:
+    comptime a = Int128(n) * Int128(e)
+    comptime b = Int128(d) * Int128(m)
+    comptime if o == u and p == v:
+        return _rescale[a, b](x)
+    else:
+        try:
+            var y = _rescale[a, b](x)
+            var shift = Rational(Int64(o), Int64(p)) - Rational(
+                Int64(u), Int64(v)
+            )
+            return y + _rescale[Int128(e), Int128(m)](shift)
+        except:
+            # One term can exceed Rational even if their sum fits.
+            try:
+                return _narrow(_absolute[n, d, o, p, m, e, u, v](x))
+            except:
+                raise RationalError.overflow
 
 
 comptime AffineUnit[
@@ -49,6 +89,22 @@ struct _Affine[System: _Basis, n: Int, d: Int, o: Int, p: Int, *powers: Int](
         """Own one reading in this coordinate system in O(1)."""
         return Self.Point(reading)
 
+    def convert[
+        m: Int, e: Int, u: Int, v: Int, *target: Int
+    ](
+        self, x: Rational, to: _Affine[Self.System, m, e, u, v, *target]
+    ) raises RationalError -> Rational:
+        """Return the exact coordinate in a unit of the same dimension.
+
+        Raise overflow only for an unrepresentable reduced result. No
+        mutation. O(log(1+M)) word operations for bounded machine terms M.
+        A wide fallback can allocate. See docs/affine-units.md.
+        """
+        comptime assert (
+            Self.Dim == Dimension[Self.System, *target]
+        ), "incompatible affine dimensions"
+        return _coordinate[Self.n, Self.d, Self.o, Self.p, m, e, u, v](x)
+
     def write_to(self, mut writer: Some[Writer]):
         """Append the tick and coherent origin in O(rank + output bytes)."""
         writer.write(Self.DeltaUnit(), " @ ", Self.Origin())
@@ -84,6 +140,15 @@ struct _Point[System: _Basis, n: Int, d: Int, o: Int, p: Int, *powers: Int](
     def value(self) -> Rational:
         """Return a copy of the exact local coordinate."""
         return self._reading
+
+    def to[
+        m: Int, e: Int, u: Int, v: Int, *target: Int
+    ](
+        self, unit: _Affine[Self.System, m, e, u, v, *target]
+    ) raises RationalError -> _Point[Self.System, m, e, u, v, *target]:
+        """Own the same point in another unit, with the errors and cost of convert.
+        """
+        return unit.point(Self.Unit().convert(self._reading, unit))
 
     def __eq__(self, other: Self) -> Bool:
         """Compare points expressed in the same unit."""

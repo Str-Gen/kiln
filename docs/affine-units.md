@@ -34,3 +34,36 @@ Two points cannot be added.
 
 See the [room temperature example](../examples/affine_unit.mojo)
 and [representation tests](../tests/test_affine_unit.mojo).
+
+## E378 · Absolute conversion
+
+Use `a.to(B())` to obtain a new B point or
+`A().convert(x, B())` to obtain a reading for x
+in A. The compiler requires the same system and
+dimension. No input changes. For source scale s,
+origin h, destination scale t and origin k the
+new coordinate is
+
+```text
+y = x·s/t + (h−k)/t
+```
+
+Multiplying by t and adding k recovers the original
+coherent coordinate. For equal origins omit the
+offset term entirely. The linear part uses the
+exact unit converter's cross-cancellation. A failed
+intermediate can still cancel. Recompute the entire
+expression with [wide rational arithmetic](../big-rational.md)
+when a component overflows. Raise `RationalError.overflow`
+only if the final reduced numerator or positive
+denominator cannot be stored.
+
+A constant number of gcd reductions on machine
+terms of magnitude at most M costs O(log(1+M))
+word operations in the ordinary path, with no
+allocations. The fallback can allocate. Each term
+is a product or sum of a fixed number of 64-bit
+fractions, so bit length stays O(log(1+M)) with
+a fixed bound for these types. See the [temperature
+conversion](../examples/affine_conversion.mojo) and
+[exact checks](../tests/test_affine_conversion.mojo).

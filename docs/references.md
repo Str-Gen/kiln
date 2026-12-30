@@ -12904,3 +12904,12 @@ x and y in that coordinate. All 81,925 fields agreed.
 Native compiler probes separately reject zero or
 negative scale, zero offset denominator, addition of
 two points and an implicit origin change.
+
+For E378 convert x in A and y in B to frame using
+Boost.Units. Convert each to the opposite coordinate
+through frame and back to its original coordinate
+from frame. This tests explicit offsets in both
+directions. Compare the six reduced pairs with
+Kiln including direct A↔B conversion. All 196,620
+components matched. A separate probe required a
+dimension mismatch to fail at compile time.
