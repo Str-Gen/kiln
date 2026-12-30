@@ -467,6 +467,11 @@ from .heaps import (
 
 from .priority_queue import PriorityQueue
 from .addressable_fibonacci_heap import AddressableFibonacciHeap
+from .addressable_pairing_heap import (
+    AddressablePairingHeap,
+    PairingHandle,
+    PairingHeapError,
+)
 from .bounded_queue import BoundedQueue
 from .circular_buffer import CircularBuffer
 from .space_optimized_buffer import SpaceOptimizedBuffer

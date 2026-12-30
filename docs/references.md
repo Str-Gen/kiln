@@ -11190,3 +11190,28 @@ the order open, right-open, left-open and closed.
 
 For allocation probes keep sizes through 257, one sample without
 warmup and force one and then two repetitions for each operation.
+
+## Boost.Heap transferable handles
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Heap module](https://github.com/boostorg/heap/tree/a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1)
+at `a43cc4b7e7dfa51b4f1c163f3bf29cd785047bd1`, Boost Software
+License 1.0. See `include/boost/heap/pairing_heap.hpp` and
+`include/boost/heap/detail/heap_node.hpp`. Follow the
+[shared procedure](f-series/verification.md). Use a min pairing
+heap of (priority, id) integer pairs with std::greater in Boost and
+lexicographic less in Kiln. Save the handle returned by each push.
+Use only live handles with their current owner on the Boost side.
+Stale and foreign rejection have no corresponding Boost contract.
+
+For F257 maintain queues A and B. For t = 0 through 512 push
+(11t mod 17) entries into B, with increasing IDs i from zero and
+priority 31i mod 23. When t is a multiple of three merge A into B
+and swap the queues. Otherwise merge B into A. Check each handle
+against its original ID in Boost and its new owner in Kiln. Drain
+A at the end. Compare size and, if nonempty, both top fields
+after each push, for both queues after each merge, and after
+each pop. All 9,218 rows matched. Compare the pinned BinaryHeap
+separately on max priorities without handles. Native checks exercise
+ties, moves, release of deep and wide trees, owner reuse and
+compile-time rejection of self-meld and invalid borrows.

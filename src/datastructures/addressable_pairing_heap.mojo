@@ -1,0 +1,200 @@
+"""Two-pass pairing heaps with weak handles. See docs/pairing-handles.md."""
+from std.memory import ArcPointer
+from std.memory.arc_pointer import WeakPointer
+
+
+enum PairingHeapError(Equatable, ImplicitlyCopyable, Writable):
+    """Empty queue or unrepresentable result size."""
+
+    case empty
+    case overflow
+
+
+@fieldwise_init
+struct _Owner(Movable):
+    # Only roots are held directly by heaps. Nodes retain their original
+    # identity. A successful union never changes an existing parent.
+    var rank: Int
+    var parent: Optional[ArcPointer[Self]]
+
+
+@fieldwise_init
+struct _Node[T: Movable & Deinitable](Movable):
+    var value: Optional[Self.T]
+    var owner: ArcPointer[_Owner]
+    var child: Optional[ArcPointer[Self]]
+    var sibling: Optional[ArcPointer[Self]]
+    # Parent for the first child, previous sibling otherwise. Never strong.
+    var previous: WeakPointer[Self]
+
+
+@fieldwise_init
+struct PairingHandle[T: Movable & Deinitable](Copyable, Movable):
+    """Opaque weak node identity. O(1) copy, no payload retention."""
+
+    var _node: WeakPointer[_Node[Self.T]]
+
+
+struct AddressablePairingHeap[
+    T: Movable & Deinitable, before: def(T, T) thin -> Bool
+](Movable, Sized):
+    """A meldable queue with handles that follow transferred entries.
+
+    Require a stable strict weak order. Ties are unordered. Use on one
+    thread and end value borrows before mutation, moves or destruction.
+    O(1+n+u) live storage for n nodes and u retained ownership identities.
+    Each distinct expired identity held by handles retains one node block.
+    """
+
+    comptime Node = _Node[Self.T]
+    comptime Link = ArcPointer[Self.Node]
+    comptime Handle = PairingHandle[Self.T]
+
+    var _root: Optional[Self.Link]
+    var _owner: ArcPointer[_Owner]
+    var _size: Int
+
+    def __init__(out self):
+        """Create an empty heap with a fresh identity in O(1)."""
+        self._root = None
+        self._owner = ArcPointer(_Owner(0, None))
+        self._size = 0
+
+    def __len__(self) -> Int:
+        """Return the number of live entries in O(1)."""
+        return self._size
+
+    @staticmethod
+    def _discard(var work: Optional[Self.Link]):
+        # Use the sibling list as a stack. Descend one edge or destroy
+        # one childless node per iteration, even for a linear chain.
+        while work:
+            var node = work.take()
+            if node[].child:
+                var first = node[].child.take()
+                swap(node[].child, first[].sibling)
+                first[].sibling = node^
+                work = first^
+            else:
+                swap(work, node[].sibling)
+
+    def __deinit__(deinit self):
+        """Drop in O(1+n+u) work without recursing through heap nodes."""
+        Self._discard(self._root^)
+        _ = self._owner^
+
+    @staticmethod
+    def _link(var a: Self.Link, var b: Self.Link) -> Self.Link:
+        # Both inputs are detached roots. Link the loser as first child.
+        if Self.before(b[].value.value(), a[].value.value()):
+            swap(a, b)
+        if a[].child:
+            a[].child.value()[].previous = WeakPointer[Self.Node](downgrade=b)
+        swap(b[].sibling, a[].child)
+        b[].previous = WeakPointer[Self.Node](downgrade=a)
+        a[].child = b^
+        return a^
+
+    def _include(mut self, var tree: Self.Link):
+        if self._root:
+            tree = Self._link(self._root.take(), tree^)
+        self._root = tree^
+
+    def push(
+        mut self, var value: Self.T
+    ) raises PairingHeapError -> Self.Handle:
+        """Consume a value and return its handle in O(1). Reject overflow."""
+        if self._size == Int.max:
+            raise PairingHeapError.overflow
+        var node = Self.Link(
+            Self.Node(value^, self._owner, None, None, WeakPointer[Self.Node]())
+        )
+        var key = Self.Handle(WeakPointer[Self.Node](downgrade=node))
+        self._include(node^)
+        self._size += 1
+        return key^
+
+    def peek(
+        self,
+    ) raises PairingHeapError -> ref[
+        ImmOrigin(origin_of(self._root.value()[].value.value()))
+    ] Self.T:
+        """Borrow the top in O(1). Raise empty if no entries are live."""
+        if not self._root:
+            raise PairingHeapError.empty
+        return self._root.value()[].value.value()
+
+    def top_handle(self) raises PairingHeapError -> Self.Handle:
+        """Return the top entry's weak identity in O(1). Raise on empty."""
+        if not self._root:
+            raise PairingHeapError.empty
+        return Self.Handle(WeakPointer[Self.Node](downgrade=self._root.value()))
+
+    def _owns(self, node: Self.Link) -> Bool:
+        var identity = node[].owner.copy()
+        while identity[].parent:
+            var parent = identity[].parent.value().copy()
+            identity = parent^
+        return identity is self._owner
+
+    def contains(self, key: Self.Handle) -> Bool:
+        """Check membership in O(1+log g) for g joined owner generations."""
+        var node = key._node.try_upgrade()
+        return Bool(node) and self._owns(node.value())
+
+    def meld(mut self, mut donor: Self) raises PairingHeapError:
+        """Transfer all entries from a distinct donor in O(1).
+
+        Preserve handles. Leave donor empty. Empty donor is a no-op.
+        Reject size overflow before changing either heap.
+        """
+        if not donor._size:
+            return
+        if donor._size > Int.max - self._size:
+            raise PairingHeapError.overflow
+        if self._size == 0:
+            swap(self._owner, donor._owner)
+        else:
+            if self._owner[].rank < donor._owner[].rank:
+                swap(self._owner, donor._owner)
+            if self._owner[].rank == donor._owner[].rank:
+                self._owner[].rank += 1
+            donor._owner[].parent = self._owner
+            donor._owner = ArcPointer(_Owner(0, None))
+        self._include(donor._root.take())
+        self._size += donor._size
+        donor._size = 0
+
+    @staticmethod
+    def _unshift(mut trees: Optional[Self.Link]) -> Self.Link:
+        var first = trees.take()
+        swap(trees, first[].sibling)
+        first[].previous = WeakPointer[Self.Node]()
+        return first^
+
+    def _combine(mut self, node: Self.Link):
+        var reversed_pairs = Optional[Self.Link]()
+        while node[].child:
+            var tree = Self._unshift(node[].child)
+            if node[].child:
+                tree = Self._link(tree^, Self._unshift(node[].child))
+            swap(tree[].sibling, reversed_pairs)
+            reversed_pairs = tree^
+        if reversed_pairs:
+            var root = Self._unshift(reversed_pairs)
+            while reversed_pairs:
+                root = Self._link(Self._unshift(reversed_pairs), root^)
+            self._include(root^)
+
+    def pop(mut self) raises PairingHeapError -> Self.T:
+        """Transfer the top and expire its handles. Raise on empty.
+
+        O(1+d) work for d children, plus release of up to O(1+log g)
+        ownership identities. Use O(1) link scratch.
+        """
+        if not self._root:
+            raise PairingHeapError.empty
+        var root = self._root.take()
+        self._combine(root)
+        self._size -= 1
+        return root[].value.take()
