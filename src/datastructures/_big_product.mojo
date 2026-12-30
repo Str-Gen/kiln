@@ -4,6 +4,7 @@ Work on little-endian base-2^64 limbs. Every tier computes the exact integer
 product, so the cutoffs below only affect speed.
 """
 
+from std.bit import bit_width
 from std.collections import ImmSpan, MutSpan, Span
 from ._big_words import _pair_words, _trim, _unpair_words
 
@@ -424,4 +425,20 @@ def _short_product(a: List[UInt32], b: List[UInt32]) -> List[UInt32]:
             carry >>= 32
         result[i + len(b)] = UInt32(carry)
     _trim(result)
+    return result^
+
+
+def _power_words(base: List[UInt32], exponent: Int) -> List[UInt32]:
+    """Raise a trimmed magnitude to exponent >= 0 from its highest bit.
+
+    The last square dominates, so the cost is that of a constant number
+    of products near the output size. Zero to the zero is one.
+    """
+    if not exponent:
+        return [UInt32(1)]
+    var result = base.copy()
+    for bit in range(bit_width(exponent) - 2, -1, -1):
+        result = _product_words(result, result)
+        if (exponent >> bit) & 1:
+            result = _product_words(result, base)
     return result^

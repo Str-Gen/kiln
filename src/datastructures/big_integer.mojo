@@ -4,6 +4,7 @@ from std.bit import count_leading_zeros
 from std.collections import ImmSpan, Span
 from .integer_factors import _magnitude
 from ._big_division import (
+    _add_words,
     _left_words,
     _right_words,
     _binary_words,
@@ -19,7 +20,18 @@ from ._big_words import (
     _multiply_add_word,
     _divide_word,
 )
-from ._big_product import _product_words
+from ._big_product import _power_words, _product_words
+
+
+def _parse_words(base: Int) -> Int:
+    # Word groups per directly parsed block. Longer text is halved. The
+    # decimal loops handle two words at once, so they pay off for longer.
+    return 512 if base == 10 else 256
+
+
+def _render_words(base: Int) -> Int:
+    # Longest directly rendered magnitude in words.
+    return 512 if base == 10 else 64
 
 
 enum BigIntError(Equatable, ImplicitlyCopyable, Writable):
@@ -103,6 +115,129 @@ def _parse_decimal(bytes: ImmSpan[UInt8, _]) raises BigIntError -> List[UInt32]:
             paired.append(UInt64(carry))
         stop += 19
     return _unpair_words(paired)
+
+
+def _parse_general(
+    bytes: ImmSpan[UInt8, _], base: Int
+) raises BigIntError -> List[UInt32]:
+    # Whole groups of digits that fit one word, high group first.
+    var width, power = _group_size(base)
+    var words = List[UInt32]()
+    var i = 0
+    var stop = 1 + (len(bytes) - 1) % width
+    while i < len(bytes):
+        var group = UInt32(0)
+        while i < stop:
+            var d = _digit_value(bytes[i])
+            if d >= base:
+                raise BigIntError.invalid_syntax
+            group = group * UInt32(base) + UInt32(d)
+            i += 1
+        _multiply_add_word(words, power, group)
+        stop += width
+    return words^
+
+
+def _parse_digits(
+    bytes: ImmSpan[UInt8, _], base: Int
+) raises BigIntError -> List[UInt32]:
+    # Read short blocks directly, then join neighbors level by level.
+    # Every block except the highest spans the same number of digits.
+    var group, factor = _group_size(base)
+    var count = _parse_words(base)
+    var pieces = List[List[UInt32]]()
+    var end = len(bytes)
+    while end > 0:
+        var start = max(0, end - count * group)
+        var block = bytes[start:end]
+        pieces.append(
+            _parse_decimal(block) if base == 10 else _parse_general(block, base)
+        )
+        end = start
+    var power = List[UInt32]()
+    if len(pieces) > 1:
+        power = _power_words([factor], count)
+    while len(pieces) > 1:
+        var joined = List[List[UInt32]](capacity=(len(pieces) + 1) // 2)
+        for i in range(0, len(pieces) - 1, 2):
+            joined.append(
+                _add_words(_product_words(pieces[i + 1], power), pieces[i])
+            )
+        if len(pieces) % 2:
+            joined.append(pieces.pop())
+        pieces = joined^
+        if len(pieces) > 1:
+            power = _product_words(power, power)
+    return pieces.pop()
+
+
+def _reverse_decimal(mut output: List[UInt8], words: List[UInt32]):
+    # Accumulate high to low in groups of nineteen decimal digits.
+    # The next carry is < 2^64 since each group is < 10^19.
+    var paired = _pair_words(words)
+    var groups = List[UInt64](capacity=2 * len(paired))
+    for i in range(len(paired) - 1, -1, -1):
+        var carry = UInt128(paired[i])
+        for j in range(len(groups)):
+            var x = (UInt128(groups[j]) << 64) | carry
+            groups[j] = UInt64(x % UInt128(10000000000000000000))
+            carry = x // UInt128(10000000000000000000)
+        if carry:
+            groups.append(UInt64(carry % UInt128(10000000000000000000)))
+            if carry >= UInt128(10000000000000000000):
+                groups.append(UInt64(carry // UInt128(10000000000000000000)))
+    for i in range(len(groups)):
+        var x = groups[i]
+        for _ in range(19):
+            output.append(UInt8(x % 10) + 48)
+            x //= 10
+            if x == 0 and i == len(groups) - 1:
+                break
+
+
+def _reverse_general(
+    mut output: List[UInt8], var words: List[UInt32], base: Int
+):
+    var digits = StringSpan("0123456789abcdefghijklmnopqrstuvwxyz").as_bytes()
+    var width, power = _group_size(base)
+    while words:
+        var piece = _divide_word(words, power)
+        for _ in range(width):
+            output.append(digits[Int(piece % UInt32(base))])
+            piece //= UInt32(base)
+            if not words and piece == 0:
+                break
+
+
+def _reverse_digits(
+    mut output: List[UInt8],
+    var words: List[UInt32],
+    base: Int,
+    powers: List[List[UInt32]],
+    level: Int,
+    width: Int,
+):
+    # Append digits low first, with zeros up to the given width. Require
+    # words < powers[level]^2, where powers[k] = powers[0]^(2^k).
+    if level < 0 or len(words) <= _render_words(base):
+        var end = len(output) + width
+        if base == 10:
+            _reverse_decimal(output, words)
+        else:
+            _reverse_general(output, words^, base)
+        while len(output) < end:
+            output.append(48)
+        return
+    var high, low = _divide_words(words, powers[level])
+    if not high and not width:
+        _reverse_digits(output, low^, base, powers, level - 1, 0)
+        return
+    var group, _ = _group_size(base)
+    var split = (_render_words(base) * group) << level
+    _reverse_digits(output, low^, base, powers, level - 1, split)
+    _reverse_digits(
+        output, high^, base, powers, level - 1, max(0, width - split)
+    )
 
 
 struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
@@ -388,8 +523,9 @@ struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
         """Parse one complete ASCII integer in radix 2...36.
 
         Accept an optional plus or minus then one or more digits in
-        either case. Check the radix first. O(d²) worst-case work and
-        O(d) space for d input bytes. The input is never retained.
+        either case. Check the radix first. For d input bytes use O(d)
+        space, O(d) work in power-of-two radices and otherwise
+        O(M(d) log d) for multiplication cost M. Never retain the input.
         """
         if not 2 <= base <= 36:
             raise BigIntError.invalid_base
@@ -401,9 +537,7 @@ struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
             i = 1
         if i == len(bytes):
             raise BigIntError.invalid_syntax
-        if base == 10 and len(bytes) - i > 19:
-            return Self(_words=_parse_decimal(bytes[i:]), negative=negative)
-        if base == 10:
+        if base == 10 and len(bytes) - i <= 19:
             var small = UInt64(0)
             for k in range(i, len(bytes)):
                 if not 48 <= bytes[k] <= 57:
@@ -417,51 +551,27 @@ struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
             return Self(
                 _words=_parse_aligned(bytes[i:], base, bits), negative=negative
             )
-        var width, power = _group_size(base)
-        var stop = i + 1 + (len(bytes) - i - 1) % width
-        var words = List[UInt32]()
-        while i < len(bytes):
-            var group = UInt32(0)
-            while i < stop:
-                var d = _digit_value(bytes[i])
-                if d >= base:
-                    raise BigIntError.invalid_syntax
-                group = group * UInt32(base) + UInt32(d)
-                i += 1
-            _multiply_add_word(words, power, group)
-            stop += width
-        return Self(_words=words^, negative=negative)
+        return Self(_words=_parse_digits(bytes[i:], base), negative=negative)
 
-    def _decimal(self) -> String:
-        # Accumulate high to low in groups of nineteen decimal digits.
-        # The next carry is < 2^64 since each group is < 10^19.
-        var paired = _pair_words(self._words)
-        var groups = List[UInt64](capacity=2 * len(paired))
-        for i in range(len(paired) - 1, -1, -1):
-            var carry = UInt128(paired[i])
-            for j in range(len(groups)):
-                var x = (UInt128(groups[j]) << 64) | carry
-                groups[j] = UInt64(x % UInt128(10000000000000000000))
-                carry = x // UInt128(10000000000000000000)
-            if carry:
-                groups.append(UInt64(carry % UInt128(10000000000000000000)))
-                if carry >= UInt128(10000000000000000000):
-                    groups.append(
-                        UInt64(carry // UInt128(10000000000000000000))
-                    )
-        var bytes = List[UInt8](capacity=19 * len(groups) + 1)
-        for i in range(len(groups)):
-            var x = groups[i]
-            for _ in range(19):
-                bytes.append(UInt8(x % 10) + 48)
-                x //= 10
-                if x == 0 and i == len(groups) - 1:
-                    break
+    def _digits(self, base: Int) -> String:
+        # Square the power until it exceeds the root of the magnitude.
+        var group, factor = _group_size(base)
+        var powers = List[List[UInt32]]()
+        if len(self._words) > _render_words(base):
+            powers.append(_power_words([factor], _render_words(base)))
+            while 2 * len(powers[len(powers) - 1]) - 1 <= len(self._words):
+                ref last = powers[len(powers) - 1]
+                var next = _product_words(last, last)
+                powers.append(next^)
+        var output = List[UInt8](capacity=2 * group * len(self._words) + 1)
+        _reverse_digits(
+            output, self._words.copy(), base, powers, len(powers) - 1, 0
+        )
         if self._negative:
-            bytes.append(45)
-        bytes.reverse()
-        # SAFETY: only decimal digits and an optional minus sign occur.
-        return String(unsafe_from_utf8=Span(bytes))
+            output.append(45)
+        output.reverse()
+        # SAFETY: the alphabet and optional minus sign are ASCII.
+        return String(unsafe_from_utf8=Span(output))
 
     def _aligned(self, bits: Int) -> String:
         var chars = StringSpan("0123456789abcdefghijklmnopqrstuv").as_bytes()
@@ -487,39 +597,18 @@ struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
     def _format(self, base: Int) -> String:
         if not self:
             return "0"
-        if base == 10:
-            if len(self._words) <= 2:
-                return String(self)
-            return self._decimal()
+        if base == 10 and len(self._words) <= 2:
+            return String(self)
         var bits = _radix_bits(base)
         if bits:
             return self._aligned(bits)
-        var width, power = _group_size(base)
-        return self._render(base, width, power)
-
-    def _render(self, base: Int, width: Int, power: UInt32) -> String:
-        var digits = StringSpan(
-            "0123456789abcdefghijklmnopqrstuvwxyz"
-        ).as_bytes()
-        var words = self._words.copy()
-        var output = List[UInt8](capacity=width * len(words) * 2 + 1)
-        while words:
-            var piece = _divide_word(words, power)
-            for _ in range(width):
-                output.append(digits[Int(piece % UInt32(base))])
-                piece //= UInt32(base)
-                if not words and piece == 0:
-                    break
-        if self._negative:
-            output.append(45)
-        output.reverse()
-        # SAFETY: the alphabet and optional minus sign are ASCII.
-        return String(unsafe_from_utf8=Span(output))
+        return self._digits(base)
 
     def to_string(self, base: Int = 10) raises BigIntError -> String:
         """Render lowercase digits in radix 2...36, no prefix or padding.
 
-        O(d²) worst-case time and O(d) space for d output bytes.
+        For d output bytes use O(d) time in power-of-two radices, otherwise
+        O(M(d) log d) for multiplication cost M, and O(d) space.
         """
         if not 2 <= base <= 36:
             raise BigIntError.invalid_base
@@ -532,7 +621,7 @@ struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
                 writer.write("-")
             writer.write(self._unsigned())
         else:
-            writer.write(self._decimal())
+            writer.write(self._digits(10))
 
     @staticmethod
     def from_magnitude(

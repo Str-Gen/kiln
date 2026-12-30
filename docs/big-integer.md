@@ -79,7 +79,7 @@ Let m and n count 32-bit words. Write d for the digit or byte count.
 | Add or subtract | O(1 + m + n) | O(1 + m + n) |
 | Multiply, M(m,n) | O(n log m) for long inputs, see below | O(1 + m + n) |
 | Byte transfer or text in bases 2, 4, 8, 16, 32 | O(d+1) | O(d+1) |
-| Other text bases | O(1 + d²) | O(d+1) |
+| Other text bases | O(1 + M(d) log d) | O(d+1) |
 | Divide n words into a k-word quotient | O(1+nk), then O(max(n,k)/s · M(s) log s) for s = min(n,k) | O(n+k+1) |
 | Shift n words left by k bits | O(1+n+⌈k/32⌉) | O(1+n+⌈k/32⌉) |
 | Shift right or complement | O(n+1) | O(n+1) |
@@ -97,6 +97,10 @@ Division uses long division while the divisor or quotient has fewer
 than 160 words, and otherwise Burnikel and Ziegler's recursion on half
 blocks. M(s) is the cost of an s by s word product. A short quotient
 comes from the leading words alone and is then corrected.
+
+Text in other bases converts blocks of up to 64 to 512 words directly
+in quadratic time. Longer values split at powers of the base into
+halves.
 
 [Division, bits and roots](e-series/review-wave38.md) ·
 [Implementation and measurements](e-series/review-wave37.md) ·
