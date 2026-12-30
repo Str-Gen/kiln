@@ -11643,3 +11643,34 @@ Separate native checks cover first failure, transactionality
 and overwide ratios. Compiler probes reject width three,
 read-only destinations, different dimensions and overlapping
 borrows from a single list.
+
+For E308 reset the ordinary E307 generator. Use 16,385 pairs
+of consecutive readings x and y. Construct gross x, dozen y
+and tick y. For sums, differences and all comparisons convert
+gross to dozen in Boost and use its same-unit operators. Check
+the trichotomy and all six Boolean comparisons. Multiply and
+divide gross by tick, divide gross by dozen and check the last
+quotient again after conversion to coherent scalar. For this
+last check divide the two dozen readings in Boost. Skip
+divisions with zero y. Compare exact canonical components of
+every reading. All 114,695 records agreed.
+
+For cancellation and overflow use 8,193 groups of four states.
+Use the E307 extreme recipe on the first two states for x and
+the unmodified signed numerator and positive odd denominator
+recipe on the second pair for y. For i mod 7 equal to 0…4
+respectively use y = x, y = −x (keep x when the reduced
+numerator is −2⁶³), y = 0, (x,y) = (2/M,M), or use x's input
+denominator for y. For each of (M,M−1), (M²,1), (1,M²)
+and (9,10) as tick multipliers, compare trichotomy, sum and
+difference to full `cpp_rational` arithmetic. Use unit scales
+(M,M−1), (M,1/M), (1/M,M) and (6/35,4/21). Also compare x
+in scale M/(M−1) with y in scale (M−2)/(M−3). All 106,509
+records agreed, including 50,865 overflow outcomes.
+
+Ten compiler probes reject unlike sums and orderings, implicit
+scale changes, conversion to unlike dimensions, common tick
+and product scale overflow, exponent overflow, negative scales,
+products across systems and an invalid sum used only through
+`type_of`. The native suite also evaluates a derived speed
+times a duration plus a length without intermediate annotations.

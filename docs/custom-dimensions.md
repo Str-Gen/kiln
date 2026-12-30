@@ -171,3 +171,66 @@ sign. The identity conversion needs no range scan. Full groups
 use lane masks and the first set bit preserves input order.
 Each pass finishes any partial group one element at a time.
 Worst-case work is O(n) and scratch space O(width).
+
+## E308 · Mixed quantities
+
+Bind a reading to a unit with `Foot.Quantity(x)` or
+`Foot().quantity(x)`. The type owns one rational. Its
+`Unit`, `Dim` and `Scale` are compile-time constants.
+`value()` copies the reading in its own unit. Use
+`to(other_unit)` to return a quantity in another unit of
+the same dimension. Assignment alone never changes scale.
+
+```mojo
+var a = Foot.Quantity(Rational(2))
+var b = Inch.Quantity(Rational(3))
+var distance: Inch.Quantity = a + b  # 27 inches
+var in_feet = distance.to(Foot())   # 9/4 feet
+```
+
+All binary operations require one dimension system. Addition,
+subtraction, conversion and comparison also require equal
+dimension vectors. There are no offsets or implicit unit
+changes. Each operation leaves its operands intact.
+
+| Operation | Result |
+|---|---|
+| `-x` | Negate the reading and keep the unit. |
+| `x + y`, `x - y` | Return the sum or difference expressed in the largest common tick. |
+| `x * y`, `x / y` | Multiply or divide readings and scales, and add or subtract the exponent vectors. Reject division by zero with `RationalError.division_by_zero`. |
+| `x.compare(y)`, six comparisons | Return −1, 0 or 1 for less, equal or greater, or the corresponding Boolean. Compare the physical amounts even when the common scale would be unrepresentable. |
+| `write_to` | Append the reading followed by the unit in brackets. |
+
+For positive reduced scales n/d and m/e the greatest common
+tick is gcd(n,m)/lcm(d,e). Indeed, clearing denominators
+with de gives integers ne and dm, whose greatest shared
+integer divisor is g = gcd(ne,dm). By coprimality within
+each scale this is gcd(n,m) gcd(d,e). Thus the readings
+in ticks are the originals multiplied by a = ne/g and
+b = dm/g respectively. Swapping the arguments yields the
+same result unit.
+
+For readings u/v and w/z, compare uaz with wbv directly.
+Both magnitudes are below 2²⁵², so signed 256-bit products
+suffice. For a sum or difference first try converting both
+readings to ticks. If either conversion overflows, form
+(uaz ± wbv)/(vz) in full. Its numerator magnitude is below
+2²⁵³ and its denominator is less than 2¹²⁶. Find the gcd
+from the remainder of the absolute numerator modulo the
+denominator and divide before narrowing. Thus cancellation
+between overwide readings still works. For example, with
+M = 2⁶³−1, 2/M in scale M minus M in scale 1/M yields M
+ticks of size 1/M, even though 2M does not fit.
+
+The compiler rejects any resulting dimension or reduced
+scale outside the static bounds. For representable units,
+raise `RationalError.overflow` only if a final reduced reading
+does not fit, including negation of the signed minimum.
+Construction, reading, negation and comparison take O(1)
+time. Conversion and binary arithmetic take O(log(1+M))
+word operations for maximum input magnitude M, including
+scale terms. All use O(1) runtime storage and allocate
+nothing. Writing takes O(rank + output bytes) work plus
+the writer's storage. See the [complete example](../examples/mixed_quantity.mojo)
+and [tests](../tests/test_mixed_quantity.mojo). Run
+`pixi run example-mixed-quantity` and `pixi run test-mixed-quantity`.

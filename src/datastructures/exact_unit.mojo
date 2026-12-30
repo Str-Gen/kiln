@@ -122,6 +122,12 @@ struct _Unit[System: _Basis, n: Int, d: Int, *powers: Int](
         Self.Dim._validate()
         comptime assert Self.n > 0 and Self.d > 0, "unit scale must be positive"
 
+    comptime Quantity = _Quantity[Self.System, Self.n, Self.d, *Self.powers]
+
+    def quantity(self, reading: Rational) -> Self.Quantity:
+        """Own an exact reading in this unit in O(1) time and space."""
+        return Self.Quantity(reading)
+
     def convert[
         m: Int, e: Int, *target: Int
     ](
@@ -167,3 +173,225 @@ struct _Unit[System: _Basis, n: Int, d: Int, *powers: Int](
         comptime if Self.n != Self.d:
             writer.write(Self.Scale(), " ")
         writer.write(Self.Dim())
+
+
+comptime _Wide = Scalar[.int256]
+
+
+def _wide_sum[
+    a: Int128, b: Int128, subtract: Bool
+](x: Rational, y: Rational) raises RationalError -> Rational:
+    # Each scaled cross product has magnitude below 2^(63+126+63).
+    var p = _Wide(x.numerator()) * _Wide(a) * _Wide(y.denominator())
+    var q = _Wide(y.numerator()) * _Wide(b) * _Wide(x.denominator())
+    var t = p - q if subtract else p + q
+    var magnitude = -t if t < 0 else t
+    var den = Int128(x.denominator()) * Int128(y.denominator())
+    var h = _gcd(Int128(magnitude % _Wide(den)), den)
+    var top = magnitude // _Wide(h)
+    if top > _Wide(Int64.max) + 1:
+        raise RationalError.overflow
+    var n = Rational.W(top)
+    return Rational._canonical(-n if t < 0 else n, Rational.W(den // h))
+
+
+def _mixed_sum[
+    n: Int128, d: Int128, subtract: Bool
+](x: Rational, y: Rational) raises RationalError -> Rational:
+    comptime g = _gcd(n, d)
+    comptime a = n // g
+    comptime b = d // g
+    comptime if a == b:
+        return x._sum[subtract](y)
+    else:
+        var p: Rational
+        var q: Rational
+        try:
+            p = _rescale[a, 1](x)
+            q = _rescale[b, 1](y)
+        except:
+            # Even an unrepresentable operand can cancel in the final sum.
+            return _wide_sum[a, b, subtract](x, y)
+        return p._sum[subtract](q)
+
+
+struct _Quantity[System: _Basis, n: Int, d: Int, *powers: Int](
+    Comparable, ImplicitlyCopyable, Writable
+):
+    """One owned Rational in a static ExactUnit, constructed as Unit.Quantity.
+
+    Arithmetic returns new values in O(log(1+M)) word operations for
+    maximum magnitude M and constant space. Overflow concerns the final
+    reduced reading. The compiler checks all result dimensions and scales.
+    """
+
+    comptime Unit = _Unit[Self.System, Self.n, Self.d, *Self.powers]
+    comptime Dim = Self.Unit.Dim
+    comptime Scale = Self.Unit.Scale
+    var _reading: Rational
+
+    def __init__(out self, reading: Rational):
+        """Own reading without conversion in O(1)."""
+        _ = Self.Unit()
+        self._reading = reading
+
+    @implicit
+    def __init__[
+        m: Int, e: Int, *other: Int
+    ](out self, rhs: _Quantity[Self.System, m, e, *other]):
+        """Accept equivalent symbolic units in O(1), with no rescaling."""
+        comptime assert (
+            Self.Unit == _Unit[Self.System, m, e, *other]
+        ), "quantity unit mismatch"
+        self._reading = rhs._reading
+
+    def value(self) -> Rational:
+        """Return a copy in the current unit in O(1)."""
+        return self._reading
+
+    def to[
+        m: Int, e: Int, *other: Int
+    ](
+        self, target: _Unit[Self.System, m, e, *other]
+    ) raises RationalError -> _Quantity[Self.System, m, e, *other]:
+        """Convert to another unit of this dimension, checking the result."""
+        return target.quantity(Self.Unit().convert(self._reading, target))
+
+    def write_to(self, mut writer: Some[Writer]):
+        """Append reading and unit in O(rank + output bytes)."""
+        writer.write(self._reading, " [", Self.Unit(), "]")
+
+    def __neg__(self) raises RationalError -> Self:
+        """Negate the reading in O(1), rejecting the signed minimum."""
+        return Self(-self._reading)
+
+    comptime _Tick[m: Int, e: Int] = Self.Scale._Common[m, e]
+
+    @staticmethod
+    def _checked_tick[m: Int, e: Int, *other: Int]() -> Int:
+        comptime assert (
+            Self.Dim == Dimension[Self.System, *other]
+        ), "incompatible quantity dimensions"
+        return Self._Tick[m, e].numerator
+
+    comptime _Common[m: Int, e: Int, *other: Int] = _Quantity[
+        Self.System,
+        Self._checked_tick[m, e, *other](),
+        Self._Tick[m, e].denominator,
+        *Self.powers,
+    ]
+
+    def __add__[
+        m: Int, e: Int, *other: Int
+    ](
+        self, rhs: _Quantity[Self.System, m, e, *other]
+    ) raises RationalError -> Self._Common[m, e, *other]:
+        """Add like dimensions in the greatest common tick."""
+        return Self._Common[m, e, *other](
+            _mixed_sum[
+                Int128(Self.n) * Int128(e), Int128(Self.d) * Int128(m), False
+            ](self._reading, rhs._reading)
+        )
+
+    def __sub__[
+        m: Int, e: Int, *other: Int
+    ](
+        self, rhs: _Quantity[Self.System, m, e, *other]
+    ) raises RationalError -> Self._Common[m, e, *other]:
+        """Subtract like dimensions in the greatest common tick."""
+        return Self._Common[m, e, *other](
+            _mixed_sum[
+                Int128(Self.n) * Int128(e), Int128(Self.d) * Int128(m), True
+            ](self._reading, rhs._reading)
+        )
+
+    comptime _Product[m: Int, e: Int, *other: Int] = _Quantity[
+        Self.System,
+        Self.Scale._Product[m, e].numerator,
+        Self.Scale._Product[m, e].denominator,
+        *Self.Dim._combine[1, *other].exponents,
+    ]
+    comptime _Quotient[m: Int, e: Int, *other: Int] = _Quantity[
+        Self.System,
+        Self.Scale._Quotient[m, e].numerator,
+        Self.Scale._Quotient[m, e].denominator,
+        *Self.Dim._combine[-1, *other].exponents,
+    ]
+
+    def __mul__[
+        m: Int, e: Int, *other: Int
+    ](
+        self, rhs: _Quantity[Self.System, m, e, *other]
+    ) raises RationalError -> Self._Product[m, e, *other]:
+        """Multiply readings, units and scales in the same system."""
+        return Self._Product[m, e, *other](self._reading * rhs._reading)
+
+    def __truediv__[
+        m: Int, e: Int, *other: Int
+    ](
+        self, rhs: _Quantity[Self.System, m, e, *other]
+    ) raises RationalError -> Self._Quotient[m, e, *other]:
+        """Divide readings, units and scales, rejecting a zero divisor."""
+        return Self._Quotient[m, e, *other](self._reading / rhs._reading)
+
+    def compare[
+        m: Int, e: Int, *other: Int
+    ](self, rhs: _Quantity[Self.System, m, e, *other]) -> Int:
+        """Return -1, 0 or 1 for like dimensions by exact products in O(1)."""
+        comptime assert (
+            Self.Dim == Dimension[Self.System, *other]
+        ), "incompatible quantity dimensions"
+        comptime left = Int128(Self.n) * Int128(e)
+        comptime right = Int128(Self.d) * Int128(m)
+        comptime g = _gcd(left, right)
+        var x = self._reading
+        var y = rhs._reading
+        var p = _Wide(x.numerator()) * _Wide(left // g) * _Wide(y.denominator())
+        var q = (
+            _Wide(y.numerator()) * _Wide(right // g) * _Wide(x.denominator())
+        )
+        return Int(p > q) - Int(p < q)
+
+    def __eq__(self, rhs: Self) -> Bool:
+        """Compare same-unit readings in O(1)."""
+        return self._reading == rhs._reading
+
+    def __lt__(self, rhs: Self) -> Bool:
+        """Order same-unit readings in O(1)."""
+        return self._reading < rhs._reading
+
+    def __eq__[
+        m: Int, e: Int, *other: Int
+    ](self, rhs: _Quantity[Self.System, m, e, *other]) -> Bool:
+        """Compare readings of like dimension without rounding in O(1)."""
+        return self.compare(rhs) == 0
+
+    def __ne__[
+        m: Int, e: Int, *other: Int
+    ](self, rhs: _Quantity[Self.System, m, e, *other]) -> Bool:
+        """Compare readings of like dimension without rounding in O(1)."""
+        return self.compare(rhs) != 0
+
+    def __lt__[
+        m: Int, e: Int, *other: Int
+    ](self, rhs: _Quantity[Self.System, m, e, *other]) -> Bool:
+        """Compare readings of like dimension without rounding in O(1)."""
+        return self.compare(rhs) < 0
+
+    def __le__[
+        m: Int, e: Int, *other: Int
+    ](self, rhs: _Quantity[Self.System, m, e, *other]) -> Bool:
+        """Compare readings of like dimension without rounding in O(1)."""
+        return self.compare(rhs) <= 0
+
+    def __gt__[
+        m: Int, e: Int, *other: Int
+    ](self, rhs: _Quantity[Self.System, m, e, *other]) -> Bool:
+        """Compare readings of like dimension without rounding in O(1)."""
+        return self.compare(rhs) > 0
+
+    def __ge__[
+        m: Int, e: Int, *other: Int
+    ](self, rhs: _Quantity[Self.System, m, e, *other]) -> Bool:
+        """Compare readings of like dimension without rounding in O(1)."""
+        return self.compare(rhs) >= 0
