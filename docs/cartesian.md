@@ -60,3 +60,30 @@ All three coordinates must be valid before multiplication.
 Construction, copies, checked indexing, conversions and each
 iterator step take O(1) time and space. Traversal takes O(1+mnp)
 time. Error cases and empty behavior follow F397 and F398.
+
+## F400 · Write a bounded page
+
+Use [project_rows_into](zip-adapters.md) for arbitrary borrowed
+pairs or triples. Its scalar callback visits rows in flat order,
+retaining completed writes and stopping at the first error.
+`project_product_into[width](view,output,operation,start=0)`
+specializes numeric products for a pure LanePairTransform or
+LaneTripleTransform with matching dtypes. Select width 1 (the
+default), 2, 4, 8, 16, 32 or 64. Each lane must compute the
+same result as an independent width-one call. Do not rely on
+the number or order of vector calls.
+
+Borrow fixed input ranges and a disjoint initialized mutable
+output span. The zero-based start must be in [0,len(view)] or
+`ViewError.invalid_start` is raised before writing. Return the
+smaller of the output length and the remaining number of rows.
+Write only this prefix, preserving the rest. No input reads or
+writes occur on an empty page. Resume at start plus the returned
+count. No views, borrows or element addresses are invalidated.
+
+Split the page at every rollover of the fastest factor. Broadcast
+the other cells, read full groups in logical order using the
+signed-stride kernel, and handle each partial tail at width one.
+A group never crosses a row boundary. For k outputs use O(1+k)
+work with linear-time lane operations and O(width) temporary
+space. This includes unaligned starts and reversed inputs.

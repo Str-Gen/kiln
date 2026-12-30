@@ -14011,3 +14011,36 @@ position two. Borrow all three references in each Boost tuple.
 Every ordered value trace agreed. Native tests additionally
 check identity, mixed mutability, exact inverse coordinates and
 a zero axis combined with otherwise overflowing sizes.
+
+For F400 use outer UInt8 values 2, 5 and 8. In triples use
+middle Int32 values −2, 5 and 11. Use inner Int16 values j−18
+at length n for n from 0 to 65, with a one-cell offset. For
+all page starts from zero to the full length and capacities
+0, 1, 7, 16, 19 and 65, take the corresponding bounded subrange
+of a Boost transform iterator. Compute three times the outer
+value plus the inner, subtracting twice the middle for triples.
+Compare count and ordered outputs at width 16. All 155,232
+traces agreed. Native tests include all widths 1 to 64 by powers
+of two, signed strides, typed conversions, guard cells and a
+fallible ordered callback. A compile probe rejects width three.
+
+### Cartesian page timing procedure
+
+Use [cartesian.mojo](../benchmarks/cartesian.mojo) and the
+[dual-host procedure](f-series/verification.md) with one CPU.
+For UInt32 use outer values 2, 3, 7, 9, 13, 16 and 21 and
+middle values 1, 8 and 19. For inner length n use storage
+values 3i+1, 0 ≤ i ≤ 2n. Start at offset one. Use a unit
+stride or reverse the stride-two sequence. Compute 17 times
+the outer plus the inner, adding five times the middle in
+triple modes. Use prepared views and a reused output span
+offset by one. Fill full products of pairs (0 contiguous,
+1 reversed) and triples (3 contiguous, 4 reversed). For mode
+2 fill only n+5 contiguous pair results from position n−3.
+Boost copies the corresponding transformed counting range.
+Each driver checks all elements before timing. Retain the output
+and fold the first, middle and last value in base 257 starting
+at the written count. Use n of 7, 65, 257 and 4,099, widths
+1, 4, 8, 16, 32 and 64 and max(2, floor(32768/count))
+repetitions. Reduce to n of 7 and 65 for debugger allocation
+counts, one sample and one then two repetitions.

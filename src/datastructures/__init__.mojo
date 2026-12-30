@@ -294,6 +294,7 @@ from .cartesian import (
     cartesian_triples,
     cartesian_index,
     cartesian_coordinates,
+    project_product_into,
 )
 from .zip_columns import zip_columns, ColumnPadding, padded_columns
 from .zip_adapters import (

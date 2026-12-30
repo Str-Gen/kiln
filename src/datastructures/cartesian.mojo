@@ -1,7 +1,10 @@
 """Borrowed Cartesian views. See docs/cartesian.md."""
 
+from std.collections import MutSpan
+from .project_rows import LaneTripleTransform, _page
+from .zip_view import LanePairTransform
 from ._row_view import _RowSource, _RowView
-from .strided_view import StridedView, ViewError
+from .strided_view import StridedView, ViewError, _LaneInput, _lane_input
 from .zip_adapters import _position, _Triple
 
 
@@ -183,3 +186,133 @@ def cartesian_coordinates[
     """Recover three coordinates in O(1). Empty views admit no index."""
     _coordinate(index, len(view))
     return view._source._coordinates(index)
+
+
+@inline(.always)
+def _product_page[
+    d: DType, F: def[w: Int](Int, Int) -> SIMD[d, w], //, width: Int
+](
+    total: Int,
+    columns: Int,
+    start: Int,
+    output: MutSpan[Scalar[d], _],
+    group: F,
+) raises ViewError -> Int:
+    comptime assert width in (
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64,
+    ), "invalid projection width"
+    var count = _page(total, start, len(output))
+    if not count:
+        return 0
+    var row = start // columns
+    var column = start % columns
+    var done = 0
+    while done < count:
+        var stop = done + min(columns - column, count - done)
+        comptime if width > 1:
+            var dst = output.unsafe_ptr()
+            while done <= stop - width:
+                # SAFETY: stop is within the destination and this
+                # logical row. Neither the load nor store crosses it.
+                dst.unsafe_store[width=width](done, group[width](row, column))
+                column += width
+                done += width
+        while done < stop:
+            output[done] = group[1](row, column)
+            column += 1
+            done += 1
+        row += 1
+        column = 0
+    return count
+
+
+def project_product_into[
+    a: DType,
+    b: DType,
+    d: DType,
+    oa: Origin,
+    ob: Origin,
+    P: LanePairTransform,
+    //,
+    width: Int = 1,
+](
+    view: _RowView[_Product[Scalar[a], Scalar[b], oa, ob]],
+    output: MutSpan[Scalar[d], _],
+    operation: P,
+    *,
+    start: Int = 0,
+) raises ViewError -> Int:
+    """Project pairs into disjoint output, returning the number written.
+
+    Require a pure scalar-equivalent operation. Validate start in
+    [0,len(view)] before writing. Empty pages read nothing. O(1+k)
+    work for k results, O(width) scratch and no invalidation.
+    """
+    comptime assert (
+        a == P.Left and b == P.Right and d == P.Output
+    ), "projection dtypes must match"
+    var x = rebind[_LaneInput[P.Left, ImmOrigin(oa)]](
+        _lane_input(view._source._a)
+    )
+    var y = rebind[_LaneInput[P.Right, ImmOrigin(ob)]](
+        _lane_input(view._source._b)
+    )
+
+    @inline(.always)
+    def group[w: Int](i: Int, j: Int) {x, y, operation} -> SIMD[d, w]:
+        return rebind[SIMD[d, w]](
+            operation.apply[w](SIMD[P.Left, w](x.read[1](i)), y.read[w](j))
+        )
+
+    return _product_page[width](len(view), y.count, start, output, group)
+
+
+def project_product_into[
+    a: DType,
+    b: DType,
+    c: DType,
+    d: DType,
+    oa: Origin,
+    ob: Origin,
+    oc: Origin,
+    P: LaneTripleTransform,
+    //,
+    width: Int = 1,
+](
+    view: _RowView[_Product3[Scalar[a], Scalar[b], Scalar[c], oa, ob, oc]],
+    output: MutSpan[Scalar[d], _],
+    operation: P,
+    *,
+    start: Int = 0,
+) raises ViewError -> Int:
+    """Project triples with the pair overload's checks, effects and bounds."""
+    comptime assert (
+        a == P.First and b == P.Second and c == P.Third and d == P.Output
+    ), "projection dtypes must match"
+    var x = rebind[_LaneInput[P.First, ImmOrigin(oa)]](
+        _lane_input(view._source._a)
+    )
+    var y = rebind[_LaneInput[P.Second, ImmOrigin(ob)]](
+        _lane_input(view._source._b)
+    )
+    var z = rebind[_LaneInput[P.Third, ImmOrigin(oc)]](
+        _lane_input(view._source._c)
+    )
+
+    @inline(.always)
+    def group[w: Int](i: Int, j: Int) {x, y, z, operation} -> SIMD[d, w]:
+        return rebind[SIMD[d, w]](
+            operation.apply[w](
+                SIMD[P.First, w](x.read[1](i // y.count)),
+                SIMD[P.Second, w](y.read[1](i % y.count)),
+                z.read[w](j),
+            )
+        )
+
+    return _product_page[width](len(view), z.count, start, output, group)
