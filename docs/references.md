@@ -11824,3 +11824,23 @@ positive events, emits event − 1 before returning the trace.
 - To count allocations keep n through 257, use one sample and
   skip warmup. Compare one repetition of each mode with two of
   each and then double just modes 1 through 3.
+
+## Boost.Align typed storage
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Align](https://github.com/boostorg/align/tree/440281d63d1c0b7c7fde63ded67b4860b57d5756)
+at `440281d63d1c0b7c7fde63ded67b4860b57d5756`, Boost Software
+License 1.0. Inspect `include/boost/align/{alignment_of,is_aligned,align_up,aligned_alloc,aligned_allocator}.hpp`.
+Use the [shared procedure](f-series/verification.md) with
+alignment_of for natural alignment, is_aligned for candidate
+element addresses and aligned_allocator for typed ownership.
+Use the larger of the natural alignment and requested minimum.
+Check representability independently in native tests.
+
+For F289 use 129 elements at a 256-byte boundary. Use uint8,
+uint64, arrays of three uint8, three uint16 and fifteen uint8,
+and a 16-byte group of four int32 with alignment 16. For each
+type use minima 1, 2, 8, 16, 32, 64 and 256, offsets 0 through
+63 and lengths 0 through 65. Walk from the start to the first
+aligned element and back from the end to the last boundary at or
+after it. All 177,408 effective alignments and partitions agreed.

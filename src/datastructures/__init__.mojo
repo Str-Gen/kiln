@@ -1032,6 +1032,7 @@ from .intrusive import (
 )
 from .pointer_ring import PointerCircularBuffer
 from .pointer_container import PointerVector, PointerMap, PointerContainerError
+from .aligned_scratch import AlignedWindow, alignment_window, typed_alignment
 from .alignment import (
     AlignmentError,
     alignment_padding,
