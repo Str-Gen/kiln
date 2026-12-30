@@ -11,7 +11,7 @@ bound even two such sums and a further edge fit in 128 bits.
 Copies take linear space and time in the path length plus one.
 A self query has one trivial path with no edges.
 
-Return None for unreachable targets. Use two indexed min-heaps
+Return None for unreachable targets. Use two min-queues
 and a [transpose](graph_transpose.md) mapped back to input
 positions. Settle a minimum on the cheaper side and update the
 best walk whenever a tentative label improves at a vertex seen
@@ -38,6 +38,9 @@ erase any closed portions via a vertex-to-stack-position array.
 Each erased portion must cost zero by optimality. Each chain
 uses settled predecessors so reconstruction takes O(V). Build
 and peak working storage are O(1+V+E). Total worst time is
-O(1+(V+E) log(V+1)). No heap handle or borrowed row escapes.
+O(1+E+V log(V+1)) with the default Fibonacci queues, or
+O(1+(V+E) log(V+1)) with `bidirectional_dijkstra[IndexedDijkstraQueue]`.
+Both give the same path. No heap handle or borrowed row escapes.
 Tests run all pairs on asymmetric multigraphs, adversarial early
 meetings, zero cycles and sums beyond Int64. [Comparison](horizon.md#d111).
+The timings predate the Fibonacci default and describe the indexed binary heap.

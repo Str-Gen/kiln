@@ -1,6 +1,7 @@
 """Best-first partitions of simple directed paths. See docs/blue1/loopless_paths.md."""
 
 from std.sys import size_of
+from .dijkstra_queue import FibonacciDijkstraQueue, VertexQueuePolicy
 from .weighted_graph_algorithms import WeightedEdge, _weighted_adjacency
 from .bidirectional_dijkstra import WeightedPath, _Front, _validate_pair, _W
 from .priority_queue import PriorityQueue
@@ -28,7 +29,9 @@ def _before(a: _Part, b: _Part) -> Bool:
     return len(x) < len(y)
 
 
-def _solve(
+def _solve[
+    Queue: VertexQueuePolicy
+](
     n: Int,
     edges: List[WeightedEdge],
     offsets: List[Int],
@@ -47,7 +50,7 @@ def _solve(
         base += _W(edges[prefix.edge_ids[i]].weight)
     for id in banned:
         excluded[id] = True
-    var search = _Front(n, start)
+    var search = _Front[Queue](n, start)
     while len(search.queue):
         var u = search.queue.pop_min().id
         if u == target:
@@ -74,16 +77,15 @@ def _solve(
                 continue
             var candidate = search.dist[u] + _W(edges[id].weight)
             if candidate < search.dist[v]:
-                if search.dist[v] == _W.max:
-                    search.queue.insert(v, candidate)
-                else:
-                    search.queue.change_priority(v, candidate)
+                search.queue.improve(v, candidate)
                 search.dist[v] = candidate
                 search.via[v] = id
     return None
 
 
-def loopless_paths(
+def loopless_paths[
+    Queue: VertexQueuePolicy = FibonacciDijkstraQueue
+](
     n: Int, edges: List[WeightedEdge], source: Int, target: Int, k: Int
 ) raises -> List[WeightedPath]:
     """Return up to k vertex-simple paths by nondecreasing exact weight.
@@ -91,7 +93,9 @@ def loopless_paths(
     Distinguish parallel edges by input ID. Deterministic equal-cost order
     for fixed input. Unreachable or k=0 gives empty. A self query has one
     zero-edge path. Reject bad IDs, negative weights, negative k and
-    storage overflow. No borrowed views. See docs for output-sensitive bounds.
+    storage overflow. No borrowed views. Each of at most 1+kV searches takes
+    O(E+V log(V+1)) with the default Fibonacci queue. IndexedDijkstraQueue
+    selects a binary heap. See docs for output-sensitive bounds.
     """
     _validate_pair(n, edges, source, target)
     if k < 0:
@@ -101,7 +105,7 @@ def loopless_paths(
         return result^
     var offsets, ids = _weighted_adjacency(n, Span(edges))
     var initial = WeightedPath([source], [], 0)
-    var first = _solve(n, edges, offsets, ids, target, initial, 0, [])
+    var first = _solve[Queue](n, edges, offsets, ids, target, initial, 0, [])
     if not first:
         return result^
     var queue = PriorityQueue[_Part, _before]()
@@ -115,7 +119,7 @@ def loopless_paths(
                 if i == part.fixed:
                     banned = part.banned.copy()
                 banned.append(part.path.edge_ids[i])
-                var next = _solve(
+                var next = _solve[Queue](
                     n, edges, offsets, ids, target, part.path, i, banned
                 )
                 if next:

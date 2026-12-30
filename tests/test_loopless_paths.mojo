@@ -5,7 +5,12 @@ from std.testing import (
     assert_false,
     assert_raises,
 )
-from datastructures import WeightedEdge, WeightedPath, loopless_paths
+from datastructures import (
+    WeightedEdge,
+    WeightedPath,
+    loopless_paths,
+    IndexedDijkstraQueue,
+)
 
 comptime W = SIMD[DType.int128, 1]
 
@@ -132,6 +137,40 @@ def test_overflow_and_invalid() raises:
         _ = loopless_paths(2, [WeightedEdge(1, 0, -1)], 0, 1, 0)
     with assert_raises():
         _ = loopless_paths(2, [WeightedEdge(2, 0, 1)], 0, 1, 1)
+
+
+def _shaped(shape: Int, n: Int) -> List[WeightedEdge]:
+    # Shape zero is a random multigraph with zero weights. Shape one makes
+    # each spine vertex decrease every later key, the binary heap's worst case.
+    var edges = List[WeightedEdge]()
+    if shape:
+        for u in range(n):
+            if u + 1 < n:
+                edges.append(WeightedEdge(u, u + 1, 1))
+            for v in range(n - 1, u + 1, -1):
+                edges.append(
+                    WeightedEdge(u, v, Int64(3 * n * n - 2 * n * u - v))
+                )
+        return edges^
+    var state = UInt64(n + 977)
+    for _ in range(4 * n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var u = Int((state >> 33) % UInt64(n))
+        var v = Int((state >> 17) % UInt64(n))
+        edges.append(WeightedEdge(u, v, Int64((state >> 48) % 6)))
+    return edges^
+
+
+def test_queue_choice_keeps_order() raises:
+    for shape in range(2):
+        for n in [1, 2, 3, 12, 24]:
+            var edges = _shaped(shape, n)
+            var a = loopless_paths(n, edges, 0, n - 1, 25)
+            var b = loopless_paths[IndexedDijkstraQueue](n, edges, 0, n - 1, 25)
+            assert_equal(len(a), len(b))
+            for i in range(len(a)):
+                assert_equal(a[i].edge_ids, b[i].edge_ids)
+                assert_equal(a[i].weight, b[i].weight)
 
 
 def main() raises:

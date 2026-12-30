@@ -10,6 +10,7 @@ from datastructures import (
     WeightedPath,
     dijkstra,
     bidirectional_dijkstra,
+    IndexedDijkstraQueue,
 )
 
 comptime W = SIMD[DType.int128, 1]
@@ -112,6 +113,44 @@ def test_long_path() raises:
     var path = bidirectional_dijkstra(32769, edges, 0, 32768)
     _verify(32769, edges, 0, 32768, path.value())
     assert_equal(path.value().weight, W(32768))
+
+
+def _shaped(shape: Int, n: Int) -> List[WeightedEdge]:
+    # Shape zero is a random multigraph with zero weights. Shape one makes
+    # each spine vertex decrease every later key, the binary heap's worst case.
+    var edges = List[WeightedEdge]()
+    if shape:
+        for u in range(n):
+            if u + 1 < n:
+                edges.append(WeightedEdge(u, u + 1, 1))
+            for v in range(n - 1, u + 1, -1):
+                edges.append(
+                    WeightedEdge(u, v, Int64(3 * n * n - 2 * n * u - v))
+                )
+        return edges^
+    var state = UInt64(n + 977)
+    for _ in range(4 * n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var u = Int((state >> 33) % UInt64(n))
+        var v = Int((state >> 17) % UInt64(n))
+        edges.append(WeightedEdge(u, v, Int64((state >> 48) % 6)))
+    return edges^
+
+
+def test_queue_choice_keeps_paths() raises:
+    for shape in range(2):
+        for n in [1, 2, 3, 17, 40]:
+            var edges = _shaped(shape, n)
+            for s in range(0, n, 5):
+                for t in range(n):
+                    var a = bidirectional_dijkstra(n, edges, s, t)
+                    var b = bidirectional_dijkstra[IndexedDijkstraQueue](
+                        n, edges, s, t
+                    )
+                    assert_equal(Bool(a), Bool(b))
+                    if a:
+                        assert_equal(a.value().edge_ids, b.value().edge_ids)
+                        assert_equal(a.value().weight, b.value().weight)
 
 
 def main() raises:

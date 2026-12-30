@@ -14,7 +14,7 @@ A self query has one trivial path with no edges.
 Return up to k vertex-simple paths. A negative k raises and zero
 still validates the graph. Return an empty list when unreachable.
 Edge IDs distinguish parallel choices. Enumerate in nondecreasing
-weight. The indexed heap breaks distance ties by vertex ID and
+weight. The search queue breaks distance ties by vertex ID and
 rows follow input order. The outer heap breaks ties between
 current representatives by edge-ID sequence. Repeated calls on
 identical input are deterministic. No global lexicographic order
@@ -33,12 +33,13 @@ on first reaching the target. Keeping one minimum per nonempty
 group in a priority queue proves ordering, uniqueness and exhaustion.
 
 For r paths returned there are at most 1+r(V−1) solves and heap
-candidates created. Each solve costs O((V+E) log(V+1)), including
+candidates created. Each solve costs O(E+V log(V+1)), including
 the temporary masks. A heap comparison can inspect V IDs. Total
-time is O((1+rV)((V+E) log(V+1)+V log(2+rV))) including amortized
-growth. Peak space including witnesses and bans is bounded by
+time is O((1+rV)(E+V log(V+1)+V log(2+rV))) including amortized
+growth. `loopless_paths[IndexedDijkstraQueue]` uses binary heaps, with
+(V+E) log(V+1) per solve and the same order. Peak space including witnesses and bans is bounded by
 O((1+rV)(1+V+E)). No reservation uses k. The total number of
 simple paths can grow factorially. Tests exhaust four-vertex
 edge masks and compare independent DFS cost groups, IDs, prefixes
 and exhaustion. The [Boost comparison](horizon.md#d112) covers
-only k = 1.
+only k = 1. The timings predate the Fibonacci default and describe the indexed binary heap.

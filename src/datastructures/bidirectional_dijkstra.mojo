@@ -1,6 +1,11 @@
 """Two directed Dijkstra frontiers. See docs/blue1/bidirectional_dijkstra.md."""
 
 from std.sys import size_of
+from .dijkstra_queue import (
+    FibonacciDijkstraQueue,
+    VertexQueuePolicy,
+    _PolicyQueue,
+)
 from .weighted_graph_algorithms import (
     WeightedEdge,
     _check_weighted_input,
@@ -8,7 +13,7 @@ from .weighted_graph_algorithms import (
 )
 from .graph import CSRGraph
 from .graph_transpose import GraphTranspose
-from .indexed_priority_queue import IndexedPriorityQueue, PriorityEntry
+from .indexed_priority_queue import PriorityEntry
 
 comptime _W = SIMD[DType.int128, 1]
 
@@ -36,17 +41,17 @@ def _validate_pair(
         raise Error("shortest path queue exceeds storage")
 
 
-struct _Front(Movable):
+struct _Front[Queue: VertexQueuePolicy](Movable):
     var dist: List[_W]
     var via: List[Int]
-    var queue: IndexedPriorityQueue[_W]
+    var queue: _PolicyQueue[_W, Self.Queue]
 
     def __init__(out self, n: Int, start: Int) raises:
         self.dist = List[_W](length=n, fill=_W.max)
         self.via = List[Int](length=n, fill=-1)
-        self.queue = IndexedPriorityQueue[_W](n)
+        self.queue = _PolicyQueue[_W, Self.Queue](n)
         self.dist[start] = 0
-        self.queue.insert(start, 0)
+        self.queue.improve(start, 0)
 
     def advance[
         backward: Bool
@@ -68,10 +73,7 @@ struct _Front(Movable):
             if candidate >= self.dist[v]:
                 continue
             # Nonnegative weights preclude a strict decrease after settlement.
-            if self.dist[v] == _W.max:
-                self.queue.insert(v, candidate)
-            else:
-                self.queue.change_priority(v, candidate)
+            self.queue.improve(v, candidate)
             self.dist[v] = candidate
             self.via[v] = id
             if other.dist[v] != _W.max and candidate + other.dist[v] < best:
@@ -117,14 +119,17 @@ def _stitch(
     return WeightedPath(vertices^, ids^, best)
 
 
-def bidirectional_dijkstra(
+def bidirectional_dijkstra[
+    Queue: VertexQueuePolicy = FibonacciDijkstraQueue
+](
     n: Int, edges: List[WeightedEdge], source: Int, target: Int
 ) raises -> Optional[WeightedPath]:
     """Shortest directed path or None if unreachable. Allow zero weights.
 
     Reject negative weights, invalid endpoints (including empty) and
     oversized storage. Self queries return the zero-edge path. Borrow
-    inputs. O(1+(V+E)log(V+1)) worst time and O(1+V+E) space.
+    inputs. O(1+E+V log(V+1)) worst time with the default Fibonacci
+    queue, O(1+(V+E)log(V+1)) with IndexedDijkstraQueue. O(1+V+E) space.
     """
     _validate_pair(n, edges, source, target)
     if source == target:
@@ -139,13 +144,13 @@ def bidirectional_dijkstra(
     var incoming = List[Int](capacity=len(edges))
     for pos in transpose.positions():
         incoming.append(ids[pos])
-    var left = _Front(n, source)
-    var right = _Front(n, target)
+    var left = _Front[Queue](n, source)
+    var right = _Front[Queue](n, target)
     var best = _W.max
     var meet = -1
     while len(left.queue) and len(right.queue):
-        var a = left.queue.peek_min().priority
-        var b = right.queue.peek_min().priority
+        var a = left.queue.min_priority()
+        var b = right.queue.min_priority()
         if a + b >= best:
             break
         if a <= b:
