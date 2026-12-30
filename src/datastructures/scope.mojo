@@ -251,3 +251,16 @@ struct UniqueResource[Policy: ResourcePolicy](Boolable, Movable):
         self.reset()
         if self._policy.valid(resource):
             self._resource = resource^
+
+    def try_reset(mut self, mut candidate: Optional[Self.Resource]) -> Bool:
+        """Check a distinct replacement before releasing the held resource.
+
+        Leave both values intact on an empty or invalid candidate. On
+        success, clean up the old value if present and take the candidate.
+        End borrows first. O(1) time and space outside user operations.
+        """
+        if not candidate or not self._policy.valid(candidate.value()):
+            return False
+        self.reset()
+        self._resource = candidate.take()
+        return True

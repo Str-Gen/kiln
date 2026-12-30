@@ -366,6 +366,7 @@ test-f-series = { depends-on = [
     "test-scope-rearm",
     "test-scope-inactive",
     "test-scope-condition",
+    "test-checked-resource",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -727,6 +728,7 @@ example-f-series = { depends-on = [
     "example-scope-rearm",
     "example-scope-inactive",
     "example-scope-condition",
+    "example-checked-resource",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1446,6 +1448,8 @@ test-scope-inactive = "mojo run -I src tests/test_scope_inactive.mojo"
 example-scope-inactive = "mojo run -I src examples/scope_inactive.mojo"
 test-scope-condition = "mojo run -I src tests/test_scope_condition.mojo"
 example-scope-condition = "mojo run -I src examples/scope_condition.mojo"
+test-checked-resource = "mojo run -I src tests/test_checked_resource.mojo"
+example-checked-resource = "mojo run -I src examples/checked_resource.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

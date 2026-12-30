@@ -13155,3 +13155,35 @@ and failure cases so that the exit kind is checked first.
 Supplying the user predicate alone to Boost scope_success would
 replace its failure detector. Kiln retains the exit kind.
 All 128 ordered predicate, action and catch traces agreed.
+
+F360 starts empty and executes every seven-command sequence.
+Use five alternatives at each one-based position i. Reset, release,
+offer an empty candidate, offer −1 or offer i. Make each present
+candidate with Boost make_unique_resource_checked using −1 as
+invalid. When allocated, take its value, release it and reset the
+target to that value. Compare the resource held after every step,
+released values and cleanup order through destruction. This is a
+composition, since reset alone destroys the previous resource
+unconditionally. All 78,125 traces matched.
+
+### Guard and replacement timing procedure
+
+Run [scope_control.mojo](../benchmarks/scope_control.mojo) and
+the [Scope control](#rearming-and-checked-resource-comparisons)
+with the [shared settings](f-series/verification.md). For n of
+7, 65, 257, 4,099 and 65,539 prebuild n values from the top 31
+bits of the [F356 generator](#tuple-sequence-timing-procedure).
+In modes 0–3 consume values whose low two bits are both set.
+Compare a direct branch, an initially inactive exit guard armed
+in the body, an exit guard with initial bit zero and predicate
+bit one, and a disarmed guard conditionally rearmed then moved.
+These modes include construction and destruction per event.
+
+Mode 4 starts with an empty resource, offers a candidate per value
+and finally resets to empty. Use absent, invalid −1, valid index,
+valid index respectively for low two bits 0 to 3, with zero-based
+indices. Use the F360 Boost composition. Accumulate delivered values
+or cleaned tickets in order from zero by multiplying by 65599 and
+adding the next value modulo 2⁶⁴. Use max(1,32768 div n) repetitions.
+For native allocation probes use n of 65 and 257, one sample and
+one then two repetitions.

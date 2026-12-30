@@ -118,3 +118,22 @@ The two captures must respect Mojo's aliasing rules. For example,
 the compiler rejects two mutable captures of the same local log
 passed to a single guard. Use distinct counters or put shared
 state in an owning handle such as the example's `ArcPointer`.
+
+## F360 · Check a replacement before release
+
+`owner.try_reset(candidate)` takes a mutable optional of the policy's
+resource type. An empty candidate returns false without calling
+the policy. For a present candidate call `valid` once. On false
+leave both the owner and candidate intact. On true release the
+previous resource if present, take the candidate, empty its slot
+and return true. An empty owner can also accept a replacement.
+
+The candidate must be exclusively owned and distinct from any
+held resource. The validity decision must remain valid across
+cleanup of the old one. End outstanding borrows before the call
+and borrow again afterwards. The policy may observe validity
+checks, including rejected ones. Normal destruction of a rejected
+resource remains the caller's responsibility. The method is
+non-raising, with O(1) time and storage outside resource and
+policy operations. Use `reset` when replacement should always
+discard the current value.
