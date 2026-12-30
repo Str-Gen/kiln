@@ -12262,3 +12262,16 @@ through the Boost slice and the Mojo mutable span. Fold the
 chunk lengths and updated members as above, then the entire
 258-element backing array including untouched sentinels. All
 8,738 counts and checksums matched.
+
+F311 uses the F309 input array and lengths. Take steps 1, 2,
+3, 7, 31, 64 and 257, then either forward or reversed order.
+Use Range `adaptor/strided.hpp` and `adaptor/reversed.hpp`
+on the slice. Pair successive iterators via Iterator
+`include/boost/iterator/zip_iterator.hpp` and the
+[Boost.Tuple](https://github.com/boostorg/tuple/tree/704830d883825357a83e49a2aed2a07e734a74bb) `include/boost/tuple/tuple.hpp` header at
+`704830d883825357a83e49a2aed2a07e734a74bb` under the same license.
+No pairs if fewer than two elements remain. In order add the
+first cell to the second. Compare counts and fold the entire
+updated backing array with the F309 recurrence. All 3,598
+cases matched. Also compare with pinned Mojo zip on shifted
+unit-stride spans and a separate list of signed offsets.

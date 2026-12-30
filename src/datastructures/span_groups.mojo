@@ -1,7 +1,7 @@
 """Borrow groups from contiguous spans. See docs/span-groups.md."""
 from std.collections import ImmSpan, Span
 from ._row_view import _RowSource, _RowView
-from .strided_view import ViewError
+from .strided_view import StridedView, ViewError
 
 
 @fieldwise_init
@@ -60,3 +60,53 @@ def chunks[
     comptime if not drop_remainder:
         count += Int(len(data) % width != 0)
     return {{data, width, width}, count}
+
+
+@fieldwise_init
+struct _AdjacentPair[T: AnyType, o: Origin](Copyable, Movable):
+    """A single borrow and two positions in it. Copies alias the same cells."""
+
+    var _data: Span[Self.T, Self.o]
+    var _first: Int
+    var _second: Int
+
+    def first(self) -> ref[Self.o] Self.T __accesses(none Self.o):
+        """Lend the earlier logical cell with source mutability in O(1)."""
+        return self._data[self._first]
+
+    def second(self) -> ref[Self.o] Self.T __accesses(none Self.o):
+        """Lend the next logical cell with source mutability in O(1)."""
+        return self._data[self._second]
+
+
+@fieldwise_init
+struct _Neighbors[T: AnyType, o: Origin](Copyable, Movable, _RowSource):
+    comptime Row = _AdjacentPair[Self.T, Self.o]
+    var _data: Span[Self.T, Self.o]
+    var _start: Int
+    var _step: Int
+
+    def _row(self, i: Int) -> Self.Row:
+        var a = self._start + i * self._step
+        return {self._data, a, a + self._step}
+
+
+def adjacent_pairs[
+    T: AnyType, o: Origin
+](data: Span[T, o]) -> _RowView[_Neighbors[T, o]]:
+    """Borrow consecutive positions, retaining mutability and overlap.
+
+    Fewer than two elements yield no rows. O(1) time and space to
+    construct, index or step. Keep storage live and stationary.
+    """
+    return {{data, 0, 1}, max(0, len(data) - 1)}
+
+
+def adjacent_pairs[
+    T: Movable, o: Origin
+](data: StridedView[T, o]) -> _RowView[_Neighbors[T, o]]:
+    """Borrow adjacent positions in logical order, including reversed views.
+
+    Bounds, costs and lifetime requirements match the contiguous overload.
+    """
+    return {{data._data, data._start, data._step}, max(0, len(data) - 1)}

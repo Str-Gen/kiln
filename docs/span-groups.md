@@ -50,3 +50,22 @@ bounds on view operations and index errors apply. A full pass over
 all returned elements costs O(n+1) time with O(1) scratch.
 
 [Example](../examples/chunks.mojo) · [Tests](../tests/test_chunks.mojo)
+
+## F311 · Adjacent pairs
+
+`adjacent_pairs(data)` borrows a contiguous span or a
+[StridedView](lazy-ranges.md) in logical order. For n elements
+the count is max(0,n−1). Pair i lends logical cells i and i+1
+through `first()` and `second()`. Both accessors preserve source
+mutability and cost O(1). Pair copies alias both cells without
+copying values. A write to the second cell is visible through
+the first accessor of the next row. Read and write in traversal
+order when updates depend on earlier results.
+
+Each pair lies inside the logical domain, so both signed offsets
+remain valid even for reversed views. Length zero or one issues
+no position arithmetic. Index errors, iteration and cost per row
+follow F309. A full pass takes O(n+1) time and O(1) scratch,
+excluding any client operations.
+
+[Example](../examples/adjacent_pairs.mojo) · [Tests](../tests/test_adjacent_pairs.mojo)
