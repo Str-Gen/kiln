@@ -83,6 +83,28 @@ def test_signed_rows_and_tails() raises:
             _compare[BilinearGray](img, m, w, 15)
 
 
+def test_all_translation_fringe_cases() raises:
+    for w in [1, 2, 7]:
+        var stride = w + 3
+        var data = List[UInt8]()
+        for k in range(stride * 5):
+            data.append(UInt8(k))
+        var img = GrayView(
+            Span(data), w, 5, offset=4 * stride + 1, stride=-stride
+        )
+        for dx in range(-12, 10):
+            for dy in range(-9, 8):
+                var m = ImageAffine.translation(Float64(dx), Float64(dy))
+                _compare[NearestGray](img, m, 11, 7)
+                _compare[BilinearGray](img, m, 11, 7)
+    var data: List[UInt8] = [27, 98]
+    var img = GrayView(Span(data), 2, 1)
+    for dx in [Float64(1 << 52), -Float64(1 << 52), Float64.max_finite]:
+        var m = ImageAffine.translation(dx, 0)
+        _compare[NearestGray](img, m, 17, 1)
+        _compare[BilinearGray](img, m, 17, 1)
+
+
 def test_shapes_and_overflow() raises:
     var data: List[UInt8] = [5]
     var empty = GrayView(Span(data), 0, 1)

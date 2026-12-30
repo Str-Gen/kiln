@@ -174,3 +174,30 @@ Run `pixi run test-resample-gray` for the
 [direct sampler comparisons and custom policy](../tests/test_resample_gray.mojo)
 and `pixi run example-resample-gray` for
 [a clockwise turn](../examples/resample_gray.mojo).
+
+### Sampling specializations
+
+Width one follows the direct sampler. Wider built-in
+groups first check whether every lane lies inside
+a complete two-by-two neighborhood. Only then
+convert the nonnegative coordinates to indices,
+gather the source bytes and store the whole group.
+The nearest index is either the lower neighbor
+or the next one. Bilinear groups use the same
+two horizontal fused interpolations, vertical
+interpolation and rounding as the scalar policy.
+The signed row pitch is applied after coordinate
+checks. Clip-sensitive groups and all custom
+policies retain the scalar sample calls.
+
+Exact integer translations on the built-in wider
+paths can copy row spans. Require each extent
+and offset magnitude at most 2^52. Every sum of
+an integer center and translation is then exactly
+representable. Intersect the destination with
+the source rectangle translated back, extending
+the first row and column by one position for
+bilinear sampling. If present, copy the extra
+first pixel separately. The rest of each overlap
+is a single contiguous range, even with negative
+row pitch. All remaining bytes keep the background.

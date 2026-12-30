@@ -353,6 +353,53 @@ def _sample_group[
             dst[base + x + j] = S.byte(value.value())
 
 
+def _copy_translation[
+    fringe: Bool
+](
+    image: GrayView[_],
+    m: ImageAffine,
+    width: Int,
+    height: Int,
+    mut dst: List[UInt8],
+) -> Bool:
+    # Under this sufficient size bound, each nonnegative destination
+    # index plus the translation is exactly representable in binary64.
+    comptime limit = 1 << 52
+    if (
+        m._a != 1
+        or m._b != 0
+        or m._c != 0
+        or m._d != 1
+        or max(width, height, image.width(), image.height()) > limit
+        or abs(m._e) > Float64(limit)
+        or abs(m._f) > Float64(limit)
+    ):
+        return False
+    var dx = Int(m._e)
+    var dy = Int(m._f)
+    if Float64(dx) != m._e or Float64(dy) != m._f:
+        return False
+    # Both built-in policies copy integer centers. Bilinear sampling
+    # also extends the first center to the integer coordinate -1.
+    comptime low = -1 if fringe else 0
+    var x0 = max(0, low - dx)
+    var x1 = min(width, image.width() - dx)
+    if x0 >= x1:
+        return True
+    var extra = x0 + dx < 0
+    var start = x0 + Int(extra)
+    for y in range(max(0, low - dy), min(height, image.height() - dy)):
+        var src = image._row(max(0, y + dy))
+        var base = y * width
+        if extra:
+            dst[base + x0] = src[0]
+        if start < x1:
+            Span(dst)[base + start : base + x1].copy_from(
+                src[start + dx : x1 + dx].as_imm()
+            )
+    return True
+
+
 def resample_gray[
     S: GraySampler = BilinearGray, lanes: Int = 8
 ](
@@ -381,6 +428,11 @@ def resample_gray[
     var dst = List[UInt8](length=count, fill=background)
     if not image.width() or not image.height():
         return dst^
+    comptime if lanes > 1 and (S == NearestGray or S == BilinearGray):
+        if _copy_translation[S == BilinearGray](
+            image, dst_to_src, width, height, dst
+        ):
+            return dst^
     var end = width - width % lanes
     for y in range(height):
         var base = y * width
