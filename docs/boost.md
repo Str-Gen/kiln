@@ -78,7 +78,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `numeric/conversion` | Implemented | [Checked numeric conversions](float-conversion.md), [Checked integer casts, rounding policies and lane errors](numeric-conversion.md) | User-defined numeric types |
 | `rational`, `safe_numerics`, `logic` | Implemented | [Reduced fractions and checked integers](checked-values.md), [three-valued logic](packed-masks.md) | User-defined promotion policies |
 | `numeric/interval` | Implemented | [Hyperbolic intervals and arctangent](interval-hyperbolic.md), [Interval elementary functions](interval-elementary.md), [Closed intervals, outward rounding, division and Horner bounds](real-intervals.md) | Arcsine, arccosine and inverse hyperbolic functions |
-| `units` | Implemented | [Custom dimensions](custom-dimensions.md), [Static SI dimensions, derived quantities, scales and temperature](si-units.md) | Affine custom units and fractional exponents |
+| `units` | Implemented | [Exact affine units](affine-units.md), [Custom dimensions](custom-dimensions.md), [Static SI dimensions, derived quantities, scales and temperature](si-units.md) | Fractional exponents |
 | `multiprecision` | Implemented | [Signed integers and exact roots](big-integer.md), [arbitrary-precision fractions](big-rational.md) | Arbitrary-precision floating point |
 | `int128` | Implemented | [Wide products](wide-products.md), [Integer text](integer-text.md), [Saturation, rounded quotients, midpoint and byte conversion](integer-128.md) | Checked conversion between signed and unsigned 128-bit groups |
 | `ratio` | Implemented | [Reduced constants, arithmetic, order and common ticks](static-ratio.md) | Named SI aliases |

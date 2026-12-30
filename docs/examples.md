@@ -222,6 +222,10 @@ Check each numerical contract for floating-point options such as
 | [Count a trailing partial group](mixed-transforms.md) | `example-mixed-rebin` |
 | [Transfer to channel-major storage](mixed-transforms.md) | `example-mixed-permutation` |
 | [Merge two independent shards](mixed-transforms.md) | `example-mixed-merge` |
+| [Own an exact temperature point](affine-units.md) | `example-affine-unit` |
+| [Convert absolute readings](affine-units.md) | `example-affine-conversion` |
+| [Subtract two survey points](affine-units.md) | `example-point-difference` |
+| [Translate a survey point](affine-units.md) | `example-point-translation` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
