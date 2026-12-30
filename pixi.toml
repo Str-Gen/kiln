@@ -386,6 +386,7 @@ test-f-series = { depends-on = [
     "test-pointer-hash-set",
     "test-pointer-set-insert",
     "test-pointer-set-extract",
+    "test-pointer-set-transfer",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -767,6 +768,7 @@ example-f-series = { depends-on = [
     "example-pointer-hash-set",
     "example-pointer-set-insert",
     "example-pointer-set-extract",
+    "example-pointer-set-transfer",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1526,6 +1528,8 @@ test-pointer-set-insert = "mojo run -I src tests/test_pointer_set_insert.mojo"
 example-pointer-set-insert = "mojo run -I src examples/pointer_set_insert.mojo"
 test-pointer-set-extract = "mojo run -I src tests/test_pointer_set_extract.mojo"
 example-pointer-set-extract = "mojo run -I src examples/pointer_set_extract.mojo"
+test-pointer-set-transfer = "mojo run -I src tests/test_pointer_set_transfer.mojo"
+example-pointer-set-transfer = "mojo run -I src examples/pointer_set_transfer.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

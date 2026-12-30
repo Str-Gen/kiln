@@ -149,3 +149,26 @@ One probe finds the resident slot, which becomes a tombstone
 without changing capacity. This preserves the search path for
 later collisions and the addresses of all objects. Expected O(1)
 work, worst O(1+C), and O(1) scratch with the F325 assumptions.
+
+## F380 · Transfer between owner sets
+
+`dest.transfer(source, key)` looks up the **source** key. Both
+sets must be distinct and have the same object type. Hash, probe
+width and even projection or key type may differ. If the projection
+policies match, retain the cached representative. Otherwise project
+the resident object once under the destination policy. Return
+false on a source miss or destination conflict, leaving both sets
+unchanged. Return true after moving the owner. The destination
+must have a prepared vacancy before releasing the source slot.
+A capacity error leaves both unchanged. Add one source lookup
+to F377 insertion costs and count any new projection separately.
+
+`dest.merge(source)` requires the same projection policy. It
+moves every nonconflicting owner and returns the count, including
+zero on empty input. One common projection ensures two source
+keys cannot compete for the same destination slot. For changed
+projections choose a transfer order explicitly. The merge uses
+[F328](#f328--transfer-and-merge) bounds and checks the all-distinct
+capacity bound first. Neither form copies an object, moves it in
+memory, changes source capacity or drops either conflict owner.
+End all borrows on both sets before starting.

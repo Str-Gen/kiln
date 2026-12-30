@@ -13569,3 +13569,47 @@ and destruction totals after dropping the extracted owner and
 after dropping the set. All 11,264 traces agreed. Native tests
 add distinct but equal key representations and verify the removal
 of the original stored key, plus compile-time borrow invalidation.
+
+For F380 choose two subsets of six keys independently. Use IDs
+0–5 in the source and 6–11 in the destination. With F377 collisions
+try a single transfer at each key and a bulk merge, starting
+fresh for each. Compare Boost transfer(iterator, source) and
+transfer(source) with native widths 16 and 1. Check both sets by
+key, address, counts, identities moved and lifetime totals. All
+28,672 traces agreed.
+
+Also index objects first by ID and then by group (i times skew
+plus one modulo five). For each n from 1 to 9, each subset of
+0 to n−1 and each skew 0 through 4, transfer to the second index
+in decreasing ID order, record successes, read all group winners
+and transfer back in increasing group order. Boost uses separate
+indirect hash and equality types over numeric fields. Mojo uses
+Int and decimal String keys. All 5,110 traces agreed.
+
+### Projected pointer set timing procedure
+
+Run [pointer_hash_set.mojo](../benchmarks/pointer_hash_set.mojo)
+and the [same Boost controls](#projected-pointer-sets) with
+[shared settings](f-series/verification.md). For n of 7, 65,
+4,099 and 65,539 use IDs i in increasing order and team floor(i/4).
+Use 64-bit fields, multiply keys by 11400714819323198485 modulo
+2^64 and try widths 1, 8, 16, 32 and 64. Use max(1, floor(4096/n))
+repetitions. Sum each result modulo 2^64. No random seed.
+
+- Mode 0 includes allocating each object, inserting, reading
+  count plus the team at floor(n/2) and destroying the set.
+- Mode 1 reads a prebuilt ID index. For k=17i mod n, consume the
+  team for k then presence of k+n. Roll values into a UInt64 by
+  multiplying by 257 and adding the next value, starting at zero.
+- Mode 2 transfers everything to an empty ID index with room for
+  n and back, reading the middle team in between. Return the first
+  count times 257 plus the team and second count.
+- Mode 3 transfers by ID in ascending order to an empty team index
+  sized for ceil(n/4), and back by team in ascending order. Roll
+  the first sequence of success bits, then each winner ID and
+  return success bit as in mode 1. Both paths reuse the indexes.
+  Boost uses find and transfer(iterator, source) at each step.
+
+Use Boost rehash for the reserved destinations. Internal bucket
+counts differ. Count native aligned allocations separately for
+7 and 65 items, one sample with one then two repetitions.

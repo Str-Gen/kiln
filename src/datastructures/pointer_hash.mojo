@@ -295,3 +295,58 @@ struct PointerHashSet[
     ) -> Optional[OwnedPointer[Self.Element]]:
         """Remove and return only the owner. Same rules as extract_entry."""
         return self._index.extract(key)
+
+    def transfer[
+        h: def(Self.Key) thin -> UInt64, w: Int
+    ](
+        mut self, mut source: PointerHashSet[Self.Policy, h, w], key: Self.Key
+    ) raises -> Bool:
+        """Transfer one cached entry between distinct sets without projecting.
+
+        Return False on source miss or conflict. Capacity errors
+        precede transfer. Use PointerHashMap.transfer bounds.
+        """
+        return self._index.transfer(source._index, key)
+
+    def transfer[
+        P: PointerKey, h: def(P.Key) thin -> UInt64, w: Int
+    ](
+        mut self, mut source: PointerHashSet[P, h, w], key: P.Key
+    ) raises -> Bool where (P.Element == Self.Element and P != Self.Policy):
+        """Move one owner from a distinct set, selecting by source key.
+
+        A source miss or destination conflict returns False, including
+        empty source. Capacity errors precede transfer. Reproject only
+        when the policies differ. Expected amortized O(1), with one
+        source lookup and destination insertion costs.
+        """
+        ref src = source._index._owners
+        var present, slot = src._probe(key)
+        if not present:
+            return False
+        var projected = Self.Policy.key(
+            rebind[Self.Element](src._slots[slot].entry.value().value[])
+        )
+        var digest = Self.hash_key(projected)
+        ref dst = self._index._owners
+        var found, index = dst._prepare(projected, digest)
+        if found:
+            return False
+        # The two indexes are distinct. Preparing the destination
+        # cannot invalidate the source slot, and only moves remain.
+        var owner = rebind_var[OwnedPointer[Self.Element]](
+            src._take_at(slot).into_value()
+        )
+        dst._insert_at(index, digest, HashEntry(projected^, owner^))
+        return True
+
+    def merge[
+        h: def(Self.Key) thin -> UInt64, w: Int
+    ](mut self, mut source: PointerHashSet[Self.Policy, h, w]) raises -> Int:
+        """Transfer all nonconflicting owners and count them.
+
+        Require distinct sets and a common projection. Preserve both
+        owners on conflicts. O(1) on empty source. Otherwise follow
+        PointerHashMap.merge for capacity checks and insertion bounds.
+        """
+        return self._index.merge(source._index)
