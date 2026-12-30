@@ -13097,8 +13097,8 @@ height 1, 3, 7 and 11. Pixel i is
 (71i+13i²+23) mod 256 in row order. Use centered
 all-ones square kernels of side 1, 3, 5 and 9,
 passing the total coefficient count to the iterator
-constructor of `detail::kernel_2d<int>`. E393 compares
-all 11,000 bytes of `opening`. Independent native
+constructor of `detail::kernel_2d<int>`. All 11,000
+bytes of `opening` agreed with E393. Independent native
 rectangular models include even footprints, reversed
 rows and padded spans. The pinned standard library
 supplies list storage, borrowed spans and SIMD arithmetic.

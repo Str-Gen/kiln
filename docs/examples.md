@@ -238,6 +238,7 @@ Check each numerical contract for floating-point options such as
 | [Average equal-distance speeds](positive-means.md) | `example-harmonic-mean` |
 | [Annualize unequal durations](positive-means.md) | `example-weighted-geometric-mean` |
 | [Average unequal-distance speeds](positive-means.md) | `example-weighted-harmonic-mean` |
+| [Remove a bright speck](gray-morphology.md) | `example-gray-opening` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

@@ -121,6 +121,7 @@ stems. The initializer remains the compatibility layer.
 | spherical projections | spherical_projection, spherical_path | [Spherical projections](spherical-projections.md) |
 | Haar transforms | haar | [Haar transforms](haar.md) |
 | positive means | positive_mean | [Positive stream means](positive-means.md) |
+| grayscale morphology | image_analysis | [Clipped rectangular opening](gray-morphology.md) |
 | graph metrics | degree_centrality, sloan_ordering, edge_coloring, mean_cycle | [Counts, ordering, colors and exact cycle witnesses](graph-metrics.md) |
 | polylines | polyline_transform, polyline_distance | [Vertex selection, subdivision and discrete distances](polyline-geometry.md) |
 | byte expressions | byte_regex, _regex_compile | [Compile, match, locate and replace byte patterns](byte-regex.md) |
