@@ -766,7 +766,7 @@ Use undirectedS in increasing v=1…n−1 with predecessor, center 0, predecesso
 ## B30
 
 [general_matching](general_matching.md) uses [graph fca983ec9ddb07bfc89c8da391757e09ca95bdfd](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/max_cardinality_matching.hpp).
-Build vecS graphs in increasing v from 1 to n−1, inserting (v−1,v), (0,v), (v−1,v) unless v%4=0, or every (u,v) for increasing u<v respectively. Use undirectedS, edmonds_maximum_cardinality_matching and matching_size. Compare pair counts. Native tests verify adjacency, symmetry and disjointness.
+Build vecS graphs in increasing v from 1 to n−1, inserting (v−1,v), (0,v), (v−1,v) unless v%4=0, or every (u,v) for increasing u<v respectively. Use undirectedS, edmonds_maximum_cardinality_matching and matching_size. Compare pair counts. Native tests verify adjacency, symmetry and disjointness. The timings below describe the earlier O(V³) implementation.
 
 | n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
 |---|---|---|---|---|
