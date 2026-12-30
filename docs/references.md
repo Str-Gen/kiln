@@ -14379,3 +14379,11 @@ matching archive policy in the inspected tree.
   by its high byte. Compare all 5,958 encodings and check native
   reads. The pinned Tuple initializer supports heterogeneous
   fields. Use Optional slots to allow a later failing read.
+- F423 uses Serialization's `variant.hpp` save for a three-way
+  std::variant, writing the visited index as one byte and then
+  the selected payload in little endian. For each i = 0…4095
+  use all three cases, unsigned 16-bit 12345i, signed byte i
+  and unsigned 32-bit 2654435761i, truncating to the low bits.
+  Compare 12,288 encodings. Check decoded values and tags using
+  the pinned `std/utils/variant.mojo` and every invalid tag for
+  the three-choice fixture.

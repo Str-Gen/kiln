@@ -99,3 +99,23 @@ and rollback rules as for pairs. The reader stages each value
 in a typed slot until all fields succeed, then moves each out
 once. For k fields use O(k) work plus the codec and output costs
 and O(k) typed slots plus nested scratch.
+
+## F423 · Tagged alternatives
+
+`ArchiveVariant[A, B, ...]` maps two through 256 codecs with
+distinct Value types to a pinned `std.utils.variant.Variant`
+in that order. Write exactly one unsigned byte holding the
+zero-based codec index followed by the selected payload. The
+tag depends on schema order. Reordering types changes the wire
+format. Use distinct wrapper types if two alternatives would
+otherwise have the same Value.
+
+The minimum size is one plus the smallest payload minimum.
+The get preflight reports truncated on any shorter input, even
+before inspecting a tag. Otherwise an unknown index raises
+invalid_tag. Write borrows the active value and read returns
+an owned Variant including move-only alternatives. No item
+charge for the tag. Nested budgets, errors and rollback follow
+the enclosing put/get. With k choices, allow O(k) dispatch
+work plus the selected codec cost, and temporary space for
+one alternative plus its scratch.

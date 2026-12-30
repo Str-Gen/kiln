@@ -1,6 +1,7 @@
 """Transactional typed records over checked byte fields. See docs/archive.md."""
 from std.collections import ImmSpan
 from std.sys import Endian, bit_width_of, size_of
+from std.utils.variant import Variant
 from .endian import _load_field, _store_field
 from .records import RecordWriter, RecordCursor
 
@@ -443,3 +444,50 @@ struct ArchiveTuple[*Fields: ArchiveCodec](ArchiveCodec):
             return cell.take()
 
         return Self.Value(init_with=take)
+
+
+def _variant_min[*Options: ArchiveCodec]() -> Int:
+    comptime assert 2 <= Options.length <= 256, "expected 2 to 256 alternatives"
+    var n = Int.max
+    comptime for i in range(Options.length):
+        comptime assert Options[i].min_size > 0, "invalid alternative minimum"
+        comptime for j in range(i):
+            comptime assert (
+                Options[i].Value != Options[j].Value
+            ), "archive alternatives must have distinct types"
+        n = min(n, Options[i].min_size)
+    return 1 + n if n < Int.max else 0
+
+
+struct ArchiveVariant[*Options: ArchiveCodec](ArchiveCodec):
+    """One zero-based byte tag followed by a selected payload.
+
+    Use 2 through 256 distinct Value types in wire order. Allow linear
+    dispatch plus the active codec cost and space for one payload.
+    """
+
+    comptime Value = Variant[*Self.Options.Map[_Value]()]
+    comptime min_size = _variant_min[*Self.Options]()
+
+    @staticmethod
+    def write(mut writer: ArchiveWriter, value: Self.Value) raises ArchiveError:
+        """Borrow the active field. Use put for atomic tag and payload."""
+        comptime for i in range(Self.Options.length):
+            comptime C = Self.Options[i]
+            comptime T = C.Value
+            if value.isa[T]():
+                writer.put[ArchiveScalar[.uint8]](UInt8(i))
+                # SAFETY: isa verified the exact type and value is immutable.
+                writer.put[C](value.unsafe_get[T]())
+                return
+        raise ArchiveError.invalid_tag
+
+    @staticmethod
+    def read(mut reader: ArchiveReader[_]) raises ArchiveError -> Self.Value:
+        """Own one decoded alternative or reject an unknown tag after preflight.
+        """
+        var tag = reader.get[ArchiveScalar[.uint8]]()
+        comptime for i in range(Self.Options.length):
+            if tag == UInt8(i):
+                return Self.Value(reader.get[Self.Options[i]]())
+        raise ArchiveError.invalid_tag
