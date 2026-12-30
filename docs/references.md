@@ -11074,3 +11074,10 @@ and the entire table. For q < 64 at n = 3, 4 and 5, also evaluate
 QVM's internal `qvm_detail::cofactor_impl` on Int64 inputs. Its
 generic helper requires subdeterminants of size at least two.
 All 19,584 entries matched, including 3,200 internal QVM results.
+
+For adjugates transpose the reference cofactor indices and emit
+the determinant first. Use QVM's `transposed` in
+[`map_mat_mat.hpp`](https://github.com/boostorg/qvm/blob/2e574dd16f812b99423ad20fa72b3738ff053390/include/boost/qvm/map_mat_mat.hpp)
+on the same bounded cofactor subset. The paired and standalone
+adjugates agreed, as did all 20,352 emitted results including
+3,200 transposed QVM entries.

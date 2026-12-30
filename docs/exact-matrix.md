@@ -102,3 +102,28 @@ Run `pixi run test-exact-cofactors` and
 cover all binary 3×3 matrices, independent two-by-two formulas,
 row and column expansions, singular matrices with a nonzero
 cofactor, zero matrices and failed source reads.
+
+## E279 · Adjugates
+
+`exact_adjugate(a)` returns a nested Array of BigInts.
+`exact_adjugate_and_determinant(a)` returns the same adjugate
+and its determinant denominator det(a) together, evaluating each
+input cell exactly once in row order. Both use the same type,
+shape, read and error contract as `exact_determinant`. Results
+are independent of the source. At size one the adjugate is [[1]],
+including when the determinant is zero. No division is required.
+
+The adjugate is the transpose of the cofactor table. A compile-time
+choice accumulates each cofactor contribution directly at [c,r].
+Transfer the already computed full-mask determinant for the pair.
+Both forms keep the same bounds as the full cofactor computation.
+
+The (i,j) entry of A adj(A) expands along row j after replacing
+that row with row i. If i = j this gives det(A), otherwise two
+equal rows force zero. The same argument for columns proves
+adj(A) A = det(A) I. Both identities hold even at singularity.
+The adjugate can be nonzero when the determinant vanishes.
+
+Run `pixi run test-exact-adjugate` and
+`pixi run example-exact-adjugate` for [two-sided identities,
+one-pass reads, singular cases and a second adjugate](../tests/test_exact_adjugate.mojo).

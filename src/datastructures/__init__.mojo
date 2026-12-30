@@ -1153,6 +1153,8 @@ from .exact_matrix import (
     exact_minor,
     exact_cofactor,
     exact_cofactors,
+    exact_adjugate,
+    exact_adjugate_and_determinant,
 )
 from .quaternion import (
     Quaternion,

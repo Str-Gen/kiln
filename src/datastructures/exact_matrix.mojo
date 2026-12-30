@@ -127,7 +127,7 @@ def _add_term(mut total: BigInt, left: BigInt, right: BigInt, negative: Bool):
 
 
 def _cofactors[
-    n: Int
+    n: Int, transpose: Bool
 ](data: Array[BigInt, n * n], prefix: Array[BigInt, 1 << n]) -> Array[
     Array[BigInt, n], n
 ]:
@@ -150,7 +150,10 @@ def _cofactors[
             var col = Int(count_trailing_zeros(UInt64(pending)))
             var prev = mask ^ (1 << col)
             # Even a zero cell can have a nonzero cofactor.
-            _add_term(result[row][col], weight, prefix[prev], negative)
+            comptime if transpose:
+                _add_term(result[col][row], weight, prefix[prev], negative)
+            else:
+                _add_term(result[row][col], weight, prefix[prev], negative)
             if prev:
                 _add_term(tail[prev], weight, data[row * n + col], negative)
             negative = not negative
@@ -170,4 +173,31 @@ def exact_cofactors[
     _check_exact[M]()
     var data = _read_square[M.rows](matrix)
     var d = _prefixes[M.rows](data)
-    return _cofactors[M.rows](data, d)
+    return _cofactors[M.rows, False](data, d)
+
+
+def exact_adjugate_and_determinant[
+    M: MatrixRead
+](matrix: M) raises -> Tuple[Array[Array[BigInt, M.rows], M.rows], BigInt]:
+    """Own the transposed cofactor table and determinant of one snapshot.
+
+    Read once in row order as for exact_determinant, with the same
+    shape, types and errors. No mutation. Return singular results too.
+    At size one return [[1]] and the sole cell. O(n*2^n) integer
+    operations and O(n*n+2^n) stored integers.
+    """
+    _check_exact[M]()
+    var data = _read_square[M.rows](matrix)
+    var d = _prefixes[M.rows](data)
+    var adj = _cofactors[M.rows, True](data, d)
+    var det = BigInt()
+    swap(det, d[(1 << M.rows) - 1])
+    return adj^, det^
+
+
+def exact_adjugate[
+    M: MatrixRead
+](matrix: M) raises -> Array[Array[BigInt, M.rows], M.rows]:
+    """Own just the adjugate, with exact_adjugate_and_determinant's contract."""
+    var adj, _ = exact_adjugate_and_determinant(matrix)
+    return adj^
