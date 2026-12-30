@@ -210,6 +210,10 @@ Check each numerical contract for floating-point options such as
 | [Bound a defect rate after zero defects](binomial-inference.md) | `example-binomial-upper-bound` |
 | [Find an exact central interval](binomial-inference.md) | `example-binomial-interval` |
 | [Test a batch of null probabilities](binomial-inference.md) | `example-binomial-test` |
+| [Solve a unit lower triangle](csr-solve.md) | `example-csr-lower-solve` |
+| [Back-substitute an upper triangle](csr-solve.md) | `example-csr-upper-solve` |
+| [Solve the transposed system](csr-solve.md) | `example-csr-transpose-solve` |
+| [Solve five columns at once](csr-solve.md) | `example-csr-batch-solve` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

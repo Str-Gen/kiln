@@ -114,6 +114,7 @@ stems. The initializer remains the compatibility layer.
 | affine image sampling | image_sampling | [Affine image sampling](image-sampling.md) |
 | wide products | integer_128 | [Wide products](wide-products.md) |
 | binomial inference | binomial_inference | [Exact binomial inference](binomial-inference.md) |
+| sparse triangular solves | csr_solve | [Sparse triangular solves](csr-solve.md) |
 | graph metrics | degree_centrality, sloan_ordering, edge_coloring, mean_cycle | [Counts, ordering, colors and exact cycle witnesses](graph-metrics.md) |
 | polylines | polyline_transform, polyline_distance | [Vertex selection, subdivision and discrete distances](polyline-geometry.md) |
 | byte expressions | byte_regex, _regex_compile | [Compile, match, locate and replace byte patterns](byte-regex.md) |
