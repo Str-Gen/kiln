@@ -23,6 +23,12 @@ The exact result fits iff reduced x <= UInt64.max / y. Zero inputs bypass
 division. A separate 12,000-pair native test checks the binary path against
 Euclidean remainders including signed minima and common powers of two.
 
+`modular_exponentiation(base, exponent, modulus)` returns the residue in
+[0, modulus) by repeated squaring (CLRS fourth edition, §31.6). The base is
+a signed 64-bit integer and the other two are UInt64. Products use 128 bits,
+so every nonzero modulus works. Modulus zero raises. It takes
+O(log(exponent+1)) word operations and constant space.
+
 Pinned std.math.gcd and lcm operate on Int. Their result domain cannot represent
 2^63 and the LCM has no checked-result contract. Direct native comparison uses
 all small signed pairs [-48,48]^2 with representable results. A separate model

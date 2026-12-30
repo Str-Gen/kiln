@@ -1,6 +1,10 @@
 from std.math import gcd, lcm
 from std.testing import TestSuite, assert_equal, assert_raises
-from datastructures import gcd_magnitude, checked_lcm
+from datastructures import (
+    checked_lcm,
+    gcd_magnitude,
+    modular_exponentiation,
+)
 
 
 def test_small_pairs() raises:
@@ -65,6 +69,38 @@ def test_large_magnitudes_against_euclidean_remainders() raises:
             y = r
         assert_equal(gcd_magnitude(a, b), x)
         assert_equal(gcd_magnitude(b, a), x)
+
+
+def test_modular_exponentiation() raises:
+    for modulus in range(1, 40):
+        for base in range(-45, 46):
+            var power = 1 % modulus
+            for exponent in range(20):
+                assert_equal(
+                    modular_exponentiation(
+                        Int64(base), UInt64(exponent), UInt64(modulus)
+                    ),
+                    UInt64(power),
+                )
+                # Floor remainder, nonnegative for a positive modulus.
+                power = power * base % modulus
+    # Fermat's little theorem for the largest prime below 2^64.
+    var prime = UInt64(18446744073709551557)
+    for base in [Int64.min, -3, -1, 2, 3, Int64.max]:
+        assert_equal(modular_exponentiation(base, prime - 1, prime), UInt64(1))
+        var residue = UInt64(base) if base > 0 else prime - (
+            UInt64(0) - UInt64(base)
+        )
+        assert_equal(modular_exponentiation(base, prime, prime), residue)
+        assert_equal(modular_exponentiation(base, 1, prime), residue)
+    assert_equal(
+        modular_exponentiation(2, UInt64.max, UInt64.max),
+        UInt64(1) << 63,
+    )
+    assert_equal(modular_exponentiation(0, 0, 7), UInt64(1))
+    assert_equal(modular_exponentiation(7, 560, 561), UInt64(1))
+    with assert_raises():
+        _ = modular_exponentiation(2, 2, 0)
 
 
 def main() raises:

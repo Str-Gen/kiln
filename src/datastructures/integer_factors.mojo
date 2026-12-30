@@ -88,3 +88,34 @@ def extended_gcd(a: Int64, b: Int64) -> BezoutCertificate:
         y = next_y
         next_y = new_y
     return BezoutCertificate(r, -x if a < 0 else x, -y if b < 0 else y)
+
+
+def modular_exponentiation(
+    base: Int64, exponent: UInt64, modulus: UInt64
+) raises -> UInt64:
+    """Return base**exponent modulo modulus in [0, modulus). See CLRS 31.6.
+
+    Reduce a negative base to its nonnegative residue. An exponent of zero
+    gives one, or zero for modulus one. Reject modulus zero. Repeated
+    squaring with 128-bit products takes O(log(exponent+1)) word operations
+    and O(1) space for every 64-bit input. Timing depends on the exponent,
+    so do not use it with secret values.
+    """
+    if modulus == 0:
+        raise Error("modular exponentiation requires a nonzero modulus")
+    var factor = _magnitude(base) % modulus
+    if base < 0 and factor:
+        factor = modulus - factor
+    var result = UInt64(1) % modulus
+    var remaining = exponent
+    while remaining:
+        if remaining & 1:
+            result = UInt64(
+                UInt128(result) * UInt128(factor) % UInt128(modulus)
+            )
+        remaining >>= 1
+        if remaining:
+            factor = UInt64(
+                UInt128(factor) * UInt128(factor) % UInt128(modulus)
+            )
+    return result

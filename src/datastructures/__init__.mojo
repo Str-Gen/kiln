@@ -1448,6 +1448,7 @@ from .integer_factors import (
     checked_lcm,
     BezoutCertificate,
     extended_gcd,
+    modular_exponentiation,
 )
 from .integer_bounds import (
     checked_integer_log2,
