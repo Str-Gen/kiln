@@ -16,6 +16,7 @@ enum ViewError(Equatable, ImplicitlyCopyable, Writable):
     case index_overflow
     case size_overflow
     case length_mismatch
+    case invalid_width
 
 
 @fieldwise_init

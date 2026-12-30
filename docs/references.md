@@ -12233,3 +12233,24 @@ parent for dash. Return a complete independent result. Mode 6
 has no direct Boost counterpart. Count aligned allocation calls
 with sizes 3, 17 and 257, one sample, no warmup and the same
 untimed checks. Use one then two repetitions.
+
+## Grouping borrowed ranges
+
+Use [Boost.Range](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494)
+at `7481e429b023655a6e77799d5f2cf4788145d494` and
+[Boost.Iterator](https://github.com/boostorg/iterator/tree/9340e6ebdf17e487faf990b9d2ec7abd6cbac180)
+at `9340e6ebdf17e487faf990b9d2ec7abd6cbac180` from the
+[same Boost checkout, license and isolated build procedure](#boostgraph-augmentation-and-clustering).
+Compare contiguous ranges using `include/boost/range/adaptor/sliced.hpp`.
+Boost supplies the slice. The control explicitly chooses the starts
+and lengths. Pinned Mojo supplies checked contiguous Span slices,
+list iteration and zip. Check individual slices and addresses against
+Span and require compilation failures for invalidated borrows.
+
+F309 uses n = 0 through 256. Take n entries starting at index
+one of an array with element i = (37i + 9) modulo 113. Take widths
+1, 2, 3, 4, 5, 7, 8, 15, 16, 17, 31, 32, 33, 63, 64, 65 and
+257 with each step 1, 2, 7, 31 and 257. Project every complete
+window with `boost::adaptors::slice`. Accumulate its length then
+each value from a running zero with h ← 65599h + field modulo
+2⁶⁴. Compare window count and final h. All 21,845 cases matched.

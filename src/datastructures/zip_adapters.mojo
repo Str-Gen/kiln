@@ -1,85 +1,9 @@
 """Indexed rows over borrowed spans and strided views. See docs/zip-adapters.md."""
 
-from std.iter import Iterable, IterableOwned, Iterator, StopIteration
+from ._row_view import _RowSource, _RowView
 from .strided_view import StridedView, ViewError, _LaneInput, _lane_input
 from .transformed import _LaneKernel, _LaneMap
 from .zip_view import LanePairTransform, ZipPolicy
-
-
-trait _RowSource(Copyable, Deinitable):
-    """Project a row at a known valid logical position."""
-
-    comptime Row: Movable & Deinitable
-
-    def _row(self, i: Int) -> Self.Row:
-        ...
-
-
-@fieldwise_init
-struct _Borrow[R: _RowSource, o: Origin](Copyable, Movable, _RowSource):
-    comptime Row = Self.R.Row
-    var _owner: Pointer[Self.R, Self.o]
-
-    def _row(self, i: Int) -> Self.Row:
-        return self._owner[]._row(i)
-
-
-@fieldwise_init
-struct _Rows[R: _RowSource](Iterator, Movable):
-    comptime Element = Self.R.Row
-    var _source: Self.R
-    var _i: Int
-    var _stop: Int
-
-    def bounds(self) -> Tuple[Int, Optional[Int]]:
-        var remaining = self._stop - self._i
-        return remaining, {remaining}
-
-    def __next__(mut self) raises StopIteration -> Self.Element:
-        if self._i == self._stop:
-            raise StopIteration()
-        var i = self._i
-        self._i += 1
-        return self._source._row(i)
-
-
-@fieldwise_init
-struct _Zip[R: _RowSource](Copyable, Iterable, IterableOwned, Movable, Sized):
-    """An indexable zip with a shared domain check and exact iterator bounds."""
-
-    comptime IteratorType[m: Bool, //, o: Origin[mut=m]]: Iterator = _Rows[
-        _Borrow[Self.R, o]
-    ]
-    comptime IteratorOwnedType: Iterator = _Rows[Self.R]
-    var _source: Self.R
-    var _count: Int
-
-    def __len__(self) -> Int:
-        """Return the chosen domain length in O(1)."""
-        return self._count
-
-    def __getitem__(self, i: Int) raises ViewError -> Self.R.Row:
-        """Produce one row in O(1) plus element costs. Reject invalid indices.
-        """
-        if i < 0 or i >= self._count:
-            raise ViewError.index_out_of_bounds
-        return self._source._row(i)
-
-    def __iter__(ref self) -> Self.IteratorType[origin_of(self)]:
-        """Borrow the view and visit logical rows from zero. Empty stops."""
-        return {
-            _Borrow[Self.R, origin_of(self)](Pointer(to=self._source)),
-            0,
-            self._count,
-        }
-
-    def __iter__(var self) -> Self.IteratorOwnedType:
-        """Transfer this view's state into a fresh cursor. No source reads."""
-        return self^._take_rows()
-
-    def _take_rows(deinit self) -> Self.IteratorOwnedType:
-        var n = self._count
-        return {self._source^, 0, n}
 
 
 def _padded[
@@ -116,7 +40,7 @@ def padded_zip[
     *,
     var left_fill: A,
     var right_fill: B,
-) -> _Zip[_Padded[A, B, oa, ob]]:
+) -> _RowView[_Padded[A, B, oa, ob]]:
     """Borrow both views and take fills in O(1). Empty only if both are empty.
 
     Copy one pair per pull up to the longer length, substituting
@@ -137,7 +61,7 @@ def padded_zip[
     *,
     var left_fill: A,
     var right_fill: B,
-) raises ViewError -> _Zip[_Padded[A, B, oa, ob]]:
+) raises ViewError -> _RowView[_Padded[A, B, oa, ob]]:
     """Borrow contiguous spans. Same costs and rules as the strided overload."""
     return padded_zip(
         StridedView(left, 1),
@@ -190,7 +114,7 @@ def padded_zip_lanes[
     P: LanePairTransform & Movable & Deinitable,
     //,
     width: Int = 1,
-](view: _Zip[_Padded[Scalar[a], Scalar[b], oa, ob]], var op: P) -> _LaneMap[
+](view: _RowView[_Padded[Scalar[a], Scalar[b], oa, ob]], var op: P) -> _LaneMap[
     width, _PaddedLanes[P, ImmOrigin(oa), ImmOrigin(ob)]
 ]:
     """Apply a pure lane policy to a padded zip. Keep sources unchanged.
@@ -281,7 +205,7 @@ def zip_three[
     c: StridedView[C, oc],
     *,
     policy: ZipPolicy = ZipPolicy.shortest,
-) raises ViewError -> _Zip[_Columns[A, B, C, oa, ob, oc]]:
+) raises ViewError -> _RowView[_Columns[A, B, C, oa, ob, oc]]:
     """Borrow the common prefix in O(1). Any empty column ends it.
 
     Equal policy rejects length mismatch before access. Rows retain
@@ -300,7 +224,7 @@ def zip_three[
     c: Span[C, oc],
     *,
     policy: ZipPolicy = ZipPolicy.shortest,
-) raises ViewError -> _Zip[_Columns[A, B, C, oa, ob, oc]]:
+) raises ViewError -> _RowView[_Columns[A, B, C, oa, ob, oc]]:
     """Borrow three spans with the strided overload's rules and O(1) costs."""
     return zip_three(
         StridedView(a, 1), StridedView(b, 1), StridedView(c, 1), policy=policy
