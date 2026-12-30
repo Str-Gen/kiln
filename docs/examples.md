@@ -237,6 +237,10 @@ Check each numerical contract for floating-point options such as
 | [Replace a whole relation](bimap.md#f402--replace-a-whole-relation) | `example-bimap-replace` |
 | [Exchange partners without copying](bimap.md#f403--swap-partners) | `example-bimap-swap` |
 | [Merge nonconflicting pairs](bimap.md#f404--merge-disjoint-relations) | `example-bimap-merge` |
+| [Invalidate a cache entry](cache-edits.md#f405--remove-a-binding) | `example-cache-remove` |
+| [Evict the least recent key](cache-edits.md#f406--evict-the-oldest-entry) | `example-cache-pop-lru` |
+| [Reduce a live cache limit](cache-edits.md#f407--change-the-count-limit) | `example-cache-capacity` |
+| [Recover a weighted eviction prefix](cache-edits.md#f408--change-the-weight-budget) | `example-cache-budget` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

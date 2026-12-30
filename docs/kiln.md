@@ -149,6 +149,7 @@ stems. The initializer remains the compatibility layer.
 | F393–F396 Intrusive list order | `IntrusiveLists.reverse`, `rotate`, `merge`, `sort` | [Reversal, rotation, ordered transfer and stable link sorting](intrusive.md) |
 | F397–F400 Cartesian ranges | `cartesian_pairs`, `cartesian_triples`, `cartesian_index`, `cartesian_coordinates`, `project_product_into` | [Borrowed products, checked indexing and bounded SIMD projection](cartesian.md) |
 | F401–F404 BiMap edits | `BiMap.extract_left`, `extract_right`, `replace_pair`, `swap_partners`, `merge` | [Pair extraction, checked replacement, partner exchange and merge](bimap.md) |
+| F405–F408 Cache edits | `LRUCache`, `WeightedLRUCache` | [Live LRU removal, eviction, capacity and weight changes](cache-edits.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |
