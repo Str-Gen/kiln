@@ -25,11 +25,14 @@ struct QuotedPath(Copyable, Movable):
 
 
 @fieldwise_init
-struct _Marker(LanePredicate):
+struct _Marker[lines: Bool](LanePredicate):
     comptime dtype = DType.uint8
 
     def matches[width: Int](self, x: SIMD[.uint8, width]) -> SIMD[.bool, width]:
-        return x.eq(34) | x.eq(92)
+        comptime if Self.lines:
+            return x.eq(34) | x.eq(92) | x.eq(10)
+        else:
+            return x.eq(34) | x.eq(92)
 
 
 def write_quoted_path[
@@ -42,17 +45,27 @@ def write_quoted_path[
     1, 8, 16, 32 or 64. No filesystem operations.
     """
     comptime assert width in (1, 8, 16, 32, 64), "invalid path scan width"
+    _write_quoted[width, False](writer, text)
+
+
+def _write_quoted[
+    width: Int, lines: Bool
+](mut writer: Some[Writer], text: StringSpan):
     writer.write('"')
     var raw = text.as_bytes()
     var begin = 0
     var i = 0
     while i < len(raw):
-        i += _find_lane[width, True](raw[i:], _Marker())
+        i += _find_lane[width, True](raw[i:], _Marker[lines]())
         if i == len(raw):
             break
         # Both endpoints are at ASCII markers or at the start of text.
         writer.write(text[byte=begin:i], "\\")
         begin = i
+        comptime if lines:
+            if raw[i] == 10:
+                writer.write("n")
+                begin += 1
         i += 1
     writer.write(text[byte=begin:], '"')
 

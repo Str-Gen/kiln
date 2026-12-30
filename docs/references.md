@@ -11377,3 +11377,14 @@ graphs, use undirectedS and insert the single representative with
 the lower ID first, in increasing endpoint order, as emitted by
 the native simple graph after collapsing reversed duplicates.
 All 1,536 documents (18,176 lines) matched exactly.
+
+For F267 compare an empty label and ! followed by five symbols
+from A, space, double quote, 東京, 🙂, < and ] (least significant
+base-seven digit first, in that order). All 16,808 results matched
+escape_dot_string. The prefix forces quoted output. Boost sometimes
+leaves bare words and numbers unquoted and preserves existing
+backslash sequences. Kiln always quotes a label, escapes literal
+backslashes and translates LF for display. See the format rules
+linked in [Graphviz output](graphviz.md#f267--literal-labels).
+Exercise those differences and rejected controls with the native
+byte model and compare the common subset with the quoted path writer.

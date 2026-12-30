@@ -54,3 +54,30 @@ With constant-time graph queries use O(1+V+E+B) work for V vertices,
 E edges and B output bytes. Each row is visited once and each
 incidence once. Use O(1) scratch with no intermediate edge list.
 Include destination costs as for node output.
+
+## F267 · Literal labels
+
+[Example](../examples/graphviz_label.mojo) · [Tests](../tests/test_graphviz_label.mojo)
+
+`write_graphviz_label[width](out, text)` appends one double-quoted
+[DOT label](https://graphviz.org/doc/info/lang.html) from a borrowed
+StringSpan. Empty text yields two quotes. Prefix a double quote
+or a backslash with a backslash. Write LF as the two bytes
+backslash and n for a centered line break. Preserve HT and all
+other UTF-8 bytes except the remaining ASCII controls (including
+CR, NUL and DEL), which raise before any output. Supply LF line
+endings. A literal backslash followed by N must stay literal under
+[escString](https://graphviz.org/docs/attr-types/escString/) label
+interpretation. Layout expressions and HTML labels are outside
+this operation. Other attribute types may interpret escapes
+differently.
+
+Use width 1 for the scalar path or a power of two through 64.
+The default follows the target's byte vector width, capped at 64.
+Reject controls before writing. Copy intervening text unchanged
+and process markers in order. All cut points lie next to ASCII
+bytes, preserving UTF-8 even when a vector crosses a code point.
+A final group can overlap earlier validated bytes but cannot
+overrun either end. Allow O(1+B) work for B input bytes and fixed
+width, O(width) scratch and at most 2B+2 output bytes. Include
+the writer's own costs.
