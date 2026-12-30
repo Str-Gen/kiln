@@ -4,7 +4,8 @@
 `OrderedMultiSet[T]` owns every inserted occurrence, including unequal payloads
 that compare equivalent. Import them and the owning `MapEntry[K,V]` snapshot
 from `datastructures`. Both are native, CPU scalar containers with O(n) node
-storage. There are no foreign runtime dependencies or rank/count metadata.
+storage. There are no foreign runtime dependencies. A multiset node stores one Int
+beside its value, which makes counting logarithmic.
 
 For linear-time construction from counted or expanded runs, see
 [stable sorted input](blue1/sorted_multiset.md).
@@ -81,8 +82,8 @@ contents. `MapEntry` construction/copy costs its key/value moves/copies.
 |---|---|---|
 | `insert(value)` | Consume/store another occurrence; returns None | O(log(n+1)) |
 | `remove_one(key)` | Destroy oldest equivalent; True if removed, False if absent | O(log(n+1)) |
-| `remove_all(key)` | Destroy all equivalents; return k, zero if missing | O((k+1) log(n+1)) |
-| `count(key)` | Total equivalent occurrences, zero if missing | O(log(n+1)+k) |
+| `remove_all(key)` | Destroy all equivalents; return k, zero if missing | O(log(n+1) + k) |
+| `count(key)` | Total equivalent occurrences, zero if missing | O(log(n+1)) |
 | `key in bag` | Comparator-equivalent membership; False if missing | O(log(n+1)) |
 | `lower_bound(key)` | Optional copy of first value not less than query; oldest if equivalent | O(log(n+1)) |
 | `upper_bound(key)` | Optional copy of first value strictly greater than query | O(log(n+1)) |
@@ -98,14 +99,15 @@ Count, bounds, single updates, repeated removal and clear use O(1) auxiliary
 space (excluding returned copies and element-internal allocation).
 
 Expensive operations are **additional** to these structural bounds: each search
-performs O(log(n+1)) key comparisons; count performs O(log(n+1)+k) comparisons.
+performs O(log(n+1)) key comparisons, and so does count.
 Insertion moves its key/value and allocates one node. Replacement destroys one
 incoming key and the old value. Two-child deletion copies the successor's
 complete element (key AND value for a map), destroys the old target element and
 the successor node's element. Thus even single removal can copy an expensive
 value; no logarithmic byte-processing bound is promised. Enumeration/copy adds
 the sum of element-copy costs; clear/removal adds actual destruction costs.
-`remove_all` uses repeated searches/deletions, with up to k successor copies.
+`remove_all` deletes up to four occurrences one by one. It cuts a longer run out
+of the tree in one piece and copies at most the few elements of short runs.
 
 ## Foundation, invariants, and reuse
 
@@ -113,8 +115,8 @@ CLRS, *Introduction to Algorithms*, **fourth edition, Chapters 12–13**, suppli
 the binary-search-tree and red-black-tree foundation. The implementation reuses
 `RedBlackTree` ownership, rotations, color fixup, cloning and leaf-first clear.
 Its public unique-set contract is unchanged. Focused private helpers allow
-upper-bound insertion of duplicates, bound search, successor traversal and
-removal of a known live node. There is no general tree policy framework.
+upper-bound insertion of duplicates, bound search, successor traversal,
+removal of a known live node, and cutting and joining whole trees. There is no general tree policy framework.
 The map stores private key/value records ordered only by key and searches using
 borrowed query keys directly; queries need no temporary default value/key copy.
 
@@ -130,10 +132,15 @@ successor preserves all remaining payloads and their relative order.
 A red-black tree of n nodes has height at most 2 log2(n+1), including duplicates:
 its height proof depends on colors, not strict key inequality. Search, insertion
 and removal follow a bounded number of paths/fixup steps, hence logarithmic
-structural cost without backing-buffer growth. A walk through k consecutive
-successors traverses O(k+height) edges; count is output-sensitive without stored
-multiplicities. Enumeration traverses each edge O(1) times. Repeated removal
-is intentionally documented with its larger bound.
+structural cost without backing-buffer growth. Enumeration traverses each edge
+O(1) times.
+
+Each occurrence stores an ordinal, one more than the previous equivalent one.
+Only the oldest occurrence or the whole class can be removed, so live ordinals in
+a class stay consecutive. The count is the last ordinal minus the first plus one,
+found by two searches. Removing a class cuts the tree before and after it and
+joins the outer parts (CLRS Problem 13-2). The joins along one search path
+telescope to O(log(n+1)), and freeing the k cut nodes costs O(k).
 
 The same exclusive-node ownership argument as [RedBlackTree](red-black-tree.md)
 applies. Links are internal, untracked, non-owning addresses. Only the owning

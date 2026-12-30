@@ -419,5 +419,31 @@ def test_custom_order_and_optional_values() raises:
     audit(bag._tree)
 
 
+def test_long_runs_against_model() raises:
+    # Runs straddle the cutoff between single removals and one cut.
+    for size in range(1, 41):
+        var bag = OrderedMultiSet[Record]()
+        for i in range(5 * size):
+            bag.insert(Record(i % 5, String(i)))
+        for i in range(size // 2):
+            assert_true(bag.remove_one(Record(2, "")))
+            assert_equal(bag.count(Record(2, "")), size - i - 1)
+        var other = bag.copy()
+        for rank in [2, 0, 4, 1, 3, 3]:
+            var expected = bag.count(Record(rank, ""))
+            var before = len(bag)
+            assert_equal(bag.remove_all(Record(rank, "")), expected)
+            assert_equal(len(bag), before - expected)
+            assert_equal(bag.count(Record(rank, "")), 0)
+            audit(bag._tree)
+            bag.insert(Record(rank, "again"))
+            assert_equal(bag.count(Record(rank, "")), 1)
+            assert_true(bag.remove_one(Record(rank, "")))
+        assert_equal(len(bag), 0)
+        assert_equal(len(other), 5 * size - size // 2)
+        assert_equal(other.values()[size].payload, "1")
+        audit(other._tree)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

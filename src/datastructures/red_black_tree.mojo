@@ -152,21 +152,15 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
 
         O(log(n+1)) time with one fixed-size allocation for a new key.
         """
-        return self._insert(key^, False)
-
-    def _insert(mut self, var key: Self.T, duplicates: Bool) -> Bool:
-        var (parent, right, available) = self._insertion_point(key, duplicates)
+        var (parent, right, available) = self._insertion_point(key)
         if not available:
             return False
         var added = self._allocate(key^, parent, True)
         self._attach_leaf(added, parent, right)
         return True
 
-    def _insertion_point(
-        self, key: Self.T, duplicates: Bool
-    ) -> Tuple[_Link, Bool, Bool]:
-        # Internal multiset path inserts at upper_bound: rotations preserve
-        # in-order occurrence order even when equivalent keys move left.
+    def _insertion_point(self, key: Self.T) -> Tuple[_Link, Bool, Bool]:
+        # The leaf position for key; the last item is False if key is stored.
         var parent: _Link = None
         var current = self._root
         var right = False
@@ -175,8 +169,6 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
             if key < self._node(current)[].key:
                 right = False
             elif self._node(current)[].key < key:
-                right = True
-            elif duplicates:
                 right = True
             else:
                 return (parent, right, False)
@@ -265,7 +257,7 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
         # detaching it. The two trees have disjoint allocations.
         var node = self._node(victim)
         var (parent, right, available) = destination._insertion_point(
-            node[].key, False
+            node[].key
         )
         if not available:
             return False
