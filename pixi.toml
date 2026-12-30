@@ -255,6 +255,7 @@ test-f-series = { depends-on = [
     "test-pointer-ring-transfer",
     "test-ring-rotation",
     "test-pointer-ring-clone",
+    "test-hash-insert-range",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -505,6 +506,7 @@ example-f-series = { depends-on = [
     "example-pointer-ring-transfer",
     "example-ring-rotation",
     "example-pointer-ring-clone",
+    "example-hash-insert-range",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1002,6 +1004,8 @@ test-ring-rotation = "mojo run -I src tests/test_ring_rotation.mojo"
 example-ring-rotation = "mojo run -I src examples/ring_rotation.mojo"
 test-pointer-ring-clone = "mojo run -I src tests/test_pointer_ring_clone.mojo"
 example-pointer-ring-clone = "mojo run -I src examples/pointer_ring_clone.mojo"
+test-hash-insert-range = "mojo run -I src tests/test_hash_insert_range.mojo"
+example-hash-insert-range = "mojo run -I src examples/hash_insert_range.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

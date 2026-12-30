@@ -11038,3 +11038,25 @@ specified below.
   the extra value and the final resident before releasing the
   extra allocation. In Boost pop the old front before each push
   to retain that owner.
+
+## Boost.Unordered hash batches
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Unordered module](https://github.com/boostorg/unordered/tree/636164f1357cf217374313820a457c31b50fcfc7)
+at `636164f1357cf217374313820a457c31b50fcfc7`, Boost Software
+License 1.0. See `include/boost/unordered/unordered_flat_map.hpp`
+and `detail/foa/table.hpp` in the same include tree. Follow the
+[measurement and build protocol](f-series/verification.md).
+Use int keys and values for differential checks. Compare logical
+contents sorted by key. Iteration order, load policy and probe
+layout are implementation details.
+
+For F249 use range insert into a persistent unordered_flat_map.
+For each of 225 batches b from zero generate the
+[fixture rows](../tests/hash_batch_model.mojo) and omit the first
+min(b mod 4, length). Insert twice in sequence. After each insertion
+compare size delta and every key/value pair. Then erase keys below
+113 starting at b mod 9 with step nine. Use both hash functions
+from the fixture at Kiln widths 1, 8, 16, 32 and 64. All 4,500
+rows matched. Native tests compare Dict.setdefault and measure zero
+payload copies for duplicate insertions.

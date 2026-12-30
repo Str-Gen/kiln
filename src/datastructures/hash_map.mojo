@@ -1,5 +1,6 @@
 """Owning linear probing with optional SIMD control bytes."""
-from std.bit import count_trailing_zeros
+from std.bit import count_trailing_zeros, prev_power_of_two
+from std.collections import ImmSpan
 from std.memory import pack_bits
 from std.sys import Endian, prefetch, size_of
 
@@ -241,11 +242,25 @@ struct HashMap[
         return self._slots[index].entry.value().value
 
     @staticmethod
+    def _slot_limit() -> Int:
+        return Int(
+            prev_power_of_two(
+                UInt64(Int.max // max(1, size_of[Self._Storage]()))
+            )
+        )
+
+    def _check_batch(self, count: Int) raises:
+        # Even if all incoming keys are distinct, no growth request
+        # can exceed this representable power of two at half load.
+        comptime limit = Self._slot_limit()
+        if count and (limit < 8 or count > limit // 2 - self._size):
+            raise Error("hash container allocation is too large")
+
+    @staticmethod
     def _checked_capacity(requested: Int) raises -> Int:
         if requested < 0:
             raise Error("negative hash container reserve")
-        comptime MAX_INT = ((1 << (size_of[Int]() * 8 - 2)) - 1) * 2 + 1
-        comptime MAX_SLOTS = MAX_INT // max(1, size_of[Self._Storage]())
+        comptime MAX_SLOTS = Self._slot_limit()
         var cap = 8
         if cap > MAX_SLOTS:
             raise Error("hash container allocation is too large")
@@ -307,6 +322,26 @@ struct HashMap[
         """
         return self._insert[True](key^, value^)
 
+    def insert_range(
+        mut self, rows: ImmSpan[HashEntry[Self.K, Self.V], _]
+    ) raises -> Int:
+        """Copy only absent pairs in order and return the new-key count.
+
+        Preserve the first representative and value on every hit.
+        Empty input is a no-op. Check the all-distinct capacity bound
+        before mutation. End value borrows first. Expected amortized
+        O(1+len(rows)) with O(1) scratch except rehashes. See
+        docs/hash-batches.md for worst cases and hash assumptions.
+        """
+        self._check_batch(len(rows))
+        var before = self._size
+        for row in rows:
+            var digest = Self.hash_key(row.key)
+            var found, index = self._prepare(row.key, digest)
+            if not found:
+                self._insert_at(index, digest, row.copy())
+        return self._size - before
+
     def setdefault(
         mut self, var key: Self.K, var default: Self.V
     ) raises -> ref[self._slots[0].entry.value().value] Self.V:
@@ -330,26 +365,46 @@ struct HashMap[
         # A unique index can reject a conflict in this same probe, before
         # growth or replacement. Public insert retains assign-on-hit semantics.
         var digest = Self.hash_key(key)
-        var found, index = self._probe_hashed[True](key, digest)
+        var found, index = self._prepare(key, digest)
         if found:
             comptime if replace:
                 self._slots[index].entry.value().value = value^
-            return False, index
+        else:
+            self._insert_at(
+                index, digest, HashEntry[Self.K, Self.V](key^, value^)
+            )
+        return not found, index
+
+    def _prepare(
+        mut self, key: Self.K, digest: UInt64
+    ) raises -> Tuple[Bool, Int]:
+        # A miss returns a valid vacancy even if growth moved the slots.
+        var found, index = self._probe_hashed[True](key, digest)
+        if found:
+            return True, index
         if self._size + 1 > self.capacity() // 2:
             self.reserve(self._size + 1)
             _, index = self._probe_hashed[True](key, digest)
         elif self._occupied + 1 > self.capacity() - self.capacity() // 4:
             self._rehash(self.capacity())
             _, index = self._probe_hashed[True](key, digest)
+        return False, index
+
+    def _insert_at(
+        mut self,
+        index: Int,
+        digest: UInt64,
+        var entry: HashEntry[Self.K, Self.V],
+    ):
+        # Use the vacancy from _prepare before any other structural edit.
         if not self._used(index):
             self._occupied += 1
-        self._slots[index].entry = HashEntry[Self.K, Self.V](key^, value^)
+        self._slots[index].entry = entry^
         comptime if Self._grouped:
             self._mark(index, self.capacity(), Self._tag(digest))
         else:
             self._slots[index].used[0] = True
         self._size += 1
-        return True, index
 
     def _update_existing(mut self, key: Self.K, var value: Self.V):
         # The owner of a secondary index has already proved membership.
