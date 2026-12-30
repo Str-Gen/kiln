@@ -53,3 +53,28 @@ Scope and Sort as the corresponding reference families. Preserve
 any documented comparison gaps when the host platform or operation
 lacks an equivalent. Before F349, after completing F348, extend
 this file again with F365–F396.
+
+## Third extension
+
+F348 leaves four unstarted rows. Prioritize operations on existing
+owners that simplify common batch and traversal tasks. Reuse checked
+access to stable identities and preserve ordered effects. The last
+rows have more involved matching and ownership invariants.
+
+| IDs | Four operations | Independent acceptance checks |
+|---|---|---|
+| F365–F368 | Dynamic bitset push, pop, unaligned block append and intersection test | Compare a list of booleans after every growth and shrink, check shifts across block ends, unused high bits, unequal lengths, unaligned sources and scalar versus SIMD results |
+| F369–F372 | Graph relabeling, vertex-induced copy, reachable copy and transport of vertex and edge properties | Track both directions of vertex maps and original arc indices, compare ordered adjacency lists on loops, parallel edges, isolated vertices and invalid selections |
+| F373–F376 | Prefix-based environment options, mapped environment names, quoted command splitting and option descriptions | Feed explicit name and value pairs without reading the process environment, exercise ignored and unknown names, quoting, precedence and wrapped text |
+| F377–F380 | Pointer hash set with projected keys, duplicate-preserving insertion, extraction and transfer | Force collisions and distinct objects with equal keys, verify stable addresses and single ownership through growth, rejections and cross-policy moves |
+| F381–F384 | Property tree child reversal, stable sibling sorting, erase by name and subtree cloning | Replay edits on nested ordered lists with repeated keys, retain unaffected IDs, verify removed handles, parent links, detached copies and deep chains |
+| F385–F388 | Byte regex noncapturing groups, ASCII word boundaries, case-insensitive matching and counted repetition | Generate small languages with independent match tables, check embedded NUL, zero-length advances, capture precedence, malformed counts and expansion limits |
+| F389–F392 | JSON Merge Patch value application, text input, sequential merge plans and generation of a patch between documents | Use RFC 7396 fixtures and flat ordered-pair models, distinguish null deletion from replacement, reject ambiguous keys, check nested edits and report unrepresentable target changes |
+| F393–F396 | Intrusive list reversal, rotation, stable sorted merge and linked-list sort | Track node identities, forward and reverse links, duplicate order and empty owners against simple index sequences, with no payload movement |
+
+Use Boost.DynamicBitset, Graph, ProgramOptions, Pointer Container,
+PropertyTree, Regex, JSON and Intrusive for their matching operations.
+Separate composed controls from direct counterparts. Keep gaps
+explicit when there is no equivalent. Check actual exports and
+headers at the start of each row. After F380, before F381, append
+another eight rows beginning at F397.
