@@ -5,7 +5,6 @@ from std.bit import count_trailing_zeros
 from .big_integer import BigInt
 from ._big_division import _divide_words, _left_words
 from ._big_words import _compare_words
-from ._big_gcd import _gcd
 
 
 enum BigRationalError(Equatable, ImplicitlyCopyable, Writable):
@@ -33,7 +32,7 @@ def _cancel(a: BigInt, b: BigInt) -> Tuple[BigInt, BigInt]:
         return BigInt(a.sign()), BigInt(b.sign())
     if _one(a) or _one(b):
         return a.copy(), b.copy()
-    var g = _gcd(a, b)
+    var g = a.gcd(b)
     return _exact(a, g), _exact(b, g)
 
 
@@ -125,7 +124,7 @@ struct BigRational(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
                 return Self(_reduced=BigInt(), _positive=BigInt(1))
             var top, bottom = _cancel(num, self._den)
             return Self(_reduced=top^, _positive=bottom^)
-        var g = _gcd(self._den, other._den)
+        var g = self._den.gcd(other._den)
         var u = _exact(self._den, g)
         var v = _exact(other._den, g)
         var left = self._num * v
@@ -135,7 +134,7 @@ struct BigRational(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
             return Self(_reduced=BigInt(), _positive=BigInt(1))
         if _one(g):
             return Self(_reduced=n^, _positive=u * v)
-        var h = _gcd(n, g)
+        var h = n.gcd(g)
         return Self(_reduced=_exact(n, h), _positive=u * _exact(other._den, h))
 
     def __add__(self, other: Self) -> Self:

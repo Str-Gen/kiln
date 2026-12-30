@@ -20,6 +20,7 @@ from ._big_words import (
     _multiply_add_word,
     _divide_word,
 )
+from ._big_gcd import _gcd_words
 from ._big_product import _power_words, _product_words
 
 
@@ -43,6 +44,7 @@ enum BigIntError(Equatable, ImplicitlyCopyable, Writable):
     case division_by_zero
     case invalid_shift
     case negative_radicand
+    case negative_exponent
 
 
 def _digit_value(c: UInt8) -> Int:
@@ -371,6 +373,45 @@ struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
             _words=_product_words(self._words, other._words),
             negative=self._negative != other._negative,
         )
+
+    def gcd(self, other: Self) -> Self:
+        """Return the nonnegative greatest common divisor.
+
+        Zero is the identity, so two zeros give zero. Euclidean steps are
+        batched on leading words. For m, n words use O(1+m+n+mn) worst-case
+        time and linear storage. See CLRS 31.2.
+        """
+        return Self(
+            _words=_gcd_words(self._words, other._words), negative=False
+        )
+
+    def pow(self, exponent: Int) raises BigIntError -> Self:
+        """Raise to a nonnegative power by repeated squaring.
+
+        Zero to the zero is one. Reject negative exponents and results
+        whose bit length could exceed Int.max. The cost is O(log exponent)
+        products, dominated by those of the result's size, and storage is
+        linear in the result, which must fit in available memory.
+        """
+        if exponent < 0:
+            raise BigIntError.negative_exponent
+        var bits = self.bit_length()
+        # A magnitude of one or zero never grows.
+        if bits > 1 and exponent > Int.max // bits:
+            raise BigIntError.out_of_range
+        if bits <= 1 and exponent:
+            return Self(
+                _words=self._words.copy(),
+                negative=self._negative and exponent % 2 == 1,
+            )
+        return Self(
+            _words=_power_words(self._words, exponent),
+            negative=self._negative and exponent % 2 == 1,
+        )
+
+    def __pow__(self, exponent: Int) raises BigIntError -> Self:
+        """Raise to a nonnegative power. See pow."""
+        return self.pow(exponent)
 
     def div_rem(self, divisor: Self) raises BigIntError -> Tuple[Self, Self]:
         """Return quotient rounded toward zero and remainder.

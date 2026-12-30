@@ -164,5 +164,28 @@ def test_small_blocks_by_padding() raises:
             assert_equal(r, r0)
 
 
+def test_gcd_against_euclid() raises:
+    var seed = UInt64(31)
+    assert_equal(BigInt().gcd(BigInt()), BigInt())
+    assert_equal(BigInt(Int.min).gcd(BigInt()), -BigInt(Int.min))
+    for m in range(1, 24):
+        for kind in range(4):
+            var a = BigInt(_words=pattern(m, kind, seed), negative=m % 2 == 1)
+            var b = BigInt(_words=pattern(24 - m, 0, seed), negative=False)
+            var g = BigInt(_words=pattern(3, 0, seed), negative=False)
+            a = a * g
+            b = b * g
+            var x = a.magnitude()
+            var y = b.magnitude()
+            while y:
+                var r = x % y
+                x = y^
+                y = r^
+            assert_equal(a.gcd(b), x)
+            assert_equal(b.gcd(a), x)
+            assert_equal(a.gcd(a), a.magnitude())
+            assert_equal(x % g, BigInt())
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

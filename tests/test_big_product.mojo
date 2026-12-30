@@ -1,6 +1,6 @@
 from std.collections import Span
-from std.testing import TestSuite, assert_equal
-from datastructures import BigInt
+from std.testing import TestSuite, assert_equal, assert_raises
+from datastructures import BigInt, BigIntError
 from datastructures._big_product import (
     _KARATSUBA_LIMBS,
     _SQUARE_KARATSUBA_LIMBS,
@@ -165,6 +165,23 @@ def test_largest_coefficients() raises:
         assert_equal(x * x, expected)
         assert_equal(x * y, expected)
         assert_equal(x * -y, -expected)
+
+
+def test_powers() raises:
+    for base in [-7, -2, -1, 0, 1, 2, 3, 10]:
+        var expected = BigInt(1)
+        for exponent in range(70):
+            assert_equal(BigInt(base).pow(exponent), expected)
+            assert_equal(BigInt(base) ** exponent, expected)
+            expected = expected * BigInt(base)
+    assert_equal(BigInt(2).pow(100003), BigInt(1) << 100003)
+    assert_equal(BigInt(10).pow(5000).to_string(), "1" + "0" * 5000)
+    assert_equal(BigInt(-1).pow(Int.max), BigInt(-1))
+    assert_equal(BigInt(0).pow(Int.max), BigInt())
+    with assert_raises[BigIntError]():
+        _ = BigInt(2).pow(-1)
+    with assert_raises[BigIntError]():
+        _ = BigInt(2).pow(Int.max)
 
 
 def test_factorial() raises:

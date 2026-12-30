@@ -1,6 +1,5 @@
 """Exact Euclidean steps batched by certified leading-word quotients."""
 from std.bit import count_leading_zeros
-from .big_integer import BigInt
 from ._big_words import _trim, _compare_words
 from ._big_division import _divide_words
 
@@ -78,10 +77,11 @@ def _small(x: List[UInt32]) -> UInt64:
     return word
 
 
-def _gcd(a: BigInt, b: BigInt) -> BigInt:
-    # Work on magnitude copies. After a successful batch, x >= y.
-    var x = a._words.copy()
-    var y = b._words.copy()
+def _gcd_words(a: List[UInt32], b: List[UInt32]) -> List[UInt32]:
+    """Greatest common divisor of trimmed magnitudes, zero for two zeros."""
+    # Work on copies. After a successful batch, x >= y.
+    var x = a.copy()
+    var y = b.copy()
     if _compare_words(x, y) < 0:
         x, y = y^, x^
     while y and len(x) > 2:
@@ -90,9 +90,11 @@ def _gcd(a: BigInt, b: BigInt) -> BigInt:
             x = y^
             y = r^
     if not y:
-        return BigInt(_words=x^, negative=False)
+        return x^
     var high = _small(x)
     var low = _small(y)
     while low:
         high, low = low, high % low
-    return BigInt.from_unsigned(high)
+    var result: List[UInt32] = [UInt32(high), UInt32(high >> 32)]
+    _trim(result)
+    return result^
