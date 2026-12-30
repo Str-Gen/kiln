@@ -1158,6 +1158,7 @@ from .bounded_selection import (
 )
 from .property_xml import XMLError, unescape_xml
 from .xml_tokens import XMLLexer, XMLToken, XMLTokenKind
+from .xml_reader import read_property_xml
 from .property_tree import (
     PropertyTree,
     PropertyKind,

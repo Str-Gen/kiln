@@ -14,6 +14,16 @@ union XMLError(Equatable, ImplicitlyCopyable, Writable):
     case unterminated(Int)
     case unsupported(Int)
     case declaration(Int)
+    case invalid_limit()
+    case byte_limit(Int)
+    case depth_limit(Int)
+    case node_limit(Int)
+    case duplicate_attribute(Int)
+    case outside(Int)
+    case no_root(Int)
+    case multiple_roots(Int)
+    case mismatched_close(Int)
+    case missing_close(Int)
 
 
 def _xml_character(c: Int) -> Bool:

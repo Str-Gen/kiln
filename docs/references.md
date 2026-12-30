@@ -12338,3 +12338,12 @@ F313. Count an empty-element terminator as a close and skip the
 separate end of a nonempty start tag. All 4,096 counts and hashes
 matched. Check byte offsets, BOMs, declarations, empty-element
 syntax and malformed-input cursor stability with native fixtures.
+
+For F315 read the 4,096 F314 inputs with PropertyTree
+`read_xml` and `no_concat_text`. Ignore empty text nodes and
+combine consecutive text siblings before comparing. Fold all
+nodes in preorder including the unnamed root. Use key length
+and bytes, value length and bytes, then child count, with
+F313's recurrence. All node counts and hashes agreed with
+`read_property_xml[32]`. Native checks add deep, wide,
+invalid and exactly bounded cases.

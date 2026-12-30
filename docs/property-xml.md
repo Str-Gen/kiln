@@ -86,3 +86,45 @@ O(1) scratch for fixed width. Decoding costs O(1+raw bytes) time and
 result storage. Width choices match `unescape_xml`.
 
 [Example](../examples/xml_tokens.mojo) · [Tests](../tests/test_xml_tokens.mojo)
+
+## F315 · Read one document
+
+`read_property_xml[width=1](source)` borrows UTF-8 only during the call.
+It returns a new [PropertyTree](property-tree.md) with automatic kinds.
+There is exactly one element immediately under the unnamed tree root.
+Preserve surrounding comments. Ignore the optional declaration, BOM
+and allowed XML space outside the element. Empty input fails.
+
+* Element nodes keep their name, empty value and ordered children.
+  Repeated sibling names are distinct.
+* If attributes exist, put them in the first child named `<xmlattr>`.
+  Its children are unique name/value leaves in attribute order.
+* Store nonempty character data as `<xmltext>` leaves. Coalesce
+  adjacent text and CDATA into one decoded value, without trimming.
+  Ignore empty CDATA. An empty element has no text leaf.
+* Comments use `<xmlcomment>` leaves, including empty comments.
+  A comment separates two text runs.
+
+Use nonnegative keyword limits `max_bytes=1048576`,
+`max_nodes=65536` and `max_depth=256`. Count all input bytes,
+all stored nodes except the unnamed root, and element nesting
+starting at one. Reject a negative limit first, then an oversized
+input at byte `max_bytes`. Check depth at an opening tag and node
+capacity at the token creating each node. A new attribute group
+counts at the first attribute's offset. No partial tree escapes.
+
+Errors include `no_root` and `missing_close` at input length,
+`multiple_roots` and `mismatched_close` at the offending tag,
+`duplicate_attribute` at the repeated name and `outside` at
+the first non-space data byte or a CDATA opener outside the root.
+Lexical and content errors keep their source offsets.
+
+The current element's parent chain is exactly the unmatched opening
+tags. An empty terminator or matching close removes one. Each stored
+node appends once. The existing per-parent index checks attribute
+uniqueness. For b bytes, total expected time and storage are O(1+b)
+with amortized list and string growth. Hash collisions can cost
+O(1+b²) time. Parsing and teardown are iterative and need no
+recursion proportional to nesting.
+
+[Example](../examples/property_xml.mojo) · [Tests](../tests/test_property_xml.mojo)
