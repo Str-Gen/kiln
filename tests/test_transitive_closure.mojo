@@ -48,5 +48,40 @@ def test_workspace_limit() raises:
             _check_reachability_size(n)
 
 
+def test_random_components_against_warshall() raises:
+    for n in [1, 2, 5, 63, 64, 65, 100]:
+        for arcs in [0, n // 2, n, 2 * n, 5 * n]:
+            for dag in [False, True]:
+                var g = AdjacencyListGraph(n)
+                var state = UInt64(1000 * n + arcs)
+                var expected = List[List[Bool]]()
+                for _ in range(n):
+                    expected.append(List[Bool](length=n, fill=False))
+                for _ in range(arcs):
+                    state = state * 6364136223846793005 + 1442695040888963407
+                    var u = Int((state >> 33) % UInt64(n))
+                    var v = Int((state >> 13) % UInt64(n))
+                    if dag and u <= v:
+                        continue
+                    g.add_edge(u, v)
+                    expected[u][v] = True
+                for k in range(n):
+                    for i in range(n):
+                        if expected[i][k]:
+                            for j in range(n):
+                                if expected[k][j]:
+                                    expected[i][j] = True
+                var plain = transitive_closure(g)
+                var reflexive = transitive_closure(g, True)
+                assert_equal(len(plain), n)
+                for i in range(n):
+                    assert_equal(len(plain[i]), n)
+                    for j in range(n):
+                        assert_equal(plain[i].test(j), expected[i][j])
+                        assert_equal(
+                            reflexive[i].test(j), expected[i][j] or i == j
+                        )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
