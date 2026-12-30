@@ -414,6 +414,7 @@ test-f-series = { depends-on = [
     "test-cache-remove",
     "test-cache-pop-lru",
     "test-cache-capacity",
+    "test-cache-budget",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -823,6 +824,7 @@ example-f-series = { depends-on = [
     "example-cache-remove",
     "example-cache-pop-lru",
     "example-cache-capacity",
+    "example-cache-budget",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1638,6 +1640,8 @@ test-cache-pop-lru = "mojo run -I src tests/test_cache_pop_lru.mojo"
 example-cache-pop-lru = "mojo run -I src examples/cache_pop_lru.mojo"
 test-cache-capacity = "mojo run -I src tests/test_cache_capacity.mojo"
 example-cache-capacity = "mojo run -I src examples/cache_capacity.mojo"
+test-cache-budget = "mojo run -I src tests/test_cache_budget.mojo"
+example-cache-budget = "mojo run -I src examples/cache_budget.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

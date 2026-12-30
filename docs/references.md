@@ -14133,3 +14133,34 @@ in order with all fields, including original charges.
   from zero through n+1 independently pop the oldest entries
   while size exceeds the limit. Compare limit, victims and
   survivors for all 6,630 changes.
+- F408 uses the weighted cache with p = 0…4. For each new
+  budget from zero through 2n+8 independently debit and pop
+  the oldest row until total ≤ budget. Compare all 23,725
+  settings, victim sequences and resulting states.
+
+### Cache edit timing procedure
+
+Run [cache_edits](../benchmarks/cache_edits.mojo) and the
+[dual-host procedure](f-series/verification.md) with one CPU.
+Use default hashing on both engines. Prepare n bindings in
+insertion order as above without relocations, p = 0. Take n
+from 7, 65, 257, 4,099 and 65,539. For each of max(1, floor(2048/n))
+repetitions use a fresh count limit n or weight limit 4n.
+Exclude setup and final cleanup from the timed interval.
+
+- Modes 0 and 1 remove all entries in descending key order or
+  repeatedly pop the head. Include consuming each returned row.
+- Mode 2 lowers the count to floor(n/2). Mode 3 lowers the
+  weight limit to n. Mode 4 uses a single charge of one at the
+  tail with all preceding charges zero, then a limit of zero.
+  Mode 5 raises the budget to the UInt64 maximum. Use the same
+  Boost compositions as the traces with a vector for returned
+  rows. Reserve the exact victim count in both engines for
+  mode 2 only. Include collecting but exclude consuming the list.
+
+Fold victims starting at zero, then remaining size (for count)
+or total charge (for weight), then survivors in recency order.
+For each record fold key plus one, value and charge. Each fold
+multiplies by 257 and adds the field, summing repetitions modulo
+2^64. Use n = 7 and 257, one sample and one then two repetitions
+for allocation checks including setup, validation and cleanup.

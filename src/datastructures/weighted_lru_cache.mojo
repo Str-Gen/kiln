@@ -107,6 +107,22 @@ struct WeightedLRUCache[
             return None
         return self._take_at(self._order._head)
 
+    def _trim(mut self, limit: UInt64) -> List[Self.Entry]:
+        var victims = List[Self.Entry]()
+        while self._total > limit:
+            victims.append(self._take_at(self._order._head))
+        return victims^
+
+    def set_budget(mut self, budget: UInt64) -> List[Self.Entry]:
+        """Install the charge limit and transfer the shortest excess prefix.
+
+        End borrows first. If empty or within budget return an empty List.
+        Trailing zero weights survive budget zero. For k victims, expected
+        amortized O(k+1), worst O(1+k*(P+1)) at peak population P.
+        """
+        self._budget = budget
+        return self._trim(budget)
+
     def put(
         mut self, var key: Self.K, var value: Self.V, weight: UInt64
     ) raises -> List[Self.Entry]:
@@ -125,9 +141,7 @@ struct WeightedLRUCache[
         # Remaining charges exclude the tail. Compare before adding so
         # even a transient sum above UInt64.max is never formed.
         self._total = remaining
-        var victims = List[Self.Entry]()
-        while self._total > self._budget - weight:
-            victims.append(self._take_at(self._order._head))
+        var victims = self._trim(self._budget - weight)
         self._total += weight
         return victims^
 

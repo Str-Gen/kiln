@@ -52,3 +52,19 @@ to consume it or borrow `victims[i]` by index to retain it. On
 Mojo 1.3 the List's ordinary borrowed iterator requires Copyable
 even for `for ref`. Iterating the fresh result directly uses
 the owning iterator.
+
+## F408 · Change the weight budget
+
+`cache.set_budget(budget)` installs any UInt64 budget on
+WeightedLRUCache. Transfer the shortest prefix of least recent
+entries that brings the total within the new budget, in order.
+Return an empty List on an empty cache or whenever the total
+already fits. At zero budget all zero-weight entries after the
+last charged entry survive. Older zero-weight entries in the
+removed prefix are returned too. Later puts use the new budget.
+End borrows first. Each step removes the head and debits exactly
+its stored weight. This cannot underflow. While a violation
+remains there must be a charged entry and thus a head. The
+first valid total proves minimality. With k victims use O(k+1)
+output space, expected amortized O(k+1) time and worst
+O(1+k(P+1)) time. Growing the budget preallocates nothing.
