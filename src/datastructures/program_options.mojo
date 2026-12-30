@@ -1,6 +1,6 @@
 """Owned application options. See docs/program-options.md for grammar and precedence."""
 
-from std.collections import ImmSpan
+from std.collections import Array, ImmSpan
 from .field_conversion import FieldConverter, FieldError
 from .stream_text import LineReader, LineRecord
 
@@ -45,6 +45,7 @@ union OptionError(Equatable, ImplicitlyCopyable, Writable):
     case absent()
     case index_out_of_range(Int)
     case conversion(Int, FieldError)
+    case notification(Int, Int, FieldError)
 
 
 @fieldwise_init
@@ -102,6 +103,67 @@ struct _Slot(Copyable, Movable):
         self.values = List[String]()
 
 
+trait _Notification(Deinitable, Movable):
+    comptime Output: Copyable & Deinitable
+
+    def _prepare(
+        self,
+        names: Dict[String, Int],
+        slots: List[_Slot],
+        index: Int,
+        mut values: List[Self.Output],
+    ) raises OptionError -> Bool:
+        ...
+
+    def _send(self, values: List[Self.Output], defaulted: Bool):
+        ...
+
+
+@fieldwise_init
+struct _Receiver[
+    C: FieldConverter & Movable & Deinitable, F: def(List[C.Output], Bool)
+](_Notification):
+    comptime Output = Self.C.Output
+    var _name: String
+    var _converter: Self.C
+    var _callback: Self.F
+
+    def _prepare(
+        self,
+        names: Dict[String, Int],
+        slots: List[_Slot],
+        index: Int,
+        mut values: List[Self.Output],
+    ) raises OptionError -> Bool:
+        var id = names.get(self._name, -1)
+        if id < 0:
+            return False
+        ref slot = slots[id]
+        values.reserve(len(slot.values))
+        for j in range(len(slot.values)):
+            try:
+                values.append(
+                    self._converter.convert(slot.values[j].as_bytes())
+                )
+            except err:
+                raise OptionError.notification(index, j, err)
+        return slot.source < 0
+
+    def _send(self, values: List[Self.Output], defaulted: Bool):
+        self._callback(values, defaulted)
+
+
+def on_option[
+    C: FieldConverter & Movable & Deinitable, F: def(List[C.Output], Bool)
+](name: StringSpan, var converter: C, var callback: F) -> _Receiver[C, F]:
+    """Bind a name, converter and typed callback for OptionValues.notify.
+
+    Copy name and move both inputs. O(1 + name bytes) time and space
+    plus moves. Keep any captures live. An empty name never fires.
+    """
+    return {String(name), converter^, callback^}
+
+
 struct OptionValues(Copyable, Movable):
     """Resolved values owned independently of schema and sources.
 
@@ -155,6 +217,35 @@ struct OptionValues(Copyable, Movable):
             return converter.convert(text.as_bytes())
         except err:
             raise OptionError.conversion(index, err)
+
+    def notify[
+        *Bs: _Notification
+    ](self, *bindings: *Bs) raises OptionError -> Int:
+        """Convert all present bindings, then call each once in supplied order.
+
+        Borrow bindings and pass each callback a borrowed list and
+        default status. Return the number invoked. Skip missing names.
+        Empty input makes no calls. A conversion error prevents all
+        delivery. Expected linear cost in names, bindings and matching
+        values plus conversions and calls. See docs/program-options.md.
+        """
+        comptime Items[
+            B: _Notification
+        ]: Movable & Deinitable & Defaultable = List[B.Output]
+        var values = Tuple[*Bs.Map[Items]()]()
+        var flags = Array[Bool, Bs.length](fill=False)
+        # Keep each list at its own static type. Finish the full batch
+        # before any observer can see an earlier successful conversion.
+        comptime for i in range(Bs.length):
+            ref items = rebind[List[Bs[i].Output]](values[i])
+            flags[i] = bindings[i]._prepare(self._names, self._slots, i, items)
+        var calls = 0
+        comptime for j in range(Bs.length):
+            ref ready = rebind[List[Bs[j].Output]](values[j])
+            if ready:
+                bindings[j]._send(ready, flags[j])
+                calls += 1
+        return calls
 
 
 def _letter(c: UInt8) -> Bool:

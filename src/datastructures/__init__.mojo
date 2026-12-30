@@ -707,6 +707,7 @@ from .stream_filters import (
     copy_filtered,
 )
 from .program_options import (
+    on_option,
     OptionStyle,
     OptionSchema,
     OptionKind,

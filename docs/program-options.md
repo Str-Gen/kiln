@@ -185,3 +185,29 @@ A bare slash is ordinary text. The usual parsing bounds apply, plus
 O(D × (1 + p)) worst-case time for each failed exact lookup eligible
 for guessing, D the number of declarations and p the prefix byte
 length. Extra scratch is constant beyond the existing key lookup.
+
+## F332 · Typed notifications
+
+Use `on_option(name, converter^, callback^)` to own a canonical name,
+a [field converter](field-conversion.md) and a non-raising callback
+of type `def(List[C.Output], Bool)`. Construction copies the name and
+moves both inputs. A binding can be reused while any closure captures
+are live. The callback borrows the complete converted list for one
+name and receives its default status. It must not retain the borrow.
+
+`values.notify(a, b, ...)` borrows the bindings and visits them in the
+supplied order. Unknown or absent names are skipped. First convert
+each present value exactly once per binding in occurrence order.
+Failure raises `OptionError.notification(binding, occurrence, error)`
+with zero-based indices and the underlying field error. No callback
+has run. Converter effects already performed remain visible. Only
+after successful preparation invoke each present binding once, in
+supplied order, and return the call count. Duplicate bindings run
+independently. No bindings or empty values yield zero calls.
+
+The concrete list types are selected at compile time. Storage is
+O(1 + b + n) plus converted payloads for b bindings and n matching
+occurrences across them. Expected time is O(1 + b + n + name bytes)
+plus conversion and callback costs, with one dictionary lookup per
+binding. The resolved values remain unchanged. The application
+chooses notification order independently of declaration order.

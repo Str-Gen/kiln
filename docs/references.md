@@ -12649,3 +12649,31 @@ The twelve tokens are `--ve`, `--verbose`, `--verb`, `--jobs=3`,
 `-v`, `-qv`, `-j3`, `/v`, `/j4`, `/qv`, `--` and `text`.
 All 6,912 outcomes agreed, including the terminator and disabled
 prefixes.
+
+F332 compares `typed_value::notifier` through `store` and `notify`
+with a native batch in the same lexical key order. Declare
+`jobs` as a signed 32-bit integer defaulting to 2 with implicit 4,
+`levels` as a composing integer vector and `quiet` as a switch.
+Use CLI before config. Vary explicit, implicit and absent jobs,
+switch presence, up to three explicit levels, a possible configuration
+level and a malformed value. Fold the number, order and values of
+callbacks and require zero notifications on conversion failure.
+Mojo additionally checks the exact failed occurrence, caller-selected
+order, repeated bindings, default metadata and converter call count.
+
+### Option style timing procedure
+
+Use the F331 ProgramOptions styles and declarations for composing
+`levels,L` as a signed 32-bit vector plus unused scalar `other,o`.
+Prebuild schema and arguments for 1, 17, 257 and 2,049 occurrences
+with decimal value `(17*i+3)%1009`. Modes 0–2 parse `--levels=`,
+`--lev=` and `/L` respectively in exact, guessing and slash styles.
+Consume the occurrence count and fold all raw argument lengths in
+order with multiplier 257. Mode 3 uses exact arguments, includes
+resolution, typed conversion, notification and destruction, and
+folds the integers in the callback instead. Compare Kiln converter
+widths 1, 16 and 32 with one Boost control. All folds wrap in
+64 bits. Use `benchmarks/option_styles.mojo` and an external
+`command_line_parser` driver linked as above. Each sample repeats
+`max(2,1024//n)` times. For allocation probes use n=17 and one
+retained sample per case with one then two repetitions.
