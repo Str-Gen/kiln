@@ -97,6 +97,10 @@ Check each numerical contract for floating-point options such as
 | [Omit trailing fields in a search](index-edits.md#f262--find-a-tuple-prefix) | `example-index-prefix` |
 | [Edit a copy with conflict checks](index-edits.md#f263--modify-an-independent-copy) | `example-index-modify` |
 | [Restore a move-only record](index-edits.md#f264--modify-in-place-with-rollback) | `example-index-rollback` |
+| [Declare isolated vertices](graphviz.md#f265--node-statements) | `example-graphviz-nodes` |
+| [Write a DOT multigraph](graphviz.md#f266--edges-and-full-documents) | `example-graphviz-edges` |
+| [Escape literal labels](graphviz.md#f267--literal-labels) | `example-graphviz-label` |
+| [Label parallel edges](graphviz.md#f268--property-writers) | `example-graphviz-properties` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
