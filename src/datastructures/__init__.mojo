@@ -694,6 +694,7 @@ from .temperature import AbsoluteTemperature
 from .tick_duration import TickDuration, DurationError
 from .civil_time import CivilTimestamp, TimeOfDay, TimeError
 from .uri import URIView, URIComponent
+from .uri_editor import URIEditor
 from .url_edit import QueryEditor, PathEditor
 from .uri_normalize import normalize_uri
 from .uri_resolve import resolve_uri

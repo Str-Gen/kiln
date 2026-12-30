@@ -10781,3 +10781,34 @@ those different lookup costs and numeric representations. Consume
 the row count. Except for erase also fold the child counts of row j
 and field x at radix 257. Include destruction. Compare complete trees
 separately as above.
+
+## Boost.URL component edits
+
+Use [URL](https://github.com/boostorg/url/tree/7129f9c84d21c98bd158a0a08fac357e7f41876c)
+at `7129f9c84d21c98bd158a0a08fac357e7f41876c` from the
+[same Boost checkout, license and isolated build procedure](#boostgraph-augmentation-and-clustering).
+Compile the 19 translation units under `src/` recursively as in
+[CMakeLists.txt](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/CMakeLists.txt)
+with `BOOST_URL_SOURCE`, `BOOST_URL_NO_LIB=1` and
+`BOOST_URL_STATIC_LINK=1`. Archive and link with the last two
+definitions on each consumer. See [url.hpp](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/include/boost/url/url.hpp),
+[url_base.hpp](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/include/boost/url/url_base.hpp)
+and [impl/url_base.hpp](https://github.com/boostorg/url/blob/7129f9c84d21c98bd158a0a08fac357e7f41876c/include/boost/url/impl/url_base.hpp).
+Use `url::buffer()` to compare exact bytes. Pinned Mojo supplies
+string search, replacement and concatenation. Reparse edited outputs
+as URIView and independently check raw byte ranges and delimiters.
+
+For F237 try `set_scheme`, then `remove_scheme` even after a failure.
+Generate all names of length zero through four over `zB0+-.:_`.
+For each input below compare the success bit and both buffers. All
+46,810 rows agreed.
+
+```text
+""    ?    #    //    //h:080/p?q#f    h://u:p@EX%41mple:/%2f?x&#
+urn:x:y:z/w:x%3A    p?a:b#c    a:/b:c    http://[::1]:/a:b?#
+```
+
+The first input is empty. A separate spelling probe found that
+Boost removes the initial `./` when setting a scheme on `./ab` or
+`./first:colon`, retaining it on `./a`. Kiln retains the original
+dot segment in all three cases.

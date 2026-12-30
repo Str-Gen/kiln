@@ -40,6 +40,10 @@ def _part[
     return URIComponent(data[start:end], start, end)
 
 
+def _scheme_char(c: UInt8) -> Bool:
+    return _alpha(c) or _digit(c) or c == 43 or c == 45 or c == 46
+
+
 def _hex(c: UInt8) -> Bool:
     var letter = c | 32
     return _digit(c) or (letter >= 97 and letter <= 102)
@@ -182,9 +186,7 @@ struct URIView[origin: ImmOrigin, width: Int = 1](ImplicitlyCopyable):
             i = 1
             while i < n and data[i] != 58:
                 var c = data[i]
-                if not (
-                    _alpha(c) or _digit(c) or c == 43 or c == 45 or c == 46
-                ):
+                if not _scheme_char(c):
                     raise URLError.invalid_scheme(i)
                 i += 1
             if i == n:
