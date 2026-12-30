@@ -75,6 +75,16 @@ def _interleaved[
     return even, odd
 
 
+def _exp_parts(a: Int128) -> Tuple[Int128, Int128]:
+    # Even and odd powers on 0 <= a/Q <= 1/2.
+    comptime ce = _coefficients[True]()
+    comptime co = _coefficients[False]()
+    ref evens = global_constant[ce]()
+    ref odds = global_constant[co]()
+    var even, odd = _interleaved(_product(a, a), evens, odds)
+    return even, _product(a, odd)
+
+
 def _exp_point(x: Float64) -> RealInterval:
     var top = inf[.float64]()
     if x >= 1024:
@@ -105,14 +115,7 @@ def _exp_point(x: Float64) -> RealInterval:
     if f.sign < 0:
         k = -k
         r = -r
-    # Interleave two Horner chains for the even and odd powers.
-    # Their coefficients also serve the trigonometric polynomials.
-    comptime ce = _coefficients[True]()
-    comptime co = _coefficients[False]()
-    ref evens = global_constant[ce]()
-    ref odds = global_constant[co]()
-    var (even, odd) = _interleaved(_product(abs(r), abs(r)), evens, odds)
-    var t = _product(abs(r), odd)
+    var even, t = _exp_parts(abs(r))
     var y = even - t if r < 0 else even + t
     # Reduction costs at most |k| units and exp' is below two.
     return _bounds(y, 2 * abs(k) + 8, Int(k))
@@ -399,3 +402,76 @@ def interval_cos(x: RealInterval) -> RealInterval:
     space for binary64, including huge finite arguments.
     """
     return _trig[True](x)
+
+
+# Above zero and below this cutoff the cubic correction is smaller
+# than a single binary64 spacing, including at the subnormal boundary.
+comptime _CUBIC_CUTOFF = Float64(1) / Float64(1 << 28)
+
+
+@fieldwise_init
+struct _Hyperbolic(ImplicitlyCopyable):
+    """Common fixed-point scale and absolute error for sinh and cosh."""
+
+    var odd: Int128
+    var even: Int128
+    var error: Int128
+    var scale: Int
+
+
+def _hyperbolic(x: Float64) -> _Hyperbolic:
+    # _CUBIC_CUTOFF <= x < 1024, exactly representable at scale Q.
+    var f = _Factor(x)
+    var a = Int128(f.mantissa) << Int128(f.shift - 962)
+    if a < (_ONE >> 1):
+        var even, odd = _exp_parts(a)
+        return _Hyperbolic(odd, even, 16, 0)
+    var k = (a + (_LOG2 >> 1)) // _LOG2
+    var r = a - k * _LOG2
+    var even, odd = _exp_parts(abs(r))
+    if r < 0:
+        odd = -odd
+    # In units of 2^(k-1)/Q the two exponentials have coefficients
+    # Q*exp(r) and Q*exp(-r)/2^(2k). Discard sub-unit corrections.
+    var larger = even + odd
+    var smaller = (even - odd) >> (k + k) if k < 57 else Int128(0)
+    return _Hyperbolic(
+        larger - smaller, larger + smaller, 4 * k + 20, Int(k) - 1
+    )
+
+
+@inline(.always)
+def _odd_image(
+    x: RealInterval, point: Some[def(Float64) -> RealInterval]
+) -> RealInterval:
+    # Apply an odd increasing function via its nonnegative half.
+    if x.is_empty():
+        return x
+    var a = x.lower()
+    var b = x.upper()
+    var left = point(abs(a))
+    var right = left if abs(a) == abs(b) else point(abs(b))
+    return RealInterval(
+        -left.upper() if a < 0 else left.lower(),
+        -right.lower() if b < 0 else right.upper(),
+    )
+
+
+def _sinh_point(x: Float64) -> RealInterval:
+    if x == 0:
+        return RealInterval(0)
+    if x < _CUBIC_CUTOFF:
+        return RealInterval(x, nextafter(x, inf[.float64]()))
+    if x >= 1024:
+        return RealInterval(Float64.max_finite, inf[.float64]())
+    var h = _hyperbolic(x)
+    return _bounds(h.odd, h.error, h.scale)
+
+
+def interval_sinh(x: RealInterval) -> RealInterval:
+    """Enclose sinh on any closed interval, preserving empty input.
+
+    Return a new interval. Unbounded ends map to infinite limits.
+    No mutation or retained storage. Constant worst-case time and space.
+    """
+    return _odd_image(x, _sinh_point)

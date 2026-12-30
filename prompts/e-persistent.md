@@ -374,3 +374,18 @@ extension with the corresponding Boost.GIL filters.
 | E346 | Horizontal, mixed and vertical second derivatives. | Reapply signed kernels, quadratic and saddle patches. |
 | E347 | Determinant of a box-averaged image Hessian. | Explicit neighborhoods, complete windows and singular cases. |
 | E348 | Harris response of a box-averaged structure tensor. | Edges, corners, signs and exact integer tensor sums. |
+
+## Wave 88 · Hyperbolic intervals and arctangent
+
+Extend the binary64 closed interval functions. Keep the
+rounding mode unchanged and prove the error budget for
+reduction, evaluation and outward conversion. Compare against
+[Boost.Interval and Boost.Multiprecision](../docs/references.md#boostinterval-hyperbolic-functions-and-arctangent).
+The pinned scalar functions provide point checks.
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E349 | Odd increasing sinh with gradual underflow and overflow. | Rational Taylor sums, extreme arguments and odd symmetry. |
+| E350 | Cosh with the minimum at zero. | Even series, reflected and straddling ranges. |
+| E351 | Tanh with finite saturation and infinite limits. | Exact series ratio bounds and near-unit endpoints. |
+| E352 | Atan using reciprocal and angular reduction. | Alternating rational sums and limiting half-pi bounds. |

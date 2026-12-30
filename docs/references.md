@@ -12433,3 +12433,38 @@ at zero trace and matching native widths. All
 949,536 records passed with a maximum error below
 3.89×10^−8 T² at positive T. Native tests include
 a 99×99 window with an entry sum exceeding 2^32.
+
+## Boost.Interval hyperbolic functions and arctangent
+
+Use the [Boost.Interval elementary comparison](#boostinterval-elementary-functions)
+with the same [Boost.Interval revision](https://github.com/boostorg/interval/tree/45c33f547d458f3177131010203db93724faedfb/include/boost/numeric/interval)
+and [Boost.Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+under BSL-1.0. Use the same `transc.hpp`,
+`rounded_transc.hpp` and hardware rounding policy,
+GCC flags and bracketing procedure. Compare
+`cpp_bin_float_100` point bounds separately from
+the system-dependent Boost.Interval results. The
+pinned Mojo `std.math` has the four point operations,
+with no outward interval guarantee. The native
+tests include point comparisons and rational oracles.
+
+Start with the same 33,790 inputs as E289. For
+each center 2^−28, 0.5, 1, 20, 709.782712893384,
+710.4758600739439 and 2^56 take both signs of the
+513 encodings centered on its binary64 value.
+Then at x = k/32 for k = −2048…2048 use [x,x+⅛]
+and [x,x+64]. Bound the endpoint images individually
+and include any interior extremum. This gives
+49,166 records per function. Require containment
+of each independent bracket and record any extra
+width as well as policy misses.
+
+For E349 compare `sinh` using odd symmetry, exact
+zero, analytic brackets for |x| < 2^−28 or
+|x| ≥ 1024 as in the [proof](interval-hyperbolic.md)
+and high precision otherwise. All 49,166 pairs
+matched exactly. The Boost.Interval policy missed
+23,106 brackets on this machine, including reversed
+endpoints for some negative arguments. The shared
+series change also reproduced all 33,790 E289
+point enclosures bit for bit.
