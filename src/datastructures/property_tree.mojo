@@ -279,6 +279,17 @@ struct PropertyTree(Copyable, Movable, Sized):
         self._reindex(i)
         return key^
 
+    def reverse_children(mut self, parent: SlotKey) raises PropertyError:
+        """Reverse a live node's direct children. Retain every position.
+
+        Do nothing for zero or one child. Expected linear sibling
+        time and scratch including indexed name bytes. See F381.
+        """
+        var i = self._index(parent)
+        if len(self._node(i).children) > 1:
+            self._node(i).children.reverse()
+            self._reindex(i)
+
     def erase(mut self, position: SlotKey) raises PropertyError -> Int:
         """Erase a live nonroot subtree. Return the number of removed nodes.
 

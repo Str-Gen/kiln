@@ -103,3 +103,20 @@ from output is O(1+depth).
 Both writers borrow the tree, take `max_bytes` (default `Int.max`) and
 return one complete owned string. Negative limits raise `invalid_limit`.
 An over-budget write raises `output_limit` without publishing a prefix.
+
+## F381 · Reverse the children of one node
+
+`tree.reverse_children(parent)` reverses only the direct child
+sequence of a live node. No effect with zero or one child.
+Every position, parent, value, kind and nested sequence survives.
+Duplicate occurrences, path resolution and the first-match index
+follow the new order. A stale or foreign parent raises
+`PropertyError.invalid_node` before any change.
+
+Reversal permutes the child IDs, leaving each referenced subtree
+intact. Rebuilding the first-match table in sequence order picks
+the new earliest occurrence for each key. For d siblings and b
+bytes of names, expected O(1+d+b) time and O(1+d+b) scratch for
+an indexed node. Account separately for comparisons on collisions,
+up to O(d²) comparisons. Below the index threshold take O(1+d)
+time and O(1) scratch. No descendants need to be traversed.

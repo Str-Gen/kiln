@@ -13613,3 +13613,25 @@ repetitions. Sum each result modulo 2^64. No random seed.
 Use Boost rehash for the reserved destinations. Internal bucket
 counts differ. Count native aligned allocations separately for
 7 and 65 items, one sample with one then two repetitions.
+
+## Property tree sibling edits
+
+Use [Boost.PropertyTree](https://github.com/boostorg/property_tree/tree/7a7b02b09d38c542ff84d10c14eafdabc21105f1)
+at `7a7b02b09d38c542ff84d10c14eafdabc21105f1`, Boost Software
+License 1.0, with [the pinned headers](f-series/verification.md).
+See `include/boost/property_tree/{ptree.hpp,detail/ptree_implementation.hpp}`.
+Use ptree with exact case-sensitive std::string keys and data.
+Compare the sequential child view, including duplicate names and
+subtrees. Its associative find order need not match sibling order.
+Check first occurrence indexes, slot ownership, generation and
+PropertyKind on the native side. Use pinned List.reverse, stable
+sort and simple lists of position IDs as native models.
+
+F381 visits every sequence of length zero through seven over the
+names empty, B and a (least significant ternary digit first).
+Add lengths 31, 32, 33, 65 and 129 with seeds k from 0 to 127.
+For a long row start at x=k, take x mod 3 and set x to floor(x/3)
+plus 7i+k at each zero-based position i. Store i as decimal data
+and a z child with data 7i. Reverse the root row and compare the
+size and each name, value and nested value with ptree::reverse.
+All 3,920 traces agreed.
