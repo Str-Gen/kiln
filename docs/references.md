@@ -11237,3 +11237,14 @@ the budget. Maximum absolute differences in order were below
 2.85e−14, 8.89e−16, 3.34e−16, 8.89e−16, 8.89e−16 and 2.85e−14.
 A negative compilation probe rejected a first-order primitive in
 place of a second-order rule.
+
+For E288 extend the same grid through q = 2050. Let
+z = (((37q+11) mod 31)−15)/4. Use
+`make_ftuple<double,2,2,2>(x,y,z)` for x²y+y²z+xz+z³. Emit the
+value, three first derivatives in coordinate order and all nine
+second derivatives in row order, including both copies of each
+off-diagonal. For row i and column j request the derivative
+multi-index eᵢ+eⱼ. Feed native batches from a contiguous span
+of triples starting after one guard scalar. All 106,652 fields
+matched exactly at the dyadic scale. A compile probe rejected
+batch width 16.

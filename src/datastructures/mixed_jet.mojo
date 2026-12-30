@@ -275,3 +275,26 @@ struct MixedJet[dimension: Int, width: Int = 1](Copyable, Movable):
                 z._second[k] = _checked((self._second[k] - term - term) / twice)
                 k += 1
         return z^
+
+    def hessian(self) -> Array[Self.Gradient, Self.dimension]:
+        """Expand symmetric second derivatives in O(d²) work and owned space."""
+        var h = Array[Self.Gradient, Self.dimension](
+            fill=Self.Gradient(fill=Self.Vector(0))
+        )
+        var k = 0
+        for i in range(Self.dimension):
+            for j in range(i + 1):
+                h[i][j] = self._second[k]
+                h[j][i] = self._second[k]
+                k += 1
+        return h^
+
+    def _lane(
+        self, index: Int
+    ) raises DifferentiationError -> MixedJet[Self.dimension]:
+        var outp = MixedJet[Self.dimension](self._value[index])
+        for i in range(Self.dimension):
+            outp._first[i] = self._first[i][index]
+        for k in range(Self._size):
+            outp._second[k] = self._second[k][index]
+        return outp^

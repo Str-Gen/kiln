@@ -110,3 +110,51 @@ Run `pixi run test-mixed-composition` and
 stdlib elementary functions and analytic derivatives, a quartic
 policy, 81 Taylor directions and a subnormal input of 1e−310.
 The example supplies a cubic.
+
+## E288 · Extract a Hessian
+
+[Batch implementation](../src/datastructures/jet_hessian.mojo) ·
+[Example](../examples/jet_hessian.mojo)
+
+Call `jet.hessian()` to obtain a new symmetric row-major array.
+For each packed entry write both reflected indices. This costs
+O(d²) work and output space. The packed jet remains valid after
+editing or discarding the matrix.
+
+Implement `HessianFunction` with a compile-time `dimension` and
+a static `evaluate[width]` taking `JetPoint[dimension,width]`
+and returning `MixedJet[dimension,width]`. Use a pure expression
+with the same semantics in every lane and at every width.
+`JetPoint(values)` validates and copies all d finite coordinates
+in O(d) time and storage, even those the expression never reads.
+Indexing a point seeds a fresh coordinate jet in O(d²), checking
+the zero-based axis before access. Cache reused coordinates in
+the expression. This avoids eagerly storing d complete jets.
+
+- `hessian_at[F,width](values)` accepts one array of d vectors.
+  Call F once with a point per lane. The result owns the primal,
+  gradient and packed Hessian for each lane. Outside the expression
+  allow O(d) preparation and O(d²) output space at fixed width.
+- `hessian_batch[F,width](data)` borrows a flat row-major span of
+  n points, returning n independent scalar jets in order. Require
+  complete rows and a representable output byte count, otherwise
+  raise `invalid_shape()`. Empty input returns an empty list.
+
+Widths 1 (default), 2, 4 and 8 are supported. Each complete group
+gathers columns at offsets (row+lane)d+j, all within the checked
+span. Extract lanes in order and process remaining rows at width
+one. No padding or vector alignment is required. A failing group
+is evaluated again at width one in input order. This reports the
+first scalar error even if a later row failed at an earlier node
+of the expression. If only vector evaluation fails, propagate
+that error. Failures discard the whole result. Neither entry
+point mutates or retains the inputs.
+
+Batch work is O(1+nd²), plus the cost of the expression on each
+group, tail and at most one replayed group. Storage is O(nd²)
+for output and O(d²) scratch plus the expression at fixed width.
+Run `pixi run test-jet-hessian` and `pixi run example-jet-hessian`.
+The [tests](../tests/test_jet_hessian.mojo) compare analytic
+gradients and every matrix entry, including reflected indices,
+at every row tail. Other cases include alias independence, bad
+lengths, inactive coordinates and different error orders.
