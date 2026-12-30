@@ -1412,6 +1412,7 @@ from .elliptic_integrals import (
     ellint_3_many,
     ellint_d_many,
 )
+from .elliptic_complements import jacobi_zeta, jacobi_zeta_many
 from .jacobi_elliptic import (
     JacobiElliptic,
     jacobi_elliptic,

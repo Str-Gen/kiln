@@ -89,3 +89,36 @@ For |phi| ≥ 2⁴⁶ use the mean slope D(k)/(π/2) times phi. The
 positive periodic integrand bounds the omitted absolute correction
 by a complete quarter. This keeps work independent of the number
 of periods.
+
+## Jacobi zeta
+
+[`jacobi_zeta(k, phi)`](../examples/jacobi_zeta.mojo) takes a finite
+modulus |k| ≤ 1 and a finite amplitude in radians. This angle is the
+upper integration limit, distinct from the argument u of
+`jacobi_elliptic`. For |k| < 1 define
+
+    Z(k,phi) = E(k,phi) − E(k) F(k,phi)/K(k).
+
+Here F and E are the incomplete first and second kinds and K and
+E without angle are complete. The linear advances cancel over a
+period π. Z is even in k and odd in phi. For |k| = 1 the limiting
+value away from odd quarter turns is sin(phi) sign(cos(phi)).
+At the binary64 constants ±π/2 and ±π return zero with the sign
+of phi, also the convention for k = 0. Other angles retain their
+actual floating-point phase. In particular rounded higher multiples
+of π/2 can land on either side of a jump at |k| = 1.
+
+Use s = sin(phi) and c = cos(phi) directly, retaining phase even
+when a count of periods would lose the residual. With
+q = (1−|k|)(1+|k|) and p = c² + q s² the calculation is
+
+    Z(k,phi) = k² s c √p RJ(0,q,1,p)/(3 K(k)).
+
+This avoids subtracting two close or very large integrals.
+For m = k² ≤ 2⁻⁵⁶ use exactly 1/2 for the coefficient multiplying
+m s c. Indeed, q ≤ p ≤ 1. In the defining RJ integral the factors
+involving q and p increase the integrand at m = 0 by at most
+q⁻³ᐟ², while K rises by a factor at most q⁻¹ᐟ². The coefficient is
+therefore between q/2 and q⁻³ᐟ²/2. Split the two modulus factors
+across the products to retain subnormal results. At small angles
+the leading slope is k² D(k)/K(k).

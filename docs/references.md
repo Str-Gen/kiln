@@ -10763,3 +10763,36 @@ below 1.50×10⁻¹⁵. The direct 53-bit Boost call missed the
 high-precision budget or status on 1,532 cases, including small
 arcs and inputs close to a pole. Native tests distinguish the
 complete unit pole from an arc outside the real domain.
+
+For [Jacobi zeta](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/jacobi_zeta.hpp)
+compare modulus and amplitude in radians. Use the same policy and
+100-digit arithmetic as for D. For angles beyond Q reduce by the
+nearest multiple of π in a 420-decimal-digit `cpp_bin_float` before
+the higher-precision call. Use |k| for the even continuation and
+exact zero at ±Q, ±2Q and k = 0. For the direct double call pass
+the original signed modulus and binary64 angle. Use 8×10⁻¹³ relative
+plus four least subnormal units as the comparison budget.
+
+The amplitude panel uses 15,930 pairs.
+
+1. For i from −256 to 256 take k = i/256 and angles −17.125, −2Q,
+   −Q, −Q/2, −0.01, −10⁻³¹⁰, 0, 10⁻¹⁰⁰, 10⁻⁷, Q, 2Q, 3.625,
+   2⁴⁹, 10²⁸⁰ and the greatest finite value.
+2. Repeat the k = 1−2⁻ⁱ angle sweep for D, omitting complete calls.
+3. For x = 2⁻ⁱ from i = 0 through 1074 by two, test k = x at
+   0.75, Q's predecessor, 3.75 and x. Also use angle x with
+   k = 1, 0.75 and the predecessor of one.
+4. Reset the RG generator and use one word per exponent field
+   e from 1023 through 2046. Preserve sign and fraction and replace
+   the exponent with e for the angle. Take k = 0.75 for odd e and
+   the predecessor of one for even e.
+
+All native cases met budget with at most six binary64 steps.
+The direct Boost call rejected 15 cases at −1 and missed budget
+on 2,468 canonical endpoints and 603 other inputs. For k = 2⁻³⁵⁸
+and phi equal to k or either neighbor, evaluate the defining
+difference of [first](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_1.hpp)
+and [second](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_2.hpp)
+kinds in 520 decimal digits. The central value in least subnormal
+units lies 7.86×10⁻²¹⁷ below 1/2. All three rounded outputs agree
+after specializing the small-modulus coefficient.
