@@ -27,7 +27,7 @@ def _walk[
     var right = _walk(nodes, link.right, i, visited, order)
     assert_true(abs(left - right) <= 1)
     var height = 1 + max(left, right)
-    assert_equal(link.height, height)
+    assert_equal(link.measure, height)
     return height
 
 
@@ -48,7 +48,9 @@ def check_avl[
     sort[stable=True](Span(expected), compare)
     var visited = List[Bool](length=len(keys), fill=False)
     var order = List[Int]()
-    var height = _walk(tree._nodes.as_imm(), tree._root, -1, visited, order)
+    var height = _walk(
+        tree._tree.nodes.as_imm(), tree._tree.root, -1, visited, order
+    )
     assert_equal(height, tree.height())
     assert_equal(order, expected)
     assert_equal(len(tree), len(expected))
@@ -57,8 +59,8 @@ def check_avl[
         assert_equal(tree.key(i), keys[i])
         assert_equal(tree.linked(i), visited[i])
         if not visited[i]:
-            var hook = tree._nodes[i]._hook
-            assert_equal(hook.height, 0)
+            var hook = tree._tree.nodes[i]._hook
+            assert_equal(hook.measure, 0)
             assert_equal(hook.left, -1)
             assert_equal(hook.right, -1)
             assert_equal(hook.parent, -1)

@@ -4,25 +4,15 @@ from std.collections import MutSpan
 from std.iter import Iterator, StopIteration
 
 from .intrusive import HookError, _END, _FREE, _position
-
-
-def _ascending[K: Comparable](a: K, b: K) -> Bool:
-    return a < b
-
-
-# A bound detached hook has height zero. A linked root has no parent.
-@fieldwise_init
-struct _Hook(ImplicitlyCopyable):
-    var parent: Int
-    var left: Int
-    var right: Int
-    var height: Int
+from ._intrusive_tree import _ascending, _Hook, _Tree, _TreeNode
 
 
 struct AVLNode[K: Comparable & Movable & Deinitable, V: Movable & Deinitable](
-    Movable
+    _TreeNode
 ):
     """Own a key, payload and constant-size hook. Do not move while bound."""
+
+    comptime Key = Self.K
 
     var key: Self.K
     """Ordering key. Keep it stable while the record is bound."""
@@ -38,13 +28,19 @@ struct AVLNode[K: Comparable & Movable & Deinitable, V: Movable & Deinitable](
         self.value = value^
         self._hook = _Hook(_FREE, _END, _END, 0)
 
+    def _link(ref self) -> ref[self] _Hook:
+        return self._hook
+
+    def _key(ref self) -> ref[self] Self.Key:
+        return self.key
+
     def bound(self) -> Bool:
         """Return whether an index has claimed this slot, in O(1)."""
         return self._hook.parent != _FREE
 
     def linked(self) -> Bool:
         """Return whether the record is in the tree, in O(1)."""
-        return self._hook.height != 0
+        return self._hook.measure != 0
 
 
 struct IntrusiveAVL[
@@ -60,9 +56,7 @@ struct IntrusiveAVL[
     invalid index raises HookError.invalid_index before any change.
     """
 
-    var _nodes: MutSpan[AVLNode[Self.K, Self.V], Self.o]
-    var _root: Int
-    var _size: Int
+    var _tree: _Tree[AVLNode[Self.K, Self.V], Self.o, Self.less]
 
     def __init__(
         out self, records: MutSpan[AVLNode[Self.K, Self.V], Self.o]
@@ -72,95 +66,71 @@ struct IntrusiveAVL[
         Accept an empty span. Reject any overlap before claiming slots.
         Dropping the view releases all slots with the same costs.
         """
-        for i in range(len(records)):
-            if records[i].bound():
-                raise HookError.already_bound
-        self._nodes = records
-        self._root = _END
-        self._size = 0
-        for i in range(len(self._nodes)):
-            self._nodes[i]._hook.parent = _END
-
-    def __init__(out self, *, deinit move: Self):
-        """Transfer all claims and tree state in O(1)."""
-        self._nodes = move._nodes
-        self._root = move._root
-        self._size = move._size
-
-    def __deinit__(deinit self):
-        for i in range(len(self._nodes)):
-            self._nodes[i]._hook = _Hook(_FREE, _END, _END, 0)
+        self._tree = {records}
 
     def __len__(self) -> Int:
         """Return linked count in O(1), initially zero."""
-        return self._size
+        return self._tree.size
 
     def capacity(self) -> Int:
         """Return the number of slots in O(1), including detached records."""
-        return len(self._nodes)
-
-    def _index(self, i: Int) raises HookError:
-        if i < 0 or i >= len(self._nodes):
-            raise HookError.invalid_index
+        return len(self._tree.nodes)
 
     def linked(self, i: Int) raises HookError -> Bool:
         """Test membership of slot i in O(1)."""
-        self._index(i)
-        return self._nodes[i].linked()
+        self._tree.check(i)
+        return self._tree.nodes[i].linked()
 
     def key(self, i: Int) raises HookError -> ref[ImmOrigin(Self.o)] Self.K:
         """Borrow a read-only key in O(1), even for a detached record."""
-        self._index(i)
-        return self._nodes[i].key
+        self._tree.check(i)
+        return self._tree.nodes[i].key
 
     def value(self, i: Int) raises HookError -> ref[Self.o] Self.V:
         """Borrow the payload in O(1), even for a detached record."""
-        self._index(i)
-        return self._nodes[i].value
-
-    def _height(self, i: Int) -> Int:
-        return 0 if i == _END else self._nodes[i]._hook.height
+        self._tree.check(i)
+        return self._tree.nodes[i].value
 
     def height(self) -> Int:
         """Return the number of levels in O(1), zero when empty."""
-        return self._height(self._root)
+        return self._tree.measure(self._tree.root)
 
     @inline(.always)
     def _child[right: Bool](self, i: Int) -> Int:
         comptime if right:
-            return self._nodes[i]._hook.right
+            return self._tree.nodes[i]._hook.right
         else:
-            return self._nodes[i]._hook.left
+            return self._tree.nodes[i]._hook.left
 
     @inline(.always)
     def _attach[right: Bool](mut self, parent: Int, child: Int):
         comptime if right:
-            self._nodes[parent]._hook.right = child
+            self._tree.nodes[parent]._hook.right = child
         else:
-            self._nodes[parent]._hook.left = child
+            self._tree.nodes[parent]._hook.left = child
         if child != _END:
-            self._nodes[child]._hook.parent = parent
+            self._tree.nodes[child]._hook.parent = parent
 
     def _replace(mut self, previous: Int, new: Int):
-        var parent = self._nodes[previous]._hook.parent
+        var parent = self._tree.nodes[previous]._hook.parent
         if parent == _END:
-            self._root = new
+            self._tree.root = new
             if new != _END:
-                self._nodes[new]._hook.parent = _END
-        elif self._nodes[parent]._hook.left == previous:
+                self._tree.nodes[new]._hook.parent = _END
+        elif self._tree.nodes[parent]._hook.left == previous:
             self._attach[False](parent, new)
         else:
             self._attach[True](parent, new)
 
     def _refresh(mut self, i: Int):
-        var left = self._height(self._nodes[i]._hook.left)
-        var right = self._height(self._nodes[i]._hook.right)
-        self._nodes[i]._hook.height = 1 + max(left, right)
+        var left = self._tree.measure(self._tree.nodes[i]._hook.left)
+        var right = self._tree.measure(self._tree.nodes[i]._hook.right)
+        self._tree.nodes[i]._hook.measure = 1 + max(left, right)
 
     def _balance(self, i: Int) -> Int:
-        return self._height(self._nodes[i]._hook.left) - self._height(
-            self._nodes[i]._hook.right
-        )
+        return self._tree.measure(
+            self._tree.nodes[i]._hook.left
+        ) - self._tree.measure(self._tree.nodes[i]._hook.right)
 
     def _rotate[left: Bool](mut self, i: Int) -> Int:
         # A left rotation promotes the right child. The inside subtree
@@ -177,9 +147,9 @@ struct IntrusiveAVL[
     def _repair(mut self, start: Int):
         var i = start
         while i != _END:
-            var link = self._nodes[i]._hook
-            var left = self._height(link.left)
-            var right = self._height(link.right)
+            var link = self._tree.nodes[i]._hook
+            var left = self._tree.measure(link.left)
+            var right = self._tree.measure(link.right)
             if left - right > 1:
                 if self._balance(link.left) < 0:
                     _ = self._rotate[True](link.left)
@@ -190,14 +160,14 @@ struct IntrusiveAVL[
                 i = self._rotate[True](i)
             else:
                 var height = 1 + max(left, right)
-                if height == link.height:
+                if height == link.measure:
                     return
-                self._nodes[i]._hook.height = height
+                self._tree.nodes[i]._hook.measure = height
                 i = link.parent
                 continue
             # A rotation can also restore the previous height. No
             # ancestor can detect a change below a subtree of equal height.
-            if self._nodes[i]._hook.height == link.height:
+            if self._tree.nodes[i]._hook.measure == link.measure:
                 return
             i = link.parent
 
@@ -211,20 +181,22 @@ struct IntrusiveAVL[
         if self.linked(i):
             raise HookError.already_linked
         var parent = _END
-        var here = self._root
+        var here = self._tree.root
         var left = False
         while here != _END:
             parent = here
-            left = Self.less(self._nodes[i].key, self._nodes[here].key)
+            left = Self.less(
+                self._tree.nodes[i].key, self._tree.nodes[here].key
+            )
             here = self._child[False](here) if left else self._child[True](here)
-        self._nodes[i]._hook = _Hook(parent, _END, _END, 1)
+        self._tree.nodes[i]._hook = _Hook(parent, _END, _END, 1)
         if parent == _END:
-            self._root = i
+            self._tree.root = i
         elif left:
-            self._nodes[parent]._hook.left = i
+            self._tree.nodes[parent]._hook.left = i
         else:
-            self._nodes[parent]._hook.right = i
-        self._size += 1
+            self._tree.nodes[parent]._hook.right = i
+        self._tree.size += 1
         self._repair(parent)
 
     def _extreme[last: Bool](self, start: Int) -> Int:
@@ -238,21 +210,21 @@ struct IntrusiveAVL[
 
     def first(self) -> Optional[Int]:
         """Return the first slot or None when empty in O(log(n+2)) time."""
-        return _position(self._extreme[False](self._root))
+        return _position(self._extreme[False](self._tree.root))
 
     def last(self) -> Optional[Int]:
         """Return the last slot or None when empty in O(log(n+2)) time."""
-        return _position(self._extreme[True](self._root))
+        return _position(self._extreme[True](self._tree.root))
 
     def _step[forward: Bool](self, start: Int) -> Int:
         var child = self._child[forward](start)
         if child != _END:
             return self._extreme[not forward](child)
         var i = start
-        var parent = self._nodes[i]._hook.parent
+        var parent = self._tree.nodes[i]._hook.parent
         while parent != _END and i == self._child[forward](parent):
             i = parent
-            parent = self._nodes[i]._hook.parent
+            parent = self._tree.nodes[i]._hook.parent
         return parent
 
     def after(self, i: Int) raises HookError -> Optional[Int]:
@@ -272,18 +244,18 @@ struct IntrusiveAVL[
 
     def _bound[upper: Bool](self, key: Self.K) -> Int:
         var candidate = _END
-        var here = self._root
+        var here = self._tree.root
         while here != _END:
             var qualifies: Bool
             comptime if upper:
-                qualifies = Self.less(key, self._nodes[here].key)
+                qualifies = Self.less(key, self._tree.nodes[here].key)
             else:
-                qualifies = not Self.less(self._nodes[here].key, key)
+                qualifies = not Self.less(self._tree.nodes[here].key, key)
             if qualifies:
                 candidate = here
-                here = self._nodes[here]._hook.left
+                here = self._tree.nodes[here]._hook.left
             else:
-                here = self._nodes[here]._hook.right
+                here = self._tree.nodes[here]._hook.right
         return candidate
 
     def lower_bound(self, key: Self.K) -> Optional[Int]:
@@ -329,7 +301,7 @@ struct IntrusiveAVL[
         """
         if not self.linked(i):
             raise HookError.wrong_owner
-        var link = self._nodes[i]._hook
+        var link = self._tree.nodes[i]._hook
         var successor = self._step[True](i)
         var repair = link.parent
         if link.left == _END:
@@ -339,21 +311,21 @@ struct IntrusiveAVL[
         else:
             # Transplant the actual successor. Moving its key would change
             # which record a caller's slot identifies.
-            var parent = self._nodes[successor]._hook.parent
+            var parent = self._tree.nodes[successor]._hook.parent
             if parent == i:
                 repair = successor
             else:
                 repair = parent
-                var child = self._nodes[successor]._hook.right
+                var child = self._tree.nodes[successor]._hook.right
                 self._replace(successor, child)
                 self._attach[True](successor, link.right)
             self._replace(i, successor)
             self._attach[False](successor, link.left)
             # Its new position had this height before the edit. If the
             # old right subtree keeps its height repair stops below us.
-            self._nodes[successor]._hook.height = link.height
-        self._nodes[i]._hook = _Hook(_END, _END, _END, 0)
-        self._size -= 1
+            self._tree.nodes[successor]._hook.measure = link.measure
+        self._tree.nodes[i]._hook = _Hook(_END, _END, _END, 0)
+        self._tree.size -= 1
         self._repair(repair)
         return _position(successor)
 
@@ -363,20 +335,20 @@ struct IntrusiveAVL[
         Empty is a no-op. Visit only linked slots in O(1 + n) time and
         O(1) space without comparing keys or touching payloads.
         """
-        var i = self._root
+        var i = self._tree.root
         while i != _END:
-            var link = self._nodes[i]._hook
+            var link = self._tree.nodes[i]._hook
             if link.left != _END:
-                self._nodes[i]._hook.left = _END
+                self._tree.nodes[i]._hook.left = _END
                 i = link.left
             elif link.right != _END:
-                self._nodes[i]._hook.right = _END
+                self._tree.nodes[i]._hook.right = _END
                 i = link.right
             else:
-                self._nodes[i]._hook = _Hook(_END, _END, _END, 0)
+                self._tree.nodes[i]._hook = _Hook(_END, _END, _END, 0)
                 i = link.parent
-        self._size = 0
-        self._root = _END
+        self._tree.size = 0
+        self._tree.root = _END
 
 
 @fieldwise_init

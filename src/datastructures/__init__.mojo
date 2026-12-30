@@ -1047,6 +1047,7 @@ from .positional_format import (
     write_join_iter,
 )
 from .intrusive_avl import AVLNode, IntrusiveAVL
+from .intrusive_treap import IntrusiveTreap, TreapNode
 from .intrusive_hash import HashNode, IntrusiveHash
 from .intrusive import (
     ListNode,

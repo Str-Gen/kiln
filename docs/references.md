@@ -12460,3 +12460,20 @@ metadata. Modes 3–5 time just the Mojo key and topology indices on
 the prepared XML tree. Substitute declaration count for field
 count. Reduced allocation checks keep n = 1 and 17, no warmup,
 one measured sample and one then two repetitions.
+
+## Intrusive treap
+
+Use [Boost.Intrusive](https://github.com/boostorg/intrusive/tree/de5924929620f34073ff21abe1ca0f84ba3bdb54/include/boost/intrusive)
+at `de5924929620f34073ff21abe1ca0f84ba3bdb54` from the December HEAD
+snapshot, Boost Software License 1.0. Read `bs_set_hook.hpp`,
+`treap.hpp`, `treap_set.hpp` and `treap_algorithms.hpp` under that
+path. Match `treap_multiset` with a safe member hook on stable records,
+ascending keys and lower numeric priority first. Keep equivalent keys
+in insertion order. Do not compare invalid operations that would violate
+a Boost precondition. Boost has no matching exclusive span claim.
+
+For F321 enumerate all suffixes of record arrays of length 0 through
+128. Compare empty membership, size, keys, priorities, edited values,
+pointer identity and destruction counts before and after releasing
+storage. Build both traces as in the [verification procedure](f-series/verification.md).
+Use the native tests for rejected overlap, invalid indices and moves.

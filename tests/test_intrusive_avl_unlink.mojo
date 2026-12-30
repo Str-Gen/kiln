@@ -92,7 +92,7 @@ def test_repeated_toggles_and_root_deletions() raises:
         state = state * 1664525 + 1013904223
         var i = Int(state >> 8) % n
         if len(tree) and step % 11 == 0:
-            i = tree._root
+            i = tree._tree.root
         if i in order:
             assert_equal(tree.unlink(i), _remove(order, keys, i))
         else:
@@ -100,7 +100,7 @@ def test_repeated_toggles_and_root_deletions() raises:
             order.append(i)
         check_avl(tree, keys, order)
     while len(tree):
-        var root = tree._root
+        var root = tree._tree.root
         assert_equal(tree.unlink(root), _remove(order, keys, root))
         check_avl(tree, keys, order)
 
