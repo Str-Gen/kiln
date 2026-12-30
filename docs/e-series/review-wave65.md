@@ -18,6 +18,11 @@ compilation. Arm execution remains unverified. Separate compile probes
 check digit borrow lifetimes, cylinder availability, unsupported widths
 and zero dimension.
 
+The frozen AMD suite passed 3,179 tests, three standalone runners,
+726 examples and eight package consumers. Intel passed the four
+focused runners and examples from source and package. Together
+the four final runners contain 27 tests.
+
 ## Reproduction
 
 Use the [wave 59 configuration](review-wave59.md#reproduction) with

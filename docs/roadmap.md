@@ -8,14 +8,15 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E260 and
-F001–F204. The next groups are [elliptic complements](../prompts/e-numerics.md#wave-66--elliptic-complements)
+for supported subsets and gaps by module. Kiln implements E001–E264 and
+F001–F204. The next groups are [weighted tails](../prompts/e-persistent.md#wave-67--weighted-tails)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
 The [E-series](../prompts/e-series.md) covers the first 144 numerical
 assignments. The [next 48](../prompts/e-next.md) and the [40 extensions](../prompts/e-extensions.md)
-are complete. The [next numerical queue](../prompts/e-numerics.md) covers E233–E264.
+are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
+[Blue1’s next numerical waves](../prompts/e-persistent.md) start with weighted tails.
 
 | Work | Implemented | Open |
 |---|---|---|
@@ -55,6 +56,7 @@ are complete. The [next numerical queue](../prompts/e-numerics.md) covers E233�
 | [Uniform splines and vector curves](../prompts/e-numerics.md#wave-63--uniform-splines-and-vector-curves) | E249–E252 [cardinal basis, quadratic and quintic interpolation and vector barycentric curves](e-series/review-wave63.md) | [Knot and derivative conventions](uniform-splines.md) |
 | [Sampling from existing laws](../prompts/e-numerics.md#wave-64--sampling-from-existing-laws) | E253–E256 [Laplace, Cauchy, lognormal and hyperexponential draws](e-series/review-wave64.md) | [Open units, order and tails](law-sampling.md) |
 | [Alternative expansions and quadrature](../prompts/e-numerics.md#wave-65--alternative-expansions-and-quadrature) | E257–E260 [Engel and Lüroth digits, nested cubature and box integration](e-series/review-wave65.md) | [Exact prefixes and budgets](alternative-quadrature.md) |
+| [Elliptic complements](../prompts/e-numerics.md#wave-66--elliptic-complements) | E261–E264 [Carlson RG, Legendre D, Jacobi zeta and Heuman’s lambda](e-series/review-wave66.md) | [Real arcs and endpoints](elliptic-complements.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

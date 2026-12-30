@@ -106,6 +106,10 @@ Check each numerical contract for floating-point options such as
 | [Recover a Lüroth cylinder](alternative-quadrature.md) | `example-luroth-expansion` |
 | [Integrate over the unit square](alternative-quadrature.md) | `example-unit-square` |
 | [Estimate a box integral](alternative-quadrature.md) | `example-monte-carlo-box` |
+| [Find an ellipse perimeter with RG](elliptic-complements.md) | `example-ellint-rg` |
+| [Compute complete and incomplete D](elliptic-complements.md) | `example-ellint-d` |
+| [Compare Jacobi zeta across periods](elliptic-complements.md) | `example-jacobi-zeta` |
+| [Track the advance of Heuman’s lambda](elliptic-complements.md) | `example-heuman-lambda` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
