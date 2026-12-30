@@ -2,7 +2,19 @@
 
 from std.bit import count_trailing_zeros
 from std.collections import ImmSpan
-from std.math import abs, isfinite, exp, expm1, inf, isnan, log, log1p
+from std.math import (
+    abs,
+    isfinite,
+    exp,
+    expm1,
+    floor,
+    frexp,
+    ldexp,
+    inf,
+    isnan,
+    log,
+    log1p,
+)
 from ._binary_scale import _Wide
 from ._special import _wide_exp, _special_width
 from .positive_distributions import _log_ratio
@@ -47,12 +59,16 @@ def _beyond[upper: Bool](value: Float64, threshold: Float64) -> Bool:
         return value < threshold
 
 
+def _threshold_width[width: Int]():
+    comptime assert width in (1, 2, 4, 8, 16), "invalid threshold width"
+
+
 def _scan[
     upper: Bool, width: Int
 ](
     xs: ImmSpan[Float64, _], threshold: Float64, accept: Some[def(Float64)]
 ) raises StatisticsError:
-    comptime assert width in (1, 2, 4, 8, 16), "invalid threshold width"
+    _threshold_width[width]()
     var i = 0
     comptime if width > 1:
         while len(xs) - i >= width:
@@ -156,6 +172,58 @@ struct ThresholdTail[upper: Bool = True](Copyable, Movable, Sized):
             self._accept(value)
         self._n += 1
 
+    def _grid[
+        width: Int
+    ](mut self, xs: ImmSpan[Float64, _]) raises StatisticsError -> Bool:
+        # A complete multiple of width, 64..4096 observations. Estimate
+        # a binary unit from a prefix. It only chooses a candidate.
+        comptime V = SIMD[DType.float64, width]
+        var p = xs.unsafe_ptr()
+        var high = V(0)
+        for i in range(0, 32, width):
+            high = max(high, abs(p.unsafe_load[width=width](i)))
+        var peak = high.reduce_max()
+        if not isfinite(peak):
+            raise StatisticsError.nonfinite_input
+        var unit = max(-1000, min(1000, Int(frexp(peak)[1]) - 16))
+        var multiplier = V(ldexp(Float64(1), Int32(-unit)))
+        var total = V(0)
+        var square = V(0)
+        var count = 0
+        for i in range(0, len(xs), width):
+            var x = p.unsafe_load[width=width](i)
+            if not isfinite(x).reduce_and():
+                raise StatisticsError.nonfinite_input
+            var take = x.gt(self._threshold) if Self.upper else x.lt(
+                self._threshold
+            )
+            var hit = take.select(x, V(0))
+            var v = hit * multiplier
+            # Only exact small integers qualify. Reject nonzero terms
+            # scaled to zero. At most 4096 squares of size <= 2^40.
+            var ok = abs(v).le(1048576) & v.eq(floor(v)) & (v.ne(0) | hit.eq(0))
+            if not ok.reduce_and():
+                return False
+            total += v
+            square += v * v
+            count += take.reduce_bit_count()
+        # Commit only after every input and the grid have been checked.
+        self._k += count
+        var q = square.reduce_add()
+        if q:
+            self._lo = min(self._lo, (1022 + unit) // 60)
+            var s = total.reduce_add()
+            if s:
+                var a = _Factor(s)
+                a.shift += unit
+                _ = _accumulate(self._total, a)
+            var b = _Factor(q)
+            var c = _Factor(1)
+            b.shift += unit
+            c.shift += unit
+            _add_product(self._square, b, c, 1)
+        return True
+
     def update_all[
         width: Int = 4
     ](mut self, xs: ImmSpan[Float64, _]) raises StatisticsError:
@@ -164,13 +232,21 @@ struct ThresholdTail[upper: Bool = True](Copyable, Movable, Sized):
         O(1+n) time and O(1) scratch. Empty has no effect. Use width
         1, 2, 4, 8 or 16. No input aliases survive the call.
         """
+        _threshold_width[width]()
         self._capacity(len(xs))
         var trial = self.copy()
+        var i = 0
+        comptime if width > 1:
+            while len(xs) - i >= 64:
+                var n = min(4096, (len(xs) - i) // width * width)
+                if not trial._grid[width](xs[i : i + n]):
+                    break
+                i += n
 
         def add(x: Float64) {mut trial}:
             trial._accept(x)
 
-        _scan[Self.upper, width](xs, self._threshold, add)
+        _scan[Self.upper, width](xs[i:], self._threshold, add)
         trial._n += len(xs)
         self = trial^
 

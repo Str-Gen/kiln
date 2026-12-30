@@ -1,6 +1,6 @@
 """Exact empirical peak moments without subtracting rounded levels."""
 
-from std.math import nan
+from std.math import nan, ldexp
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises
 from datastructures import ThresholdTail, StatisticsError as Failure
@@ -140,6 +140,57 @@ def test_high_digit_carries_and_full_counts() raises:
         assert_equal(full.mean_excess(), x)
         assert_equal(full.conditional_mean(), x)
         assert_equal(full.excess_variance(), 0.0)
+
+
+def test_binary_grid_blocks_and_fallback() raises:
+    for exponent in [-440, -5, 0, 45, 470]:
+        var xs = List[Float64]()
+        var scale = ldexp(Float64(1), Int32(exponent))
+        for i in range(8260):
+            xs.append(Float64((131 * i) % 511 - 191) * scale)
+        comptime for side in [True, False]:
+            for n in [63, 64, 65, 4095, 4096, 4097, 8257]:
+                var oracle = ThresholdTail[side](-17 * scale)
+                oracle.update_all[1](xs[1 : 1 + n])
+                comptime for w in [2, 4, 8, 16]:
+                    var acc = ThresholdTail[side](-17 * scale)
+                    acc.update_all[w](xs[1 : 1 + n])
+                    assert_equal(len(acc), len(oracle))
+                    assert_equal(acc.mean_excess(), oracle.mean_excess())
+                    assert_equal(
+                        acc.excess_variance(), oracle.excess_variance()
+                    )
+        xs[4096] = bitcast[.float64](UInt64(1))
+        xs[8191] = 1.01 * scale
+        var a = ThresholdTail(0)
+        var b = a.copy()
+        a.update_all[1](xs)
+        b.update_all[16](xs)
+        assert_equal(len(a), len(b))
+        assert_equal(a.conditional_mean(), b.conditional_mean())
+        assert_equal(a.excess_variance(), b.excess_variance())
+        var old = b.copy()
+        xs[8192] = nan[.float64]()
+        with assert_raises(error=Failure.nonfinite_input):
+            b.update_all[8](xs)
+        assert_equal(len(b), len(old))
+        assert_equal(b.mean_excess(), old.mean_excess())
+        assert_equal(b.excess_variance(), old.excess_variance())
+
+
+def test_block_sum_outside_binary64() raises:
+    for e in [-999, 1019]:
+        var x = ldexp(Float64(1), Int32(e))
+        var xs = List[Float64](length=4096, fill=x)
+        var a = ThresholdTail(0)
+        a.update_all[8](xs)
+        assert_equal(a.mean_excess(), x)
+        assert_equal(a.excess_variance(), 0.0)
+        for _ in range(50):
+            var b = a.copy()
+            a.merge(b)
+        assert_equal(a.conditional_mean(), x)
+        assert_equal(a.excess_variance(), 0.0)
 
 
 def main() raises:

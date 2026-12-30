@@ -73,6 +73,23 @@ suffice, respectively. Merge by adding corresponding
 slots. Order, grouping and vector width cannot change
 these sums. Bulk updates work on a copy until success.
 
+Width one always bins individual observations. For wider
+updates, try complete blocks of 64 to 4,096 samples. Pick
+a binary unit 2ᵉ from the first 32 magnitudes with
+−1,000 ≤ e ≤ 1,000. Check every input for finiteness
+and require every selected value divided by that unit to
+be an integer of magnitude at most 2²⁰. Reject a nonzero
+value scaled to zero. A nonzero integer result is normal
+and power-of-two scaling into that range is exact. Any
+partial sum is bounded by 2³² and the sum of squares by
+2⁵², so each vector reduction is exact in any order.
+Fold the sums into the same digit slots, adjusting
+exponents by e and 2e before accumulation. This works
+even when the unscaled sum exceeds binary64. On a
+grid miss leave that block untouched and bin it and the
+rest of the input individually. A short tail always
+uses the individual path.
+
 On a read remove common trailing zero slots, counting
 twice the shift for Q. Use wide integers to form
 E = |S−ku| and D = kQ−S². The requested ratios are
