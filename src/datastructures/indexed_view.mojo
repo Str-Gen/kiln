@@ -156,3 +156,60 @@ def indexed_lanes[
         _lane_input(view._view)
     )
     return {{source, view._base, op^}, len(view)}
+
+
+@fieldwise_init
+struct _Projection[
+    T: Movable,
+    o: Origin,
+    U: Movable & Deinitable,
+    F: def(Int, T) raises -> U,
+](Movable, Sized):
+    """Retryable projection. A failed operation leaves its index current."""
+
+    var _source: IndexedView[Self.T, Self.o]
+    var _function: Self.F
+    var _i: Int
+
+    def position(self) -> Int:
+        """Return the number of committed steps from zero in O(1)."""
+        return self._i
+
+    def __len__(self) -> Int:
+        """Return the remaining length in O(1), including a failed item."""
+        return len(self._source) - self._i
+
+    def pull(mut self) raises -> Optional[Self.U]:
+        """Call once and advance only on success. Return None at the end.
+
+        A failed attempt can have side effects. O(1) plus callback costs.
+        """
+        if self._i == len(self._source):
+            return None
+        var item = self._source[self._i]
+        var result = self._function(item.index, item.value())
+        self._i += 1
+        return Optional[Self.U](result^)
+
+    def skip(mut self) -> Bool:
+        """Skip a single item without a call in O(1). False at the end."""
+        if self._i == len(self._source):
+            return False
+        self._i += 1
+        return True
+
+
+def project_indexed[
+    T: Movable,
+    o: Origin,
+    U: Movable & Deinitable,
+    //,
+    F: def(Int, T) raises -> U,
+](view: IndexedView[T, o], var function: F) -> _Projection[T, o, U, F]:
+    """Take a fallible callback for lazy projection by label and borrowed value.
+
+    Keep the view's storage and captured origins live throughout use.
+    Construction takes O(1) plus moving the callback. Empty never calls.
+    Use pull and skip as described in docs/zip-adapters.md.
+    """
+    return {view.copy(), function^, 0}

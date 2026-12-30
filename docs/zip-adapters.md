@@ -88,3 +88,27 @@ costs. Walking r items takes O(1+r). The allocation and list buffer
 are shared, so even exhausted cursors keep the original capacity
 live. Releasing the last share destroys all n original elements
 once in O(1+n) time. Earlier releases cost O(1).
+
+## F228 · Fallible indexed projection
+
+[Example](../examples/project_indexed.mojo) · [Tests](../tests/test_project_indexed.mojo)
+
+`project_indexed(view, function^)` takes a callback and retains
+the input [IndexedView](lazy-ranges.md) borrows. Constructing the
+cursor makes no calls. `pull()` invokes the callback once with the
+current logical label and a borrowed value, then transfers its
+result into a present optional, even for move-only results. If the
+call raises, the cursor keeps its position for a retry. Side effects
+of that attempt remain. `skip()` advances without a callback and
+returns true. At the end or on an empty view, `pull` returns None
+and `skip` returns false, with no side effects.
+
+`position()` counts successful pulls and skips from zero, independent
+of the starting label. `len` is the remaining length. Only positions
+below the original length ask the view for a label, so no one-past-end
+label needs to fit even when the last label equals Int.max. Each
+operation costs O(1) plus callback and move costs. A pass with n
+positions and f failed attempts costs O(1+n+f) plus those costs.
+State is O(1) excluding captured storage. Keep source and captured
+origins live until the last use. For pure numeric transformations
+[the existing lane adapter](lazy-ranges.md) can evaluate groups ahead.

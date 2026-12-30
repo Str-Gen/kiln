@@ -277,7 +277,13 @@ from .zip_view import ZipView, zip_view, ZipPolicy, LanePairTransform, zip_lanes
 from .zip_adapters import padded_zip, padded_zip_lanes, zip_three
 from .transformed import transformed, LaneTransform, transform_lanes
 from .filtered import filtered, filter_lanes
-from .indexed_view import IndexedCell, IndexedView, indexed_view, indexed_lanes
+from .indexed_view import (
+    IndexedCell,
+    IndexedView,
+    indexed_view,
+    indexed_lanes,
+    project_indexed,
+)
 from .transform_scan import transform_inclusive_scan, transform_exclusive_scan
 from .adjacent_filtered import (
     adjacent_filtered,

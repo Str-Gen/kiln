@@ -10606,3 +10606,13 @@ warmups and seven timed samples in each of three processes.
   each element destructor separately. All 161,602 rows matched.
   Native tests also track moves, per-ID destruction, illegal writes
   and dangling references.
+- F228 uses [indexed.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/indexed.hpp)
+  then [transformed.hpp](https://github.com/boostorg/range/blob/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range/adaptor/transformed.hpp).
+  For n = 0…128 and start labels 0,1,7,103, store 19i. On each
+  dereference increment a counter. Throw if the label is divisible
+  by seven, otherwise return three times the label plus the value.
+  Record the initial state, then position, result (−1 on failure)
+  and call count. Advance past failures only after recording them.
+  All 33,540 rows matched. Compare pinned `enumerate` on successful
+  inputs. Native tests cover retry, move-only inputs and outputs,
+  last label Int.max and source invalidation.
