@@ -78,6 +78,8 @@ struct MixedAxes[*Axes: BinningAxis](Copyable, Movable):
     comptime Indices = Array[Int, Self.rank]
     var _axes: Tuple[*Self.Axes]
     var _first: Self.Indices
+    var _stop: Self.Indices
+    var _group: Self.Indices
     var _sizes: Self.Indices
     var _windowed: Bool
 
@@ -88,6 +90,8 @@ struct MixedAxes[*Axes: BinningAxis](Copyable, Movable):
         self._sizes = Self.Indices(fill=0)
         comptime for d in range(Self.rank):
             self._sizes[d] = len(axes[d])
+        self._stop = self._sizes.copy()
+        self._group = Self.Indices(fill=1)
         self._windowed = False
         self._axes = axes^
 
@@ -113,7 +117,9 @@ struct MixedAxes[*Axes: BinningAxis](Copyable, Movable):
             var i = b[d]
             if i < self._first[d]:
                 b[d] = -1 if Self.Axes[d].ordered else self._sizes[d]
+            elif i >= self._stop[d]:
+                b[d] = self._sizes[d]
             else:
                 i -= self._first[d]
-                b[d] = i if i < self._sizes[d] else self._sizes[d]
+                b[d] = i if self._group[d] == 1 else i // self._group[d]
         return b^

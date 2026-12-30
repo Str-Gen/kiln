@@ -141,8 +141,7 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
         """Original half-open regular window for a valid dimension in O(1)."""
         if d < 0 or d >= Self.rank:
             raise HistogramError.invalid_axis
-        var first = self._schema._first[d]
-        return first, first + self._schema._sizes[d]
+        return self._schema._first[d], self._schema._stop[d]
 
     def flows(self, d: Int) raises HistogramError -> FlowBins:
         """Return a copy of the flags for a valid dimension in O(1)."""
@@ -217,10 +216,42 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
         comptime assert 0 <= d < Self.rank, "invalid slice dimension"
         if begin < 0 or begin >= end or end > self._schema._sizes[d]:
             raise HistogramError.invalid_window
+        return self._reduce[d, width](begin, end, 1, mode)
+
+    def coarsen[
+        d: Int, width: Int = 1
+    ](self, factor: Int) raises HistogramError -> Self:
+        """Group consecutive regular bins of axis d, preserving both flows.
+
+        Require a positive factor dividing the current bin count, else
+        invalid_window. Zero regular bins stay empty. Return an independent
+        table, in O(rank+s) work and space plus classifier copies for s
+        stored cells. Merge errors leave the input unchanged.
+        """
+        comptime assert 0 <= d < Self.rank, "invalid coarsening dimension"
+        var n = self._schema._sizes[d]
+        if factor <= 0 or n % factor != 0:
+            raise HistogramError.invalid_window
+        if n == 0:
+            return self.copy()
+        var (result, _) = self._reduce[d, width](
+            0, n, factor, ExcludedMass.to_flows
+        )
+        return result^
+
+    def _reduce[
+        d: Int, width: Int
+    ](
+        self, begin: Int, end: Int, factor: Int, mode: ExcludedMass
+    ) raises HistogramError -> Tuple[Self, Self.P.Output]:
         var axes = self._schema.copy()
         axes._windowed = True
-        axes._first[d] += begin
-        var size = end - begin
+        var step = axes._group[d]
+        if end < axes._sizes[d]:
+            axes._stop[d] = axes._first[d] + end * step
+        axes._first[d] += begin * step
+        var size = (end - begin) // factor
+        axes._group[d] = step * factor
         axes._sizes[d] = size
         var dst = Self(axes^, self._flows)
         var lost = Self.P.empty()
@@ -237,7 +268,7 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
                     var j = i - low
                     var target = -1
                     if begin <= j < end:
-                        target = j - begin + low
+                        target = (j - begin) // factor + low
                     elif mode == ExcludedMass.to_flows:
                         if Self.Axes[d].ordered and j < begin:
                             target = low - 1
@@ -295,6 +326,8 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
         var flags = R.Flows(fill=FlowBins(False, False))
         comptime for i in range(dims.length):
             axes._first[i] = self._schema._first[dims[i]]
+            axes._stop[i] = self._schema._stop[dims[i]]
+            axes._group[i] = self._schema._group[dims[i]]
             axes._sizes[i] = self._schema._sizes[dims[i]]
             flags[i] = self._flows[dims[i]]
         var dst = R(axes^, flags)

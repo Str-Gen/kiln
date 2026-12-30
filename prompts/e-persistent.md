@@ -457,3 +457,18 @@ then compare with [Boost.Math](../docs/references.md#boostmath-circular-transfor
 | E370 | Circular cross-correlation with positive lag advancing the second input. | Direct lag sums, symmetry and wrapped shifts. |
 | E371 | Linear cross-correlation in ascending lag order. | Overlap-only sums, unequal lengths, self-correlation and empty inputs. |
 | E372 | One-sided energy spectrum. | Explicit DFT norms, odd and even endpoints and Parseval's identity. |
+
+## Wave 94 · Mixed histogram transforms
+
+Build on [mixed histograms](../docs/mixed-histogram.md)
+and [Boost.Histogram](../docs/references.md#boosthistogram-mixed-transforms).
+E296 already handles permutations by projecting every
+dimension. E375 instead transfers the original cell
+storage to the permuted result.
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E373 | Group consecutive bins of one typed axis exactly. | Tuple counts, weighted cells, repeated windows and refill. |
+| E374 | Keep, reject or exclude a final partial group, with explicit flow accounting. | Model every physical source coordinate, including disabled flows. |
+| E375 | Consume and permute a complete table with no second cell array. | Inverse permutations, reference projection, source allocation and cycles. |
+| E376 | Merge compatible tables without input mutation. | Classifier differences, noncommutative policies, checked tails and overflow. |

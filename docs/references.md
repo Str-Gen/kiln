@@ -12830,3 +12830,23 @@ pinned Mojo complex type in a separate quadratic
 model. Allow 10⁻¹¹ times the larger of one and
 the sum of squares of a. All 222,516 bins passed
 within 5.45×10⁻¹⁶ on that scale.
+
+## Boost.Histogram mixed transforms
+
+Use [E293's Boost.Histogram revision, Boost Software
+License 1.0, headers, compiler settings, axes and input
+stream](#boosthistogram-mixed-axes). Fill both counts and
+weighted cells, using (i mod 19 − 9)/8 as in E295.
+Compare every physical cell including flows, reporting
+counts and 64 times the sum of weights and sum of
+squared weights as integers. Require exact agreement.
+Native tests also use the pinned Mojo `Counter` over
+logical tuples.
+
+For E373 call `algorithm::reduce` with
+`algorithm::rebin(d,f)` on axes d = 1 and 2, taking
+every positive divisor f of the number of bins.
+Compare with `coarsen[d,8](f)`. All 39,150 fields
+matched. Boost's integer and category constructors
+reject factors above one. Check these axis kinds
+by native coordinate models and chained fills.
