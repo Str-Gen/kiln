@@ -92,3 +92,35 @@ temporary records and keys. Include the cost of deep copies.
 As for [replace](multi-index.md), allow O(n+1) temporary table
 space on growth, with a linear probe in the worst case under
 collisions and quadratic worst-case rehash work.
+
+## F264 · Modify in place with rollback
+
+[Example](../examples/index_rollback.mojo) · [Tests](../tests/test_index_rollback.mojo)
+
+`store.modify(id, change, rollback=undo)` supports move-only
+records. It borrows the live record mutably for change. A missing
+key (including an empty store) returns False without callbacks.
+On a hit call change once. Commit successful edits with the old
+ticket and return True. On a primary conflict undo once and return
+False. On a callback or capacity error undo once before propagating
+the error. Undo must be nonthrowing and restore the whole record
+even after a partial change. Capture any needed state beforehand.
+
+The store checks the restored primary for equality and secondary
+for order-equivalence. If either check fails it removes that row
+and raises a rollback error, superseding the earlier error if any.
+Restoring other fields and external effects is the caller's job.
+Keep projections independent of mutable record state. The original
+lookup key and all stored keys must remain stable. Finish previous
+borrows before calling. Neither callback may retain its argument,
+reenter the store or modify other rows through shared state.
+
+The old secondary projection, unchanged ticket and original lookup
+key identify the two old bindings throughout the fallible part.
+Installing a changed primary first can fail without touching either
+binding. On failure verify undo against the saved projections. Even
+an invalid undo can be erased using those original bindings, followed
+by ordinary swap removal and offset repair. On success only infallible
+index updates remain. The record stays in place. Allow the same
+time and table space as F263 plus callback costs, with O(1) saved keys
+and no record copy. A bad undo can move rows during erase or shrink.

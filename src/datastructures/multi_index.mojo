@@ -291,23 +291,89 @@ struct MultiIndex[
         change(candidate)
         return self._replace_at(position, key, candidate^)
 
+    def modify(
+        mut self,
+        key: Self.T.Primary,
+        change: Some[def(mut Self.T) raises],
+        *,
+        rollback: Some[def(mut Self.T)],
+    ) raises -> Bool:
+        """Edit a live row, retaining its ticket. No record copy.
+
+        Missing returns False without callbacks. On a conflict, change
+        error or capacity error, rollback must undo even partial edits.
+        Return False on conflict and propagate errors. A failed key
+        restoration erases the row and raises a rollback error.
+        End all borrows first. No reentry. Keep projected keys stable.
+        Expected amortized O(log(n+2)) plus at most one call to each.
+        """
+        guard case .some(position) = self._primary.get(key) else:
+            return False
+        var old = self._rows[position].record.secondary_key()
+        var ok: Bool
+        try:
+            change(self._rows[position].record)
+            var new_key = self._rows[position].record.primary_key()
+            ok = self._rekey(position, key, new_key^)
+        except e:
+            self._restore(position, key, old^, rollback)
+            raise e^
+        if not ok:
+            self._restore(position, key, old^, rollback)
+            return False
+        var new = self._rows[position].record.secondary_key()
+        self._reorder(position, old^, new^)
+        return True
+
+    def _restore(
+        mut self,
+        position: Int,
+        key: Self.T.Primary,
+        var old: Self.T.Secondary,
+        rollback: Some[def(mut Self.T)],
+    ) raises:
+        ref row = self._rows[position].record
+        rollback(row)
+        var restored = row.secondary_key()
+        if row.primary_key() != key or old < restored or restored < old:
+            # The original bindings are still live. The current record's
+            # projections could point to a different row or no row at all.
+            self._erase_at(position, key, old^)
+            raise Error("MultiIndex rollback failed to restore keys")
+
     def _replace_at(
         mut self, position: Int, key: Self.T.Primary, var record: Self.T
     ) raises -> Bool:
-        var new_key = record.primary_key()
+        if not self._rekey(position, key, record.primary_key()):
+            return False
+        var old = self._rows[position].record.secondary_key()
+        self._reorder(position, old^, record.secondary_key())
+        self._rows[position].record = record^
+        return True
+
+    def _rekey(
+        mut self,
+        position: Int,
+        key: Self.T.Primary,
+        var new_key: Self.T.Primary,
+    ) raises -> Bool:
         if new_key != key:
             # Install first so a checked growth failure preserves the old key.
             if not self._primary._insert[False](new_key^, position):
                 return False
             _ = self._primary.remove(key)
-        ref row = self._rows[position]
-        var old = row.record.secondary_key()
-        var new = record.secondary_key()
-        if old < new or new < old:
-            _ = self._ordered.remove(Self._OrderKey(old^, row.ticket, position))
-            _ = self._ordered.insert(Self._OrderKey(new^, row.ticket, position))
-        row.record = record^
         return True
+
+    def _reorder(
+        mut self,
+        position: Int,
+        var old: Self.T.Secondary,
+        var new: Self.T.Secondary,
+    ):
+        if old < new or new < old:
+            var ticket = self._rows[position].ticket
+            _ = self._ordered.remove(Self._OrderKey(old^, ticket, position))
+            _ = self._ordered.insert(Self._OrderKey(new^, ticket, position))
 
     def replace_many(
         mut self, targets: List[Self.T.Primary], var records: List[Self.T]
@@ -373,9 +439,15 @@ struct MultiIndex[
         """
         guard case .some(position) = self._primary.get(key) else:
             return False
-        ref row = self._rows[position]
+        var old = self._rows[position].record.secondary_key()
+        self._erase_at(position, key, old^)
+        return True
+
+    def _erase_at(
+        mut self, position: Int, key: Self.T.Primary, var old: Self.T.Secondary
+    ):
         _ = self._ordered.remove(
-            Self._OrderKey(row.record.secondary_key(), row.ticket, position)
+            Self._OrderKey(old^, self._rows[position].ticket, position)
         )
         _ = self._primary.remove(key)
         var last = self._rows.pop()
@@ -391,7 +463,6 @@ struct MultiIndex[
             self._ordered._node(link)[].key.position = position
             self._rows[position] = last^
         self._compact()
-        return True
 
     def _compact(mut self):
         var capacity = self._rows.capacity()

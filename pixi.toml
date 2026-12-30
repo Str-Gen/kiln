@@ -270,6 +270,7 @@ test-f-series = { depends-on = [
     "test-index-composite",
     "test-index-prefix",
     "test-index-modify",
+    "test-index-rollback",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -535,6 +536,7 @@ example-f-series = { depends-on = [
     "example-index-composite",
     "example-index-prefix",
     "example-index-modify",
+    "example-index-rollback",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1062,6 +1064,8 @@ test-index-prefix = "mojo run -I src tests/test_index_prefix.mojo"
 example-index-prefix = "mojo run -I src examples/index_prefix.mojo"
 test-index-modify = "mojo run -I src tests/test_index_modify.mojo"
 example-index-modify = "mojo run -I src examples/index_modify.mojo"
+test-index-rollback = "mojo run -I src tests/test_index_rollback.mojo"
+example-index-rollback = "mojo run -I src examples/index_rollback.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

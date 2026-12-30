@@ -11313,3 +11313,40 @@ replace. Compare status (−1 on abort, 0 on miss or conflict, 1
 on success), size and all ordered (id, stamp) pairs. All 1,024
 results matched. Native checks count copies, test independent
 List fields and compare both views against the rebuilt model.
+
+For F264 use the same starting state and edits with no aborts,
+via [test_index_rollback](../tests/test_index_rollback.mojo).
+Use modify(iterator, change, undo) on hits in Boost. Each undo
+assigns the original row, including its ticket. All 1,024 results
+matched, including status and both callback counts, size and
+ordered (id, stamp) pairs. Test throwing changes and broken undo
+separately. Boost can erase the row on a throwing change. Kiln
+first invokes the supplied nonthrowing undo even in that case.
+
+### Index edit timing procedure
+
+Run [index_edits.mojo](../benchmarks/index_edits.mojo) under the
+[shared procedure](f-series/verification.md) for n = 7, 65, 257,
+4,099 and 65,539. For each i from 0 to n−1 insert (i, i) as
+(id, stamp) and assign ticket i. Use signed 64-bit fields and
+the same keys as F261, computed on demand from id and stamp t
+(group = 3t mod 5, day = floor(t/5) mod 3, room = floor(t/15)
+mod 2). For Boost use const_mem_fun in
+`include/boost/multi_index/mem_fun.hpp` and an explicit ticket.
+Use each container's default hash, tree and allocation policy.
+
+- Mode 0 builds, consumes size and drops a fresh store, repeating
+  max(1, floor(4096/n)) times.
+- Modes 1–3 use an existing store. Sum id + 1 in ordered groups
+  matching a prefix of one, two or three zero fields. Omit the
+  ticket in Boost. Repeat max(8, floor(32768/n)) times.
+- For modes 4–6 repeat 1,024 times. Use a candidate copy with
+  replace (kind 1) and a live modification with undo (kind 2).
+  Negate kind in Boost. Mode 4 changes (0,0) to (n,31) and
+  back. Mode 5 attempts to change (0,0) to the conflicting
+  (1,31). Mode 6 changes stamp 0 to 30 and back, preserving
+  both projections. Read the resulting stamp by primary key
+  after each attempt. Consume stamps and success bits, inverting
+  the bit in mode 5. Expect 33, 1 and 32 per repetition.
+- For allocation counts keep sizes through 257, one sample and
+  no warmup. Force one then two repetitions for each mode.
