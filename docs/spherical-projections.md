@@ -104,3 +104,18 @@ can round to the antipode. Polar longitude is canonical
 when the latitude rounds to a pole.
 
 [Polar inverse](../examples/inverse_stereographic.mojo) · [Tests](../tests/test_inverse_stereographic.mojo)
+
+## Lane arithmetic
+
+The scalar forward maps use the pinned sine routine.
+Vector maps reuse the [small-angle series](../src/datastructures/_reduced_trig.mojo)
+from uniform sphere sampling. Reflect latitudes into
+[0°,45°] before converting to radians. Compute paired
+sine and cosine of a half meridian difference, then
+double via the product and square identities. The
+alternating series on [−π/4,π/4] stop at degree 17
+and 16, so the exact-arithmetic truncation errors are
+at most (π/4)¹⁹/19! and (π/4)¹⁸/18!. Floating arithmetic
+and angle conversion also round. The default geodesic
+frame and the final incomplete group retain the scalar
+trigonometric formulas.

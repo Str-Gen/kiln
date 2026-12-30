@@ -3,7 +3,21 @@
 from std.collections import ImmSpan
 from std.math import abs, atan2, cos, hypot, isfinite, pi, sin, sqrt
 
+from ._reduced_trig import _reduced_trig
+
 comptime _Rad = Float64(pi) / 180
+
+
+@inline(.always)
+def _latitude_pair[
+    w: Int, //
+](lat: SIMD[.float64, w]) -> Tuple[SIMD[.float64, w], SIMD[.float64, w]]:
+    # Preserve the polar residual before converting degrees to radians.
+    var a = abs(lat)
+    var high = a.gt(45)
+    var (c, s) = _reduced_trig(min(a, 90 - a) * _Rad)
+    var y = high.select(c, s)
+    return high.select(s, c), lat.lt(0).select(-y, y)
 
 
 enum SphericalError(Equatable, ImplicitlyCopyable, Writable):
@@ -120,20 +134,35 @@ struct _Origin(ImplicitlyCopyable):
         return 2 * atan2(sqrt(u), sqrt(v))
 
     def project[
-        w: Int
+        w: Int, reduced: Bool = False
     ](self, lon: SIMD[DType.float64, w], lat: SIMD[DType.float64, w]) -> _Frame[
         w
     ]:
         comptime V = SIMD[DType.float64, w]
         var (h, half) = self._meridian[w](lon)
         var sign = half.select(V(-1), V(1))
-        var z = sin(h * V(_Rad / 2))
+        var offset = lat - sign * V(self.lat)
+        var z: V
+        var sd: V
+        var y: V
+        var r: V
+        var delta: V
+        comptime if reduced:
+            var half_pair = _reduced_trig(h * V(_Rad / 2))
+            z = half_pair[1]
+            sd = sign * (2 * z * half_pair[0])
+            var pair = _latitude_pair(lat)
+            y = pair[1]
+            r = pair[0]
+            delta = _latitude_pair(abs(offset).le(90).select(offset, V(0)))[1]
+        else:
+            z = sin(h * V(_Rad / 2))
+            sd = sign * sin(h * V(_Rad))
+            y = sin(lat * V(_Rad))
+            r = sin((90 - abs(lat)) * V(_Rad))
+            delta = sin(offset * V(_Rad))
         var q = 2 * z * z
         var cd = sign * (1 - q)
-        var sd = sign * sin(h * V(_Rad))
-        var y = sin(lat * V(_Rad))
-        var r = sin((90 - abs(lat)) * V(_Rad))
-        var offset = lat - sign * V(self.lat)
         # Reorganize the north projection near coincidence and near
         # antipodes. Outside this latitude band use the dot product
         # directly so opposite near-pole latitudes stay resolved.
@@ -141,7 +170,7 @@ struct _Origin(ImplicitlyCopyable):
             abs(offset)
             .le(90)
             .select(
-                sin(offset * V(_Rad)) + sign * V(self.s) * r * q,
+                delta + sign * V(self.s) * r * q,
                 V(self.c) * y - V(self.s) * r * cd,
             )
         )

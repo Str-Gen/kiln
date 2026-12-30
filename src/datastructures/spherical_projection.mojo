@@ -2,7 +2,14 @@
 
 from std.collections import ImmSpan
 from std.math import abs, asinh, sin, sinh, atan, atan2, isfinite, pi
-from .spherical_path import SphericalPoint, SphericalError, _Rad, _Origin, _norm
+from .spherical_path import (
+    SphericalPoint,
+    SphericalError,
+    _Rad,
+    _Origin,
+    _norm,
+    _latitude_pair,
+)
 
 
 @fieldwise_init
@@ -141,8 +148,12 @@ struct Mercator(_Forward, _Inverse):
             var err = (lon - (d - t)) + (-center - t)
             x = abs(d).gt(270).select(residual, x)
             x = abs(d).eq(180).select(err.lt(0).select(V(180), V(-180)), x)
-        var t = sin(lat * V(_Rad)) / sin((90 - abs(lat)) * V(_Rad))
-        return x * V(_Rad), asinh(t)
+        comptime if w > 1:
+            var (c, s) = _latitude_pair(lat)
+            return x * V(_Rad), asinh(s / c)
+        else:
+            var t = sin(lat * V(_Rad)) / sin((90 - abs(lat)) * V(_Rad))
+            return x * V(_Rad), asinh(t)
 
     def _inverse[
         w: Int
@@ -173,7 +184,7 @@ struct Stereographic(_Forward, _Inverse):
         self, lon: SIMD[.float64, w], lat: SIMD[.float64, w]
     ) raises SphericalError -> Tuple[SIMD[.float64, w], SIMD[.float64, w]]:
         comptime V = SIMD[.float64, w]
-        var p = self._center.project[w](lon, lat)
+        var p = self._center.project[w, w > 1](lon, lat)
         var far = p.up.lt(-0.5)
         var scale = 2 / far.select(V(1), 1 + p.up)
         var x = p.east * scale
