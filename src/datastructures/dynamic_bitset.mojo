@@ -534,20 +534,33 @@ struct DynamicBitSet(Copyable, Movable, Sized):
     def resize(mut self, size: Int, value: Bool = False) raises:
         """Preserve the common prefix and fill new bits with value.
 
-        Reject negative size before mutation. O(ceil(max(old,size)/64)) time
-        and peak words; rebuild storage to avoid retaining a large capacity
-        after shrink. Resizing to zero releases all backing words.
+        Reject negative size before mutation. Work in place: amortized
+        O(1 + words added or removed), worst O(1+max(old,new) words) on
+        reallocation. Growth at least doubles a full buffer. Shrinking to
+        a quarter of the capacity or less reallocates to the exact size, so
+        no more than four times the live words stay reserved. Resizing to
+        zero releases all backing words.
         """
-        var replacement = Self(size, value)
-        var common = min(len(self._words), len(replacement._words))
-        for i in range(common):
-            replacement._words[i] = self._words[i]
-        if size > self._size and value and self._size % 64 != 0:
-            replacement._words[self._size // 64] |= ~UInt64(0) << UInt64(
-                (self._size % 64)
-            )
-        replacement._mask_tail()
-        self = replacement^
+        if size < 0:
+            raise Error("bitset size must be nonnegative")
+        var words = size // 64 + Int(size % 64 != 0)
+        var old = len(self._words)
+        if size > self._size:
+            var fill = ~UInt64(0) if value else UInt64(0)
+            if self._size % 64:
+                # All padding is zero, so only a fill of ones writes here.
+                self._words[old - 1] |= fill << UInt64(self._size % 64)
+            if words > self._words.capacity():
+                self._words.reserve(max(words, 2 * self._words.capacity()))
+            self._words.resize(words, fill)
+        elif words <= self._words.capacity() // 4:
+            var kept = List[UInt64](capacity=words)
+            kept.extend(Span(self._words)[:words])
+            self._words = kept^
+        else:
+            self._words.shrink(words)
+        self._size = size
+        self._mask_tail()
 
     def shift_left(mut self, amount: Int) raises:
         """Move bits toward higher indices, zero fill, O(k), O(1) extra space.

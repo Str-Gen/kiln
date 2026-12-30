@@ -1,5 +1,5 @@
 """Durable bitset contracts checked against an unpacked Boolean model."""
-from std.testing import assert_equal, assert_raises, TestSuite
+from std.testing import assert_equal, assert_raises, assert_true, TestSuite
 from datastructures import DynamicBitSet
 
 
@@ -337,6 +337,45 @@ def test_simd_unaligned_word_spans() raises:
                             else:
                                 value = a[i] ^ b[i]
                         assert_equal(dst[i], value)
+
+
+def test_stepwise_resize_and_capacity() raises:
+    # Grow and shrink by small steps across every reallocation boundary.
+    var bits = DynamicBitSet()
+    var model = List[Bool]()
+    var moves = 0
+    var capacity = 0
+    var state = UInt64(31)
+    for phase in range(4):
+        for _ in range(400):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var step = Int((state >> 40) % 90)
+            var fill = (state >> 63) != 0
+            if phase % 2 == 0:
+                bits.resize(len(bits) + step, fill)
+                for _ in range(step):
+                    model.append(fill)
+            else:
+                var size = max(0, len(bits) - step)
+                bits.resize(size, fill)
+                model.shrink(size)
+            var words = len(bits._words)
+            assert_equal(words, (len(model) + 63) // 64)
+            assert_true(bits._words.capacity() <= max(4 * words, 4))
+            if bits._words.capacity() != capacity:
+                capacity = bits._words.capacity()
+                moves += 1
+            if len(bits) % 7 == 0:
+                check(bits, model)
+        check(bits, model)
+    # Each phase crosses about 280 words, so doubling needs few moves.
+    assert_true(moves < 60)
+    bits.resize(64 * 100, True)
+    bits.resize(64 * 10)
+    assert_equal(bits._words.capacity(), 10)
+    assert_equal(len(bits._words), 10)
+    bits.resize(0)
+    assert_equal(bits._words.capacity(), 0)
 
 
 def main() raises:

@@ -36,7 +36,7 @@ costs. Empty operations take constant time: formally use `O(1+k)` when `k=0`.
 | `set_all()`, `reset_all()`, `flip_all()` | O(k) | Mutate all logical bits, preserving n |
 | `shift_left(s)`, `shift_right(s)` | O(k) | Mutate, preserving n; vacated bits are zero |
 | `bits << s`, `bits >> s` | O(k) | Independent shifted copy |
-| `resize(m, value=False)` | O(ceil(max(n,m)/w)) | Preserve common prefix, fill new bits, discard removed bits |
+| `resize(m, value=False)` | O(1 + words added or removed) amortized, O(ceil(max(n,m)/w)) worst | Preserve common prefix, fill new bits, discard removed bits |
 
 All single-bit operations require `0 <= i < n`. Invalid indices, negative
 sizes/shifts, and mismatched binary sizes raise `Error`; existing operands are
@@ -47,9 +47,11 @@ Negative shift counts are rejected even on empty inputs.
 
 The bitset owns O(k) backing words plus O(1) metadata. Returning operators
 allocate O(k) result words; single-bit operations, reductions and in-place bulk
-operations use O(1) extra space. Resize rebuilds the buffer, including on shrink,
-so a tiny bitset does not retain an arbitrarily large old allocation. Peak
-resize storage is O(ceil(max(n,m)/w)). Same-size resize also rebuilds. New bits
+operations use O(1) extra space. Resize edits the buffer in place. Growth at
+least doubles a full buffer. Shrinking to a quarter of the capacity or less
+reallocates to the exact size, so a tiny bitset does not retain an arbitrarily
+large old allocation; above a quarter the capacity is kept. Peak resize storage
+is O(ceil(max(n,m)/w)). New bits
 never resurrect discarded values. There are no exported references, proxies,
 iterators or mutable storage views to invalidate. Underscore fields are private
 implementation details by convention. Allocation exhaustion follows stdlib
@@ -80,9 +82,10 @@ shifts low to high, preventing overwriting a source before its final use.
 Carry shifts occur only for a nonzero remainder, so no word is shifted by 64.
 Left shift masks the final word; right shift cannot introduce nonzero padding.
 
-Resize initializes the replacement to the fill value, copies common words,
-sets the old partial word's newly exposed suffix when growing with True, then
-masks the new tail. This preserves the common logical prefix even when either
+Resize sets the old partial word's newly exposed suffix when growing with True,
+appends filled words or drops trailing ones, then masks the new tail. A buffer
+reallocated at k words changes again only after Ω(k) further words are added or
+removed, which pays for the copy. This preserves the common logical prefix even when either
 size lies inside a word. Each bulk algorithm makes a constant number of passes
 over words; no bulk operation loops over individual bits. Counting uses stdlib
 `pop_count` on scalar words or SIMD lanes. The vector prefix and scalar suffix partition the live words, with no access beyond the
