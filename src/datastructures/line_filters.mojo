@@ -97,12 +97,18 @@ struct LineSplitter[width: Int = 1](Copyable, Movable):
         """Borrow the ready line until mutation, or raise no_line."""
         if not self._ready:
             raise ByteStreamError.no_line()
+        return self._view()
+
+    def _view(self) -> LineView[origin_of(self._data[0])]:
         return LineView(self._start, ImmSpan(self._data), self._ending)
 
     def advance(mut self) raises ByteStreamError:
         """Discard the ready line in O(1) or raise no_line."""
         if not self._ready:
             raise ByteStreamError.no_line()
+        self._discard()
+
+    def _discard(mut self):
         self._data.clear()
         self._start = self._at
         self._ready = False
@@ -117,3 +123,91 @@ struct LineSplitter[width: Int = 1](Copyable, Movable):
     def reset(mut self):
         """Discard all storage and restart at zero in O(1)."""
         self = Self()
+
+
+trait LinePredicate(Deinitable, Movable):
+    """Decide on each completed input line in order."""
+
+    def accept(mut self, line: LineView[_]) -> Bool:
+        """Return whether to retain this line. Borrow it only for the call."""
+        ...
+
+
+@fieldwise_init
+struct AllLines(Copyable, LinePredicate):
+    """Accept every line, including empty ones, in O(1)."""
+
+    def accept(mut self, line: LineView[_]) -> Bool:
+        return True
+
+
+struct LineSelector[P: LinePredicate, width: Int = 1](
+    Copyable where conforms_to(P, Copyable), Movable
+):
+    """Filter a LineSplitter in order, deciding only on newly ready lines.
+
+    The same time, space and borrowing rules apply. Add the policy
+    state and one decision per line. Copies duplicate the splitter
+    and policy. Moves and construction also move the policy.
+    """
+
+    var _reader: LineSplitter[Self.width]
+    var _predicate: Self.P
+
+    def __init__(out self, var predicate: Self.P):
+        """Begin at zero with an owned predicate."""
+        self._reader = LineSplitter[Self.width]()
+        self._predicate = predicate^
+
+    def take_predicate(deinit self) -> Self.P:
+        """Return the policy by move and discard any buffered line in O(1)."""
+        return self._predicate^
+
+    def consumed(self) -> Int:
+        """Return the absolute next offset, counting rejected lines too."""
+        return self._reader.consumed()
+
+    def ready(self) -> Bool:
+        """Is an accepted line ready?"""
+        return self._reader.ready()
+
+    def closed(self) -> Bool:
+        """Has finish been called with no accepted line left?"""
+        return self._reader.closed()
+
+    def current(
+        self,
+    ) raises ByteStreamError -> LineView[origin_of(self._reader._data[0])]:
+        """Borrow the accepted line until mutation, or raise no_line."""
+        return self._reader.current()
+
+    def advance(mut self) raises ByteStreamError:
+        """Discard the accepted line, or raise no_line."""
+        self._reader.advance()
+
+    def _consider(mut self):
+        if self.ready() and not self._predicate.accept(self._reader._view()):
+            self._reader._discard()
+
+    def feed(mut self, data: ImmSpan[UInt8, _]) raises ByteStreamError -> Int:
+        """Consume through the first match. Return zero if ready or empty.
+
+        Raise closed if sealed, or overflow if the entire chunk would
+        exceed Int.max bytes in total. Check before any decisions.
+        """
+        if self._reader._final:
+            raise ByteStreamError.closed()
+        if len(data) > Int.max - self.consumed():
+            raise ByteStreamError.overflow()
+        var i = 0
+        while i < len(data) and not self.ready():
+            i += self._reader.feed(data[i:])
+            self._consider()
+        return i
+
+    def finish(mut self):
+        """Seal and decide once on any new tail. Preserve a pending match."""
+        var pending = self.ready()
+        self._reader.finish()
+        if not pending:
+            self._consider()

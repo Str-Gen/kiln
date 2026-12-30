@@ -45,3 +45,35 @@ bytes. One scan can inspect up to 4 × width−1 bytes beyond the first hit
 within the chunk, a constant for fixed widths. Space is O(1+longest
 line). Copying or owning b bytes takes O(b+1) time and space. Other
 operations, including moves and releasing a byte buffer, take O(1).
+
+## F242 · Select lines in order
+
+[Example](../examples/line_selector.mojo) · [Tests](../tests/test_line_selector.mojo)
+
+`LineSelector[P, width]` takes ownership of a `LinePredicate`.
+The width and byte rules match LineSplitter. Define
+`accept(mut self, line: LineView[_]) -> Bool` to decide whether
+to keep a line, or use `AllLines()`. The policy may maintain state.
+It must return normally and finish using the view before returning.
+To retain a payload, call `owned()`.
+
+- Feed through rejected lines until a line passes or the chunk ends.
+  Resume at the returned byte count. A pending match consumes zero,
+  even on repeated feeds. A sealed selector raises `closed()` first.
+  Require the whole offered chunk to fit the remaining absolute offset
+  range, otherwise raise `overflow()` before any policy calls.
+- Use `ready()`, `current()`, `advance()`, `consumed()`, `finish()`
+  and `closed()` as on the splitter. Absolute offsets include rejected
+  lines. Finish can present one final tail or reject it. A pending
+  accepted line remains accepted across repeated finish calls.
+- `selector^.take_predicate()` consumes the selector, discards unread
+  state and returns its policy. Copies are available for copyable
+  policies and duplicate both the buffered line and policy state.
+
+After every call, each completed input line has received exactly one
+decision in input order. A pending line has already passed, so neither
+retry nor finish needs to consult the policy again. Rejection advances
+immediately. Add one call per newly completed line to the splitter
+bounds, including any cost of deciding on a previously buffered tail.
+Policy storage and lifecycle costs are extra. Only LF search may
+inspect multiple lanes at once.

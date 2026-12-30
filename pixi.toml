@@ -248,6 +248,7 @@ test-f-series = { depends-on = [
     "test-uri-path",
     "test-uri-query",
     "test-line-splitter",
+    "test-line-selector",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -491,6 +492,7 @@ example-f-series = { depends-on = [
     "example-uri-path",
     "example-uri-query",
     "example-line-splitter",
+    "example-line-selector",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -974,6 +976,8 @@ test-uri-query = "mojo run -I src tests/test_uri_query.mojo"
 example-uri-query = "mojo run -I src examples/uri_query.mojo"
 test-line-splitter = "mojo run -I src tests/test_line_splitter.mojo"
 example-line-splitter = "mojo run -I src examples/line_splitter.mojo"
+test-line-selector = "mojo run -I src tests/test_line_selector.mojo"
+example-line-selector = "mojo run -I src examples/line_selector.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

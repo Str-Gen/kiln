@@ -10889,3 +10889,11 @@ Compare payloads because Boost write appends LF even to a nonempty
 unterminated tail. The native suite also checks LF-only valid text
 against the pinned `splitlines` and absolute offsets against an
 independent scalar model.
+
+For F242 set suppress_newlines and keep only odd calls (numbered
+from one) whose payload does not start with CR. Empty payloads pass
+on odd calls. Record each selected length and bytes, return it with
+an explicit LF, or return an empty string on rejection. Compare
+against `LineSelector` with that stateful policy on the same inputs.
+All 36,409 traces matched. Verify exact call counts even when no
+line passes with an independent list of input offsets in Mojo.
