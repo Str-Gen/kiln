@@ -34,3 +34,32 @@ boundary paths have logarithmic height and each intervening edge
 is traversed at most twice. For n rows and k results allow
 O(1+log(n+1)) setup and O(1+log(n+1)+k) total work, O(1) scratch,
 plus comparison costs. For full traversal k = n.
+
+## F262 · Find a tuple prefix
+
+[Example](../examples/index_prefix.mojo) · [Tests](../tests/test_index_prefix.mojo)
+
+For a Tuple secondary key, `store.prefix(parts)` yields the
+group whose leading fields are order-equivalent to the supplied
+tuple. Use the same field types as the key in the same order.
+Supply zero through all fields. An empty tuple selects the entire
+view. A full tuple gives the same records as equal_range. A miss
+or empty store yields nothing. There is no need to specify a
+minimum or maximum value for the omitted fields.
+
+Compare successive fields at compile-time indices until finding
+an ordering difference or exhausting the prefix. This comparison
+partitions the ordered tree into three consecutive groups. The
+first descent skips strictly smaller prefixes and the second skips
+equal ones too. Iteration then uses the complete secondary order,
+including insertion tickets. Ownership and invalidation are as for
+equal_range. With p fields in the query, allow O(1+p log(n+1)+k)
+work for k results, O(1) scratch and no field copies. Count actual
+field comparison costs separately.
+
+On the pinned compiler, std.builtin._enum.__TupleLike supplies
+the indexing constraint on the associated secondary type. This
+is a private stdlib trait. Recheck that import and the
+[compile rejection](../tests/compile_fail/multi_prefix_type.mojo)
+on compiler upgrades. Ordinary scalar keys need no tuple constraint
+for other operations.

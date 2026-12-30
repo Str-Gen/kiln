@@ -268,6 +268,7 @@ test-f-series = { depends-on = [
     "test-pairing-erase",
     "test-pairing-lifetime",
     "test-index-composite",
+    "test-index-prefix",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -531,6 +532,7 @@ example-f-series = { depends-on = [
     "example-pairing-erase",
     "example-pairing-lifetime",
     "example-index-composite",
+    "example-index-prefix",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1054,6 +1056,8 @@ test-pairing-lifetime = "mojo run -I src tests/test_pairing_lifetime.mojo"
 example-pairing-lifetime = "mojo run -I src examples/pairing_lifetime.mojo"
 test-index-composite = "mojo run -I src tests/test_index_composite.mojo"
 example-index-composite = "mojo run -I src examples/index_composite.mojo"
+test-index-prefix = "mojo run -I src tests/test_index_prefix.mojo"
+example-index-prefix = "mojo run -I src examples/index_prefix.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

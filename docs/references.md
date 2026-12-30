@@ -11298,3 +11298,9 @@ the ordered IDs in every equal_range for group −1 to 5,
 day 0 to 2, room 0 to 1. Omit the final ticket in Boost probes.
 All 23,220 rows matched. Use pinned Dict and sorted tuples in
 the native model, with both ordinary and forced-collision hashes.
+
+For F262 repeat those edits, this time comparing all ordered
+IDs in each one-field prefix (group −1 through 5) and two-field
+prefix (group as before, day −1 through 3). Query Boost with
+shorter tuples via equal_range. All 22,680 results matched.
+Check the empty prefix and full tuple separately in native tests.

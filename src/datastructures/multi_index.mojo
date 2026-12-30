@@ -1,5 +1,6 @@
 """An owning record store with hashed and ordered views."""
 
+from std.builtin._enum import __TupleLike
 from std.iter import StopIteration
 from std.sys import size_of
 from .hash_map import HashMap, _default_hash
@@ -115,24 +116,28 @@ struct MultiIndex[
             raise Error("primary key not found")
         return self._rows[position].record
 
-    def _bound[upper: Bool](self, key: Self.T.Secondary) -> _Link:
-        # Never compare tickets. Pass every equivalent key for the upper
-        # bound and stop before even the oldest ticket for the lower.
+    def _partition(self, skip: Some[def(Self.T.Secondary) -> Bool]) -> _Link:
+        # All matching records are consecutive in secondary order. Return
+        # the first node after the (possibly empty) skipped prefix.
         var current = self._ordered._root
         var result: _Link = None
         while current:
             var node = self._ordered._node(current)
-            var past: Bool
-            comptime if upper:
-                past = not key < node[].key.key
-            else:
-                past = node[].key.key < key
-            if past:
+            if skip(node[].key.key):
                 current = node[].right
             else:
                 result = current
                 current = node[].left
         return result
+
+    def _bound[upper: Bool](self, key: Self.T.Secondary) -> _Link:
+        def skip(current: Self.T.Secondary) {key} -> Bool:
+            comptime if upper:
+                return not key < current
+            else:
+                return current < key
+
+        return self._partition(skip)
 
     def _view(
         self, first: _Link, end: _Link
@@ -169,6 +174,44 @@ struct MultiIndex[
         while self._ordered._child(first, False):
             first = self._ordered._child(first, False)
         return self._view(first, None)
+
+    def _prefix_bound[
+        upper: Bool, *Fields: Comparable & Deinitable
+    ](self, parts: Tuple[*Fields]) -> _Link where conforms_to(
+        Self.T.Secondary, __TupleLike
+    ):
+        def skip(full: Self.T.Secondary) {parts} -> Bool:
+            comptime for i in range(Fields.length):
+                comptime assert (
+                    type_of(full[i]) == Fields[i]
+                ), "prefix field types must match"
+                ref field = rebind[Fields[i]](full[i])
+                if field < parts[i]:
+                    return True
+                if parts[i] < field:
+                    return False
+            return upper
+
+        return self._partition(skip)
+
+    def prefix[
+        *Fields: Comparable & Deinitable
+    ](self, parts: Tuple[*Fields]) -> _OrderedRange[
+        Self.T, origin_of(self._rows[0]), origin_of(self._ordered)
+    ] where conforms_to(Self.T.Secondary, __TupleLike):
+        """Borrow the group beginning with exactly these tuple fields.
+
+        Use matching leading types. No fields selects all. Omit any
+        suffix. O(1+p log(n+1)+k) work for p fields and k hits, O(1)
+        scratch. End all uses before mutation, move or drop.
+        """
+        comptime if Fields.length == 0:
+            return self.ordered()
+        else:
+            return self._view(
+                self._prefix_bound[False](parts),
+                self._prefix_bound[True](parts),
+            )
 
     def range(
         self, lo: Self.T.Secondary, hi: Self.T.Secondary
