@@ -12,8 +12,10 @@ otherwise. The public results always retain full precision.
 
 The first AMD wave at `63121e1` passed 3,289 tests, three standalone
 checks, 746 examples and eight package consumers. At `65c65fa` all
-19 cases and four examples passed from source and package on Intel
-and from source on AMD. All eight passed generic x86-64 builds
+19 cases and four examples passed from source and package on both
+hosts. The optimized AMD wave passed 3,290 tests, three standalone
+checks, 746 examples and eight package consumers in addition to
+format and build checks. All eight clients passed generic x86-64 builds
 and AddressSanitizer runs on AMD and compiled to AArch64 Linux
 objects. Arm execution remains unverified. Three negative probes
 rejected invalid shapes and floating entries.
