@@ -10837,3 +10837,35 @@ buffers matched. Native checks also use pinned String.split and
 String.replace on the first segment. Test rejection of illegal raw
 delimiters independently. Boost's encoded setter may re-encode
 them where Kiln requires a valid encoded path.
+
+F240 uses the F239 procedure with `set_encoded_query`, then
+`remove_query`, and tokens `a`, `&`, `=`, `?`, `/`, `+`, `%23`.
+All 6,000 encoded cases matched. For `set_query`, 3,810 of the
+3,840 raw single-byte cases gave identical buffers. Boost leaves
+brackets literal while Kiln uses `%5B` and `%5D` on all 15 bases
+to satisfy URIView. Compare `encoded_query().decode()` (no
+plus-to-space conversion) with `percent_decode` of the reparsed
+Kiln query. All 3,840 decoded bytes agreed. Native checks distinguish
+absent and explicitly empty query and preserve fragment boundaries.
+
+### URI editor timing procedure
+
+Run the [editor driver](../benchmarks/uri_editor.mojo) under the
+[timing protocol](f-series/verification.md) at widths 1, 4, 8, 16,
+32 and 64. Use n = 7, 65, 257, 4099 and 65539 ASCII `a` bytes.
+For modes 10–13 overwrite with `%2f` at each multiple of 61 where
+three bytes fit. The input is deterministic. Use max(2, floor(4096/n))
+repetitions per sample. All calls include validation of their arguments.
+
+- Mode ending 0 parses `https://h/<data>?<data>` into an owned editor.
+- Modes ending 1 and 2 repeat `set_encoded_path` or `set_encoded_query`
+  with the data, on separate existing `https://h` editors. Perform
+  one initial edit to steady the storage and check exact bytes. Keep
+  each editor and consume its encoded length.
+- Mode ending 3 creates an empty editor, sets scheme, authority,
+  encoded path and encoded query, and takes a detached string.
+  Consume its length plus first, middle and last byte and include
+  destruction. Boost copies `url::buffer()` into a std::string.
+
+Link Boost statically as above. Exclude its separate library build
+from the driver compile time and include linked code in text sizes.

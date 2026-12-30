@@ -196,3 +196,34 @@ struct URIEditor[width: Int = 1](Copyable, Movable, Sized):
             allowed="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~!$&'()*+,;=:@/",
         )
         self._install_path(encoded)
+
+    def _install_query(mut self, data: ImmSpan[UInt8, _]) raises URLError:
+        _ = _size(
+            len(self) - self._query.byte_length(), _checked_size(len(data), 1)
+        )
+        self._query = String("?") + _ascii(data)
+
+    def set_encoded_query(mut self, data: ImmSpan[UInt8, _]) raises URLError:
+        """Store validated encoded bytes after a query delimiter.
+
+        Empty leaves the delimiter present. Keep escape spelling and the
+        existing fragment. O(k+1) time and space for k input bytes.
+        """
+        _ = _scan_url[Self.width, True, 0](data, 0, len(data))
+        self._install_query(data)
+
+    def set_query(mut self, data: ImmSpan[UInt8, _]) raises URLError:
+        """Set a query from arbitrary bytes. Empty leaves a present query.
+
+        Retain query punctuation such as &, =, +, slash and question mark.
+        Escape percent and hash. O(k+1) time and space for k input bytes.
+        """
+        var encoded = percent_encode(
+            data,
+            allowed="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~!$&'()*+,;=:@/?",
+        )
+        self._install_query(encoded)
+
+    def remove_query(mut self):
+        """Drop a query and its delimiter in O(1). No effect if absent."""
+        self._query = String()

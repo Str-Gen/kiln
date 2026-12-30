@@ -80,3 +80,22 @@ a rootless first segment as in F237. These adjustments ensure that
 reparsing leaves all other components intact. There is no dot-segment
 reduction. Each path operation costs O(k+1) time and space for k input
 bytes, regardless of the previous path length.
+
+## F240 · Query
+
+[Example](../examples/uri_query.mojo) · [Tests](../tests/test_uri_query.mojo)
+
+`set_query(data)` accepts arbitrary bytes. Preserve legal query bytes
+including slash, question mark, ampersand, equals and plus. Encode
+all others, including a literal percent or hash, as uppercase `%HH`.
+This edits the entire query. To encode a value containing a literal
+ampersand, use [QueryEditor](url-editing.md) for individual fields.
+
+`set_encoded_query(data)` takes the encoded bytes following the
+delimiter. Retain escape spelling and reject malformed sequences,
+raw fragment markers and other forbidden bytes. Either setter stores
+an explicit `?` even when given zero bytes. A question mark in the
+argument is query data, so it follows the delimiter. Cost O(k+1)
+time and space for k input bytes. `remove_query()` takes O(1) and
+drops both the delimiter and body if present. All three operations
+leave the fragment, including an explicit empty one, intact.
