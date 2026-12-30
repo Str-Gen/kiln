@@ -155,6 +155,10 @@ struct OrderedMultiSet[T: Copyable & Deinitable & Comparable](
         """
         return Bool(self._first(key))
 
+    def search(self, key: Self.T) -> Bool:
+        """Textbook name for `__contains__`: same result and cost."""
+        return key in self
+
     def _bound[upper: Bool](self, key: Self.T) -> _Link:
         # First occurrence not less than key, or greater than it if upper.
         var current = self._tree._root
@@ -211,6 +215,10 @@ struct OrderedMultiSet[T: Copyable & Deinitable & Comparable](
         self._tree._remove_link(link)
         return True
 
+    def delete(mut self, key: Self.T) -> Bool:
+        """Textbook name for `remove_one`: same result and cost."""
+        return self.remove_one(key)
+
     def remove_all(mut self, key: Self.T) -> Int:
         """Destroy all k equivalent occurrences; return k (0 when absent).
 
@@ -250,6 +258,26 @@ struct OrderedMultiSet[T: Copyable & Deinitable & Comparable](
         """Copy first value greater than query, O(log(n+1)); None at end/empty.
         """
         return self._copy_value(self._bound[True](key))
+
+    def minimum(self) raises -> Self.T:
+        """Copy the oldest least value, O(log(n+1)); raise Error when empty."""
+        return self._tree.minimum().value.copy()
+
+    def maximum(self) raises -> Self.T:
+        """Copy the newest greatest value, O(log(n+1)); raise Error when empty.
+        """
+        return self._tree.maximum().value.copy()
+
+    def successor(self, key: Self.T) -> Optional[Self.T]:
+        """Textbook name for `upper_bound`: same result and cost."""
+        return self.upper_bound(key)
+
+    def predecessor(self, key: Self.T) -> Optional[Self.T]:
+        """Copy the last value less than query, or None; O(log(n+1)).
+
+        The query need not be present. Among equivalents, copy the newest.
+        """
+        return self._copy_value(self._last[False](key))
 
     def values(self) -> List[Self.T]:
         """Copy sorted occurrences, O(n) time/output space; empty list if empty.

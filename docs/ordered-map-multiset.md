@@ -87,6 +87,9 @@ contents. `MapEntry` construction/copy costs its key/value moves/copies.
 | `key in bag` | Comparator-equivalent membership; False if missing | O(log(n+1)) |
 | `lower_bound(key)` | Optional copy of first value not less than query; oldest if equivalent | O(log(n+1)) |
 | `upper_bound(key)` | Optional copy of first value strictly greater than query | O(log(n+1)) |
+| `successor(key)`, `predecessor(key)` | Optional copy of the oldest next greater value or the newest next smaller value; key need not be present | O(log(n+1)) |
+| `minimum()`, `maximum()` | Copy of the oldest least or newest greatest value; raises Error when empty | O(log(n+1)) |
+| `search(key)`, `delete(key)` | Textbook names for `in` and `remove_one` | Same as those |
 | `values()` | Sorted owning List[T], insertion order within equivalence classes | O(n) |
 | `len(bag)` | Total occurrence count, not distinct-key count | O(1) |
 | `clear()` | Destroy all occurrences; no-op if empty | O(n) |

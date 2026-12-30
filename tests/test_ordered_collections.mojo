@@ -200,6 +200,14 @@ def check_models(
     for i in range(len(values)):
         assert_equal(occurrences[i].rank, values[i].rank)
         assert_equal(occurrences[i].payload, values[i].payload)
+    if len(values):
+        assert_equal(bag.minimum().payload, values[0].payload)
+        assert_equal(bag.maximum().payload, values[len(values) - 1].payload)
+    else:
+        with assert_raises():
+            _ = bag.minimum()
+        with assert_raises():
+            _ = bag.maximum()
     if len(entries):
         assert_equal(mapping.minimum().key.payload, entries[0].key.payload)
         assert_equal(mapping.maximum().value, entries[len(entries) - 1].value)
@@ -254,6 +262,15 @@ def check_models(
             upper += 1
         assert_equal(bag.count(q), upper - lower)
         assert_equal(q in bag, lower != upper)
+        assert_equal(bag.search(q), lower != upper)
+        var next = bag.successor(q)
+        var previous = bag.predecessor(q)
+        assert_equal(Bool(next), upper < len(values))
+        assert_equal(Bool(previous), lower > 0)
+        if next:
+            assert_equal(next.value().payload, values[upper].payload)
+        if previous:
+            assert_equal(previous.value().payload, values[lower - 1].payload)
         var blo = bag.lower_bound(q)
         var bhi = bag.upper_bound(q)
         assert_equal(Bool(blo), lower < len(values))
@@ -307,7 +324,10 @@ def test_deterministic_independent_models() raises:
             bag.insert(q.copy())
             values.insert(end, q.copy())
         elif op == 3:
-            assert_equal(bag.remove_one(q), end > index)
+            if step % 2:
+                assert_equal(bag.remove_one(q), end > index)
+            else:
+                assert_equal(bag.delete(q), end > index)
             if end > index:
                 _ = values.pop(index)
         elif op == 4:
