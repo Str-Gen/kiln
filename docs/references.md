@@ -13384,3 +13384,47 @@ because copy.hpp line 549 names make_vertex_copier and
 make_edge_copier without the detail namespace. The named-parameter
 overload works with the original headers. See
 `profiling/F371/amd/{trace,named}.build`.
+
+For F372 repeat F371 with vertex property 31u+7 and arc property
+101i+13 for original vertex u and original flat position i. Compare
+explicit Boost copy callbacks with native dense width four. Then
+keep only even vertex IDs and arc IDs divisible by three, encoding
+missing properties as −1 in the traces. All 4,096 pairs of ordered
+property lists agreed.
+
+### Graph copy timing procedure
+
+Run [graph_copy.mojo](../benchmarks/graph_copy.mojo) and the
+[Boost.Graph controls](#graph-copies-and-property-transport)
+with the [shared settings](f-series/verification.md). For n of 7,
+65, 257, 4,099 and 65,539 vertices split at ceil(2n/3). Within
+each part number vertices locally from zero. At each u append a
+loop, two arcs to u+1 and one arc to 5u+3, reducing destinations
+modulo the size of that part. Use 64-bit IDs, the dense F372
+values and max(1,8192 div n) repetitions.
+
+Prebuild CSR in Mojo and the bundled adjacency_list in C++. Time
+relabeling by (2u+n−1) mod n on global IDs (mode 0), inducing
+even vertices in descending order (1) and copying the reachable
+graph from zero (2). Apply the F369–F371 Boost operations, then
+pack their output into CSR with identical maps, including the
+inverse and original arc positions. Include intermediate storage
+and destruction. This measures the cost of the full composition.
+Boost's intermediate adjacency_list adds work that Kiln avoids.
+Consume the copy through a compiler barrier and a checksum over
+the two output counts, the original IDs at the middle vertex and
+arc, and the first destination of the middle vertex. Start at the
+vertex count and multiply by 65599 then add each next field modulo
+2⁶⁴. Use integer division rounding down for middle indices.
+
+For mode 3 prebuild the reachable copy. Gather both dense arrays
+in copy order into new lists, with widths 1, 2, 4, 8 and 16 and
+a [Boost.PropertyMap](https://github.com/boostorg/property_map/tree/e50f16089854fe0a987f8b10d65c19e69021ff78)
+control at `e50f16089854fe0a987f8b10d65c19e69021ff78` from the
+same superproject, Boost Software License 1.0,
+`include/boost/property_map/property_map.hpp`. Read through
+make_iterator_property_map with a typed identity index. Keep both
+results and combine the middle entries with the same multiplier.
+Sum checksums over repetitions. Label Boost −2. Probe native
+aligned calls with n of 65 and 257, one sample, and one then two
+repetitions.

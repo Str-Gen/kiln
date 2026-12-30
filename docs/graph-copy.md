@@ -90,3 +90,32 @@ As for F370, read every degree to locate original positions but
 only inspect endpoints in copied rows. For e reachable arcs use
 O(1+V+e) worst-case work and peak storage. The inputs are borrowed
 for the call and unchanged. F369 access and failure rules apply.
+
+## F372 · Transport vertex and arc properties
+
+`copy.vertex_properties[width](values)` and
+`copy.edge_properties[width](values)` copy a dense borrowed span
+in new vertex or new flat arc order. Index values by the original
+vertex or source-major arc ID. A wrong original length raises even
+when no record survives. Each surviving entry is copied once by
+the type's copy operation. Width defaults to 1. Widths 2, 4, 8
+and 16 use the existing checked SIMD gather for Int. Other types
+always use ordered scalar copies. Full groups need no alignment
+beyond element alignment. The tail uses individual reads.
+
+`copy.read_properties(vertices, edges)` accepts a
+`ReadableVertexMap` with the original vertex domain and a
+`ReadablePropertyMap` with Int keys for the original arc IDs.
+Reject a vertex domain mismatch before reads. Edge maps can be
+sparse and need only support the IDs actually requested. Read
+the new vertices in order, then arcs in new flat order. Return
+two independent lists of owned optionals, preserving missing
+values. A throwing lookup stops immediately, preserving any
+previous callback effects and discarding the partial output.
+
+No inputs are changed and no additional borrows escape. Empty
+outputs use no property reads. For k returned entries take O(1+k)
+work and storage plus the cost of the copies or map operations.
+Reject unrepresentable result sizes before reading. The retained
+maps identify each source record uniquely, so parallel arcs can
+carry different values even when their endpoints coincide.
