@@ -78,3 +78,27 @@ Separate composed controls from direct counterparts. Keep gaps
 explicit when there is no equivalent. Check actual exports and
 headers at the start of each row. After F380, before F381, append
 another eight rows beginning at F397.
+
+## Fourth extension
+
+The common range and table operations come first. The next rows
+build on existing traversal results, byte windows, address values
+and codecs. The last row extends the DOT reader only after endpoint
+identity and lexical scope have their own tests.
+
+| IDs | Four operations | Independent acceptance checks |
+|---|---|---|
+| F397–F400 | Borrowed heterogeneous Cartesian pairs, indexed access, product of three ranges and bounded projection | Compare nested loops on unequal sizes, reject overflow before traversal, exercise empty factors, move-only borrows, short outputs and visit order |
+| F401–F404 | BiMap extraction from either side, checked pair replacement, swapping two partners and merge of disjoint relations | Maintain independent forward and reverse dictionaries, force both hash chains to collide, verify conflict preservation, representative keys and deletion after relocation |
+| F405–F408 | LRU removal by key, least-recent eviction, capacity change and weight-budget change | Model recency as a list, compare exact eviction order and remaining weight for zero and maximal limits, count move-only drops and reject stale borrows |
+| F409–F412 | Ordered breadth-first events, early-stop visitors, depth limits and predecessor-edge witnesses | Replay an explicit queue and color table, compare every event for self loops, cross and parallel edges, verify callback failure prefixes and exact source positions |
+| F413–F416 | Incremental Base64 encoder, bounded decoder, URL-safe alphabet and optional padding with canonical tail checks | Compare whole-message outputs against pinned stdlib where supported, enumerate chunk boundaries, invalid alphabet positions, nonzero discarded bits and one-byte output windows |
+| F417–F420 | IPv4 prefix values, IPv6 prefix values, canonical network formatting and batched prefix membership | Check each prefix length with independent byte masks and host-bit variations, exact text round trips, rejected lengths, misaligned tails and scalar versus SIMD membership |
+| F421–F424 | Archive codecs for pairs, heterogeneous tuples, tagged alternatives and counted key-value tables | Compare fieldwise byte fixtures, every truncated prefix, invalid tags, duplicate keys, budget rollback and exactly-once drops during partial reads |
+| F425–F428 | DOT port tokens, endpoint descriptors, edge-chain port retention and emission of port-qualified edges | Check quoted colons, compass spellings, omitted ports, endpoint reversal, strict-edge updates, scope isolation and reader-writer round trips |
+
+Check Boost.Range, Iterator, Bimap, MultiIndex, Graph, Beast,
+Asio and Serialization for the matching surfaces. Use synthetic
+in-memory inputs only. Distinguish direct comparisons, explicit
+compositions and gaps. After F412 and before F413 add eight more
+rows beginning at F429.
