@@ -120,7 +120,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `asio`, `beast`, `cobalt`, `mqtt5`, `mysql`, `redis` | Absent | — | — |
+| `beast` | Related | [Incremental Base64](base64.md) overlaps an internal codec | HTTP and WebSocket protocols |
+| `asio`, `cobalt`, `mqtt5`, `mysql`, `redis` | Absent | — | — |
 
 ## System and application support
 

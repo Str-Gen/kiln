@@ -151,6 +151,7 @@ stems. The initializer remains the compatibility layer.
 | F401–F404 BiMap edits | `BiMap.extract_left`, `extract_right`, `replace_pair`, `swap_partners`, `merge` | [Pair extraction, checked replacement, partner exchange and merge](bimap.md) |
 | F405–F408 Cache edits | `LRUCache`, `WeightedLRUCache` | [Live LRU removal, eviction, capacity and weight changes](cache-edits.md) |
 | F409–F412 Breadth-first events | `collect_bfs_events`, `bfs_events`, `bfs_predecessors` | [Ordered events, cancellation, depth limits and predecessor witnesses](bfs-events.md) |
+| F413–F416 Incremental Base64 | `Base64Encoder`, `Base64Decoder`, `ByteTransform` | [Chunk boundaries, strict diagnostics, alphabets and optional padding](base64.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |
