@@ -5,7 +5,7 @@ ordered list of named children. Names can repeat, including the empty
 name. A node can have both data and children in memory. Writers check
 whether the destination format can represent that combination.
 
-[Positions](../examples/property_tree.mojo) · [Paths](../examples/property_path.mojo) · [INI](../examples/property_ini.mojo) · [JSON](../examples/property_json.mojo) · [Measurements](f-series/review-wave18.md)
+[Positions](../examples/property_tree.mojo) · [Paths](../examples/property_path.mojo) · [INI](../examples/property_ini.mojo) · [JSON](../examples/property_json.mojo) · [INFO](property-info.md) · [Measurements](f-series/review-wave18.md)
 
 ## Positions and edits
 
@@ -69,6 +69,14 @@ that would change on parsing. This includes surrounding space or tab,
 embedded CR or LF, empty names, brackets in section names and setting
 names with `=` or a leading `[`, `#` or `;`. Work and space are expected
 linear in the bytes processed, with quadratic worst-case hashing.
+
+## INFO
+
+[INFO reading and writing](property-info.md) preserves data on
+internal nodes, literal empty names and repeated siblings. The
+in-memory reader rejects directives and owns its output. The writer
+requires empty root data and ignores PropertyKind hints. Byte
+budgets and error positions are described in the linked contract.
 
 ## JSON
 

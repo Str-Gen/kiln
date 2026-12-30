@@ -105,6 +105,10 @@ Check each numerical contract for floating-point options such as
 | [Write XML node data](graphml.md#f270--write-node-records) | `example-graphml-nodes` |
 | [Reference GraphML endpoints](graphml.md#f271--write-edge-records) | `example-graphml-edges` |
 | [Serialize a complete GraphML document](graphml.md#f272--write-a-document) | `example-graphml-document` |
+| [Inspect borrowed INFO tokens](property-info.md#f273--borrowed-tokens) | `example-info-tokens` |
+| [Read nested settings](property-info.md#f274--read-a-nested-document) | `example-property-info` |
+| [Decode escaped fragments](property-info.md#f275--escape-and-decode-fragments) | `example-info-escapes` |
+| [Write duplicate settings](property-info.md#f276--write-a-document) | `example-write-property-info` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
