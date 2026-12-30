@@ -223,6 +223,7 @@ from .positive_mean import (
     HarmonicMean,
     PositiveMeanError,
     WeightedGeometricMean,
+    WeightedHarmonicMean,
 )
 from .p_square_quantile import PSquareQuantile
 from .rolling_variance import RollingVariance

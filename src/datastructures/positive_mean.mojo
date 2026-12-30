@@ -156,15 +156,19 @@ struct _Positive[geometric: Bool](ImplicitlyCopyable):
         self = result
 
 
-struct WeightedGeometricMean(ImplicitlyCopyable):
+comptime WeightedGeometricMean = _Weighted[True]
+comptime WeightedHarmonicMean = _Weighted[False]
+
+
+struct _Weighted[geometric: Bool](ImplicitlyCopyable):
     """Independent constant-size summary over nonnegative weights."""
 
-    var _raw: _Positive[True]
+    var _raw: _Positive[Self.geometric]
     var _mass: _Sum
 
     def __init__(out self):
         """Start empty in O(1)."""
-        self._raw = _Positive[True]()
+        self._raw = _Positive[Self.geometric]()
         self._mass = _Sum()
 
     def count(self) -> Int:
@@ -177,7 +181,14 @@ struct WeightedGeometricMean(ImplicitlyCopyable):
             raise PositiveMeanError.empty
         if self._raw._low == self._raw._high:
             return self._raw._low
-        var result = exp(self._raw._terms.value() / self._mass.value())
+        var result: Float64
+        comptime if Self.geometric:
+            result = exp(self._raw._terms.value() / self._mass.value())
+        else:
+            result = _scale(
+                self._mass.value() / self._raw._terms.value(),
+                self._mass.power - self._raw._terms.power,
+            )
         return min(self._raw._high, max(self._raw._low, result))
 
     def merge(mut self, other: Self) raises PositiveMeanError:
@@ -202,14 +213,21 @@ struct WeightedGeometricMean(ImplicitlyCopyable):
                 if not isfinite(weights[j]) or weights[j] < 0:
                     raise PositiveMeanError.weight
         var parts = frexp(weights)
-        var terms = parts[0] * log(x)
+        var terms: SIMD[.float64, w]
+        var powers = parts[1]
+        comptime if Self.geometric:
+            terms = parts[0] * log(x)
+        else:
+            var sample = frexp(x)
+            terms = parts[0] / sample[0]
+            powers -= sample[1]
         comptime for j in range(w):
             if weights[j] != 0:
                 if self.count() == Int.max:
                     raise PositiveMeanError.count
                 var power = Int(parts[1][j])
                 self._mass.add(parts[0][j], power)
-                self._raw._record(x[j], terms[j], power)
+                self._raw._record(x[j], terms[j], Int(powers[j]))
 
     def add(mut self, x: Float64, weight: Float64) raises PositiveMeanError:
         """Check finite x>0 and finite weight>=0 in O(1). Ignore zero mass."""

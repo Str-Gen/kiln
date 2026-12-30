@@ -13078,3 +13078,8 @@ For E391 keep the same x and take weights
 `tag::weighted_mean` using the `weight` keyword and
 exponentiate. The native count reflects positive
 weights. Also test zero weights and integer replication.
+
+For E392 use E391's weights on 1/x and invert the
+result. Test extreme ratios with algebraic identities
+outside the shared range. Both weighted panels
+compare 24,576 values including all batch widths.

@@ -83,3 +83,19 @@ The extrema used for clamping include positive weights
 only.
 
 [Annual factors](../examples/weighted_geometric_mean.mojo) · [Tests](../tests/test_weighted_geometric_mean.mojo)
+
+## E392 · Weighted harmonic mean
+
+`WeightedHarmonicMean()` uses the full E391 interface,
+domain, errors, empty behavior and cost bounds. It
+computes Σw / Σ(w/x). If w = f·2ᵉ and x = g·2ᵈ,
+accumulate f at scale e and f/g at scale e−d. The
+positive fractional ratio stays between 1/2 and 2
+even when the full ratio cannot be represented.
+The two sums can have very different common powers.
+Divide their normalized totals first and apply the
+difference of powers to that quotient. Both scales
+are retained through merges. As with E390, very
+small relative contributions can round away.
+
+[Unequal distances](../examples/weighted_harmonic_mean.mojo) · [Tests](../tests/test_weighted_harmonic_mean.mojo)
