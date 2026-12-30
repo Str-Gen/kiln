@@ -122,6 +122,10 @@ Check each numerical contract for floating-point options such as
 | [Reverse a tensor axis](indexed-tensor.md) | `example-reversed-tensor` |
 | [Take a signed tensor slice](indexed-tensor.md) | `example-signed-tensor-slice` |
 | [Borrow a plane from a tensor](indexed-tensor.md) | `example-tensor-plane` |
+| [Delete a row and column for an exact minor](exact-matrix.md) | `example-exact-minor` |
+| [Expand a determinant by cofactors](exact-matrix.md) | `example-exact-cofactors` |
+| [Compute an adjugate with its determinant](exact-matrix.md) | `example-exact-adjugate` |
+| [Invert an integer matrix over the rationals](exact-matrix.md) | `example-exact-inverse` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

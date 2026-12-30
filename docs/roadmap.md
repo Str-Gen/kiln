@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E276 and
-F001–F204. The next groups are [exact fixed matrices](../prompts/e-persistent.md#wave-70--exact-fixed-matrices)
+for supported subsets and gaps by module. Kiln implements E001–E280 and
+F001–F204. The next groups are [histogram matching and adaptive equalization](../prompts/e-persistent.md#wave-71--histogram-matching-and-adaptive-equalization)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -60,6 +60,7 @@ are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
 | [Weighted tails](../prompts/e-persistent.md#wave-67--weighted-tails) | E265–E268 [Weighted cuts, whole and coherent means with variates](e-series/review-wave67.md) | [Exact mass and ties](weighted-tails.md) |
 | [Checked numeric conversions](../prompts/e-persistent.md#wave-68--checked-numeric-conversions) | E269–E272 [Checked floating destinations and SIMD diagnostics](e-series/review-wave68.md) | [Range and precision](float-conversion.md) |
 | [Signed array views](../prompts/e-persistent.md#wave-69--signed-array-views) | E273–E276 [Reindexing, negative steps and rank reduction](e-series/review-wave69.md) | [Labels and borrowed projections](indexed-tensor.md) |
+| [Exact fixed matrices](../prompts/e-persistent.md#wave-70--exact-fixed-matrices) | E277–E280 [Exact minors, cofactor tables, adjugates and rational inverses](e-series/review-wave70.md) | [Integer matrix bounds](exact-matrix.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

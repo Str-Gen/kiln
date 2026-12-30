@@ -70,9 +70,25 @@ through MatrixRead. Test full-range integers and exact identities.
 | E279 | Exact adjugate | Verify both matrix products against det(A) times identity, including rank-deficient cases. |
 | E280 | Checked exact rational inverse | Reject exactly singular matrices and require zero rational residual on both sides. |
 
+## Wave 71 · Histogram matching and adaptive equalization
+
+[Boost.GIL](https://github.com/boostorg/gil/tree/9f4045a3cd8925cb66079cb38ef56584927ad1e2/include/boost/gil/image_processing)
+provides sparse histograms, matching and adaptive equalization.
+Reuse Kiln's borrowed rasters, color views and gray histogram.
+Preserve the [existing equalizer](../docs/image-analysis.md) for
+plain cumulative mapping. Test padded and bottom-up images at
+scalar and vector widths and specify rounding independently.
+
+| ID | Contract | Check |
+|---|---|---|
+| E281 | Match grayscale cumulative histograms and retain an owned intensity map | Exhaust occupied target bins, compare rational distances and choose lower ties. |
+| E282 | Match RGB channels of color views | Extract canonical planes independently and retain source alpha and order. |
+| E283 | Equalize a clipped histogram | Redistribute all clipped mass without exceeding the integer cap. Compare explicit counts and unclipped output. |
+| E284 | Blend neighboring tile maps | Evaluate at pixel centers with incomplete edge tiles. Check constants and single-tile parity. |
+
 ## Following priorities
 
-Continue E281–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E285–E328 in [table order](persistent.md#blue1--24-waves).
 Add detailed contracts here as gaps are checked. When four rows
 remain, append eight new four-operation waves, keeping the IDs
 unique and prioritizing recurring uses, prerequisites and strong
