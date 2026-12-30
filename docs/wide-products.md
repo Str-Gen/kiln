@@ -76,3 +76,11 @@ its complement. Check the original quotient against
 the signed limit less the increment. Even with
 the minimum signed divisor, every remainder
 magnitude fits in the positive signed range.
+
+For UInt128 operands the same call returns
+`(UInt128, UnsignedResidual)`. A rounded-up
+quotient has a negative residual whose magnitude
+can exceed Int128.max. Zero is nonnegative.
+`wrapped()` gives the residual modulo 2^128.
+Reject the quotient step if it would increment
+UInt128.max. The same bounds and ownership apply.

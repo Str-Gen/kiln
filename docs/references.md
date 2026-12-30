@@ -12656,3 +12656,9 @@ and `%` directly where the intermediate product
 and truncated quotient both fit. All 360,448
 decisions and residuals matched, including 3,442
 direct word divisions.
+
+For E360 repeat E359 with unsigned inputs and
+range. Form the residual in signed `cpp_int`
+and compare its mathematical value including
+sign. All 360,448 decisions and residuals agreed
+with 4,096 direct word divisions.

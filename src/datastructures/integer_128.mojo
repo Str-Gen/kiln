@@ -322,3 +322,22 @@ def rounded_product_div_rem(
             divisor - r, not product_negative
         )
     return _signed(q, negative), _signed(r, product_negative)
+
+
+def rounded_product_div_rem(
+    x: UInt128,
+    y: UInt128,
+    d: UInt128,
+    rule: DivisionRounding = DivisionRounding.toward_zero,
+) raises WideIntegerError -> Tuple[UInt128, UnsignedResidual]:
+    """Return rounded q and signed residual r with x*y = q*d + r and |r| < d.
+
+    Zero d raises division_by_zero before checking the quotient for overflow.
+    Fixed time bound and constant space. No mutation or allocation.
+    """
+    var q, r = _product_divide(x, y, d)
+    if _increment(rule, False, False, q, r, d):
+        if q == UInt128.max:
+            raise WideIntegerError.overflow
+        return q + 1, UnsignedResidual(True, d - r)
+    return q, UnsignedResidual(False, r)
