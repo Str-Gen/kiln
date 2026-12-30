@@ -150,8 +150,9 @@ struct SobelGradient[lanes: Int = 8](Copyable, Movable, _Fields):
         self._rows = image.height()
         self._edge = edge
         var count = _raster_count(self._cols, self._rows, 2)
-        self._dx = List[Int16](length=count, fill=0)
-        self._dy = List[Int16](length=count, fill=0)
+        # Both outputs are fully written by the nonthrowing row pass.
+        self._dx = List[Int16](unsafe_uninit_length=count)
+        self._dy = List[Int16](unsafe_uninit_length=count)
         _sobel[Self.lanes, True](
             image._pixels.as_imm(),
             self._cols,
@@ -189,7 +190,7 @@ struct SobelGradient[lanes: Int = 8](Copyable, Movable, _Fields):
         SIMD[.int64, w], SIMD[.int64, w], SIMD[.int64, w]
     ]:
         # Widen signed differences before forming structure tensor entries.
-        # The box filter requests only complete runs within a packed row.
+        # The caller admits the full run within both packed planes.
         var dx = self._dx.unsafe_ptr().unsafe_load[width=w](at).cast[.int32]()
         var dy = self._dy.unsafe_ptr().unsafe_load[width=w](at).cast[.int32]()
         return (
@@ -222,9 +223,10 @@ struct SobelHessian[lanes: Int = 8](Copyable, Movable, _Fields):
         self._cols = g.width()
         self._rows = g.height()
         var count = _raster_count(self._cols, self._rows, 2)
-        self._xx = List[Int16](length=count, fill=0)
-        self._xy = List[Int16](length=count, fill=0)
-        self._yy = List[Int16](length=count, fill=0)
+        # The two nonthrowing passes initialize each requested slot once.
+        self._xx = List[Int16](unsafe_uninit_length=count)
+        self._xy = List[Int16](unsafe_uninit_length=count)
+        self._yy = List[Int16](unsafe_uninit_length=count)
         _sobel[Self.lanes, True](
             g.dx(),
             self._cols,
@@ -277,12 +279,42 @@ struct SobelHessian[lanes: Int = 8](Copyable, Movable, _Fields):
     ](self, at: Int) -> Tuple[
         SIMD[.int64, w], SIMD[.int64, w], SIMD[.int64, w]
     ]:
-        # Called only on full runs within a packed row.
+        # The caller admits the full run within the packed planes.
         return (
             self._xx.unsafe_ptr().unsafe_load[width=w](at).cast[.int64](),
             self._xy.unsafe_ptr().unsafe_load[width=w](at).cast[.int64](),
             self._yy.unsafe_ptr().unsafe_load[width=w](at).cast[.int64](),
         )
+
+
+@inline(.always)
+def _score[
+    w: Int, penalty: Bool
+](
+    a: SIMD[.int64, w], b: SIMD[.int64, w], c: SIMD[.int64, w], k: Float64
+) -> SIMD[.float64, w]:
+    var xy = b.cast[.float64]()
+    var score = a.cast[.float64]() * c.cast[.float64]() - xy * xy
+    comptime if penalty:
+        var trace = (a + c).cast[.float64]()
+        score -= SIMD[.float64, w](k) * trace * trace
+    return score
+
+
+def _pointwise[
+    F: _Fields, //, w: Int
+](data: F, count: Int, k: Float64) -> List[Float64]:
+    # The packed fields share one extent. Full blocks and the tail
+    # cover that extent exactly, even when crossing row boundaries.
+    var result = List[Float64](unsafe_uninit_length=count)
+    var end = count - count % w
+    for i in range(0, end, w):
+        var a, b, c = data._entries[w](i)
+        result.unsafe_ptr().unsafe_store(i, _score[w, F._penalty](a, b, c, k))
+    for i in range(end, count):
+        var a, b, c = data._entries[1](i)
+        result[i] = _score[1, F._penalty](a, b, c, k)
+    return result^
 
 
 struct _Columns:
@@ -321,6 +353,34 @@ struct _Columns:
             self._add[1, add](data, base, x)
             x += 1
 
+    @inline(.always)
+    def _three[w: Int](self, x: Int) -> SIMD[.int64, w]:
+        # A run of w complete 3-column windows needs w+2 inputs.
+        var ptr = self.sums.unsafe_ptr()
+        return (
+            ptr.unsafe_load[width=w](x)
+            + ptr.unsafe_load[width=w](x + 1)
+            + ptr.unsafe_load[width=w](x + 2)
+        )
+
+    def triplets[
+        w: Int, penalty: Bool
+    ](self, mut result: List[Float64], base: Int, k: Float64):
+        var n = self.cols - 2
+        var end = n - n % w
+        for x in range(0, end, w):
+            var a = self._three[w](x)
+            var b = self._three[w](x + self.cols)
+            var c = self._three[w](x + 2 * self.cols)
+            result.unsafe_ptr().unsafe_store(
+                base + x, _score[w, penalty](a, b, c, k) / 81
+            )
+        for x in range(end, n):
+            var a = self._three[1](x)
+            var b = self._three[1](x + self.cols)
+            var c = self._three[1](x + 2 * self.cols)
+            result[base + x] = _score[1, penalty](a, b, c, k) / 81
+
     def write[
         penalty: Bool
     ](
@@ -345,11 +405,7 @@ struct _Columns:
                 a += self.sums[i + side] - self.sums[i]
                 b += self.sums[cols + i + side] - self.sums[cols + i]
                 c += self.sums[2 * cols + i + side] - self.sums[2 * cols + i]
-            var score = Float64(a) * Float64(c) - Float64(b) * Float64(b)
-            comptime if penalty:
-                var trace = Float64(a + c)
-                score -= k * trace * trace
-            result[base + x] = score / divisor
+            result[base + x] = _score[1, penalty](a, b, c, k) / divisor
 
 
 def _response[
@@ -364,6 +420,8 @@ def _response[
     var small = min(cols, rows)
     if small == 0 or r > (small - 1) // 2:
         return List[Float64](length=count, fill=0)
+    if r == 0:
+        return _pointwise[lanes](data, count, k)
     # A fitting square cannot exceed the checked image area.
     var side = 2 * r + 1
     var area = side * side
@@ -378,7 +436,10 @@ def _response[
         if y > r:
             sums.row[lanes, False](data, y - r - 1)
         sums.row[lanes, True](data, y + r)
-        sums.write[F._penalty](result, y * cols + r, side, divisor, k)
+        if r == 1:
+            sums.triplets[lanes, F._penalty](result, y * cols + r, k)
+        else:
+            sums.write[F._penalty](result, y * cols + r, side, divisor, k)
     return result^
 
 
