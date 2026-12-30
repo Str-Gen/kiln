@@ -50,6 +50,19 @@ def test_overwide_signed_residual_and_overflow() raises:
         check(UInt128(i), UInt128(7), UInt128(2))
 
 
+def test_estimate_boundaries() raises:
+    # First quotient estimate reaches the radix, then examples
+    # requiring one and two corrections in normalized long division.
+    var m = UInt128.max
+    var limb = UInt128(UInt64.max)
+    check(m - 1, m, m)
+    check(m - 1, limb, m)
+    check(m, limb, (UInt128(1) << 127) + limb)
+    for k in range(1, 64):
+        var d = ((UInt128(1) << 127) + limb) >> UInt128(k)
+        check(m, limb >> UInt128(k), d)
+
+
 def test_divisor_digits() raises:
     var seed = UInt64(20261230)
     for i in range(384):

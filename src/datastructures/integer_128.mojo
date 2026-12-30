@@ -1,4 +1,5 @@
 """Saturating arithmetic, rounded quotients and midpoints for 128-bit words."""
+from std.bit import count_leading_zeros, count_trailing_zeros
 from std.memory import bitcast
 
 
@@ -276,6 +277,27 @@ def checked_multiply_add[
     return result
 
 
+def _quotient_digit(
+    prefix: UInt128, digit: UInt64, divisor: UInt128
+) -> Tuple[UInt128, UInt128]:
+    # Divide a three-digit value by a normalized two-digit divisor.
+    # The leading digit alone overestimates by at most two.
+    var top = divisor >> 64
+    var q = min(prefix // top, UInt128(UInt64.max))
+    var rest = prefix - q * top
+    var tail = (rest << 64) | UInt128(digit)
+    var cost = q * UInt128(UInt64(divisor))
+    var r = tail - cost
+    # If rest spills into the third digit, tail had a hidden 2^128
+    # and subtraction necessarily leaves a nonnegative remainder.
+    if not (rest >> 64) and tail < cost:
+        var fixed = r + divisor
+        if fixed < r:
+            return q - 1, fixed
+        return q - 2, fixed + divisor
+    return q, r
+
+
 def _product_divide(
     a: UInt128, b: UInt128, d: UInt128
 ) raises WideIntegerError -> Tuple[UInt128, UInt128]:
@@ -286,16 +308,24 @@ def _product_divide(
         raise WideIntegerError.overflow
     if not high:
         return low // d, low % d
-    # The upper word is a partial remainder. Each bit shifted out
-    # of the low word leaves room for one more quotient bit.
-    for _ in range(128):
-        var carry = high >> 127
-        high = (high << 1) | (low >> 127)
-        low <<= 1
-        if carry or high >= d:
-            high -= d
-            low |= 1
-    return low, high
+    if (d & (d - 1)) == 0:
+        var bits = count_trailing_zeros(d)
+        # d=1 is already resolved by the high-word checks.
+        return (high << (128 - bits)) | (low >> bits), low & (d - 1)
+    if not (d >> 64):
+        var first = (high << 64) | (low >> 64)
+        var upper = first // d
+        var last = ((first % d) << 64) | UInt128(UInt64(low))
+        return (upper << 64) | (last // d), last % d
+
+    var shift = UInt128(count_leading_zeros(UInt64(d >> 64)))
+    var divisor = d << shift
+    if shift:
+        high = (high << shift) | (low >> (128 - shift))
+        low <<= shift
+    var q1, r1 = _quotient_digit(high, UInt64(low >> 64), divisor)
+    var q0, r0 = _quotient_digit(r1, UInt64(low), divisor)
+    return (q1 << 64) | q0, r0 >> shift
 
 
 def rounded_product_div_rem(
