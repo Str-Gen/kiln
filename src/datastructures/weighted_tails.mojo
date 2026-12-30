@@ -4,9 +4,16 @@ from std.collections import MutSpan
 from std.math import isfinite
 from std.sys import size_of
 from ._big_division import _right_words
-from ._exact_products import _Factor, _magnitude, _round_bins
+from ._exact_products import (
+    _Bins,
+    _Factor,
+    _add_product,
+    _magnitude,
+    _round_bins,
+)
 from ._weight_grid import _CumulativeWeights, _WeightBoundary, _unit_of
 from .big_integer import BigInt
+from .big_rational import _ratio_to_float64
 from .bounds import lower_bound
 from .selection import _heap_sort, _sift_down
 from .statistics import StatisticsError
@@ -37,6 +44,13 @@ struct _Row(ImplicitlyCopyable):
 
 def _nearer(a: _Row, b: _Row) -> Bool:
     return a.key < b.key or (a.key == b.key and a.index < b.index)
+
+
+def _signed_total[n: Int](mut bins: Array[Int128, n]) -> BigInt:
+    var negative, top = _magnitude(bins)
+    var total = _integer(bins, 0, top)
+    total._negative = negative
+    return total^
 
 
 struct WeightedTailStats(Copyable, Movable, Sized):
@@ -156,8 +170,7 @@ struct WeightedTailSummary(Copyable, Movable, Sized):
             return
         _heap_sort(MutSpan(self._rows), _nearer)
         var digits = source._mass.copy()
-        var _, hi = _magnitude(digits)
-        self._mass = _integer(digits, 0, hi)
+        self._mass = _signed_total(digits)
         var scaled = BigInt(
             _words=_right_words(self._mass._words, source._unit, False),
             negative=False,
@@ -210,3 +223,28 @@ struct WeightedTailSummary(Copyable, Movable, Sized):
     def quantile(self, p: Float64) raises StatisticsError -> Float64:
         """Return cut(p).value under the same validity and cost bounds."""
         return self._rows[self._position(p)].key
+
+    def _prefix(self, stop: Int) -> Tuple[BigInt, BigInt]:
+        # Return exact weight and weighted value in units of 2^-1074
+        # and 2^-2148 respectively, excluding the row at stop.
+        var mass = _Digits(fill=0)
+        var dot = _Bins(fill=0)
+        for i in range(stop):
+            ref row = self._rows[i]
+            var weight = _Factor(row.weight)
+            _ = _accumulate(mass, weight)
+            _add_product(dot, _Factor(row.key), weight, 1)
+        return _signed_total(mass), _signed_total(dot)
+
+    def whole_mean(self, p: Float64) raises StatisticsError -> Float64:
+        """Average all rows through cut(p), using the whole boundary weight.
+
+        Same errors as cut. Round once, with +0 for an exact zero.
+        O(rank+log(r+1)) time and O(1) bounded scratch. No mutation.
+        """
+        var end = self._position(p)
+        if self._rows[0].key == self._rows[end].key:
+            var x = self._rows[end].key
+            return x if x else 0
+        var mass, dot = self._prefix(end + 1)
+        return _ratio_to_float64(dot, mass, -1074)

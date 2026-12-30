@@ -10850,3 +10850,16 @@ fraction with low bit set, positive sign and exponent field
 .7, .9 and the predecessor of one. Scale weights and probabilities
 by 2¹⁰⁷⁴, stable-sort and compare integer cross products. All 28,672
 results agreed, including the exact bits of 19,637 covered cuts.
+
+For whole-row means include `weighted_tail_mean.hpp` and
+`tail_mean.hpp`. Request `non_coherent_weighted_tail_mean<Side>`.
+Repeat both panels. Compare the first to the integer dot product
+divided by the sum of quarter weights through the crossing row.
+All 16,576 eligible Boost calls agreed exactly. In the exponent
+panel, binary-search the positive binary64 encodings for the largest
+value no greater than the exact absolute mean by cross multiplication.
+Compare twice the numerator with the sum of adjacent scaled values
+times the denominator, select the even encoding on a tie, then
+restore the sign. This checks rounding independently of long division.
+All 59,392 query results across the two panels agreed bitwise or
+raised the expected missing-prefix error.

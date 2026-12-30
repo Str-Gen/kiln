@@ -75,3 +75,27 @@ The pinned stdlib supplies stable sorting for the test model.
 The weighted cut uses exact products of binary64 inputs. For example,
 binary64 0.1 times ten exceeds one in exact arithmetic, so masses
 1 and 9 put that lower cut on the second row.
+
+## Whole-row mean
+
+[Example](../examples/weighted_tail_mean.mojo) · [Integer and cancellation tests](../tests/test_weighted_tail_mean.mojo)
+
+`summary.whole_mean(p)` includes the full weight of every row
+through the cut, even when only a fraction of that last row would
+reach the target. For rank k compute Σ wx / Σ w on that prefix.
+The result is a convex combination and finite. Round once to
+nearest binary64, ties to even. Exact zero becomes positive zero.
+A nonzero negative result rounding to zero keeps its sign. The same
+probability and cache checks as `cut` apply. Cost is O(k+log(r+1))
+with O(1) bounded scratch for binary64 and machine counts.
+The query borrows the snapshot and returns an independent scalar.
+
+Each term is split into at most three signed base-2⁶⁰ digits in
+units of 2⁻²¹⁴⁸. A product needs at most 4,196 bits. With the count
+limit each bin stays inside signed 128-bit range before carrying,
+and 72 bins suffice after carrying. Divide the resulting signed
+integer by the prefix weight coefficient with scale 2⁻¹⁰⁷⁴ and
+round directly on the destination grid. Thus both sums can exceed
+binary64 and the numerator can cancel to a single low bit.
+Equal endpoint values imply a constant sorted prefix, allowing an
+early return.
