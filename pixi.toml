@@ -401,6 +401,7 @@ test-f-series = { depends-on = [
     "test-json-merge-diff",
     "test-intrusive-reverse",
     "test-intrusive-rotate",
+    "test-intrusive-merge",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -797,6 +798,7 @@ example-f-series = { depends-on = [
     "example-json-merge-diff",
     "example-intrusive-reverse",
     "example-intrusive-rotate",
+    "example-intrusive-merge",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1586,6 +1588,8 @@ test-intrusive-reverse = "mojo run -I src tests/test_intrusive_reverse.mojo"
 example-intrusive-reverse = "mojo run -I src examples/intrusive_reverse.mojo"
 test-intrusive-rotate = "mojo run -I src tests/test_intrusive_rotate.mojo"
 example-intrusive-rotate = "mojo run -I src examples/intrusive_rotate.mojo"
+test-intrusive-merge = "mojo run -I src tests/test_intrusive_merge.mojo"
+example-intrusive-merge = "mojo run -I src examples/intrusive_merge.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

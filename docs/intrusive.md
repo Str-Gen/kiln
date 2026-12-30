@@ -113,3 +113,27 @@ cut from the nearer endpoint, close the old ends and open at
 the cut. Each of the two runs retains its order. This takes
 O(1+min(r,n−r)) time and O(1) space for a nonempty list and
 constant time and space for an empty one.
+
+## F395 · Merge two ordered lists
+
+`view.merge[hook](target, source, less=before)` transfers all
+source members to the target in stable sorted order. Both lists
+must be sorted by the same nonraising strict weak ordering on
+borrowed payloads. Do not edit the lists or sort keys during
+comparison. Omit `less` to use ascending order on Comparable
+payloads. Hook zero is the default.
+
+Validate target then source even for an empty list. An invalid
+group raises `HookError.invalid_group` before any comparison.
+Merging a list into itself or from an empty source does nothing.
+If target is empty, source members retain their order. Otherwise
+take the smaller front, preferring the target on ties. The
+result prefix stays sorted and every remaining record compares
+no earlier than its last member. All transferred records report
+the target group and the original source becomes empty.
+
+No payload moves or allocation. Saved indices and addresses
+remain valid. Neighbors and owners on this hook can change.
+Other hooks are untouched. For m and n members, use O(1+m+n)
+time with at most max(0,m+n−1) comparisons and O(1) scratch.
+Sorted input is a precondition. The method does not check it.

@@ -1,6 +1,7 @@
 """Intrusive lists and queues over caller-owned, fixed record spans."""
 from std.collections import Array, MutSpan
 from std.sys import size_of
+from .bounds import _ascending
 
 
 enum HookError(Equatable, ImplicitlyCopyable, Writable):
@@ -319,6 +320,74 @@ struct IntrusiveLists[T: Movable & Deinitable, hooks: Int, o: MutOrigin](
         self._join[hook](k, head.last, head.first)
         self._join[hook](k, _END, pivot)
         self._join[hook](k, last, _END)
+
+    def _merge_runs[
+        h: Int, transfer: Bool
+    ](
+        mut self,
+        k: Int,
+        group: Int,
+        var tail: Int,
+        var left: Int,
+        left_stop: Int,
+        var right: Int,
+        right_stop: Int,
+        less: Some[def(Self.T, Self.T) -> Bool],
+    ) -> Int:
+        # Append two half-open runs to the finished prefix. Save
+        # each successor before the old links can be overwritten.
+        while left != left_stop or right != right_stop:
+            var i: Int
+            if left == left_stop or (
+                right != right_stop
+                and less(self._nodes[right].value, self._nodes[left].value)
+            ):
+                i = right
+                right = self._nodes[i]._links[h].following
+                comptime if transfer:
+                    self._nodes[i]._links[h].group = group
+            else:
+                i = left
+                left = self._nodes[i]._links[h].following
+            self._join[h](k, tail, i)
+            tail = i
+        return tail
+
+    def merge[
+        hook: Int = 0
+    ](
+        mut self,
+        target: Int,
+        source: Int,
+        *,
+        less: Some[def(Self.T, Self.T) -> Bool],
+    ) raises HookError:
+        """Stably transfer a sorted source into a sorted target.
+
+        Require a common nonraising strict weak ordering. Check both
+        groups first. Equal groups or an empty source do nothing.
+        Use O(1+m+n) work, constant scratch and no payload moves.
+        """
+        var k = self._head[hook](target)
+        var s = self._head[hook](source)
+        if k == s or not self._heads[s].count:
+            return
+        var a = self._heads[k]
+        var b = self._heads[s]
+        var last = self._merge_runs[hook, True](
+            k, target, _END, a.first, _END, b.first, _END, less
+        )
+        self._join[hook](k, last, _END)
+        self._heads[k].count = a.count + b.count
+        self._heads[s] = _Head(_END, _END, 0)
+
+    def merge[
+        hook: Int = 0
+    ](mut self, target: Int, source: Int) raises HookError where conforms_to(
+        Self.T, Comparable
+    ):
+        """Merge ascending lists with the same checks, effects and bounds."""
+        self.merge[hook](target, source, less=_ascending[Self.T])
 
     def splice_before[
         hook: Int = 0

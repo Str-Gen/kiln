@@ -13917,3 +13917,14 @@ otherwise, passing the magnitude. Compare both directions.
 All 16,641 traces agreed. Compare signed rotations with the
 pinned Deque on nonempty data with spare capacity. Check the
 full Int range and empty lists against modular index arithmetic.
+
+For F395 assign each record key ID modulo seven and enumerate
+the same lengths and cuts. Put all IDs below the cut in the
+first list, the rest in the second. Within a list insert in
+increasing key then ID order. Merge the second into the first
+with a strict key comparator. Both complete traversals and sizes
+agreed in all 8,385 cases. The native oracle applies the pinned
+`sort[stable=True]` to a concatenation of the original ID lists.
+Also test a reverse ordering with move-only records and count
+destructions, moves and comparisons. A compile probe checks that
+a throwing comparison cannot be passed to merge.
