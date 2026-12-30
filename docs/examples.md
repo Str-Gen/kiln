@@ -209,6 +209,10 @@ Check each numerical contract for floating-point options such as
 | [Map environment names](program-options.md#f374--map-environment-names) | `example-mapped-environment` |
 | [Split a quoted command](program-options.md#f375--split-quoted-command-arguments) | `example-split-command-line` |
 | [Format option help](program-options.md#f376--describe-registered-options) | `example-option-help` |
+| [Index owners by a projected key](pointer-hash.md#f377--index-an-owner-by-a-projected-key) | `example-pointer-hash-set` |
+| [Retry a rejected owner](pointer-hash.md#f378--keep-rejected-owners) | `example-pointer-set-insert` |
+| [Extract and reindex an object](pointer-hash.md#f379--recover-an-object-and-its-stored-key) | `example-pointer-set-extract` |
+| [Transfer from IDs to names](pointer-hash.md#f380--transfer-between-owner-sets) | `example-pointer-set-transfer` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
