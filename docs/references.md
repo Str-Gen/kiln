@@ -12542,3 +12542,11 @@ original address, release on clear and total destruction. In native
 tests also compare ownership and ordinary lookup with the pinned
 `std.collections.Dict` using `std.memory.OwnedPointer`. Neither
 Dict nor Boost has the identical compile-time probe-width policy.
+
+For F326 use a fixed 32-bit LCG from seed 20261230 and 8192 attempted
+inserts and exchanges over 257 keys, all colliding. On duplicates
+precheck Boost membership and keep the incoming unique pointer on
+the caller side. Direct Boost insertion would destroy it. Compare
+key, outcome, retained owner, lookup, live size and drop count after
+each operation. Native tests include all widths, distinct equivalent
+keys and supplying an empty optional.

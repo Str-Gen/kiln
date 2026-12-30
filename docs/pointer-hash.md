@@ -33,3 +33,22 @@ Growth with capacity C′ costs expected O(1 + C + C′), worst
 O(1 + C + C′ + n²) for collisions. Storage is O(1 + C) plus payloads,
 with a second array during growth. Costs exclude user operations.
 See [comparison notes](references.md#unordered-pointer-owners).
+
+## F326 · Checked insertion and exchange
+
+`insert(key^, owner^)` consumes both arguments. On success it returns
+None. A duplicate returns the incoming owner untouched and leaves the
+original key, address and value intact. A capacity error consumes the
+arguments and leaves the map intact. To keep the owner on every
+failure, pass a mutable `Optional[OwnedPointer[T]]` to
+`try_insert(key^, pending)`. The key is consumed. The optional empties
+only on success, signalled by true. An empty optional or duplicate
+returns false. Hashing, lookup and any required growth happen before
+the transfer.
+
+`replace(key, owner^)` keeps the resident key and returns the previous
+owner. A miss raises `PointerContainerError.missing_key` and consumes
+the incoming owner. Replacement has lookup bounds. Both insertions
+take expected amortized O(1), with the probe or growth bounds above
+for one call and constant additional space outside rehash. A duplicate
+does not trigger growth. No stored payload is relocated.

@@ -1,7 +1,7 @@
 """Unique owners over scalar or grouped hashing. See docs/pointer-hash.md."""
 
 from std.memory import OwnedPointer
-from .hash_map import HashMap, _default_hash
+from .hash_map import HashEntry, HashMap, _default_hash
 from .pointer_container import PointerContainerError
 
 
@@ -77,3 +77,49 @@ struct PointerHashMap[
     def clear(mut self):
         """Drop all owners and retain capacity in O(1 + capacity)."""
         self._owners.clear()
+
+    def try_insert(
+        mut self, var key: Self.K, mut pending: Optional[OwnedPointer[Self.T]]
+    ) raises -> Bool:
+        """Consume the key and adopt a pending owner only on success.
+
+        An empty optional or duplicate returns False. On False or a
+        capacity error preserve the optional and all existing entries.
+        Expected amortized O(1). See HashMap.insert for rehash bounds.
+        """
+        if not pending:
+            return False
+        var digest = Self.hash_key(key)
+        var found, index = self._owners._prepare(key, digest)
+        if found:
+            return False
+        # The vacancy is valid even after growth. No failure remains
+        # between taking the incoming owner and installing the entry.
+        self._owners._insert_at(index, digest, HashEntry(key^, pending.take()))
+        return True
+
+    def insert(
+        mut self, var key: Self.K, var owner: OwnedPointer[Self.T]
+    ) raises -> Optional[OwnedPointer[Self.T]]:
+        """Return the incoming owner on a duplicate and None on insertion.
+
+        Consume the key in either case. A capacity error consumes both
+        arguments. Same costs as try_insert, including empty input.
+        """
+        var pending = Optional(owner^)
+        _ = self.try_insert(key^, pending)
+        return pending^
+
+    def replace(
+        mut self, key: Self.K, var owner: OwnedPointer[Self.T]
+    ) raises PointerContainerError -> OwnedPointer[Self.T]:
+        """Exchange a present owner without changing its key.
+
+        A miss raises missing_key and consumes the argument, including
+        in an empty map. Expected O(1), worst O(1 + capacity).
+        """
+        var found, index = self._owners._probe(key)
+        if not found:
+            raise PointerContainerError.missing_key
+        swap(self._owners._slots[index].entry.value().value, owner)
+        return owner^
