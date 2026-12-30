@@ -12090,13 +12090,13 @@ im[j] = (((j²+11j+2s) mod 31)−15)/16
 
 Compare every component at widths 1, 2, 4 and 8. Allow
 10⁻¹¹ times max(1, sum of input magnitudes). All 442,392
-complex bins agreed within 3.33×10⁻¹⁶ on that scale.
+complex bins agreed within 3.85×10⁻¹⁶ on that scale.
 Compile a separate `FFTPlan[16](2)` and require rejection.
 
 For E330 use the same inputs as spectra and call
 `inverse_transform(input,output)`. Divide the input
 magnitude sum by n before taking the maximum with one.
-All 442,392 complex outputs agreed within 3.31×10⁻¹⁶
+All 442,392 complex outputs agreed within 3.69×10⁻¹⁶
 on this scale at the same tolerance.
 
 For E331 apply `real_fft<std::complex<long double>>::transform`
@@ -12123,7 +12123,7 @@ This uses a different spectral product from the single
 packed transform in Kiln. Allow 10⁻¹¹ times the larger
 of one and the product of the two absolute input sums.
 All 506,588 coefficients across four widths passed
-within 7.41×10⁻¹⁷ on this scale.
+within 8.79×10⁻¹⁷ on this scale.
 
 ## Boost.Histogram growing axes
 

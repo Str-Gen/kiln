@@ -174,6 +174,10 @@ Check each numerical contract for floating-point options such as
 | [Measure pooled shortfalls](threshold-tails.md) | `example-mean-excess` |
 | [Fit an excess model](threshold-tails.md) | `example-tail-fit` |
 | [Estimate return levels](threshold-tails.md) | `example-return-level` |
+| [Find spectral peaks](fourier-transforms.md) | `example-fft-plan` |
+| [Remove a DC component](fourier-transforms.md) | `example-inverse-fft` |
+| [Filter alternating noise](fourier-transforms.md) | `example-real-fft` |
+| [Multiply polynomials](fourier-transforms.md) | `example-linear-convolution` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
