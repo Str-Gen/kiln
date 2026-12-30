@@ -12323,3 +12323,47 @@ the size and exact text. Cycle destination offsets
 short at widths 1, 4 and 8. All 130,776 records
 agreed. Independently sweep capacities 0 through
 24 for both letter cases in the native suite.
+
+E344 compares three methods. Use
+[Boost.Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+under BSL-1.0 to adjudicate exact binary exponents.
+For a fixed target, express each positive encoding
+as an integer number of minimum subnormals. A normal
+with biased field E and fraction F contributes
+(2^f+F) × 2^(E−1), where f is the fraction width.
+Include the next power of two past the largest finite
+value as a final sentinel. Convert the complete hex
+coefficient to `cpp_int`, align both sides by powers
+of two, binary search adjacent encodings and compare
+twice the input with their sum. Break ties by parity.
+Map a rounded zero from nonzero input or the sentinel
+to a range error. Compare signed encodings or exact
+error and end position to Kiln at all three widths.
+
+Start the E341 recurrence again, interleaving both
+formats. At i = 0,…,65535 use the canonical finite
+text from the sign adapter and Kiln respectively.
+At i = 65536,…,98303 use a minus for odd i, then
+`0.` for multiples of three or `1.` otherwise.
+Append the minimal lower-case hex digits of the
+state and its 64-bit complement, then `p` followed
+by (47i mod (2r+1))−r in decimal with r = 160 or
+1100 for binary32 or binary64. Require identical
+input bytes. All 196,306 records matched the exact
+search, including 5,820 range errors.
+
+Direct `from_chars(..., chars_format::hex)` differed
+on every such record, including 66,611 end-position
+differences. A separate compilation of `from_chars.cpp`
+confirmed that `1p+1` yields 10 and `1.8p+0` yields
+2.4. The upstream [scientific hex tests](https://github.com/boostorg/charconv/blob/cca644c37d2b1d39e347fbea0766d0e328d4a6f5/test/from_chars_float.cpp)
+also expect decimal scaling. Use a separate comparison
+where the interpretations overlap. With the first
+65,539 state updates use the low 23 bits of the
+high word for binary32 and the low 51 bits of the
+state for binary64. Format as hex integers with a
+minus on odd i and uppercase on multiples of three.
+All 131,078 values and end positions agreed with
+Boost.Charconv and with exact integer conversion.
+Separate compilation probes reject binary16 output,
+integer parsing targets and width three.

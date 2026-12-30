@@ -94,3 +94,70 @@ Run `pixi run test-format-hex-float` for
 [capacity and guard checks](../tests/test_format_hex_float.mojo)
 and `pixi run example-format-hex-float` for
 [writing into a buffer](../examples/format_hex_float.mojo).
+
+## E344 · Exact prefix parsing
+
+`parse_hex_float[dtype, width=1](bytes)` returns
+the nearest binary32 or binary64 value and consumed
+byte count. Round exact ties to even. Borrow the
+input without mutation or retention. Use O(1+n)
+time for n bytes, O(1) scratch and no allocation.
+Widths 1, 4 and 8 may inspect complete groups within
+the span beyond the first delimiter. Only the valid
+prefix counts.
+
+Allow a leading minus, one or more hexadecimal digits
+across an optional point, and an optional `p` or `P`
+followed by a signed or unsigned decimal exponent.
+Accept either letter case. Use powers of **two**.
+A leading plus, whitespace, NaN and infinity are
+outside the grammar. No `0x` introducer is recognized.
+The prefix of `0x10` is zero, one byte long. An
+incomplete exponent remains unconsumed. Thus
+`1.8P-` yields (1.5, 3) and `1e+2` yields (30, 2)
+since e is a hexadecimal digit. Check the returned
+length to require a complete token.
+
+An empty input or absent significand digits raise
+`HexFloatError.invalid_syntax()`. A nonzero value
+rounding to zero or infinity raises
+`HexFloatError.out_of_range(consumed)` after the
+whole valid exponent has been scanned. Exact zero
+retains its sign at every exponent.
+
+### Why one rounding suffices
+
+1. Let B count digits before the point and L count
+   initial zero digits on either side. Keep the first
+   K ≤ 16 significant nibbles as an unsigned word A.
+   The truncated magnitude is A × 2^(e+4(B−L−K)).
+   Record whether any later digit is nonzero. A full
+   word has at least 61 significant bits, so beyond
+   the 53-bit precision and the rounding bit any
+   discarded tail only affects the tie test.
+2. Count the exponent in signed 128-bit arithmetic.
+   After its magnitude reaches 4×Int.max + 4096,
+   further digits cannot bring it back into range
+   even with the longest possible opposing shift.
+   Still scan them to return the right length.
+3. For nonzero A, align its top bit to position 63.
+   Let h be that bit's binary exponent, m the minimum
+   normal exponent and f the stored fraction width.
+   Reject h above the largest normal exponent or
+   below m−f−1. Otherwise discard 63−f+max(0,m−h)
+   low bits. This chooses the subnormal spacing
+   directly near zero. A 64-bit discard is handled
+   explicitly so the half-minimum tie remains visible.
+4. Increment the retained integer when the discarded
+   part exceeds half, or equals half and either the
+   tail was nonzero or the retained integer is odd.
+   Add max(0,h−m) shifted left by f. The implicit
+   leading bit supplies the remaining exponent unit.
+   Carries cross both the first normal and the final
+   finite boundary. Check the resulting magnitude
+   before adding the sign.
+
+Run `pixi run test-parse-hex-float` for
+[rounding boundaries and long inputs](../tests/test_parse_hex_float.mojo)
+and `pixi run example-parse-hex-float` to
+[parse one field at two precisions](../examples/parse_hex_float.mojo).

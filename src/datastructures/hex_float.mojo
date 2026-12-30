@@ -1,9 +1,10 @@
 """Exact hexadecimal text for finite binary floating-point values."""
 
-from std.bit import count_trailing_zeros
-from std.collections import MutSpan
+from std.bit import count_trailing_zeros, count_leading_zeros
+from std.collections import MutSpan, ImmSpan
 from std.memory import bitcast
-from .integer_text import _count, _write
+from .integer_text import _count, _write, _eights, _combine
+from ._ascii_digits import _digits
 
 
 union HexFloatError(Equatable, ImplicitlyCopyable, Writable):
@@ -11,6 +12,8 @@ union HexFloatError(Equatable, ImplicitlyCopyable, Writable):
 
     case nonfinite()
     case buffer_too_small(Int)
+    case invalid_syntax()
+    case out_of_range(Int)
 
 
 def _width[width: Int]():
@@ -140,3 +143,150 @@ def format_hex_float[
         raise HexFloatError.buffer_too_small(n)
     parts.write[width, upper](dst)
     return n
+
+
+@fieldwise_init
+struct _Mantissa(ImplicitlyCopyable):
+    var word: UInt64
+    var leading: Int
+    var kept: Int
+    var sticky: Bool
+
+    @inline(.always)
+    def push[w: Int](mut self, digits: UInt64):
+        if self.kept == 16:
+            self.sticky |= digits != 0
+            return
+        if self.kept == 0:
+            # Leading zero nibbles do not use any of the 16 slots.
+            self.word = digits
+            self.kept = (67 - Int(count_leading_zeros(digits))) // 4
+            self.leading += w - self.kept
+            return
+        if self.kept + w <= 16:
+            self.word = (self.word << UInt64(4 * w)) | digits
+            self.kept += w
+        else:
+            var excess = UInt64(4 * (self.kept + w - 16))
+            self.word = (self.word << (UInt64(4 * w) - excess)) | (
+                digits >> excess
+            )
+            self.sticky = digits & ((UInt64(1) << excess) - 1) != 0
+            self.kept = 16
+
+    def scan[width: Int](mut self, data: ImmSpan[UInt8, _], mut i: Int):
+        comptime if width in (4, 8):
+            while len(data) - i >= width:
+                var digits = _digits[width](
+                    data.unsafe_ptr().unsafe_load[width=width](i)
+                )
+                if not digits.lt(16).reduce_and():
+                    break
+                comptime if width == 8:
+                    self.push[8](
+                        _eights[8](rebind[SIMD[.uint8, 8]](digits), 16)[0]
+                    )
+                else:
+                    var pairs = _combine[.uint16, 2, 8](
+                        bitcast[.uint16, 2](rebind[SIMD[.uint8, 4]](digits)), 16
+                    )
+                    self.push[4](
+                        UInt64(
+                            _combine[.uint32, 1, 16](
+                                bitcast[.uint32, 1](pairs), 256
+                            )
+                        )
+                    )
+                i += width
+        while i < len(data):
+            var digit = _digits[1](data[i])
+            if digit >= 16:
+                break
+            self.push[1](UInt64(digit))
+            i += 1
+
+
+def _exponent(data: ImmSpan[UInt8, _], mut i: Int) -> Int128:
+    if i == len(data) or data[i] | 32 != 112:
+        return 0
+    var j = i + 1
+    var minus = j < len(data) and data[j] == 45
+    if minus or (j < len(data) and data[j] == 43):
+        j += 1
+    var start = j
+    var value = Int128(0)
+    while j < len(data):
+        var digit = data[j] - 48
+        if digit > 9:
+            break
+        # A longer exponent cannot be cancelled by any span's radix point.
+        if value < Int128(Int.max) * 4 + 4096:
+            value = value * 10 + Int128(digit)
+        j += 1
+    if j != start:
+        i = j
+    return -value if minus else value
+
+
+def _rounded[
+    dtype: DType
+](mantissa: _Mantissa, scale: Int128, end: Int) raises HexFloatError -> UInt64:
+    comptime F = _Layout[dtype]
+    var zeros = Int(count_leading_zeros(mantissa.word))
+    var top = scale + Int128(63 - zeros)
+    comptime minimum = 1 - F.bias
+    if top > Int128(F.bias) or top < Int128(minimum - F.fraction - 1):
+        raise HexFloatError.out_of_range(end)
+    var exponent = Int(top)
+    var word = mantissa.word << UInt64(zeros)
+    # Normalize once, then round directly at the destination spacing.
+    # shift == 64 includes the tie exactly halfway to the first subnormal.
+    var shift = 63 - F.fraction + max(0, minimum - exponent)
+    var half = UInt64(1) << UInt64(shift - 1)
+    var rest = word & (half | (half - 1))
+    var kept = UInt64(0) if shift == 64 else word >> UInt64(shift)
+    if rest > half or (rest == half and (mantissa.sticky or kept & 1 != 0)):
+        kept += 1
+    # The leading one contributes one unit to the biased exponent.
+    # Addition also carries a rounded subnormal into the normal range.
+    var bits = (UInt64(max(0, exponent - minimum)) << UInt64(F.fraction)) + kept
+    if bits == 0 or bits >= (UInt64(F.last) << UInt64(F.fraction)):
+        raise HexFloatError.out_of_range(end)
+    return bits
+
+
+def parse_hex_float[
+    dtype: DType, width: Int = 1
+](data: ImmSpan[UInt8, _]) raises HexFloatError -> Tuple[Scalar[dtype], Int]:
+    """Parse the longest finite hexadecimal prefix, returning value and bytes.
+
+    Binary32 or binary64, nearest with even ties. Optional minus, one or
+    more hex digits across an optional point, optional p exponent in
+    signed decimal. No leading whitespace, plus or 0x prefix. Empty or
+    absent digits raise invalid_syntax(). A nonzero value rounding to zero
+    or infinity raises out_of_range(consumed). Exact zero keeps its sign.
+    Width 1, 4 or 8 may inspect following bytes within the borrowed span.
+    No allocation, retention or mutation. O(1+n) time and O(1) storage.
+    """
+    comptime assert dtype in (
+        DType.float32,
+        DType.float64,
+    ), "expected binary32 or binary64"
+    _width[width]()
+    comptime F = _Layout[dtype]
+    var negative = len(data) != 0 and data[0] == 45
+    var i = Int(negative)
+    var m = _Mantissa(0, 0, 0, False)
+    m.scan[width](data, i)
+    var before = i - Int(negative)
+    if i < len(data) and data[i] == 46:
+        i += 1
+        m.scan[width](data, i)
+    if m.leading + m.kept == 0:
+        raise HexFloatError.invalid_syntax()
+    var exponent = _exponent(data, i)
+    var bits = UInt64(negative) << UInt64(F.sign)
+    if m.word:
+        var scale = exponent + Int128(before - m.leading - m.kept) * 4
+        bits |= _rounded[dtype](m, scale, i)
+    return bitcast[dtype](Scalar[F.word](bits)), i
