@@ -1394,10 +1394,12 @@ from .carlson import (
     ellint_rc,
     ellint_rf,
     ellint_rd,
+    ellint_rg,
     ellint_rj,
     ellint_rc_many,
     ellint_rf_many,
     ellint_rd_many,
+    ellint_rg_many,
     ellint_rj_many,
 )
 from .elliptic_integrals import (

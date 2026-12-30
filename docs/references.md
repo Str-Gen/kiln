@@ -10705,3 +10705,38 @@ set the exponent field to e. Reuse each sample for volumes 1,
   observations in that order. Compare both moments and the final
   uncertainty formula using `cpp_bin_float_100`. All 8,196 results
   agreed including 684 overflows.
+
+### Boost.Math elliptic complements
+
+Use Boost [b814cc4](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt),
+with [Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+and the linked Math headers. Compare identical binary64 arguments
+at `-O3` without contraction. Retain the native double comparison
+separately from higher precision. Compute the latter with
+`cpp_bin_float_quad` and round to binary64 on output.
+
+For [ellint_rg](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_rg.hpp)
+use all ordered triples of zero, the two smallest and the greatest
+positive subnormals, the least normal, 10⁻³⁰⁰, 2⁻¹²¹, 2⁻¹²⁰, 2⁻¹¹⁹,
+10⁻⁸, 1/2, one and both neighbors, two, 10¹⁵⁰, 10³⁰⁰ and the
+greatest finite value. Append 32,768 triples. Start UInt64 s at
+20261230 and set s ← 6364136223846793005 s + 1442695040888963407
+modulo 2⁶⁴ before each coordinate. Use its low 52 bits for the
+fraction and the high 12 bits modulo L plus (2047−L)/2 for the
+exponent field. Use L = 121 on even zero-based triples, 2047 on
+odd. Force the first coordinate of every 17th triple to zero
+starting at zero, still consuming its word.
+
+A run with the default iteration cap stalled within the subnormal
+panel. Use `max_series_iterations<2048>` for all RG comparisons.
+Evaluate quad both directly and after dividing by the maximum and
+rescaling by its square root, handling all-zero separately. They
+agreed to one binary64 step, as did direct x86 long double against
+unscaled quad. Kiln met a 3×10⁻¹⁴ relative budget on all 38,600
+triples, with positive zero at the origin and maximum observed
+relative error below 1.06×10⁻¹⁵. In a separate direct binary64
+Boost run (53-bit evaluation) 3,644 calls threw, 2,051 returned
+NaN and 325 more fell outside budget. For example RG(0,t,2t) at
+the least positive subnormal t gave 1.74575×10⁻¹⁶² in that run
+and 2.12284×10⁻¹⁶² in both higher precisions and Kiln.

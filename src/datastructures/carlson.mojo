@@ -93,7 +93,7 @@ def _finish[
 
 
 def _duplicate[
-    w: SIMDLength, //, form: _Form
+    w: SIMDLength, //, form: _Form, combine_rg: Bool = False
 ](
     var x: SIMD[.float64, w],
     var y: SIMD[.float64, w],
@@ -101,6 +101,10 @@ def _duplicate[
     var p: SIMD[.float64, w],
 ) -> SIMD[.float64, w]:
     comptime V = SIMD[.float64, w]
+    comptime assert not combine_rg or form == _Form.rd
+    # In the normalized RG specialization x <= z <= y = 1.
+    var first = x
+    var middle = z
     var factor = V(1)
     var total = V(0)
     # Each step quarters the spread. One step makes every radicand
@@ -113,7 +117,18 @@ def _duplicate[
             hi = max(hi, p)
         var active = (hi - lo).gt(lo / 2048)
         if not active.reduce_or():
-            return total + factor * _finish[form](x, y, z, p)
+            var value = total + factor * _finish[form](x, y, z, p)
+            comptime if combine_rg:
+                # The RF coordinates follow the same duplication. Keeping
+                # the median as RD's distinguished argument makes all
+                # three contributions nonnegative.
+                var rf = _finish[_Form.rf](x, y, z, p)
+                var gap = (middle - first) * (1 - middle)
+                return (
+                    middle * rf + gap * value / 3 + sqrt(first / middle)
+                ) * 0.5
+            else:
+                return value
         var a = sqrt(x)
         var b = sqrt(y)
         var c = sqrt(z)
@@ -554,3 +569,66 @@ def ellint_rj_many[
     Use O(1+n) time, O(width) scratch and n owned results, empty for n=0.
     """
     return _many[_Form.rj, width](x, y, z, p)
+
+
+def _rg[
+    w: SIMDLength, //
+](
+    x: SIMD[.float64, w], y: SIMD[.float64, w], z: SIMD[.float64, w], base: Int
+) raises SpecialFunctionError -> SIMD[.float64, w]:
+    comptime V = SIMD[.float64, w]
+    var finite = isfinite(x) & isfinite(y) & isfinite(z)
+    var lo = min(x, min(y, z))
+    var ok = finite & lo.ge(0)
+    if not ok.reduce_and():
+        for j in range(w):
+            if not finite[j]:
+                raise SpecialFunctionError.nonfinite_argument(base + j)
+            if lo[j] < 0:
+                raise SpecialFunctionError.domain(base + j)
+    var mid = max(min(x, y), min(max(x, y), z))
+    var hi = abs(max(x, max(y, z)))
+    var scale = hi.eq(0).select(V(1), hi)
+    var a = lo / scale
+    var b = mid / scale
+    # Dropping coordinates below 2^-120 changes the spherical
+    # norm average by at most 2^-60 on the normalized scale.
+    comptime cutoff = ldexp(Float64(1), Int32(-120))
+    var line = b.lt(cutoff)
+    var first = line.select(V(1), a.lt(cutoff).select(V(0), a))
+    var middle = line.select(V(1), b)
+    var r = _duplicate[_Form.rd, True](first, V(1), middle, middle)
+    return sqrt(hi) * line.select(V(0.5), r)
+
+
+def ellint_rg(
+    x: Float64, y: Float64, z: Float64
+) raises SpecialFunctionError -> Float64:
+    """Return Carlson RG of finite nonnegative arguments, including zeros.
+
+    All zero returns positive zero. Bounded work and constant storage
+    for binary64. See docs/elliptic-complements.md.
+    """
+    return _rg(x, y, z, 0)
+
+
+def ellint_rg_many[
+    width: Int = 1
+](
+    x: ImmSpan[Float64, _], y: ImmSpan[Float64, _], z: ImmSpan[Float64, _]
+) raises SpecialFunctionError -> List[Float64]:
+    """Apply RG to equal borrowed spans. Width 1, 2, 4 or 8.
+
+    Check lengths before values and report the first failing position.
+    Use O(1+n) time, O(width) scratch and n owned results, empty for n=0.
+    """
+    _special_width[width]()
+    if len(x) != len(y) or len(y) != len(z):
+        raise SpecialFunctionError.length_mismatch()
+
+    def kernel(
+        a: SIMD[.float64, width], i: Int
+    ) raises SpecialFunctionError {y, z} -> SIMD[.float64, width]:
+        return _rg(a, _load_tail[width](y, i), _load_tail[width](z, i), i)
+
+    return _special_blocks[width](x, kernel)

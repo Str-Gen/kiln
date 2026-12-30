@@ -1088,6 +1088,7 @@ example-e-series = { depends-on = [
     "example-luroth-expansion",
     "example-unit-square",
     "example-monte-carlo-box",
+    "example-ellint-rg",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1350,6 +1351,7 @@ test-e-series = { depends-on = [
     "test-luroth-expansion",
     "test-unit-square",
     "test-monte-carlo-box",
+    "test-ellint-rg",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1407,6 +1409,8 @@ example-unit-square = "mojo run --fp-mode contract=off -I src examples/unit_squa
 test-unit-square = "mojo run --fp-mode contract=off -I src tests/test_unit_square.mojo"
 example-monte-carlo-box = "mojo run --fp-mode contract=off -I src examples/monte_carlo_box.mojo"
 test-monte-carlo-box = "mojo run --fp-mode contract=off -I src tests/test_monte_carlo_box.mojo"
+example-ellint-rg = "mojo run --fp-mode contract=off -I src examples/ellint_rg.mojo"
+test-ellint-rg = "mojo run --fp-mode contract=off -I src tests/test_ellint_rg.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"
