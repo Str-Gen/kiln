@@ -3,6 +3,7 @@ from std.bit import pop_count
 from std.collections import ImmSpan
 from ._lane_mask import _lane_mask
 from .stable_partition import LanePredicate
+from .static_vector import StaticVector
 
 
 enum IntervalBounds(Equatable, ImplicitlyCopyable, Writable):
@@ -188,6 +189,43 @@ struct ContinuousInterval[T: Comparable & Movable & Deinitable](
         if use_own_high:
             return Self._meet(other, self)
         return Self._meet(other, other)
+
+    def difference(
+        self, other: Self
+    ) -> StaticVector[Self, 2] where conforms_to(Self.T, Copyable):
+        """Copy the zero to two ordered pieces of self outside other.
+
+        No container allocation. Empty self gives no pieces. An empty
+        or disjoint cut leaves a nonempty self intact. No borrow escapes.
+        """
+        var out = StaticVector[Self, 2]()
+        if self.is_empty():
+            return out^
+        if not self.overlaps(other):
+            _ = out.try_append(self.copy())
+            return out^
+        # Each strict extension beyond the overlap leaves one piece.
+        # Flip inclusion at the shared cut to keep exactly one copy
+        # of every boundary point across the overlap and its complement.
+        if not other._starts_no_later(self):
+            _ = out.try_append(
+                Self._from_ends(
+                    self._low,
+                    self._bounds.includes_lower(),
+                    other._low,
+                    not other._bounds.includes_lower(),
+                )
+            )
+        if not other._ends_no_earlier(self):
+            _ = out.try_append(
+                Self._from_ends(
+                    other._high,
+                    not other._bounds.includes_upper(),
+                    self._high,
+                    self._bounds.includes_upper(),
+                )
+            )
+        return out^
 
 
 struct IntervalPredicate[d: DType](Copyable, LanePredicate, Movable):

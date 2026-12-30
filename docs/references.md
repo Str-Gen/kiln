@@ -11155,3 +11155,38 @@ because Boost can return its default empty interval on empty
 input. All 104,976 rows matched. Compare the native bit model,
 the pinned Interval on overlapping half-open inputs, move-only
 overlap and copies of exactly two coordinates.
+
+For F256 use the same pairs. In a fresh Boost `interval_set<double>`
+from `include/boost/icl/interval_set.hpp` insert the first interval
+and subtract the second. Compare iterative_size and all ordered
+pieces including their bounds. All 104,976 rows agreed. The native
+model counts runs in the bit difference, checks order and
+disjointness, verifies the exact union and counts endpoint copies.
+
+### Continuous interval timing procedure
+
+Run [continuous_intervals.mojo](../benchmarks/continuous_intervals.mojo)
+under the [shared procedure](f-series/verification.md) with
+max(2, floor(16384/n)) repetitions per sample, n = 7, 65, 257,
+4,099, 65,539 and 1,048,583. Use Float64 and Boost continuous
+double intervals, no random input. Number policies from zero in
+the order open, right-open, left-open and closed.
+
+- Modes 0–3 count matches for that policy between 31 and 83 in
+  a span offset by one element. At index i from 1 to n use
+  (37i+11) mod 113. Use widths 1, 2, 4, 8, 16 and Boost contains.
+  Also measure pinned Interval at mode 1.
+- For modes 4–7 stop at 65,539. For each i from zero through n−1
+  use left input with low (17i+3) mod 97, extent (13i+19) mod 49,
+  policy i mod 4. For the other use low (11i+23) mod 97, extent
+  7i mod 43 and policy floor(i/4) mod 4. Consume zero on empty,
+  otherwise 1 + 8 low + 2048 high + policy number.
+- Mode 4 builds and drops the first list, consuming length and
+  middle digest. With prebuilt inputs mode 5 sums overlap flags,
+  mode 6 sums intersection digests and mode 7 sums both remaining
+  piece digests. In Boost use intersects, operator& and, only on
+  overlap, right_subtract and left_subtract. This measures the
+  interval primitives without allocating a tree for subtraction.
+
+For allocation probes keep sizes through 257, one sample without
+warmup and force one and then two repetitions for each operation.

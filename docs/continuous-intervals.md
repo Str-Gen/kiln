@@ -99,3 +99,26 @@ leave inputs unchanged and retain no borrows. Intersection copies
 two coordinates. The pinned Interval requires overlapping arguments
 for intersection. Compare its outputs on nonempty overlapping
 half-open cases and its overlap predicate on nonempty inputs.
+
+## F256 · Subtract an interval
+
+[Example](../examples/interval_difference.mojo) · [Tests](../tests/test_interval_difference.mojo)
+
+`a.difference(b)` borrows both intervals and returns a
+[StaticVector](static-vector.md) of up to two independent nonempty
+intervals, ordered from left to right. Endpoints must be copyable.
+An empty a gives no pieces. For nonempty a and no overlap (including
+empty b), return a copy of a. Full coverage leaves no pieces.
+
+With overlap, a left piece exists exactly when a starts strictly
+earlier in the boundary order. Keep its original left end. At the
+cut, include the lower coordinate of b exactly when b excludes it.
+Apply the symmetric rule to the right piece. A cut at a shared
+coordinate can thus leave a singleton. Each point of a outside b
+satisfies exactly one of these two complementary tests, and every
+point within b satisfies neither. A single interval has just two
+ends so the fixed capacity always suffices.
+
+This takes O(1) work and inline storage plus the cost of copying two
+coordinates per returned piece. The vector itself performs no heap
+allocation. No input is changed and no input borrow escapes.

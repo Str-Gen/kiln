@@ -1,4 +1,5 @@
 """Represent each endpoint and each intervening gap by a separate bit."""
+from std.memory import ArcPointer
 from datastructures import IntervalBounds, ContinuousInterval
 
 
@@ -43,3 +44,20 @@ def samples(x: ContinuousInterval[Int]) -> Int:
         if (tick - 8) in x:
             bits |= 1 << tick
     return bits
+
+
+@fieldwise_init
+struct Endpoint(Comparable, Copyable, Movable):
+    var rank: Int
+    var copies: ArcPointer[Int]
+
+    def __init__(out self, *, copy: Self):
+        self.rank = copy.rank
+        self.copies = copy.copies.copy()
+        self.copies[] += 1
+
+    def __lt__(self, other: Self) -> Bool:
+        return self.rank < other.rank
+
+    def __eq__(self, other: Self) -> Bool:
+        return self.rank == other.rank

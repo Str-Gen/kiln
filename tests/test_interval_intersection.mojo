@@ -3,7 +3,7 @@ from std.collections.interval import Interval
 from std.memory import ArcPointer
 from std.testing import TestSuite, assert_true, assert_equal
 from datastructures import ContinuousInterval, IntervalBounds
-from continuous_interval_model import cases, samples
+from continuous_interval_model import cases, samples, Endpoint
 
 
 def test_all_intersections() raises:
@@ -39,23 +39,6 @@ def test_pinned_right_open() raises:
                         assert_equal(z.lower(), expected.start)
                         assert_equal(z.upper(), expected.end)
                         assert_equal(z.bounds(), IntervalBounds.right_open)
-
-
-@fieldwise_init
-struct Endpoint(Comparable, Copyable, Movable):
-    var rank: Int
-    var copies: ArcPointer[Int]
-
-    def __init__(out self, *, copy: Self):
-        self.rank = copy.rank
-        self.copies = copy.copies.copy()
-        self.copies[] += 1
-
-    def __lt__(self, other: Self) -> Bool:
-        return self.rank < other.rank
-
-    def __eq__(self, other: Self) -> Bool:
-        return self.rank == other.rank
 
 
 def test_ownership() raises:
