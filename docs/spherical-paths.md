@@ -96,3 +96,40 @@ Run `pixi run test-spherical-bearing` for the
 [direct tangent checks](../tests/test_spherical_bearing.mojo)
 and `pixi run example-spherical-bearing` for
 [a transatlantic route](../examples/spherical_bearing.mojo).
+
+## E323 · Great-circle interpolation
+
+`GreatCircleArc(a,b)` owns the two endpoints, local frame,
+initial unit tangent and smaller angle θ. A repeated point
+makes a constant arc. Raise `ambiguous` at antipodes or
+when a distinct pair has no resolvable tangent. Retrieve
+the endpoints by value with `start()` and `end()` and the
+angle in radians with `angle()`. All scalar operations use
+O(1) work and storage. No input is changed.
+
+* `arc.at(t)` returns the point at fraction t of the total
+  length. Require finite t in [0,1] or raise `fraction`.
+  Preserve the exact supplied positions at the ends and
+  everywhere on a constant arc.
+* `arc.sample[width](fractions)` owns the sampled points in
+  the given order, even for unordered or repeated fractions.
+  Use width 1, 2, 4 (default) or 8. Empty input gives empty.
+  Check every fraction, with no partial output on error.
+  Work and output storage are O(1+n) for n fractions with
+  constant temporary space. The output must fit in memory.
+
+Normalize (e,n) after dividing by its largest absolute
+component. In the plane of the resulting tangent T and
+starting vector A, return the unit vector
+A cos(tθ) + T sin(tθ). This traces the shorter arc at
+constant angular speed. Resolve it back to latitude and
+relative longitude with atan2 and wrap once. Rotating
+through tθ avoids dividing by sin θ when θ is close to π.
+Like the positions, computed coordinates are rounded.
+Near a pole small positional errors can cause large
+longitude changes. Compare positions by angular separation.
+
+Run `pixi run test-spherical-interpolation` for the
+[sine blend and path checks](../tests/test_spherical_interpolation.mojo)
+and `pixi run example-spherical-interpolation` for
+[a Pacific crossing](../examples/spherical_interpolation.mojo).

@@ -11935,3 +11935,16 @@ canonical Kiln headings and absolute circular differences
 Exercise ambiguous directions separately in the native
 suite because the external strategy returns numbers even
 for indeterminate headings.
+
+For E323 add `std::acos` before including
+`line_interpolate.hpp`. Call
+`strategy::line_interpolate::spherical<long double>::apply`
+with A, B, (j mod 9)/8, the output point and 1 for the
+unused distance. Compare with `at` and the last lane of
+the first complete block in each width of `sample` on
+nine repeats. Require longitude and latitude in their
+canonical ranges and a central discrepancy ≤ 5×10⁻¹³
+radians measured as twice the arcsine of half the
+Cartesian chord. All 330,240 points were within 1.3×10⁻¹⁵.
+Test exact endpoints, constant paths, antipodes, reversal
+and near-antipodal rotations independently.

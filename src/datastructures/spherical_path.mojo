@@ -13,6 +13,7 @@ enum SphericalError(Equatable, ImplicitlyCopyable, Writable):
     case radius
     case overflow
     case ambiguous
+    case fraction
 
 
 def _check_radius(radius: Float64) raises SphericalError:
@@ -221,3 +222,121 @@ struct SphericalPoint(Equatable, ImplicitlyCopyable):
             values[i] = d
             i += 1
         return values^
+
+
+struct GreatCircleArc(ImplicitlyCopyable):
+    """Directed shorter arc between two spherical positions.
+
+    Own both points and cache the tangent frame. Scalar operations
+    take O(1) time and space. No operation changes the inputs.
+    """
+
+    var _a: SphericalPoint
+    var _b: SphericalPoint
+    var _origin: _Origin
+    var _east: Float64
+    var _north: Float64
+    var _angle: Float64
+
+    def __init__(
+        out self, a: SphericalPoint, b: SphericalPoint
+    ) raises SphericalError:
+        """Allow constant arcs. Raise ambiguous at antipodes or a lost tangent.
+        """
+        var origin = _Origin(a)
+        var v = origin.project[1](b._lon, b._lat)
+        var m = max(abs(v.east), abs(v.north))
+        var e: Float64 = 0
+        var n: Float64 = 0
+        if m == 0:
+            if a != b:
+                raise SphericalError.ambiguous
+        else:
+            # Normalize after scaling even for subnormal components.
+            e = v.east / m
+            n = v.north / m
+            var length = hypot(e, n)
+            e /= length
+            n /= length
+        self._a = a
+        self._b = b
+        self._origin = origin
+        self._east = e
+        self._north = n
+        self._angle = v.angle()
+
+    def start(self) -> SphericalPoint:
+        """Return the starting point by value."""
+        return self._a
+
+    def end(self) -> SphericalPoint:
+        """Return the ending point by value."""
+        return self._b
+
+    def angle(self) -> Float64:
+        """Central angle in [0,π] radians, zero for a constant arc."""
+        return self._angle
+
+    def _rotate[
+        w: Int
+    ](self, delta: SIMD[DType.float64, w]) -> Tuple[
+        SIMD[DType.float64, w], SIMD[DType.float64, w]
+    ]:
+        comptime V = SIMD[DType.float64, w]
+        var s = sin(delta)
+        var c = cos(delta)
+        var north = s * V(self._north)
+        var x = c * V(self._origin.c) - north * V(self._origin.s)
+        var y = s * V(self._east)
+        var z = c * V(self._origin.s) + north * V(self._origin.c)
+        var lon = V(self._a._lon) + atan2(y, x) / V(_Rad)
+        lon = lon.ge(180).select(lon - 360, lon.lt(-180).select(lon + 360, lon))
+        var lat = atan2(z, hypot(x, y)) / V(_Rad)
+        return lon, min(V(90), max(V(-90), lat))
+
+    def at(self, fraction: Float64) raises SphericalError -> SphericalPoint:
+        """Point at a finite fraction in [0,1] of the arc, else raise fraction.
+
+        Copy the exact endpoints at 0 and 1. Constant arcs stay fixed.
+        """
+        if not (fraction >= 0 and fraction <= 1):
+            raise SphericalError.fraction
+        if fraction == 0 or self._a == self._b:
+            return self._a
+        if fraction == 1:
+            return self._b
+        var (lon, lat) = self._rotate[1](fraction * self._angle)
+        return SphericalPoint(lon, lat)
+
+    def sample[
+        width: Int = 4
+    ](self, fractions: ImmSpan[Float64, _]) raises SphericalError -> List[
+        SphericalPoint
+    ]:
+        """Own n interpolated points in input order. Empty gives empty.
+
+        Use at's fraction checks with no partial output. Width 1, 2, 4
+        or 8. O(1+n) time and output space, O(1) temporary space.
+        """
+        comptime assert width in (1, 2, 4, 8), "invalid spherical width"
+        comptime V = SIMD[DType.float64, width]
+        var result = List[SphericalPoint](capacity=len(fractions))
+        var i = 0
+        while len(fractions) - i >= width:
+            # A full block remains, with no alignment requirement.
+            var f = fractions.unsafe_ptr().unsafe_load[width=width](i)
+            if not (f.ge(0) & f.le(1)).reduce_and():
+                raise SphericalError.fraction
+            var (lon, lat) = self._rotate[width](f * V(self._angle))
+            comptime for j in range(width):
+                if f[j] == 0 or self._a == self._b:
+                    result.append(self._a)
+                elif f[j] == 1:
+                    result.append(self._b)
+                else:
+                    result.append(SphericalPoint(lon[j], lat[j]))
+            i += width
+        while i < len(fractions):
+            result.append(self.at(fractions[i]))
+            i += 1
+        return result^
