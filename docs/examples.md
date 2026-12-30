@@ -178,6 +178,10 @@ Check each numerical contract for floating-point options such as
 | [Remove a DC component](fourier-transforms.md) | `example-inverse-fft` |
 | [Filter alternating noise](fourier-transforms.md) | `example-real-fft` |
 | [Multiply polynomials](fourier-transforms.md) | `example-linear-convolution` |
+| [Track temperature bins](growing-histograms.md) | `example-growing-integer` |
+| [Grow a latency grid](growing-histograms.md) | `example-growing-regular` |
+| [Count event types](growing-histograms.md) | `example-growing-category` |
+| [Rebase an index after growth](growing-histograms.md) | `example-batch-growth` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
