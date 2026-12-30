@@ -12092,3 +12092,9 @@ Compare every component at widths 1, 2, 4 and 8. Allow
 10⁻¹¹ times max(1, sum of input magnitudes). All 442,392
 complex bins agreed within 3.33×10⁻¹⁶ on that scale.
 Compile a separate `FFTPlan[16](2)` and require rejection.
+
+For E330 use the same inputs as spectra and call
+`inverse_transform(input,output)`. Divide the input
+magnitude sum by n before taking the maximum with one.
+All 442,392 complex outputs agreed within 3.31×10⁻¹⁶
+on this scale at the same tolerance.

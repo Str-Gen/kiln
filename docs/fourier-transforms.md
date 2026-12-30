@@ -75,3 +75,27 @@ answer near the overflow boundary can overflow.
 Run `pixi run test-fft-plan` for [direct sums and
 energy checks](../tests/test_fft_plan.mojo) and
 `pixi run example-fft-plan` for [peak detection](../examples/fft_plan.mojo).
+
+## E330 · Normalized inverse
+
+Use the same plan and complex lengths. `inverse(x)`
+returns a new list, `inverse_into(x, dst)` writes into
+disjoint storage and `inverse_inplace(x)` replaces the
+spectrum. Each call checks length, finite inputs and
+finite output before any write to caller data. The
+errors, ownership and asymptotic bounds are the same
+as for the forward transform.
+
+Apply the forward transform to the conjugated spectrum,
+conjugate the result and divide by n. The two conjugations
+reverse the sign of the exponent. The sum of n powers of
+an n-th root of unity is zero unless that root is one,
+in which case it is n. This gives the inverse identity
+in exact arithmetic. Combine the normalization with the
+scale adjustment so the unnormalized answer need never
+be represented at the original scale.
+
+See [inverse tests](../tests/test_inverse_fft.mojo)
+and [DC removal](../examples/inverse_fft.mojo), runnable
+with `pixi run test-inverse-fft` and
+`pixi run example-inverse-fft`.

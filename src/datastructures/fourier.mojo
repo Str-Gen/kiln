@@ -95,14 +95,9 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
             self._data.real[j] = c.fma(a, -s * b)
             self._data.imag[j] = c.fma(b, s * a)
 
-    def _execute(mut self, peak: Float64) raises FFTError:
+    def _transform(mut self):
         # The first n slots hold this input. Nothing from prior uses
         # survives the zero fill or participates in a later operation.
-        var scale = _input_scale(peak)
-        if scale != 1:
-            for j in range(self._n):
-                self._data.real[j] *= scale
-                self._data.imag[j] *= scale
         var padded = len(self._data.real)
         if padded != self._n:
             self._rotate()
@@ -114,18 +109,29 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
             self._data.multiply[Self.width](self._kernel)
             self._roots.transform[True](self._data)
             self._rotate()
+
+    def _execute[inverse: Bool](mut self, peak: Float64) raises FFTError:
+        # For the inverse the load has already conjugated the samples.
+        var scale = _input_scale(peak)
         if scale != 1:
+            for j in range(self._n):
+                self._data.real[j] *= scale
+                self._data.imag[j] *= scale
+        self._transform()
+        if inverse or scale != 1:
             var undo = 1 / scale
+            comptime if inverse:
+                undo /= Float64(self._n)
             for j in range(self._n):
                 self._data.real[j] *= undo
-                self._data.imag[j] *= undo
+                self._data.imag[j] *= -undo if inverse else undo
                 if not (
                     isfinite(self._data.real[j])
                     and isfinite(self._data.imag[j])
                 ):
                     raise FFTError.overflow
 
-    def _compute(mut self, x: ImmSpan[C, _]) raises FFTError:
+    def _compute[inverse: Bool](mut self, x: ImmSpan[C, _]) raises FFTError:
         if len(x) != self._n:
             raise FFTError.length
         var peak: Float64 = 0
@@ -134,9 +140,9 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
             if not (isfinite(z.re) and isfinite(z.im)):
                 raise FFTError.nonfinite_input
             self._data.real[j] = z.re
-            self._data.imag[j] = z.im
+            self._data.imag[j] = -z.im if inverse else z.im
             peak = max(peak, abs(z.re), abs(z.im))
-        self._execute(peak)
+        self._execute[inverse](peak)
 
     def _store(self, outbuf: MutSpan[C, _]):
         for j in range(self._n):
@@ -148,7 +154,7 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
         Return a new owned list. O(n log(1+n)) work, O(n) output.
         Raise length, nonfinite_input or overflow. Input is unchanged.
         """
-        self._compute(x)
+        self._compute[False](x)
         var y = List[C](length=self._n, fill=C(0))
         self._store(y)
         return y^
@@ -162,7 +168,7 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
         """
         if len(dst) != self._n:
             raise FFTError.length
-        self._compute(x)
+        self._compute[False](x)
         self._store(dst)
 
     def forward_inplace(mut self, x: MutSpan[C, _]) raises FFTError:
@@ -170,5 +176,36 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
 
         O(1) additional space beyond the plan.
         """
-        self._compute(x)
+        self._compute[False](x)
+        self._store(x)
+
+    def inverse(mut self, x: ImmSpan[C, _]) raises FFTError -> List[C]:
+        """Normalized positive-sign DFT of n finite complex values.
+
+        Return a new owned list. O(n log(1+n)) work, O(n) output.
+        Raise length, nonfinite_input or overflow. Input is unchanged.
+        """
+        self._compute[True](x)
+        var y = List[C](length=self._n, fill=C(0))
+        self._store(y)
+        return y^
+
+    def inverse_into(
+        mut self, x: ImmSpan[C, _], dst: MutSpan[C, _]
+    ) raises FFTError:
+        """As inverse, writing n disjoint output slots on success only.
+
+        Both lengths must match. O(1) additional space beyond the plan.
+        """
+        if len(dst) != self._n:
+            raise FFTError.length
+        self._compute[True](x)
+        self._store(dst)
+
+    def inverse_inplace(mut self, x: MutSpan[C, _]) raises FFTError:
+        """As inverse, replacing all n inputs only on success.
+
+        O(1) additional space beyond the plan.
+        """
+        self._compute[True](x)
         self._store(x)
