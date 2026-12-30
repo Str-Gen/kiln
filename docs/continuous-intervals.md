@@ -75,3 +75,27 @@ queries including NaN return false for NaN lanes.
   remaining points use the scalar test. No group can contribute
   more than its length. O(1+n) work, O(width) scratch and no
   storage allocation.
+
+## F255 · Intersect two intervals
+
+[Example](../examples/interval_intersection.mojo) · [Tests](../tests/test_interval_intersection.mojo)
+
+`a.overlaps(b)` tests for a shared point. Empty intervals never
+overlap. For two nonempty intervals, they are disjoint exactly when
+one ends before the other starts, or they meet at a coordinate
+excluded by at least one of the two adjoining ends. The test only
+borrows, so move-only endpoints work.
+
+`a.intersection(b)` requires copyable coordinates. Return an owned
+interval with the later lower bound and earlier upper bound, even
+on empty or disjoint input. At a tie, include the coordinate only
+if both tests on that side permit equality. The result satisfies
+both input tests at each end and excludes no point that passed both.
+A point contact may therefore give a closed singleton. An empty
+result may retain reversed or coincident coordinates.
+
+Both calls take constant time and space plus coordinate costs. They
+leave inputs unchanged and retain no borrows. Intersection copies
+two coordinates. The pinned Interval requires overlapping arguments
+for intersection. Compare its outputs on nonempty overlapping
+half-open cases and its overlap predicate on nonempty inputs.

@@ -61,6 +61,7 @@ def test_move_only() raises:
     var y = x^
     assert_equal(y.lower().rank, -1)
     assert_equal(y.upper().rank, 0)
+    assert_true(y.overlaps(ContinuousInterval(Key(0), Key(1))))
     assert_true(
         y == ContinuousInterval(Key(-1), Key(0), IntervalBounds.left_open)
     )

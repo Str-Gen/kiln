@@ -11147,3 +11147,11 @@ because its containment test compares endpoints even when empty.
 Native tests include scalar and SIMD tails at every length
 through two full vectors plus four, six dtypes, offset spans,
 a bounded copy, signed zero, infinities and NaN query points.
+
+For F255 use all ordered pairs of F254 intervals. Compare
+intersects, emptiness of operator& and, when nonempty, both
+coordinates and both inclusion flags. Normalize empty results
+because Boost can return its default empty interval on empty
+input. All 104,976 rows matched. Compare the native bit model,
+the pinned Interval on overlapping half-open inputs, move-only
+overlap and copies of exactly two coordinates.

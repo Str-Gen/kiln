@@ -130,6 +130,65 @@ struct ContinuousInterval[T: Comparable & Movable & Deinitable](
         """Equivalent to covers(other)."""
         return self.covers(other)
 
+    def _before(self, other: Self) -> Bool:
+        return self._high < other._low or (
+            self._high == other._low
+            and not (
+                self._bounds.includes_upper() and other._bounds.includes_lower()
+            )
+        )
+
+    def overlaps(self, other: Self) -> Bool:
+        """Test for a shared point by borrow. Empty intervals never overlap."""
+        return not (
+            self.is_empty()
+            or other.is_empty()
+            or self._before(other)
+            or other._before(self)
+        )
+
+    @staticmethod
+    def _from_ends(
+        low: Self.T, left: Bool, high: Self.T, right: Bool
+    ) -> Self where conforms_to(Self.T, Copyable):
+        var bounds: IntervalBounds
+        if left:
+            bounds = (
+                IntervalBounds.closed if right else IntervalBounds.right_open
+            )
+        else:
+            bounds = IntervalBounds.left_open if right else IntervalBounds.open
+        return Self(low.copy(), high.copy(), bounds)
+
+    @staticmethod
+    def _meet(
+        low: Self, high: Self
+    ) -> Self where conforms_to(Self.T, Copyable):
+        return Self._from_ends(
+            low._low,
+            low._bounds.includes_lower(),
+            high._high,
+            high._bounds.includes_upper(),
+        )
+
+    def intersection(
+        self, other: Self
+    ) -> Self where conforms_to(Self.T, Copyable):
+        """Copy the later lower and earlier upper bound, even if disjoint.
+
+        Equal coordinates on a side require both inclusions. Return an
+        independent interval, possibly empty. Neither input changes.
+        """
+        # At coincident endpoints an open boundary is more restrictive.
+        var use_own_high = other._ends_no_earlier(self)
+        if other._starts_no_later(self):
+            if use_own_high:
+                return Self._meet(self, self)
+            return Self._meet(self, other)
+        if use_own_high:
+            return Self._meet(other, self)
+        return Self._meet(other, other)
+
 
 struct IntervalPredicate[d: DType](Copyable, LanePredicate, Movable):
     """O(1) numeric snapshot for membership, counting and stable selection."""

@@ -35,3 +35,11 @@ def cases() -> List[Tuple[ContinuousInterval[Int], Int]]:
                     )
                 )
     return out^
+
+
+def samples(x: ContinuousInterval[Int]) -> Int:
+    var bits = 0
+    for tick in range(17):
+        if (tick - 8) in x:
+            bits |= 1 << tick
+    return bits
