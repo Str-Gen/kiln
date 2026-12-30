@@ -3,6 +3,7 @@ from std.collections import ImmSpan
 from .json_pointer import (
     JSONPointerError,
     json_pointer,
+    _index,
     _name,
     _validate,
     _resolve,
@@ -160,3 +161,29 @@ def json_insert_member(
             raise JSONPointerError.ambiguous_key(start)
         raise JSONPointerError.key_exists(start)
     return _insert(doc, parent, _past(doc, parent), value, name)
+
+
+def json_insert_element(
+    doc: JSONDocument, path: StringSpan, value: JSONDocument
+) raises JSONPointerError -> JSONDocument:
+    """Insert before an existing index or append by length or dash.
+
+    Require a nonempty pointer whose parent is an array, even if empty.
+    Borrow inputs and preserve both. The result is a separate snapshot.
+    For path length p, output size s and largest object m, O(p+s+1)
+    expected, O((p+s+1)(m+1)) worst time. O(p+s+1) total space.
+    """
+    var raw = path.as_bytes()
+    var (parent, start) = _parent(doc, raw)
+    ref target = doc._nodes[parent]
+    if target.kind != JSONKind.array:
+        raise JSONPointerError.not_array(start)
+    ref children = doc._branches[target.branch].children
+    var token = raw[start:]
+    var i = len(children) if len(token) == 1 and token[0] == 45 else _index(
+        token, start
+    )
+    if i > len(children):
+        raise JSONPointerError.index_out_of_range(start)
+    var at = children[i] if i < len(children) else _past(doc, parent)
+    return _insert(doc, parent, at, value, String())

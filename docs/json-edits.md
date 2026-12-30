@@ -60,3 +60,21 @@ Insert the new subtree just past the parent's former descendants.
 Increasing only its child count by one holds that frame open until
 the appended node arrives. Apply the F233 bounds with d = 0, since
 the original descendants are all part of the output.
+
+## F235 · Insert an array element
+
+[Example](../examples/json_insert_element.mojo) · [Tests](../tests/test_json_insert_element.mojo)
+
+`json_insert_element(doc, path, value)` inserts before the array
+element named by the final token. For length n accept all canonical
+decimal indices in [0,n]. Both n and a final dash append, including
+on an empty array. A dash on an intermediate array still means
+`past_end`. Validate escapes first. An empty path gives `no_parent`,
+and a nonarray parent gives `not_array` at the final token start.
+Retain ordinary JSON Pointer errors for intermediate steps,
+malformed or overflowing indices, and indices greater than n.
+
+For insertion before an existing element, the child's preorder index
+is the split point. For append use the end of the parent's subtree.
+As in F234 change only one direct count. The suffix keeps its order
+after the new element. Time and space follow F234.

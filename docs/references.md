@@ -10746,3 +10746,11 @@ Resolve `/a~1b/0`, emplace the literal name with value `[k,false]`,
 then attempt the same key again. Pass the escaped name as Kiln's
 final pointer token. Compare both success flags and the resulting
 serialization. All 3,906 rows matched.
+
+F235 uses [array.hpp](https://github.com/boostorg/json/blob/053d6ae58d5d593fa4fb9ab3194bb08b88d6a09a/include/boost/json/array.hpp)
+and `impl/array.ipp`. For each F233 input insert each of the four
+values at every boundary of `/a~1b`, then repeat append using a final
+dash. Give Boost the corresponding iterator, including end for both
+appends. All 8,840 serialized trees matched. Native checks compare
+pinned List.insert and exercise failed index validation, offsets and
+self-insertion separately.

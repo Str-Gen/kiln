@@ -24,6 +24,7 @@ union JSONPointerError(Equatable, ImplicitlyCopyable, Writable):
     case scalar(Int)
     case no_parent()
     case not_object(Int)
+    case not_array(Int)
     case key_exists(Int)
 
 

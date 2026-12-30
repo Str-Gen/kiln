@@ -241,6 +241,7 @@ test-f-series = { depends-on = [
     "test-regex-expand",
     "test-json-replace",
     "test-json-insert-member",
+    "test-json-insert-element",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -477,6 +478,7 @@ example-f-series = { depends-on = [
     "example-regex-expand",
     "example-json-replace",
     "example-json-insert-member",
+    "example-json-insert-element",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -946,6 +948,8 @@ test-json-replace = "mojo run -I src tests/test_json_replace.mojo"
 example-json-replace = "mojo run -I src examples/json_replace.mojo"
 test-json-insert-member = "mojo run -I src tests/test_json_insert_member.mojo"
 example-json-insert-member = "mojo run -I src examples/json_insert_member.mojo"
+test-json-insert-element = "mojo run -I src tests/test_json_insert_element.mojo"
+example-json-insert-element = "mojo run -I src examples/json_insert_element.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
