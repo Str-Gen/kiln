@@ -66,6 +66,47 @@ def test_paths_and_atomic_failures() raises:
         assert_equal(tree.get(i), W(values[i]))
 
 
+def test_shapes_against_walks() raises:
+    var s = UInt64(515)
+    for shape in range(5):
+        for n in [1, 2, 3, 64, 65, 600]:
+            var p = List[Int](length=n, fill=-1)
+            for v in range(1, n):
+                s = s * 6364136223846793005 + 1442695040888963407
+                var r = Int(s >> 33)
+                if shape == 0:
+                    p[v] = v - 1
+                elif shape == 1:
+                    p[v] = v - 1 if v <= n // 2 else r % (n // 2 + 1)
+                elif shape == 2:
+                    p[v] = v - 2 if v % 2 == 0 else v - 1
+                elif shape == 3:
+                    p[v] = r % v
+                elif r % 41:
+                    p[v] = max(0, v - 1 - r % 4)
+            var values = List[Int](length=n, fill_with=lambda i: 3 * i - n)
+            var tree = LazyPathSums(p, values)
+            for step in range(300):
+                s = s * 6364136223846793005 + 1442695040888963407
+                var a = Int(s >> 34) % n
+                var b = Int(s >> 13) % n
+                var path = _path(p, a, b)
+                if not len(path):
+                    continue
+                if step % 2:
+                    var x = Int(s % 2001) - 1000
+                    tree.add(a, b, x)
+                    for v in path:
+                        values[v] += x
+                var total = 0
+                for v in path:
+                    total += values[v]
+                assert_equal(tree.query(a, b), W(total))
+                assert_equal(tree.get(b), W(values[b]))
+            for v in range(n):
+                assert_equal(tree.get(v), W(values[v]))
+
+
 def test_extreme_updates_and_snapshot() raises:
     var n = 65537
     var t = LazyPathSums(
