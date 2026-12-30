@@ -119,6 +119,12 @@ the magnitude by its quotient and repeat until the quotient fits
 in one word. Since p > (2⁶⁴−1)/36 > 2⁵⁸, at most two divisions
 are needed. A value that fits immediately needs neither.
 
+In bases 2, 4 and 16 use a full 64-bit low word, equivalent to
+p = 2⁶⁴ and k = 64, 32 or 16. Extract the low bits and shift the
+UInt128 right by 64 to avoid forming p in a UInt64. A group
+shorter than the selected width can still use eight lanes when
+at least eight positions remain.
+
 The original magnitude is the leading word followed by the
 saved groups in reverse extraction order, each weighted by the
 corresponding power of p. Write the leader minimally. Give the

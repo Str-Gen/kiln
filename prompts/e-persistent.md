@@ -145,9 +145,23 @@ Keep all bases from 2 to 36 and preserve whole-prefix error positions.
 | E299 | Parse wide signed and unsigned prefixes | Delimiters, very long zeros, range failures, SIMD blocks and tails. |
 | E300 | Bounded wide output | Sweep capacities, keep guards and require no writes on failure. |
 
+## Wave 76 · Decimal special values
+
+[Boost.Decimal](https://github.com/boostorg/decimal/tree/4f95b7e0dd3e5865e45b86ceec584f6391ec40e0/include/boost/decimal)
+has explicit nonfinite results. Keep the existing
+[finite quantity](../docs/decimal64.md) contract and provide
+an extended type with the same finite precision and scales.
+
+| ID | Contract | Check |
+|---|---|---|
+| E301 | Signed zeros, infinities and two NaN kinds with payloads | Round trip exact signs, scales and diagnostics through text and finite conversions. |
+| E302 | Decimal classification | Include both sides of the subnormal boundary, every sign and SIMD tails. |
+| E303 | Total order and partial numeric comparison | Compare cohorts, zeros, payloads and special values against an explicit sequence. |
+| E304 | Propagation through arithmetic | Verify invalid combinations, quieting priority, cancellation and signs at both finite limits. |
+
 ## Following priorities
 
-Continue E301–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E305–E328 in [table order](persistent.md#blue1--24-waves).
 Add detailed contracts here as gaps are checked. When four rows
 remain, append eight new four-operation waves, keeping the IDs
 unique and prioritizing recurring uses, prerequisites and strong

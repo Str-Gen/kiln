@@ -13,9 +13,11 @@ unaligned rows, individual disabled flows, and count overflow
 both between and within lanes. Invalid axis types, selections
 and widths have separate compiler probes.
 
-At `d8f85ec`, the four source runners passed 25 cases on both hosts and
-the four examples passed. The same eight clients passed against
-the Intel package. Generic x86-64 and AddressSanitizer runs on
+At `d8f85ec` the full AMD check passed 3,372 cases, three
+standalone checks and 762 examples. The four source runners
+passed 25 cases on both hosts and the four examples passed.
+The same eight clients passed against both packages. Generic
+x86-64 and AddressSanitizer runs on
 AMD passed. All eight AArch64 Linux objects compiled. Arm
 execution remains unverified.
 
