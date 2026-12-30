@@ -10869,3 +10869,23 @@ repetitions per sample. All calls include validation of their arguments.
 
 Link Boost statically as above. Exclude its separate library build
 from the driver compile time and include linked code in text sizes.
+
+## Boost.Iostreams line filters
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [iostreams](https://github.com/boostorg/iostreams/tree/dacdb3db57e9f372ad575f02a45b5efb439d8889)
+revision `dacdb3db57e9f372ad575f02a45b5efb439d8889`, Boost Software
+License 1.0. Use `include/boost/iostreams/filter/line.hpp` and
+`device/back_inserter.hpp` under that include prefix with the
+[comparison procedure](f-series/verification.md). Use writes to
+an unrestricted std::string sink followed by close for output.
+
+For F241 enumerate all byte sequences of length 0 through 6 over
+LF, CR, 0 and 255. Split into two writes at every boundary including
+both ends. Derive a line_filter, record each do_filter length and
+payload, return it unchanged and compare callback traces with
+`LineSplitter[4]` feed, advance and finish. All 36,409 cases matched.
+Compare payloads because Boost write appends LF even to a nonempty
+unterminated tail. The native suite also checks LF-only valid text
+against the pinned `splitlines` and absolute offsets against an
+independent scalar model.

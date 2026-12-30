@@ -1,0 +1,47 @@
+# Incremental LF filters
+
+These adapters process arbitrary bytes in stream order. LF ends a
+line and is excluded from its payload. CR, NUL and non-UTF-8 data
+are ordinary bytes. A trailing LF does not generate another line.
+For CR, LF and CRLF recognition with a mandatory EOF record use
+[LineReader](stream-text.md#c80--lossless-line-reader). For newline
+translation see [NewlineFilter](byte-streams.md).
+
+## F241 · Pull one line
+
+[Example](../examples/line_splitter.mojo) · [Tests](../tests/test_line_splitter.mojo)
+
+`LineSplitter[width]()` begins at offset zero. The optional
+`start=` keyword accepts any nonnegative byte offset, otherwise
+raise `ByteStreamError.negative_count()`. Width defaults to one.
+Use powers of two through 64 for grouped LF searches.
+
+- `feed(chunk)` borrows the chunk, consumes through the first LF or
+  end and returns the exact number accepted. Submit the unread suffix
+  again after advancing. Empty input and a pending ready line consume
+  zero. On absolute offset overflow raise `overflow()` without changes.
+  `consumed()` returns the next absolute offset.
+- `ready()` means `current()` can return a `LineView` containing
+  absolute `start`, borrowed read-only `data` and `ending` (LF or EOF).
+  Repeated reads refer to the same bytes. End the borrow before the
+  next mutation, move or drop. Use `view.owned()` for an independent
+  `LineRecord`. `advance()` discards the ready line. On an unready
+  splitter, both current and advance raise `no_line()`.
+- `finish()` seals the consumed prefix. Keep any ready LF line or
+  offer the nonempty unfinished payload once with EOF. An empty stream
+  offers nothing. Further finishes are harmless. Future feeds raise
+  `closed()` even with empty input. `closed()` as a query is true
+  after sealing and advancing past the last line.
+- `reset()` drops storage and begins again at zero. Copies capture
+  independent state and pending data, including any ready line.
+
+The buffer holds exactly the consumed payload since the last advance.
+Search only inside the supplied window and stop at its first LF.
+All earlier positions tested negative, so a grouped search may
+overlap its last full vector without changing the boundary. Short
+windows use scalar tails. For r consumed bytes a feed takes O(r+1)
+amortized time, with an additional O(b) on growth for b prior buffered
+bytes. One scan can inspect up to 4 × width−1 bytes beyond the first hit
+within the chunk, a constant for fixed widths. Space is O(1+longest
+line). Copying or owning b bytes takes O(b+1) time and space. Other
+operations, including moves and releasing a byte buffer, take O(1).

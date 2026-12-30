@@ -630,6 +630,7 @@ from .decimal import (
 from .crc import CRC, CRCSpec, CRCModel, CRCError, CRC32, CRC32C, CRC64ECMA
 from .hex_codec import HexError, hex_encode, hex_decode
 from .integer_text import IntegerTextError, parse_integer, format_integer
+from .line_filters import LineSplitter, LineView
 from .byte_stream import (
     ByteSource,
     ByteSink,

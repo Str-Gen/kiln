@@ -12,6 +12,7 @@ union ByteStreamError(Equatable, ImplicitlyCopyable, Writable):
     case overflow()
     case closed()
     case invalid_block()
+    case no_line()
     case no_progress(Int, Int)
 
 
