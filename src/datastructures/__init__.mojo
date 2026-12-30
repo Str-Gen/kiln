@@ -147,7 +147,7 @@ from .color import (
     interleave_rgb,
     convert_color,
 )
-from .image_derivatives import SobelGradient
+from .image_derivatives import SobelGradient, SobelHessian
 from .raster import (
     bilinear_resize,
     EdgeMode,

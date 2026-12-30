@@ -12399,3 +12399,10 @@ Match zero extension and the unnormalized coefficients.
 All 474,768 signed fields matched at Kiln widths 1, 2,
 4, 8 and 16. Test clamping and reflection separately
 against direct integer weights and separable convolution.
+
+For E346 feed those signed planes to
+`compute_hessian_entries` in the order dx, dy,
+dxx, dxy, dyy. Compare all three signed 16-bit
+outputs at every pixel. All 712,152 entries agreed
+exactly with all five widths. Repeat E345 after
+sharing the signed and unsigned stencil code.
