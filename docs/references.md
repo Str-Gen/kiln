@@ -11508,3 +11508,31 @@ GraphMLData.add_text at widths 1, 16, 32 and 64. Use the same
 two documents in the scalar and grouped scans. Keep the original
 four-mode default-policy driver for the allocation comparison so
 the retained width count stays identical.
+
+## Boost.PropertyTree INFO
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [PropertyTree](https://github.com/boostorg/property_tree/tree/7a7b02b09d38c542ff84d10c14eafdabc21105f1)
+at `7a7b02b09d38c542ff84d10c14eafdabc21105f1`, Boost Software
+License 1.0. Use the [shared procedure](f-series/verification.md) with
+the C locale, ptree, char, string streams and LF. See
+`include/boost/property_tree/{ptree,info_parser}.hpp` and
+`detail/info_parser_{read,write,writer_settings,error}.hpp` there.
+Compare only in-memory inputs. Kiln rejects raw NULs and line-leading
+directives and never follows includes.
+
+For F273 compare each key and value with the internal read_key
+and read_data routines on simple words and quoted text without
+escapes, with adjacent semicolon comments. Check byte offsets by
+pointer subtraction before and after each call, taking account of
+whitespace consumed after a quote. Boost exposes no token range
+or origin. Test unexpected input, positions, continuations and
+lifetimes using the native suite.
+
+Use i = 0 through 1,024 and i mod 71 leading spaces. For even i,
+use κ followed by dot and decimal i. Otherwise quote the prefix
+"key {;" followed by the digits together as one key. Separate
+with tab then space. When i is divisible by three, quote i mod
+267 spaces as data. Otherwise use 1 + i mod 267 copies of z.
+Append a semicolon and comment. All 1,025 pairs agreed on contents
+and offsets at width 32.
