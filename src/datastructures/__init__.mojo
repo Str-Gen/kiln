@@ -1162,10 +1162,12 @@ from .indirected import indirected
 from .shared_traversal import SharedTraversal
 from .function_adapters import compose, flow, flip, partial
 from .tuple_calls import (
+    TupleFold,
     TuplePermutation,
     TupleSlice,
     bind_front,
     fused,
+    tuple_fold,
     tuple_join,
     tuple_pairs,
     unpack,

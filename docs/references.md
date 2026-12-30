@@ -13089,3 +13089,35 @@ Use Fusion zip and for_each. Starting at zero, update a checksum
 as 17 times the old value plus 257 times the first field plus the
 second. Throw after position zero, one or two or finish normally.
 All 262,144 call counts and ordered prefix checksums agreed.
+
+F356 folds the F353 triples from 3 with s ← 17s − x. Compare
+Fusion fold with fixed integer state and with signed widths
+16, 32, 64 and a final machine integer in Mojo. Use short, int,
+long and long long in the C++ control. All 65,536 pairs of
+results agreed. Native tests cover ownership and error paths.
+
+### Tuple sequence timing procedure
+
+Run [tuple_sequences.mojo](../benchmarks/tuple_sequences.mojo)
+and an independent [Fusion control](#tuple-sequence-control-procedures)
+with the [shared settings](f-series/verification.md). For n of
+1, 17, 257, 4,099 and 65,539 prebuild n records. Start x at
+20261230. Before each record update x to 6364136223846793005x
+plus 1442695040888963407 modulo 2⁶⁴. Use the low 8 bits of x
+shifted right 48, the low 16 of x shifted right 32, the low 32 of x,
+and x itself. Store unsigned fields at these widths.
+
+Score fields in order from 3 with s ← 17s + field modulo 2⁶⁴.
+Mode 0 reads four fields directly. Mode 1 materializes a slice of
+the middle pair with Fusion iterator_range and as_vector as control.
+Modes 2 and 3 use a record stored as two pairs. Mode 2 joins the
+pairs for a direct call (Fusion join and functional/invocation/invoke.hpp).
+Mode 3 visits both pairs in lockstep (zip and for_each), scoring
+the first from 3 and the second from 0, then combining as 289
+times the former plus the latter. Modes 4 and 5 fold with fixed
+64-bit state and with 8, 16, 32, 64 and 64-bit state respectively.
+All intermediate values before the final field fit the chosen
+widths. Accumulate record scores into a trace from zero as 65599
+times the trace plus the score modulo 2⁶⁴. Use max(1,16384 div n)
+repetitions. Probe native aligned allocations separately for 17
+and 257 records with one sample and one then two repetitions.

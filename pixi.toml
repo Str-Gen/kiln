@@ -362,6 +362,7 @@ test-f-series = { depends-on = [
     "test-tuple-slice",
     "test-tuple-join",
     "test-tuple-pairs",
+    "test-tuple-fold",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -719,6 +720,7 @@ example-f-series = { depends-on = [
     "example-tuple-slice",
     "example-tuple-join",
     "example-tuple-pairs",
+    "example-tuple-fold",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1430,6 +1432,8 @@ test-tuple-join = "mojo run -I src tests/test_tuple_join.mojo"
 example-tuple-join = "mojo run -I src examples/tuple_join.mojo"
 test-tuple-pairs = "mojo run -I src tests/test_tuple_pairs.mojo"
 example-tuple-pairs = "mojo run -I src examples/tuple_pairs.mojo"
+test-tuple-fold = "mojo run -I src tests/test_tuple_fold.mojo"
+example-tuple-fold = "mojo run -I src examples/tuple_fold.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

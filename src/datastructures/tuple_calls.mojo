@@ -1,7 +1,7 @@
 """Call ordinary functions with heterogeneous argument lists."""
 
 from std.builtin._enum import __TupleLike
-from std.builtin.rebind import downcast
+from std.builtin.rebind import downcast, rebind_var
 from std.builtin.variadics import ParameterList
 
 
@@ -255,3 +255,57 @@ def tuple_pairs[
     comptime assert _Arity[A] == _Arity[B], "unequal tuple arities"
     comptime for i in range(_Arity[A]):
         visit[i](rebind[_At[A, i]](left[i]), rebind[_At[B, i]](right[i]))
+
+
+def tuple_fold[
+    A: __TupleLike,
+    S: Movable & Deinitable,
+    F: def[i: Int](var state: S, x: _At[A, i]) raises -> S,
+](row: A, var seed: S, step: F) raises -> S:
+    """Consume one state, borrowing each field in order until the first error.
+
+    Return the original seed on empty input. Effects survive failure.
+    O(1+n) time and constant state slots, excluding step. No field moves.
+    """
+    comptime for i in range(_Arity[A]):
+        seed = step[i](seed^, rebind[_At[A, i]](row[i]))
+    return seed^
+
+
+struct TupleFold[*States: Movable & Deinitable]:
+    """The state types for all prefixes of a heterogeneous tuple."""
+
+    @staticmethod
+    def apply[
+        A: __TupleLike,
+        F: def[i: Int](
+            var acc: Self.States[i], x: _At[A, i]
+        ) raises -> Self.States[i + 1],
+    ](row: A, var seed: Self.States[0], step: F) raises -> Self.States[
+        Self.States.length - 1
+    ]:
+        """Borrow n fields in order and consume the seed. Require n+1 states.
+
+        Return the seed unchanged for no fields. Stop on failure with
+        prior effects retained. O(1+n) time and stack before inlining,
+        measured in states and excluding callback work. No field moves.
+        """
+        comptime assert Self.States.length == _Arity[A] + 1, "wrong state count"
+        return Self._fold[0](row, seed^, step)
+
+    @staticmethod
+    @inline(.always)
+    def _fold[
+        k: Int,
+        A: __TupleLike,
+        F: def[i: Int](
+            var acc: Self.States[i], x: _At[A, i]
+        ) raises -> Self.States[i + 1],
+    ](row: A, var state: Self.States[k], step: F) raises -> Self.States[
+        Self.States.length - 1
+    ]:
+        comptime if k + 1 == Self.States.length:
+            return rebind_var[Self.States[Self.States.length - 1]](state^)
+        else:
+            var updated = step[k](state^, rebind[_At[A, k]](row[k]))
+            return Self._fold[k + 1](row, updated^, step)

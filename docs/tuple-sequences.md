@@ -53,3 +53,33 @@ The unrolled loop visits each pair exactly once on success. It
 does O(1+n) work, stores no result array and uses O(1) runtime
 scratch outside the visitor. Generated calls scale with arity.
 Keep the inputs unchanged for the duration of the operation.
+
+## F356 · Fold heterogeneous fields from the left
+
+`tuple_fold(row, seed^, step)` consumes the initial state and
+borrows the tuple. Starting at field zero, pass the current state
+by transfer and one field by borrow to `step[i]`. Its return
+becomes the new state. The accumulator has one fixed movable, deinitializable type and
+may be move-only. For example, a string builder can append a
+different representation for each field.
+
+Use `TupleFold[S0, S1, …, Sn].apply(row, seed^, step)` for a
+state whose type changes after each step. Supply one movable, deinitializable state type
+per prefix including the empty prefix. For field i of an n-field
+tuple the callback consumes Si and returns Si+1. The seed has
+type S0 and the result has type Sn. Check the length and callback
+types at compile time. The corresponding type list is available
+as `States`.
+
+Both variants return the seed unchanged on an empty row. A
+failure stops immediately. The failing callback owns the last
+state, any effects are retained and no later fields are visited.
+Keep the tuple unchanged for the duration of the fold. Each
+successful step extends the folded prefix by exactly one field.
+No associativity, identity or commutativity is required.
+
+Use O(1+n) time and transfers outside callbacks. The fixed-type
+loop uses constant scratch measured in states. The changing-type
+version specializes one call per prefix with O(1+n) frames and
+at most the sum of the declared state sizes in temporary storage
+before inlining. Neither adapter allocates a heap buffer.
