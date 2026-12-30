@@ -4,6 +4,7 @@ from std.bit import count_trailing_zeros, pop_count
 from std.builtin.rebind import rebind, rebind_var
 from std.collections import Array
 from .big_integer import BigInt
+from .big_rational import BigRational
 from .vector_matrix import MatrixRead
 
 
@@ -201,3 +202,33 @@ def exact_adjugate[
     """Own just the adjugate, with exact_adjugate_and_determinant's contract."""
     var adj, _ = exact_adjugate_and_determinant(matrix)
     return adj^
+
+
+def exact_inverse[
+    M: MatrixRead
+](matrix: M) raises -> Array[Array[BigRational, M.rows], M.rows]:
+    """Own the reduced rational inverse of a nonsingular integer matrix.
+
+    Same shape, types and read contract as exact_determinant. Reject
+    exactly zero determinants after reading the matrix once. Size one
+    gives the reciprocal. No input mutation. O(n*2^n) integer operations,
+    n*n rational reductions and O(n*n+2^n) stored integers.
+    """
+    _check_exact[M]()
+    comptime n = M.rows
+    var data = _read_square[n](matrix)
+    var d = _prefixes[n](data)
+    if not d[(1 << n) - 1]:
+        raise Error("singular integer matrix")
+    var adj = _cofactors[n, True](data, d)
+    ref det = d[(1 << n) - 1]
+
+    def row(i: Int) raises {mut adj, imm det} -> Array[BigRational, n]:
+        def cell(j: Int) raises {i, mut adj, imm det} -> BigRational:
+            var num = BigInt()
+            swap(num, adj[i][j])
+            return BigRational(num^, det.copy())
+
+        return Array[BigRational, n](fill_with=cell)
+
+    return Array[Array[BigRational, n], n](fill_with=row)

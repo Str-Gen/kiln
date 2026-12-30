@@ -1155,6 +1155,7 @@ from .exact_matrix import (
     exact_cofactors,
     exact_adjugate,
     exact_adjugate_and_determinant,
+    exact_inverse,
 )
 from .quaternion import (
     Quaternion,

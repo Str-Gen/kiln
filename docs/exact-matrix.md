@@ -127,3 +127,33 @@ The adjugate can be nonzero when the determinant vanishes.
 Run `pixi run test-exact-adjugate` and
 `pixi run example-exact-adjugate` for [two-sided identities,
 one-pass reads, singular cases and a second adjugate](../tests/test_exact_adjugate.mojo).
+
+## E280 · Rational inverse
+
+`exact_inverse(a)` returns a nested row-major Array of reduced
+[BigRational](big-rational.md) entries. Use the same input types,
+shape, order of reads and ownership rules as `exact_determinant`.
+Reject exactly zero determinants with an error. For size one
+return the reciprocal of the nonzero cell.
+
+Compute the determinant first and stop on singularity. Otherwise
+accumulate the adjugate from that snapshot. Dividing every entry
+by the determinant gives the inverse by both identities above.
+Integer cancellation and denominator sign normalization give a
+coprime numerator and positive denominator, with 0/1 for zero.
+No rounding or tolerance is involved. Transfer each numerator
+to its rational reduction. Cost is the determinant and adjugate
+bounds plus n² reductions on O(L) words. Quadratic reduction
+cost gives O((n2ⁿ+n²)L²) total word operations plus reads and
+O((n²+2ⁿ)L) storage. For a common denominator without individual
+reductions use `exact_adjugate_and_determinant` and check for zero
+before dividing.
+
+Run `pixi run test-exact-inverse` and `pixi run example-exact-inverse`.
+[Tests](../tests/test_exact_inverse.mojo) require zero rational
+residuals on both sides. For diagonally dominant examples up to
+size four compare rounded answers with the independent
+[Float64 inverse](e-series/small-inverse.md) to absolute error
+below 10⁻¹⁴. Further cases cover machine endpoints, determinant
+−1 under severe cancellation, negative determinants with large
+common factors, singularity, source errors and ownership.

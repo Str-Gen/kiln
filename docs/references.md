@@ -11081,3 +11081,16 @@ the determinant first. Use QVM's `transposed` in
 on the same bounded cofactor subset. The paired and standalone
 adjugates agreed, as did all 20,352 emitted results including
 3,200 transposed QVM entries.
+
+For inverses use independent Gauss–Jordan elimination over
+`cpp_rational`, augmenting by the identity. Swap in the first
+nonzero pivot, normalize its row and eliminate all other rows.
+A missing pivot indicates singularity. For dimensions two through
+four also run QVM `inverse` on
+`number<cpp_rational_backend,et_off>` and specialize
+`boost::qvm::is_scalar` for that type. Use the generated
+`gen/mat_operations{2,3,4}.hpp` overloads. Compare every reduced
+numerator and denominator and catch `zero_determinant_error`.
+All 18,715 entries of 728 inverse matrices agreed. All 40
+singular cases were rejected. The QVM subset covered 2,617
+entries and 18 singular cases.

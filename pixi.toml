@@ -1107,6 +1107,7 @@ example-e-series = { depends-on = [
     "example-exact-minor",
     "example-exact-cofactors",
     "example-exact-adjugate",
+    "example-exact-inverse",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1388,6 +1389,7 @@ test-e-series = { depends-on = [
     "test-exact-minor",
     "test-exact-cofactors",
     "test-exact-adjugate",
+    "test-exact-inverse",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1483,6 +1485,8 @@ example-exact-cofactors = "mojo run --fp-mode contract=off -I src examples/exact
 test-exact-cofactors = "mojo run --fp-mode contract=off -I src tests/test_exact_cofactors.mojo"
 example-exact-adjugate = "mojo run --fp-mode contract=off -I src examples/exact_adjugate.mojo"
 test-exact-adjugate = "mojo run --fp-mode contract=off -I src tests/test_exact_adjugate.mojo"
+example-exact-inverse = "mojo run --fp-mode contract=off -I src examples/exact_inverse.mojo"
+test-exact-inverse = "mojo run --fp-mode contract=off -I src tests/test_exact_inverse.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"
