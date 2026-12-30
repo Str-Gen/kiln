@@ -28,6 +28,8 @@ share mutable state. Independent snapshots depend on T's own copy semantics.
 | `insert(key)` | Consumes key; True for new key, False for duplicate; preserves original equivalent payload; O(log(n+1)) plus one node allocation when new |
 | `remove(key)` | Borrows key; erases its equivalent, returning True, or returns False unchanged; O(log(n+1)); may copy one successor key |
 | `minimum()`, `maximum()` | Nonmutating owned key copy in O(log(n+1)); raise Error on empty |
+| `successor(key)`, `predecessor(key)` | Owned copy of the nearest strictly greater or smaller key, or None; key need not be stored; O(log(n+1)) |
+| `search(key)`, `delete(key)` | Textbook names for `in` and `remove`, same costs |
 | `lower_bound(key)` | Owned copy of first key not less than query, or None; O(log(n+1)) |
 | `upper_bound(key)` | Owned copy of first key strictly greater than query, or None; O(log(n+1)) |
 | `to_list()` | Owned ascending snapshot, O(n) time/output space and O(1) traversal scratch; empty returns [] |
