@@ -134,6 +134,10 @@ Check each numerical contract for floating-point options such as
 | [Product and quotient rules](mixed-jet.md) | `example-mixed-product` |
 | [Composition with a cubic](mixed-jet.md) | `example-mixed-composition` |
 | [Hessian batches](mixed-jet.md) | `example-jet-hessian` |
+| [Exponential decay](interval-elementary.md) | `example-interval-exp` |
+| [Log likelihood](interval-elementary.md) | `example-interval-log` |
+| [Sine extrema](interval-elementary.md) | `example-interval-sin` |
+| [Horizontal reach](interval-elementary.md) | `example-interval-cos` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

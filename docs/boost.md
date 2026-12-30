@@ -77,7 +77,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `integer` | Implemented | [GCD and checked LCM](e-series/integer-factors.md), [Bézout coefficients](e-series/bezout.md), [power bounds](e-series/integer-bounds.md), [field masks](e-series/bit-field-masks.md) | General integer type selection |
 | `numeric/conversion` | Implemented | [Checked numeric conversions](float-conversion.md), [Checked integer casts, rounding policies and lane errors](numeric-conversion.md) | User-defined numeric types |
 | `rational`, `safe_numerics`, `logic` | Implemented | [Reduced fractions and checked integers](checked-values.md), [three-valued logic](packed-masks.md) | User-defined promotion policies |
-| `numeric/interval` | Implemented | [Closed intervals, outward rounding, division and Horner bounds](real-intervals.md) | Transcendental functions |
+| `numeric/interval` | Implemented | [Interval elementary functions](interval-elementary.md), [Closed intervals, outward rounding, division and Horner bounds](real-intervals.md) | Inverse trigonometric and hyperbolic functions |
 | `units` | Implemented | [Static SI dimensions, derived quantities, scales and temperature](si-units.md) | Arbitrary systems of units |
 | `multiprecision` | Implemented | [Signed integers and exact roots](big-integer.md), [arbitrary-precision fractions](big-rational.md) | Arbitrary-precision floating point |
 | `int128` | Implemented | [Saturation, rounded quotients, midpoint and byte conversion](integer-128.md) | Text formatting in arbitrary bases |

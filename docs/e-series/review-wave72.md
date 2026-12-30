@@ -19,7 +19,9 @@ unsupported widths and an incomplete composition rule.
 At `09da6b0` the complete AMD suite passed 3,326 cases, three
 standalone checks, 754 examples and eight package consumers. At
 `7d4b177` both hosts passed the new failure-order regression.
-All four runners and examples passed from the Intel package.
+All four runners and examples passed from both packages. The
+complete AMD run passed 3,327 cases, three standalone checks,
+754 examples and eight package consumers.
 AMD ran generic x86-64 and AddressSanitizer builds of the eight
 clients and compiled them to AArch64 Linux objects. Arm execution
 remains unverified.
