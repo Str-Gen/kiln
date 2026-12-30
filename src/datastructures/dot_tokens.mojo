@@ -14,6 +14,7 @@ union DOTError(Equatable, ImplicitlyCopyable, Writable):
     case no_parent()
     case index(Int)
     case short_chain()
+    case unrepresentable(Int)
 
 
 enum DOTTokenKind(Equatable, ImplicitlyCopyable, Writable):

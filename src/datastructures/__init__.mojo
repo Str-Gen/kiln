@@ -468,6 +468,7 @@ from .dot_defaults import DOTDefaults, DOTScope, read_dot_attributes
 from .dot_ports import DOTPort, DOTEndpoint, read_dot_endpoint
 from .dot_chains import DOTNode, DOTEdge, DOTTopology
 from .dot_reader import DOTDocument, read_graphviz
+from .dot_writer import write_dot_document
 from .graphviz import (
     GraphvizProperties,
     GraphvizAttributes,

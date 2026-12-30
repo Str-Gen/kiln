@@ -14456,3 +14456,34 @@ offers byte searches and slices, with no corresponding DOT parser.
   and node names on both links, plus the attribute. Check
   reversed strict updates and loops with independent fixtures
   because Boost's strict-edge rules differ as noted in F335.
+- F428 uses all F427 inputs. Construct the expected document
+  from Boost parser_result. Emit the header, then each node in
+  first occurrence order, then each edge in order with the one
+  attribute. Quote each ID and location separately. Verify all
+  8,192 strings byte for byte and parse them again with Boost
+  and Kiln. Compare edge components and attributes on the C++
+  side and idempotent output on the native side. The ordinary
+  `include/boost/graph/graphviz.hpp` writer does not recover
+  these location lists. The emitting control is a composition.
+  Use native fixtures for arbitrary escapes and strict repeats.
+
+### DOT port timing procedure
+
+Run `benchmarks/dot_ports.mojo` and the Boost.Graph composition
+with [the common procedure](f-series/verification.md) for n = 1,
+33, 1025, 4099 directed parallel edges between a and b. Emit the
+two node statements first, then n identical lines of the form
+`  "a":"P:x":"ne" -> "b":"out";` with LF. Modes 0 and 1 use
+this text. Modes 2 and 3 append 256 lowercase a characters to
+P:x. Use widths 1, 16, 32, 64. Check output equality before
+timing. Modes 0 and 2 parse a prebuilt String. Modes 1 and 3
+write an owned String from a prebuilt document, using the
+parser_result composition and a scalar quote scan on the C++
+side. No subgraphs or attributes in this timing corpus.
+
+Use max(2, floor(512/n)) repetitions per sample. Fold edge
+count, node count, middle source port byte length and final
+target port byte length in base 257 for reads. For writes
+use byte count, then first, middle and last byte. Sum modulo
+2^64. For allocations include setup at n = 1 and 33 with
+one sample at one and then two repetitions.

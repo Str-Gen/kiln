@@ -191,3 +191,28 @@ preserves the previous value. Keep the first edge orientation.
 For an undirected reverse, swap the incoming ports to match
 that orientation. A loop uses written order. Non-strict edges
 always retain their own endpoint records.
+
+## F428 · Emit a flattened document
+
+`write_dot_document[width](document)` borrows a DOTDocument and
+returns an independent String. Reparse with `ports=True`. Even
+an empty graph gets its header and braces. Preserve the optional
+name, strictness, directedness, root attributes, nodes (including
+isolates) in ID order and all logical edges in stored orientation
+and order. Emit the effective attributes on each record in Dict
+iteration order, which can vary. Original comments, defaults,
+block membership and formatting cannot be recovered.
+
+Quote each ID separately, including empty IDs, reserved keywords,
+compass spellings and IDs containing colons. Escape quotes while
+preserving existing backslash pairs as required by the F333 lexer.
+If an odd backslash run ends an ID or precedes a quote or LF,
+the lexer would consume a delimiter or change the value. Such
+manually constructed text raises `DOTError.unrepresentable(i)`
+at the unmatched backslash's byte offset within that ID. A failure
+yields no partial result. The source remains untouched.
+
+Use the F333 widths. For representable sizes, time is linear
+in emitted bytes plus dictionary scan extents, including deleted
+slots. Space is the growable result and O(width) scan scratch.
+An endpoint name appears once for each incident occurrence.

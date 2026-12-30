@@ -434,6 +434,7 @@ test-f-series = { depends-on = [
     "test-dot-colon",
     "test-dot-endpoint",
     "test-dot-port-chains",
+    "test-write-dot-document",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -863,6 +864,7 @@ example-f-series = { depends-on = [
     "example-dot-colon",
     "example-dot-endpoint",
     "example-dot-port-chains",
+    "example-write-dot-document",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1718,6 +1720,8 @@ test-dot-endpoint = "mojo run -I src tests/test_dot_endpoint.mojo"
 example-dot-endpoint = "mojo run -I src examples/dot_endpoint.mojo"
 test-dot-port-chains = "mojo run -I src tests/test_dot_port_chains.mojo"
 example-dot-port-chains = "mojo run -I src examples/dot_port_chains.mojo"
+test-write-dot-document = "mojo run -I src tests/test_write_dot_document.mojo"
+example-write-dot-document = "mojo run -I src examples/write_dot_document.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
