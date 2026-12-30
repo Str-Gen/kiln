@@ -983,6 +983,7 @@ from .intrusive import (
     QueueNode,
     IntrusiveQueue,
 )
+from .pointer_ring import PointerCircularBuffer
 from .pointer_container import PointerVector, PointerMap, PointerContainerError
 from .alignment import (
     AlignmentError,

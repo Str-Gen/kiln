@@ -10943,3 +10943,28 @@ Both filter modes reuse an n-byte destination (Boost back inserter
 on a cleared, reserved string). Validate full results before timing,
 retain the output and consume length plus first, middle and last byte,
 zero for empty.
+
+## Boost owning circular buffers
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and the [same comparison procedure](f-series/verification.md).
+Both modules use Boost Software License 1.0.
+
+- [PtrContainer](https://github.com/boostorg/ptr_container/tree/43d147a4bd1c05a0e669698e2f6137e94eccfe32)
+  at `43d147a4bd1c05a0e669698e2f6137e94eccfe32`, in
+  `include/boost/ptr_container/` see `ptr_circular_buffer.hpp`,
+  `ptr_sequence_adapter.hpp` and `detail/reversible_ptr_container.hpp`.
+- [CircularBuffer](https://github.com/boostorg/circular_buffer/tree/6b36a49b8dd625c77501e71f20bc1bc1189a917d)
+  at `6b36a49b8dd625c77501e71f20bc1bc1189a917d`, see
+  `include/boost/circular_buffer/base.hpp`.
+
+For F245 run the operation stream in
+[test_pointer_ring](../tests/test_pointer_ring.mojo) on
+`boost::ptr_circular_buffer<int>` for each positive capacity. Use a
+fresh int for every push. Record the opposite element before full
+insertion (Boost releases it), the removed value on pop, or −1 on
+other operations. Skip empty pops. Compare that number and the
+complete logical order after each step. All 21,000 rows matched.
+Boost requires positive capacity for insertion. Native tests cover
+zero capacity independently, compare the pinned Deque for positive
+bounds and use OwnedPointer addresses and destruction counters.
