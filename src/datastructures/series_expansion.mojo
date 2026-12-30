@@ -2,7 +2,7 @@
 
 from std.collections import ImmSpan
 from ._big_division import _divide_words
-from ._big_words import _difference_words, _multiply_add_word
+from ._big_words import _difference_words, _multiply_add_word, _product_words
 from .big_integer import BigInt
 from .big_rational import BigRational, _cancel
 
@@ -27,11 +27,17 @@ def _finite_fraction(
         raise ExpansionError.nonfinite_input
 
 
-struct EngelExpansion(Copyable, Movable, Sized):
-    """Own positive, nondecreasing BigInt digits and a completion flag.
+def _reduced(a: BigInt, b: BigInt) -> BigRational:
+    var p, q = _cancel(a, b)
+    return BigRational(_reduced=p^, _positive=q^)
 
-    The represented sum starts with 1/d[0] and adds the reciprocal
-    of each successive cumulative product. See docs/alternative-quadrature.md.
+
+struct _SeriesExpansion[luroth: Bool](Copyable, Movable, Sized):
+    """Own exact BigInt digits and a completion flag.
+
+    Engel has nondecreasing positive digits. Lüroth starts with the
+    floor and then has positive fractional digits. The aliases choose
+    one rule at compile time. See docs/alternative-quadrature.md.
     """
 
     var _digits: List[BigInt]
@@ -40,17 +46,17 @@ struct EngelExpansion(Copyable, Movable, Sized):
     def __init__(
         out self, value: Float64, *, max_terms: Int = 256
     ) raises ExpansionError:
-        """Expand a positive finite value exactly up to the positive cap.
+        """Expand a finite value up to the positive cap. Engel requires x > 0.
 
         Check the cap first. O(k) time and storage for k stored terms at
-        fixed binary64 precision. A large integer can exhaust the cap.
+        fixed binary64 precision. Either expansion can exhaust the cap.
         """
         self = Self(_finite_fraction(value, max_terms), max_terms=max_terms)
 
     def __init__(
         out self, value: BigRational, *, max_terms: Int = 256
     ) raises ExpansionError:
-        """Expand a borrowed positive rational. Retain no references.
+        """Borrow a rational, positive for Engel. Retain no references.
 
         Check the cap first. For up to W input words and k stored digits,
         use O(k W^2) time, O(W) scratch and O(k W) result space. Allocate
@@ -58,18 +64,34 @@ struct EngelExpansion(Copyable, Movable, Sized):
         """
         if max_terms <= 0:
             raise ExpansionError.invalid_budget
-        if value.sign() <= 0:
-            raise ExpansionError.nonpositive
+        comptime if not Self.luroth:
+            if value.sign() <= 0:
+                raise ExpansionError.nonpositive
         self._digits = List[BigInt]()
         var a = value.numerator()._words.copy()
         ref b = value.denominator()._words
+        comptime if Self.luroth:
+            # Floor the signed input. Leave a nonnegative proper fraction.
+            var negative = value.sign() < 0
+            var integer, rest = _divide_words(a, b)
+            if negative and rest:
+                _multiply_add_word(integer, 1, 1)
+                rest = _difference_words(b, rest)
+            self._digits.append(BigInt(_words=integer^, negative=negative))
+            a = rest^
         while a and len(self._digits) < max_terms:
-            # Write b=q*a+r. If r is nonzero, d=q+1 gives the new
-            # numerator d*a-b=a-r. Otherwise d=q ends the expansion.
+            # Write b=q*a+r. Engel takes ceil(b/a). Lüroth takes
+            # ceil(b/a)-1. Either terminates at the first exact quotient.
             var q, r = _divide_words(b, a)
             if r:
-                _multiply_add_word(q, 1, 1)
                 r = _difference_words(a, r)
+                comptime if Self.luroth:
+                    r = _product_words(q, r)
+                else:
+                    _multiply_add_word(q, 1, 1)
+            else:
+                comptime if Self.luroth:
+                    q = _difference_words(q, [UInt32(1)])
             self._digits.append(BigInt(_words=q^, negative=False))
             a = r^
         self._exact = not a
@@ -86,15 +108,23 @@ struct EngelExpansion(Copyable, Movable, Sized):
         """Borrow all digits in O(1), valid while the owner remains in place."""
         return self._digits[:]
 
-    def _fold(self, terms: Int) -> BigRational:
+    def _fold(self, terms: Int) -> Tuple[BigInt, BigInt]:
         var a = BigInt()
         var b = BigInt(1)
-        for i in range(terms - 1, -1, -1):
-            # Invert x' = d*x-1, deferring reduction to the end.
-            a = a + b
-            b = b * self._digits[i]
-        var p, q = _cancel(a, b)
-        return BigRational(_reduced=p^, _positive=q^)
+        # Defer reduction so consecutive Lüroth endpoints differ
+        # by exactly one unit of the unreduced denominator.
+        for i in range(terms - 1, Int(Self.luroth) - 1, -1):
+            ref d = self._digits[i]
+            comptime if Self.luroth:
+                var scaled = b * d
+                a = a + scaled
+                b = scaled * (d + BigInt(1))
+            else:
+                a = a + b
+                b = b * d
+        comptime if Self.luroth:
+            a = a + self._digits[0] * b
+        return a^, b^
 
     def prefix(self) -> BigRational:
         """Own the exact sum of all k stored terms, even after truncation.
@@ -102,10 +132,31 @@ struct EngelExpansion(Copyable, Movable, Sized):
         For up to M intermediate words use O(k M^2) work plus final
         reduction and O(M) scratch and result storage.
         """
-        return self._fold(len(self))
+        var a, b = self._fold(len(self))
+        return _reduced(a, b)
 
     def prefix(self, terms: Int) raises ExpansionError -> BigRational:
         """Sum the first 1 through len(self) terms. Same costs as prefix()."""
         if terms <= 0 or terms > len(self):
             raise ExpansionError.invalid_prefix
-        return self._fold(terms)
+        var a, b = self._fold(terms)
+        return _reduced(a, b)
+
+    def cylinder(
+        self, terms: Int
+    ) raises ExpansionError -> Tuple[
+        BigRational, BigRational
+    ] where Self.luroth:
+        """Return the exact [lo,hi) sharing the first terms Lüroth digits.
+
+        Require 1 through len(self) terms. Own both endpoints. Use the
+        same work and space as prefix(terms), with two final reductions.
+        """
+        if terms <= 0 or terms > len(self):
+            raise ExpansionError.invalid_prefix
+        var a, b = self._fold(terms)
+        return _reduced(a, b), _reduced(a + BigInt(1), b)
+
+
+comptime EngelExpansion = _SeriesExpansion[False]
+comptime LurothExpansion = _SeriesExpansion[True]

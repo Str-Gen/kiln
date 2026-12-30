@@ -1518,7 +1518,7 @@ from .evaluation_condition import (
 )
 from .arithmetic_geometric import agm, agm_many
 from .centered_fraction import CenteredContinuedFraction, CenteredFractionError
-from .series_expansion import EngelExpansion, ExpansionError
+from .series_expansion import EngelExpansion, ExpansionError, LurothExpansion
 from .exact_counting import (
     CountingError,
     big_factorial,

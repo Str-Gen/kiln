@@ -40,14 +40,46 @@ of the successive cumulative products. For example, 7/12 produces
 strict until completion. The omitted tail equals the last remainder
 divided by the product of the emitted digits.
 
+### Lüroth
+
+[LurothExpansion](../examples/luroth_expansion.mojo) accepts either
+sign, including zero. The first digit m = ⌊x⌋ counts toward the cap
+and leaves a proper fraction r in [0,1). Stop at zero. Otherwise
+choose the unique positive integer d with 1/(d+1) ≤ r < 1/d.
+The next remainder is d((d+1)r−1), again in [0,1). At r = 1/n
+this emits n−1 and terminates. For r = a/b, dividing b by a
+gives both d and the next numerator. If b = qa+s with s > 0,
+then d = q and the numerator becomes q(a−s). With s = 0 choose
+q−1 and finish.
+
+The inverse step maps a tail t to (d+t)/(d(d+1)). Therefore
+`x.cylinder(j)` returns two owned rationals (lo,hi) bounding the
+half-open interval of real inputs with those j initial digits.
+Require the same valid j as `prefix(j)`. Its lower endpoint is
+the prefix. The width is the reciprocal of the product of d(d+1)
+over the fractional digits alone. The integer-only interval is
+[m,m+1). The upper endpoint uses the same unreduced denominator
+with one added to the numerator. The method is available only
+for Lüroth expansions.
+
+For 2/5 the fractional remainder repeats forever with digit 2.
+Exhaustion returns the stored prefix and a false completion flag.
+For finite binary64 inputs, each step multiplies the fractional
+part by the even integer d(d+1) and subtracts an integer. It thus
+removes at least one factor of two from the reduced denominator
+until termination. A cap of 1,075 suffices even for the negative
+least subnormal, whose floor is −1.
+
 ### Work and storage
 
 For input magnitudes of at most W 32-bit words and k stored digits,
-each step uses bounded-size division and subtraction. The Engel
-digits are at most max(1,b). Allow O(k W²) time, O(W) scratch
+each step uses bounded-size division, subtraction and, for Lüroth,
+multiplication. The Engel digits are at most max(1,b). The Lüroth
+fractional digits are less than b and numerators stay below b. Allow O(k W²) time, O(W) scratch
 and O(k W) result space. For binary64, W is bounded so this is
 linear in actual output. Copying needs O(k W) time and space.
 For a prefix of j terms, reverse substitution uses O(j M²) work
 and O(M) scratch for M words in the largest intermediate. Add one
 [final reduction](big-rational.md) and O(M) result space. Products
-can require O(j W) words even for a small reduced result.
+can require O(j W) words even for a small reduced result. Cylinder
+queries have the same bounds with two final reductions.

@@ -10620,3 +10620,18 @@ d = (b+a−1) div a and a ← ad−b. Independently accumulate the
 prefix forward by p ← pd+1 and q ← qd from 0/1. With 37 terms
 at most, all 6,142 completion flags, lengths, digit sequences and
 reduced prefixes agreed exactly.
+
+For the [Lüroth header](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/luroth_expansion.hpp)
+use the convention in `boost::math::tools::luroth_expansion<double>`
+at a reciprocal boundary. Compare integers m = −8,…,8, the values
+m+2⁻ⁱ for i = 1,…,20 and m+1−2⁻ⁱ for i = 1,…,17. All 646
+sequences agreed exactly. Boost's tolerance-based stopping rule
+is separate from Kiln's finite budget.
+
+For an exact comparison add all a/b with −63 ≤ a ≤ 63, 1 ≤ b ≤ 63.
+Start p/q at floor(a/b) over one and reduce a modulo b to [0,b).
+At each fractional digit d = (b−1) div a take
+a ← d((d+1)a−b), p ← pd(d+1)+d and q ← qd(d+1).
+Compare both endpoints p/q and (p+1)/q, every digit, length
+and completion flag, including the integer part in the 19-term
+cap. All 8,647 cases matched the integer and rational model above.
