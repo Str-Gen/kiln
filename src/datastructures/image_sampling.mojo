@@ -1,8 +1,26 @@
 """Affine coordinates and sampling of strided grayscale views."""
 
-from std.math import cos, fma, isfinite, sin, iota
+from std.math import abs, cos, fma, isfinite, sin, iota
 from .big_rational import BigRational
+from ._compensated import _compensated_add
 from .raster import GrayView, RasterError, _raster_count
+
+
+@inline(.always)
+def _ordinary(x: Float64) -> Bool:
+    # Products of two such values lie on a grid no finer than
+    # 2^-770 and below 2^666. Every nonzero residual is normal.
+    return x == 0 or 1e-100 <= abs(x) <= 1e100
+
+
+@inline(.always)
+def _minor(
+    a: Float64, b: Float64, c: Float64, d: Float64
+) -> Tuple[Float64, Bool]:
+    var p = a * d
+    var q = b * c
+    var diff, residual = _compensated_add[1](p, 0, -q)
+    return diff, fma(a, d, -p) == 0 and fma(b, c, -q) == 0 and residual == 0
 
 
 struct ImageAffine(Equatable, ImplicitlyCopyable):
@@ -108,6 +126,32 @@ struct ImageAffine(Equatable, ImplicitlyCopyable):
         A zero determinant or overflowing coefficient raises
         RasterError.arithmetic_failure(). Exact work may allocate.
         """
+        if (
+            _ordinary(self._a)
+            and _ordinary(self._b)
+            and _ordinary(self._c)
+            and _ordinary(self._d)
+            and _ordinary(self._e)
+            and _ordinary(self._f)
+        ):
+            var det, det_ok = _minor(self._a, self._b, self._c, self._d)
+            var e, x_ok = _minor(self._c, self._d, self._e, self._f)
+            var f, y_ok = _minor(self._b, self._a, self._f, self._e)
+            if det_ok and x_ok and y_ok:
+                if det == 0:
+                    raise RasterError.arithmetic_failure()
+                return Self(
+                    self._d / det,
+                    -self._b / det,
+                    -self._c / det,
+                    self._a / det,
+                    e / det,
+                    f / det,
+                )
+        return self._inverse_exact()
+
+    @inline(.never)
+    def _inverse_exact(self) raises RasterError -> Self:
         try:
             var a = BigRational.from_float64(self._a)
             var b = BigRational.from_float64(self._b)

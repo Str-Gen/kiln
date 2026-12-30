@@ -43,12 +43,25 @@ D = ad−bc its six coefficients are
 Multiplying its linear part by the original gives
 the identity. Its translation cancels the original
 offset after applying that inverse linear part.
-Compute the ratios as exact rationals from the
-binary64 inputs and round each once to nearest
-with ties to even. This avoids intermediate
+Treat the binary64 inputs as exact rationals.
+Round each ratio once to nearest with ties to even.
+This avoids intermediate
 overflow and spurious singularity. Final coefficients
 can round to zero. A rounded inverse need not
 recover the original coordinates exactly.
+
+When all nonzero input magnitudes lie between
+10^−100 and 10^100, products are below 2^666
+on a grid no finer than 2^−770. A fused residual
+can therefore detect any rounding of a product.
+Use a magnitude-ordered compensated sum to check
+each subtraction. Only if the determinant and
+both translation numerators are exact through
+all those steps can ordinary binary64 divisions
+give the requested coefficients directly.
+Otherwise use [BigRational](big-rational.md)
+throughout, including when a rounded determinant
+vanishes. This keeps the singularity test exact.
 
 All operations are read-only and return independent
 values. Work and storage are O(1) with fixed binary64
