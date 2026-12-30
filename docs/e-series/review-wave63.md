@@ -12,7 +12,9 @@ interpolators. Compile probes reject unsupported degrees, derivative
 orders, dimensions and widths.
 
 Both Linux x86-64 hosts ran all four source test runners (24 cases)
-and examples. The Intel package also passed all eight clients.
+and examples. Both packages passed all eight clients. The frozen
+AMD suite passed 3,127 cases, three standalone runners and 718
+examples.
 All generic x86-64 and AddressSanitizer clients passed on AMD.
 All eight compiled to AArch64 Linux objects. Arm execution remains
 unverified. The separate Boost comparison records two different
