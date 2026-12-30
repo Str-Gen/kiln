@@ -4,6 +4,8 @@ The CPU-first library uses the exact Mojo release pinned in [pixi.toml](../pixi.
 See the [Kiln project map](kiln.md) for current coverage, proposed module
 boundaries and priorities against Boost HEAD. The [combined checks](combined-checks.md)
 cover both development branches through E232 and F204.
+See [E233–E393 verification](e-series/verification-233-393.md) for
+the subsequent numerical work, reproduction steps and comparison limits.
 
 ## Remaining work
 
