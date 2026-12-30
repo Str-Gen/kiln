@@ -25,6 +25,8 @@ def integrate(kind: Int, k: Float64, v: Float64, phi: Float64) -> Float64:
         var f = d if kind == 2 else 1 / d
         if kind == 3:
             f /= 1 - v * s * s
+        elif kind == 4:
+            f *= s * s
         var coefficient = Float64(
             1 if i == 0 or i == n else 2 if i % 2 == 0 else 4
         )

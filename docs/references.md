@@ -10740,3 +10740,26 @@ Boost run (53-bit evaluation) 3,644 calls threw, 2,051 returned
 NaN and 325 more fell outside budget. For example RG(0,t,2t) at
 the least positive subnormal t gave 1.74575×10⁻¹⁶² in that run
 and 2.12284×10⁻¹⁶² in both higher precisions and Kiln.
+
+For [ellint_d](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_d.hpp)
+use the same 2,048-iteration policy with `cpp_bin_float_100` to
+resolve squared cosines at the unit pole. For the high-precision
+comparison only, pass the binary64 quarter Q = π/2 as a complete
+call. Compare rejection or overflow separately. Accept 3×10⁻¹³
+relative error plus four least subnormal units.
+
+* For k = i/513, i from −512 to 512, test complete and angles
+  −17.125, −Q/2, −0.01, 0, 10⁻¹⁰⁰, 10⁻⁷, Q, 3.625, 2⁴⁹, 10²⁸⁰.
+* For k = 1−2⁻ⁱ, i from 1 to 53, test complete, Q−2⁻ʲ for
+  j from 0 to 60, the successor of Q, 3Q, 5Q and −10¹⁸.
+* For x = 2⁻ⁱ, i from 0 to 1074 by two, test complete at x and
+  angle x with moduli x and 1. For k = 2ⁱ from i = 28 through
+  1023 by five, use angle 1/k and both neighbors. Finish at k = 1
+  with Q's predecessor, and k = 0.99 with the greatest binary64.
+
+All 16,989 cases met budget, including 201 rejected inputs and
+one overflow. Maximum relative error on nonzero results was
+below 1.50×10⁻¹⁵. The direct 53-bit Boost call missed the
+high-precision budget or status on 1,532 cases, including small
+arcs and inputs close to a pole. Native tests distinguish the
+complete unit pole from an arc outside the real domain.

@@ -13,6 +13,7 @@ enum _Kind(Equatable, ImplicitlyCopyable):
     case first
     case second
     case third
+    case d
 
 
 comptime _HALF_PI = Float64(pi / 2)
@@ -45,6 +46,20 @@ def _quadrant[
     )
 
 
+def _d_arc[
+    w: SIMDLength, //
+](s: SIMD[.float64, w], x: SIMD[.float64, w], y: SIMD[.float64, w]) -> SIMD[
+    .float64, w
+]:
+    # D = sin(phi)^3 RD(x,y,1)/3. Leave the cubic scale for
+    # the last multiplication so small results round only once
+    # on the subnormal grid. Never divide by the modulus.
+    comptime V = SIMD[.float64, w]
+    var rd = _duplicate[_Form.rd](x, y, V(1), V(1))
+    var d = (s * s) * (s * (rd / 3))
+    return (x.eq(0) & y.eq(1)).select(V(pi / 4), d)
+
+
 def _arc[
     w: SIMDLength, //, form: _Kind
 ](
@@ -58,6 +73,8 @@ def _arc[
     var t = s * s
     var x = c * c
     var y = x + (1 - k) * (1 + k) * t
+    comptime if form == _Kind.d:
+        return _d_arc(s, x, y)
     var result = _duplicate[_Form.rf](x, y, V(1), V(1))
     comptime if form == _Kind.second:
         result -= ((k * k) * t / 3) * _duplicate[_Form.rd](x, y, V(1), V(1))
@@ -71,7 +88,7 @@ def _complete[
     w: SIMDLength, //, form: _Kind
 ](k: SIMD[.float64, w], v: SIMD[.float64, w]) -> SIMD[.float64, w]:
     comptime V = SIMD[.float64, w]
-    comptime if form == _Kind.third:
+    comptime if form == _Kind.third or form == _Kind.d:
         return _arc[form](k, v, V(1), V(0))
     else:
         # The arithmetic-geometric mean gives K. For E subtract
@@ -145,7 +162,9 @@ def _special_arc[
 ](k: Float64, v: Float64, s: Float64, c: Float64, p: Float64) -> Float64:
     var x = c * c
     var y = x + (1 - k) * (1 + k) * s * s
-    comptime if form == _Kind.second:
+    comptime if form == _Kind.d:
+        return _d_arc(s, x, y)
+    elif form == _Kind.second:
         if k == 1:
             return s
     var f = s * _duplicate[_Form.rf](x, y, Float64(1), Float64(1))
@@ -196,6 +215,8 @@ def _crossing[
     # Symmetry of RF and RJ interchanges the first two radicands.
     # RD also has this symmetry, but retains the original k² factor.
     var x = c * c
+    comptime if form == _Kind.d:
+        return _d_arc(s, x, y)
     var result = _duplicate[_Form.rf](x, y, Float64(1), Float64(1))
     comptime if form == _Kind.second:
         result -= (
@@ -232,8 +253,9 @@ def _repair[
 ) raises SpecialFunctionError -> Float64:
     if not (isfinite(k) and isfinite(v) and isfinite(phi)):
         raise SpecialFunctionError.nonfinite_argument(i)
-    if k == 0 and v == 0:
-        return _HALF_PI if complete else phi
+    comptime if form != _Kind.d:
+        if k == 0 and v == 0:
+            return _HALF_PI if complete else phi
     var a = abs(phi)
     comptime if not complete:
         if a < _HALF_PI:
@@ -284,7 +306,9 @@ def _group[
             if periods.ne(0).reduce_or():
                 var whole = _complete[form](k, v)
                 value = periods * whole + subtract.select(-value, value)
-            value = (k.eq(0) & v.eq(0)).select(angle, copysign(value, angle))
+            value = copysign(value, angle)
+            comptime if form != _Kind.d:
+                value = (k.eq(0) & v.eq(0)).select(angle, value)
     if not regular.reduce_and():
         for j in range(w):
             if not regular[j]:
@@ -447,3 +471,46 @@ def ellint_3_many[
     O(1+n) time, O(width) scratch and n owned results, empty for n=0.
     """
     return _many[_Kind.third, False, width](k, v, phi)
+
+
+def ellint_d(k: Float64) raises SpecialFunctionError -> Float64:
+    """Return complete Legendre D, integrating sin²(t)/sqrt(1-k² sin²(t)).
+
+    Require finite |k| < 1. Report a pole at unit magnitude.
+    At zero return pi/4. Bounded binary64 work and constant storage.
+    """
+    return _group[_Kind.d, True](k, Float64(0), Float64(0), 0)
+
+
+def ellint_d_many[
+    width: Int = 1
+](k: ImmSpan[Float64, _]) raises SpecialFunctionError -> List[Float64]:
+    """Apply complete D in input order at width 1, 2, 4 or 8.
+
+    Borrow the moduli and report the first failing index. Use O(1+n)
+    time, O(width) scratch and n owned results, empty for n=0.
+    """
+    return _many[_Kind.d, True, width](k, k, k)
+
+
+def ellint_d(k: Float64, phi: Float64) raises SpecialFunctionError -> Float64:
+    """Integrate Legendre D from zero to a finite angle in radians.
+
+    Require a finite modulus and a real arc. At |k|=1 the first
+    quarter is a pole. Reject overflow. Bounded binary64 work and
+    constant storage. See docs/elliptic-complements.md.
+    """
+    return _group[_Kind.d, False](k, Float64(0), phi, 0)
+
+
+def ellint_d_many[
+    width: Int = 1
+](
+    k: ImmSpan[Float64, _], phi: ImmSpan[Float64, _]
+) raises SpecialFunctionError -> List[Float64]:
+    """Apply incomplete D to equal borrowed spans. Width 1, 2, 4 or 8.
+
+    Check lengths before values and report the first failing position.
+    Use O(1+n) time, O(width) scratch and n owned results, empty for n=0.
+    """
+    return _many[_Kind.d, False, width](k, k, phi)

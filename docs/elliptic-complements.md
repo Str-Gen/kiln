@@ -52,3 +52,40 @@ step. With b ≥ 2⁻¹²⁰ the first shifted minimum is at least 2⁻⁶²,
 so the relative spread stops within 40 steps of the 704-step limit.
 Rescale by √M. The exact result is between √M/2 and √M even when
 raw products or reciprocal powers would overflow.
+
+## Legendre D
+
+[`ellint_d(k, phi)`](../examples/ellint_d.mojo) integrates
+sin²(t)/√(1−k² sin²(t)) from zero to phi radians, using the
+modulus k. `ellint_d(k)` takes the complete quarter. The integral
+is even in k and odd in phi, with signed zero for zero angles and
+underflow. As in the other Legendre functions the binary64 constant
+π/2 denotes the complete quarter, with the corresponding sign for
+−π/2. For k = 0 the complete value is π/4 and the incomplete value
+is (phi−sin(phi)cos(phi))/2.
+
+Both inputs must be finite. For |k| < 1 all real angles are
+admissible. For |k| = 1 reaching the first complete quarter is a
+pole, including a complete call. For |k| > 1 only arcs through the
+first turning point, |phi| ≤ asin(1/|k|), are real. Reject longer
+arcs and the complete call with `domain`. Excessive magnitude on
+long arcs raises `overflow`.
+
+On a first-quadrant arc let s and c denote the sine and cosine.
+Substituting sin(t) = s/√(1+u) gives
+
+    D(k,phi) = s³ RD(c², 1−k²s², 1) / 3.
+
+For |k| ≤ 1 form the middle argument as c²+(1−|k|)(1+|k|)s².
+Above one, reuse the two-term sine and product for the turning-point
+test. Multiply s² by s(RD/3) last so representable tiny arcs survive.
+This avoids cancellation in (F−E)/k² and division by zero at k = 0.
+At |k| = 1 one can check principal values against
+asinh(tan(phi))−sin(phi).
+
+Reflect longer arcs into a signed residual plus an even number of
+complete quarters using the [Legendre reduction](elliptic-integrals.md).
+For |phi| ≥ 2⁴⁶ use the mean slope D(k)/(π/2) times phi. The
+positive periodic integrand bounds the omitted absolute correction
+by a complete quarter. This keeps work independent of the number
+of periods.

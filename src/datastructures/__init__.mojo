@@ -1406,9 +1406,11 @@ from .elliptic_integrals import (
     ellint_1,
     ellint_2,
     ellint_3,
+    ellint_d,
     ellint_1_many,
     ellint_2_many,
     ellint_3_many,
+    ellint_d_many,
 )
 from .jacobi_elliptic import (
     JacobiElliptic,
