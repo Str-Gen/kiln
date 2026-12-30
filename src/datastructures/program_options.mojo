@@ -3,6 +3,8 @@
 from std.collections import Array, ImmSpan
 from .field_conversion import FieldConverter, FieldError
 from .stream_text import LineReader, LineRecord
+from ._lane_search import _Hits
+from .stable_partition import LanePredicate
 
 
 enum OptionKind(Equatable, ImplicitlyCopyable, Writable):
@@ -36,6 +38,8 @@ union OptionError(Equatable, ImplicitlyCopyable, Writable):
     case missing_value(Int)
     case unexpected_value(Int)
     case unexpected_positional(Int)
+    case invalid_escape(Int)
+    case unclosed_quote(Int)
     case invalid_config(Int)
     case invalid_flag(Int)
     case too_large()
@@ -46,6 +50,93 @@ union OptionError(Equatable, ImplicitlyCopyable, Writable):
     case index_out_of_range(Int)
     case conversion(Int, FieldError)
     case notification(Int, Int, FieldError)
+
+
+enum CommandQuoting(Equatable, ImplicitlyCopyable, Writable):
+    """Match quote characters and keep empty words, or toggle and skip them."""
+
+    case paired
+    case toggle
+
+
+@fieldwise_init
+struct _CommandHit(LanePredicate):
+    comptime dtype = DType.uint8
+
+    def matches[width: Int](self, c: SIMD[.uint8, width]) -> SIMD[.bool, width]:
+        return c.eq(32) | c.eq(9) | c.eq(34) | c.eq(39) | c.eq(92)
+
+
+def split_command_line[
+    width: Int = 1, quoting: CommandQuoting = CommandQuoting.paired
+](text: StringSpan) raises OptionError -> List[String]:
+    """Split quoted arguments without shell evaluation, in O(1+B) time and space.
+
+    Borrow B bytes during the call. Return owned words, none for empty.
+    Reject bad escapes and, in paired mode, unclosed quotes at their
+    opening byte offsets. Use power-of-two widths through 64. See
+    docs/program-options.md for separators, escapes and empty words.
+    """
+    comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid command width"
+    var bytes = text.as_bytes()
+    var hits = _Hits[width]()
+    var result = List[String]()
+    var word = String()
+    var quote = UInt8(0)
+    var opening = -1
+    var piece = 0
+    var cursor = 0
+    while True:
+        var j = hits.next(bytes, cursor, _CommandHit())
+        if j == len(bytes):
+            break
+        var c = bytes[j]
+        cursor = j + 1
+        if c == 92:
+            if cursor == len(bytes):
+                raise OptionError.invalid_escape(j)
+            word.write(text[byte=piece:j])
+            var escaped = bytes[cursor]
+            if escaped == 110:
+                word.write("\n")
+            elif (
+                escaped == 32
+                or escaped == 9
+                or escaped == 34
+                or escaped == 39
+                or escaped == 92
+            ):
+                word.write(text[byte = cursor : cursor + 1])
+            else:
+                raise OptionError.invalid_escape(j)
+            cursor += 1
+        elif c == 34 or c == 39:
+            comptime if quoting == CommandQuoting.paired:
+                if quote and quote != c:
+                    continue
+            word.write(text[byte=piece:j])
+            if quote:
+                quote = 0
+            else:
+                opening = j
+                quote = c
+        else:
+            if quote:
+                continue
+            word.write(text[byte=piece:j])
+            if word or (quoting == CommandQuoting.paired and opening >= 0):
+                result.append(word^)
+                word = String()
+            opening = -1
+        piece = cursor
+
+    comptime if quoting == CommandQuoting.paired:
+        if quote:
+            raise OptionError.unclosed_quote(opening)
+    word.write(text[byte=piece:])
+    if word or (quoting == CommandQuoting.paired and opening >= 0):
+        result.append(word^)
+    return result^
 
 
 @fieldwise_init

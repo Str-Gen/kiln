@@ -727,6 +727,8 @@ from .stream_filters import (
     copy_filtered,
 )
 from .program_options import (
+    CommandQuoting,
+    split_command_line,
     on_option,
     OptionStyle,
     OptionSchema,

@@ -13466,3 +13466,23 @@ host, X_FONT_NAME and X_FONT-NAME to font-name and X_ to ui.mode.
 Skip other names with a missing result or an empty string. Check
 that each side calls the mapper exactly five times. All 32,768
 traces agreed. Native failure tests check the exact visited prefix.
+
+F375 compares the toggle policy with ProgramOptions split_unix
+using its default separators, quotes and escape. See also
+[Boost.Tokenizer](https://github.com/boostorg/tokenizer/tree/743082f58e964e7cef353a9678edaae055691ca0)
+at `743082f58e964e7cef353a9678edaae055691ca0` from the same
+snapshot, Boost Software License 1.0,
+`include/boost/{tokenizer,token_functions}.hpp`. Its
+escaped_list_separator uses a single quote-state bit and
+ProgramOptions discards empty strings. The paired policy adds
+matching delimiters, empty arguments and unclosed-quote errors.
+Use stdlib String.split on plain space-separated text without
+empty fields and independent fixtures for the additional grammar.
+
+Generate all suffixes of length zero through six over a, space,
+tab, single quote, double quote, backslash, n and x in that order.
+Use the base-eight digits of k, least significant first, and
+prepend k mod 67 copies of A. Compare rejection or word count,
+each byte length and all non-prefix bytes at width sixteen.
+All 299,593 toggle cases agreed. Separately test 4,096 escaped
+round trips and malformed input positions across all widths.

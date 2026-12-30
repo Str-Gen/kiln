@@ -255,3 +255,33 @@ callback effects and return no partial source. There are no calls
 on empty input. F373 positions, ownership, flag and source-priority
 rules apply. Include returned names in its byte and scratch bounds
 and add callback costs. No input or callable is retained.
+
+## F375 · Split quoted command arguments
+
+`split_command_line[width, quoting](text)` turns a borrowed
+StringSpan into owned strings for `command_line`. Separate words
+on unquoted ASCII space and tab. Other characters, including line
+breaks, embedded NUL and non-ASCII whitespace, are data. There
+is no shell expansion, substitution or execution. In or out of
+quotes a backslash introduces a literal space, tab, single quote,
+double quote or backslash. Backslash followed by n decodes a line
+feed. Any other escape or trailing backslash raises
+`OptionError.invalid_escape` at the backslash byte offset.
+
+The default `CommandQuoting.paired` closes a quoted part with
+the same character that opened it. The opposite quote is literal.
+Concatenate adjacent parts of a word, preserve explicitly quoted
+empty arguments and reject an unclosed quote at its opening byte
+offset with `OptionError.unclosed_quote`. Under
+`CommandQuoting.toggle`, either quote toggles the quoted state,
+the end of input closes a word even in quotes and empty results
+are discarded. This matches the default Boost split_unix grammar.
+
+Empty input or only separators yields an empty list. A failure
+returns no partial list. Use O(1+B) work and peak storage for B
+input bytes. Width defaults to 1. Powers of two through 64 check
+whole byte groups with unaligned loads, retaining the positions
+of later delimiters and finishing the tail with a scalar scan.
+Only ASCII syntax bytes split literal runs, so the resulting
+slices preserve UTF-8 boundaries. Each syntax byte is processed
+at most once and each literal run is copied in order.
