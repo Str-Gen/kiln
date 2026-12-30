@@ -12587,3 +12587,31 @@ by 257 and add modulo 2⁶⁴, including the moved count in stage 2.
 Check both final sizes and count. Average max(2, 4096 div n)
 repetitions per sample. For allocation counts keep the two smaller
 sizes and one sample, varying repetitions from one to two.
+
+## Program options extensions
+
+Use [Boost.ProgramOptions](https://github.com/boostorg/program_options/tree/237118d52d75c3c48fe9c9e5eb913c421c3e55da)
+at `237118d52d75c3c48fe9c9e5eb913c421c3e55da` from the December HEAD
+snapshot, Boost Software License 1.0. Under `include/boost/program_options`
+read `positional_options.hpp`, `cmdline.hpp`, `value_semantic.hpp`
+and `variables_map.hpp`. Compile the sources from `build/Jamfile.v2`
+except WinMain. Under `src` these are `cmdline.cpp`, `config_file.cpp`,
+`options_description.cpp`, `parsers.cpp`, `variables_map.cpp`,
+`value_semantic.cpp`, `positional_options.cpp`, `utf8_codecvt_facet.cpp`,
+`convert.cpp` and `split.cpp`. Apply the [common flags](f-series/verification.md)
+plus `-DBOOST_PROGRAM_OPTIONS_NO_LIB=1` and link the objects in a static
+archive. No Boost code is linked into Mojo.
+
+F329 uses exact Unix spelling without guessing. Declare composing
+`items,I`, `rest` and `output,o`, then bind one to three positional
+arguments to items. Either accept no more or accept the remainder
+as rest. Interleave attached named options and unlabelled text before
+a terminator, then include dash-prefixed literals. Compare canonical
+names and values in encounter order or rejection of excess arguments.
+Check the precise argument index, original spellings and precedence in
+native tests. The pinned `std.sys.argv` provides tokens without this
+binding layer. Use independently assembled lists as the model.
+For the exact 6,144 cases, take four successive two-bit fields from
+the low end of each byte. Fields 0–3 select no prefix, `--items=`,
+`-I` and `-o` for the decimal token index. Append `--` and zero
+through three tokens `-I0`, `-I1`, `-I2` in order.

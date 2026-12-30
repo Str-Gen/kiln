@@ -25,6 +25,7 @@ union OptionError(Equatable, ImplicitlyCopyable, Writable):
     case unknown_option(Int)
     case missing_value(Int)
     case unexpected_value(Int)
+    case unexpected_positional(Int)
     case invalid_config(Int)
     case invalid_flag(Int)
     case too_large()
@@ -184,6 +185,12 @@ def _flag(text: StringSpan, line: Int) raises OptionError -> String:
     raise OptionError.invalid_flag(line)
 
 
+@fieldwise_init
+struct _Positional(ImplicitlyCopyable):
+    var rule: Int
+    var count: Int
+
+
 struct OptionSchema(Copyable, Movable, Sized):
     """Declare options, parse independent sources and resolve by priority.
 
@@ -195,12 +202,14 @@ struct OptionSchema(Copyable, Movable, Sized):
     var _rules: List[_Declaration]
     var _names: Dict[String, Int]
     var _short: Dict[UInt8, Int]
+    var _positions: List[_Positional]
 
     def __init__(out self):
         """Create an empty schema in O(1)."""
         self._rules = List[_Declaration]()
         self._names = Dict[String, Int]()
         self._short = Dict[UInt8, Int]()
+        self._positions = List[_Positional]()
 
     def __len__(self) -> Int:
         """Return the declaration count in O(1)."""
@@ -246,6 +255,28 @@ struct OptionSchema(Copyable, Movable, Sized):
         self._names[key.copy()] = len(self)
         self._rules.append(_Declaration(key^, kind, required, default_value^))
 
+    def positional(
+        mut self, name: StringSpan, count: Int = 1
+    ) raises OptionError:
+        """Bind count positional tokens, or all remaining tokens with -1.
+
+        Require a declared non-flag, a positive count or -1 and no
+        prior catch-all. Otherwise raise invalid_declaration without
+        editing. Expected amortized O(1 + name bytes), O(1) stored.
+        """
+        var id = self._names.get(String(name), -1)
+        if (
+            id < 0
+            or self._rules[id].kind == OptionKind.flag
+            or (count != -1 and count <= 0)
+            or (
+                self._positions
+                and self._positions[len(self._positions) - 1].count == -1
+            )
+        ):
+            raise OptionError.invalid_declaration()
+        self._positions.append(_Positional(id, count))
+
     def command_line(
         self, args: ImmSpan[String, _]
     ) raises OptionError -> OptionSource:
@@ -253,21 +284,36 @@ struct OptionSchema(Copyable, Movable, Sized):
 
         Group short flags. The first value-taking alias consumes
         the rest of that token or the following argument.
-        Expected linear time in input and expanded output size.
+        With bindings, assign only positional tokens and reject excess.
+        Empty input gives an empty source. Expected linear time in
+        input and expanded output size.
         """
         var outbox = OptionSource()
         var i = 0
         var positional = False
+        var binding = 0
+        var used = 0
         while i < len(args):
             var pos = i
             var token = StringSpan(args[i])
             var bytes = token.as_bytes()
             if positional or len(bytes) < 2 or bytes[0] != 45:
-                outbox._entries.append(
-                    OptionOccurrence(
-                        String(), String(token), i, OptionKind.value
+                if not self._positions:
+                    outbox._entries.append(
+                        OptionOccurrence(
+                            String(), String(token), i, OptionKind.value
+                        )
                     )
-                )
+                elif binding == len(self._positions):
+                    raise OptionError.unexpected_positional(pos)
+                else:
+                    # Store counts as runs. A catch-all never advances.
+                    var spec = self._positions[binding]
+                    self._rules[spec.rule].record(outbox, String(token), pos)
+                    used += 1
+                    if used == spec.count:
+                        binding += 1
+                        used = 0
             elif token == "--":
                 positional = True
             elif bytes[1] == 45:

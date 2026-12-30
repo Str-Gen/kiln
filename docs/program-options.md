@@ -44,7 +44,7 @@ program name. There is no abbreviation, shell processing or quote
 removal. Each `OptionSource` owns its ordered occurrences. Borrow
 `source[i]` to read `name`, `value` and `position`. Positions count
 arguments starting at zero. A separate value uses the option's
-position. Positional arguments have an empty name.
+position. By default positional arguments have an empty name.
 
 * Use `--jobs=4`, `--jobs 4`, `-j4` or `-j 4`. Split long options
   at the first equals sign. An empty attached long value is invalid.
@@ -113,3 +113,26 @@ constant time. Copies of owned schemas, sources and results take
 linear time and space in their contents.
 
 See the [comparison and timing notes](f-series/review-wave24.md).
+
+## F329 · Named positional arguments
+
+`schema.positional(name, count=1)` binds the next count positional
+tokens to an existing value or composing option. A count of −1 means
+all remaining positions and ends the list. An unknown name, flag,
+zero, other negative count or further binding after a catch-all raises
+`OptionError.invalid_declaration()` before mutation. The schema stores
+one declaration index and count per binding. Even a very large count
+takes O(1) space. Addition costs expected amortized O(1 + name bytes).
+
+Without bindings, positional occurrences keep their empty names.
+With bindings, named options and their arguments use no positions.
+A token after `--` is always positional. After the final finite
+binding, a surplus positional raises `unexpected_positional(i)`
+at its zero-based argument index. Missing positions do not themselves
+cause an error. Use `required=True` to require a resolved value.
+
+Parsing advances a single binding cursor, keeping the linear bounds
+above. Bound occurrences carry the declared name and kind and their
+original token positions. They participate in normal repetition,
+composition and precedence checks, and are omitted from
+`OptionValues.positionals`. The inputs and bindings remain reusable.
