@@ -22,6 +22,22 @@ def _past(doc: JSONDocument, var i: Int) -> Int:
     return i + 1
 
 
+struct _Graft[origin: ImmOrigin](ImplicitlyCopyable, Sized):
+    # A complete immutable preorder interval. Never cache a destination ID
+    # here, since the containing document can change between edits.
+    var doc: Pointer[JSONDocument, Self.origin]
+    var first: Int
+    var past: Int
+
+    def __init__(out self, ref[Self.origin] doc: JSONDocument, first: Int = 0):
+        self.doc = Pointer(to=doc)
+        self.first = first
+        self.past = _past(doc, first) if first else len(doc)
+
+    def __len__(self) -> Int:
+        return self.past - self.first
+
+
 @fieldwise_init
 struct _Parent(ImplicitlyCopyable):
     var branch: Int
@@ -84,13 +100,14 @@ struct _Builder(Movable):
         )
         self.copy_range(doc, parent + 1, stop)
 
-    def graft(mut self, value: JSONDocument, name: String):
-        ref root = value._nodes[0]
+    def graft(mut self, value: _Graft, name: String):
+        ref doc = value.doc[]
+        ref root = doc._nodes[value.first]
         var count = 0
         if root.branch >= 0:
-            count = len(value._branches[root.branch].children)
+            count = len(doc._branches[root.branch].children)
         self.append(root, name, count)
-        self.copy_range(value, 1, len(value))
+        self.copy_range(doc, value.first + 1, value.past)
 
     def finish(deinit self) -> JSONDocument:
         debug_assert(not self.parents)
@@ -108,12 +125,20 @@ def json_replace(
     time. O(p+s+1) total space.
     """
     var i = json_pointer(doc, path)
-    return _replace(doc, i, value)
+    return _replace(doc, i, _Graft(value))
 
 
-def _replace(doc: JSONDocument, i: Int, value: JSONDocument) -> JSONDocument:
+def _detached(value: _Graft) -> JSONDocument:
+    if not value.first:
+        return value.doc[].copy()
+    var builder = _Builder(len(value))
+    builder.graft(value, String())
+    return builder^.finish()
+
+
+def _replace(doc: JSONDocument, i: Int, value: _Graft) -> JSONDocument:
     if i == 0:
-        return value.copy()
+        return _detached(value)
     var end = _past(doc, i)
     var builder = _Builder(len(doc) - (end - i) + len(value))
     builder.copy_range(doc, 0, i)
@@ -135,7 +160,7 @@ def _parent(
 
 
 def _insert(
-    doc: JSONDocument, parent: Int, at: Int, value: JSONDocument, name: String
+    doc: JSONDocument, parent: Int, at: Int, value: _Graft, name: String
 ) -> JSONDocument:
     var builder = _Builder(len(doc) + len(value))
     builder.prefix(doc, parent, at, 1)
@@ -165,7 +190,7 @@ def json_insert_member(
         if index < 0:
             raise JSONPointerError.ambiguous_key(start)
         raise JSONPointerError.key_exists(start)
-    return _insert(doc, parent, _past(doc, parent), value, name)
+    return _insert(doc, parent, _past(doc, parent), _Graft(value), name)
 
 
 def json_insert_element(
@@ -183,7 +208,7 @@ def json_insert_element(
     ref target = doc._nodes[parent]
     if target.kind != JSONKind.array:
         raise JSONPointerError.not_array(start)
-    return _insert_element(doc, parent, raw[start:], start, value)
+    return _insert_element(doc, parent, raw[start:], start, _Graft(value))
 
 
 def _insert_element(
@@ -191,7 +216,7 @@ def _insert_element(
     parent: Int,
     token: ImmSpan[UInt8, _],
     start: Int,
-    value: JSONDocument,
+    value: _Graft,
 ) raises JSONPointerError -> JSONDocument:
     ref target = doc._nodes[parent]
     ref children = doc._branches[target.branch].children
@@ -234,9 +259,15 @@ def json_add(
     For p path bytes, output size s, replaced depth d and largest object
     m, O(p+d+s+1) expected, O(d+(m+1)(p+s+1)) worst time. O(p+s+1) space.
     """
+    return _add(doc, path, _Graft(value))
+
+
+def _add(
+    doc: JSONDocument, path: StringSpan, value: _Graft
+) raises JSONPointerError -> JSONDocument:
     var raw = path.as_bytes()
     if not raw:
-        return value.copy()
+        return _detached(value)
     var parent, start = _parent(doc, raw)
     var kind = doc._nodes[parent].kind
     if kind == JSONKind.array:
@@ -250,3 +281,32 @@ def json_add(
     if at == -2:
         return _insert(doc, parent, _past(doc, parent), value, name)
     return _replace(doc, at, value)
+
+
+union JSONTransferError(Equatable, ImplicitlyCopyable, Writable):
+    """The failed endpoint and its original pointer error and byte offset."""
+
+    case source(JSONPointerError)
+    case target(JSONPointerError)
+
+
+def json_copy(
+    doc: JSONDocument, source: StringSpan, path: StringSpan
+) raises JSONTransferError -> JSONDocument:
+    """Copy the selected subtree under the json_add rules.
+
+    Resolve source first. Empty selects the root at either endpoint.
+    Both paths borrow the original, even on overlap. Return a detached
+    result. For p path bytes, depth sum d, output size s and largest
+    object m, O(p+d+s+1) expected, O(d+(m+1)(p+s+1)) worst time.
+    O(p+s+1) space. See docs/json-operations.md.
+    """
+    var index: Int
+    try:
+        index = json_pointer(doc, source)
+    except err:
+        raise JSONTransferError.source(err)
+    try:
+        return _add(doc, path, _Graft(doc, index))
+    except err:
+        raise JSONTransferError.target(err)

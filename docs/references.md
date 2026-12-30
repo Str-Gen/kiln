@@ -12179,3 +12179,10 @@ For F305 use the 65 F233 documents. Add `{"v":[true,-7]}` at
 the root, `/tail`, `/n~0~1`, `/-`, every index of `/a~1b` through
 its length inclusive, and `/a~1b/-` in independent trials. Assign
 the whole value for the root. All 2,470 serializations matched.
+
+F306 uses lengths 1 through 32 from F233. For every member of
+the `/a~1b` array take an independent value copy via `at_pointer`.
+Try each destination in a new copy of the input. Use the root,
+`/tail`, `/key~1~0`, all array boundaries through length, and a
+final dash. The copy must precede any insertion which could
+invalidate the array reference. All 14,080 outputs matched.

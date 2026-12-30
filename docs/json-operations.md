@@ -32,3 +32,27 @@ O(1+p+d+s) expected and O(d+(m+1)(p+s+1)) worst case with hash
 collisions. Total extra space is O(p+s+1), including the result.
 
 [Example](../examples/json_add.mojo) · [Tests](../tests/test_json_add.mojo)
+
+## F306 · Copy a subtree
+
+`json_copy(doc, source, path)` first reads a unique existing node,
+then adds that value at path under the F305 rules. Resolve both
+pointers against the original. Copying an array element to its own
+index duplicates it. Copying the root into a descendant is finite
+because only original nodes participate. An empty destination
+promotes the selected subtree to a document. The old member name
+is metadata on its former parent and never accompanies the root.
+
+A source failure raises `JSONTransferError.source(error)` before any
+destination validation. A destination failure raises
+`JSONTransferError.target(error)`. In each case the payload is the
+original pointer error with offsets into the corresponding argument.
+
+The source is one borrowed preorder interval. Attach its first
+node under the destination name, then copy its remaining nodes
+with their own names. This needs no detached intermediate tree.
+The F305 bounds apply with p the sum of both path lengths and d
+including the selected subtree depth. The returned document owns
+its complete contents.
+
+[Example](../examples/json_copy.mojo) · [Tests](../tests/test_json_copy.mojo)
