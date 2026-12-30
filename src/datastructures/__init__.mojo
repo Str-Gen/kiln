@@ -116,6 +116,7 @@ from .batch_processing import (
     external_sort_slot_bytes,
     external_stable_sort,
 )
+from .adaptive_equalization import equalize_adaptive
 from .intensity import (
     IntensityMap,
     histogram_match_map,

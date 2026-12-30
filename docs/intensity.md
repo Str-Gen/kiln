@@ -118,3 +118,50 @@ Run `pixi run test-clipped-histogram` and
 rounds, calculate partial ranks directly, check all 256 factors,
 and exercise total mass Int.max, invalid counts, signed strides
 and every width against explicit cumulative tables.
+
+## E284 · Blend neighboring maps
+
+`equalize_adaptive[width](image, tile_width, tile_height, factor)`
+accepts a borrowed [GrayView](raster.md). Require both tile
+dimensions positive (`ImageError.invalid_window()`), then check
+the E283 factor, even on empty views. Use width 1 (default), 2,
+4, 8 or 16. Return a new packed list in logical order. An empty
+axis gives an empty result. The source remains unchanged.
+
+Partition from the upper left and use each tile's actual extent
+at the right and bottom edges. Build one E283 table per tile.
+Evaluate the surrounding tables at the original pixel value
+and blend bilinearly between their centers. Clamp to the nearest
+center outside the grid. For a single tile use E283 directly.
+Also use that global rule for a constant image to avoid shading
+from differences in the sizes of edge tiles.
+
+Double each coordinate so the center of the half-open interval
+[a,b) is a+b−1. For a pair of centers separated by D, the weight
+of the second at twice-coordinate p is (p−left)/D and the first
+gets its complement. At the outer edge take a single table with
+denominator one. Interpolate vertically and then horizontally,
+keeping numerators unrounded. Divide once by the product of the
+two gaps and round down. The sum of the four nonnegative weights
+is one, so even intermediate numerators are bounded by 255 times
+the product. Use UInt32 SIMD only if that bound fits, with scalar
+tails. Otherwise use scalar unsigned 128-bit arithmetic. Each gap
+is at most twice its axis length, so the complete product times
+255 is at most 1020 times the pixel count and fits.
+
+Process each interval through its right center inclusive. The
+next begins at the next pixel. The first and last intervals clamp
+to the outermost map. This covers all pixels exactly once. After
+finishing a horizontal strip the older tile row can never be
+needed again. Swap the two lists and reuse their allocations.
+For N pixels in K tiles across C columns, the worst case costs
+O(N+KB²) work and O(CB) extra space with B = 256. Reject an
+unrepresentable map row with `ImageError.output_too_large()`.
+
+Run `pixi run test-adaptive-equalization` and
+`pixi run example-adaptive-equalization`. The
+[tests](../tests/test_adaptive_equalization.mojo) materialize
+every map and find neighboring centers independently by search.
+They cover all widths, one-pixel and partial tiles, constant
+images, reverse rows, Int.max tile dimensions and a 4,106×4,106
+image exceeding the UInt32 numerator bound.

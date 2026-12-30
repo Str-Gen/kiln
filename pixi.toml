@@ -1111,6 +1111,7 @@ example-e-series = { depends-on = [
     "example-histogram-match",
     "example-color-histogram-match",
     "example-clipped-histogram",
+    "example-adaptive-equalization",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1396,6 +1397,7 @@ test-e-series = { depends-on = [
     "test-histogram-match",
     "test-color-histogram-match",
     "test-clipped-histogram",
+    "test-adaptive-equalization",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1499,6 +1501,8 @@ example-color-histogram-match = "mojo run --fp-mode contract=off -I src examples
 test-color-histogram-match = "mojo run --fp-mode contract=off -I src tests/test_color_histogram_match.mojo"
 example-clipped-histogram = "mojo run --fp-mode contract=off -I src examples/clipped_histogram.mojo"
 test-clipped-histogram = "mojo run --fp-mode contract=off -I src tests/test_clipped_histogram.mojo"
+example-adaptive-equalization = "mojo run --fp-mode contract=off -I src examples/adaptive_equalization.mojo"
+test-adaptive-equalization = "mojo run --fp-mode contract=off -I src tests/test_adaptive_equalization.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

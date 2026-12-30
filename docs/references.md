@@ -11166,3 +11166,36 @@ GIL and the exact whole-round threshold 24. The GIL search can
 stop with the last singleton interval unevaluated. This case is
 outside the matching subset. Use the independent round-by-round
 model for all distributions, including partial rounds.
+
+For E284 compare GIL `non_overlapping_interpolated_clahe` on
+full odd-sized tiles with unit bin width, clip fraction one and
+no mask. The reference uses integer centers and pads the image.
+In a licensed local copy of `adaptive_histogram_equalization.hpp`
+skip unused padded tiles before making a subimage. Otherwise the
+routine can try to normalize zero histogram mass. Immediately
+before `auto img_view = subimage_view(` insert the following
+line with the same indentation.
+
+```cpp
+                    if (j - sample_x1 < top_left_x || j - sample_x1 >= bottom_right_x || next * tile_width_y >= bottom_right_y) continue;
+```
+
+The adapted header SHA-256 is
+`fcf8da01e7ba9d9e1f5562a444bf1f721b6f3ddd5e9bd91ab817284d0368b9a7`.
+Include `boost/gil/typedefs.hpp` and this copy directly, verifying
+the dependency list. Use `gray8_image_t` for both views. Reset u
+to 20261230 and use the same generator as E282. For q = 0…95 set
+tile width 3+2(q mod 4) and height 3+2(floor(q/4) mod 4).
+Use 3+(q mod 3) columns and 2+(floor(q/3) mod 4) rows of tiles.
+Generate all bytes in row order. Compare against width eight
+with factor 256.
+
+Independently count values at or below each pixel key in each
+surrounding tile and floor the scaled CDF. Clamp coordinates to
+the outside centers and form the exact four integer weighted
+products before dividing and flooring once. Require exact native
+agreement. Allow GIL's long double interpolation followed by a
+truncating cast to fall one unit below an exact integer only.
+All 50,304 native bytes agreed with exact evaluation. GIL agreed
+on 50,002 and was one lower at 302 integral values. Even tile
+sizes, partial edges and integer clipping use the native model.
