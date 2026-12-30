@@ -306,6 +306,7 @@ test-f-series = { depends-on = [
     "test-sample-splitters",
     "test-bucket-counts",
     "test-sample-scatter",
+    "test-sample-sort",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -607,6 +608,7 @@ example-f-series = { depends-on = [
     "example-sample-splitters",
     "example-bucket-counts",
     "example-sample-scatter",
+    "example-sample-sort",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1206,6 +1208,8 @@ test-bucket-counts = "mojo run -I src tests/test_bucket_counts.mojo"
 example-bucket-counts = "mojo run -I src examples/bucket_counts.mojo"
 test-sample-scatter = "mojo run -I src tests/test_sample_scatter.mojo"
 example-sample-scatter = "mojo run -I src examples/sample_scatter.mojo"
+test-sample-sort = "mojo run -I src tests/test_sample_sort.mojo"
+example-sample-sort = "mojo run -I src examples/sample_sort.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

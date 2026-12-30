@@ -94,3 +94,52 @@ by cycles, fixing at least one position per swap. This takes
 O(b+n(1+log b)) work, plus key costs and at most n swaps. Space
 is n temporary indices and b+1 output offsets. The algorithm
 does not copy records or run user code on a worker thread.
+
+## F300 · Sort by projected scalar keys
+
+`sample_sort(values, key, workers=4)` sorts a mutable span stably
+by a scalar numeric key. Call it with just the span for native Int
+or SIMD scalar values. The default order is ascending. Use the
+compile-time parameter `descending=True` to reverse key order
+while keeping ties in encounter order. Signed zeros tie. Pass
+`width` as a power of two in 1 through 64 for the classification
+loop. The default is one.
+
+The positive worker budget includes the caller and defaults to
+one. Invalid budgets raise SampleSortError.invalid_size even on
+empty input. At most one element needs no changes or key calls.
+Otherwise evaluate keys once in input order on the caller, even
+for already ordered input. Reject unordered floating keys with
+SampleSortError.unordered_key. A projection failure leaves record
+positions intact and preserves earlier callback effects. No user
+projection, move or destruction runs on a worker. There are no
+escaping references. Positions can change after success.
+
+Only plain cached numeric keys, bucket positions and source
+indices participate in parallel work. Limit p to the requested
+budget, available runtime threads, 32 and one worker per 65,536
+elements, with at least one. Inside another operation use the
+serial default or allocate part of the outer budget explicitly.
+The [pinned runtime](integer-sort.md#optional-parallel-primitive-passes)
+provides the private TaskGroup used for joined phases. No tasks
+are submitted in the serial path.
+
+Below 4,096 elements sort decorated indices directly. Otherwise use
+b = max(8, 2p) buckets. The 32-worker cap bounds b by 64 and
+the cursor table by 2,048 integers. Repeated cut values can
+isolate a heavily repeated key in a bucket of its own. Count
+and label contiguous blocks independently. In bucket order,
+assign each block its exact output subinterval in original
+block order. Advance a cursor only in that block. After joining,
+all slots are initialized in stable bucket order. Different
+buckets have disjoint ranges and are stably sorted independently.
+The concatenation is sorted because each earlier bucket precedes
+every later one. The final source indices form a permutation
+of the original records. Only the caller applies that permutation.
+
+Worst-case work is O(1+n log(n+1)+pb) for fixed-size scalar keys
+plus projection and move costs. A single bucket can contain
+nearly all the elements. Sampling gives no worst-case parallel
+speedup guarantee. Storage is O(n+pb), including local merge
+scratch whose total length is at most n. The input itself is
+never copied. Keys and indices can be copied.

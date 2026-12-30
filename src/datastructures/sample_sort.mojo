@@ -2,6 +2,8 @@
 
 from std.bit import pop_count
 from std.collections import ImmSpan, MutSpan
+from std.runtime import parallelism_level
+from std.runtime._asyncrt import TaskGroup
 from std.sys import simd_width_of
 from ._lane_mask import _lane_mask
 from .bounds import _bound_index
@@ -9,10 +11,11 @@ from .permutation import _apply_destinations
 
 
 enum SampleSortError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid sampling parameters or unordered explicit boundaries."""
+    """Invalid sampling parameters, unordered boundaries or invalid keys."""
 
     case invalid_size
     case unordered_cuts
+    case unordered_key
 
 
 struct SampleSplitters[
@@ -192,3 +195,237 @@ def bucket_counts_simd[
         remaining = after
     result.append(remaining)
     return result^
+
+
+@fieldwise_init
+struct _Position[d: DType](ImplicitlyCopyable):
+    var key: Scalar[Self.d]
+    var source: Int
+
+
+__async def _run_block[F: def(Int) -> None](ref work: F, block: Int):
+    work(block)
+
+
+def _stage(work: Some[def(Int) -> None], blocks: Int):
+    # Internal bodies have no user code. The callable, its captures and
+    # every backing allocation live until all tasks have completed.
+    if blocks == 1:
+        work(0)
+        return
+    var group = TaskGroup()
+    for block in range(1, blocks):
+        group.create_task(_run_block(work, block))
+    work(0)
+    group.wait()
+
+
+struct _SampleOrder[d: DType, descending: Bool, width: Int]:
+    comptime Key = Scalar[Self.d]
+    comptime Entry = _Position[Self.d]
+    comptime Plan = SampleSplitters[Self.Key, descending=Self.descending]
+
+    @staticmethod
+    @inline(.always)
+    def _less(a: Self.Entry, b: Self.Entry) -> Bool:
+        return Self.Plan._before(a.key, b.key)
+
+    @staticmethod
+    def _label(
+        keys: ImmSpan[Self.Key, _],
+        plan: Self.Plan,
+        inclusive: List[Bool],
+        labels: MutPointer[UInt8, _],
+        counts: MutPointer[Int, _],
+    ):
+        var cuts = plan.cuts()
+        var i = 0
+        comptime w = Self.width
+        comptime if w > 1:
+            while len(keys) - i >= w:
+                # SAFETY: only complete groups within this block. There
+                # are at most 63 cuts, hence no byte counter can overflow.
+                var group = keys.unsafe_ptr().unsafe_load[width=w](i)
+                var ids = SIMD[.uint8, w](0)
+                for j in range(len(cuts)):
+                    var advance: SIMD[.bool, w]
+                    comptime if Self.descending:
+                        advance = group.le(cuts[j]) if inclusive[
+                            j
+                        ] else group.lt(cuts[j])
+                    else:
+                        advance = group.ge(cuts[j]) if inclusive[
+                            j
+                        ] else group.gt(cuts[j])
+                    ids += advance.cast[.uint8]()
+                labels.unsafe_store[width=w](i, ids)
+                comptime for lane in range(w):
+                    counts.unsafe_offset(Int(ids[lane]))[] += 1
+                i += w
+        while i < len(keys):
+            var b = plan.bucket(keys[i])
+            if b < len(cuts) and inclusive[b] and keys[i] == cuts[b]:
+                b += 1
+            labels.unsafe_store(i, UInt8(b))
+            counts.unsafe_offset(b)[] += 1
+            i += 1
+
+    @staticmethod
+    def order(
+        keys: ImmSpan[Self.Key, _], workers: Int
+    ) raises SampleSortError -> List[Self.Entry]:
+        var n = len(keys)
+        var ordered = List[Self.Entry](unsafe_uninit_length=n)
+        if n < 4096:
+            for i in range(n):
+                ordered[i] = Self.Entry(keys[i], i)
+            sort[stable=True](ordered, Self._less)
+            return ordered^
+
+        var p = max(1, min(workers, 32, n // 65536, parallelism_level()))
+        var chunk = n // p
+        var b = max(8, 2 * p)
+        var plan = Self.Plan(keys, b)
+        var cuts = plan.cuts()
+        # At a run of equivalent cuts make only the first test inclusive.
+        # This leaves the next bucket exclusively for that repeated key.
+        var inclusive = List[Bool](length=b - 1, fill=False)
+        for j in range(b - 2):
+            inclusive[j] = cuts[j] == cuts[j + 1] and (
+                j == 0 or cuts[j - 1] != cuts[j]
+            )
+        var labels = List[UInt8](unsafe_uninit_length=n)
+        var table = List[Int](length=p * b, fill=0)
+        var label_ptr = labels.unsafe_ptr()
+        var table_ptr = table.unsafe_ptr()
+
+        def classify(
+            block: Int,
+        ) {n, p, b, chunk, keys, plan, inclusive, label_ptr, table_ptr}:
+            var first = block * chunk
+            var end = n if block + 1 == p else first + chunk
+            # SAFETY: one private b-wide row and one disjoint label span.
+            Self._label(
+                keys[first:end],
+                plan,
+                inclusive,
+                label_ptr.unsafe_offset(first),
+                table_ptr.unsafe_offset(block * b),
+            )
+
+        _stage(classify, p)
+        var offsets = List[Int](capacity=b + 1)
+        var pos = 0
+        for bucket in range(b):
+            offsets.append(pos)
+            for block in range(p):
+                var slot = block * b + bucket
+                var count = table[slot]
+                table[slot] = pos
+                pos += count
+        offsets.append(pos)
+        var out_ptr = ordered.unsafe_ptr()
+
+        def place(
+            block: Int,
+        ) {n, p, b, chunk, keys, labels, table_ptr, out_ptr}:
+            var first = block * chunk
+            var end = n if block + 1 == p else first + chunk
+            for i in range(first, end):
+                # SAFETY: the prefix sum reserved exactly this block's
+                # share of each bucket. Every slot is written once.
+                ref cursor = table_ptr.unsafe_offset(
+                    block * b + Int(labels[i])
+                )[]
+                out_ptr.unsafe_offset(cursor)[] = Self.Entry(keys[i], i)
+                cursor += 1
+
+        _stage(place, p)
+
+        def finish(block: Int) {p, b, offsets, cuts, out_ptr}:
+            for j in range(block, b, p):
+                var first = offsets[j]
+                var size = offsets[j + 1] - first
+                if size < 2:
+                    continue
+                if j > 0 and j + 1 < b and cuts[j - 1] == cuts[j]:
+                    continue
+                # SAFETY: all entries are initialized. Each worker owns
+                # disjoint whole buckets until the end of this stage.
+                var part = MutSpan(
+                    unsafe_ptr=out_ptr.unsafe_offset(first), length=size
+                )
+                sort[stable=True](part, Self._less)
+
+        _stage(finish, p)
+        return ordered^
+
+
+def sample_sort[
+    T: Movable, d: DType, //, *, descending: Bool = False, width: Int = 1
+](
+    values: MutSpan[T, _],
+    key: Some[def(T) raises -> Scalar[d]],
+    *,
+    workers: Int = 1,
+) raises:
+    """Stably sort movable values by scalar key. Require positive workers.
+
+    For n below two do nothing. Otherwise project once in input order.
+    Reject NaNs or a failing projection before moving any record. Keys and
+    indices alone can be processed concurrently, with workers including
+    the caller. Positions may change. O(1+n log(n+1)) worst-case work and
+    O(1+n) scratch with bounded worker tables, plus projection and moves.
+    """
+    comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid sample width"
+    if workers < 1:
+        raise SampleSortError.invalid_size
+    var n = len(values)
+    if n < 2:
+        return
+    comptime Order = _SampleOrder[d, descending, width]
+    var keys = List[Scalar[d]](capacity=n)
+    var sorted = True
+    for i in range(n):
+        var x = key(values[i])
+        comptime if d.is_floating_point():
+            if x != x:
+                raise SampleSortError.unordered_key
+        if i and Order.Plan._before(x, keys[i - 1]):
+            sorted = False
+        keys.append(x)
+    if sorted:
+        return
+    var ordered = Order.order(keys, workers)
+    var destinations = List[Int](unsafe_uninit_length=n)
+    for i in range(n):
+        destinations[ordered[i].source] = i
+    _apply_destinations(values, destinations)
+
+
+def sample_sort[
+    d: DType, //, *, descending: Bool = False, width: Int = 1
+](values: MutSpan[Scalar[d], _], *, workers: Int = 1) raises SampleSortError:
+    """Sort numeric values by identity with the same bounds and checks.
+
+    Read the span directly, then write the ordered keys in one pass.
+    Empty and singleton inputs are unchanged. No references escape.
+    """
+    comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid sample width"
+    if workers < 1:
+        raise SampleSortError.invalid_size
+    if len(values) < 2:
+        return
+    comptime Order = _SampleOrder[d, descending, width]
+    var sorted = True
+    for i in range(len(values)):
+        comptime if d.is_floating_point():
+            if values[i] != values[i]:
+                raise SampleSortError.unordered_key
+        if i and Order.Plan._before(values[i], values[i - 1]):
+            sorted = False
+    if sorted:
+        return
+    var ordered = Order.order(values, workers)
+    for i in range(len(values)):
+        values[i] = ordered[i].key

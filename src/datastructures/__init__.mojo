@@ -194,7 +194,12 @@ from .streaming import (
     segmented_inclusive_scan,
 )
 from .integer_sort import integer_sort
-from .sample_sort import SampleSortError, SampleSplitters, bucket_counts_simd
+from .sample_sort import (
+    SampleSortError,
+    SampleSplitters,
+    bucket_counts_simd,
+    sample_sort,
+)
 from .statistics import RunningStats, StatisticsError
 from .p_square_quantile import PSquareQuantile
 from .rolling_variance import RollingVariance

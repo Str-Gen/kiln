@@ -12033,3 +12033,59 @@ using the same comparison and [Range revision](#bucket-timing-procedure).
 Sort tagged records stably by bucket alone with spinsort. Compare
 zero followed by all bucket ends and then all reordered IDs, with
 no sorting inside a bucket.
+
+### Sample sort trace
+
+For F300 invoke boost::sort::sample_sort with an explicit worker
+budget and a key-only comparator on (Int32 key, original Int
+index) records. Use the F297 generator for modes 0 through 3.
+Add mode 4 for ascending floor(i/3) and mode 5 with zero except
+at i divisible by 23, where the key is bits 33 through 63.
+Exercise both directions and budgets 1, 2, 3 and 4 for n =
+0, 1, 2, 7, 17, 253, 4,099, 65,537, 131,073 and 262,147.
+Compare a pair of rolling checksums of all keys and original
+indices starting at zero with multiplier 65599 modulo 2⁶⁴.
+The native trace checks monotonicity and stable ties directly
+for every result. Run as standalone binaries on CPUs 0 to 3
+so the runtime can schedule actual worker tasks.
+
+### Sample sort timing procedure
+
+Run [sample_sort.mojo](../benchmarks/sample_sort.mojo) under the
+[shared procedure](f-series/verification.md), with an exception
+for CPU affinity. Run both standalone binaries on CPUs 0 to 3
+(four physical cores on AMD, four performance cores on Intel).
+The driver uses one application thread unless a budget enables
+more. The native runtime limits `mojo run -j 1` to one worker
+on this pin. Build then execute to enable the requested budgets.
+
+Use n = 17, 4,099, 65,539, 131,073, 262,147 and 1,048,579.
+Generate F300 records with bits 33 through 63 as the full key
+for mode 0 and use the F300 mode 5 skew for mode 1. Mode 2
+reduces the uniform key modulo 4096 and tests F299 scatter with
+seven prepared cuts 512j−1 for j from 1 through 7.
+
+Prepare max(1, floor(8192/n)) fresh copies of each input before
+each sample. Time just the calls, including allocation of internal
+scratch and destruction of the returned offset table. Observe
+each sorted span and each offset table with a compiler barrier.
+Outside timing compare every key and index with a stable solution.
+Accumulate the original indices across repetitions with the
+F300 multiplier. Alternate binaries as in the shared procedure.
+
+For modes 0 and 1 use the following labels in the width column.
+
+- Zero is the pinned stdlib stable sort. Values 1, 2 and 4 are
+  worker budgets at width one. Add 100 for the target Int32
+  vector width. Mojo sorts by projected key, then applies the
+  resulting permutation on the caller.
+- Values −2, −3 and −4 select Boost.Sort sample_sort with budgets
+  1, 2 and 4. Pass an ascending key-only comparator.
+- For mode 2, label 1 uses the native distribution. For −2 use
+  spinsort on the integer quotient of the key by 512, then
+  reconstruct the nine offsets by a forward scan. This is a
+  stable ordering control with different asymptotic costs.
+- For allocation counts keep just 4,099, 131,073 and 262,147.
+  Run one sample per variant and no warmup, with one and then
+  two repetitions, then double only scatter. Include preparation
+  and validation in these process-wide counts.
