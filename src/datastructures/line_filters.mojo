@@ -2,7 +2,7 @@
 
 from std.collections import ImmSpan, MutSpan
 from ._lane_search import _Equals, _find_lane
-from .byte_stream import ByteStreamError, _move
+from .byte_stream import ByteStreamError, StreamProgress, _move
 from .stream_text import LineEnding, LineRecord
 
 
@@ -271,6 +271,9 @@ struct LineWriter[
         """
         if self.pending():
             raise ByteStreamError.pending_output()
+        self._stage(line)
+
+    def _stage(mut self, line: LineView[_]):
         self._data.clear()
         self._at = 0
         self._rewrite.rewrite(line, self._data)
@@ -292,3 +295,82 @@ struct LineWriter[
     def take_rewrite(deinit self) -> Self.R:
         """Move out the policy and discard any pending bytes in O(1)."""
         return self._rewrite^
+
+
+struct LineFilter[
+    P: LinePredicate,
+    R: LineRewrite,
+    mode: LineBreakPolicy = LineBreakPolicy.preserve,
+    width: Int = 1,
+](
+    Copyable where conforms_to(P, Copyable) and conforms_to(R, Copyable),
+    Movable,
+):
+    """Select and rewrite LF lines with resumable, bounded output.
+
+    Retain one input and one output buffer plus both policies. Copy
+    or move each as for LineSelector and LineWriter. For fixed width,
+    total amortized work is O(calls+input+output) plus policy costs.
+    Each result with its ending must fit a List.
+    """
+
+    var _lines: LineSelector[Self.P, Self.width]
+    var _writer: LineWriter[Self.R, Self.mode]
+
+    def __init__(out self, var predicate: Self.P, var rewrite: Self.R):
+        """Own both policies and start empty in O(1) plus moves."""
+        self._lines = LineSelector[Self.P, Self.width](predicate^)
+        self._writer = LineWriter[Self.R, Self.mode](rewrite^)
+
+    def consumed(self) -> Int:
+        """Return the input byte count including rejected lines in O(1)."""
+        return self._lines.consumed()
+
+    def pending(self) -> Int:
+        """Return the staged output remaining in O(1)."""
+        return self._writer.pending()
+
+    def closed(self) -> Bool:
+        """Return whether input is sealed and output drained in O(1)."""
+        return self._lines.closed() and not self.pending()
+
+    def _stage_ready(mut self):
+        # The next line is read only after draining all prior output.
+        if self._lines.ready():
+            self._writer._stage(self._lines._reader._view())
+            self._lines._reader._discard()
+
+    def feed(
+        mut self, data: ImmSpan[UInt8, _], destination: MutSpan[UInt8, _]
+    ) raises ByteStreamError -> StreamProgress:
+        """Drain first, then consume while space remains. Borrow only for this call.
+
+        Return exact progress including zero on a zero-capacity sink.
+        After finish raise closed. If the full offered chunk would make
+        total input exceed Int.max raise overflow. Neither error mutates.
+        """
+        if self._lines.closed():
+            raise ByteStreamError.closed()
+        if len(data) > Int.max - self.consumed():
+            raise ByteStreamError.overflow()
+        var written = self._writer.drain(destination)
+        var read = 0
+        while read < len(data) and written < len(destination):
+            read += self._lines.feed(data[read:])
+            self._stage_ready()
+            written += self._writer.drain(destination[written:])
+        return StreamProgress(read, written)
+
+    def finish(mut self, destination: MutSpan[UInt8, _]) -> Int:
+        """Seal even at zero capacity. Write a prefix and return its length.
+
+        Repeat until closed. A new tail cannot coexist with an earlier
+        staged line. Decide and rewrite at most once across all retries.
+        """
+        self._lines.finish()
+        self._stage_ready()
+        return self._writer.drain(destination)
+
+    def take_policies(deinit self) -> Tuple[Self.P, Self.R]:
+        """Discard the buffers in O(1) and move out both policies."""
+        return (self._lines^.take_predicate(), self._writer^.take_rewrite())

@@ -110,3 +110,42 @@ O(1) amortized for the terminator, O(1+b) if the list grows on
 append. Copies cost O(1+b) plus copying the policy. Drain takes
 O(1+written). Other operations take O(1) plus policy lifecycle.
 Storage is O(1+maximum staged capacity) plus the policy.
+
+## F244 · Flush a complete filter
+
+[Example](../examples/line_filter.mojo) · [Tests](../tests/test_line_filter.mojo)
+
+`LineFilter(predicate, rewrite)` consumes both policies. This combines
+the selector and writer above. Optional parameters follow the two
+policy types in the order `mode` (default preserve), `width` (one).
+`LineFilter(AllLines(), CopyLine())` reproduces the input exactly.
+
+- `feed(input, destination)` returns `StreamProgress(read, written)`
+  for this call. Resume at the unread suffix. First drain pending
+  output, even on empty input. Only accept more bytes while destination
+  space remains. Zero capacity makes no progress. The full offered
+  input must fit in the remaining absolute offset range or the call
+  raises `overflow()` without changes. Feed after finish raises
+  `closed()` even when no data is offered.
+- `finish(destination)` seals input even at zero capacity and stages
+  any accepted final tail. Return the number of bytes written. Repeat
+  until `closed()` or provide a larger window. Once closed, finish
+  returns zero. All writes leave the remaining destination untouched.
+- `consumed()` counts all accepted input bytes. `pending()` counts
+  staged output bytes, excluding any unfinished input payload.
+  `filter^.take_policies()` discards both buffers and returns the
+  predicate and rewrite in that order. Copies require both policies
+  to be copyable and independently copy the state of both adapters.
+
+A successful feed with nonempty input and space either consumes input
+or writes a pending byte. Every selected line is staged and advanced
+before accepting another byte. Thus a partial input line and pending
+output never coexist. Finishing can stage a new tail without overwriting
+pending data. Retry only advances the output cursor.
+
+For fixed width, total amortized work is O(calls+input+output) plus
+policy costs, including every rewrite. A single growth may also copy
+the previous contents of a buffer. Storage is bounded by the two
+individual buffers and policy state, independent of the total stream
+length for fixed maximum line and rewrite lengths. Queries take O(1).
+Copying, moving and discarding combine the two adapters' costs.

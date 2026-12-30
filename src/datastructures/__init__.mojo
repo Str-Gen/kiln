@@ -634,6 +634,7 @@ from .line_filters import (
     AllLines,
     CopyLine,
     LineBreakPolicy,
+    LineFilter,
     LineRewrite,
     LineWriter,
     LinePredicate,

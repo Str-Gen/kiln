@@ -10905,3 +10905,41 @@ and suppress modes respectively, drained one byte at a time.
 All 72,818 byte sequences matched. Boost writes always get full
 capacity. The native suite separately checks preserve mode, compares
 reversal with List.reverse and exercises blocked stage attempts.
+
+For F244 reject payloads starting with CR. Number accepted lines
+from one. If the payload starts with NUL emit an empty payload,
+otherwise emit the ordinal as a byte and two copies of the input
+payload. Use Boost with automatic LF disabled. Append LF explicitly
+for every accepted line in terminate mode, including those rewritten
+to empty, and omit it in suppress mode. Compare the F241 inputs with
+the complete Kiln pipeline at width four, with a one-byte sink and
+an initial zero-capacity finish. All 72,818 results matched. Native
+checks also compare preserve mode and exact policy call order across
+every short input split and output capacities zero, one, two and seven.
+
+### Line filter timing procedure
+
+Run the [native driver](../benchmarks/line_filters.mojo) under the
+[timing protocol](f-series/verification.md) at widths 1, 4, 8, 16,
+32 and 64. Use n = 7, 65, 257, 4099, 65539 and 1048583 bytes filled
+with ASCII a. Divide into records of 13 bytes for modes 0–2 and
+4093 bytes for 10–12. Start every third record with # beginning
+with the second, then end each with LF even on the last short
+record. No randomness. Repeat max(2, floor(8192/n)) times per sample.
+
+- Modes ending 0 construct and finish a splitter. Consume the sum
+  of length plus one plus first byte (zero if empty) per payload.
+  Boost accumulates inside do_filter and returns an empty string
+  with automatic LF off. Also measure pinned splitlines materializing
+  the list of lines, a different storage contract.
+- Modes ending 1 construct, feed once, finish and destroy a filter.
+  Keep all lines except those starting with #. Copy the kept payload
+  and LF. Boost returns those bytes explicitly, with automatic LF off.
+- Modes ending 2 reuse that filter and its buffers between samples,
+  offering chunks of at most 127 bytes. Every input ends at a line
+  boundary. Exclude setup and final destruction.
+
+Both filter modes reuse an n-byte destination (Boost back inserter
+on a cleared, reserved string). Validate full results before timing,
+retain the output and consume length plus first, middle and last byte,
+zero for empty.
