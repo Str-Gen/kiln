@@ -14,6 +14,15 @@ enum OptionKind(Equatable, ImplicitlyCopyable, Writable):
     case composing
 
 
+enum OptionStyle(Equatable, ImplicitlyCopyable, Writable):
+    """Select exact Unix names, unique prefixes, long-only or slash aliases."""
+
+    case exact
+    case guess
+    case long_only
+    case slash
+
+
 union OptionError(Equatable, ImplicitlyCopyable, Writable):
     """Argument indices are zero based. Configuration lines start at one."""
 
@@ -23,6 +32,7 @@ union OptionError(Equatable, ImplicitlyCopyable, Writable):
     case duplicate_short()
     case invalid_declaration()
     case unknown_option(Int)
+    case ambiguous_option(Int)
     case missing_value(Int)
     case unexpected_value(Int)
     case unexpected_positional(Int)
@@ -166,13 +176,28 @@ def _name(name: StringSpan) -> Bool:
     return not start
 
 
-def _next(
+@inline(.always)
+def _alias_prefix[style: OptionStyle](prefix: UInt8) -> Bool:
+    comptime if style == OptionStyle.long_only:
+        return False
+    elif style == OptionStyle.slash:
+        return prefix == 47
+    else:
+        return prefix == 45
+
+
+def _next[
+    style: OptionStyle
+](
     args: ImmSpan[String, _], mut i: Int, implicit_value: Optional[String]
 ) raises OptionError -> String:
     if i + 1 < len(args):
         ref token = args[i + 1]
         var b = token.as_bytes()
-        if len(b) < 2 or b[0] != 45 or (b[1] != 45 and not _letter(b[1])):
+        if len(b) < 2 or not (
+            (b[0] == 45 and b[1] == 45)
+            or (_alias_prefix[style](b[0]) and _letter(b[1]))
+        ):
             i += 1
             return token.copy()
     # Leave an option-looking token for the next parse step, including
@@ -289,16 +314,34 @@ struct OptionSchema(Copyable, Movable, Sized):
             raise OptionError.invalid_declaration()
         self._positions.append(_Positional(id, count))
 
-    def command_line(
-        self, args: ImmSpan[String, _]
-    ) raises OptionError -> OptionSource:
+    def _long[
+        style: OptionStyle
+    ](self, name: StringSpan, pos: Int) raises OptionError -> Int:
+        var id = self._names.get(String(name), -1)
+        if id >= 0:
+            return id
+        comptime if style == OptionStyle.guess:
+            if name:
+                for i in range(len(self._rules)):
+                    if self._rules[i].name.startswith(name):
+                        if id >= 0:
+                            raise OptionError.ambiguous_option(pos)
+                        id = i
+                if id >= 0:
+                    return id
+        raise OptionError.unknown_option(pos)
+
+    def command_line[
+        style: OptionStyle = OptionStyle.exact
+    ](self, args: ImmSpan[String, _]) raises OptionError -> OptionSource:
         """Parse arguments excluding argv[0]. A bare -- ends option recognition.
 
-        Group short flags. The first value-taking alias consumes
+        Group dash flags by default. The first value-taking alias consumes
         the rest of that token or the following argument.
         With bindings, assign only positional tokens and reject excess.
         Empty input gives an empty source. Expected linear time in
-        input and expanded output size.
+        input and expanded output size, plus a linear declaration scan
+        per nonexact prefix in guess mode. See docs/program-options.md.
         """
         var outbox = OptionSource()
         var i = 0
@@ -309,7 +352,12 @@ struct OptionSchema(Copyable, Movable, Sized):
             var pos = i
             var token = StringSpan(args[i])
             var bytes = token.as_bytes()
-            if positional or len(bytes) < 2 or bytes[0] != 45:
+            var is_long = len(bytes) >= 2 and bytes[0] == 45 and bytes[1] == 45
+            if (
+                positional
+                or len(bytes) < 2
+                or (not is_long and not _alias_prefix[style](bytes[0]))
+            ):
                 if not self._positions:
                     outbox._entries.append(
                         OptionOccurrence(
@@ -328,11 +376,9 @@ struct OptionSchema(Copyable, Movable, Sized):
                         used = 0
             elif token == "--":
                 positional = True
-            elif bytes[1] == 45:
+            elif is_long:
                 var end = token.find("=").or_else(len(bytes))
-                var id = self._names.get(String(token[byte=2:end]), -1)
-                if id < 0:
-                    raise OptionError.unknown_option(pos)
+                var id = self._long[style](token[byte=2:end], pos)
                 ref rule = self._rules[id]
                 if rule.kind == OptionKind.flag:
                     if end < len(bytes):
@@ -344,7 +390,7 @@ struct OptionSchema(Copyable, Movable, Sized):
                     rule.record(outbox, String(token[byte = end + 1 :]), pos)
                 else:
                     rule.record(
-                        outbox, _next(args, i, rule.implicit_value), pos
+                        outbox, _next[style](args, i, rule.implicit_value), pos
                     )
             else:
                 for j in range(1, len(bytes)):
@@ -353,13 +399,18 @@ struct OptionSchema(Copyable, Movable, Sized):
                         raise OptionError.unknown_option(pos)
                     ref rule = self._rules[id]
                     if rule.kind == OptionKind.flag:
+                        comptime if style == OptionStyle.slash:
+                            if j + 1 < len(bytes):
+                                raise OptionError.unexpected_value(pos)
                         rule.record(outbox, String("1"), pos)
                         continue
                     if j + 1 < len(bytes):
                         rule.record(outbox, String(token[byte = j + 1 :]), pos)
                     else:
                         rule.record(
-                            outbox, _next(args, i, rule.implicit_value), pos
+                            outbox,
+                            _next[style](args, i, rule.implicit_value),
+                            pos,
                         )
                     break
             i += 1

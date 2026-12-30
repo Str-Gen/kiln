@@ -40,7 +40,7 @@ name and storage for the name and any default.
 ## Arguments
 
 `schema.command_line(args)` borrows a span of strings excluding the
-program name. There is no abbreviation, shell processing or quote
+program name. By default there is no abbreviation, shell processing or quote
 removal. Each `OptionSource` owns its ordered occurrences. Borrow
 `source[i]` to read `name`, `value` and `position`. Positions count
 arguments starting at zero. A separate value uses the option's
@@ -160,3 +160,28 @@ For example, `--level=3 --level` resolves to an error when the second
 spelling supplies an implicit value. The winning source still contains
 two scalar occurrences. [Boost.ProgramOptions](references.md#program-options-extensions)
 can replace the first value in this case.
+
+## F331 · Compile-time option styles
+
+`schema.command_line[style=OptionStyle.guess](args)` selects a
+spelling policy at compile time. Every style recognizes exact long
+names, attached values, the `--` terminator, case-sensitive names,
+implicit values and positional bindings. Disabled short spellings
+become ordinary arguments. The selected policy also determines
+whether the next token can supply a value. Config parsing is unchanged.
+
+| Style | Short forms | Other long forms |
+|---|---|---|
+| `exact` (default) | `-q`, grouped flags and `-j4` | None |
+| `guess` | Same as exact | Unique nonempty long prefix |
+| `long_only` | None | None |
+| `slash` | `/q`, `/j4` or `/j 4`, no clusters | None |
+
+An exact long name wins over longer names that start with it.
+Guessing raises `ambiguous_option(i)` at a second match or
+`unknown_option(i)` on none. The other styles never scan declarations.
+An attached value after a slash flag raises `unexpected_value(i)`.
+A bare slash is ordinary text. The usual parsing bounds apply, plus
+O(D × (1 + p)) worst-case time for each failed exact lookup eligible
+for guessing, D the number of declarations and p the prefix byte
+length. Extra scratch is constant beyond the existing key lookup.

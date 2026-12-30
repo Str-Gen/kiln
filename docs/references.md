@@ -12634,3 +12634,18 @@ occurrence. Its `typed_value::xparse` in
 the implicit value directly, bypassing normal duplicate validation.
 Kiln consistently applies the F096 repetition rule to all scalars.
 Retain the raw resolution difference and test both spellings in Mojo.
+
+F331 compares four compile-time policies with ProgramOptions
+`command_line_style` flags in `cmdline.hpp`. The default matches
+`unix_style` without `allow_guessing`. Guessing enables it. Long-only
+uses just `allow_long`, `long_allow_adjacent` and `long_allow_next`.
+Slash adds `allow_short`, `allow_slash_for_short`, `short_allow_adjacent`
+and `short_allow_next` to long-only. Declare `verbose,v`, `verify,x`
+and `quiet,q` as switches and `jobs,j` as a value. Compare ordered
+canonical occurrences or rejection for every triple over twelve
+tokens. Pass no positional description. Test the exact reason for
+ambiguous and malformed arguments separately in Mojo.
+The twelve tokens are `--ve`, `--verbose`, `--verb`, `--jobs=3`,
+`-v`, `-qv`, `-j3`, `/v`, `/j4`, `/qv`, `--` and `text`.
+All 6,912 outcomes agreed, including the terminator and disabled
+prefixes.
