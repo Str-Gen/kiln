@@ -128,3 +128,35 @@ O(1+b²) time. Parsing and teardown are iterative and need no
 recursion proportional to nesting.
 
 [Example](../examples/property_xml.mojo) · [Tests](../tests/test_property_xml.mojo)
+
+## F316 · Write canonical XML
+
+`write_property_xml[width=1](tree, declaration=True, max_bytes=Int.max)`
+borrows a tree during the call. Return compact UTF-8 in an owned
+String. By default prefix the document with
+`<?xml version="1.0" encoding="utf-8"?>` and an LF. Preserve child
+and attribute order. Use double-quoted attributes, self-close
+elements without content, and escape all five predefined characters.
+Encode CR as a numeric reference and do the same for tab and LF
+inside attributes. Emit comments literally.
+
+Require the F315 shape, including automatic kinds, empty container
+values, nonempty attribute groups, no adjacent or empty text leaves
+and exactly one outer element. Reject duplicate attributes, invalid
+names or characters, comment text containing CR or a double hyphen,
+and comments ending in a hyphen. These restrictions ensure that
+reading with sufficient limits recreates the exact ordered keys
+and values. Declaration spelling, source quotes, line endings,
+entity spellings and CDATA boundaries are outside the tree model.
+
+Reject negative limits, an invalid or empty tree (`invalid_tree`)
+or an output exceeding the byte cap (`output_limit`). Never publish
+a prefix. Each open element saves the next sibling position. Popping
+it emits the matching closing tag. Attributes are handled once
+before descending into content. For n nodes, b input string bytes
+and depth d, expected time is O(1+n+b) with amortized string growth.
+Checking duplicate names against the existing sibling index can
+take O(1+(n+b)²) time under collisions. Use O(1+d) traversal space
+besides the output. The width options match F313.
+
+[Example](../examples/write_property_xml.mojo) · [Tests](../tests/test_write_property_xml.mojo)

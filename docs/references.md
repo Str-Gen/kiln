@@ -12347,3 +12347,38 @@ and bytes, value length and bytes, then child count, with
 F313's recurrence. All node counts and hashes agreed with
 `read_property_xml[32]`. Native checks add deep, wide,
 invalid and exactly bounded cases.
+
+For F316 compare the complete output bytes of `write_xml` on
+the F315 normalized trees, with default declaration and no
+indentation. All 4,096 documents matched. This corpus excludes
+all-space fields and literal CR or attribute line breaks. Boost
+quotes the first all-space character and does not apply the same
+numeric whitespace escaping. Test the latter separately with
+canonical write/read identity in Mojo.
+
+### Property XML timing procedure
+
+Build [property_xml](../benchmarks/property_xml.mojo) and a
+Boost.PropertyTree control as in the
+[measurement protocol](f-series/verification.md). For n = 1,
+17, 257 and 4,099, let Z be n copies of z. Mode 0 decodes Z,
+`&amp;`, Z. Mode 1 decodes n copies of `x&amp;`. Mode 2 counts
+all lexer tokens in an r element with n consecutive
+`<n k="v">1 &amp; 2</n>` children. Modes 3–4 parse that document
+into a new tree and serialize a separately prepared tree.
+Modes 5–6 do the same with a single such child whose content
+is the mode 0 fragment. The writer emits the default declaration.
+Input and prepared tree construction stay outside the measured
+loops. Consume each result and report root element child count
+for parsing, or 257 × byte length plus the middle byte for strings.
+
+Widths 1, 16 and 64 use the same semantics. Use
+max(2, ⌊16384/n⌋) repetitions for modes 0–1 and
+max(2, ⌊1024/n⌋) otherwise. PropertyTree (−2) modes 3–6
+include constructing an input or output string stream per call.
+Use `no_concat_text` for reads and move the output stream's
+string out. None of these inputs needs CDATA coalescing.
+There is no matching standalone PropertyTree decoder or
+allocation-free pull lexer. Compare modes 0–2 with the scalar
+implementation. Allocation probes retain n = 1 and 17, one
+sample with one then two repetitions and no warmup.

@@ -1,5 +1,6 @@
 """Bounded XML processing without external resolution. See docs/property-xml.md."""
 from ._ascii_digits import _digits
+from ._xml_text import _xml_character
 from ._lane_search import _Hits
 from .stable_partition import LanePredicate
 
@@ -24,17 +25,8 @@ union XMLError(Equatable, ImplicitlyCopyable, Writable):
     case multiple_roots(Int)
     case mismatched_close(Int)
     case missing_close(Int)
-
-
-def _xml_character(c: Int) -> Bool:
-    return (
-        c == 9
-        or c == 10
-        or c == 13
-        or 32 <= c <= 0xD7FF
-        or 0xE000 <= c <= 0xFFFD
-        or 0x10000 <= c <= 0x10FFFF
-    )
+    case invalid_tree()
+    case output_limit()
 
 
 def _reference(
