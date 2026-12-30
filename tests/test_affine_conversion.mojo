@@ -57,5 +57,25 @@ def test_overwide_intermediates() raises:
     assert_equal(x.value(), Rational(2))
 
 
+def test_two_stage_reduction() raises:
+    comptime Base = AffineUnit[M]
+    comptime Mix = AffineUnit[M, 96, 7, -12, 35]
+    # First reduce with the input denominator, then the common coefficient.
+    for i in range(-120, 121):
+        for d in [1, 2, 5, 6, 8, 24, 35, 91, 96, 192]:
+            var x = Mix.Point(Rational(Int64(i), Int64(d)))
+            var y = x.to(Base())
+            assert_equal(
+                y.value(), Rational(Int64(480 * i - 12 * d), Int64(35 * d))
+            )
+            assert_equal(y.to(Mix()), x)
+    comptime Large = AffineUnit[M, Int.max, 1, Int.max]
+    var t = Large.Point(Rational(Int64.min, Int64.max))
+    assert_equal(t.to(Base()).value(), Rational(-1))
+    assert_equal(t.to(Base()).to(Large()), t)
+    with assert_raises(error=RationalError.overflow):
+        _ = Large.Point(Rational(Int64.max - 1, Int64.max)).to(Base())
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -50,8 +50,25 @@ y = x·s/t + (h−k)/t
 
 Multiplying by t and adding k recovers the original
 coherent coordinate. For equal origins omit the
-offset term entirely. The linear part uses the
-exact unit converter's cross-cancellation. A failed
+offset term entirely and use the exact linear converter.
+
+For unequal origins, reduce the scale ratio and
+offset at compile time. Cross-cancel before forming
+the offset product and take the least common
+denominator C, giving (A·x + B)/C. The initial
+origin difference uses two signed products with
+positive denominators, so even their difference
+has magnitude less than 2¹²⁷. Guard multiplication
+of the reduced terms before taking the common
+denominator. Use this map only when A, |B| and C
+are at most 2⁶³−1. For a reading r/q both A·r + B·q
+and C·q then fit in signed 128 bits. The numerator
+shares exactly gcd(A,q) with q since gcd(r,q)=1.
+Remove this factor, then cancel against C to get
+a canonical fraction, even for zero.
+
+Larger coefficients use separate exact scale and
+shift operations with cross-cancellation. A failed
 intermediate can still cancel. Recompute the entire
 expression with [wide rational arithmetic](../big-rational.md)
 when a component overflows. Raise `RationalError.overflow`

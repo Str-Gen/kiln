@@ -4,7 +4,8 @@ from .dimension_system import _Basis, _DimensionType, Dimension
 from .exact_unit import _Unit, _component, _rescale, _Quantity
 from .big_rational import BigRational
 from .rational import Rational, RationalError
-from .static_ratio import StaticRatio
+from .static_ratio import StaticRatio, _gcd
+from .integer_factors import _gcd_unsigned
 
 
 def _expand(x: Rational) raises -> BigRational:
@@ -24,13 +25,78 @@ def _absolute[
     return (coherent - BigRational(u, v)) * BigRational(e, m)
 
 
+@fieldwise_init
+struct _Map(ImplicitlyCopyable):
+    var a: Int128
+    var b: Int128
+    var c: Int128
+
+
+def _coefficients[
+    n: Int, d: Int, o: Int, p: Int, m: Int, e: Int, u: Int, v: Int
+]() -> _Map:
+    # Form (a*x + b)/c at compile time. c == 0 requests the general path.
+    var limit = Int128(Int.max)
+    var a = Int128(n) * Int128(e)
+    var b = Int128(d) * Int128(m)
+    var g = _gcd(a, b)
+    a = a // g
+    b = b // g
+    if a > limit or b > limit:
+        return _Map(0, 0, 0)
+    var diff = Int128(o) * Int128(v) - Int128(u) * Int128(p)
+    var den = Int128(p) * Int128(v)
+    g = _gcd(diff, den)
+    diff = diff // g
+    den = den // g
+    var k = _gcd(diff, Int128(m))
+    var h = _gcd(den, Int128(e))
+    diff = diff // k
+    den = den // h
+    var mul = Int128(e) // h
+    var div = Int128(m) // k
+    if abs(diff) > limit // mul or den > limit // div:
+        return _Map(0, 0, 0)
+    diff *= mul
+    den *= div
+    g = _gcd(b, den)
+    var top = a * (den // g)
+    var shift = diff * (b // g)
+    var bottom = b * (den // g)
+    if top > limit or abs(shift) > limit or bottom > limit:
+        return _Map(0, 0, 0)
+    return _Map(top, shift, bottom)
+
+
+def _apply[coeff: _Map](x: Rational) raises RationalError -> Rational:
+    var d = Int128(x.denominator())
+    var top = coeff.a * Int128(x.numerator()) + coeff.b * d
+    # gcd(top, d) == gcd(a, d) since x is reduced.
+    comptime if coeff.a != 1:
+        var g = _gcd_unsigned(UInt64(coeff.a), UInt64(d % coeff.a))
+        if g > 1:
+            top = top / Int128(g)
+            d = Int128(x.denominator() / Int64(g))
+    comptime if coeff.c != 1:
+        var h = _gcd_unsigned(UInt64(coeff.c), UInt64(abs(top) % coeff.c))
+        if h > 1:
+            return Rational._canonical(
+                Rational.W(top / Int128(h)),
+                Rational.W(d * Int128(Int64(coeff.c) / Int64(h))),
+            )
+    return Rational._canonical(Rational.W(top), Rational.W(d * coeff.c))
+
+
 def _coordinate[
     n: Int, d: Int, o: Int, p: Int, m: Int, e: Int, u: Int, v: Int
 ](x: Rational) raises RationalError -> Rational:
     comptime a = Int128(n) * Int128(e)
     comptime b = Int128(d) * Int128(m)
+    comptime coeff = _coefficients[n, d, o, p, m, e, u, v]()
     comptime if o == u and p == v:
         return _rescale[a, b](x)
+    elif coeff.c != 0:
+        return _apply[coeff](x)
     else:
         try:
             var y = _rescale[a, b](x)
