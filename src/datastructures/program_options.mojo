@@ -535,15 +535,43 @@ struct OptionSchema(Copyable, Movable, Sized):
         var key = row[byte=:delimiter].strip(" \t")
         if not _name(key):
             raise OptionError.invalid_config(number)
-        var id = self._names.get(prefix + String(key), -1)
-        if id < 0:
-            raise OptionError.unknown_option(number)
-        ref rule = self._rules[id]
         var raw = row[byte = delimiter + 1 :].strip(" \t")
+        self._setting(prefix + String(key), raw, number, result)
+
+    def _setting(
+        self, key: String, raw: StringSpan, pos: Int, mut result: OptionSource
+    ) raises OptionError:
+        var id = self._names.get(key, -1)
+        if id < 0:
+            raise OptionError.unknown_option(pos)
+        ref rule = self._rules[id]
         if rule.kind == OptionKind.flag:
-            rule.record(result, _flag(raw, number), number)
+            rule.record(result, _flag(raw, pos), pos)
         else:
-            rule.record(result, String(raw), number)
+            rule.record(result, String(raw), pos)
+
+    def environment(
+        self, entries: ImmSpan[Tuple[String, String], _], prefix: StringSpan
+    ) raises OptionError -> OptionSource:
+        """Read explicit pairs, using a case-sensitive prefix and ASCII suffix.
+
+        Ignore unrelated keys and empty suffixes. Lowercase each remaining
+        name, keeping values verbatim except for flag normalization. Reject
+        unknown options and bad flags at the original zero-based position.
+        Borrow only for the call. Expected linear cost in input bytes plus
+        pair count. Empty input yields an empty source.
+        """
+        var result = OptionSource()
+        var start = prefix.byte_length()
+        for i in range(len(entries)):
+            ref key = entries[i][0]
+            if key.byte_length() <= start or not key.startswith(prefix):
+                continue
+            var suffix = key[byte=start:]
+            if not _name(suffix):
+                raise OptionError.unknown_option(i)
+            self._setting(suffix.lower(), entries[i][1], i, result)
+        return result^
 
     def config(self, source: StringSpan) raises OptionError -> OptionSource:
         """Read assignments, sections and # comments from borrowed text.

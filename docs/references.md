@@ -13435,3 +13435,28 @@ results and combine the middle entries with the same multiplier.
 Sum checksums over repetitions. Label Boost −2. Probe native
 aligned calls with n of 65 and 257, one sample, and one then two
 repetitions.
+
+## Environment, command splitting and help controls
+
+Use [Boost.ProgramOptions](https://github.com/boostorg/program_options/tree/237118d52d75c3c48fe9c9e5eb913c421c3e55da)
+at `237118d52d75c3c48fe9c9e5eb913c421c3e55da`, Boost Software
+License 1.0, with the [existing static build](#program-options-extensions).
+Consult `include/boost/program_options/{parsers,environment_iterator,options_description}.hpp`
+and `src/{parsers,split,options_description}.cpp`.
+
+For parse_environment link the C++ driver with
+`-Wl,--wrap=environ`. Supply a null-terminated vector of synthetic
+name=value strings through the test symbol `__wrap_environ`.
+Keep the process environment untouched. Use ASCII names with
+prefix matching in the C locale. Compare the returned ordered
+name and value sequence on known names. Boost defers schema
+checks until storage. Check native unknown names, flag normalization
+and positions separately. Use the pinned String startswith and
+lower, dictionary lookups and explicit pair lists as native models.
+The stdlib getenv reads a process value, outside this contract.
+
+For F373 declare string values host, font_name, font-name and
+ui.mode. Take five entries with replacement from `X_HOST=top`,
+`X_HoSt=`, `X_FONT_NAME=a=b`, `X_FONT-NAME=x#y`, `X_uI.MoDe=abc`,
+`x_HOST=no`, `X_=also` and `OTHER=none`. Use prefix `X_`. All
+32,768 occurrence sequences agreed on size, names and values.

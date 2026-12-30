@@ -379,6 +379,7 @@ test-f-series = { depends-on = [
     "test-induced-graph",
     "test-reachable-graph",
     "test-graph-properties",
+    "test-environment-options",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -753,6 +754,7 @@ example-f-series = { depends-on = [
     "example-induced-graph",
     "example-reachable-graph",
     "example-graph-properties",
+    "example-environment-options",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1498,6 +1500,8 @@ test-reachable-graph = "mojo run -I src tests/test_reachable_graph.mojo"
 example-reachable-graph = "mojo run -I src examples/reachable_graph.mojo"
 test-graph-properties = "mojo run -I src tests/test_graph_properties.mojo"
 example-graph-properties = "mojo run -I src examples/graph_properties.mojo"
+test-environment-options = "mojo run -I src tests/test_environment_options.mojo"
+example-environment-options = "mojo run -I src examples/environment_options.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

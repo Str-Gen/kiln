@@ -3,7 +3,7 @@
 Define one schema, parse each input independently and resolve the
 sources in priority order. Files, environment variables, process
 arguments and help text remain under application control. The library
-accepts already separated arguments or configuration text.
+accepts argument lists, configuration text and explicit environment pairs.
 
 | Step | Example | Quick task after `pixi run --locked` |
 |---|---|---|
@@ -211,3 +211,30 @@ occurrences across them. Expected time is O(1 + b + n + name bytes)
 plus conversion and callback costs, with one dictionary lookup per
 binding. The resolved values remain unchanged. The application
 chooses notification order independently of declaration order.
+
+## F373 · Environment options by prefix
+
+`schema.environment(entries, prefix)` accepts a borrowed span
+of (String, String) name and value pairs. It never consults the
+process environment. Supply a case-sensitive prefix, possibly
+empty. Ignore names without it and the exact prefix itself.
+Lowercase ASCII letters in the remaining suffix. Underscores,
+dots and hyphens stay distinct. Match declared long names exactly.
+A nonempty invalid or unknown suffix raises
+`unknown_option(position)`. Positions count all input pairs from
+zero, including ignored entries.
+
+Preserve values verbatim, including leading and trailing spaces,
+extra equals signs, empty strings and embedded NUL. Flags follow
+the configuration spelling rules without trimming. An unrecognized
+flag raises `invalid_flag(position)`. Repeats and encounter order
+survive in the returned OptionSource. Use the normal source order
+in `resolve` to choose precedence. No positional assignment or
+implicit argument processing takes place.
+
+Inputs remain unchanged. No borrow or partial output escapes.
+Empty input returns an empty source. Hash lookup gives expected
+O(1+B) work for B total input bytes plus pair count, assuming bounded hash-table
+load and ordinary hash distribution. Include prefix length in B.
+Use O(1+R) owned output for R bytes and records and O(1+L) scratch
+for maximum pair length L.
