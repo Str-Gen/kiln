@@ -80,11 +80,11 @@ Let m and n count 32-bit words. Write d for the digit or byte count.
 | Multiply, M(m,n) | O(n log m) for long inputs, see below | O(1 + m + n) |
 | Byte transfer or text in bases 2, 4, 8, 16, 32 | O(d+1) | O(d+1) |
 | Other text bases | O(1 + d²) | O(d+1) |
-| Divide m words by n words | O(m+n+1 + max(0,m−n+1)n) | O(m+n+1) |
+| Divide n words into a k-word quotient | O(1+nk), then O(max(n,k)/s · M(s) log s) for s = min(n,k) | O(n+k+1) |
 | Shift n words left by k bits | O(1+n+⌈k/32⌉) | O(1+n+⌈k/32⌉) |
 | Shift right or complement | O(n+1) | O(n+1) |
 | Binary bitwise operation | O(m+n+1) | O(m+n+1) |
-| Square root and residual | O(1+n²) | O(n+1) |
+| Square root and residual | O(M(n) log n) | O(n+1) |
 
 For m ≤ n words, multiplication uses the O(mn) schoolbook method below
 64 words in the shorter factor, Karatsuba's O(n m^0.585) method up to
@@ -92,6 +92,11 @@ For m ≤ n words, multiplication uses the O(mn) schoolbook method below
 The transform holds products up to 2³¹ words. Karatsuba halves larger
 factors until they fit. Longer factors are cut into blocks near the
 size of the shorter one.
+
+Division uses long division while the divisor or quotient has fewer
+than 160 words, and otherwise Burnikel and Ziegler's recursion on half
+blocks. M(s) is the cost of an s by s word product. A short quotient
+comes from the leading words alone and is then corrected.
 
 [Division, bits and roots](e-series/review-wave38.md) ·
 [Implementation and measurements](e-series/review-wave37.md) ·

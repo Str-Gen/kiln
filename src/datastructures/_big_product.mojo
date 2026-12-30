@@ -381,7 +381,7 @@ def _transform_product[
 
 
 def _product_words(a: List[UInt32], b: List[UInt32]) -> List[UInt32]:
-    """Multiply trimmed magnitudes. Put the shorter argument first.
+    """Multiply trimmed magnitudes in either order.
 
     For m <= n words use O(mn) time below the cutoffs, then
     O(n m^0.585) and finally O(n log m) while products fit the transform,
@@ -390,8 +390,10 @@ def _product_words(a: List[UInt32], b: List[UInt32]) -> List[UInt32]:
     """
     if not a or not b:
         return List[UInt32]()
-    if len(a) < 12:
-        return _short_product(a, b)
+    if min(len(a), len(b)) < 12:
+        return _short_product(a, b) if len(a) <= len(b) else _short_product(
+            b, a
+        )
     var x = _pair_words(a)
     var z: List[UInt64]
     if len(a) == len(b) and a.unsafe_ptr() == b.unsafe_ptr():
@@ -408,6 +410,7 @@ def _product_words(a: List[UInt32], b: List[UInt32]) -> List[UInt32]:
 
 
 def _short_product(a: List[UInt32], b: List[UInt32]) -> List[UInt32]:
+    # The outer loop runs over the shorter argument.
     var result = List[UInt32](length=len(a) + len(b), fill=0)
     for i in range(len(a)):
         var coefficient = UInt64(a[i])

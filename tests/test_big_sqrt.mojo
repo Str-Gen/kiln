@@ -71,5 +71,19 @@ def test_word_splits_and_maximum_carry() raises:
         assert_equal(s2, one)
 
 
+def test_long_radicands() raises:
+    # Long enough for recursive division inside the root.
+    var one = BigInt(1)
+    for bits in [10240, 12289, 30011]:
+        var u = (one << bits) - (one << (bits // 3)) + BigInt(12345)
+        var square = u * u
+        var low, r = (square - one).sqrt_rem()
+        assert_equal(low, u - one)
+        assert_equal(r, low + low)
+        var high, s = (square + u + u).sqrt_rem()
+        assert_equal(high, u)
+        assert_equal(s, u + u)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

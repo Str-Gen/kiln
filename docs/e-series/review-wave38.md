@@ -4,6 +4,9 @@
 
 ## Division
 
+This section describes long division, still used for short operands.
+Long ones now divide recursively, so the timings below, on short operands, still apply.
+
 A one-word divisor carries a remainder through the digits, high
 to low. For longer divisors shift both magnitudes until the top
 divisor bit is set. Each new partial dividend is a previous
@@ -40,8 +43,9 @@ and 0 ≤ v < 2s. Then t = sB + q satisfies
 The right side is below 2t + 1 and at least −q². Since q² ≤
 B² ≤ 2sB and q=0 cannot overshoot, a negative residual needs
 exactly one decrement of t and addition of 2t − 1 to the residual.
-One roughly half-sized recursive call plus quadratic long division
-and multiplication costs O(1+n²) time and O(1+n) storage.
+One roughly half-sized recursive call plus division and squaring
+costs O(1+n²) time below the recursive cutoffs, then O(M(n) log n)
+for multiplication cost M. Storage is O(1+n).
 
 ## Checks and timings
 

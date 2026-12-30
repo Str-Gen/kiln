@@ -1,5 +1,11 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import BigInt, BigIntError
+from datastructures._big_division import (
+    _RECURSIVE_WORDS,
+    _divide_long,
+    _divide_schoolbook,
+    _divide_words,
+)
 
 
 def check(a: BigInt, b: BigInt) raises:
@@ -81,6 +87,81 @@ def test_large_quotient_reconstruction() raises:
         check(-dividend, -divisor)
         check(dividend, dividend)
         check(dividend, BigInt(7))
+
+
+def pattern(count: Int, kind: Int, mut seed: UInt64) -> List[UInt32]:
+    # Random, all ones, one high bit, or random runs of extreme words.
+    var words = List[UInt32](capacity=count)
+    for _ in range(count):
+        seed = seed * UInt64(6364136223846793005) + 1442695040888963407
+        var word = UInt32(seed >> 32)
+        if kind == 1 or (kind == 3 and word & 3 == 1):
+            word = UInt32.max
+        elif kind == 2 or (kind == 3 and word & 3 == 2):
+            word = 0
+        words.append(word)
+    words[count - 1] |= UInt32(1) << 31 if kind == 2 else UInt32(1)
+    return words^
+
+
+def test_recursive_matches_schoolbook() raises:
+    var seed = UInt64(424242)
+    comptime cut = _RECURSIVE_WORDS
+    for n, k in [
+        (cut - 1, cut - 1),
+        (cut, cut - 1),
+        (cut, cut),
+        (cut + 1, cut),
+        (cut, cut + 1),
+        (2 * cut, 2 * cut),
+        (2 * cut + 1, 2 * cut + 1),
+        (3 * cut + 7, cut),
+        (cut + 3, 5 * cut + 2),
+        (5 * cut, 2 * cut + 9),
+    ]:
+        for kind in range(4):
+            for top in range(4):
+                var b = pattern(n, kind, seed)
+                var a = pattern(n + k - 1, top, seed)
+                var q, r = _divide_words(a, b)
+                var q0, r0 = _divide_schoolbook(a, b)
+                assert_equal(q, q0)
+                assert_equal(r, r0)
+
+
+def test_recursive_estimates() raises:
+    # Maximum block quotients make the leading halves agree, and small low
+    # digits in the dividend force both quotient corrections.
+    var one = BigInt(1)
+    for size in [160, 161, 320, 333, 641]:
+        for b in [
+            (one << (32 * size)) - one,
+            (one << (32 * size - 1)) + one,
+            (one << (32 * size - 1)) + (one << (16 * size)) - one,
+            (one << (32 * size)) - (one << (16 * size)),
+        ]:
+            for k in [size - 1, size, 2 * size + 1]:
+                var q = (one << (32 * k)) - one
+                var top, rest = (q * b + b - one).div_rem(b)
+                assert_equal(top, q)
+                assert_equal(rest, b - one)
+                var next, zero = (q * b + b).div_rem(b)
+                assert_equal(next, q + one)
+                assert_equal(zero, BigInt())
+                check(-(q * b) - one, b)
+
+
+def test_small_blocks_by_padding() raises:
+    # Exercise the block driver on its own for every short length.
+    var seed = UInt64(9)
+    for n in range(1, 24):
+        for k in range(1, 70, 3):
+            var b = pattern(n, k % 4, seed)
+            var a = pattern(n + k, (k // 4) % 4, seed)
+            var q, r = _divide_long(a, b)
+            var q0, r0 = _divide_schoolbook(a, b)
+            assert_equal(q, q0)
+            assert_equal(r, r0)
 
 
 def main() raises:

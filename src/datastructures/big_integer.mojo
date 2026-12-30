@@ -232,23 +232,20 @@ struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
         thousand words. Past 2^31 words in total, Karatsuba splits down
         to the transform. Squaring takes about two thirds of the time.
         """
-        var negative = self._negative != other._negative
-        if len(self._words) <= len(other._words):
-            return Self(
-                _words=_product_words(self._words, other._words),
-                negative=negative,
-            )
         return Self(
-            _words=_product_words(other._words, self._words), negative=negative
+            _words=_product_words(self._words, other._words),
+            negative=self._negative != other._negative,
         )
 
     def div_rem(self, divisor: Self) raises BigIntError -> Tuple[Self, Self]:
         """Return quotient rounded toward zero and remainder.
 
         A nonzero remainder has the dividend's sign and magnitude
-        below the divisor's. Reject division by zero. For m and n
-        input words use O(m+n+max(0,m-n+1)*n) time and O(m+n)
-        storage. Both outputs are independent.
+        below the divisor's. Reject division by zero. For n divisor and
+        k quotient words use O(1+nk) worst-case time while either is
+        short. Then recursive division takes O(max(n,k)/s M(s) log s)
+        for s = min(n,k), where M(s) is the cost to multiply s words.
+        Storage is linear. Both outputs are independent.
         """
         if not divisor:
             raise BigIntError.division_by_zero
@@ -362,8 +359,9 @@ struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
     def sqrt_rem(self) raises BigIntError -> Tuple[Self, Self]:
         """Return the floor square root r and residual self-r*r.
 
-        Reject negative input. For n words use O(1+n²) work with
-        long division and linear storage. The residual is at most 2r.
+        Reject negative input. For n words the cost is that of dividing
+        n by n/2 words, O(M(n) log n) for multiplication cost M, with
+        linear storage. The residual is at most 2r.
         """
         if self._negative:
             raise BigIntError.negative_radicand

@@ -1,6 +1,17 @@
-"""Exact shifts, sign extension and normalized base-2^32 division."""
+"""Exact shifts, sign extension and recursive base-2^32 division."""
 from std.bit import count_leading_zeros
-from ._big_words import _trim, _compare_words, _divide_word
+from std.collections import ImmSpan, Span
+from ._big_product import _product_words
+from ._big_words import (
+    _compare_words,
+    _difference_words,
+    _divide_word,
+    _sum_words,
+    _trim,
+)
+
+# Shorter of the divisor and quotient, in words, where recursion pays off.
+comptime _RECURSIVE_WORDS = 160
 
 
 def _left_words(a: List[UInt32], count: Int) -> List[UInt32]:
@@ -158,12 +169,10 @@ def _restore(mut u: List[UInt32], k: Int, v: List[UInt32]):
     u[k + len(v)] += UInt32(carry)
 
 
-def _divide_words(
+def _divide_schoolbook(
     a: List[UInt32], b: List[UInt32]
 ) -> Tuple[List[UInt32], List[UInt32]]:
-    # Requires b > 0. Keep inputs unmodified and return reduced digits.
-    if _compare_words(a, b) < 0:
-        return List[UInt32](), a.copy()
+    # Knuth D. Requires trimmed a >= b > 0.
     if len(b) == 1:
         var q = a.copy()
         var r = _divide_word(q, b[0])
@@ -191,3 +200,145 @@ def _divide_words(
     _trim(quotient)
     _trim(u)
     return quotient^, _right_words(u, shift, False)
+
+
+def _slice_words(a: List[UInt32], start: Int, end: Int) -> List[UInt32]:
+    # Copy the digits in [start, end) that exist, without high zeros.
+    var result = List[UInt32]()
+    if start < len(a):
+        result.extend(a[start : min(end, len(a))])
+        _trim(result)
+    return result^
+
+
+def _join_words(
+    low: ImmSpan[UInt32, _], high: List[UInt32], width: Int
+) -> List[UInt32]:
+    # low + B^width high for len(low) <= width.
+    var result = List[UInt32](capacity=width + len(high))
+    result.extend(low)
+    if high:
+        for _ in range(len(low), width):
+            result.append(0)
+        result.extend(Span(high))
+    _trim(result)
+    return result^
+
+
+def _add_words(a: List[UInt32], b: List[UInt32]) -> List[UInt32]:
+    return _sum_words(a, b) if len(a) >= len(b) else _sum_words(b, a)
+
+
+def _correct_quotient(
+    a: List[UInt32],
+    b: List[UInt32],
+    split: Int,
+    var q: List[UInt32],
+    r: List[UInt32],
+) -> Tuple[List[UInt32], List[UInt32]]:
+    # q and r divide the digits of a from split up by those of b, where the
+    # latter's top bit is set and q < B^(len(b)-split). Dropping the low
+    # digits of b can only raise the quotient, by at most two.
+    var low = _slice_words(b, 0, split)
+    var excess = _product_words(q, low) if len(q) <= len(
+        low
+    ) else _product_words(low, q)
+    var rest = _join_words(a[: min(split, len(a))], r, split)
+    while _compare_words(rest, excess) < 0:
+        q = _difference_words(q, [UInt32(1)])
+        rest = _add_words(rest, b)
+    return q^, _difference_words(rest, excess)
+
+
+def _divide_step(
+    a: List[UInt32], b: List[UInt32], high: List[UInt32], h: Int
+) -> Tuple[List[UInt32], List[UInt32]]:
+    # Three half blocks by two: a < B^h b, len(b) = 2h, high = b // B^h.
+    var top = _slice_words(a, h, len(a))
+    if _compare_words(_slice_words(a, 2 * h, len(a)), high) < 0:
+        var q, r = _divide_block(top, high, h)
+        return _correct_quotient(a, b, h, q^, r)
+    # The leading halves agree. Use q = B^h - 1 with
+    # remainder top - q * high = top - B^h high + high.
+    var q = List[UInt32](length=h, fill=UInt32.max)
+    var r = _add_words(
+        _difference_words(top, _join_words(Span(q)[:0], high, h)), high
+    )
+    return _correct_quotient(a, b, h, q^, r)
+
+
+def _divide_block(
+    a: List[UInt32], b: List[UInt32], n: Int
+) -> Tuple[List[UInt32], List[UInt32]]:
+    # Burnikel and Ziegler's two blocks by one. Requires len(b) = n with
+    # its top bit set and a < B^n b. Each level halves n.
+    if _compare_words(a, b) < 0:
+        return List[UInt32](), a.copy()
+    if n % 2 or n < _RECURSIVE_WORDS:
+        return _divide_schoolbook(a, b)
+    var h = n // 2
+    var high = _slice_words(b, h, n)
+    var q1, r1 = _divide_step(_slice_words(a, h, len(a)), b, high, h)
+    var q0, r0 = _divide_step(
+        _join_words(a[: min(h, len(a))], r1, h), b, high, h
+    )
+    return _join_words(Span(q0), q1, h), r0^
+
+
+def _divide_long(
+    a: List[UInt32], b: List[UInt32]
+) -> Tuple[List[UInt32], List[UInt32]]:
+    # Pad b to n = m 2^k digits with m below the cutoff, then divide
+    # one n-digit block of a at a time from the top.
+    var m = len(b)
+    var scale = 1
+    while m >= _RECURSIVE_WORDS:
+        m = (m + 1) // 2
+        scale *= 2
+    var n = m * scale
+    var shift = 32 * (n - len(b)) + Int(count_leading_zeros(b[len(b) - 1]))
+    var u = _left_words(a, shift)
+    var v = _left_words(b, shift)
+    var start = (len(u) - 1) // n * n
+    var quotient = List[UInt32](length=start + n, fill=0)
+    var rest = List[UInt32]()
+    while start >= 0:
+        # rest < v, so the joined value is below B^n v.
+        var q, r = _divide_block(
+            _join_words(u[start : min(start + n, len(u))], rest, n), v, n
+        )
+        for i in range(len(q)):
+            quotient[start + i] = q[i]
+        rest = r^
+        start -= n
+    _trim(quotient)
+    return quotient^, _right_words(rest, shift, False)
+
+
+def _divide_words(
+    a: List[UInt32], b: List[UInt32]
+) -> Tuple[List[UInt32], List[UInt32]]:
+    """Divide trimmed a by trimmed b > 0. Return trimmed quotient and remainder.
+
+    For n divisor and k quotient words take O(1+nk) time below the cutoff.
+    With s=min(n,k) and M the product time, larger inputs take
+    O(max(n,k)/s M(s) log s). Storage and copies are O(len(a)+n).
+    """
+    if _compare_words(a, b) < 0:
+        return List[UInt32](), a.copy()
+    var n = len(b)
+    var k = len(a) - n + 1
+    if min(n, k) < _RECURSIVE_WORDS:
+        return _divide_schoolbook(a, b)
+    if k >= n:
+        return _divide_long(a, b)
+    # A short quotient depends on the top 2k digits, up to two units.
+    var shift = Int(count_leading_zeros(b[n - 1]))
+    var u = _left_words(a, shift)
+    var v = _left_words(b, shift)
+    var split = n - k
+    var q, r = _divide_long(
+        _slice_words(u, split, len(u)), _slice_words(v, split, n)
+    )
+    var quotient, rest = _correct_quotient(u, v, split, q^, r)
+    return quotient^, _right_words(rest, shift, False)
