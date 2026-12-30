@@ -49,3 +49,27 @@ uniformly permuted priorities give the random binary search tree
 distribution, hence expected logarithmic search and update costs for
 fixed edit sequences independent of priorities. No such assumption is
 made for supplied ties, sorted priorities or adversarial choices.
+
+## F323 · Ranges and positions
+
+`first()`, `last()`, `before(i)` and `after(i)` return optional slots
+in key order. The first two return None on empty input. The others
+return None at a boundary and require a linked slot, as does `rank(i)`.
+A detached slot raises `HookError.wrong_owner`. Rank is zero-based.
+`nth(r)` returns the slot at a rank or None outside [0, len(tree)).
+
+`lower_bound(key)` finds the first slot not ordered before the key,
+`upper_bound(key)` the first strictly after it. Both return None past
+the end. `equal_range(key)` returns equivalent slots in arrival order,
+`count(key)` their number. `between(lo, hi)` yields slots in [lo, hi)
+in the chosen order. Empty, equal or reversed intervals yield nothing.
+No query retains a search key. Range iterators can be copied and must
+be consumed before moving or structurally editing the view.
+
+For rank, each move up from a right child adds the parent and its left
+subtree. Selection uses the same counts going down. Count subtracts
+the lower rank from the upper rank, treating a missing bound as the
+tree size. Each query costs O(1 + h), plus O(k) for k successive
+results because the in-order walk crosses each interior edge at most
+twice. Scratch space is constant. The same height assumptions apply
+as for insertion.

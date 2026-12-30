@@ -12483,3 +12483,10 @@ repeated keys and three priority patterns (increasing, tied or mixed).
 Compare root, membership, length and in-order slot identities after
 each insertion. Use independent native checks for cached counts,
 bidirectional links, comparator reversal and duplicate rejection.
+
+For F323 use the F322 fixture families after all five insertions.
+For each search key −1 through 5, compare lower, upper and equal
+ranges, multiplicity, traversal, predecessor and successor. For every
+ordered pair of endpoints use two lower bounds for the half-open
+range, returning empty when reversed. Compare zero-based rank and
+selection with enumeration of the Boost iterator sequence.

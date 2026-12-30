@@ -1,6 +1,7 @@
 """Shared tree storage. Only the balancing policy interprets the measure."""
 
 from std.collections import MutSpan
+from std.iter import Iterator, StopIteration
 
 from .intrusive import HookError, _END, _FREE
 
@@ -122,3 +123,65 @@ struct _Tree[
             self.nodes[parent]._link().right = i
         self.size += 1
         return parent
+
+    def extreme[last: Bool](self, start: Int) -> Int:
+        var i = start
+        while i != _END:
+            var child = self.child[last](i)
+            if child == _END:
+                break
+            i = child
+        return i
+
+    def step[forward: Bool](self, start: Int) -> Int:
+        var child = self.child[forward](start)
+        if child != _END:
+            return self.extreme[not forward](child)
+        var i = start
+        var parent = self.nodes[i]._link().parent
+        while parent != _END and i == self.child[forward](parent):
+            i = parent
+            parent = self.nodes[i]._link().parent
+        return parent
+
+    def bound[upper: Bool](self, key: Self.N.Key) -> Int:
+        var candidate = _END
+        var here = self.root
+        while here != _END:
+            var qualifies: Bool
+            comptime if upper:
+                qualifies = Self.less(key, self.nodes[here]._key())
+            else:
+                qualifies = not Self.less(self.nodes[here]._key(), key)
+            if qualifies:
+                candidate = here
+                here = self.nodes[here]._link().left
+            else:
+                here = self.nodes[here]._link().right
+        return candidate
+
+
+@fieldwise_init
+struct _SlotRange[
+    N: _TreeNode,
+    o: MutOrigin,
+    less: def(N.Key, N.Key) thin -> Bool,
+    t: ImmOrigin,
+    # The tree pointer keeps the view alive. This separate interior
+    # origin invalidates all cursor copies on a mutating tree call.
+    links: ImmOrigin,
+](Copyable, Iterator, Movable):
+    comptime Element = Int
+    var _tree: ImmPointer[_Tree[Self.N, Self.o, Self.less], Self.t]
+    var _current: Int
+    var _end: Int
+
+    def __iter__(self) -> Self:
+        return self.copy()
+
+    def __next__(mut self) raises StopIteration -> Int:
+        if self._current == self._end:
+            raise StopIteration()
+        var i = self._current
+        self._current = self._tree[].step[True](i)
+        return i

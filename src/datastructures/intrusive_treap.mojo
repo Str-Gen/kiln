@@ -3,7 +3,7 @@
 from std.collections import MutSpan
 
 from .intrusive import HookError, _END, _FREE, _position
-from ._intrusive_tree import _ascending, _Hook, _Tree, _TreeNode
+from ._intrusive_tree import _ascending, _Hook, _SlotRange, _Tree, _TreeNode
 
 
 struct TreapNode[
@@ -63,6 +63,7 @@ struct IntrusiveTreap[
     Indices refer to slots in this span. Keep keys, priorities, storage
     and both strict weak orderings stable. No operation relocates records.
     An invalid index raises HookError.invalid_index before any change.
+    Query costs use h for tree height and assume O(1) comparisons.
     """
 
     var _tree: _Tree[TreapNode[Self.K, Self.P, Self.V], Self.o, Self.less]
@@ -147,3 +148,127 @@ struct IntrusiveTreap[
         while parent != _END:
             self._tree.nodes[parent]._hook.measure += 1
             parent = self._tree.nodes[parent]._hook.parent
+
+    def first(self) -> Optional[Int]:
+        """Return the first slot or None when empty in O(1 + h) time."""
+        return _position(self._tree.extreme[False](self._tree.root))
+
+    def last(self) -> Optional[Int]:
+        """Return the last slot or None when empty in O(1 + h) time."""
+        return _position(self._tree.extreme[True](self._tree.root))
+
+    def after(self, i: Int) raises HookError -> Optional[Int]:
+        """Return the next slot or None at the end in O(1 + h) time.
+
+        Require a linked slot. A detached slot raises wrong_owner.
+        """
+        if not self.linked(i):
+            raise HookError.wrong_owner
+        return _position(self._tree.step[True](i))
+
+    def before(self, i: Int) raises HookError -> Optional[Int]:
+        """Return the preceding slot or None at the start. See after."""
+        if not self.linked(i):
+            raise HookError.wrong_owner
+        return _position(self._tree.step[False](i))
+
+    def lower_bound(self, key: Self.K) -> Optional[Int]:
+        """First slot not ordered before key, or None if absent or empty.
+
+        Borrow key for this query only. O(1 + h) time and comparisons
+        with constant-time comparison. O(1) scratch.
+        """
+        return _position(self._tree.bound[False](key))
+
+    def upper_bound(self, key: Self.K) -> Optional[Int]:
+        """First slot strictly after key in the order. See lower_bound."""
+        return _position(self._tree.bound[True](key))
+
+    def equal_range(
+        self, key: Self.K
+    ) -> _SlotRange[
+        TreapNode[Self.K, Self.P, Self.V],
+        Self.o,
+        Self.less,
+        origin_of(self),
+        origin_of(self)._get_owned_interior["links"],
+    ]:
+        """Borrow equivalent slots in insertion order, empty on a miss.
+
+        No retained key. End the borrow before editing or moving the tree.
+        O(1 + h) comparisons to find the bounds and O(1 + h + k)
+        time including k results for O(1) comparisons. O(1) scratch.
+        """
+        return {
+            Pointer(to=self._tree),
+            self._tree.bound[False](key),
+            self._tree.bound[True](key),
+        }
+
+    def between(
+        self, lo: Self.K, hi: Self.K
+    ) -> _SlotRange[
+        TreapNode[Self.K, Self.P, Self.V],
+        Self.o,
+        Self.less,
+        origin_of(self),
+        origin_of(self)._get_owned_interior["links"],
+    ]:
+        """Borrow slots in [lo, hi). Reversed and equal bounds give none.
+
+        End this borrow before editing or moving the tree. Retain neither
+        key. O(1 + h + k) time including k results, O(1) scratch.
+        """
+        if not Self.less(lo, hi):
+            return {Pointer(to=self._tree), _END, _END}
+        return {
+            Pointer(to=self._tree),
+            self._tree.bound[False](lo),
+            self._tree.bound[False](hi),
+        }
+
+    def _offset(self, slot: Int) -> Int:
+        if slot == _END:
+            return len(self)
+        var i = slot
+        var position = self._tree.measure(self._tree.nodes[i]._hook.left)
+        var parent = self._tree.nodes[i]._hook.parent
+        while parent != _END:
+            var link = self._tree.nodes[parent]._hook
+            if link.right == i:
+                position += 1 + self._tree.measure(link.left)
+            i = parent
+            parent = link.parent
+        return position
+
+    def rank(self, i: Int) raises HookError -> Int:
+        """Return the zero-based rank of a linked slot in O(1 + h).
+
+        A detached slot raises wrong_owner even in an empty tree.
+        """
+        if not self.linked(i):
+            raise HookError.wrong_owner
+        return self._offset(i)
+
+    def nth(self, rank: Int) -> Optional[Int]:
+        """Select by zero-based rank in O(1 + h), None outside the tree."""
+        if rank < 0 or rank >= len(self):
+            return None
+        var i = self._tree.root
+        var remaining = rank
+        while True:
+            var link = self._tree.nodes[i]._hook
+            var left = self._tree.measure(link.left)
+            if remaining == left:
+                return i
+            if remaining < left:
+                i = link.left
+            else:
+                remaining -= left + 1
+                i = link.right
+
+    def count(self, key: Self.K) -> Int:
+        """Count equivalent slots in O(1 + h), zero for an absent key."""
+        return self._offset(self._tree.bound[True](key)) - self._offset(
+            self._tree.bound[False](key)
+        )
