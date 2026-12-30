@@ -11870,3 +11870,11 @@ the allocation-free predicate and area query. All 4,096
 records, 61,440 fields, agreed. Native checks compare
 overlaps and positive intersections directly with the
 pinned standard library's half-open `Interval[Int]`.
+
+For E319 repeat E317 with `C = A - B` and `D = B - A`.
+Report both regions and their emptiness flags and areas.
+Compare each flag with inclusion in the opposite operand
+and each area with the allocation-free difference measure.
+All 6,144 records, 122,880 fields, agreed. Verify unit
+cells independently by half-open stdlib membership and
+sections by `IntervalSet.difference`.

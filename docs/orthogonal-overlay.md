@@ -149,3 +149,27 @@ Run `pixi run test-orthogonal-intersection` for the
 [exhaustive masks and interval comparisons](../tests/test_orthogonal_intersection.mojo)
 and `pixi run example-orthogonal-intersection` for the
 [clipping example](../examples/orthogonal_intersection.mojo).
+
+## E319 · Ordered difference and inclusion
+
+`a.difference(b)` owns cells in a and absent from b.
+The shared overlay uses the predicate A AND (NOT B).
+Swapping operands can change the result. A set minus
+itself is empty, subtracting empty returns an independent
+copy, and empty minus any set stays empty. Inputs can
+alias. The time, scratch and output bounds and storage
+errors match union.
+
+`a.difference_area(b)` equals area(a) minus the shared
+area. These two disjoint pieces partition a, so the
+subtraction is nonnegative. `a.is_subset(b)` checks whether
+the remaining area is zero. Every nonempty remainder
+has at least one unit cell. If area(a) ≥ area(b), only
+identical sets can satisfy inclusion. Empty is a subset
+of every set. Both queries leave both inputs unchanged
+and take O((1+r)(1+s)) worst-case work and O(1) scratch.
+
+Run `pixi run test-orthogonal-difference` and
+`pixi run example-orthogonal-difference` for the
+[partition checks](../tests/test_orthogonal_difference.mojo)
+and [courtyard subtraction](../examples/orthogonal_difference.mojo).

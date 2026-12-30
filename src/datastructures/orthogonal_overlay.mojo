@@ -66,6 +66,12 @@ struct _Both(_Rule):
         return a and b
 
 
+struct _Subtract(_Rule):
+    @staticmethod
+    def inside(a: Bool, b: Bool) -> Bool:
+        return a and not b
+
+
 struct _Parity(_Rule):
     @staticmethod
     def inside(a: Bool, b: Bool) -> Bool:
@@ -463,3 +469,29 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
         Read-only. O((1+r)(1+s)) worst-case work and O(1) scratch.
         """
         return self._overlap[False](other)
+
+    def difference(self, other: Self) raises OrthogonalError -> Self:
+        """Own cells in self but absent from other. Inputs may alias.
+
+        Subtracting empty gives an independent copy. Empty minus
+        anything gives empty. Same bounds and storage checks as union.
+        """
+        if self.is_empty() or other.is_empty():
+            return self.copy()
+        return self._overlay[_Subtract](other)
+
+    def difference_area(self, other: Self) -> Int:
+        """Exact remaining area, zero for an empty left operand.
+
+        Read-only. O((1+r)(1+s)) worst-case work and O(1) scratch.
+        """
+        return self._area - self.intersection_area(other)
+
+    def is_subset(self, other: Self) -> Bool:
+        """Is every occupied cell also in other? Empty is always a subset.
+
+        Read-only. O((1+r)(1+s)) worst-case work and O(1) scratch.
+        """
+        if self._area >= other._area:
+            return self == other
+        return self.difference_area(other) == 0
