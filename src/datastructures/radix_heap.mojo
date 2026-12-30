@@ -1,6 +1,6 @@
 """Monotone unsigned priority queue. See docs/blue1/radix_heap.md."""
 
-from std.bit import bit_width
+from std.bit import bit_width, count_trailing_zeros
 
 
 @fieldwise_init
@@ -24,6 +24,10 @@ struct RadixHeap[T: Movable & Deinitable](Movable, Sized):
 
     comptime Entry = RadixEntry[Self.T]
     var _buckets: List[List[Self.Entry]]
+    # Least priority in each bucket, or UInt64.max if it is empty.
+    var _minima: Array[UInt64, 65]
+    # Bit b-1 marks a nonempty bucket b. Bucket 0 is checked directly.
+    var _occupied: UInt64
     var _size: Int
     var _base: UInt64
     var _moved: Int
@@ -33,6 +37,8 @@ struct RadixHeap[T: Movable & Deinitable](Movable, Sized):
         self._buckets = List[List[Self.Entry]](capacity=65)
         for _ in range(65):
             self._buckets.append(List[Self.Entry]())
+        self._minima = Array[UInt64, 65](fill=UInt64.max)
+        self._occupied = 0
         self._size = 0
         self._base = 0
         self._moved = 0
@@ -57,42 +63,46 @@ struct RadixHeap[T: Movable & Deinitable](Movable, Sized):
         """
         if priority < self._base:
             raise Error("priority below last pop")
-        var b = _bucket(priority, self._base)
-        self._buckets[b].append(Self.Entry(priority, value^))
+        self._place(Self.Entry(priority, value^))
         self._size += 1
 
-    def _first(self) raises -> Int:
-        for i in range(65):
-            if self._buckets[i]:
-                return i
-        raise Error("empty radix heap")
+    def _place(mut self, var entry: Self.Entry):
+        var b = _bucket(entry.priority, self._base)
+        self._minima[b] = min(self._minima[b], entry.priority)
+        if b:
+            self._occupied |= UInt64(1) << UInt64(b - 1)
+        self._buckets[b].append(entry^)
 
-    def _minimum(self, i: Int) -> UInt64:
-        var best = UInt64.max
-        for j in range(len(self._buckets[i])):
-            ref item = self._buckets[i][j]
-            best = min(best, item.priority)
-        return best
+    def _first(self) raises -> Int:
+        if self._buckets[0]:
+            return 0
+        if not self._occupied:
+            raise Error("empty radix heap")
+        return Int(count_trailing_zeros(self._occupied)) + 1
 
     def peek_priority(self) raises -> UInt64:
-        """Read a minimum without changing last. O(65+n) worst. Reject empty."""
-        var b = self._first()
-        return self._minimum(b) if b else self._base
+        """Read a minimum without changing last. Worst-case O(1). Reject empty.
+        """
+        return self._minima[self._first()]
 
     def pop(mut self) raises -> Self.Entry:
         """Own one minimum and advance the lower bound. Reject empty.
 
-        O(n+65) worst, O(65) amortized per entry across a push/pop sequence.
+        O(n+1) worst. An entry moves at most 64 times, so O(64) amortized
+        per entry across a push/pop sequence.
         """
         var b = self._first()
         self._moved = len(self._buckets[b]) if b else 0
         if b:
-            self._base = self._minimum(b)
+            self._base = self._minima[b]
+            self._minima[b] = UInt64.max
+            self._occupied &= ~(UInt64(1) << UInt64(b - 1))
             # All keys in b share their highest differing bit. Every
             # destination is strictly below b, hence initially empty.
             while self._buckets[b]:
-                var item = self._buckets[b].pop()
-                var target = _bucket(item.priority, self._base)
-                self._buckets[target].append(item^)
+                self._place(self._buckets[b].pop())
         self._size -= 1
-        return self._buckets[0].pop()
+        var result = self._buckets[0].pop()
+        if not self._buckets[0]:
+            self._minima[0] = UInt64.max
+        return result^

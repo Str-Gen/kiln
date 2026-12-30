@@ -18,6 +18,13 @@ def _audit(h: RadixHeap[Int], live: Dict[Int, UInt64]) raises:
     var seen = Dict[Int, UInt64]()
     var best = UInt64.max
     for i in range(65):
+        var least = UInt64.max
+        for j in range(len(h._buckets[i])):
+            least = min(least, h._buckets[i][j].priority)
+        assert_equal(h._minima[i], least)
+        if i:
+            var bit = (h._occupied >> UInt64(i - 1)) & 1
+            assert_equal(bit != 0, len(h._buckets[i]) != 0)
         for j in range(len(h._buckets[i])):
             ref item = h._buckets[i][j]
             assert_true(item.priority >= h.last())

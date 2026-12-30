@@ -4703,7 +4703,8 @@ check the stricter lower bound and per-pop redistribution work.
 At n = 16,385 the native drain had lower AMD medians in all
 three cases. The eight-priority case and the concentrated
 power-of-two inputs incurred less time than the uniform
-32-bit keys. These traces use no insertions during draining.
+32-bit keys. The timings predate the stored bucket minima.
+These traces use no insertions during draining.
 The monotone contract excludes arbitrary priority decreases.
 Intel pending.
 

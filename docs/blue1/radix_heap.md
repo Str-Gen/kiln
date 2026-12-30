@@ -20,19 +20,21 @@ Use bucket b = bit_width(k XOR last). Zero holds exact ties.
 All keys in bucket b > 0 agree with last at bits above b−1.
 At bit b−1 they have a one and last has a zero because k > last.
 They therefore exceed every key in earlier buckets. When bucket
-zero is empty, scan the first occupied bucket and advance last
-to its minimum. Higher buckets keep their highest differing bit.
+zero is empty, advance last to the minimum of the first occupied
+bucket. Each bucket keeps its minimum, updated on every arrival,
+and a 64-bit mask marks the occupied ones. A bucket only loses
+entries by being emptied, or by popping equal keys from bucket
+zero, so the minima never need a rescan. Higher buckets keep their highest differing bit.
 All entries of the selected bucket share that bit with the new
 base and move strictly down. In particular at least one arrives
 in bucket zero. This also proves safe removal while redistributing.
 
 For W = 64 use W+1 Lists. Startup costs O(W+1). Read length,
 last and the movement counter in O(1). Push is amortized O(1)
-and worst-case O(n+1) on buffer growth. A peek or pop can scan
-O(W+n) entries. Across a sequence each inserted entry moves
+and worst-case O(n+1) on buffer growth. A peek takes worst-case O(1) and
+a pop O(n+1). Across a sequence each inserted entry moves
 at most W times, so insertions and pops together cost O(W+1)
-amortized per operation including geometric growth. Repeated
-peeks are excluded. Capacity retained across all buckets is at
+amortized per operation including geometric growth. Capacity retained across all buckets is at
 most O((W+1)(1+peak length)). Require representable List sizes
 and successful allocation. Costs assume unit moves. No payload
 copies or escaping references.
