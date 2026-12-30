@@ -742,7 +742,7 @@ Use polygon.hpp rectangle_data<int> inserted into polygon_set_data<int> then are
 ## B29
 
 [global_min_cut](global_min_cut.md) uses [graph fca983ec9ddb07bfc89c8da391757e09ca95bdfd](https://github.com/boostorg/graph/blob/fca983ec9ddb07bfc89c8da391757e09ca95bdfd/include/boost/graph/stoer_wagner_min_cut.hpp).
-Use undirectedS in increasing v=1…n−1 with predecessor, center 0, predecessor, or all earlier neighbors respectively. Weight (7u+3v)%13 except case 2 uses zero throughout. Recompute the crossing sum for each returned partition and compare values. Boost uses parity_map with long long weights. Disconnected and overflow cases stay native.
+Use undirectedS in increasing v=1…n−1 with predecessor, center 0, predecessor, or all earlier neighbors respectively. Weight (7u+3v)%13 except case 2 uses zero throughout. Recompute the crossing sum for each returned partition and compare values. Boost uses parity_map with long long weights. Disconnected and overflow cases stay native. The timings below describe the earlier O(V³) matrix implementation.
 
 | n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
 |---|---|---|---|---|
