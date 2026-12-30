@@ -11,6 +11,8 @@ from datastructures import (
     breadth_first_search,
     depth_first_search,
     topological_order,
+    topological_sort,
+    BFSResult,
 )
 
 
@@ -67,6 +69,14 @@ def check_small(graph: AdjacencyListGraph, edges: List[Edge]) raises:
         assert_equal(bfs.distances, packed.distances)
         assert_equal(bfs.parents, packed.parents)
         assert_equal(bfs.order, packed.order)
+        for vertex in range(n):
+            var path = bfs.path_to(vertex)
+            assert_equal(len(path), bfs.distances[vertex] + 1)
+            if path:
+                assert_equal(path[0], source)
+                assert_equal(path[len(path) - 1], vertex)
+            for i in range(1, len(path)):
+                assert_true(graph.has_edge(path[i - 1], path[i]))
         var seen = List[Bool](length=n, fill=False)
         var previous = -1
         for vertex in bfs.order:
@@ -271,6 +281,46 @@ def test_deep_chain_disconnected_cycle_and_owned_results() raises:
     assert_true(depth_first_search(graph).has_cycle)
     with assert_raises():
         _ = topological_order(graph)
+
+
+def test_path_to_rejects_bad_vertices_and_edited_parents() raises:
+    var graph = AdjacencyListGraph(4)
+    graph.add_edge(0, 1)
+    graph.add_edge(1, 2)
+    var bfs = breadth_first_search(graph, 0)
+    assert_equal(bfs.path_to(0), [0])
+    assert_equal(bfs.path_to(2), [0, 1, 2])
+    assert_equal(len(bfs.path_to(3)), 0)
+    for bad in [Int.min, -1, 4, Int.max]:
+        with assert_raises():
+            _ = bfs.path_to(bad)
+    for parent in [2, 1, 4, -2]:
+        var edited: BFSResult = bfs.copy()
+        edited.parents[1] = parent
+        with assert_raises():
+            _ = edited.path_to(2)
+    bfs.parents.clear()
+    with assert_raises():
+        _ = bfs.path_to(2)
+
+
+def test_topological_sort_is_topological_order() raises:
+    var graph = AdjacencyListGraph(70)
+    assert_equal(topological_sort(graph), topological_order(graph))
+    for i in range(69):
+        graph.add_edge(69 - i, (i * 11) % (69 - i))
+    var order = topological_sort(graph)
+    assert_equal(order, topological_order(graph))
+    var rank = List[Int](length=70, fill=-1)
+    for i in range(70):
+        rank[order[i]] = i
+    for u in range(70):
+        for v in graph.neighbors(u):
+            assert_true(rank[u] < rank[v])
+    graph.add_edge(0, 69)
+    graph.add_edge(69, 0)
+    with assert_raises():
+        _ = topological_sort(graph)
 
 
 def main() raises:

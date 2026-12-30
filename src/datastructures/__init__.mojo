@@ -547,6 +547,7 @@ from .graph_algorithms import (
     breadth_first_search,
     depth_first_search,
     topological_order,
+    topological_sort,
 )
 from .order_statistic_tree import OrderStatisticTree
 

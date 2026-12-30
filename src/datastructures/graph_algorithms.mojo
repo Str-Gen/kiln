@@ -3,6 +3,7 @@
 See docs/graph-algorithms.md for ordering, invariants and complexity proofs.
 """
 
+from ._parent_path import _parent_path
 from .graph import DirectedGraph
 
 
@@ -21,6 +22,17 @@ struct BFSResult(Copyable, Movable):
     var distances: List[Int]
     var parents: List[Int]
     var order: List[Int]
+
+    def path_to(self, vertex: Int) raises -> List[Int]:
+        """Own the vertices of a shortest path from the source to vertex.
+
+        Both ends are included. The source gives itself and an unreachable
+        vertex gives []. Raise for an invalid vertex. O(1+path
+        length) time and space. No references escape.
+        """
+        if vertex < 0 or vertex >= len(self.distances):
+            raise Error("path target out of range")
+        return _parent_path(self.parents, self.distances[vertex] >= 0, vertex)
 
 
 def breadth_first_search[
@@ -142,3 +154,12 @@ def topological_order[G: DirectedGraph](graph: G) raises -> List[Int]:
     for i in range(n - 1, -1, -1):
         result.append(traversal.finish_order[i])
     return result^
+
+
+def topological_sort[G: DirectedGraph](graph: G) raises -> List[Int]:
+    """Order vertices so that every edge points forward, as in CLRS §20.4.
+
+    The same as topological_order, including O(V+E+1) worst-case time,
+    O(V+1) space, the deterministic result and the error for a cycle.
+    """
+    return topological_order(graph)

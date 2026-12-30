@@ -44,6 +44,10 @@ graph conversion. Each algorithm is compiled and tested for both native types.
 - `order`: reachable vertices in discovery order, source first, without
   duplicates. This is also their queue processing order.
 
+`result.path_to(v)` returns the vertices of a shortest path from the source to
+v, both included, in O(1+path length). It is empty for an unreachable v. Invalid
+IDs raise.
+
 Source must lie in `[0,V)`. Negative, out-of-range and extreme IDs raise `Error`
 before allocation; every source is invalid in an empty graph. All edges have
 unit cost; this is not a weighted shortest-path routine.
@@ -62,7 +66,7 @@ An empty graph gives empty lists and `has_cycle=False`. DFS reports cycles
 without raising and still completes the forest. It has no source parameter;
 reachability from one source is available through BFS.
 
-`topological_order(graph)` returns a `List[Int]` containing reverse DFS finish
+`topological_sort(graph)`, also available as `topological_order(graph)`, returns a `List[Int]` containing reverse DFS finish
 order. Every vertex occurs once, and every directed edge points forward. This
 is deterministic for fixed vertex/neighbor order, but is not necessarily the
 lexicographically smallest valid order. Empty input returns an empty list.
