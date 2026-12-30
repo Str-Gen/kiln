@@ -20,7 +20,8 @@ struct SplayTree[T: Copyable & Deinitable & Comparable](
     Equivalent keys compare neither less nor greater; NaN-like keys violate
     this precondition. Duplicate insertion preserves the original key.
     contains, insert, remove, minimum and maximum splay the accessed node;
-    misses splay the last visited node. All require mutable access.
+    misses, successor and predecessor splay the last visited node. All
+    require mutable access.
     Each takes O(log(n+1)) amortized time, O(n+1) worst-case time,
     assuming constant-cost key operations. List growth adds amortized O(1)
     insertion work. No balance or per-operation logarithmic bound is promised.
@@ -96,6 +97,10 @@ struct SplayTree[T: Copyable & Deinitable & Comparable](
         if last != -1:
             self._splay(last)
         return False
+
+    def search(mut self, key: Self.T) -> Bool:
+        """Textbook name for `contains`: same result and cost."""
+        return self.contains(key)
 
     def insert(mut self, var key: Self.T) -> Bool:
         """Consume key; return True if inserted, False if already equivalent.
@@ -182,6 +187,10 @@ struct SplayTree[T: Copyable & Deinitable & Comparable](
                 self._nodes[right].parent = victim
         return True
 
+    def delete(mut self, key: Self.T) -> Bool:
+        """Textbook name for `remove`: same result and cost."""
+        return self.remove(key)
+
     def minimum(mut self) raises -> Self.T:
         """Splay and copy the smallest key; raise Error when empty.
 
@@ -207,6 +216,48 @@ struct SplayTree[T: Copyable & Deinitable & Comparable](
             current = self._nodes[current].right
         self._splay(current)
         return self._nodes[current].key.copy()
+
+    def successor(mut self, key: Self.T) -> Optional[Self.T]:
+        """Copy the least key greater than `key`, or None if there is none.
+
+        `key` need not be stored. Splay the last visited node.
+        O(log(n+1)) amortized, O(n+1) worst case; O(1) auxiliary space.
+        """
+        return self._neighbor[True](key)
+
+    def predecessor(mut self, key: Self.T) -> Optional[Self.T]:
+        """Copy the greatest key less than `key`, or None if there is none.
+
+        `key` need not be stored. Splay the last visited node.
+        O(log(n+1)) amortized, O(n+1) worst case; O(1) auxiliary space.
+        """
+        return self._neighbor[False](key)
+
+    def _neighbor[after: Bool](mut self, key: Self.T) -> Optional[Self.T]:
+        # The last qualifying node on the search path is the closest one.
+        # Splaying the end of that path pays for the whole descent.
+        var found = -1
+        var last = -1
+        var current = self._root
+        while current != -1:
+            last = current
+            comptime if after:
+                if key < self._nodes[current].key:
+                    found = current
+                    current = self._nodes[current].left
+                else:
+                    current = self._nodes[current].right
+            else:
+                if self._nodes[current].key < key:
+                    found = current
+                    current = self._nodes[current].right
+                else:
+                    current = self._nodes[current].left
+        if last != -1:
+            self._splay(last)
+        if found == -1:
+            return None
+        return self._nodes[found].key.copy()
 
     def to_list(self) -> List[Self.T]:
         """Copy ascending keys without splaying; empty yields an empty list.

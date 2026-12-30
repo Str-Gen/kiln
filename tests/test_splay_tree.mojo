@@ -297,5 +297,40 @@ def test_double_rotations_preserve_splay_shape() raises:
         audit(tree)
 
 
+def test_search_tree_operations_against_model() raises:
+    var tree = SplayTree[Int]()
+    with assert_raises():
+        _ = tree.minimum()
+    with assert_raises():
+        _ = tree.maximum()
+    assert_false(tree.search(0))
+    assert_false(tree.delete(0))
+    assert_false(Bool(tree.successor(0)))
+    assert_false(Bool(tree.predecessor(0)))
+    var present = List[Bool](length=40, fill=False)
+    var state = UInt64(97)
+    for _ in range(1500):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var key = Int((state >> 32) % 40)
+        if (state >> 16) % 2 == 0:
+            assert_equal(tree.insert(key), not present[key])
+            present[key] = True
+        else:
+            assert_equal(tree.delete(key), present[key])
+            present[key] = False
+        # Probe stored keys, gaps, and both sides of the whole range.
+        for probe in range(-1, 41):
+            var after = probe + 1
+            while after < 40 and not present[after]:
+                after += 1
+            var before = probe - 1
+            while before >= 0 and not present[before]:
+                before -= 1
+            var found = 0 <= probe < 40 and present[probe]
+            assert_equal(tree.search(probe), found)
+            assert_equal(tree.successor(probe).or_else(40), min(after, 40))
+            assert_equal(tree.predecessor(probe).or_else(-1), max(before, -1))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

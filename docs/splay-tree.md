@@ -24,6 +24,8 @@ account separately for expensive keys such as strings.
 | `tree.insert(key)` | Consume key; splay new or equivalent node; True iff newly inserted | O(log(n+1)) amortized, O(n+1) worst case including allocation |
 | `tree.remove(key)` | Borrow key; splay hit or last visit; True iff removed; False on empty | O(log(n+1)) amortized, O(n+1) worst case |
 | `tree.minimum()`, `maximum()` | Splay extremum and return an owned copy; Error if empty | O(log(n+1)) amortized, O(n+1) worst case |
+| `successor(key)`, `predecessor(key)` | Splay the last visited node; owned copy of the nearest strictly greater or smaller key, or None; key need not be stored | O(log(n+1)) amortized, O(n+1) worst case |
+| `search(key)`, `delete(key)` | Textbook names for `contains` and `remove` | Same as those |
 | `tree.to_list()` | Independent ascending snapshot without splaying; empty list if empty | O(n) time/output, O(1) extra space |
 | `tree.copy()` | Independent keys and identical topology | O(n) time/storage |
 | `tree^` | Transfer ownership | O(1) |
