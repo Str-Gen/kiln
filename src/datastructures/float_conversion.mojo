@@ -68,6 +68,23 @@ def _outside[
 
 
 @inline(.always)
+def _cast_in_range[
+    source: DType, //, target: DType, w: Int
+](x: SIMD[source, w]) -> SIMD[target, w]:
+    # Every lane is inside the target range. The compiler lowers 128-bit
+    # integers to Float16 through runtime calls that macOS lacks. An in-range
+    # value fits Int32 exactly, so going through it still rounds once.
+    comptime if (
+        target == DType.float16
+        and source.is_integral()
+        and bit_width_of[source]() == 128
+    ):
+        return x.cast[.int32]().cast[target]()
+    else:
+        return x.cast[target]()
+
+
+@inline(.always)
 def _lost_precision[
     source: DType, target: DType, w: Int
 ](x: SIMD[source, w], y: SIMD[target, w]) -> SIMD[.bool, w]:
@@ -114,7 +131,7 @@ def checked_float_cast[
         comptime if mode == FloatCastMode.saturating:
             return Scalar[target].max_finite
         raise NumericConversionError.positive_overflow(0)
-    var y = value.cast[target]()
+    var y = _cast_in_range[target, 1](value)
     comptime if mode == FloatCastMode.exact:
         if _lost_precision[source, target, 1](value, y):
             raise NumericConversionError.inexact(0)
@@ -212,7 +229,7 @@ def float_cast_lanes[
     comptime if source == DType.float64 and target == DType.float16 and width > 1:
         y = _to_half[width](clean.cast[.float64]()).cast[target]()
     else:
-        y = clean.cast[target]()
+        y = _cast_in_range[target, width](clean)
     var loss = _lost_precision[source, target, width](clean, y)
     comptime if mode == FloatCastMode.exact:
         y = loss.select(T(0), y)

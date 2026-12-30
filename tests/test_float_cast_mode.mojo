@@ -85,8 +85,11 @@ def test_mixed_integer_pairs_and_clipping() raises:
                         FloatCastMode.exact,
                         FloatCastMode.saturating,
                     ]:
+                        # Small enough for Int32. macOS cannot cast 128-bit
+                        # integers to Float16 directly.
                         assert_equal(
-                            checked_float_cast[t, mode](x), x.cast[t]()
+                            checked_float_cast[t, mode](x),
+                            x.cast[.int32]().cast[t](),
                         )
     assert_equal(
         checked_float_cast[.float16, .saturating](Int128.min),

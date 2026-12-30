@@ -1,6 +1,7 @@
 """Endpoint checks and one-round casts to IEEE binary formats."""
 
 from std.memory import bitcast
+from std.sys import size_of
 from std.testing import TestSuite, assert_equal, assert_raises
 from datastructures import checked_float_cast, NumericConversionError as Failure
 
@@ -49,7 +50,13 @@ def _check[
     var y = checked_float_cast[target](x)
     var exact = _nearest(m, digits)
     assert_equal(y.cast[.float64](), -exact if negative else exact)
-    assert_equal(y, x.cast[target]())
+    # macOS has no runtime conversion from 128-bit integers to Float16.
+    comptime if not (
+        source.is_integral()
+        and size_of[source]() == 16
+        and target == DType.float16
+    ):
+        assert_equal(y, x.cast[target]())
 
 
 def test_all_30_integer_pairs() raises:
