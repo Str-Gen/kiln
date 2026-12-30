@@ -34,3 +34,21 @@ Subnormal outputs may round or vanish, and the final
 multiplication is subject to ordinary binary64 rounding.
 
 [Signed details](../examples/haar_analysis.mojo) · [Tests](../tests/test_haar_analysis.mojo)
+
+## E386 · Synthesis
+
+`haar_synthesis[width](bands)` accepts any finite
+packed vector. The first ceil(n/2) values are lows.
+Take low l and detail d in corresponding positions and
+emit (l+d)/√2 then (l−d)/√2. Restore any unpaired low
+as the final sample. This is the transpose of E385,
+its inverse in exact arithmetic. Both use the same
+pair primitive because the pair matrix is symmetric.
+Two static interleaves undo the original permutation.
+
+Width choices, ownership, empty and singleton behavior,
+error order and asymptotic costs match E385. The input
+can include edited coefficients. Reconstruction can
+overflow even if all coefficients fit.
+
+[Edited detail](../examples/haar_synthesis.mojo) · [Tests](../tests/test_haar_synthesis.mojo)

@@ -1442,7 +1442,7 @@ from .chebyshev import (
 )
 from ._real_samples import SIMDRealFunction
 from .chebyshev_transform import chebyshev_interpolate, chebyshev_approximate
-from .haar import HaarError, haar_analysis
+from .haar import HaarError, haar_analysis, haar_synthesis
 from .fourier import (
     FFTError,
     FFTPlan,

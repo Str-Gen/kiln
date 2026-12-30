@@ -90,3 +90,55 @@ def haar_analysis[
     var result = List[Float64](length=len(samples), fill=0)
     _analyze[width](samples, MutSpan(result))
     return result^
+
+
+def _interleave[w: Int, block: Int]() -> Array[SIMDLength, w]:
+    var mask = Array[SIMDLength, w](fill=0)
+    for i in range(w):
+        var j = block * w + i
+        mask[i] = j // 2 + w * (j % 2)
+    return mask^
+
+
+def _synthesize[
+    w: Int
+](src: ImmSpan[Float64, _], dst: MutSpan[Float64, _]) raises HaarError:
+    comptime assert w in (1, 2, 4, 8, 16), "invalid Haar width"
+    var pairs = len(src) // 2
+    var split = len(src) - pairs
+    var i = 0
+    comptime if w > 1:
+        while pairs - i >= w:
+            # One complete group in each band gives two full registers
+            # of output in a separate buffer of the same length.
+            var low = src.unsafe_ptr().unsafe_load[width=w](i)
+            var high = src.unsafe_ptr().unsafe_load[width=w](split + i)
+            var (a, b) = _pair[w](low, high)
+            dst.unsafe_ptr().unsafe_store(
+                2 * i, a.shuffle[mask=_interleave[w, 0]()](b)
+            )
+            dst.unsafe_ptr().unsafe_store(
+                2 * i + w, a.shuffle[mask=_interleave[w, 1]()](b)
+            )
+            i += w
+    while i < pairs:
+        var (a, b) = _pair[1](src[i], src[split + i])
+        dst[2 * i] = a
+        dst[2 * i + 1] = b
+        i += 1
+    if split > pairs:
+        dst[2 * pairs] = _carry(src[pairs])
+
+
+def haar_synthesis[
+    width: Int = 4
+](bands: ImmSpan[Float64, _]) raises HaarError -> List[Float64]:
+    """Recover n samples from low and detail bands in O(n+1) time and space.
+
+    Borrow finite coefficients and own the new result. The unmatched
+    low value becomes the last sample. Empty gives empty. Use the same
+    widths and error behavior as haar_analysis.
+    """
+    var result = List[Float64](length=len(bands), fill=0)
+    _synthesize[width](bands, MutSpan(result))
+    return result^

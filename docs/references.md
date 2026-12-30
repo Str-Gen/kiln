@@ -13022,3 +13022,9 @@ and absolute error ≤2×10⁻¹³ times 15.625 against
 the filter model. E385 takes the two row dot products
 with every consecutive pair in order. Append an odd
 carry to the low band before the detail band.
+
+For E386 treat x as packed bands and take the transpose
+of the E385 matrix, restoring the odd endpoint. Native
+tests include arbitrary coefficients and independent
+impulse responses. Both panels compare 186,260 values
+with the same width and error requirements.
