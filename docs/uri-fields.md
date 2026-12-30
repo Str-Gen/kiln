@@ -43,3 +43,15 @@ the colon and password, retaining the user and `@`, even when empty.
 All storage is ordinary URI text. The editor performs no redaction.
 
 [Runnable example](../examples/uri_password.mojo)
+
+## F303 · Encoded host
+
+`set_encoded_host(value)` takes an encoded registered name, including
+an empty one, or a complete bracketed IPv6 or IPvFuture literal as
+in URIView. IPv4 text fits the registered name grammar. Do not pass
+a port or userinfo. `remove_host()` clears only the host text of a
+present authority. An authority always has a host, possibly empty.
+Host edits skip a complete bracketed literal before looking for a
+port, so embedded colons never split the host.
+
+[Runnable example](../examples/uri_host.mojo)

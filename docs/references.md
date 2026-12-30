@@ -12121,3 +12121,9 @@ All 5,094 pairs of buffers matched.
 
 F302 uses `set_encoded_password` and `remove_password` with
 the F301 values plus `:` and `a::b%40`. All 6,792 pairs matched.
+
+F303 uses `set_encoded_host` with the F301 values and
+`127.0.0.1`, `[::1]`, `[2001:db8::f]`, `[vF.a:b]`.
+After the first call each base has an authority. Set the Boost
+host to empty to model `remove_host` on these inputs. Check the
+missing authority no-op separately in Mojo. All 8,490 pairs matched.

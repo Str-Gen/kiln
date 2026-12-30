@@ -93,6 +93,25 @@ def _validate(
         i += 1
 
 
+def _host_end(
+    data: ImmSpan[UInt8, _], host_start: Int, end: Int
+) raises URLError -> Int:
+    # Validate just the host. The caller decides if a port may follow it.
+    var host_end = host_start
+    if host_start < end and data[host_start] == 91:
+        host_end += 1
+        while host_end < end and data[host_end] != 93:
+            host_end += 1
+        if host_end == end or not _literal(data[host_start + 1 : host_end]):
+            raise URLError.invalid_literal(host_start)
+        host_end += 1
+    else:
+        while host_end < end and data[host_end] != 58:
+            host_end += 1
+        _validate(data, host_start, host_end, _Chars.host)
+    return host_end
+
+
 def _authority[
     origin: ImmOrigin
 ](data: ImmSpan[UInt8, origin], start: Int, end: Int) raises URLError -> Tuple[
@@ -107,18 +126,7 @@ def _authority[
             userinfo = _part(data, start, i)
             host_start = i + 1
             break
-    var host_end = host_start
-    if host_start < end and data[host_start] == 91:
-        host_end += 1
-        while host_end < end and data[host_end] != 93:
-            host_end += 1
-        if host_end == end or not _literal(data[host_start + 1 : host_end]):
-            raise URLError.invalid_literal(host_start)
-        host_end += 1
-    else:
-        while host_end < end and data[host_end] != 58:
-            host_end += 1
-        _validate(data, host_start, host_end, _Chars.host)
+    var host_end = _host_end(data, host_start, end)
     if host_end < end:
         if data[host_end] != 58:
             raise URLError.invalid_character(host_end)

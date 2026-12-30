@@ -1,6 +1,6 @@
 """Owned URI component editing. See docs/uri-editor.md."""
 from std.collections import ImmSpan
-from .uri import URIView, _scheme_char, _authority, _validate, _Chars
+from .uri import URIView, _scheme_char, _authority, _validate, _Chars, _host_end
 from .url import URLError, _alpha, _scan_url, percent_encode
 from .url_edit import _checked_size, _check_width, _ascii
 
@@ -189,13 +189,19 @@ struct URIEditor[width: Int = 1](Copyable, Movable, Sized):
             )
             self._authority = next^
 
+    def _host_start(self) -> Int:
+        if case .some(at) = self._authority.find("@"):
+            return at + 1
+        return self._start()
+
     def _userinfo_ends(self) -> Tuple[Int, Int]:
         # End of user text and start of host. Both equal _start() on absence.
-        if case .some(at) = self._authority.find("@"):
-            if case .some(colon) = self._authority[byte=:at].find(":"):
-                return colon, at + 1
-            return at, at + 1
-        return self._start(), self._start()
+        var host = self._host_start()
+        if host == self._start():
+            return host, host
+        if case .some(colon) = self._authority[byte = : host - 1].find(":"):
+            return colon, host
+        return host - 1, host
 
     def set_encoded_user(mut self, value: ImmSpan[UInt8, _]) raises URLError:
         """Set a user, including empty. Preserve any password and create @.
@@ -234,6 +240,33 @@ struct URIEditor[width: Int = 1](Copyable, Movable, Sized):
         """Drop user, password and @ if present. O(a+1) time and space."""
         var _, host = self._userinfo_ends()
         self._drop_field(self._start(), host)
+
+    def _host_bounds(self) -> Tuple[Int, Int]:
+        var first = self._host_start()
+        # The old bytes were validated on insertion. A closing bracket
+        # can only terminate a literal and any port follows it.
+        if case .some(close) = self._authority.find("]", start=first):
+            return first, close + 1
+        if case .some(colon) = self._authority.find(":", start=first):
+            return first, colon
+        return first, self._authority.byte_length()
+
+    def set_encoded_host(mut self, value: ImmSpan[UInt8, _]) raises URLError:
+        """Replace only the host. Accept empty and complete bracketed literals.
+
+        Reject a port. O(a+k+1) time and space for authority and input,
+        plus a possible path copy when creating an authority.
+        """
+        var end = _host_end(value, 0, len(value))
+        if end != len(value):
+            raise URLError.invalid_character(end)
+        var first, last = self._host_bounds()
+        self._field(first, last, "", value, "")
+
+    def remove_host(mut self):
+        """Clear a present host, leaving // and port. O(a+1) time and space."""
+        var first, last = self._host_bounds()
+        self._drop_field(first, last)
 
     def remove_authority(mut self):
         """Remove a present authority without changing a path into one.
