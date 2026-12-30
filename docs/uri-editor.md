@@ -59,3 +59,24 @@ Prefix that path with `/.` to keep it a path. No other bytes change.
 The removed delimiter provides the two bytes of length allowance.
 Setting takes O(k+1) time and space for k input bytes, removal O(1),
 plus O(p+1) time and space if the p-byte path needs a prefix.
+
+## F239 · Path
+
+[Example](../examples/uri_path.mojo) · [Tests](../tests/test_uri_path.mojo)
+
+`set_path(data)` accepts arbitrary bytes. Preserve URI path characters
+including literal slash separators. Escape every other byte as uppercase
+`%HH`, including percent, question mark and hash. To keep a slash as
+data within a segment, use `set_encoded_path` with `%2F` or construct
+segments with [PathEditor](url-editing.md). `set_encoded_path(data)`
+requires the exact encoded component grammar. Reject malformed escapes
+and any illegal raw delimiter. Preserve the digits of valid escapes.
+An empty input clears the path. Query and fragment stay separate.
+
+With an authority, prefix a nonempty rootless path with one slash.
+Without an authority, protect a leading double slash with `/.`.
+When both scheme and authority are absent, protect literal colons in
+a rootless first segment as in F237. These adjustments ensure that
+reparsing leaves all other components intact. There is no dot-segment
+reduction. Each path operation costs O(k+1) time and space for k input
+bytes, regardless of the previous path length.

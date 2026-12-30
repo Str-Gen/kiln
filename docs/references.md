@@ -10827,3 +10827,13 @@ Add ten invalid cases. All 3,750 rows matched.
 
 a@@b    a:8!    %g0    u:%@h    u@[::z]    [:]    ab/    a?z    a#q    "a b"
 ```
+
+F239 calls `set_encoded_path`, then `remove_scheme`. For each base
+enumerate zero through three tokens over `a`, `:`, `/`, `%2f`,
+`.`, `%3A`, `+`. Compare both buffers and acceptance, including
+the empty sequence. All 6,000 rows matched. Compare `set_path`
+on each single raw byte 0…255 with explicit length. All 3,840
+buffers matched. Native checks also use pinned String.split and
+String.replace on the first segment. Test rejection of illegal raw
+delimiters independently. Boost's encoded setter may re-encode
+them where Kiln requires a valid encoded path.

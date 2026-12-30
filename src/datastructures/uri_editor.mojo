@@ -1,7 +1,7 @@
 """Owned URI component editing. See docs/uri-editor.md."""
 from std.collections import ImmSpan
 from .uri import URIView, _scheme_char, _authority
-from .url import URLError, _alpha
+from .url import URLError, _alpha, _scan_url, percent_encode
 from .url_edit import _checked_size, _check_width, _ascii
 
 
@@ -156,3 +156,43 @@ struct URIEditor[width: Int = 1](Copyable, Movable, Sized):
                 var adjusted = String("/.") + self._path
                 self._path = adjusted^
             self._authority = String()
+
+    def _install_path(mut self, data: ImmSpan[UInt8, _]) raises URLError:
+        var base = len(self) - self._path.byte_length()
+        var size = _size(base, len(data))
+        if self._authority and data and data[0] != 47:
+            _ = _size(size, 1)
+            self._path = String("/") + _ascii(data)
+        elif (
+            not self._authority
+            and len(data) >= 2
+            and data[0] == 47
+            and data[1] == 47
+        ):
+            _ = _size(size, 2)
+            self._path = String("/.") + _ascii(data)
+        elif not self._scheme and not self._authority:
+            self._path = _relative(_ascii(data), base)
+        else:
+            self._path = _ascii(data)
+
+    def set_encoded_path(mut self, data: ImmSpan[UInt8, _]) raises URLError:
+        """Set a valid encoded path. Empty clears it. Keep escapes as written.
+
+        Add a slash, dot prefix or first-segment colon escapes only when
+        needed to protect the other components. O(k+1) time and space.
+        """
+        _ = _scan_url[Self.width, False, 0](data, 0, len(data))
+        self._install_path(data)
+
+    def set_path(mut self, data: ImmSpan[UInt8, _]) raises URLError:
+        """Set a raw path, preserving slash separators and escaping other bytes.
+
+        Empty clears the path. Apply the same structural adjustments as
+        set_encoded_path. O(k+1) time and space for k input bytes.
+        """
+        var encoded = percent_encode(
+            data,
+            allowed="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~!$&'()*+,;=:@/",
+        )
+        self._install_path(encoded)
