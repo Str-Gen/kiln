@@ -190,9 +190,11 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
         else:
             self._root = added
         self._size += 1
-        self._insert_fix(added)
+        _ = self._insert_fix(added)
 
-    def _insert_fix(mut self, var current: _Link):
+    def _insert_fix(mut self, var current: _Link) -> Bool:
+        # Return whether the root was recolored black, which adds one black
+        # node to every root-to-leaf path.
         var parent = self._node(current)[].parent
         while self._red(parent):
             var grand = self._node(parent)[].parent
@@ -214,7 +216,9 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
                 self._rotate(grand, not parent_is_left)
             parent = self._node(current)[].parent
         var root = self._root
+        var grew = self._red(root)
         self._set_red(root, False)
+        return grew
 
     def remove(mut self, key: Self.T) -> Bool:
         """Remove an equivalent key in O(log(n+1)); False when absent."""
@@ -410,6 +414,157 @@ struct RedBlackTree[T: Copyable & Deinitable & Comparable](
             current = parent
             parent = self._node(current)[].parent
         return parent
+
+    # Bulk primitives. Black height counts black nodes on any path from a
+    # detached root down to a missing leaf, including the root itself.
+
+    @staticmethod
+    def _bulk(n: Int, take: Some[def() -> Self.T]) -> Self:
+        # Build from n calls to take, which yields nondescending keys. O(n+1)
+        # time without comparisons, O(log(n+1)) stack.
+        var result = Self()
+        # Every level above floor(log2(n)) is full. A singleton stays black.
+        var level = 0
+        var size = n
+        while size > 1:
+            size //= 2
+            level += 1
+        result._root = result._build(n, max(1, level), take)
+        result._size = n
+        return result^
+
+    def _build(
+        self, n: Int, red_level: Int, take: Some[def() -> Self.T]
+    ) -> _Link:
+        if not n:
+            return None
+        # Consume exactly n keys in order. The returned subtree is
+        # detached only at its root. Every child has one owning parent.
+        var left = self._build(n // 2, red_level - 1, take)
+        var link = self._allocate(take(), None, red_level == 0)
+        var right = self._build(n - 1 - n // 2, red_level - 1, take)
+        var node = self._node(link)
+        node[].left = left
+        node[].right = right
+        if left:
+            self._node(left)[].parent = link
+        if right:
+            self._node(right)[].parent = link
+        return link
+
+    def _black_height(self) -> Int:
+        var height = 0
+        var current = self._root
+        while current:
+            height += Int(not self._red(current))
+            current = self._child(current, False)
+        return height
+
+    def _join(
+        mut self,
+        height: Int,
+        pivot: _Link,
+        other: _Link,
+        other_height: Int,
+        other_right: Bool,
+    ) -> Int:
+        # CLRS Problem 13-2. Link pivot and the detached tree at other beside
+        # this tree: self, pivot, other in key order when other_right, else
+        # other, pivot, self. Both roots must be black or null and the heights
+        # exact. Return the new black height; the caller maintains _size.
+        # Time is O(1 + |height - other_height|).
+        var side = other_right
+        var gap = height - other_height
+        var shorter = other
+        if gap < 0:
+            gap = -gap
+            side = not side
+            shorter = self._root
+            self._root = other
+        # Follow the spine facing the shorter tree to a black node of its
+        # height. A red pivot there keeps every black height equal.
+        var parent: _Link = None
+        var current = self._root
+        while gap > 0 or self._red(current):
+            gap -= Int(not self._red(current))
+            parent = current
+            current = self._child(current, side)
+        self._set_child(pivot, side, shorter)
+        self._set_child(pivot, not side, current)
+        self._node(pivot)[].parent = parent
+        self._node(pivot)[].red = True
+        if shorter:
+            self._node(shorter)[].parent = pivot
+        if current:
+            self._node(current)[].parent = pivot
+        if parent:
+            self._set_child(parent, side, pivot)
+        else:
+            self._root = pivot
+        return max(height, other_height) + Int(self._insert_fix(pivot))
+
+    def _cut[
+        K: AnyType, //, before: def(Self.T, K) thin -> Bool
+    ](mut self, key: K) -> Self:
+        # Keep the in-order prefix satisfying before and return the rest.
+        # The predicate must be monotone in key order. Joining the pieces
+        # hanging off one search path telescopes to O(log(n+1)) time.
+        # Links stay valid. Neither _size is set: the caller must do that.
+        var node: _Link = None
+        var right = False
+        var current = self._root
+        while current:
+            node = current
+            right = before(self._node(current)[].key, key)
+            current = self._child(current, right)
+        self._root = None
+        var rest = Self()
+        var height = 0
+        var rest_height = 0
+        var path_height = 0
+        while node:
+            # Read everything still needed before the join relinks this node.
+            var parent = self._node(node)[].parent
+            var next_right = node == self._child(parent, True)
+            var was_red = self._red(node)
+            var sibling = self._child(node, not right)
+            var sibling_height = path_height + Int(self._red(sibling))
+            if sibling:
+                self._node(sibling)[].parent = None
+                self._set_red(sibling, False)
+            if right:
+                height = self._join(
+                    height, node, sibling, sibling_height, False
+                )
+            else:
+                rest_height = rest._join(
+                    rest_height, node, sibling, sibling_height, True
+                )
+            path_height += Int(not was_red)
+            node = parent
+            right = next_right
+        return rest^
+
+    def _concat(mut self, var other: Self):
+        # Append a tree whose keys all follow these. O(log(n+m+1)) time.
+        # Links stay valid. _size is not set: the caller must do that.
+        if not self._root:
+            swap(self._root, other._root)
+        if not other._root:
+            return
+        var pivot = other._root
+        while other._child(pivot, False):
+            pivot = other._child(pivot, False)
+        other._unlink_single(pivot)
+        _ = self._join(
+            self._black_height(),
+            pivot,
+            other._root,
+            other._black_height(),
+            True,
+        )
+        # Every node now belongs to this tree.
+        other._root = None
 
     def clear(mut self):
         """Destroy keys and release all nodes in O(n) time, O(1) extra space."""

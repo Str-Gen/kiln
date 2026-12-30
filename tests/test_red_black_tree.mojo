@@ -309,5 +309,75 @@ def test_search_tree_operations_against_model() raises:
             assert_equal(tree.predecessor(probe).or_else(-1), max(before, -1))
 
 
+def precedes(item: Int, key: Int) -> Bool:
+    return item < key
+
+
+def test_bulk_cut_and_concat() raises:
+    # Every size crosses several black heights, and every cut position is
+    # exercised, including both empty sides.
+    for n in range(70):
+        for cut in range(n + 1):
+            var source = List[Int](length=n, fill_with=lambda i: n - 1 - i)
+
+            def take() {mut source} -> Int:
+                return source.pop()
+
+            var tree = RedBlackTree[Int]._bulk(n, take)
+            audit(tree)
+            var rest = tree._cut[precedes](cut)
+            tree._size = cut
+            rest._size = n - cut
+            audit(tree)
+            audit(rest)
+            var low = tree.to_list()
+            var high = rest.to_list()
+            assert_equal(len(low), cut)
+            assert_equal(len(high), n - cut)
+            for i in range(cut):
+                assert_equal(low[i], i)
+            for i in range(n - cut):
+                assert_equal(high[i], cut + i)
+            tree._concat(rest^)
+            tree._size = n
+            audit(tree)
+            var joined = tree.to_list()
+            for i in range(n):
+                assert_equal(joined[i], i)
+
+
+def test_cut_and_concat_after_random_updates() raises:
+    comptime N = 600
+    var tree = RedBlackTree[Int]()
+    var present = List[Bool](length=N, fill=False)
+    var size = 0
+    var state = UInt64(20261230)
+    for _ in range(1500):
+        for _ in range(8):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var key = Int((state >> 32) % N)
+            if (state >> 20) % 3 != 0:
+                size += Int(tree.insert(key))
+                present[key] = True
+            else:
+                size -= Int(tree.remove(key))
+                present[key] = False
+        # Drop one key range through two cuts, as range deletion does.
+        var low = Int((state >> 40) % N)
+        var high = min(N, low + Int((state >> 50) % 40))
+        var middle = tree._cut[precedes](low)
+        var rest = middle._cut[precedes](high)
+        middle._size = 0
+        for key in range(low, high):
+            middle._size += Int(present[key])
+            size -= Int(present[key])
+            present[key] = False
+        audit(middle)
+        tree._concat(rest^)
+        tree._size = size
+        audit(tree)
+        check_model(tree, present)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
