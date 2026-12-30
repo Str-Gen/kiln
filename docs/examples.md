@@ -198,6 +198,10 @@ Check each numerical contract for floating-point options such as
 | [Include the interior cosh minimum](interval-hyperbolic.md) | `example-interval-cosh` |
 | [Bound a saturated tanh](interval-hyperbolic.md) | `example-interval-tanh` |
 | [Enclose radian angles](interval-hyperbolic.md) | `example-interval-atan` |
+| [Compose image maps](image-sampling.md) | `example-image-affine` |
+| [Inspect a half-pixel tie](image-sampling.md) | `example-nearest-gray` |
+| [Keep a fractional intensity](image-sampling.md) | `example-bilinear-gray` |
+| [Rotate a grayscale image](image-sampling.md) | `example-resample-gray` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
