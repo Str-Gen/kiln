@@ -24,6 +24,8 @@ original. Unordered floating-point NaNs violate this precondition.
 | `tree.insert(key)` | Consumes key; True if added, False if duplicate | O(log(n+1)); one allocation for a new key |
 | `tree.remove(key)` | Borrows key; True if removed, False if absent | O(log(n+1)); one node freed when successful |
 | `minimum()`, `maximum()` | Owned copy; Error when empty | O(log(n+1)) |
+| `successor(key)`, `predecessor(key)` | Owned copy of the nearest strictly greater or smaller key, or None; key need not be stored | O(log(n+1)) |
+| `search(key)`, `delete(key)` | Textbook names for `in` and `remove` | Same as those |
 | `to_list()` | Independent ascending snapshot | O(n) time/output space; O(1) auxiliary space |
 | `copy()` | Independent nodes, keys, topology, and colors | O(n) time/storage; O(log(n+1)) recursive stack |
 | Ownership transfer `tree^` | Transfer nodes without copying | O(1) |
