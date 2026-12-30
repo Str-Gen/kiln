@@ -249,6 +249,10 @@ Check each numerical contract for floating-point options such as
 | [Decode strict Base64](base64.md#f414--decode-bounded-output) | `example-base64-decoder` |
 | [Choose the URL-safe alphabet](base64.md#f415--choose-an-alphabet) | `example-base64-url` |
 | [Finish unpadded groups](base64.md#f416--optional-padding-and-canonical-tails) | `example-base64-padding` |
+| [Construct IPv4 networks](ip-network.md#f417--ipv4-prefixes) | `example-ipv4-network` |
+| [Compare IPv6 prefixes](ip-network.md#f418--ipv6-prefixes) | `example-ipv6-network` |
+| [Format and parse network text](ip-network.md#f419--canonical-text-and-short-destinations) | `example-format-network` |
+| [Write prefix membership flags](ip-network.md#f420--batched-membership) | `example-network-matches` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

@@ -121,7 +121,8 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
 | `beast` | Related | [Incremental Base64](base64.md) overlaps an internal codec | HTTP and WebSocket protocols |
-| `asio`, `cobalt`, `mqtt5`, `mysql`, `redis` | Absent | — | — |
+| `asio` | Implemented | [Numeric IP addresses](ip-address.md) and [canonical prefixes](ip-network.md) | Sockets, executors, scope IDs and name resolution |
+| `cobalt`, `mqtt5`, `mysql`, `redis` | Absent | — | — |
 
 ## System and application support
 

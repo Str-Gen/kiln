@@ -27,14 +27,14 @@ counts each module once. Follow a family for APIs and gaps, or see
 | [Strings and parsing](docs/boost.md#strings-and-parsing) | 8/12 |
 | [Data formats, dates and checksums](docs/boost.md#data-formats-dates-and-checksums) | 9/9 |
 | [Concurrency and parallelism](docs/boost.md#concurrency-and-parallelism) | 2/9 |
-| [Networking and services](docs/boost.md#networking-and-services) | 0/6 |
+| [Networking and services](docs/boost.md#networking-and-services) | 1/6 |
 | [System and application support](docs/boost.md#system-and-application-support) | 7/13 |
 | [Memory and value types](docs/boost.md#memory-and-value-types) | 1/7 |
 | [Functions and expressions](docs/boost.md#functions-and-expressions) | 1/13 |
 | [Generic programming](docs/boost.md#generic-programming) | 1/19 |
 | [Language support and testing](docs/boost.md#language-support-and-testing) | 2/20 |
 | [Accelerators and bindings](docs/boost.md#accelerators-and-bindings) | 0/3 |
-| **Total** | **74/159** |
+| **Total** | **75/159** |
 
 ## Quick start
 

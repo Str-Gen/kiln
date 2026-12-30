@@ -16,7 +16,7 @@ API to qualify. The same module can appear in several rows.
 | `Algorithms` | 9/11 | `algorithm`, `geometry`, `gil`, `graph`, `histogram`, `polygon`, `qvm`, `range`, `sort` |
 | `Asynchronous` | 0/1 | — |
 | `Awaitables` | 0/1 | — |
-| `Concurrent` | 2/16 | `atomic`, `lockfree` |
+| `Concurrent` | 3/16 | `asio`, `atomic`, `lockfree` |
 | `Containers` | 18/24 | `bimap`, `bloom`, `circular_buffer`, `container`, `gil`, `graph`, `icl`, `intrusive`, `json`, `multi_array`, `multi_index`, `poly_collection`, `property_map`, `property_tree`, `ptr_container`, `static_string`, `unordered`, `url` |
 | `Coroutines` | 0/1 | — |
 | `Correctness` | 1/7 | `safe_numerics` |
@@ -27,7 +27,7 @@ API to qualify. The same module can appear in several rows.
 | `Error-handling` | 0/5 | — |
 | `Function-objects` | 2/13 | `hof`, `signals2` |
 | `Generic` | 3/13 | `gil`, `property_map`, `qvm` |
-| `IO` | 9/14 | `assign`, `endian`, `format`, `io`, `iostreams`, `json`, `program_options`, `serialization`, `url` |
+| `IO` | 10/14 | `asio`, `assign`, `endian`, `format`, `io`, `iostreams`, `json`, `program_options`, `serialization`, `url` |
 | `Image-processing` | 1/1 | `gil` |
 | `Inter-language` | 0/1 | — |
 | `Iterators` | 4/6 | `gil`, `graph`, `iterator`, `tokenizer` |
@@ -62,8 +62,8 @@ The 158 metadata files contain 175 records and 30 distinct category names.
 Of those modules, 71 have more than one tag. The
 [Headers build target](https://github.com/boostorg/headers/tree/95930ca8f5d144fe345a2ad7a2a7728b8c3e5cd5)
 has no category file. It still counts in the README. Adding these rows
-would yield 120 of 255 module and category pairs, including repeated
-modules. The distinct module count is **74/159**.
+would yield 122 of 255 module and category pairs, including repeated
+modules. The distinct module count is **75/159**.
 
 A second reading at the
 [December 27 reference revision](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)
