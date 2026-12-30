@@ -128,3 +128,22 @@ largest shift in each such group is below 64. Use at most 129
 bytes of local character storage, enough for a sign and 128 binary
 digits. For d output bytes allow O(d) time and owned result space,
 O(1) scratch and no retained borrows.
+
+## E298 · Unsigned 128-bit strings
+
+Pass a UInt128 to the same `integer_string` operation. The
+[example](../examples/unsigned_128_text.mojo) renders a counter
+with its highest bit set. Always interpret that bit as part of
+the magnitude. Unsigned output needs at most 128 digits and
+never begins with a sign. The result is independent of every
+other call. The same group construction, work and space bounds,
+case selection, invalid-base handling and standard conversions
+apply. For nonnegative values below 2¹²⁷ the signed and unsigned
+spellings are identical.
+
+Run `pixi run test-unsigned-128-text` and
+`pixi run example-unsigned-128-text`. The [tests](../tests/test_unsigned_128_text.mojo)
+exercise both sides of 2⁶⁴ and 2¹²⁷, values near the maximum,
+random words, and the neighbors of all representable powers of
+each radix. Check the [Boost.Charconv comparison](references.md#boostcharconv-128-bit-integers)
+for matching semantics.

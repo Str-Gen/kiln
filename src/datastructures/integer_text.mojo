@@ -285,11 +285,22 @@ def _group_powers() -> Array[Tuple[UInt64, Int], 37]:
 
 
 def _write_wide[
-    width: Int, upper: Bool
+    dtype: DType, //, width: Int, upper: Bool
 ](
-    var value: UInt128, negative: Bool, dst: MutSpan[UInt8, _], base: Int
+    x: Scalar[dtype], dst: MutSpan[UInt8, _], base: Int
 ) raises IntegerTextError -> Int:
+    comptime assert dtype in (
+        DType.int128,
+        DType.uint128,
+    ), "expected a 128-bit integer"
     _check_radix[width](base)
+    var negative = False
+    var value: UInt128
+    comptime if dtype == DType.int128:
+        negative = x < 0
+        value = _magnitude(rebind[Int128](x))
+    else:
+        value = rebind[UInt128](x)
     comptime table = _group_powers()
     ref groups = global_constant[table]()
     var (power, k) = groups[base]
@@ -329,17 +340,14 @@ def _write_wide[
 def integer_string[
     dtype: DType, //, width: Int = 1, upper: Bool = False
 ](value: Scalar[dtype], base: Int = 10) raises IntegerTextError -> String:
-    """Own the minimal signed 128-bit spelling in a runtime base 2..36.
+    """Render an Int128 or UInt128 in a runtime base 2..36.
 
     Use a leading minus for negative values, one digit for zero and
     lowercase letters unless upper is set. No prefix or padding.
     Reject invalid bases. O(d) time and owned bytes for d digits,
     O(1) scratch. Width 1, 8, 16 or 32 bounds the digit group.
     """
-    comptime assert dtype == DType.int128, "expected a signed 128-bit integer"
     var storage = Array[UInt8, 129](uninitialized=True)
-    var n = _write_wide[width, upper](
-        _magnitude(rebind[Int128](value)), value < 0, Span(storage), base
-    )
+    var n = _write_wide[width, upper](value, Span(storage), base)
     # SAFETY: exactly this prefix was filled with ASCII digits and sign.
     return String(unsafe_from_utf8=Span(storage)[:n])

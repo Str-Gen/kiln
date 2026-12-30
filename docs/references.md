@@ -11409,3 +11409,8 @@ requiring success. Compare the exact spelling and a second copy
 with letters converted to ASCII uppercase. Check both cases at
 widths 1, 8, 16 and 32. All 71,750 strings agreed. Compile probes
 reject width four and a floating-point source.
+
+For E298 reset the generator and use `boost::uint128_type`
+with the same bits. Compare both cases at all four widths.
+All 71,750 unsigned strings and the repeated 71,750 signed
+strings agreed.

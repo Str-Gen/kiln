@@ -1125,6 +1125,7 @@ example-e-series = { depends-on = [
     "example-mixed-slice",
     "example-mixed-projection",
     "example-signed-128-text",
+    "example-unsigned-128-text",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1424,6 +1425,7 @@ test-e-series = { depends-on = [
     "test-mixed-slice",
     "test-mixed-projection",
     "test-signed-128-text",
+    "test-unsigned-128-text",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1555,6 +1557,8 @@ example-mixed-projection = "mojo run --fp-mode contract=off -I src examples/mixe
 test-mixed-projection = "mojo run --fp-mode contract=off -I src tests/test_mixed_projection.mojo"
 example-signed-128-text = "mojo run --fp-mode contract=off -I src examples/signed_128_text.mojo"
 test-signed-128-text = "mojo run --fp-mode contract=off -I src tests/test_signed_128_text.mojo"
+example-unsigned-128-text = "mojo run --fp-mode contract=off -I src examples/unsigned_128_text.mojo"
+test-unsigned-128-text = "mojo run --fp-mode contract=off -I src tests/test_unsigned_128_text.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"
