@@ -1,6 +1,7 @@
+from std.bit import count_trailing_zeros
 from std.collections import Set
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
-from datastructures import SuffixArray
+from datastructures import SuffixArray, adjacent_lcp
 
 
 def _check(text: List[UInt8]) raises:
@@ -140,6 +141,36 @@ def test_exact_snapshot_of_borrowed_storage() raises:
     assert_equal(s.positions()[0], 1)
     assert_equal(s.positions()[1], 2)
     assert_equal(s.positions()[2], 0)
+
+
+def test_long_words_by_linear_certificate() raises:
+    # Checking an order by first bytes and tail ranks is independent of
+    # induced sorting. Fibonacci words recurse through every level.
+    var seed = UInt64(8502)
+    for n in [4095, 46368, 100003]:
+        for kind in range(5):
+            var a = List[UInt8](capacity=n)
+            var x = 0
+            for i in range(n):
+                seed = seed * 6364136223846793005 + 1442695040888963407
+                if kind == 0:
+                    # Rounding down (i+1)g - ig for g near the golden ratio.
+                    x += 28657
+                    a.append(UInt8(x // 46368))
+                    x %= 46368
+                elif kind == 1:
+                    a.append(UInt8(seed >> 63))
+                elif kind == 2:
+                    a.append(UInt8(seed >> 56))
+                elif kind == 3:
+                    a.append(UInt8(i % 97 // 48) * 255)
+                else:
+                    # Ruler sequence, all block lengths two.
+                    a.append(UInt8(count_trailing_zeros(i + 1)))
+            var s = SuffixArray(a)
+            _ = adjacent_lcp(s.text(), s.positions())
+            for i in range(n):
+                assert_equal(s.rank_of(s.suffix_at(i)), i)
 
 
 def main() raises:

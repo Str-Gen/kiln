@@ -1,69 +1,123 @@
-"""Byte suffix ordering by stable rank doubling. See docs/blue1/suffix_array.md."""
+"""Byte suffix ordering by induced sorting. See docs/blue1/suffix_array.md."""
 
-from std.collections import ImmSpan
+from std.collections import ImmSpan, Span
 from std.sys import size_of
 
 
-def _rank(ranks: List[Int], i: Int) -> Int:
-    # Positive internal ranks leave zero below every byte, including NUL.
-    return ranks[i] if i < len(ranks) else 0
+def _starts_run(descending: List[Bool], i: Int) -> Bool:
+    # A leftmost ascending position: S-type with an L-type predecessor.
+    return i > 0 and not descending[i] and descending[i - 1]
 
 
-def _pass(
-    source: List[Int],
-    ranks: List[Int],
-    offset: Int,
-    classes: Int,
-    mut counts: List[Int],
-    mut dest: List[Int],
+def _induce[
+    dtype: DType, //
+](
+    text: ImmSpan[Scalar[dtype], _],
+    descending: List[Bool],
+    starts: ImmSpan[Int, _],
+    seeds: List[Int],
+    mut order: List[Int],
 ):
-    for i in range(classes + 1):
-        counts[i] = 0
-    for p in source:
-        counts[_rank(ranks, p + offset)] += 1
-    var next = 0
-    for i in range(classes + 1):
-        var n = counts[i]
-        counts[i] = next
-        next += n
-    # Forward scatter preserves the earlier pass on the secondary rank.
-    for p in source:
-        var key = _rank(ranks, p + offset)
-        dest[counts[key]] = p
-        counts[key] += 1
-
-
-def _order(text: List[UInt8], mut positions: List[Int], mut ranks: List[Int]):
+    # Bucket c occupies [starts[c], starts[c+1]). Put the seeds at bucket
+    # ends in order, then place L-type suffixes from the left and S-type
+    # suffixes from the right, each found through its successor.
     var n = len(text)
     for i in range(n):
-        positions[i] = i
-        ranks[i] = Int(text[i]) + 1
-    if n > 1:
-        var scratch = List[Int](length=n, fill=0)
-        var counts = List[Int](length=max(257, n + 1), fill=0)
-        var classes = 256
-        var width = 1
-        while width < n:
-            _pass(positions, ranks, width, classes, counts, scratch)
-            _pass(scratch, ranks, 0, classes, counts, positions)
-            # The secondary order is now dead. Reuse its array for ranks.
-            classes = 1
-            scratch[positions[0]] = classes
-            for i in range(1, n):
-                var a = positions[i - 1]
-                var b = positions[i]
-                if ranks[a] != ranks[b] or _rank(ranks, a + width) != _rank(
-                    ranks, b + width
-                ):
-                    classes += 1
-                scratch[b] = classes
-            if classes == n:
-                break
-            swap(scratch, ranks)
-            width *= 2
+        order[i] = -1
+    var cursor = List[Int](capacity=len(starts))
+    cursor.extend(starts[1:])
+    for k in range(len(seeds) - 1, -1, -1):
+        var c = Int(text[seeds[k]])
+        cursor[c] -= 1
+        order[cursor[c]] = seeds[k]
+    for c in range(len(starts) - 1):
+        cursor[c] = starts[c]
+    # The empty suffix precedes all others and induces the last one.
+    var last = Int(text[n - 1])
+    order[cursor[last]] = n - 1
+    cursor[last] += 1
+    for i in range(n):
+        var p = order[i] - 1
+        if p >= 0 and descending[p]:
+            var c = Int(text[p])
+            order[cursor[c]] = p
+            cursor[c] += 1
+    for c in range(len(starts) - 1):
+        cursor[c] = starts[c + 1]
+    for i in range(n - 1, -1, -1):
+        var p = order[i] - 1
+        if p >= 0 and not descending[p]:
+            var c = Int(text[p])
+            cursor[c] -= 1
+            order[cursor[c]] = p
 
-    for r in range(n):
-        ranks[positions[r]] = r
+
+def _order[
+    dtype: DType, //
+](text: ImmSpan[Scalar[dtype], _], classes: Int, mut order: List[Int]):
+    # Sort all suffixes of nonempty text over symbols [0, classes).
+    var n = len(text)
+    # L-type suffixes exceed their successor. The last one does since the
+    # empty suffix is smallest. The others are S-type.
+    var descending = List[Bool](length=n, fill=True)
+    for i in range(n - 2, -1, -1):
+        descending[i] = text[i] > text[i + 1] or (
+            text[i] == text[i + 1] and descending[i + 1]
+        )
+    var starts = List[Int](length=classes + 1, fill=0)
+    for symbol in text:
+        starts[Int(symbol) + 1] += 1
+    for c in range(classes):
+        starts[c + 1] += starts[c]
+    var seeds = List[Int]()
+    for i in range(1, n):
+        if _starts_run(descending, i):
+            seeds.append(i)
+    # Any seed order sorts the blocks between consecutive seeds.
+    _induce(text, descending, Span(starts), seeds, order)
+    var count = len(seeds)
+    if count < 2:
+        return
+    # Seeds are at least two apart, so half their offset is a unique slot.
+    var slots = List[Int](length=n // 2 + 1, fill=0)
+    for k in range(count):
+        slots[seeds[k] // 2] = k
+    var names = List[Int64](length=count, fill=0)
+    var name = 0
+    var previous = -1
+    for i in range(n):
+        var p = order[i]
+        if not _starts_run(descending, p):
+            continue
+        var k = slots[p // 2]
+        if previous >= 0:
+            # Blocks include the first symbol of the next one. The final
+            # block ends with the text and equals no other.
+            var j = slots[previous // 2]
+            var same = k + 1 < count and j + 1 < count
+            if same:
+                var size = seeds[k + 1] - p
+                same = size == seeds[j + 1] - previous
+                var d = 0
+                while same and d <= size:
+                    same = text[p + d] == text[previous + d]
+                    d += 1
+            name += Int(not same)
+        names[k] = Int64(name)
+        previous = p
+    if name + 1 < count:
+        # At most n/2 names. Their suffixes sort like the seeds.
+        var ranked = List[Int](length=count, fill=0)
+        _order(Span(names).as_imm(), name + 1, ranked)
+        for k in range(count):
+            ranked[k] = seeds[ranked[k]]
+        seeds = ranked^
+    else:
+        var sorted_seeds = List[Int](length=count, fill=0)
+        for k in range(count):
+            sorted_seeds[Int(names[k])] = seeds[k]
+        seeds = sorted_seeds^
+    _induce(text, descending, Span(starts), seeds, order)
 
 
 struct SuffixArray(Copyable, Movable, Sized):
@@ -78,14 +132,13 @@ struct SuffixArray(Copyable, Movable, Sized):
     var _ranks: List[Int]
 
     def __init__(out self, text: List[UInt8]) raises:
-        """Snapshot live bytes, including empty, as for Span. O(1+n log(n+1)).
-        """
+        """Snapshot live bytes, including empty, as for Span. O(n+1)."""
         self = Self(Span(text))
 
     def __init__(out self, text: ImmSpan[UInt8, _]) raises:
         """Build from arbitrary bytes. Empty gives no suffixes.
 
-        Worst-case O(1+n log(n+1)) time and O(n+1) temporary space.
+        Worst-case O(n+1) time and temporary space, O(log(n+1)) recursion.
         Require n+1 representable Int slots. No input borrow escapes.
         """
         var n = len(text)
@@ -95,7 +148,10 @@ struct SuffixArray(Copyable, Movable, Sized):
         self._text.extend(text)
         self._positions = List[Int](length=n, fill=0)
         self._ranks = List[Int](length=n, fill=0)
-        _order(self._text, self._positions, self._ranks)
+        if n:
+            _order(Span(self._text).as_imm(), 256, self._positions)
+        for r in range(n):
+            self._ranks[self._positions[r]] = r
 
     def __len__(self) -> Int:
         """Return the number of indexed bytes, zero for empty, in O(1)."""

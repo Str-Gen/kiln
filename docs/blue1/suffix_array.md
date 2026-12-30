@@ -20,45 +20,39 @@ Representable integer workspace sizes and successful allocation
 are required. The constructor checks size arithmetic before
 copying or allocating based on input length.
 
-## Stable rank passes
+## Induced sorting
 
-Apply counting and radix sorting from CLRS fourth edition
-chapter 8. Instead of storing suffixes, store their offsets
-and integer classes. Width one uses 1+byte so zero sorts
-before every real byte. At width w each positive class orders
-the next w symbols, truncated at the text end. For offset i
-the pair of classes at i and i+w orders twice that many bytes.
-Use zero when the second block is missing. In particular a
-proper prefix precedes a longer word, even if the longer
-word continues with zero bytes.
+Use the SA-IS method of Nong, Zhang and Chan. A suffix is L-type
+if it exceeds the suffix one byte later and S-type otherwise. The
+last suffix is L-type because the empty suffix is smallest. A seed
+is an S-type position just after an L-type one, so seeds are at
+least two apart. Suffixes starting with one byte share a bucket,
+where the L-type ones come first.
 
-Stable counting sort by second class and then first class.
-Convert counts to exclusive starts and scatter offsets forward,
-incrementing the appropriate cursor. This preserves order
-within each equal class. Scan the sorted adjacent pairs to
-assign consecutive classes, changing number exactly at a
-distinct pair. By induction the doubled-width invariant holds.
-Terminate on distinct classes or once the whole text fits.
-No tie is then possible since suffix lengths differ. A final
-pass writes the zero-based inverse permutation, including for
-length one. The second-pass input buffer doubles as new
-rank storage. No iteration aliases either input with its
-scatter output.
+Given sorted seeds, one scan from the left places each L-type
+suffix right after its successor is known, and one scan from the
+right does the same for the S-type ones. Run this once with seeds
+in text order. That sorts the blocks between consecutive seeds.
+Name equal blocks alike and distinct ones in order. If names
+repeat, sort the suffixes of the name string recursively. Its
+order is the order of the seeds. A second induction from the
+sorted seeds then gives every suffix.
 
-At most ceil(log₂ n) rounds for n > 1, each O(n+256) worst
-time with fixed alphabet. Total O(1+n log(n+1)) worst time,
-O(n+1) temporary and retained space. Retain n bytes and two
-n-element Int arrays. Construction also uses one n-element
-scratch array and max(257,n+1) counts when n > 1. Require
-n < floor(Int.max / size_of[Int]()). Thus n+1 slots fit, as
-do any sums of offsets and widths below 2n. All reads and
-view creation are O(1). Copying the index takes O(n+1).
+Each level does O(n+256) work, or O(n) for name strings, whose
+symbols are fewer than their length. A level passes on at most
+n/2 symbols, so the total is O(n+1) worst-case time and temporary
+space with O(log(n+1)) recursion depth. Retain n bytes and two
+n-element Int arrays. Require n < floor(Int.max / size_of[Int]())
+so n+1 slots fit. All reads and view creation are O(1). Copying
+the index takes O(n+1).
 
-Five native cases compare both permutations with pinned
+Native cases compare both permutations with pinned
 stable sorting by direct byte walks. Cover all 3,280 words
 through length seven over {0,127,254}, six periods including
 the entire byte alphabet, power-of-two boundaries, 384 seeded
 lengths (8501) and reversed inputs, guarded Span snapshots,
 extreme invalid indices and 65,537 zero bytes. Check that the
-snapshot leaves spare input capacity behind. Counting passes
+snapshot leaves spare input capacity behind. Long Fibonacci,
+ruler, periodic and random words pass the linear order check of
+[adjacent_lcp](adjacent_lcp.md). Bucket scans
 write data-dependent locations, so the baseline stays scalar.
