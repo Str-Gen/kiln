@@ -399,6 +399,43 @@ struct IntrusiveLists[T: Movable & Deinitable, hooks: Int, o: MutOrigin](
                 return j
             i = j
 
+    def _descending[
+        h: Int
+    ](
+        mut self, k: Int, middle: Int, less: Some[def(Self.T, Self.T) -> Bool]
+    ) -> Bool:
+        # The first maximal ascending run must contain only ties.
+        var head = self._heads[k]
+        var last = self._nodes[middle]._links[h].prev
+        if head.first != last and less(
+            self._nodes[head.first].value, self._nodes[last].value
+        ):
+            return False
+        # The first boundary is a strict drop. Check for any later
+        # rise before editing a link.
+        var i = middle
+        while i != head.last:
+            var j = self._nodes[i]._links[h].following
+            if less(self._nodes[i].value, self._nodes[j].value):
+                return False
+            i = j
+
+        # Every remaining nondecreasing run is an equivalence class.
+        # Prepend each class as a unit so ties retain their order.
+        self._join[h](k, last, _END)
+        var prefix = head.first
+        var start = middle
+        while start != _END:
+            var stop = self._run_stop[h](start, less)
+            var end = (
+                head.last if stop == _END else self._nodes[stop]._links[h].prev
+            )
+            self._join[h](k, end, prefix)
+            prefix = start
+            start = stop
+        self._join[h](k, _END, prefix)
+        return True
+
     def sort[
         hook: Int = 0
     ](
@@ -408,11 +445,13 @@ struct IntrusiveLists[T: Movable & Deinitable, hooks: Int, o: MutOrigin](
 
         Require a nonraising strict weak ordering. Check group first.
         Leave all owners, payloads and other hooks in place. For n
-        records in r runs use O(1+n log(r+1)) work. Empty lists are valid.
+        records in r runs use O(1+n log(r+1)) work. Both monotone
+        orders take linear time. Empty lists are valid.
         """
         var k = self._head[hook](group)
         if self._heads[k].count < 2:
             return
+        var initial = True
         while True:
             var start = self._heads[k].first
             var tail = _END
@@ -424,6 +463,10 @@ struct IntrusiveLists[T: Movable & Deinitable, hooks: Int, o: MutOrigin](
                         return
                     self._join[hook](k, tail, start)
                     break
+                if initial:
+                    initial = False
+                    if self._descending[hook](k, middle, less):
+                        return
                 var stop = self._run_stop[hook](middle, less)
                 var single_pair = tail == _END and stop == _END
                 tail = self._merge_runs[hook, False](

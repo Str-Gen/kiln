@@ -52,7 +52,7 @@ def test_comparison_bounds() raises:
         v.push_front(0, i)
         ids.append(i)
     v.sort(0, less=before)
-    assert_true(calls <= 2 * n * 15)
+    assert_true(calls <= 2 * n)
     check_links[0](v, 0, ids)
     calls = 0
     v.sort(0, less=before)
@@ -62,6 +62,29 @@ def test_comparison_bounds() raises:
     v.sort(0, less=before)
     assert_true(calls <= 2 * n)
     check_links[0](v, 0, ids)
+
+
+def test_descending_stable_blocks() raises:
+    for size in [1, 2, 3, 7, 32, 89, 1025]:
+        var rows = List[ListNode[Int]]()
+        var ids = List[Int]()
+        for i in range(1025):
+            rows.append(ListNode(i // size))
+        var v = IntrusiveLists(Span(rows))
+        for i in range(1025):
+            v.push_front(0, i)
+        for start in range(0, 1025, size):
+            for i in range(min(start + size, 1025) - 1, start - 1, -1):
+                ids.append(i)
+        var calls = 0
+
+        def before(a: Int, b: Int) {mut calls} -> Bool:
+            calls += 1
+            return a < b
+
+        v.sort(0, less=before)
+        assert_true(calls <= 2050)
+        check_links[0](v, 0, ids)
 
 
 def _records(drops: ArcPointer[List[Int]], moves: ArcPointer[Int]) raises:

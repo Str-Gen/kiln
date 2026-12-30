@@ -158,3 +158,10 @@ rounded up, and the final pass leaves one ordered list. No
 recursion or buffer is needed. With r initial runs among n
 records use O(1+n log(r+1)) worst-case work and O(1) scratch,
 including a linear scan for an already sorted group.
+
+For a nonincreasing input there is a linear shortcut. A first
+ascending run with distinct endpoint keys excludes this case.
+Otherwise check for a later rise before changing any links.
+With no rise, each nondecreasing run consists entirely of ties.
+Prepend whole runs, preserving their internal order. Both
+monotone orders take linear time, with at most 2n comparisons.

@@ -13964,6 +13964,13 @@ mode 6. Use Boost's safe member hooks and ascending comparisons.
 Reduce to n of 7 and 257 for allocation counts, one retained
 sample and one then two repetitions.
 
+For the F396 monotone optimization add eight keys per length.
+At logical position p use floor((n−1−p)/d) for each d from
+one to eight. All 9,288 traces, including the original 8,256,
+agreed. Alternate both Mojo binaries for four process pairs.
+Drop the first pair before computing 21-sample medians. Keep
+the original inputs, checksums and Boost control.
+
 ## Cartesian views
 
 Use [Boost.Iterator](https://github.com/boostorg/iterator/tree/9340e6ebdf17e487faf990b9d2ec7abd6cbac180/include/boost/iterator)
