@@ -35,3 +35,12 @@ def main() raises:
     fibonacci.push(2)
     skew.push(1)
     print("other minima:", binomial.pop(), fibonacci.pop(), skew.pop())
+
+    # Textbook names, with a handle that outlives the union.
+    var tonight = FibonacciHeap[Int]()
+    var tomorrow = FibonacciHeap[Int]()
+    _ = tonight.insert(20)
+    var job = tomorrow.insert(48)
+    tonight.union(tomorrow)
+    tonight.decrease_key(job, 6)
+    print("expedited:", tonight.extract_min())

@@ -601,6 +601,7 @@ from .heaps import (
     FibonacciHeap,
     PairingHeap,
     SkewHeap,
+    HeapHandle,
 )
 
 from .priority_queue import PriorityQueue
