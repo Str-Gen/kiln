@@ -72,3 +72,62 @@ classifier, extreme integer positions, compact snapshots and
 comparisons with the existing one-dimensional implementations.
 The pinned standard library supplies heterogeneous tuples, arrays
 and lists. It has no matching classifier family.
+
+## E294 · Dense storage and flow bins
+
+[Implementation](../src/datastructures/mixed_histogram.mojo) · [Example](../examples/mixed_histogram.mojo)
+
+Construct `MixedHistogram(axes^)` from a `MixedAxes` value to
+count observations in UInt64 cells. For weighted data write
+`MixedHistogram[*type_of(axes).Axes, P=WeightedBins](axes^)`.
+Both accept a second argument, one `FlowBins(underflow, overflow)`
+per dimension. Supplying this array overrides the axis defaults.
+The constructor consumes the axes even on failure. Flags are
+copied. Neither construction nor lookup retains external borrows.
+
+Use `bins()` for the regular shape, `shape()` for the physical shape,
+`flows(d)` for the stored flags of a valid zero-based dimension,
+and `len(h)` for the total number s of stored cells. Shapes cost
+O(r) for rank r. Flags and length take O(1). All return snapshots.
+Unordered underflow, a negative axis length or an invalid dimension
+raises `HistogramError.invalid_axis`. Extents or nonempty products
+that exceed the element or byte limits raise `storage_bounds`.
+
+For B regular bins, each dimension has extent B+u+o where u and o
+are the zero-or-one underflow and overflow flags. An empty category
+axis with overflow enabled has one cell along that dimension.
+Disable it for an empty table. An empty table drops every observation,
+has no valid stored index and returns the accumulator identity for
+`total()`.
+
+- `indices(point)` returns logical indices just as for the schema.
+  `at(indices)` requires every index i to satisfy −u ≤ i < B+o.
+  It raises `invalid_index` on any missing or disabled slot.
+  Otherwise it returns the accumulator's output snapshot.
+- `fill(point, amount)` returns false for a disabled flow before
+  validating the amount. Otherwise update one cell and return
+  true. Omit the amount for the policy unit. Compute the new cell
+  before replacing the old value. An error leaves the table unchanged.
+- `total()` merges all s cells including enabled flows in row-major
+  order, starting at empty. This preserves order for associative,
+  noncommutative policies. Floating grouping may change rounding.
+  A merge failure leaves all cells unchanged.
+
+Each valid i maps bijectively to i+u in [0,B+u+o). Validate before
+shifting to keep extreme invalid indices safe. Summing shifted
+indices times [row-major strides](multi-array.md) gives one unique
+slot. Any disabled flow makes the tuple unstorable, including at a
+corner involving several dimensions.
+
+Construction takes O(r+s) work and space plus axis moves. Copies
+also copy each classifier. Point operations take O(r) work and
+at most O(r) scratch plus classifier and policy costs. Total takes
+s merges and constant scratch for fixed-size cells. The shared
+[accumulator contract](multidimensional-histograms.md) supports
+checked counts, compensated weight and square sums and user policies.
+
+Run `pixi run test-mixed-histogram` and `pixi run example-mixed-histogram`.
+The [tests](../tests/test_mixed_histogram.mojo) compare every valid
+cell against stdlib Counter for all 32 flow combinations in three
+mixed dimensions. They also cover the regular histogram overlap,
+weight rejection, merge order, overflow, copies and empty storage.

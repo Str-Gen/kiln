@@ -11355,3 +11355,11 @@ For E293 compare the four logical indices from the Boost tuple
 of axes with `MixedAxes.indices`. All 262,148 fields agreed exactly.
 Separate compiler probes rejected rank zero, indexing past the
 last axis and an integer in a string coordinate.
+
+For E294 repeat E293. Fill a count histogram and a second one
+from `make_weighted_histogram` with `weight(((i mod 19)−9)/8)`.
+Use `make_histogram.hpp`, `weight.hpp` and
+`accumulators/weighted_sum.hpp`. Iterate logical indices including
+flows in nested axis order, last axis fastest. Compare count,
+64 times weight sum and 64 times sum of squares as integers.
+All 10,500 fields agreed exactly.

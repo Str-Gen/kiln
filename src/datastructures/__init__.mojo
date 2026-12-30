@@ -399,6 +399,7 @@ from .sample_statistics import (
 )
 from .binning_axis import BinningAxis
 from .mixed_axes import CategoryAxis, VariableAxis, MixedAxes
+from .mixed_histogram import FlowBins, MixedHistogram
 from .histogram import RegularAxis, RegularHistogram
 from .histogram_nd import (
     Histogram,
