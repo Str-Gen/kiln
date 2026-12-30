@@ -85,3 +85,31 @@ gives `invalid_scale`. Round |bX/Y| directly via integer mantissas
 before adding the location. If that magnitude overflows, combine
 the separately scaled terms before checking for `result_too_large`.
 The final translation can lose relative precision near cancellation.
+
+## Lognormal
+
+`LognormalSampler(location=0, scale=1)` checks the same finite
+parameters as `LognormalDistribution`. The scale must be positive.
+Both parameters describe the logarithm. If Z is standard normal,
+X = exp(location + scale Z) has median exp(location) and mean
+exp(location + scale²/2), by the normal moment generating function.
+
+`from_standard(z)` accepts finite z (`nonfinite_argument` otherwise).
+Compute the affine map with a fused multiply-add. Outside [−700,700]
+split the exponent in half and square the result to preserve gradual
+underflow and the top of the finite range. A draw can round to zero.
+Overflow raises `result_too_large`. `from_standards[width](input)`
+uses the same width, ownership, empty, cost and first-error rules
+as the open-coordinate batches above. These transforms use no engine.
+
+`sample` and `sample_pair` both consume one Box–Muller pair. Draw an
+open 52-bit midpoint u and then a 53-bit multiple v of 2⁻⁵³ in [0,1).
+Use radius √(−2 log u) and angle 2πv. With ideal independent uniform
+inputs the polar area factor cancels the radius in the radial density,
+giving the product of two standard normal densities. On this grid radii
+are below nine. A single draw transforms only the cosine coordinate.
+A pair transforms the cosine and sine in that order and returns a
+tuple, or fails as a whole. Neither call retains the second normal.
+`sample_into` still consumes one whole pair for each output element.
+Construction, copy, scalar transforms and pair transforms use constant
+time and space apart from the shared engine rules.

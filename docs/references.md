@@ -10552,3 +10552,16 @@ replaying the midpoint integers. Multiply normalized error by
 min(u,1−u) to account for angular sensitivity near the poles.
 Use a 3×10⁻¹⁵ budget. The maximum was below 3.02×10⁻¹⁶. All
 131,072 midpoint integers and the following word 122753383 agreed.
+
+For [lognormal](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/lognormal_distribution.hpp)
+use `boost::random::lognormal_distribution<double>` with log-location
+−0.5 and log-scale 0.75. Its deprecated namesake outside the random
+namespace takes different parameters. Run 16,384 Boost draws alongside
+[standard normal](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/normal_distribution.hpp)
+draws from a second engine, both seeded 255. Check the mapped
+exponentials and next engine words for equality in the adapter.
+Pass the unrounded standard normals as binary64 values into Kiln's
+width-four transform. Maximum normalized error was below 3.88×10⁻¹⁶
+against a 2×10⁻¹³ budget. For the independent frequency panel the
+absolute standardized deviations stayed below 2.51 for Kiln and
+1.85 for Boost.

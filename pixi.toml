@@ -1082,6 +1082,7 @@ example-e-series = { depends-on = [
     "example-vector-barycentric",
     "example-laplace-sampler",
     "example-cauchy-sampler",
+    "example-lognormal-sampler",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1338,6 +1339,7 @@ test-e-series = { depends-on = [
     "test-vector-barycentric",
     "test-laplace-sampler",
     "test-cauchy-sampler",
+    "test-lognormal-sampler",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1383,6 +1385,8 @@ example-laplace-sampler = "mojo run --fp-mode contract=off -I src examples/lapla
 test-laplace-sampler = "mojo run --fp-mode contract=off -I src tests/test_laplace_sampler.mojo"
 example-cauchy-sampler = "mojo run --fp-mode contract=off -I src examples/cauchy_sampler.mojo"
 test-cauchy-sampler = "mojo run --fp-mode contract=off -I src tests/test_cauchy_sampler.mojo"
+example-lognormal-sampler = "mojo run --fp-mode contract=off -I src examples/lognormal_sampler.mojo"
+test-lognormal-sampler = "mojo run --fp-mode contract=off -I src tests/test_lognormal_sampler.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

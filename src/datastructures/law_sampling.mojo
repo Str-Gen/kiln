@@ -9,9 +9,11 @@ from .continuous_distribution import (
     DistributionError,
     _law_width,
 )
-from .continuous_sampling import _open_unit
-from .gamma_sampling import _finite_draw
+from .continuous_sampling import _normal_pairs, _open_unit
+from .gamma_sampling import _draw_exp, _finite_draw
 from .location_distributions import CauchyDistribution, LaplaceDistribution
+from .positive_distributions import LognormalDistribution
+from ._special import _wide_exp
 from .random_engines import RandomWordEngine
 from .random_sampler import RandomSampler
 
@@ -160,3 +162,74 @@ struct CauchySampler(ImplicitlyCopyable, RandomSampler):
     ](self, mut engine: E) raises DistributionError -> Float64:
         """Invert one 52-bit midpoint. Stream rejection can be unbounded."""
         return self.from_unit(_open_unit(engine))
+
+
+struct LognormalSampler(ImplicitlyCopyable, RandomSampler):
+    """Exponentiate a normal with owned log-location and log-scale.
+
+    Constant storage and transformation work. Expected O(1) words per
+    draw or pair. Only the borrowed engine advances. No spare is cached.
+    """
+
+    comptime Output = Float64
+    var _law: LognormalDistribution
+
+    def __init__(
+        out self, location: Float64 = 0, scale: Float64 = 1
+    ) raises DistributionError:
+        """Check finite location and positive finite scale of the logarithm."""
+        self._law = LognormalDistribution(location, scale)
+
+    def from_standard(self, z: Float64) raises DistributionError -> Float64:
+        """Transform a finite standard normal z to exp(location + scale*z).
+
+        Allow underflow to zero. Raise result_too_large on overflow.
+        """
+        if not isfinite(z):
+            raise DistributionError.nonfinite_argument
+        return _draw_exp(z.fma(self._law._sigma, self._law._mu))
+
+    def from_standards[
+        width: Int = 1
+    ](self, values: ImmSpan[Float64, _]) raises DistributionError -> List[
+        Float64
+    ]:
+        """Borrow finite normal variates and return a fresh list in order.
+
+        Width 1, 2, 4 or 8. O(1+n) time and output, O(width) scratch.
+        Empty input gives an empty list. Report the first failing input.
+        """
+        _law_width[width]()
+        comptime V = SIMD[.float64, width]
+        var out = List[Float64](capacity=len(values))
+        for i in range(0, len(values), width):
+            var z = _load_tail[width](values, i)
+            var finite = isfinite(z)
+            var x = finite.select(z, V(0)).fma(
+                V(self._law._sigma), V(self._law._mu)
+            )
+            # Clamp even infinities from the affine map. The two
+            # sentinels exponentiate to zero and infinity respectively.
+            var y = _wide_exp[width](min(V(710), max(V(-746), x)))
+            for j in range(min(width, len(values) - i)):
+                if not finite[j]:
+                    raise DistributionError.nonfinite_argument
+                out.append(_finite_draw(y[j]))
+        return out^
+
+    def sample[
+        E: RandomWordEngine
+    ](self, mut engine: E) raises DistributionError -> Float64:
+        """Use only the cosine of one Box–Muller pair, even on overflow."""
+        return self.from_standard(_normal_pairs[1](engine)[0])
+
+    def sample_pair[
+        E: RandomWordEngine
+    ](self, mut engine: E) raises DistributionError -> Tuple[Float64, Float64]:
+        """Use both normals in cosine then sine order.
+
+        Same stream consumption as one sample, including on failure.
+        Return both results or raise result_too_large if either overflows.
+        """
+        var a, b = _normal_pairs[1](engine)
+        return self.from_standard(a), self.from_standard(b)
