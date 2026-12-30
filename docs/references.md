@@ -12127,3 +12127,36 @@ F303 uses `set_encoded_host` with the F301 values and
 After the first call each base has an authority. Set the Boost
 host to empty to model `remove_host` on these inputs. Check the
 missing authority no-op separately in Mojo. All 8,490 pairs matched.
+
+F304 uses `set_port` and `remove_port` with empty, `0`, `080`,
+`65535` and `999999999999999999999`. All 4,245 pairs matched.
+The native suite additionally checks all widths from 1 through
+64 in powers of two and 4,096 interleaved field operations.
+
+### URI field timing procedure
+
+Run [uri_fields.mojo](../benchmarks/uri_fields.mojo) under the
+[shared procedure](f-series/verification.md) with the URL static
+archive described above. Use lengths 3, 5, 17, 65, 1027 and
+16387. The names are n copies of `a`, the port n copies of
+`7` with one preceding sentinel skipped for Mojo. Start from
+`x://u:p@h:0/a?q#f`. The control uses the same encoded setters
+and consumes each object behind a compiler barrier.
+
+- Mode 0 parses a fresh URL with all four fields expanded and
+  consumes the length, including delimiters.
+- Modes 1 to 4 replace the user, password, host and port on
+  separate prepared owners. Prime each field once before timing.
+  Return the new length, with no serialization.
+- Mode 5 creates a fresh `x:/a?q#f`, sets the four fields in
+  order, materializes a separate owned string and adds the
+  middle byte and last byte to its length.
+- Mode 6 starts from the expanded host with no port. Add and
+  remove the port, consuming both lengths. Prime once before
+  timing. For steady edits Boost may reuse its capacity.
+
+Use widths 1, 8, 16, 32 and 64 for the modes involving port
+validation, otherwise just one. Time max(2, floor(4096/n))
+repetitions per sample, summing the returned values. To count
+allocations use just lengths 3, 65 and 1027, no warmup and one
+sample with one then two repetitions, keeping all setup checks.

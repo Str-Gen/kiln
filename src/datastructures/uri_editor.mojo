@@ -1,6 +1,14 @@
 """Owned URI component editing. See docs/uri-editor.md."""
 from std.collections import ImmSpan
-from .uri import URIView, _scheme_char, _authority, _validate, _Chars, _host_end
+from .uri import (
+    URIView,
+    _scheme_char,
+    _authority,
+    _validate,
+    _Chars,
+    _host_end,
+    _port,
+)
 from .url import URLError, _alpha, _scan_url, percent_encode
 from .url_edit import _checked_size, _check_width, _ascii
 
@@ -135,7 +143,7 @@ struct URIEditor[width: Int = 1](Copyable, Movable, Sized):
         O(k+1) time and space for k bytes plus O(p+1) if the p-byte
         path needs a slash. Reject errors before changing either part.
         """
-        _ = _authority(value, 0, len(value))
+        _ = _authority[value.origin, Self.width](value, 0, len(value))
         self._field(self._start(), self._authority.byte_length(), "", value, "")
 
     def _start(self) -> Int:
@@ -267,6 +275,21 @@ struct URIEditor[width: Int = 1](Copyable, Movable, Sized):
         """Clear a present host, leaving // and port. O(a+1) time and space."""
         var first, last = self._host_bounds()
         self._drop_field(first, last)
+
+    def set_port(mut self, value: ImmSpan[UInt8, _]) raises URLError:
+        """Set any ASCII digit sequence. Empty installs just a colon.
+
+        O(a+k+1) time and space for authority and input, plus a possible
+        path copy when creating an authority. Preserve leading zeros.
+        """
+        _port[Self.width](value, 0, len(value))
+        var _, first = self._host_bounds()
+        self._field(first, self._authority.byte_length(), ":", value, "")
+
+    def remove_port(mut self):
+        """Remove a present colon and its digits. O(a+1) time and space."""
+        var _, first = self._host_bounds()
+        self._drop_field(first, self._authority.byte_length())
 
     def remove_authority(mut self):
         """Remove a present authority without changing a path into one.

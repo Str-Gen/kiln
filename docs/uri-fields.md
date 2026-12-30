@@ -55,3 +55,21 @@ Host edits skip a complete bracketed literal before looking for a
 port, so embedded colons never split the host.
 
 [Runnable example](../examples/uri_host.mojo)
+
+## F304 · Port spelling
+
+`set_port(value)` takes the raw ASCII digits following a colon,
+preserving leading zeros. There is no numeric conversion or 16-bit
+limit. An empty value creates an explicit colon. `remove_port()`
+removes it along with the digits and leaves the host unchanged.
+A non-digit, even a percent-encoded digit, is an error.
+
+The port scan uses the editor's width. Width one tests each byte.
+A full SIMD group advances only if every unsigned byte minus 48
+modulo 256 is less than ten. The first failing mask bit identifies
+the same byte a forward scalar loop would reject. A final short
+group is scalar. Complete authority and URI validation use this
+same scanner with offsets into the complete input. No alignment
+or padding is required.
+
+[Runnable example](../examples/uri_port.mojo)

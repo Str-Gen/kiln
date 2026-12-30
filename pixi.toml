@@ -310,6 +310,7 @@ test-f-series = { depends-on = [
     "test-uri-user",
     "test-uri-password",
     "test-uri-host",
+    "test-uri-port",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -615,6 +616,7 @@ example-f-series = { depends-on = [
     "example-uri-user",
     "example-uri-password",
     "example-uri-host",
+    "example-uri-port",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1222,6 +1224,8 @@ test-uri-password = "mojo run -I src tests/test_uri_password.mojo"
 example-uri-password = "mojo run -I src examples/uri_password.mojo"
 test-uri-host = "mojo run -I src tests/test_uri_host.mojo"
 example-uri-host = "mojo run -I src examples/uri_host.mojo"
+test-uri-port = "mojo run -I src tests/test_uri_port.mojo"
+example-uri-port = "mojo run -I src examples/uri_port.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

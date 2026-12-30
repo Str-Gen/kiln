@@ -1,6 +1,8 @@
 """Borrowed views of URI components. See docs/url.md."""
 
+from std.bit import count_trailing_zeros
 from std.collections import ImmSpan
+from ._lane_mask import _lane_mask
 from .ip_address import IPv6Address
 from .url import (
     URLError,
@@ -112,8 +114,26 @@ def _host_end(
     return host_end
 
 
+def _port[
+    width: Int
+](data: ImmSpan[UInt8, _], start: Int, end: Int) raises URLError:
+    var i = start
+    comptime if width > 1:
+        while i <= end - width:
+            # SAFETY: a full byte-aligned group is inside [start,end).
+            var c = data.unsafe_ptr().unsafe_load[width=width](i)
+            var bad = _lane_mask(~(c - 48).lt(10))
+            if bad:
+                raise URLError.invalid_port(i + Int(count_trailing_zeros(bad)))
+            i += width
+    while i < end:
+        if not _digit(data[i]):
+            raise URLError.invalid_port(i)
+        i += 1
+
+
 def _authority[
-    origin: ImmOrigin
+    origin: ImmOrigin, width: Int
 ](data: ImmSpan[UInt8, origin], start: Int, end: Int) raises URLError -> Tuple[
     URIComponent[origin], URIComponent[origin], URIComponent[origin]
 ]:
@@ -130,9 +150,7 @@ def _authority[
     if host_end < end:
         if data[host_end] != 58:
             raise URLError.invalid_character(host_end)
-        for i in range(host_end + 1, end):
-            if not _digit(data[i]):
-                raise URLError.invalid_port(i)
+        _port[width](data, host_end + 1, end)
         port = _part(data, host_end + 1, end)
     return userinfo, _part(data, host_start, host_end), port
 
@@ -140,7 +158,7 @@ def _authority[
 struct URIView[origin: ImmOrigin, width: Int = 1](ImplicitlyCopyable):
     """One URI or optional relative reference, borrowing original bytes.
 
-    Path, query and fragment scans accept widths 1 (default), 2, 4,
+    Port, path, query and fragment scans accept widths 1 (default), 2, 4,
     8, 16, 32 and 64. Preserve spelling, escapes and empty fields. Exclude delimiters except
     brackets in a literal host. Authority also spans its internal delimiters.
     Host is present exactly when authority is present. Path is always
@@ -211,7 +229,9 @@ struct URIView[origin: ImmOrigin, width: Int = 1](ImplicitlyCopyable):
             while i < n and data[i] != 47 and data[i] != 63 and data[i] != 35:
                 i += 1
             authority = _part(data, start, i)
-            userinfo, host, port = _authority(data, start, i)
+            userinfo, host, port = _authority[data.origin, Self.width](
+                data, start, i
+            )
 
         var path_start = i
         while i < n and data[i] != 63 and data[i] != 35:

@@ -60,6 +60,8 @@ The removed delimiter provides the two bytes of length allowance.
 Setting takes O(k+1) time and space for k input bytes, removal O(1),
 plus O(p+1) time and space if the p-byte path needs a prefix.
 
+To replace just one field, see [user, password, host and port edits](uri-fields.md).
+
 ## F239 · Path
 
 [Example](../examples/uri_path.mojo) · [Tests](../tests/test_uri_path.mojo)
