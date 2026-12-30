@@ -14422,3 +14422,23 @@ Fold byte count then first, middle (floor) and last bytes in
 base 257, or table size followed by the values at those key
 positions. Sum modulo 2^64. For allocations include setup at
 n = 37 and 1025, one sample and one then two repetitions.
+
+### DOT port controls
+
+Use [Boost.Graph](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd)
+`fca983ec9ddb07bfc89c8da391757e09ca95bdfd` under Boost HEAD
+`b814cc4b177ee46477139c5a2f4e9af5c80b4e43`, Boost Software
+License 1.0, `src/read_graphviz_new.cpp` and
+`include/boost/graph/detail/read_graphviz_new.hpp`. Inspect the
+internal tokenizer and parser_result before conversion to graph
+properties, which loses port information. The pinned StringSpan
+offers byte searches and slices, with no corresponding DOT parser.
+
+- F425 uses all triples from a, sw, N3, 0, −1 (ASCII minus),
+  quoted node, quoted p:a and the quoted concatenation of x and
+  z. Between the first two use a colon, colon after a block
+  comment containing a colon, colon after a line comment with
+  a colon or two adjacent colons. Separate the last two by
+  a spaced colon. Compare kind and decoded text at width 16
+  for 2,048 inputs. Check positions against the source bytes
+  and pinned string rfind.

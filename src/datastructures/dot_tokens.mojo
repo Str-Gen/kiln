@@ -36,6 +36,7 @@ enum DOTTokenKind(Equatable, ImplicitlyCopyable, Writable):
     case arrow
     case dash
     case end
+    case colon
 
 
 @fieldwise_init
@@ -212,6 +213,8 @@ struct DOTLexer[o: ImmOrigin](Copyable, Movable):
             kind = _K.comma
         elif c == 59:
             kind = _K.semicolon
+        elif c == 58:
+            kind = _K.colon
         elif c == 61:
             kind = _K.equal
         else:

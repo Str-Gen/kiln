@@ -138,3 +138,13 @@ expand quadratically. Hash collisions may increase the work further.
 Space is O(1+n) plus the result, retained dictionaries and active
 history including saved text. Require representable sizes. The scan
 width has the same constraints as the lexer.
+
+## F425 · Port separators
+
+`DOTLexer.next[width]()` returns `DOTTokenKind.colon` for one
+unquoted colon outside comments. The token owns the one-byte
+value and source bounds. Consecutive separators remain separate
+tokens. A colon inside a quoted ID, including concatenated
+segments, stays in that ID. A colon in a comment is ignored.
+The F333 cursor, empty-input and complexity rules still apply.
+This token alone gives no meaning to a port or direction.
