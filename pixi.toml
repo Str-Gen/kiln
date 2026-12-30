@@ -408,6 +408,7 @@ test-f-series = { depends-on = [
     "test-cartesian-triples",
     "test-project-product",
     "test-bimap-extract",
+    "test-bimap-replace",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -811,6 +812,7 @@ example-f-series = { depends-on = [
     "example-cartesian-triples",
     "example-project-product",
     "example-bimap-extract",
+    "example-bimap-replace",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1614,6 +1616,8 @@ test-project-product = "mojo run -I src tests/test_project_product.mojo"
 example-project-product = "mojo run -I src examples/project_product.mojo"
 test-bimap-extract = "mojo run -I src tests/test_bimap_extract.mojo"
 example-bimap-extract = "mojo run -I src examples/bimap_extract.mojo"
+test-bimap-replace = "mojo run -I src tests/test_bimap_replace.mojo"
+example-bimap-replace = "mojo run -I src examples/bimap_replace.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

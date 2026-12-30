@@ -238,6 +238,29 @@ struct BiMap[
         self._pairs[i].right = new^
         return True
 
+    def replace_pair(
+        mut self, old_left: Self.L, var new_left: Self.L, var new_right: Self.R
+    ) -> Bool:
+        """Consume and install both representatives of a row by left key.
+
+        Empty, absent or conflicting returns False with no edit. End
+        borrows first. Expected O(1), worst O(n+1), O(1) scratch.
+        """
+        var i, old_l = self._find_left(old_left)
+        if i < 0:
+            return False
+        var l, left_code = self._find_left(new_left)
+        if l >= 0 and l != i:
+            return False
+        var r, right_code = self._find_right(new_right)
+        if r >= 0 and r != i:
+            return False
+        var old_r = Self.hash_right(self._pairs[i].right)
+        self._left.rekey(i, old_l, left_code)
+        self._right.rekey(i, old_r, right_code)
+        self._pairs[i] = Self._Row(new_left^, new_right^)
+        return True
+
     def _extract(
         mut self, i: Int, left_code: UInt64, right_code: UInt64
     ) -> Self._Row:

@@ -14060,3 +14060,8 @@ and both lookup directions over the full key universe after every edit.
   −1 ≤ i ≤ n, from a fresh map. Compose find, read both keys in
   left-right order and erase on a hit. Compare all 4,420 traces.
   Native tests separately check ownership and equivalent probes.
+- F402 uses n = 0…16. Independently vary old left k, new left
+  l and index r of new right 500−r from 0 to n. Compare 23,409
+  left-view find and replace attempts including misses, unchanged
+  rows and one- and two-sided conflicts. Probe n+1 possible keys
+  in each direction after each attempt.

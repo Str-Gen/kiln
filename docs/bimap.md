@@ -199,3 +199,15 @@ the displaced final row with the removed one so no field must
 be copied. Expected amortized O(1), worst-case O(n+1) including
 collisions and a possible resize, O(1) scratch except for O(n+1)
 during resizing, assuming constant key and move costs.
+
+## F402 · Replace a whole relation
+
+`map.replace_pair(old_left, new_left, new_right)` borrows the
+old probe and consumes both candidates, even on failure. Return
+False for absence, an empty owner or either candidate matching
+another row. Both views then keep their original representatives.
+True installs both new representatives, even for equivalent keys.
+End borrows first. The operation performs both conflict checks
+before changing either chain. Relink only the sides that change
+buckets and replace the dense row once. Expected O(1), worst O(n+1)
+time under the same key assumptions, O(1) auxiliary space.
