@@ -186,6 +186,10 @@ Check each numerical contract for floating-point options such as
 | [Estimate F exceedances](noncentral-samplers.md) | `example-noncentral-f-sampler` |
 | [Split signal and background](noncentral-samplers.md) | `example-noncentral-beta-sampler` |
 | [Replay shifted Student statistics](noncentral-samplers.md) | `example-noncentral-t-sampler` |
+| [Inspect adjacent single-precision values](hex-float.md) | `example-hex-float32` |
+| [Inspect a stored tenth](hex-float.md) | `example-hex-float64` |
+| [Write a bounded hexadecimal field](hex-float.md) | `example-format-hex-float` |
+| [Parse two precisions](hex-float.md) | `example-parse-hex-float` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
