@@ -4,22 +4,68 @@ from std.collections import ImmSpan
 from std.sys import size_of
 
 
+struct _Label(Copyable, Movable, Sized):
+    """Edge bytes behind a gap, so that edits at the front cost no full copy.
+
+    The buffer has at most 4m + 16 bytes for m live ones. A rebuild sets it
+    to twice the live size. After that, dropping or prepending a total of
+    at least a quarter of the buffer has to precede the next rebuild. So
+    dropping or prepending k bytes takes amortized O(k+1). Creating a label
+    pays for its first rebuild.
+    """
+
+    var _buffer: List[UInt8]
+    var _start: Int
+
+    def __init__(out self):
+        self._buffer = List[UInt8]()
+        self._start = 0
+
+    def __init__(out self, bytes: ImmSpan[UInt8, _]):
+        self._buffer = List[UInt8](capacity=len(bytes))
+        self._buffer.extend(bytes)
+        self._start = 0
+
+    def __len__(self) -> Int:
+        return len(self._buffer) - self._start
+
+    def __getitem__(self, i: Int) -> UInt8:
+        return self._buffer[self._start + i]
+
+    def bytes(self) -> ImmSpan[UInt8, origin_of(self._buffer[0])]:
+        return Span(self._buffer)[self._start :]
+
+    def _rebuild(mut self, gap: Int):
+        var buffer = List[UInt8](capacity=gap + len(self))
+        buffer.resize(gap, 0)
+        buffer.extend(self.bytes())
+        self._buffer = buffer^
+        self._start = gap
+
+    def drop(mut self, count: Int):
+        """Remove the first count bytes, 0 <= count <= len(self)."""
+        self._start += count
+        if len(self._buffer) > 4 * len(self) + 16:
+            self._rebuild(len(self))
+
+    def prepend(mut self, bytes: ImmSpan[UInt8, _]):
+        if len(bytes) > self._start:
+            self._rebuild(len(self) + 2 * len(bytes))
+        self._start -= len(bytes)
+        for i in range(len(bytes)):
+            self._buffer[self._start + i] = bytes[i]
+
+
 @fieldwise_init
 struct _Entry[T: Copyable & Deinitable](Copyable, Movable):
-    var label: List[UInt8]
+    var label: _Label
     var parent: Int
     var child: Int
     var sibling: Int
     var value: Optional[Self.T]
 
 
-def _copy_bytes(s: ImmSpan[UInt8, _]) -> List[UInt8]:
-    var data = List[UInt8](capacity=len(s))
-    data.extend(s)
-    return data^
-
-
-def _shared(label: List[UInt8], key: ImmSpan[UInt8, _], start: Int) -> Int:
+def _shared(label: _Label, key: ImmSpan[UInt8, _], start: Int) -> Int:
     var j = 0
     var limit = min(len(label), len(key) - start)
     while j < limit and label[j] == key[start + j]:
@@ -30,7 +76,8 @@ def _shared(label: List[UInt8], key: ImmSpan[UInt8, _], start: Int) -> Int:
 struct RadixMap[T: Copyable & Deinitable](Copyable, Movable, Sized):
     """Own arbitrary byte keys and values. All traversals are iterative.
 
-    Store complete edge labels and sorted sparse sibling chains.
+    Store complete edge labels and sorted sparse sibling chains. Splitting
+    and merging edges moves only bytes of the given key, amortized.
     With H arena slots and B live label bytes, storage and independent
     copying cost O(H+B+1) plus payloads. Add payload costs to operations.
     Finish value borrows before structural mutation, move or destruction.
@@ -44,7 +91,7 @@ struct RadixMap[T: Copyable & Deinitable](Copyable, Movable, Sized):
     def __init__(out self):
         """Create an empty root in O(1)."""
         self._nodes = List[Self._Node](capacity=1)
-        self._nodes.append(Self._Node(List[UInt8](), -1, -1, -1, None))
+        self._nodes.append(Self._Node(_Label(), -1, -1, -1, None))
         self._free = -1
         self._size = 0
 
@@ -190,9 +237,8 @@ struct RadixMap[T: Copyable & Deinitable](Copyable, Movable, Sized):
     ) raises:
         var cut = start + take
         self._reserve(1 if cut == len(key) else 2)
-        var suffix = _copy_bytes(self._nodes[child].label[take:])
         var middle = Self._Node(
-            _copy_bytes(key[start:cut]),
+            _Label(key[start:cut]),
             parent,
             child,
             self._nodes[child].sibling,
@@ -202,13 +248,13 @@ struct RadixMap[T: Copyable & Deinitable](Copyable, Movable, Sized):
         self._link(parent, prev, branch)
         self._nodes[child].parent = branch
         self._nodes[child].sibling = -1
-        self._nodes[child].label = suffix^
+        self._nodes[child].label.drop(take)
         if cut == len(key):
             self._nodes[branch].value = Optional[Self.T](value^)
             return
         var leaf = self._allocate(
             Self._Node(
-                _copy_bytes(key[cut:]), branch, -1, -1, Optional[Self.T](value^)
+                _Label(key[cut:]), branch, -1, -1, Optional[Self.T](value^)
             )
         )
         if key[cut] < self._nodes[child].label[0]:
@@ -226,8 +272,9 @@ struct RadixMap[T: Copyable & Deinitable](Copyable, Movable, Sized):
     ) raises -> Bool:
         """Consume value, inserting only if absent. Empty is a valid key.
 
-        Reject arena overflow before edits. O(L+S+1) amortized, O(H+L+S+1)
-        worst time and space, S the length of an edge split or zero.
+        Reject arena overflow before edits. O(L+1) amortized. A single call
+        can take O(H+L+S+1) time and space when it moves the arena of H slots
+        or the S bytes left on a split edge.
         """
         var parent = 0
         var start = 0
@@ -236,7 +283,7 @@ struct RadixMap[T: Copyable & Deinitable](Copyable, Movable, Sized):
             if child == -1 or self._nodes[child].label[0] != key[start]:
                 self._reserve(1)
                 var leaf = Self._Node(
-                    _copy_bytes(key[start:]),
+                    _Label(key[start:]),
                     parent,
                     -1,
                     child,
@@ -260,7 +307,7 @@ struct RadixMap[T: Copyable & Deinitable](Copyable, Movable, Sized):
         return True
 
     def _recycle(mut self, node: Int):
-        self._nodes[node] = Self._Node(List[UInt8](), -1, -1, self._free, None)
+        self._nodes[node] = Self._Node(_Label(), -1, -1, self._free, None)
         self._free = node
 
     def _collapse(mut self, node: Int):
@@ -271,13 +318,11 @@ struct RadixMap[T: Copyable & Deinitable](Copyable, Movable, Sized):
             return
         var parent = self._nodes[node].parent
         var prev, _ = self._position(parent, self._nodes[node].label[0])
-        var merged = List[UInt8](
-            capacity=len(self._nodes[node].label)
-            + len(self._nodes[child].label)
-        )
-        merged.extend(Span(self._nodes[node].label))
-        merged.extend(Span(self._nodes[child].label))
-        self._nodes[child].label = merged^
+        # The collapsed edge is part of the erased key, the child's may be
+        # much longer. Only move the former.
+        var front = _Label()
+        swap(front, self._nodes[node].label)
+        self._nodes[child].label.prepend(front.bytes())
         self._nodes[child].parent = parent
         self._nodes[child].sibling = self._nodes[node].sibling
         self._link(parent, prev, child)
@@ -290,8 +335,8 @@ struct RadixMap[T: Copyable & Deinitable](Copyable, Movable, Sized):
     def erase(mut self, key: ImmSpan[UInt8, _]) -> Bool:
         """Drop one exact payload and compress. Empty key is valid.
 
-        Return false on misses. O(L+S+1) time, O(S+1) temporary space
-        where S counts merged bytes, possibly more than the key length.
+        Return false on misses. O(L+1) amortized. A single call can take
+        O(L+S+1) time and space when it moves the S bytes of a merged edge.
         """
         var node = self._exact(key)
         if node == -1 or not self._nodes[node].value:

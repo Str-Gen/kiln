@@ -66,13 +66,27 @@ Let L be input length, H the high-water slot count and B live
 label bytes. Assuming fixed-size payload operations, count and
 empty construction are O(1). Exact, borrowed and longest-prefix
 queries cost O(1+L) with constant space. At most 256 siblings
-are inspected per step. Insertion costs O(1+L+S) amortized for
-S bytes on a split edge, with O(H) extra worst-case time and
-space on geometric arena growth. Erasure costs O(1+L+S) for S
-merged bytes. Temporary label space is O(1+L+S). S can greatly
-exceed L on repeated insertion and deletion of short prefixes.
-There is no requirement to copy a subtree's values to split or
-compress its incoming edge.
+are inspected per step. Insertion and erasure cost O(1+L)
+amortized. Subtrees and their values are never copied to split
+or compress an incoming edge.
+
+A split cuts a prefix of the inserted key off an edge whose rest
+can be much longer than L, and a merge puts it back. Each label
+therefore sits behind a gap in its buffer. A split copies the cut
+prefix and widens the gap. A merge writes the collapsed label,
+which is part of the erased key, into the gap. Rebuild a buffer
+with a gap as long as its m live bytes when a prefix does not fit
+or when the buffer exceeds 4m+16 bytes. Before the next rebuild,
+splits and merges have to move at least a quarter of the buffer,
+so rebuilds are amortized against L. Creating a label pays for
+its first rebuild. Buffers keep storage in O(B+H).
+
+One call can still take O(1+L+S) time and space when it rebuilds a
+label with S live bytes, and an insertion O(H) more when the arena
+grows. An O(L) worst case for erasure is possible by pointing all
+edges into full copies of live keys. That stores every shared
+prefix once per key and is not used here. The
+[timings](horizon.md#d81) predate the gaps.
 
 A subtree with K keys has O(1+K) nodes since all nonterminal
 branch points except possibly its root have degree at least
@@ -86,7 +100,9 @@ costs. No vector path is assumed for these variable walks.
 
 Six native cases compare ByteTrie queries and deletion,
 including 720 insertion orders with aligned erasures and 4,096
-seeded operations (8101). Check arity, parent links, sibling
+seeded operations (8101). Cut a 3,000-byte edge near its front,
+near its end and at random with 6,000 short edits, and bound every
+label buffer. Check arity, parent links, sibling
 ordering, reachability and every free slot. Include all 256
 first-byte alternatives below a shared prefix, a 65,537-byte
 label, 2,048 nested prefix levels, nested Optional payloads,

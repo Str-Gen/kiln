@@ -32,6 +32,7 @@ def _audit[T: Copyable & Deinitable](t: RadixMap[T]) raises:
             ref child = t._nodes[j]
             assert_equal(child.parent, i)
             assert_true(len(child.label) > 0)
+            assert_true(len(child.label._buffer) <= 4 * len(child.label) + 16)
             assert_true(Int(child.label[0]) > prev)
             prev = Int(child.label[0])
             degree += 1
@@ -152,11 +153,43 @@ def test_long_and_high_fanout_paths_reuse_slots() raises:
         for i in range(256):
             assert_true(t.erase([0, UInt8(i)]))
         _audit(t)
-        assert_equal(t._nodes[t._nodes[0].child].label, a)
+        assert_equal(List(t._nodes[t._nodes[0].child].label.bytes()), a)
     assert_equal(t.get(a).value(), 99)
     t.clear()
     _audit(t)
     assert_equal(len(t._nodes), 1)
+
+
+def test_short_keys_split_and_merge_a_long_edge() raises:
+    var t = RadixMap[Int]()
+    var plain = ByteTrie[Int]()
+    var state = UInt64(33)
+    var a = List[UInt8](capacity=3000)
+    for _ in range(3000):
+        state = state * 6364136223846793005 + 1442695040888963407
+        a.append(UInt8(state >> 62))
+    assert_true(t.insert(a, -1))
+    assert_true(plain.insert(a, -1))
+    for step in range(6000):
+        state = state * 6364136223846793005 + 1442695040888963407
+        # Favor cuts near the front, then near the end, then anywhere.
+        var phase = step // 200 % 3
+        var cut = Int(state >> 33) % (3000 if phase == 2 else 40)
+        if phase == 1:
+            cut = 2999 - cut
+        var k = List(a[:cut])
+        if state >> 32 & 1:
+            k.append(a[cut] ^ 1)
+        if state >> 31 & 1:
+            assert_equal(t.insert(k, step), plain.insert(k, step))
+        else:
+            assert_equal(t.erase(k), plain.erase(k))
+        assert_equal(t.get(k), plain.get(k))
+        assert_equal(t.get(a).value(), -1)
+        if step % 50 == 0:
+            _audit(t)
+            _check(t, plain, List(a[:20]))
+            assert_equal(t.keys_with_prefix([]), plain.keys_with_prefix([]))
 
 
 def test_deep_terminal_chain_iterative_descent() raises:
