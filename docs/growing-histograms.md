@@ -167,3 +167,52 @@ Run `pixi run test-growing-category` for [forced
 collisions and ownership](../tests/test_growing_category.mojo)
 and `pixi run example-growing-category` for
 [event counts](../examples/growing_category.mojo).
+
+## E336 · Atomic batches
+
+`h.fill_all[w](xs)` applies one unit for each borrowed
+coordinate. Supply a parallel span with
+`h.fill_all[w](xs, amounts)` for policy-specific amounts.
+Reject a length mismatch first with `length_mismatch`.
+Empty inputs leave h unchanged. On success return
+`BatchGrowth` with the number of bins `prepended` and
+`appended`. To find an old index in the new layout,
+add `prepended` once. The result describes all extensions,
+even when both ends grew.
+
+Use width 1, 2, 4 (default), 8 or 16. Work on an
+independent copy, preserving input order and reporting
+the same first error as successive calls of `fill`.
+Commit the resulting state only on success. A width-one
+call, a short span, a category axis or a user-defined
+axis uses scalar insertion. No borrowed input escapes.
+
+For the supplied integer and regular axes, wider calls
+first compute extrema from whole groups and a scalar
+tail. Try the two extreme coordinates on a temporary
+axis. When both fit, monotonicity ensures all intermediate
+coordinates also fit, and the endpoints are independent
+of arrival order. Allocate both extensions once.
+An invalid coordinate or size instead triggers scalar
+replay so an earlier policy error still wins.
+
+Subtract the final integer low bound in parallel, or
+estimate regular bin indices and check both boundaries
+in every lane before converting to integers. Retry
+ambiguous groups by scalar lookup. Always commit lane
+effects to the trial cells in arrival order, including
+repeated indices. Fill the trailing partial group
+through the same scalar API.
+
+For n inputs, B original cells and g additions, allow
+O(1+B+g+n) work plus axis copying, classification, growth
+and policy costs, and O(1+B+g) temporary cells plus
+axis storage. The existing table copy can dominate
+small batches. Empty costs O(1). The bound on admitted
+keys and the constant maximum number of bisections
+apply unchanged.
+
+Run `pixi run test-batch-growth` for [ordered and
+transactional checks](../tests/test_batch_growth.mojo)
+and `pixi run example-batch-growth` for
+[rebasing a saved index](../examples/batch_growth.mojo).

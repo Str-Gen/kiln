@@ -401,6 +401,7 @@ from .sample_statistics import (
 from .binning_axis import BinningAxis
 from .growing_histogram import (
     AxisGrowth,
+    BatchGrowth,
     GrowingAxis,
     GrowingIntegerAxis,
     GrowingRegularAxis,

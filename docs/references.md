@@ -12179,3 +12179,18 @@ the full count snapshots and prior and updated indices.
 All 409,665 fields matched. The external axis uses a
 linear lookup. Kiln requires stable hashable keys and
 stores a dictionary in addition to the insertion order.
+
+For E336 extend the three previous generators without
+resetting between batches. Restart the state per axis.
+Repeat lengths 1, 2, 7, 8, 15, 16, 19, 64, 127, 254,
+1025 and 4099 twelve times. Use i mod 17 on even
+zero-based batches and one on odd batches. Replay the
+Boost scalar updates and count the total prepended and
+appended bins separately. After each batch emit both
+totals, current length and every count. Compare all
+three axes at Kiln widths 1, 2, 4, 8 and 16. All
+2,949,185 integer fields agreed. Check atomic failure
+and first-error priority independently with native
+overflow, invalid weight, nonfinite coordinate and
+dictionary tests. Separate builds reject width three
+and a fixed `IntegerAxis` in the growing histogram.

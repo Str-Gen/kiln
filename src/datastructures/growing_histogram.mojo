@@ -286,6 +286,79 @@ struct GrowingCategoryAxis[K: Copyable & Deinitable & Hashable & Equatable](
         return AxisGrowth(n, -1)
 
 
+@fieldwise_init
+struct BatchGrowth(ImplicitlyCopyable):
+    """Number of cells added at each end. Rebase old indices by prepended."""
+
+    var prepended: Int
+    var appended: Int
+
+
+def _integer_bounds[w: Int](xs: ImmSpan[Int, _]) -> Tuple[Int, Int]:
+    # At least w input values. All vector loads are full groups.
+    var p = xs.unsafe_ptr()
+    var lo = p.unsafe_load[width=w](0)
+    var hi = lo
+    var i = w
+    while len(xs) - i >= w:
+        var x = p.unsafe_load[width=w](i)
+        lo = min(lo, x)
+        hi = max(hi, x)
+        i += w
+    var a = Int(lo.reduce_min())
+    var b = Int(hi.reduce_max())
+    while i < len(xs):
+        a = min(a, xs[i])
+        b = max(b, xs[i])
+        i += 1
+    return a, b
+
+
+def _regular_bounds[w: Int](xs: ImmSpan[Float64, _]) -> Tuple[Float64, Float64]:
+    # A nonfinite bound makes the caller replay the original stream.
+    var p = xs.unsafe_ptr()
+    var lo = SIMD[DType.float64, w](xs[0])
+    var hi = lo
+    var i = 0
+    while len(xs) - i >= w:
+        var x = p.unsafe_load[width=w](i)
+        if not isfinite(x).reduce_and():
+            for j in range(w):
+                if not isfinite(x[j]):
+                    return x[j], x[j]
+        lo = min(lo, x)
+        hi = max(hi, x)
+        i += w
+    var a = lo.reduce_min()
+    var b = hi.reduce_max()
+    while i < len(xs):
+        if not isfinite(xs[i]):
+            return xs[i], xs[i]
+        a = min(a, xs[i])
+        b = max(b, xs[i])
+        i += 1
+    return a, b
+
+
+def _regular_indices[
+    w: Int
+](axis: GrowingRegularAxis, x: SIMD[DType.float64, w]) -> SIMD[DType.int, w]:
+    # Each finite value is already admitted. Accept a vector estimate
+    # only if every candidate lies on the grid and brackets its value.
+    comptime V = SIMD[DType.float64, w]
+    var o = V(axis._origin)
+    var s = V(axis._width)
+    var q = floor((x - o) / s)
+    var valid = q.ge(Float64(axis._first)) & q.lt(Float64(axis._stop))
+    valid &= q.fma(s, o).le(x) & (q + 1).fma(s, o).gt(x)
+    if valid.reduce_and():
+        return q.cast[DType.int]() - axis._first
+    var bins = SIMD[DType.int, w](0)
+    for j in range(w):
+        bins[j] = axis.index(x[j])
+    return bins
+
+
 struct GrowingHistogram[A: GrowingAxis, P: HistogramAccumulator = CountBins](
     Copyable, Movable, Sized
 ):
@@ -389,3 +462,115 @@ struct GrowingHistogram[A: GrowingAxis, P: HistogramAccumulator = CountBins](
     ) raises HistogramError -> AxisGrowth:
         """As fill(x,amount), with the policy unit."""
         return self.fill(x, Self.P.unit())
+
+    def _admit(mut self, a: Self.A.Coordinate, b: Self.A.Coordinate) -> Bool:
+        # Only used for monotone grid extensions. All intermediate
+        # lengths and edges then lie within the final valid interval.
+        var axis = self._axis.copy()
+        try:
+            var low = axis.update(a, self._limit)
+            var high = axis.update(b, self._limit)
+            self._axis = axis^
+            self._extend(low.shift)
+            self._extend(high.shift)
+            return True
+        except:
+            return False
+
+    def _known[
+        unit: Bool
+    ](
+        mut self, k: Int, amounts: ImmSpan[Self.P.Input, _], i: Int
+    ) raises HistogramError:
+        var amount: Self.P.Input
+        comptime if unit:
+            amount = Self.P.unit()
+        else:
+            amount = amounts[i]
+        var cell = Self.P.add(self._cell(k), amount)
+        self._put(k, cell)
+
+    def _batch[
+        width: Int, unit: Bool
+    ](
+        mut self,
+        xs: ImmSpan[Self.A.Coordinate, _],
+        amounts: ImmSpan[Self.P.Input, _],
+    ) raises HistogramError -> BatchGrowth:
+        comptime assert width in (1, 2, 4, 8, 16), "invalid growth width"
+        comptime if not unit:
+            if len(xs) != len(amounts):
+                raise HistogramError.length_mismatch
+        if not len(xs):
+            return BatchGrowth(0, 0)
+        var trial = self.copy()
+        var i = 0
+        # Preflight on a copy. Failed preflight must fall back so that
+        # earlier policy errors have the same priority as scalar fills.
+        comptime if width > 1 and Self.A == GrowingIntegerAxis:
+            if len(xs) >= width:
+                var keys = rebind[ImmSpan[Int, xs.origin]](xs)
+                var a, b = _integer_bounds[width](keys)
+                if trial._admit(
+                    rebind[Self.A.Coordinate](a), rebind[Self.A.Coordinate](b)
+                ):
+                    var low = rebind[GrowingIntegerAxis](trial._axis).low()
+                    while len(keys) - i >= width:
+                        var bins = (
+                            keys.unsafe_ptr().unsafe_load[width=width](i) - low
+                        )
+                        for j in range(width):
+                            trial._known[unit](Int(bins[j]), amounts, i + j)
+                        i += width
+        elif width > 1 and Self.A == GrowingRegularAxis:
+            if len(xs) >= width:
+                var keys = rebind[ImmSpan[Float64, xs.origin]](xs)
+                var a, b = _regular_bounds[width](keys)
+                if trial._admit(
+                    rebind[Self.A.Coordinate](a), rebind[Self.A.Coordinate](b)
+                ):
+                    var axis = rebind[GrowingRegularAxis](trial._axis)
+                    while len(keys) - i >= width:
+                        var x = keys.unsafe_ptr().unsafe_load[width=width](i)
+                        var bins = _regular_indices[width](axis, x)
+                        for j in range(width):
+                            trial._known[unit](Int(bins[j]), amounts, i + j)
+                        i += width
+        while i < len(xs):
+            comptime if unit:
+                _ = trial.fill(xs[i])
+            else:
+                _ = trial.fill(xs[i], amounts[i])
+            i += 1
+        var growth = BatchGrowth(
+            len(trial._lower) - len(self._lower),
+            len(trial._upper) - len(self._upper),
+        )
+        self = trial^
+        return growth
+
+    def fill_all[
+        width: Int = 4
+    ](
+        mut self,
+        xs: ImmSpan[Self.A.Coordinate, _],
+        amounts: ImmSpan[Self.P.Input, _],
+    ) raises HistogramError -> BatchGrowth:
+        """Atomically apply paired inputs in order and return both growth counts.
+
+        Borrow equal lengths or raise length_mismatch. Empty is a no-op.
+        Width 1, 2, 4 (default), 8 or 16. Use O(1+B+g) scratch and
+        O(1+B+g+n) work plus axis copy, lookup and policy costs for B
+        old and g new bins and n inputs. No aliases survive.
+        """
+        return self._batch[width, False](xs, amounts)
+
+    def fill_all[
+        width: Int = 4
+    ](
+        mut self, xs: ImmSpan[Self.A.Coordinate, _]
+    ) raises HistogramError -> BatchGrowth:
+        """As fill_all(xs,amounts) with one policy unit per input."""
+        return self._batch[width, True](
+            xs, ImmSpan[Self.P.Input, ImmStaticOrigin]()
+        )
