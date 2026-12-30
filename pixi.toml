@@ -1193,6 +1193,7 @@ example-e-series = { depends-on = [
     "example-binomial-interval",
     "example-binomial-test",
     "example-csr-lower-solve",
+    "example-csr-upper-solve",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1560,6 +1561,7 @@ test-e-series = { depends-on = [
     "test-binomial-interval",
     "test-binomial-test",
     "test-csr-lower-solve",
+    "test-csr-upper-solve",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1827,6 +1829,8 @@ example-binomial-test = "mojo run --fp-mode contract=off -I src examples/binomia
 test-binomial-test = "mojo run --fp-mode contract=off -I src tests/test_binomial_test.mojo"
 example-csr-lower-solve = "mojo run --fp-mode contract=off -I src examples/csr_lower_solve.mojo"
 test-csr-lower-solve = "mojo run --fp-mode contract=off -I src tests/test_csr_lower_solve.mojo"
+example-csr-upper-solve = "mojo run --fp-mode contract=off -I src examples/csr_upper_solve.mojo"
+test-csr-upper-solve = "mojo run --fp-mode contract=off -I src tests/test_csr_upper_solve.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

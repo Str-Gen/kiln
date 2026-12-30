@@ -43,3 +43,17 @@ mutation, partial result or borrowed RHS escapes.
 The solve costs O(1+n+nnz) time with constant
 scratch besides the output. Implicit zeros do no
 arithmetic, which can affect the sign of a zero.
+
+## Upper systems
+
+`csr_upper(a)` and `csr_upper[True](a)` have the
+same borrowing, error and cost contracts as their
+lower counterparts. Check the first entry in
+each row for an invalid column below the diagonal
+and for the pivot. Validation still proceeds in
+ascending row order. During substitution, solve
+from row n−1 down to zero and visit stored
+off-diagonal columns in descending order.
+Each dependency then belongs to a row already
+solved. This order also matches the packed
+upper solver on shared nonzero terms.

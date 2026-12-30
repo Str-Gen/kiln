@@ -12763,3 +12763,10 @@ equality to the planted integers on both sides
 before comparing the dumps. These dyadic products,
 subtractions and divisions are representable
 with and without fusion. All 68,720 answers matched.
+
+For E366 repeat E365 over i < j with
+`upper_tag` and `unit_upper_tag`. Compare the
+68,720 answers to the same planted solutions.
+They all agreed. Repeat E365 after sharing
+the orientation code and require unchanged
+results.
