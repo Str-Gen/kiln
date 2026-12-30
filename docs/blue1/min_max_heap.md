@@ -2,7 +2,10 @@
 
 [Example](../../examples/min_max_heap.mojo) · [Native contracts](../../tests/test_min_max_heap.mojo)
 
-`MinMaxHeap[T]` starts empty and stores owned values in a List.
+`MinMaxHeap[T]()` starts empty. `MinMaxHeap(values^)` takes a List and
+arranges it bottom-up in O(n), sinking each internal node after its
+subtrees. `insert`, `minimum`, `maximum`, `extract_min` and `extract_max`
+are the textbook names for the operations below.
 The optional second compile-time argument is a strict weak ordering
 (default <). Keep it stable. Equal values are distinct and ties
 are unstable. `push` consumes a value. `peek_min` and `peek_max`

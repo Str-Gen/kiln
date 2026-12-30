@@ -109,5 +109,30 @@ def test_order_and_empty() raises:
         assert_equal(a.pop_max(), x)
 
 
+def test_bottom_up_construction() raises:
+    var seed = UInt64(4417)
+    for n in range(200):
+        var values = List[Int]()
+        for i in range(n):
+            seed = seed * 6364136223846793005 + 1442695040888963407
+            values.append(
+                Int(seed >> 40) % 50 if n % 3 else i * (n % 2 * 2 - 1)
+            )
+        var model = values.copy()
+        sort(model)
+        var h = MinMaxHeap(values^)
+        _audit(h, model)
+        if n:
+            assert_equal(h.minimum(), model[0])
+            assert_equal(h.maximum(), model[n - 1])
+            assert_equal(h.extract_max(), model.pop())
+        if n > 1:
+            assert_equal(h.extract_min(), model.pop(0))
+        h.insert(25)
+        model.append(25)
+        sort(model)
+        _drain(h, model, False)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

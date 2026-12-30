@@ -20,6 +20,15 @@ struct MinMaxHeap[
         """Create an empty heap in O(1)."""
         self._data = List[Self.T]()
 
+    def __init__(out self, var values: List[Self.T]):
+        """Take a list and arrange it bottom-up in O(n). Empty is valid."""
+        self._data = values^
+        for i in range(len(self) // 2 - 1, -1, -1):
+            if bit_width(UInt64(i + 1)) % 2:
+                self._sink[True](i)
+            else:
+                self._sink[False](i)
+
     def __len__(self) -> Int:
         """Return the number of items, counting duplicates, in O(1)."""
         return len(self._data)
@@ -58,6 +67,10 @@ struct MinMaxHeap[
             else:
                 self._rise[False](i)
 
+    def insert(mut self, var value: Self.T):
+        """Move in a value, as push does. O(log(n+2)) amortized."""
+        self.push(value^)
+
     def _max_index(self) -> Int:
         if len(self) == 1:
             return 0
@@ -76,6 +89,14 @@ struct MinMaxHeap[
         if not len(self):
             raise Error("empty min-max heap")
         return self._data[self._max_index()]
+
+    def minimum(self) raises -> ref[self._data[0]] Self.T:
+        """Borrow a minimum in O(1), as peek_min does."""
+        return self.peek_min()
+
+    def maximum(self) raises -> ref[self._data[0]] Self.T:
+        """Borrow a maximum in O(1), as peek_max does."""
+        return self.peek_max()
 
     def _sink[low: Bool](mut self, var i: Int):
         var n = len(self)
@@ -120,3 +141,11 @@ struct MinMaxHeap[
         if not len(self):
             raise Error("empty min-max heap")
         return self._remove[False](self._max_index())
+
+    def extract_min(mut self) raises -> Self.T:
+        """Move out a minimum, as pop_min does. O(log(n+1))."""
+        return self.pop_min()
+
+    def extract_max(mut self) raises -> Self.T:
+        """Move out a maximum, as pop_max does. O(log(n+1))."""
+        return self.pop_max()
