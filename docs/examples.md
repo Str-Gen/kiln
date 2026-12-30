@@ -93,6 +93,10 @@ Check each numerical contract for floating-point options such as
 | [Change priority after a meld](pairing-handles.md#f258--update-after-meld) | `example-pairing-update` |
 | [Erase a specific tied entry](pairing-handles.md#f259--erase-by-handle) | `example-pairing-erase` |
 | [Read and expire handles](pairing-handles.md#f260--check-the-handle-lifetime) | `example-pairing-lifetime` |
+| [Query a composite time slot](index-edits.md#f261--find-a-complete-key) | `example-index-composite` |
+| [Omit trailing fields in a search](index-edits.md#f262--find-a-tuple-prefix) | `example-index-prefix` |
+| [Edit a copy with conflict checks](index-edits.md#f263--modify-an-independent-copy) | `example-index-modify` |
+| [Restore a move-only record](index-edits.md#f264--modify-in-place-with-rollback) | `example-index-rollback` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
