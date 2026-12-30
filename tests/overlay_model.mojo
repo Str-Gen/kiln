@@ -109,3 +109,42 @@ def check_rectangles(a: OrthogonalPolygonSet, rects: List[IntRect]) raises:
     assert_equal(area, rectangle_union_area(rects))
     assert_equal(a.perimeter(), rectangle_perimeter(rects))
     assert_true(OrthogonalPolygonSet.from_rectangles(tiles) == a)
+
+
+def pair(s: Int) raises -> Tuple[OrthogonalPolygonSet, OrthogonalPolygonSet]:
+    """Deterministic rectangle multiset and alternating concave parity walks."""
+    var left = List[IntRect]()
+    var right = List[List[IntPoint]]()
+    for i in range(37 * s % 23):
+        var x = (53 * i + 7 * s) % 17 - 9
+        var y = (7 * i + 13 * s) % 19 - 9
+        var w = (19 * i + 5 * s) % 8
+        var h = (5 * i + 17 * s) % 8
+        left.append(IntRect(x, y, x + w, y + h))
+    for i in range(13 * s % 17):
+        var x = (31 * i + 11 * s) % 17 - 9
+        var y = (11 * i + 5 * s) % 19 - 9
+        var w = 2 + (17 * i + 7 * s) % 5
+        var h = 2 + (7 * i + 3 * s) % 5
+        var v: List[IntPoint] = [IntPoint(x, y), IntPoint(x + w, y)]
+        if (s + i) % 2:
+            v.append(IntPoint(x + w, y + 1))
+            v.append(IntPoint(x + 1, y + 1))
+            v.append(IntPoint(x + 1, y + h))
+        else:
+            v.append(IntPoint(x + w, y + h))
+        v.append(IntPoint(x, y + h))
+        if (i + s) % 3 == 0:
+            v.reverse()
+        right.append(v^)
+    return (
+        OrthogonalPolygonSet.from_rectangles(left),
+        OrthogonalPolygonSet(right),
+    )
+
+
+def box(
+    left: Int, bottom: Int, right: Int, top: Int
+) raises -> OrthogonalPolygonSet:
+    var rects: List[IntRect] = [IntRect(left, bottom, right, top)]
+    return OrthogonalPolygonSet.from_rectangles(rects)

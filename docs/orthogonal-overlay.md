@@ -121,3 +121,31 @@ Run `pixi run test-orthogonal-union` and
 `pixi run example-orthogonal-union` for the
 [model checks](../tests/test_orthogonal_union.mojo)
 and [courtyard example](../examples/orthogonal_union.mojo).
+
+## E318 · Intersection and shared area
+
+`a.intersection(b)` owns the positive-area intersection.
+Use the union sweep with logical AND as its compile-time
+rule. Equal endpoints are processed together, so strips
+touching only on a side or corner give no coverage. An
+empty operand yields empty. Ownership, aliasing, storage
+checks and worst-case cost match union.
+
+`a.intersects(b)` reports whether there is at least one
+shared cell. `a.intersection_area(b)` returns the exact
+Int area, zero when disjoint. Both accept aliases and
+use O(1) scratch with no allocation or mutation. Walk the
+two ordered strip streams, skipping all pairs without
+positive common width. For each overlap advance through
+the ordered y ranges in the same way. Whenever one interval
+ends first, that interval cannot meet a subsequent one in
+the other stream. A tied end consumes both intervals.
+This visits each positive-area contribution once.
+Stop at the first positive height for the predicate.
+Work is O((1+r)(1+s)) worst case for r and s tiles,
+including a possible grid of crossing strips.
+
+Run `pixi run test-orthogonal-intersection` for the
+[exhaustive masks and interval comparisons](../tests/test_orthogonal_intersection.mojo)
+and `pixi run example-orthogonal-intersection` for the
+[clipping example](../examples/orthogonal_intersection.mojo).

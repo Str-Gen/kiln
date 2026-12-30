@@ -11861,3 +11861,12 @@ queries. All 6,144 records, 172,032 fields, agreed. Native
 tests also cover retracing and the extreme coordinate box.
 Compiler probes reject a single flat vertex list as a list
 of walks and a rectangle list passed as a union operand.
+
+For E318 repeat the 2,048 E317 operand pairs with
+`C = A & B`. Emit C as above followed by a second record
+containing `!C.empty()` and `area(C)`. Check the first
+against the native intersection and the second against
+the allocation-free predicate and area query. All 4,096
+records, 61,440 fields, agreed. Native checks compare
+overlaps and positive intersections directly with the
+pinned standard library's half-open `Interval[Int]`.

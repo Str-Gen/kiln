@@ -60,6 +60,12 @@ struct _Join(_Rule):
         return a or b
 
 
+struct _Both(_Rule):
+    @staticmethod
+    def inside(a: Bool, b: Bool) -> Bool:
+        return a and b
+
+
 struct _Parity(_Rule):
     @staticmethod
     def inside(a: Bool, b: Bool) -> Bool:
@@ -108,14 +114,18 @@ def _collect(
     _collect(ys, lengths, 2 * node + 1, mid, hi, edges)
 
 
-def _common(a: ImmSpan[Int, _], b: ImmSpan[Int, _]) -> Int:
+def _common[first: Bool = False](a: ImmSpan[Int, _], b: ImmSpan[Int, _]) -> Int:
     var i = 0
     var j = 0
     var length = 0
     while i < len(a) and j < len(b):
         var lo = max(a[i], b[j])
         var hi = min(a[i + 1], b[j + 1])
-        length += max(0, hi - lo)
+        if lo < hi:
+            comptime if first:
+                return 1
+            else:
+                length += hi - lo
         if a[i + 1] == hi:
             i += 2
         if b[j + 1] == hi:
@@ -403,3 +413,53 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
         Use O(1+r+s) scratch and space linear in the output.
         """
         return self._overlay[_Join](other)
+
+    def intersection(self, other: Self) raises OrthogonalError -> Self:
+        """Own the positive-area intersection. An empty operand gives empty.
+
+        Borrow both sets, allowing aliases. Same slab visits, complexity
+        and storage checks as union. Shared sides alone contribute nothing.
+        """
+        if self.is_empty() or other.is_empty():
+            return Self()
+        return self._overlay[_Both](other)
+
+    def _overlap[first: Bool](self, other: Self) -> Int:
+        var area = 0
+        var i = 0
+        var j = 0
+        while i < len(self._strips) and j < len(other._strips):
+            var a = self._strips[i]
+            var b = other._strips[j]
+            var left = max(a.left, b.left)
+            var right = min(a.right, b.right)
+            if left < right:
+                var height = _common[first](
+                    self._edges[a.start : a.stop],
+                    other._edges[b.start : b.stop],
+                )
+                comptime if first:
+                    if height:
+                        return 1
+                else:
+                    area += (right - left) * height
+            # A strip ending at this boundary cannot meet a later
+            # strip of the other set. An equal end consumes both.
+            i += Int(a.right == right)
+            j += Int(b.right == right)
+        return area
+
+    def intersects(self, other: Self) -> Bool:
+        """Stop on the first shared cell. Empty or boundary-only gives false.
+
+        Read-only, no allocation. O((1+r)(1+s)) worst-case work for
+        r and s tiles, O(1) scratch.
+        """
+        return Bool(self._overlap[True](other))
+
+    def intersection_area(self, other: Self) -> Int:
+        """Return exact area without constructing tiles. Zero for empty.
+
+        Read-only. O((1+r)(1+s)) worst-case work and O(1) scratch.
+        """
+        return self._overlap[False](other)
