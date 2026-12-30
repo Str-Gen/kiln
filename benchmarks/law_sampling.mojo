@@ -1,46 +1,17 @@
 """Isolate seeded draws, batch transformations and mixture setup costs."""
 
 from std.benchmark import keep
-from std.collections import ImmSpan, MutSpan
-from std.math import isfinite, round
-from std.time import perf_counter_ns
+from std.collections import ImmSpan
+from std.math import round
 from datastructures import (
     CauchySampler,
     HyperexponentialSampler,
     LaplaceSampler,
     LognormalSampler,
-    MT19937,
     RandomSampler,
 )
-from timing import header, measure, report
-
-
-def _draws[
-    S: RandomSampler
-](name: StringSpan, sampler: S, n: Int) raises where S.Output == Float64:
-    # Each timed batch starts at the same seed. The two implementations
-    # consume different numbers of words. Keep every generated value and
-    # compare finite counts here, with distribution checks outside timing.
-    var data = List[Float64](length=n + 2, fill=-1)
-    var reps = max(4, 32768 // n)
-    for j in range(-2, 7):
-        var stream = MT19937(20261230)
-        var count = 0
-        var start = perf_counter_ns()
-        for _ in range(reps):
-            sampler.sample_into(
-                stream,
-                rebind[MutSpan[S.Output, origin_of(data)]](
-                    Span(data)[1 : n + 1]
-                ),
-            )
-            keep(data)
-            for i in range(1, n + 1):
-                count += Int(isfinite(data[i]))
-        var elapsed = perf_counter_ns() - start
-        if count != reps * n or data[0] != -1 or data[n + 1] != -1:
-            raise Error("invalid draw or overwritten endpoint")
-        report(name, n, "native", j, reps, elapsed, count)
+from sampler_timing import measure_finite
+from timing import header, measure
 
 
 def _transform[
@@ -108,7 +79,7 @@ def _mixture(n: Int) raises:
             return Int.min
 
     measure("conditional", n, "native", 16384, wait)
-    _draws("phases-" + String(n), s, 257)
+    measure_finite("phases-" + String(n), s, 257)
 
 
 def main() raises:
@@ -117,9 +88,9 @@ def main() raises:
     var cauchy = CauchySampler(1.5, 2.25)
     var lognormal = LognormalSampler(-0.5, 0.75)
     for n in [7, 33, 257, 4099]:
-        _draws("laplace", laplace, n)
-        _draws("cauchy", cauchy, n)
-        _draws("lognormal", lognormal, n)
+        measure_finite("laplace", laplace, n)
+        measure_finite("cauchy", cauchy, n)
+        measure_finite("lognormal", lognormal, n)
         var p = List[Float64](capacity=n + 1)
         var z = List[Float64](capacity=n + 1)
         p.append(0)
