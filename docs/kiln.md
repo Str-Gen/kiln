@@ -132,6 +132,7 @@ stems. The initializer remains the compatibility layer.
 | F325–F328 unordered pointer owners | `PointerHashMap`, `HashMap` | [Hash-indexed owners, checked insertion, extraction and transfer](pointer-hash.md) |
 | F329–F332 program options | `OptionSchema`, `OptionStyle`, `OptionValues.notify`, `on_option` | [Positionals, implicit values, styles and typed notifications](program-options.md) |
 | F333–F336 Graphviz input | `DOTLexer`, `DOTDefaults`, `DOTTopology`, `read_graphviz` | [DOT tokens, scoped defaults, chains and document input](read-graphviz.md) |
+| F337–F340 JSON Patch | `json_equal`, `json_test`, `json_decode_patch`, `json_encode_patch` | [Exact decimal equality, test guards and patch wire format](json-patch.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

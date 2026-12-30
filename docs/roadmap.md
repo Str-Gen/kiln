@@ -150,6 +150,7 @@ See the last row for the latest reviewed F-series group.
 | F325–F328 | [Hash-indexed owners, checked insertion, extraction and transfer](pointer-hash.md) | [Wave 82](f-series/review-wave82.md) |
 | F329–F332 | [Positionals, implicit values, styles and typed notifications](program-options.md) | [Wave 83](f-series/review-wave83.md) |
 | F333–F336 | [DOT tokens, scoped defaults, chains and document input](read-graphviz.md) | [Wave 84](f-series/review-wave84.md) |
+| F337–F340 | [Exact decimal equality, test guards and patch wire format](json-patch.md) | [Wave 85](f-series/review-wave85.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

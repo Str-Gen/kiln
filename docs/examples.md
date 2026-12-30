@@ -169,6 +169,10 @@ Check each numerical contract for floating-point options such as
 | [Inherit DOT settings](read-graphviz.md#f334--scoped-attributes) | `example-dot-defaults` |
 | [Build named edge chains](read-graphviz.md#f335--named-nodes-and-chains) | `example-dot-chains` |
 | [Read a graph with nested defaults](read-graphviz.md#f336--graphviz-documents) | `example-read-graphviz` |
+| [Compare JSON subtrees exactly](json-patch.md#f337--structural-equality) | `example-json-equal` |
+| [Guard an edit with a JSON test](json-patch.md#f338--testing-an-edit-precondition) | `example-json-test` |
+| [Read a JSON Patch plan](json-patch.md#f339--decoding-a-patch) | `example-json-decode-patch` |
+| [Emit bounded JSON Patch text](json-patch.md#f340--encoding-a-patch) | `example-json-encode-patch` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
