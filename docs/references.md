@@ -10992,3 +10992,43 @@ shift k to `rotate(begin() + (n - (k % n)) % n)` in C++. All
 extremes, exact nontrivial move counts and destructor counts are
 also checked natively. Use the pinned Deque only for nonempty
 inputs with shifts reduced to at most one turn before rotating.
+
+For F248 take every capacity c from 0 through 25, each length
+0 through c and all head offsets below c (one case for c = 0).
+Advance with push and pop as in F247. Fill from one in increasing
+order. Call clone, check for distinct element addresses, change
+each source value to −1 and compare all cloned values. All 5,851
+rows matched. Check capacities separately. Boost clone constructs
+from the live range and reserves exactly its length. Kiln retains
+source capacity. Native failure injection checks cleanup at each
+position and a custom factory for immovable objects.
+
+### Pointer ring timing procedure
+
+Run the [native driver](../benchmarks/pointer_ring.mojo) under the
+[timing protocol](f-series/verification.md). Use 7, 65, 257, 4099
+and 65539 separately owned signed 64-bit integers starting at zero
+in ascending order. No randomness. Use separate prefilled rings
+of capacity n unless stated otherwise. Retain the ring at each
+transition. Repeat max(2, floor(4096/n)) times per sample unless
+specified below.
+
+- Mode 0 builds and drops a complete ring including payloads.
+  Mode 3 clones and drops a separate full ring. Both consume
+  the final element.
+- Modes 1 and 2 rotate right by floor(n/3) elements and consume
+  the first. Use 65536 repetitions on full rings and
+  max(16, floor(131072/n)) at capacity n+3. Keep the rotation
+  state across repetitions. Compare the latter with pinned
+  Deque of unique owners, initialized with at least n+3 slots.
+- Mode 4 moves the entire ring to an empty one of equal capacity
+  and back, 65536 times. Use swap in Boost. Mode 6 moves only
+  the first floor(n/2) owners and restores them on the left.
+  Use pop_front and push_back in Boost, then pop_back and
+  push_front. Consume the last element of each destination.
+- Mode 5 allocates one extra owner of value n. Append it to a
+  full ring and feed the displaced owner into the next insertion.
+  After n+1 insertions the original order is restored. Consume
+  the extra value and the final resident before releasing the
+  extra allocation. In Boost pop the old front before each push
+  to retain that owner.

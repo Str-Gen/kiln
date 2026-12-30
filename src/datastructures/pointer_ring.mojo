@@ -118,3 +118,30 @@ struct PointerCircularBuffer[T: Deinitable](Movable, Sized):
         for shorter displacement d. O(1) scratch. No payload moves.
         """
         self._items.rotate(steps)
+
+    def clone_with(
+        self, duplicate: Some[def(Self.T) raises -> OwnedPointer[Self.T]]
+    ) raises -> Self:
+        """Clone in logical order into a fresh ring of the same capacity.
+
+        The policy must return a fresh owner per payload. No calls on
+        empty input. On failure release the completed prefix and propagate
+        the error. Keep source intact and retain external callback effects.
+        O(n+1) time plus allocation and policy costs, O(1) extra scratch.
+        """
+        var result = Self(self.capacity())
+        for i in range(len(self)):
+            # i is below source length, hence an empty slot is available.
+            _ = result.append(duplicate(self[i]))
+        return result^
+
+    def clone(self) raises -> Self where conforms_to(Self.T, Copyable):
+        """Use ordinary payload copies in fresh owners. Same costs as clone_with.
+        """
+
+        def duplicate(value: Self.T) raises -> OwnedPointer[Self.T]:
+            return OwnedPointer[Self.T](
+                init_with=lambda () -> Self.T: value.copy()
+            )
+
+        return self.clone_with(duplicate)

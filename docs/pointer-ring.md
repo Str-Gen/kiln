@@ -96,3 +96,27 @@ transfers, O(1+min(r,n−r)) time and O(1) scratch with constant-cost
 moves. This is optimal for the contiguous circular layout since the
 two runs need different physical displacements modulo capacity when
 n is below capacity.
+
+## F248 · Clone live payloads
+
+[Example](../examples/pointer_ring_clone.mojo) · [Tests](../tests/test_pointer_ring_clone.mojo)
+
+`clone()` is available for copyable payloads. Each new allocation
+contains one ordinary copy, following T's semantics for nested shared
+state. Use `clone_with(duplicate)` for a custom rule, including for
+immovable resources. The rule receives a read-only borrow of each
+live payload in logical order and must return a fresh OwnedPointer
+of the same type or raise. Neither operation consumes the ring.
+
+The clone keeps capacity, length and order. Internal head placement
+may differ. There are no callbacks on empty input. Reserve all slots
+first. After k successful calls the result owns exactly k fresh
+payloads. No insertion can evict since k never exceeds source length.
+If a callback raises, destruction of the partial result releases all
+completed clones and propagates the error. The source remains intact.
+External effects of callback calls are visible.
+
+Allow O(n+1) time plus allocation and policy costs and O(1+capacity)
+output slots plus the new objects. Scratch is O(1) beyond the callback
+and result. Cloning and ownership transfer are ordered scalar operations.
+A vector load cannot substitute for arbitrary effectful constructors.
