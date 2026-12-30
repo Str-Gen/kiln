@@ -35,11 +35,17 @@ struct BFSEvent(ImplicitlyCopyable):
     var depth: Int
 
 
-def _walk[
+def bfs_events[
     G: DirectedGraph
 ](
     graph: G, source: Int, visit: Some[def(BFSEvent) raises -> Bool]
 ) raises -> Bool:
+    """Deliver independent events until completion (True) or a stop (False).
+
+    Borrow a stable graph. Invalid size or source, including empty, raises
+    before callbacks. Graph and visitor errors propagate immediately with
+    prior effects intact. O(V+E+1) worst time plus calls, O(V+1) scratch.
+    """
     comptime K = BFSEventKind
     var n = graph.vertex_count()
     if n < 0 or n > _MAX_VERTICES or source < 0 or source >= n:
@@ -101,5 +107,5 @@ def collect_bfs_events[
         events.append(e)
         return True
 
-    _ = _walk(graph, source, collect)
+    _ = bfs_events(graph, source, collect)
     return events^

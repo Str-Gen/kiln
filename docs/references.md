@@ -14185,3 +14185,9 @@ adjacency list and CSR representations.
   order, including both endpoints, position and source depth.
   Set root depth to zero and propagate on tree edges. Compare
   all 3,072 traces including initialize for unreachable vertices.
+- F410 repeats both F409 phases for masks from 0 to 511 by
+  sevens. Stop after event 1 through 48 independently. Throw a
+  dedicated C++ stop marker after recording that event and catch
+  outside the traversal. Compare completion and the full delivered
+  prefix over 21,312 runs. Native tests inject visitor errors at
+  every position and a graph error on the second neighbor.

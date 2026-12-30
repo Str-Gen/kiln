@@ -31,3 +31,17 @@ until the row is complete. Signed (distance + 1) encodes gray or
 black, zero means unseen. O(V+E+1) worst-case time, including List
 growth, O(V+1) traversal scratch and O(V+E+1) output. Unreachable
 edges are never read. Record order is sequential and deterministic.
+
+## F410 · Stop a visitor
+
+`bfs_events(graph, source, visit)` delivers the same events to
+a possibly raising callback. Return True after the last finish
+if every callback returns True. Return False immediately when
+one returns False, including at the last event. Keep the graph
+stable throughout. Invalid inputs fail before the first call.
+Visitor and graph errors propagate, preserving the delivered
+prefix including any callback effects before a raise. No further
+edge access, callbacks or synthetic finish events follow a stop
+or error. Each record is independent and can be saved. No output
+buffer is required. Worst-case O(V+E+1) time plus callbacks and
+O(V+1) scratch, including for a short circuit after initialization.
