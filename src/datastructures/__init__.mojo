@@ -309,6 +309,7 @@ from .adjacent_filtered import (
 from .uniqued import uniqued, unique_lanes
 from .strided_view import StridedView, ViewError, pack_strided
 from .sparse_matrix import BandedMatrix, CSRMatrix, SparseEntry
+from .csr_solve import CSRTriangular, csr_lower
 from .dense_matrix import (
     LUFactorization,
     triangular_solve,

@@ -12734,3 +12734,32 @@ Use binary64 arithmetic and repeat the same
 alternatives, widths and comparisons. All
 491,520 fields passed, worst relative error
 3.02e−13.
+
+## Boost.uBLAS sparse triangular solves
+
+Use [Boost.uBLAS](https://github.com/boostorg/ublas/tree/212d9b43ad02080bb5a5d8729fcbc2e281516708)
+`include/boost/numeric/ublas/{matrix,matrix_sparse,triangular,vector}.hpp`
+from [Boost](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under BSL-1.0. Use the E-series frozen include
+root and optimized C++17 and Mojo builds. The
+pinned stdlib supplies scalar and SIMD fused
+multiply-add. For common shapes use Kiln's
+separately packed `TriangularMatrix` as a native
+check, plus planted answers for the sparse contract.
+
+For E365 run `inplace_solve` on a row-major
+`compressed_matrix<double>` and a dense vector,
+first with `lower_tag`, then `unit_lower_tag`.
+For s from 0 through 1023 use n = 1 + s mod 67.
+For each i > j store the nonzero values
+((3i+5j+s) mod 9 − 4)/16 where (97i+31j+13s)
+mod 23 is less than 1 + s mod 7. Use diagonal
+−2 when i+s is odd, 4 otherwise. In unit mode
+omit even diagonal entries and store one at odd
+indices. Complete the row offsets. Plant xᵢ =
+(17i+s) mod 29 − 14 and accumulate the right side
+from the mathematical entries. Require exact
+equality to the planted integers on both sides
+before comparing the dumps. These dyadic products,
+subtractions and divisions are representable
+with and without fusion. All 68,720 answers matched.

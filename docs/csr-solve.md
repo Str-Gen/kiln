@@ -1,0 +1,45 @@
+# Sparse triangular substitution
+
+[Source](../src/datastructures/csr_solve.mojo) · [Canonical compressed rows](sparse-matrix.md) · [Boost checks](references.md#boostublas-sparse-triangular-solves)
+
+## Lower systems
+
+`csr_lower(a)` validates a square lower triangular
+`CSRMatrix` with nonzero diagonal and returns a
+`CSRTriangular` view. Use `csr_lower[True](a)` to
+request unit pivots. A unit pivot may be absent or
+stored as one. This includes rows with no entries.
+Use `order()` to get n in O(1). The immutable view
+borrows its matrix, takes constant storage and
+copies in O(1). Finish all borrows before moving
+or destroying the owner.
+
+Construction checks square shape then visits rows
+in increasing order. Columns are strictly increasing
+and all stored values are finite and nonzero.
+Thus the last entry alone suffices to check a lower
+row. A column above the row index or a stored
+non-unit pivot in unit mode raises
+`MatrixError.invalid_shape()`. A missing explicit
+pivot raises `singular_pivot(i)` at its zero-based
+row. A duplicate sum that cancels has already
+been removed during CSR construction. Validation
+costs O(1+n) time even on a dense triangle.
+
+`view.solve(rhs)` checks the borrowed vector's length
+against n then checks every value for finiteness.
+Errors are `incompatible_shapes()` and `nonfinite_input()`.
+Before solving row i, all its earlier dependencies
+already hold their solutions. Subtract the stored
+off-diagonal terms with one fused multiply-add each
+in ascending column order. Divide by the pivot in
+explicit mode. This solves the next equation and
+extends the invariant. An unrepresentable result
+raises `arithmetic_failure()`. No pivoting or
+conditioning estimate is implied.
+
+Return an independent list, empty for n = 0. No
+mutation, partial result or borrowed RHS escapes.
+The solve costs O(1+n+nnz) time with constant
+scratch besides the output. Implicit zeros do no
+arithmetic, which can affect the sign of a zero.

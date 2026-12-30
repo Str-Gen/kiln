@@ -430,3 +430,17 @@ and direct enumeration of the sampling distribution.
 | E362 | Upper Clopper–Pearson limit. | Invert the inclusive CDF and check zero successes. |
 | E363 | Central interval from a confidence level. | Enumerated coverage, nesting, empty data and reflection. |
 | E364 | Directional and doubled smaller inclusive p-values. | Finite sums, discrete endpoints, repeated null probabilities and SIMD tails. |
+
+## Wave 92 · Sparse triangular solves
+
+Validate the sorted endpoints of canonical CSR rows
+and retain the matrix origin for repeated solves.
+Compare [Boost.uBLAS substitution](../docs/references.md#boostublas-sparse-triangular-solves)
+with planted answers and the packed triangular API.
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E365 | Lower solve with explicit or implicit unit pivots. | Reconstruct the RHS, validate endpoints and test owner lifetimes. |
+| E366 | Upper solve with reverse substitution. | Check reverse accumulation, missing pivots and arithmetic failure. |
+| E367 | Apply either transposed system without forming the transpose. | Explicit transpose, solution recovery and order-sensitive cases. |
+| E368 | Solve row-major batches of independent RHS columns. | Scalar equivalence, unaligned tails, empty shapes and all policies. |
