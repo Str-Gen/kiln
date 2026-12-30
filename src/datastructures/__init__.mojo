@@ -670,6 +670,10 @@ from .dijkstra_queue import (
     DijkstraQueue,
     IndexedDijkstraQueue,
     FibonacciDijkstraQueue,
+    VertexQueue,
+    VertexQueuePolicy,
+    IndexedVertexQueue,
+    FibonacciVertexQueue,
 )
 from .weighted_graph_algorithms import (
     WeightedEdge,

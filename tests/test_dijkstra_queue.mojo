@@ -5,6 +5,9 @@ from datastructures import (
     DijkstraQueue,
     IndexedDijkstraQueue,
     FibonacciDijkstraQueue,
+    VertexQueue,
+    IndexedVertexQueue,
+    FibonacciVertexQueue,
     PriorityEntry,
     dijkstra,
 )
@@ -81,6 +84,10 @@ def test_addressable_priorities() raises:
 
 def _same(n: Int, edges: List[WeightedEdge], source: Int) raises:
     var default_result = dijkstra(n, edges, source)
+    var indexed = dijkstra[IndexedDijkstraQueue](n, edges, source)
+    assert_equal(indexed.distances, default_result.distances)
+    assert_equal(indexed.parents, default_result.parents)
+    assert_equal(indexed.parent_edges, default_result.parent_edges)
     var fibonacci = dijkstra[FibonacciDijkstraQueue](n, Span(edges), source)
     var scan = dijkstra[_Scan](n, edges, source)
     assert_equal(fibonacci.distances, default_result.distances)
@@ -165,6 +172,64 @@ def test_validation_and_nonoptimal_overflow() raises:
             _ = dijkstra[FibonacciDijkstraQueue](3, inputs, 0)
     with assert_raises():
         _ = dijkstra[FibonacciDijkstraQueue](3, edges, 3)
+
+
+def _model[
+    Q: VertexQueue, n: Int
+](mut queue: Q, convert: def(Int) thin -> Q.Priority) raises:
+    # Mixed insertions, decreases and removals against a dense scan. Two
+    # drains per queue also cover storage reuse.
+    var state = UInt64(n)
+    for _ in range(2):
+        var keys = List[Int](length=n, fill=Int.max)
+        var live = 0
+        for step in range(40 * n):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var v = Int((state >> 33) % UInt64(n))
+            if live and (state >> 60 < 5 or step >= 38 * n):
+                var best = 0
+                for i in range(1, n):
+                    if keys[i] < keys[best]:
+                        best = i
+                assert_equal(queue.pop_min().id, best)
+                keys[best] = Int.max
+                live -= 1
+            elif step < 38 * n:
+                var fresh = keys[v] == Int.max
+                var key = Int((state >> 20) % 64) - 32
+                if not fresh:
+                    key = keys[v] - 1 - Int((state >> 20) % 8)
+                    with assert_raises():
+                        queue.improve(v, convert(keys[v]))
+                queue.improve(v, convert(key))
+                keys[v] = key
+                live += Int(fresh)
+            assert_equal(len(queue), live)
+        while live:
+            _ = queue.pop_min()
+            live -= 1
+        with assert_raises():
+            _ = queue.min_priority()
+
+
+def _signed(x: Int) -> Int64:
+    return Int64(x)
+
+
+def _pair(x: Int) -> Tuple[Int64, Int]:
+    # Floor division keeps the lexicographic order equal to the key order.
+    return (Int64(x // 4), x - x // 4 * 4)
+
+
+def test_signed_and_tuple_priorities() raises:
+    var a = IndexedVertexQueue[Int64](33)
+    _model[n=33](a, _signed)
+    var b = FibonacciVertexQueue[Int64](33)
+    _model[n=33](b, _signed)
+    var c = IndexedVertexQueue[Tuple[Int64, Int]](33)
+    _model[n=33](c, _pair)
+    var d = FibonacciVertexQueue[Tuple[Int64, Int]](33)
+    _model[n=33](d, _pair)
 
 
 def main() raises:

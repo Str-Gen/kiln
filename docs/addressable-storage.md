@@ -115,8 +115,8 @@ use O(s+1) extra space and traverse iteratively.
 
 Both list and immutable span overloads use the same
 [checked path algorithm](weighted-graph-algorithms.md#dijkstra).
-`dijkstra(V, edges, source)` selects `IndexedDijkstraQueue`.
-`dijkstra[FibonacciDijkstraQueue](V, edges, source)` changes the queue.
+`dijkstra(V, edges, source)` selects `FibonacciDijkstraQueue`.
+`dijkstra[IndexedDijkstraQueue](V, edges, source)` changes the queue.
 Both select the smaller vertex ID on equal distances and keep the first
 edge on equal path weights. The indexed version costs O(V+E+(V+E)log(V+1)+1).
 The Fibonacci version costs O(E+V log(V+1)+1). Both use O(V+E+1) space.
@@ -130,3 +130,8 @@ negative distances, non-improvements and empty pops. The algorithm
 only issues valid calls. There are at most E+1 improvements and V
 extractions. See the [review](f-series/review-wave20.md) for measured
 overhead on two graph shapes and the heap invariants.
+
+Both built-in types are also a `VertexQueuePolicy`, which supplies a queue
+for any ordered priority type. A policy defines `Queue[T]`, a `VertexQueue`
+whose `Priority` is T. `IndexedVertexQueue[T]` and `FibonacciVertexQueue[T]`
+are the built-in ones and also work alone.

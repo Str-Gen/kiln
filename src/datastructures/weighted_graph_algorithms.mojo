@@ -7,7 +7,7 @@ from std.collections import ImmSpan, Span
 from std.sys import size_of
 from .disjoint_set import DisjointSet
 from .indexed_priority_queue import PriorityEntry
-from .dijkstra_queue import DijkstraQueue, IndexedDijkstraQueue
+from .dijkstra_queue import DijkstraQueue, FibonacciDijkstraQueue
 from .priority_queue import PriorityQueue
 
 
@@ -104,7 +104,7 @@ def _weighted_adjacency(
 
 
 def dijkstra[
-    Queue: DijkstraQueue = IndexedDijkstraQueue
+    Queue: DijkstraQueue = FibonacciDijkstraQueue
 ](
     vertex_count: Int, edges: List[WeightedEdge], source: Int
 ) raises -> DijkstraResult:
@@ -113,7 +113,7 @@ def dijkstra[
 
 
 def dijkstra[
-    Queue: DijkstraQueue = IndexedDijkstraQueue
+    Queue: DijkstraQueue = FibonacciDijkstraQueue
 ](
     vertex_count: Int, edges: ImmSpan[WeightedEdge, _], source: Int
 ) raises -> DijkstraResult:
@@ -125,8 +125,9 @@ def dijkstra[
     overflowing nonoptimal walks do not cause failure. Unreachable is -1.
     Extract equal distances by vertex ID; strict improvements retain the first
     equal path, scanning outgoing edges in input order. Input is unchanged.
-    Each built-in queue holds at most V entries. Indexed (default) takes
-    O(V+E+(V+E)log(V+1)+1) time. Fibonacci takes O(E+V log(V+1)+1).
+    Each built-in queue holds at most V entries. Fibonacci (default) takes
+    O(E+V log(V+1)+1) time. Indexed takes O(V+E+(V+E)log(V+1)+1), often
+    faster on sparse graphs with few distance decreases.
     Both use O(V+E+1) work and result space. Other queues determine
     the cost of at most E+1 improvements and V extractions.
     No references escape; allocation failure follows stdlib behavior.

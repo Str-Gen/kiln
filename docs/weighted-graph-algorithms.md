@@ -34,9 +34,9 @@ destruction cost O(V+1), move O(1). Assignment also destroys the old destination
 
 ## Dijkstra
 
-Use `dijkstra(V, edges, source)` for the default indexed priority queue.
-`dijkstra[FibonacciDijkstraQueue](V, edges, source)` uses an addressable
-Fibonacci heap. Both overloads accept [custom queues](addressable-storage.md#choosing-a-dijkstra-queue).
+Use `dijkstra(V, edges, source)` for the default addressable Fibonacci heap.
+`dijkstra[IndexedDijkstraQueue](V, edges, source)` uses an indexed binary heap,
+often faster on sparse graphs with few distance decreases. Both overloads accept [custom queues](addressable-storage.md#choosing-a-dijkstra-queue).
 The Fibonacci queue also checks that the slot storage for V and
 geometric growth fit in an Int before constructing adjacency.
 
@@ -74,11 +74,11 @@ unweighted `DirectedGraph` interface. The settled-set invariant is the standard
 Dijkstra invariant: popped minimum tentative distances are final because all
 edge weights are nonnegative. Relaxation preserves the best known representable
 path to every unsettled vertex. Each vertex enters/leaves the queue at most once;
-there are at most E decreases. The indexed heap stores at most V entries and
+there are at most E decreases. Either heap stores at most V entries and
 avoids a duplicate-entry O(E) heap.
 
-Total indexed time is O(V+E+(V+E)log(V+1)+1). Fibonacci time is
-O(E+V log(V+1)+1). Queue growth costs O(V+1) over the whole invocation.
+Total Fibonacci time is O(E+V log(V+1)+1). Indexed time is
+O(V+E+(V+E)log(V+1)+1). Queue growth costs O(V+1) over the whole invocation.
 Each queue retains its storage until the end of the search.
 Output is O(V+1); total auxiliary/output space is O(V+E+1), including temporary
 CSR indices. Bounds assume constant-time scalar operations and exclude allocator

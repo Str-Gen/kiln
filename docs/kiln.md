@@ -235,7 +235,7 @@ dependencies together when integrating the modules.
    package. Test old and new consumers from both sources and compiled packages.
    Keep the red-black tree and its ordered wrappers together until the wrappers
    no longer import private `_Link`. Keep flat map with flat set and `MapEntry`.
-3. Move graph after heap and ranges. Dijkstra and A* use the indexed queue and heavy-light
+3. Move graph after heap and ranges. Dijkstra and A* use the Fibonacci and indexed queues and heavy-light
    decomposition uses the segment tree. Keep SCC and 2-SAT beside the graph
    representation while they share private limits.
 4. Isolate objective and random policies before moving optimization. Several
