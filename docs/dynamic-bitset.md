@@ -159,3 +159,26 @@ that word. Otherwise clear the bit so padding remains zero and a
 later push of false cannot expose stale data. Removal takes O(1)
 time and scratch. The backing list retains capacity for later
 growth. Use `resize(0)` to release it.
+
+## F367 · Append packed blocks
+
+`bits.append_blocks[width](blocks, order=BitOrder.lsb_first)`
+borrows m numeric UInt64 words in order. Append all 64 bits per
+word, from bit 0 to bit 63 for lsb_first or the reverse for
+msb_first. The starting bit position may be arbitrary. Empty
+input makes no change. Reject a new length beyond Int.max before
+mutation. No borrow escapes. Earlier positions stay unchanged.
+
+Use a scalar width of one by default. Widths 2, 4, 8, 16, 32
+and 64 use complete groups with scalar tails. Require only natural
+word alignment. For a starting offset r in 1 through 63, OR the
+low 64−r bits into the existing zero padding. Each following
+word takes r high bits from its predecessor and 64−r low bits
+from its own input. Shift the final r bits down into a zero-padded
+word. The aligned path writes independent whole words directly.
+All reads, including shifted groups, stay within the source.
+
+Use O(width) scratch and add m words. Geometric List growth gives
+O(1+m) amortized work in an append sequence starting from empty.
+A reallocation with k existing words can take O(1+k+m) time and
+peak space. The input need only live through this call.

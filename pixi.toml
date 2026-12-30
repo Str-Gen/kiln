@@ -373,6 +373,7 @@ test-f-series = { depends-on = [
     "test-sample-sort-by",
     "test-bit-push",
     "test-bit-pop",
+    "test-bit-append",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -741,6 +742,7 @@ example-f-series = { depends-on = [
     "example-sample-sort-by",
     "example-bit-push",
     "example-bit-pop",
+    "example-bit-append",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1474,6 +1476,8 @@ test-bit-push = "mojo run -I src tests/test_bit_push.mojo"
 example-bit-push = "mojo run -I src examples/bit_push.mojo"
 test-bit-pop = "mojo run -I src tests/test_bit_pop.mojo"
 example-bit-pop = "mojo run -I src examples/bit_pop.mojo"
+test-bit-append = "mojo run -I src tests/test_bit_append.mojo"
+example-bit-append = "mojo run -I src examples/bit_append.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

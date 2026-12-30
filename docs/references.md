@@ -13289,3 +13289,9 @@ F366 drains every F365 result to empty. Compare the returned
 Boolean to the final bit read before Boost pop_back, then compare
 the new length, count and word checksum. All 50,310 removals
 agreed. Empty-pop rejection is a separate native check.
+
+F367 starts with 0 through 129 one bits, appends 0 through 131
+blocks from the F365 stream, and checks size, count, any and
+the F365 checksum. For msb_first reverse each block with a C++
+bit loop before Boost append. Use a range offset by one word,
+native width eight and both orders. All 34,320 observations agreed.

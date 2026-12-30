@@ -107,6 +107,37 @@ def _count_words[
     return total
 
 
+@always_inline
+def _pack_blocks[
+    width: Int, reverse: Bool, shifted: Bool
+](src: ImmSpan[UInt64, _], i: Int, r: Int) -> SIMD[DType.uint64, width]:
+    # SAFETY: the caller bounds each group by the output length,
+    # one shorter than src for the shifted load at i + 1.
+    var ptr = src.unsafe_ptr()
+    var lo = ptr.unsafe_load[width=width, alignment=8](i)
+    comptime if reverse:
+        lo = bit_reverse(lo)
+    comptime if shifted:
+        var hi = ptr.unsafe_load[width=width, alignment=8](i + 1)
+        comptime if reverse:
+            hi = bit_reverse(hi)
+        return (lo >> UInt64(64 - r)) | (hi << UInt64(r))
+    else:
+        return lo
+
+
+def _write_blocks[
+    width: Int, reverse: Bool, shifted: Bool
+](src: ImmSpan[UInt64, _], dst: MutSpan[UInt64, _], r: Int):
+    var end = len(dst) - len(dst) % width
+    var ptr = dst.unsafe_ptr()
+    for i in range(0, end, width):
+        var word = _pack_blocks[width, reverse, shifted](src, i, r)
+        ptr.unsafe_store[width=width, alignment=8](i, word)
+    for i in range(end, len(dst)):
+        dst[i] = _pack_blocks[1, reverse, shifted](src, i, r)
+
+
 struct DynamicBitSet(Copyable, Movable, Sized):
     """Own ceil(n/64) words with zero padding above n.
 
@@ -417,6 +448,56 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         var result = Bool(last & mask)
         last &= ~mask
         return result
+
+    def append_blocks[
+        width: Int = 1
+    ](
+        mut self,
+        blocks: ImmSpan[UInt64, _],
+        order: BitOrder = BitOrder.lsb_first,
+    ) raises:
+        """Append all 64 bits of each borrowed block. Empty is a no-op.
+
+        Reject size overflow before mutation. Preserve old indices.
+        O(1+m) amortized work for m words from empty, O(1+k+m) peak
+        words and work when growing. Power-of-two width through 64.
+        """
+        comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid block width"
+        var n = len(blocks)
+        if not n:
+            return
+        if n > (Int.max - self._size) // 64:
+            raise Error("bitset size overflow")
+        var old = len(self._words)
+        # SAFETY: _fill_blocks initializes exactly n new UInt64s. No
+        # operation can raise or reallocate during the fill.
+        self._words.resize(unsafe_uninit_length=old + n)
+        var r = self._size % 64
+        if order == BitOrder.lsb_first:
+            self._fill_blocks[width, False](blocks, old, r)
+        else:
+            self._fill_blocks[width, True](blocks, old, r)
+        self._size += 64 * n
+
+    def _fill_blocks[
+        width: Int, reverse: Bool
+    ](mut self, src: ImmSpan[UInt64, _], old: Int, r: Int):
+        var n = len(src)
+        if not r:
+            _write_blocks[width, reverse, False](
+                src, MutSpan(self._words)[old:], 0
+            )
+            return
+        var first = src[0]
+        var last = src[n - 1]
+        comptime if reverse:
+            first = bit_reverse(first)
+            last = bit_reverse(last)
+        self._words[old - 1] |= first << UInt64(r)
+        _write_blocks[width, reverse, True](
+            src, MutSpan(self._words)[old : old + n - 1], r
+        )
+        self._words[old + n - 1] = last >> UInt64(64 - r)
 
     def resize(mut self, size: Int, value: Bool = False) raises:
         """Preserve the common prefix and fill new bits with value.
