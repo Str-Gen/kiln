@@ -113,9 +113,18 @@ struct CSRTriangular[unit_diagonal: Bool, o: ImmOrigin, upper: Bool = False](
             return List[Float64]()
         if len(rhs) > Int.max // 8:
             raise MatrixError.storage_bounds()
-        for x in rhs:
-            if not isfinite(x):
+        var pos = 0
+        while len(rhs) - pos >= width:
+            # SAFETY: this complete group lies inside the borrowed span.
+            var group = rhs.unsafe_ptr().unsafe_load[width=width](pos)
+            if not isfinite(group).reduce_and():
                 raise MatrixError.nonfinite_input()
+            pos += width
+        comptime if width > 1:
+            while pos < len(rhs):
+                if not isfinite(rhs[pos]):
+                    raise MatrixError.nonfinite_input()
+                pos += 1
         var y = List[Float64](capacity=len(rhs))
         y.extend(rhs)
         for step in range(n):
@@ -127,12 +136,14 @@ struct CSRTriangular[unit_diagonal: Bool, o: ImmOrigin, upper: Bool = False](
                     y, columns, i, first, stop, pivot, col
                 )
                 col += width
-            comptime if width > 1:
-                while col < columns:
-                    self._block[1, transpose](
-                        y, columns, i, first, stop, pivot, col
-                    )
-                    col += 1
+            # Decompose the suffix into descending powers of two.
+            comptime for tail in [4, 2, 1]:
+                comptime if tail < width:
+                    if columns - col >= tail:
+                        self._block[tail, transpose](
+                            y, columns, i, first, stop, pivot, col
+                        )
+                        col += tail
         return y^
 
     @inline(.always)

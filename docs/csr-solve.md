@@ -94,7 +94,8 @@ on errors. An empty extent gives an empty result.
 Columns have no dependencies on each other.
 Each full-width group carries out independent
 systems with the same per-column order as a
-single solve. The trailing partial row is solved
+single solve. The trailing partial row uses descending powers
+of two below the requested width, each at most once,
 without crossing into another row. For c columns,
 time is O(1+(n+nnz)c), including the output copy.
 Scratch besides the returned list is O(width).
