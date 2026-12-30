@@ -7,6 +7,35 @@ from std.testing import (
     assert_raises,
 )
 from datastructures import ChunkPool, PoolKey, PoolError
+from datastructures.block_pool import _longest_run
+
+
+def _check_lists[bytes: Int, slots: Int](pool: ChunkPool[bytes, slots]) raises:
+    # Every block with free space is on exactly the list for its longest run.
+    ref blocks = pool._pool
+    var listed = 0
+    for fit in range(1, slots + 1):
+        var prev = -1
+        var i = blocks.heads[fit]
+        assert_equal((blocks.ready >> UInt64(fit - 1)) & 1, UInt64(i >= 0))
+        while i >= 0:
+            ref page = blocks.pages._slots[i].value.value()
+            assert_equal(page.fit, fit)
+            assert_equal(page.prev, prev)
+            var best = 0
+            var run = 0
+            for bit in range(slots):
+                run = run + 1 if (page.free >> UInt64(bit)) & 1 else 0
+                best = max(best, run)
+            assert_equal(best, fit)
+            listed += 1
+            prev = i
+            i = page.next
+    var open = 0
+    for i in range(blocks.pages.slot_count()):
+        if blocks.pages._slots[i].value:
+            open += Int(blocks.pages._slots[i].value.value().free != 0)
+    assert_equal(listed, open)
 
 
 def test_free_set_and_disjoint_runs() raises:
@@ -66,6 +95,7 @@ def test_free_set_and_disjoint_runs() raises:
                 current.add(pos // slots)
             assert_equal(pool.release_empty(), len(blocks) - len(current))
             blocks = current^
+        _check_lists(pool)
         assert_equal(len(pool), len(occupied))
         assert_equal(pool.allocations(), len(live))
         assert_equal(pool.block_count(), len(blocks))
@@ -133,6 +163,57 @@ def test_altered_length_cannot_release_another_live_run() raises:
     assert_true(pool.contains(a))
     assert_true(pool.contains(b))
     assert_equal(len(pool), 3)
+
+
+def test_longest_run() raises:
+    var state = UInt64(5)
+    for i in range(3000):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var word = state
+        if i % 3 == 1:
+            word |= state >> 7 | state << 9
+        elif i % 3 == 2:
+            word = UInt64.max << (state >> 58)
+            word &= ~(UInt64(1) << ((state >> 40) & 63))
+        var best = 0
+        var run = 0
+        for bit in range(64):
+            run = run + 1 if (word >> UInt64(bit)) & 1 else 0
+            best = max(best, run)
+        assert_equal(_longest_run(word), best)
+    assert_equal(_longest_run(0), 0)
+    assert_equal(_longest_run(UInt64.max), 64)
+
+
+def test_many_fragmented_blocks() raises:
+    # Leave every block with free runs of at most three slots, then two
+    # blocks with longer ones. Requests must find exactly those.
+    var pool = ChunkPool[1, 8]()
+    var keys = List[PoolKey]()
+    for _ in range(300):
+        keys.append(pool.acquire(3))
+        keys.append(pool.acquire(4))
+        keys.append(pool.acquire(1))
+    assert_equal(pool.block_count(), 300)
+    for block in range(300):
+        pool.release(keys[3 * block])
+    _check_lists(pool)
+    pool.release(keys[3 * 17 + 1])
+    pool.release(keys[3 * 230 + 2])
+    pool.release(keys[3 * 230 + 1])
+    _check_lists(pool)
+    # The tightest fit wins: seven free slots before eight.
+    var a = pool.acquire(5)
+    assert_true(a._block == keys[3 * 17]._block)
+    var b = pool.acquire(5)
+    assert_true(b._block == keys[3 * 230]._block)
+    assert_equal(pool.block_count(), 300)
+    _ = pool.acquire(5)
+    assert_equal(pool.block_count(), 301)
+    for _ in range(300):
+        _ = pool.acquire(3)
+    assert_equal(pool.block_count(), 301)
+    _check_lists(pool)
 
 
 def main() raises:

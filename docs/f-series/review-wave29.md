@@ -5,17 +5,21 @@
 ## Identity and reuse
 
 `SlotArena` supplies a stable identity for each block. One free bit
-per slot permits constant-time single allocation from a linked list
-of non-full blocks. To find a longer run, intersect the free mask
-with a shifted copy. Each step doubles the guaranteed length. Overlap
-the last pair of spans to match the requested length exactly.
-Choose the lowest valid start bit in the first block with a fit.
+per slot describes its space. `ChunkPool` keeps blocks in doubly
+linked lists by their longest free run, with one mask bit per
+nonempty list. The first set bit at or above the requested length
+gives the tightest fitting block in constant time. `ObjectPool` only
+needs one list of non-full blocks. To place a run, intersect the free
+mask with a shifted copy. Each step doubles the guaranteed length.
+Overlap the last pair of spans to match the requested length exactly.
+Choose the lowest valid start bit. The measurements below predate the
+segregated lists and scanned the non-full blocks for longer runs.
 
 Each start stores a positive ticket with six low bits reserved for
 length minus one. The ticket increments across the entire pool.
 Clearing a start invalidates all its keys. Reusing an address, a
 start position or a block descriptor cannot revive one. Reclamation
-rebuilds the non-full list in descriptor order. Independent payload
+rebuilds the lists in descriptor order. Independent payload
 buffers avoid relocating live objects.
 
 The interning index maps a digest to a standard `List` of strong

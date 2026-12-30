@@ -55,6 +55,35 @@ def _runs(var available: UInt64, count: Int) -> UInt64:
     return available & (available >> UInt64(count - width))
 
 
+def _longest_run(available: UInt64) -> Int:
+    """Return the length of the longest run of set bits.
+
+    level[j] marks the starts of runs of at least 2**j. Extend one run from
+    the highest nonempty level down, in at most ten word steps.
+    """
+    if not available:
+        return 0
+    if available == UInt64.max:
+        return 64
+    var level = Array[UInt64, 6](fill=0)
+    level[0] = available
+    var top = 0
+    while top < 5:
+        var wider = level[top] & (level[top] >> UInt64(1 << top))
+        if not wider:
+            break
+        top += 1
+        level[top] = wider
+    var starts = level[top]
+    var length = 1 << top
+    for j in range(top - 1, -1, -1):
+        var wider = starts & (level[j] >> UInt64(length))
+        if wider:
+            starts = wider
+            length += 1 << j
+    return length
+
+
 trait _Storage(Deinitable, Movable):
     def __init__(out self):
         ...
@@ -65,12 +94,23 @@ struct _Block[P: _Storage](Movable):
     var storage: Self.P
     var free: UInt64
     var starts: List[UInt64]
+    # Position in the list of blocks with this fit. A full block has fit 0
+    # and is in no list.
+    var fit: Int
+    var prev: Int
     var next: Int
 
 
-struct _Blocks[P: _Storage, slots: Int](Movable):
+struct _Blocks[P: _Storage, slots: Int, single: Bool = False](Movable):
+    """Blocks segregated by the longest run each can still serve.
+
+    With single, all requests are for one slot and one list is enough.
+    """
+
     var pages: SlotArena[_Block[Self.P]]
-    var head: Int
+    # Doubly linked lists by fit. Bit f-1 of ready marks a nonempty list f.
+    var heads: Array[Int, Self.slots + 1]
+    var ready: UInt64
     var serial: Int
     var occupied: Int
     var runs: Int
@@ -80,7 +120,8 @@ struct _Blocks[P: _Storage, slots: Int](Movable):
             1 <= Self.slots <= 64
         ), "block must contain 1 to 64 slots"
         self.pages = SlotArena[_Block[Self.P]]()
-        self.head = -1
+        self.heads = Array[Int, Self.slots + 1](fill=-1)
+        self.ready = 0
         self.serial = 0
         self.occupied = 0
         self.runs = 0
@@ -101,6 +142,46 @@ struct _Blocks[P: _Storage, slots: Int](Movable):
         if not self.contains(key):
             raise PoolError.stale_or_foreign
 
+    @staticmethod
+    def _fit(free: UInt64) -> Int:
+        comptime if Self.single:
+            return Int(free != 0)
+        else:
+            return _longest_run(free)
+
+    def _link(mut self, index: Int, fit: Int):
+        """Push an unlinked block on the list for its fit."""
+        var after = self.heads[fit] if fit else -1
+        ref page = self.pages._slots[index].value.value()
+        page.fit = fit
+        page.prev = -1
+        page.next = after
+        if fit:
+            self.heads[fit] = index
+            self.ready |= UInt64(1) << UInt64(fit - 1)
+            if after >= 0:
+                self.pages._slots[after].value.value().prev = index
+
+    def _refit(mut self, index: Int):
+        """Move a block to the right list after its free slots changed."""
+        ref page = self.pages._slots[index].value.value()
+        var fit = Self._fit(page.free)
+        var old = page.fit
+        if fit == old:
+            return
+        if old:
+            var prev = page.prev
+            var next = page.next
+            if next >= 0:
+                self.pages._slots[next].value.value().prev = prev
+            if prev >= 0:
+                self.pages._slots[prev].value.value().next = next
+            else:
+                self.heads[old] = next
+                if next < 0:
+                    self.ready &= ~(UInt64(1) << UInt64(old - 1))
+        self._link(index, fit)
+
     def _grow(mut self) raises PoolError -> Int:
         if len(self.pages) >= Int.max // Self.slots:
             raise PoolError.exhausted
@@ -112,10 +193,13 @@ struct _Blocks[P: _Storage, slots: Int](Movable):
             Self.P(),
             _mask(Self.slots),
             List[UInt64](length=Self.slots, fill=0),
-            self.head,
+            0,
+            -1,
+            -1,
         )
-        self.head = self.pages.insert(fresh^)._slot
-        return self.head
+        var index = self.pages.insert(fresh^)._slot
+        self._link(index, Self._fit(_mask(Self.slots)))
+        return index
 
     def acquire(mut self, count: Int) raises PoolError -> PoolKey:
         if count <= 0 or count > Self.slots:
@@ -123,31 +207,19 @@ struct _Blocks[P: _Storage, slots: Int](Movable):
         # Positive tickets leave six low bits for run length minus one.
         if self.serial == (Int.max >> 6):
             raise PoolError.exhausted
-        var prev = -1
-        var index = self.head
-        var start = 0
-        while index >= 0:
-            ref block = self.pages._slots[index].value.value()
-            var candidates = _runs(block.free, count)
-            if candidates:
-                start = Int(count_trailing_zeros(candidates))
-                break
-            prev = index
-            index = block.next
-        if index < 0:
+        # Take the tightest fit, keeping longer runs for longer requests.
+        var fits = self.ready & ~(_mask(count) >> 1)
+        var index: Int
+        if fits:
+            index = self.heads[Int(count_trailing_zeros(fits)) + 1]
+        else:
             index = self._grow()
-            prev = -1
         ref page = self.pages._slots[index].value.value()
+        var start = Int(count_trailing_zeros(_runs(page.free, count)))
         self.serial += 1
         page.starts[start] = (UInt64(self.serial) << 6) | UInt64(count - 1)
         page.free &= ~(_mask(count) << UInt64(start))
-        if page.free == 0:
-            var after = page.next
-            page.next = -1
-            if prev < 0:
-                self.head = after
-            else:
-                self.pages._slots[prev].value.value().next = after
+        self._refit(index)
         self.occupied += count
         self.runs += 1
         return PoolKey(self.pages._key(index), start, count, self.serial)
@@ -156,27 +228,25 @@ struct _Blocks[P: _Storage, slots: Int](Movable):
         # Caller checked liveness and extracted any owned payload.
         var index = key._block._slot
         ref page = self.pages._slots[index].value.value()
-        if page.free == 0:
-            page.next = self.head
-            self.head = index
         page.free |= _mask(key._count) << UInt64(key._start)
         page.starts[key._start] = 0
+        self._refit(index)
         self.occupied -= key._count
         self.runs -= 1
 
     def release_empty(mut self) -> Int:
-        # Rebuild the non-full chain without changing any live slot.
+        # Rebuild the lists without changing any live slot.
         var released = 0
-        self.head = -1
+        self.heads = Array[Int, Self.slots + 1](fill=-1)
+        self.ready = 0
         for i in range(self.pages.slot_count() - 1, -1, -1):
             if self.pages._slots[i].value:
                 var available = self.pages._slots[i].value.value().free
                 if available == _mask(Self.slots):
                     _ = self.pages._remove_at(i)
                     released += 1
-                elif available:
-                    self.pages._slots[i].value.value().next = self.head
-                    self.head = i
+                else:
+                    self._link(i, Self._fit(available))
         return released
 
 
@@ -233,7 +303,8 @@ struct ChunkPool[bytes_per_slot: Int, block_slots: Int = 64](Movable, Sized):
     def acquire(mut self, count: Int = 1) raises PoolError -> PoolKey:
         """Reserve 1...block_slots adjacent slots and zero their bytes.
 
-        Scan non-full blocks until a fit, O(1) search for one slot.
+        Find a block in O(1) for any count, preferring the one whose
+        longest free run is the tightest fit. Grow only if none fits.
         Clear O(count*bytes_per_slot) bytes. Growth initializes a block
         and appends its descriptor in amortized O(1) additional work.
         """
@@ -301,11 +372,11 @@ struct ObjectPool[T: Movable & Deinitable, block_slots: Int = 64](
     """
 
     comptime _Data = _Objects[Self.T, Self.block_slots]
-    var _pool: _Blocks[Self._Data, Self.block_slots]
+    var _pool: _Blocks[Self._Data, Self.block_slots, single=True]
 
     def __init__(out self):
         """Start empty in O(1), with 1...64 slots per block."""
-        self._pool = _Blocks[Self._Data, Self.block_slots]()
+        self._pool = _Blocks[Self._Data, Self.block_slots, single=True]()
 
     def __len__(self) -> Int:
         """Return the live object count in O(1)."""

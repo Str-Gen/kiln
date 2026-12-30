@@ -44,10 +44,11 @@ whose space has since been reused. `exhausted` covers representability
 limits on growth or allocation tickets. Tickets never wrap. The
 storage allocator follows the standard library's failure behavior.
 
-One-slot operations take amortized constant time for fixed block and
-slot sizes, plus payload costs. A longer run examines up to all
-non-full blocks with O(1 + log count) word operations per block and
-zeros the selected bytes. All queries and individual releases take
+Every acquisition takes amortized constant time for fixed block and
+slot sizes, plus payload costs and zeroing the selected bytes. Blocks
+are listed by their longest free run, and a 64-bit mask marks the
+nonempty lists, so a run of any length finds the tightest fitting
+block without a scan. All queries and individual releases take
 constant time apart from object costs. Reclamation scans the peak
 block descriptor count and drops the released storage.
 
