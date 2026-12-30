@@ -11,6 +11,9 @@ union GraphMLReadError(Equatable, ImplicitlyCopyable, Writable):
     """GraphML subset error. Declaration and record numbers are zero-based."""
 
     case envelope()
+    case graph()
+    case node(Int)
+    case duplicate_node(Int)
     case key(Int)
     case duplicate_key(Int)
     case value()
@@ -243,3 +246,61 @@ struct GraphMLKeys(Copyable, Movable, Sized):
         if i < 0 or i >= len(self):
             raise GraphMLReadError.index()
         return self._items[i]
+
+
+def _graph(tree: PropertyTree) raises GraphMLReadError -> Int:
+    var root = _root(tree)
+    var graph = tree._find(root, "graph")
+    if graph < 0 or tree._find(root, "graph", 1) >= 0:
+        raise GraphMLReadError.graph()
+    return graph
+
+
+struct GraphMLNodes(Copyable, Movable, Sized):
+    """Owned, inverse vertex-name tables. A deep copy has independent storage.
+    """
+
+    var _names: List[String]
+    var _index: Dict[String, Int]
+
+    def __init__(out self, tree: PropertyTree) raises GraphMLReadError:
+        """Index direct nodes of the single graph of a read_property_xml result.
+
+        Assign zero-based vertices in declaration order. Ignore edges and
+        data. Allow no nodes. Reject empty, missing and duplicate IDs.
+        Expected O(1+bytes) time and space, quadratic time on collisions.
+        """
+        var names = List[String]()
+        var index = Dict[String, Int]()
+        for i in tree._node(_graph(tree)).children:
+            if tree._node(i).key != "node":
+                continue
+            var k = len(names)
+            var name: String
+            try:
+                name = _required(tree, i, "id")
+            except:
+                raise GraphMLReadError.node(k)
+            if name in index:
+                raise GraphMLReadError.duplicate_node(k)
+            index[name.copy()] = k
+            names.append(name^)
+        self._names = names^
+        self._index = index^
+
+    def __len__(self) -> Int:
+        """Count declared nodes in O(1)."""
+        return len(self._names)
+
+    def index(self, id: StringSpan) -> Optional[Int]:
+        """Resolve an exact ID or return None. Expected O(1+ID bytes)."""
+        return self._index.get(String(id))
+
+    def __getitem__(
+        self, vertex: Int
+    ) raises GraphMLReadError -> ref[self._names[0]] String:
+        """Borrow an ID until owner move or destruction. O(1), reject invalid indices.
+        """
+        if vertex < 0 or vertex >= len(self):
+            raise GraphMLReadError.index()
+        return self._names[vertex]

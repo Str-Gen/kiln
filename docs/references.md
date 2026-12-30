@@ -12408,3 +12408,11 @@ decoded name, type and integer-valued default with the one
 callback on each document. All 1,170 records matched. The
 native suite separately checks indexed access against Dict
 and declarations emitted by the Mojo schema.
+
+For F318 take n = 0 through 256 and p = 1, 3, 7 and 23.
+The node at position i has ID v followed by (pi + 9) modulo
+256. Give each node one string property equal to its ID. The
+Boost callback exposes the assigned vertex and that property.
+Compare vertex count and fold the vertex number then the
+bytes of the name in order with the F313 recurrence. All
+1,028 records matched.
