@@ -14387,3 +14387,38 @@ matching archive policy in the inspected tree.
   Compare 12,288 encodings. Check decoded values and tags using
   the pinned `std/utils/variant.mojo` and every invalid tag for
   the three-choice fixture.
+- F424 uses `map.hpp` save, `collections_save_imp.hpp` and
+  `utility.hpp` serialize on each entry. Map the collection size
+  to UInt32 and omit the item version. For n = 0…128 and seed s
+  = 0…15 insert keys 293i+s (UInt16) and values 2654435761i+s
+  (UInt32), i = 0…n−1. Use little-endian fields. Check all
+  2,064 tables. The pinned Dict visited this corpus in the same
+  ascending order as the C++ ordered map. That order is not
+  guaranteed for arbitrary Dicts. The native suite separately
+  checks actual iteration after deletion, equality independent
+  of order, duplicate rejection and nested rollback.
+
+### Composite archive timing procedure
+
+Run `benchmarks/archive_composites.mojo` and the controls above
+with [the common procedure](f-series/verification.md) for n =
+1, 37, 1025, 16387 and max(2, floor(8192/n)) repetitions.
+Generate i from 0 to n−1, y = 2654435761i + 9 modulo 2^32,
+b the low byte of y. Unless marked as a byte use UInt32.
+Prebuild input values and the table wire image. Measure fresh
+output allocation through consumption and destruction.
+
+- Modes 0, 1 and 2 write n consecutive unframed pairs (i, y),
+  triples (i, b, y), or alternatives (byte b at odd i, word y
+  at even i, in that schema order). All fields little endian.
+- Mode 3 writes a counted dictionary mapping i to y. Mode 4
+  decodes that valid image into a fresh dictionary. Use a
+  checked count and a Serialization pair visitor with hinted
+  ordered-map insertion on the C++ side. Reject duplicates.
+  This compares whole operations including different containers
+  and growth policies. Use no tracking or version metadata.
+
+Fold byte count then first, middle (floor) and last bytes in
+base 257, or table size followed by the values at those key
+positions. Sum modulo 2^64. For allocations include setup at
+n = 37 and 1025, one sample and one then two repetitions.

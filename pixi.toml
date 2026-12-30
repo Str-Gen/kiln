@@ -430,6 +430,7 @@ test-f-series = { depends-on = [
     "test-archive-pair",
     "test-archive-tuple",
     "test-archive-variant",
+    "test-archive-table",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -855,6 +856,7 @@ example-f-series = { depends-on = [
     "example-archive-pair",
     "example-archive-tuple",
     "example-archive-variant",
+    "example-archive-table",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1702,6 +1704,8 @@ test-archive-tuple = "mojo run -I src tests/test_archive_tuple.mojo"
 example-archive-tuple = "mojo run -I src examples/archive_tuple.mojo"
 test-archive-variant = "mojo run -I src tests/test_archive_variant.mojo"
 example-archive-variant = "mojo run -I src examples/archive_variant.mojo"
+test-archive-table = "mojo run -I src tests/test_archive_table.mojo"
+example-archive-table = "mojo run -I src examples/archive_table.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

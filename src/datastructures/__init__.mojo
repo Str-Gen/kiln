@@ -1169,6 +1169,7 @@ from .archive import (
     ArchivePair,
     ArchiveTuple,
     ArchiveVariant,
+    ArchiveTable,
 )
 from .handoff import (
     HandoffError,

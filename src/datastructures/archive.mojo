@@ -1,4 +1,5 @@
 """Transactional typed records over checked byte fields. See docs/archive.md."""
+from std.builtin.rebind import downcast, rebind_var
 from std.collections import ImmSpan
 from std.sys import Endian, bit_width_of, size_of
 from std.utils.variant import Variant
@@ -491,3 +492,43 @@ struct ArchiveVariant[*Options: ArchiveCodec](ArchiveCodec):
             if tag == UInt8(i):
                 return Self.Value(reader.get[Self.Options[i]]())
         raise ArchiveError.invalid_tag
+
+
+struct ArchiveTable[Key: ArchiveCodec, Item: ArchiveCodec](ArchiveCodec):
+    """Count followed by key/value rows in the borrowed Dict's iteration order.
+
+    Require copyable fields and hashable, equatable keys. One item per
+    row, plus nested counts. Use put/get to commit the whole table.
+    """
+
+    comptime _K = downcast[
+        Self.Key.Value, Copyable & Deinitable & Hashable & Equatable
+    ]
+    comptime _V = downcast[Self.Item.Value, Copyable & Deinitable]
+    comptime Value = Dict[Self._K, Self._V]
+    comptime min_size = 4
+
+    @staticmethod
+    def write(mut writer: ArchiveWriter, value: Self.Value) raises ArchiveError:
+        """Scan entries once plus field costs. An empty table writes four zeros.
+        """
+        _write_count(writer, len(value))
+        for row in value.items():
+            writer.put[Self.Key](rebind[Self.Key.Value](row.key))
+            writer.put[Self.Item](rebind[Self.Item.Value](row.value))
+
+    @staticmethod
+    def read(mut reader: ArchiveReader[_]) raises ArchiveError -> Self.Value:
+        """Read an owned Dict. Reject a duplicate before its second value.
+
+        O(n) expected and O(n²) worst-case table work plus field costs,
+        O(n) entries. Grow only as entries successfully decode.
+        """
+        var n = reader._count[ArchivePair[Self.Key, Self.Item]]()
+        var data = Self.Value()
+        for _ in range(n):
+            var key = rebind_var[Self._K](reader.get[Self.Key]())
+            if key in data:
+                raise ArchiveError.invalid_value
+            data[key^] = rebind_var[Self._V](reader.get[Self.Item]())
+        return data^

@@ -119,3 +119,31 @@ charge for the tag. Nested budgets, errors and rollback follow
 the enclosing put/get. With k choices, allow O(k) dispatch
 work plus the selected codec cost, and temporary space for
 one alternative plus its scratch.
+
+## F424 · Counted dictionaries
+
+`ArchiveTable[K, V]` encodes a pinned Dict with K.Value keys and
+V.Value values. Use copyable fields and hashable, equatable keys
+with stable hashes and equivalence for the whole operation.
+Equal keys must hash alike. The pinned Dict requires both fields
+copyable for borrowed iteration. Write a four-byte little-endian
+count and then one K followed by one V for each entry in Dict
+iteration order. Order is unspecified. Compare decoded maps by
+content. For a fixed row order or repeated keys use
+`ArchiveSequence[ArchivePair[K, V]]` instead.
+
+The empty dictionary encodes as four zeros. Empty input is
+truncated. Reading charges one item per entry in addition to
+nested counts. Check the count against the budget and remaining
+minimum bytes before reading any keys. A repeated key raises
+invalid_value before decoding its second value. No entry is
+overwritten. The surrounding put/get restores the whole operation
+on failure. A successful read owns its table. Writing borrows
+the dictionary and retains no references.
+
+Allow O(n) expected and O(n²) worst-case work to read n entries
+under constant-cost equality and hashing. Add codec costs and
+O(n) table storage plus owned payloads. Writing scans the Dict
+iteration extent, potentially including deleted slots, plus
+encoding and output growth. It requires only per-entry scratch
+in addition to field and output storage.
