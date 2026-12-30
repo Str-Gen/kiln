@@ -5,7 +5,12 @@ from std.testing import (
     assert_true,
     assert_false,
 )
-from datastructures import WeightedEdge, johnson, floyd_warshall
+from datastructures import (
+    WeightedEdge,
+    johnson,
+    floyd_warshall,
+    IndexedDijkstraQueue,
+)
 
 
 def test_paths() raises:
@@ -159,6 +164,45 @@ def test_negative_cycle_precedes_overflow() raises:
         _ = r.distance(0, 1)
     with assert_raises():
         _ = johnson(Int.max, [])
+
+
+def _shaped(shape: Int, n: Int) -> List[WeightedEdge]:
+    # Shape zero is a random multigraph with zero weights. Shape one makes
+    # each spine vertex decrease every later key, the binary heap's worst case.
+    var edges = List[WeightedEdge]()
+    if shape:
+        for u in range(n):
+            if u + 1 < n:
+                edges.append(WeightedEdge(u, u + 1, 1))
+            for v in range(n - 1, u + 1, -1):
+                edges.append(
+                    WeightedEdge(u, v, Int64(3 * n * n - 2 * n * u - v))
+                )
+        return edges^
+    var state = UInt64(n + 977)
+    for _ in range(4 * n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var u = Int((state >> 33) % UInt64(n))
+        var v = Int((state >> 17) % UInt64(n))
+        edges.append(WeightedEdge(u, v, Int64((state >> 48) % 6)))
+    return edges^
+
+
+def test_queue_choice_keeps_paths() raises:
+    for shape in range(2):
+        for n in [1, 2, 3, 17, 40]:
+            var edges = _shaped(shape, n)
+            # Potential differences add negative arcs but no negative cycle.
+            for i in range(len(edges)):
+                ref e = edges[i]
+                e.weight += Int64(e.source * 7 % 5 - e.destination * 7 % 5)
+            var a = johnson(n, edges)
+            var b = johnson[IndexedDijkstraQueue](n, edges)
+            assert_equal(a.distances, b.distances)
+            assert_equal(a.reachable, b.reachable)
+            assert_equal(a.next_vertices, b.next_vertices)
+            assert_equal(a.next_edges, b.next_edges)
+            assert_equal(a.distances, floyd_warshall(n, edges).distances)
 
 
 def main() raises:
