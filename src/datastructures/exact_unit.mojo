@@ -1,6 +1,6 @@
 """Rational scale factors and exact conversion in typed dimension systems."""
 
-from std.bit import count_trailing_zeros
+from std.bit import count_trailing_zeros, rotate_bits_right
 from std.collections import ImmSpan, MutSpan
 from ._lane_mask import _lane_mask
 from .dimension_system import _Basis, _DimensionType, Dimension
@@ -16,6 +16,15 @@ union UnitCountError(Equatable, ImplicitlyCopyable, Writable):
     case overflow(Int)
 
 
+def _odd_inverse[odd: UInt64]() -> UInt64:
+    # Each iteration squares the error 1 - odd*x modulo 2^64.
+    comptime assert odd & 1 == 1
+    var x = UInt64(1)
+    comptime for _ in range(6):
+        x *= UInt64(2) - odd * x
+    return x
+
+
 def _rescale_counts[
     a: Int128, b: Int128, width: Int
 ](values: ImmSpan[Int64, _], output: MutSpan[Int64, _]) raises UnitCountError:
@@ -24,7 +33,14 @@ def _rescale_counts[
         raise UnitCountError.length_mismatch()
     var src = values.unsafe_ptr()
     var dst = output.unsafe_ptr()
-    comptime maximum = Int128(Int64.max)
+    # For exact input b*k, both b*k and a*k must be representable.
+    comptime magnitude = Int128(Int64.max) + 1
+    comptime bound = max(a, b)
+    comptime offset = UInt64(magnitude // bound)
+    comptime limit = offset + UInt64((magnitude - 1) // bound)
+    comptime divisor = UInt64(b) if b <= magnitude else UInt64(1)
+    comptime shift = Int(count_trailing_zeros(divisor))
+    comptime inverse = _odd_inverse[divisor >> UInt64(shift)]()
     comptime for checking in [True, False]:
         comptime if checking and a == 1 and b == 1:
             continue
@@ -34,34 +50,26 @@ def _rescale_counts[
             while len(values) - i >= w:
                 # SAFETY: equal lengths and w complete elements remain.
                 var x = src.unsafe_load[width=w](i)
-                var sign = x.lt(0)
-                var bits = x.cast[.uint64]()
-                var mag = sign.select(V(0) - bits, bits)
-                var q = V(0)
-                comptime if b <= maximum + 1:
-                    q = mag // V(UInt64(b))
                 comptime if checking:
-                    var inexact = mag.ne(0)
-                    comptime if b <= maximum + 1:
-                        inexact = (q * V(UInt64(b))).ne(mag)
-                    var limit = sign.select(
-                        V(UInt64((maximum + 1) // a)), V(UInt64(maximum // a))
-                    )
-                    var failed = inexact | q.gt(limit)
+                    var bits = x.cast[.uint64]()
+                    # Undo the odd factor, bias k into [0,limit], then
+                    # rotate any low remainder bits above the valid interval.
+                    var biased = bits * V(inverse) + V(offset << UInt64(shift))
+                    var failed = rotate_bits_right[shift](biased).gt(V(limit))
                     if failed.reduce_or():
                         var first = Int(
                             count_trailing_zeros(_lane_mask(failed))
                         )
-                        if inexact[first]:
+                        if Int128(x[first]) % b != 0:
                             raise UnitCountError.inexact(i + first)
                         raise UnitCountError.overflow(i + first)
                 else:
-                    # Only zero can survive an overwide factor. The
-                    # validated magnitude fits even for the signed minimum.
-                    var scaled = V(0)
-                    comptime if a <= maximum + 1:
-                        scaled = q * V(UInt64(a))
-                    var result = sign.select(V(0) - scaled, scaled)
+                    # k is exact, so arithmetic shift then one wrapping
+                    # multiply gives the signed result's bit pattern.
+                    comptime multiplier = inverse * UInt64(a)
+                    var result = (x >> SIMD[.int64, w](Int64(shift))).cast[
+                        .uint64
+                    ]() * V(multiplier)
                     dst.unsafe_store[width=w](i, result.cast[.int64]())
                 i += w
 

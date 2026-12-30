@@ -118,19 +118,19 @@ def test_independent_scale_model() raises:
                 assert_equal(B().convert(y, A()), x)
 
 
-def _whole[w: Int](src: ImmSpan[Int64, _]) raises:
-    comptime A = ExactUnit[L, 7]
-    comptime B = ExactUnit[L, 3]
+def _whole[w: Int, a: Int = 7, b: Int = 3](src: ImmSpan[Int64, _]) raises:
+    comptime A = ExactUnit[L, a]
+    comptime B = ExactUnit[L, b]
     var before = List[Int64](length=len(src) + 2, fill=31)
     var output = before.copy()
     var expected = before.copy()
     var failure: Optional[UnitCountError] = None
     for i in range(len(src)):
-        var numerator = Int128(src[i]) * 7
-        if numerator % 3:
+        var numerator = Int128(src[i]) * Int128(a)
+        if numerator % Int128(b):
             failure = UnitCountError.inexact(i)
             break
-        var q = numerator // 3
+        var q = numerator // Int128(b)
         if q < Int128(Int64.min) or q > Int128(Int64.max):
             failure = UnitCountError.overflow(i)
             break
@@ -185,6 +185,42 @@ def test_integral_batch_limits() raises:
         var endpoints: List[Int64] = [Int64.min, Int64.max, -1, 1, 0]
         Meter().convert_counts[w](ImmSpan(endpoints), Meter(), Span(c))
         assert_equal(c, endpoints)
+
+
+def _edges[a: Int, b: Int]() raises:
+    var s = List[Int64](length=35, fill=0)
+    var limit = Int128(max(a, b))
+    var lo = -((Int128(Int64.max) + 1) // limit)
+    var hi = Int128(Int64.max) // limit
+    for i in range(1, 34):
+        s[i] = Int64((lo if i % 2 else hi) * Int128(b))
+    comptime for w in [1, 8]:
+        _whole[w, a, b](ImmSpan(s)[1:34])
+    for candidate in [
+        Int128(Int64.min),
+        Int128(Int64.max),
+        lo * Int128(b) - 1,
+        hi * Int128(b) + 1,
+        (lo - 1) * Int128(b),
+        (hi + 1) * Int128(b),
+    ]:
+        if candidate < Int128(Int64.min) or candidate > Int128(Int64.max):
+            continue
+        for i in [1, 8, 17, 32, 33]:
+            var t = s.copy()
+            t[i] = Int64(candidate)
+            comptime for w in [1, 8]:
+                _whole[w, a, b](ImmSpan(t)[1:34])
+
+
+def test_count_boundaries() raises:
+    _edges[1, 2]()
+    _edges[1, 14400]()
+    _edges[128, 1]()
+    _edges[2500, 1001]()
+    _edges[7, 12]()
+    _edges[1, Int.max]()
+    _edges[Int.max, Int.max - 1]()
 
 
 def test_default_batch() raises:

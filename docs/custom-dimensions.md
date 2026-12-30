@@ -161,16 +161,32 @@ writing. At the first invalid index i raise `inexact(i)` for a
 fractional result, otherwise `overflow(i)` for an integer outside
 Int64. Every error leaves the destination unchanged.
 
-For the reduced factor a/b, divisibility by b is necessary
-and sufficient for a whole result. Divide unsigned magnitudes,
-including 2⁶³ for the signed minimum. A denominator above 2⁶³
-admits only zero. Compare each exact quotient to the signed
-limit's magnitude divided by a before multiplying. The second
-pass can then write the validated magnitudes with the original
-sign. The identity conversion needs no range scan. Full groups
-use lane masks and the first set bit preserves input order.
-Each pass finishes any partial group one element at a time.
-Worst-case work is O(n) and scratch space O(width).
+For reduced factor a/b, an admissible input is exactly bk
+where both bk and ak fit Int64. Let M = max(a,b), L =
+floor(2⁶³/M) and H = floor((2⁶³−1)/M). The admissible k
+range is [−L,H]. If M exceeds 2⁶³ only zero fits.
+
+Write b = 2ˢu with u odd. At compile time find the inverse
+v of u modulo 2⁶⁴. From v = 1, each update v ← v(2−uv)
+squares the error 1−uv, doubling the number of correct low
+bits from at least one to 64 in six iterations. The check
+multiplies the input by v, adds L shifted left s and rotates
+right by s. Each operation is a permutation of words. For
+an admissible input this yields exactly k+L because
+L+H ≤ 2⁶⁴⁻ˢ−1. Every integer in [0,L+H] has one such input.
+Hence one unsigned comparison with L+H suffices. For b
+above 2⁶³ the same zero-only test can use the identity
+permutation.
+
+Report the first failing lane from the mask. Only that
+element needs a scalar remainder to distinguish a fractional
+result from overflow. For validated inputs, arithmetic shift
+right by s divides bk exactly by 2ˢ. Multiplication by av
+modulo 2⁶⁴ then gives the bit pattern of ak. An overwide
+scale can only produce zero from zero. The identity
+conversion skips validation. Each pass finishes any partial
+group one element at a time. Worst-case work is O(n) and
+scratch space O(width).
 
 ## E308 · Mixed quantities
 
