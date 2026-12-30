@@ -14164,3 +14164,24 @@ For each record fold key plus one, value and charge. Each fold
 multiplies by 257 and adds the field, summing repetitions modulo
 2^64. Use n = 7 and 257, one sample and one then two repetitions
 for allocation checks including setup, validation and cleanup.
+
+### Breadth-first events
+
+[Boost.Graph](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd)
+`fca983ec9ddb07bfc89c8da391757e09ca95bdfd` from Boost HEAD
+`b814cc4b177ee46477139c5a2f4e9af5c80b4e43`, Boost Software
+License 1.0. Use `include/boost/graph/{adjacency_list,breadth_first_search,visitors}.hpp`.
+Inspect the pinned `collections/{list,deque}.mojo`. Native tests
+use a Deque of vertex-depth pairs and scan the original arc log
+with separate colors. Also compare original BFS labels with the events from both
+adjacency list and CSR representations.
+
+- F409 uses directed adjacency_list with vecS vertices and
+  outgoing edges. Store the zero-based row position as the edge
+  index. For masks 0…511 take set bits i in increasing order and
+  add i mod 3 → floor(i/3). Repeat with each arc satisfying
+  (i+mask) mod 3 = 0 duplicated immediately. For every root
+  compare the nine visitor hooks of breadth_first_search in
+  order, including both endpoints, position and source depth.
+  Set root depth to zero and propagate on tree edges. Compare
+  all 3,072 traces including initialize for unreachable vertices.
