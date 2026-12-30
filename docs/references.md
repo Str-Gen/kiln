@@ -12997,3 +12997,28 @@ budget including the less well conditioned longitudes.
 All 330,240 fields passed. Native tests additionally
 check both polar modes, the radial law and simultaneous
 maximum finite x and y.
+
+## Boost.Math Haar filters
+
+Use [Boost.Math 4786dccb6968cc60996879e6eefd19bcc8ad0f10](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/filters)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Use the E381 compiler settings. From
+`boost/math/filters/daubechies.hpp` take
+`daubechies_scaling_filter<long double,1>()` and
+`daubechies_wavelet_filter<long double,1>()` as the
+two filter rows. No matching packed finite-signal
+transform was identified. Compare compositions of
+these filters and defer direct end-to-end library
+comparison. The pinned Mojo standard library supplies
+`SIMD.shuffle` with static masks and checked scalar
+classification. Native tests compare independent
+pair trees and energy identities.
+
+For n = 0…257 and 4099 take x[i] =
+((71i+13i²+23) mod 251 −125)/8. Compare all results
+at widths 1, 2, 4, 8 and 16. Require equal widths
+and absolute error ≤2×10⁻¹³ times 15.625 against
+the filter model. E385 takes the two row dot products
+with every consecutive pair in order. Append an odd
+carry to the low band before the detail band.

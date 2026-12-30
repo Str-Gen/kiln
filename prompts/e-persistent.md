@@ -526,3 +526,16 @@ at all supported widths against the scalar maps.
 | E382 | Inverse Mercator on the principal strip. | Known parallels, seam identification and round trips. |
 | E383 | Stereographic about an arbitrary point. | Cartesian ray-plane intersection, antipodes and polar aspects. |
 | E384 | Inverse stereographic on the finite plane. | Radius law, exact center, large finite coordinates and reconstruction. |
+
+## Wave 97 · Haar transforms
+
+Use [Boost.Math's order-one filter coefficients](../docs/references.md#boostmath-haar-filters)
+and independent sum and difference trees. Store the
+unpaired endpoint unchanged at the end of each low band.
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E385 | Orthonormal pair analysis with packed bands. | Impulses, exact signs, odd lengths and energy. |
+| E386 | Synthesis from packed bands. | Explicit transpose, arbitrary coefficients and cancellation. |
+| E387 | Owned multilevel decomposition and inverse. | Independent levels, prefix boundaries, reconstruction and borrow safety. |
+| E388 | Hard and soft detail thresholding. | Exact ties, retained low band and error energy. |
