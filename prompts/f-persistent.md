@@ -102,3 +102,26 @@ Asio and Serialization for the matching surfaces. Use synthetic
 in-memory inputs only. Distinguish direct comparisons, explicit
 compositions and gaps. After F412 and before F413 add eight more
 rows beginning at F429.
+
+## Fifth extension
+
+Prioritize common lexical and set operations on existing owners.
+Then cover missing component edits, borrowing and live caches.
+The final two rows require identity and invalidation tests across
+multiple related mutations. Confirm current exports before each row.
+
+| IDs | Four operations | Independent acceptance checks |
+|---|---|---|
+| F429–F432 | Windows filename, parent path, stem and extension split, extension replacement | Compare lexical components on drive-relative and rooted paths, UNC shares, mixed trailing separators, dotfiles, Unicode and repeated dots. Check offsets against the original UTF-8 bytes |
+| F433–F436 | HashSet union, intersection, difference and symmetric difference | Compare with pinned Set and sorted unique runs under forced collisions. Check representative selection, input preservation, self operands, tombstones and empty cases |
+| F437–F440 | DynamicBitset difference, subset, proper subset and difference count | Enumerate short masks and compare independent per-bit scans. Check length preconditions, last-word padding, unaligned ranges, zero length and scalar versus SIMD results |
+| F441–F444 | Encoded URI fragment edit, decoded text setter, removal and decoded byte output | Reparse edits with absent and empty fragments, embedded delimiters, encoded NUL, malformed escapes and UTF-8. Preserve all earlier components byte for byte |
+| F445–F448 | Borrowed take-while, drop-while, paired split at the first rejection and run grouping by projected key | Use direct loops with callback logs, move-only payloads, reversed strides, empty and all-accepted ranges, exact stopping point and origin rejection checks |
+| F449–F452 | LFU removal by key, victim transfer, capacity edits and explicit frequency reset | Replay a dictionary of frequencies and recency stamps. Verify exact ties before and after reset, limits zero and one, rejected changes, slot reuse and payload destruction |
+| F453–F456 | Directed graph quotient by partition, loop policy, parallel aggregation and original arc witnesses | Group an explicit edge log by ordered class pairs. Verify gaps in labels, isolated classes, deterministic order, multiplicities and round trips to all originating row positions |
+| F457–F460 | PropertyTree child rename, ordered relocation, cross-parent subtree move and detached subtree insertion | Compare a nested ordered model through random edits. Reject ancestor cycles and stale owners before mutation. Check duplicate-name lookup repair, stable IDs and deep iterative moves |
+
+Use Boost.Filesystem, Unordered, DynamicBitset, URL, Range,
+MultiIndex, Graph and PropertyTree as candidate controls. State
+the scope of compositions and any missing controls. After F444
+and before F445 extend again with eight rows beginning at F461.
