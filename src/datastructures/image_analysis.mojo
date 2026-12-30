@@ -139,6 +139,17 @@ def _best_split(counts: ImmSpan[Int, _], n: Int) -> Optional[UInt8]:
     return cut
 
 
+def _histogram_total(counts: ImmSpan[Int, _]) raises ImageError -> Int:
+    if len(counts) != 256:
+        raise ImageError.invalid_histogram()
+    var total = 0
+    for value in counts:
+        if value < 0 or value > Int.max - total:
+            raise ImageError.invalid_histogram()
+        total += value
+    return total
+
+
 def otsu_from_histogram(
     counts: ImmSpan[Int, _],
 ) raises ImageError -> Optional[UInt8]:
@@ -148,14 +159,7 @@ def otsu_from_histogram(
     no cut when fewer than two bins are occupied. O(256) time with
     fixed-size words and constant scratch. Keep counts unchanged.
     """
-    if len(counts) != 256:
-        raise ImageError.invalid_histogram()
-    var total = 0
-    for value in counts:
-        if value < 0 or value > Int.max - total:
-            raise ImageError.invalid_histogram()
-        total += value
-    return _best_split(counts, total)
+    return _best_split(counts, _histogram_total(counts))
 
 
 def otsu_threshold(image: GrayView[_]) -> Optional[UInt8]:

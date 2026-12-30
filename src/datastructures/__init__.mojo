@@ -121,6 +121,9 @@ from .intensity import (
     histogram_match_map,
     match_histogram,
     match_color_histogram,
+    clipped_histogram,
+    clipped_histogram_map,
+    equalize_clipped,
 )
 from .image_analysis import (
     squared_distance_transform,

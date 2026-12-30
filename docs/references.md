@@ -11139,3 +11139,30 @@ M = 2^(floor(q/48) mod 8). Copy the source. Run the same guarded
 sparse matching procedure three times for red, green and blue and
 overwrite just those channels. All 87,584 bytes agreed with the
 native width-eight result including retained alpha.
+
+For E283 use the unmodified `image_processing/adaptive_histogram_equalization.hpp`
+and `image_processing/histogram_equalization.hpp` at the same GIL
+revision. Test `detail::clip_and_redistribute` on a dense
+256-key histogram with N = 4096 and fraction f/256. GIL searches
+for a threshold and redistributes a floating quotient. Kiln
+enforces an integer cap with a conserving final partial round.
+These rules agree on the following whole-round cases.
+
+For q = 0…511 set j = q mod 4, f = 1+2^j, d = 7+j, and
+t = 16f−d. Start p at 2^(floor(q/4) mod 7) and halve it until
+pt ≤ 4096−256d. Assign t+256d/p units to each of the first p
+bins. Divide the remaining mass as evenly as possible among the
+other bins, one extra unit at each of the earliest positions
+for the remainder. Permute bin i to ((2q+1)i+q) mod 256.
+There are exactly 256d units above t and the other counts are
+below t. Check GIL's actual threshold times N equals t before
+redistributing. Verify the total and call `histogram_equalization`
+on the new histogram. Compare every bin count and every intensity
+of the native map for a 64×64 image with those counts. All
+131,072 pairs agreed.
+
+A separate threshold check at q = 0 with d = 8 yielded 23 in
+GIL and the exact whole-round threshold 24. The GIL search can
+stop with the last singleton interval unevaluated. This case is
+outside the matching subset. Use the independent round-by-round
+model for all distributions, including partial rounds.

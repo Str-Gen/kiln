@@ -1,9 +1,15 @@
 """Owned byte intensity maps for borrowed raster views. See docs/intensity.md."""
 
-from std.collections import Array
+from std.collections import Array, ImmSpan
 from .raster import GrayView
 from .color import ColorView, _Pixels, _width
-from .image_analysis import ImageError, _Histogram, _histogram, _Magnitude
+from .image_analysis import (
+    ImageError,
+    _Histogram,
+    _histogram,
+    _histogram_total,
+    _Magnitude,
+)
 
 
 struct IntensityMap(Copyable, Movable):
@@ -197,3 +203,108 @@ def match_color_histogram[
             if step == 4:
                 outp[q + 3] = row[p + 3]
     return outp^
+
+
+def _check_factor(factor: Int) raises ImageError:
+    if factor < 1 or factor > 256:
+        raise ImageError.invalid_histogram()
+
+
+def _redistribute(mut counts: _Histogram, n: Int, factor: Int):
+    # ceil(n*factor/256) fits even if the intermediate product would not.
+    var cap = (n // 256) * factor + ((n % 256) * factor + 255) // 256
+    var excess = 0
+    var free = 0
+    for i in range(256):
+        if counts[i] < cap:
+            free += 1
+        else:
+            excess += counts[i] - cap
+            counts[i] = cap
+    while excess:
+        # Positive excess implies at least one free slot since 256*cap >= n.
+        var rounds = excess // free
+        if not rounds:
+            # Place one count at each midpoint quantile of the free bins.
+            # Strict comparison puts exact boundary ties on the right.
+            var error = 0
+            for i in range(256):
+                if counts[i] < cap:
+                    error += 2 * excess
+                    if error > free:
+                        counts[i] += 1
+                        error -= 2 * free
+            return
+        for i in range(256):
+            if counts[i] < cap:
+                var add = min(rounds, cap - counts[i])
+                counts[i] += add
+                excess -= add
+                free -= Int(counts[i] == cap)
+
+
+def clipped_histogram(
+    counts: ImmSpan[Int, _], factor: Int
+) raises ImageError -> Array[Int, 256]:
+    """Return counts capped at ceil(sum*factor/256), retaining total mass.
+
+    Require 256 nonnegative counts, sum fitting Int and factor in 1...256.
+    Otherwise raise invalid_histogram. Zero total gives all zeros. Distribute
+    excess evenly in whole rounds before placing the remainder at midpoint
+    ranks. O(256²) worst-case work and O(1) scratch beyond the owned table.
+    """
+    _check_factor(factor)
+    var n = _histogram_total(counts)
+    var result = _Histogram(fill=0)
+    for i in range(256):
+        result[i] = counts[i]
+    _redistribute(result, n, factor)
+    return result^
+
+
+def _equalize_levels(counts: _Histogram, n: Int) -> IntensityMap:
+    var levels = IntensityMap()
+    var total = 0
+    if n <= Int.max // 255:
+        for i in range(256):
+            total += counts[i]
+            levels._levels[i] = UInt32(total * 255 // n)
+    else:
+        for i in range(256):
+            total += counts[i]
+            levels._levels[i] = UInt32(
+                (_Magnitude(total) * 255) // _Magnitude(n)
+            )
+    return levels^
+
+
+def clipped_histogram_map(
+    image: GrayView[_], factor: Int
+) raises ImageError -> IntensityMap __accesses(imm image.origin):
+    """Own a floor(255*cumulative/N) map after integer redistribution.
+
+    Borrow N pixels unchanged. Require factor in 1...256 even on empty input,
+    which gives identity. Use 256 to disable clipping. O(N+256²) worst-case
+    work and O(256) space. See clipped_histogram for the count rule.
+    """
+    _check_factor(factor)
+    var n = image.width() * image.height()
+    if not n:
+        return IntensityMap()
+    var counts = _histogram(image)
+    _redistribute(counts, n, factor)
+    return _equalize_levels(counts, n)
+
+
+def equalize_clipped[
+    width: Int = 1
+](image: GrayView[_], factor: Int) raises ImageError -> List[UInt8] __accesses(
+    imm image.origin
+):
+    """Apply clipped_histogram_map to a borrowed image without mutation.
+
+    Require a factor in 1...256 and positive power-of-two width. Return N
+    owned packed bytes, empty for either empty axis. O(N+256²) worst-case
+    work with O(256) extra space at fixed width.
+    """
+    return clipped_histogram_map(image, factor).apply[width](image)

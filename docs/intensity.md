@@ -73,3 +73,48 @@ Run `pixi run test-color-histogram-match` and
 scalar split planes and gray matching on all 16 order pairs.
 They vary row direction, offset and tails, check guards and
 ownership, match an image to itself and verify alpha independence.
+
+## E283 · Equalize with a count limit
+
+Call `clipped_histogram(counts, factor)` for a new array of 256
+Int counts. Supply exactly 256 nonnegative counts with sum N
+representable by Int and a factor from 1 through 256. Invalid
+inputs raise `ImageError.invalid_histogram()`. The input is
+unchanged. Zero mass returns all zeros. The cap C is
+ceil(N × factor / 256). Split N into quotient and remainder
+before multiplying. Both terms fit and their sum is at most N.
+
+Clip every count to C. With E excess units and F bins still
+below C, distribute floor(E/F) units to each such bin, stopping
+at C. Repeat until E < F or E = 0. This batches complete rounds.
+Each batch either saturates a bin or leaves less than a round.
+Every subtraction from E adds the same amount to a bin. Since
+256C ≥ N, E > 0 implies F > 0.
+
+For a partial round, number free bins by ascending intensity
+starting at zero. Add one unit at each rank
+floor((2k+1)F/(2E)) for 0 ≤ k < E. These ranks are distinct
+because F/E > 1. The implementation uses a running integer
+error, adding 2E per free bin and subtracting 2F at a selection.
+It crosses F strictly, placing exact boundary ties on the right.
+The final histogram therefore preserves mass and respects C.
+Worst-case work is O(B²) with B = 256 and O(1) scratch beyond
+the returned array.
+
+On a [gray image](raster.md), `clipped_histogram_map(image, factor)`
+builds a reusable table. For each intensity use the floor of
+255 times its redistributed cumulative count divided by N.
+An empty image gives identity. Use
+`equalize_clipped[width](image, factor)` for new packed output,
+empty on either empty axis. The factor check applies to all
+images. Width follows E281. Both operations borrow the image
+unchanged and take O(N+B²) worst-case work and O(B) extra space.
+With factor 256 the cap is N, giving exactly the
+[ordinary equalizer](image-analysis.md).
+
+Run `pixi run test-clipped-histogram` and
+`pixi run example-clipped-histogram`. The
+[tests](../tests/test_clipped_histogram.mojo) simulate single
+rounds, calculate partial ranks directly, check all 256 factors,
+and exercise total mass Int.max, invalid counts, signed strides
+and every width against explicit cumulative tables.
