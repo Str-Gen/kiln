@@ -38,8 +38,8 @@ Tree insertion and query validate their box inputs, even on an empty tree.
   distinct records. Validation or ID exhaustion raises before changing the
   tree; a by-value payload has still been consumed by the call.
 - `remove(id) -> Bool` removes exactly that record. Negative, unknown, or
-  previously removed IDs return False without mutation. ID-only lookup is a
-  scan; there is no hidden hash/ordered ID index.
+  previously removed IDs return False without mutation. A hash map from ID
+  to leaf finds the record in expected constant time.
 - `query(box) -> List[SpatialRecord[T,D]]` returns every closed intersection
   once. A shared face, edge, or point counts. Empty trees yield an empty list.
 - `to_list()` copies all live records; `len(tree)` returns their count.
@@ -64,6 +64,8 @@ so all leaves have equal depth. Every reachable node has at most M entries;
 nonroot nodes have at least m=floor(M/2). An internal root has at least two
 children, and an empty tree has no root. Every record appears in exactly one
 leaf. Unreachable arena slots are empty and occur exactly once on the free list.
+The ID map holds exactly the live IDs with their leaves, and every nonroot node
+stores its parent. Both are updated whenever an entry enters a node.
 
 Insertion descends through the child with least volume enlargement, breaking
 ties by volume and then entry order. On M+1 entries, quadratic splitting picks
@@ -73,8 +75,8 @@ assignments guarantee minimum occupancy. A split only partitions existing
 entries and adds one sibling; propagation preserves equal leaf depth, and a
 new root increases all leaf depths together.
 
-Deletion searches by ID, removes a single leaf entry, and condenses its ancestor
-path. Underfull nodes are detached; their remaining entries are reinserted at
+Deletion looks up the leaf by ID, removes one entry, and condenses the ancestor
+path through the parent links, stopping early once a cover does not change. Underfull nodes are detached; their remaining entries are reinserted at
 **their original levels**, highest first. Internal subtrees remain intact.
 Bounding boxes are recomputed, and a single-child root is collapsed after
 reinsertion. This preserves records, occupancy, and equal depths. Removing the
@@ -104,23 +106,25 @@ moves/copies/destruction; add actual payload costs separately.
 | Operation | Bound |
 |---|---|
 | Construct, len, move | O(1) |
-| Insert | O(D M² h) worst-case tree work; fixed D/M gives O(log(n+1)) |
+| Insert | O(D M² h) worst-case tree work plus expected amortized O(M h) for the ID map; fixed D/M gives O(log(n+1)) |
 | Query | O((n+1)D + k) worst-case; O(Mh) traversal scratch plus O(kD) output |
-| Remove by ID | O(n + D M³ h²) worst-case tree work, plus allocation; False search O(n) |
+| Remove by ID | O(D M h) without underflow, O(D M³ h²) worst-case tree work, plus allocation; expected O(1) ID lookup, also for False |
 | to_list, copy, clear, destruction | O(A + nD), plus payload costs |
 | Arena allocation | Amortized O(1) per allocated node; individual List growth O(A) |
 
 Each insertion scans up to M children per level; each split performs O(M²)
-box operations, including shifting pending entries. Deletion searches at most
-all records and nodes, then detaches at most h underfull nodes with fewer than
+box operations, including shifting pending entries. Deletion finds its leaf
+in the ID map, then detaches at most h underfull nodes with fewer than
 m entries each. Thus at most O(Mh) entries are reinserted, each costing at most
 O(D M² h). This conservative bound accounts for cascaded splits during
-reinsertion; for fixed D/M it is O(n+log²(n+1)). Orphan storage is O(MhD) and
+reinsertion; for fixed D/M it is O(log²(n+1)). The ID map
+adds expected amortized O(1) per entry moved between leaves, worst O(n) on an
+adversarial hash or a rebuild. Orphan storage is O(MhD) and
 recursion depth is O(h). Surviving orphan records may be copied on reinsertion.
 Split temporaries occupy O(MD); only one split executes at a time.
 
 Node entries use geometric Lists; bounded occupancy makes live entry storage
-O(nD), plus payload storage. Free slots release their entry buffers immediately,
+O(nD), plus payload storage. The ID map takes O(n+1). Free slots release their entry buffers immediately,
 but the node arena and free list retain O(A) storage, bounded by peak allocated
 node count since clear. Total retained space is O(A+nD), not necessarily O(n)
 after extensive deletion. Growth of the arena/free list can add O(A) to an
@@ -132,7 +136,7 @@ the last record release all retained buffers.
 
 Native tests compare deterministic operations against independent linear
 models and audit reachability/free-list partition, unique IDs, exact descendant
-bounds, occupancy, and equal leaf depth after mutations. They compile capacities
+bounds, occupancy, and equal leaf depth after mutations. The audit also checks the ID map and all parent links. They compile capacities
 4, 5, and 16, dimensions 1–4, and Int and owned `List[String]` payloads. Cases
 include identical boxes, sorted and degenerate geometry, boundary contact,
 root growth/contraction, complete drains, slot reuse, fragmented arena copies,

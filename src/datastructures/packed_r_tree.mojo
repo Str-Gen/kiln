@@ -139,4 +139,5 @@ def _pack[
         level += 1
     tree._next_id = n
     tree._size = n
+    tree._index_all()
     return tree^

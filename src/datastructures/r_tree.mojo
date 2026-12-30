@@ -3,6 +3,7 @@ from std.collections import Array
 from std.memory import bitcast
 from std.sys import size_of
 from .ball_tree import Point
+from .hash_map import HashMap
 from .priority_queue import PriorityQueue
 from ._box_distance import _Squared
 
@@ -111,6 +112,7 @@ struct _Entry[T: Copyable & Deinitable, D: Int](Copyable, Movable):
 @fieldwise_init
 struct _Node[T: Copyable & Deinitable, D: Int](Copyable, Movable):
     var level: Int
+    var parent: Int  # -1 for the root and for free slots.
     var entries: List[_Entry[Self.T, Self.D]]
 
 
@@ -156,11 +158,13 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
     D>0, capacity>=4; minimum occupancy is capacity//2. IDs are never reused
     within a tree, even after clear. Copies fork the ID namespace. Results are
     independent copies, sorted for nearest queries; no borrowed views escape.
+    A hash map from ID to leaf and parent links locate a record without a scan.
     See docs/r-tree.md for variable-capacity and allocation bounds.
     """
 
     var _nodes: List[_Node[Self.T, Self.D]]
     var _free: List[Int]
+    var _leaf_of: HashMap[Int, Int]
     var _root: Int
     var _size: Int
     var _next_id: Int
@@ -171,6 +175,7 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
         comptime assert Self.capacity >= 4, "capacity must be at least four"
         self._nodes = List[_Node[Self.T, Self.D]]()
         self._free = List[Int]()
+        self._leaf_of = HashMap[Int, Int]()
         self._root = -1
         self._size = 0
         self._next_id = 0
@@ -183,11 +188,14 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
         """Release all records and arena storage; preserve next ID, O(A+nD)."""
         self._nodes = List[_Node[Self.T, Self.D]]()
         self._free = List[Int]()
+        self._leaf_of = HashMap[Int, Int]()
         self._root = -1
         self._size = 0
 
     def _allocate(mut self, level: Int) -> Int:
-        var node = _Node[Self.T, Self.D](level, List[_Entry[Self.T, Self.D]]())
+        var node = _Node[Self.T, Self.D](
+            level, -1, List[_Entry[Self.T, Self.D]]()
+        )
         if len(self._free):
             var index = self._free.pop()
             self._nodes[index] = node^
@@ -197,7 +205,53 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
 
     def _release(mut self, index: Int):
         self._nodes[index].entries = List[_Entry[Self.T, Self.D]]()
+        self._nodes[index].parent = -1
         self._free.append(index)
+
+    def _adopt(mut self, index: Int, var entry: _Entry[Self.T, Self.D]):
+        """Append an entry and point its record ID or child node here.
+
+        Record IDs must already be keys of _leaf_of.
+        """
+        if self._nodes[index].level == 0:
+            self._leaf_of._update_existing(entry.record.value().id, index)
+        else:
+            self._nodes[entry.child].parent = index
+        self._nodes[index].entries.append(entry^)
+
+    def _index_all(mut self) raises:
+        """Build the ID map and parent links of a bulk-loaded tree. O(n+1)."""
+        self._leaf_of.reserve(self._size)
+        for index in range(len(self._nodes)):
+            for i in range(len(self._nodes[index].entries)):
+                if self._nodes[index].level == 0:
+                    var id = self._nodes[index].entries[i].record.value().id
+                    _ = self._leaf_of.insert(id, index)
+                else:
+                    var child = self._nodes[index].entries[i].child
+                    self._nodes[child].parent = index
+
+    def _slot_of_child(self, parent: Int, child: Int) -> Int:
+        var slot = 0
+        while self._nodes[parent].entries[slot].child != child:
+            slot += 1
+        return slot
+
+    def _slot_of_record(self, leaf: Int, id: Int) -> Int:
+        var slot = 0
+        while self._nodes[leaf].entries[slot].record.value().id != id:
+            slot += 1
+        return slot
+
+    def _update_cover(mut self, parent: Int, child: Int) -> Bool:
+        """Recompute the box stored for a child. False if it was right."""
+        var slot = self._slot_of_child(parent, child)
+        var cover = self._bounds(child)
+        ref box = self._nodes[parent].entries[slot].box
+        if box.contains(cover) and cover.contains(box):
+            return False
+        box = cover^
+        return True
 
     def _bounds(self, index: Int) -> Box[Self.D]:
         var result = self._nodes[index].entries[0].box.copy()
@@ -227,8 +281,8 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
                     a = i
                     b = j
         # a < b; pop the larger index first.
-        self._nodes[sibling].entries.append(pending.pop(b))
-        self._nodes[index].entries.append(pending.pop(a))
+        self._adopt(sibling, pending.pop(b))
+        self._adopt(index, pending.pop(a))
         var left = self._bounds(index)
         var right = self._bounds(sibling)
         while len(pending):
@@ -256,17 +310,17 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
             var entry = pending.pop(selected)
             if to_left:
                 left = left.union(entry.box)
-                self._nodes[index].entries.append(entry^)
+                self._adopt(index, entry^)
             else:
                 right = right.union(entry.box)
-                self._nodes[sibling].entries.append(entry^)
+                self._adopt(sibling, entry^)
         return sibling
 
     def _insert_at(
         mut self, index: Int, var entry: _Entry[Self.T, Self.D], level: Int
     ) -> Int:
         if self._nodes[index].level == level:
-            self._nodes[index].entries.append(entry^)
+            self._adopt(index, entry^)
         else:
             var selected = 0
             var best_growth = _MAX
@@ -291,7 +345,7 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
             var child_bounds = self._bounds(child)
             self._nodes[index].entries[selected].box = child_bounds^
             if split >= 0:
-                self._nodes[index].entries.append(self._branch(split))
+                self._adopt(index, self._branch(split))
         if len(self._nodes[index].entries) > Self.capacity:
             return self._split(index)
         return -1
@@ -305,67 +359,60 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
         if sibling >= 0:
             var old = self._root
             var new_root = self._allocate(self._nodes[old].level + 1)
-            self._nodes[new_root].entries.append(self._branch(old))
-            self._nodes[new_root].entries.append(self._branch(sibling))
+            self._adopt(new_root, self._branch(old))
+            self._adopt(new_root, self._branch(sibling))
             self._root = new_root
 
     def insert(mut self, box: Box[Self.D], var value: Self.T) raises -> Int:
         """Own value, copy valid box, return fresh ID; duplicates are retained.
 
         Raise before mutation for invalid box or exhausted IDs. For fixed D/M,
-        O(log(n+1)) tree work plus amortized arena growth; individual growth O(A).
+        O(log(n+1)) tree work plus expected amortized O(1) for the ID map and
+        amortized arena growth; individual growth O(A+n).
         """
         box.validate()
         if self._next_id == Int.max:
             raise Error("spatial record IDs exhausted")
         var id = self._next_id
+        _ = self._leaf_of.insert(id, -1)
         var record = SpatialRecord[Self.T, Self.D](id, box.copy(), value^)
         self._insert_entry(_Entry[Self.T, Self.D](box.copy(), -1, record^), 0)
         self._next_id += 1
         self._size += 1
         return id
 
-    def _remove_at(
-        mut self,
-        index: Int,
-        id: Int,
-        mut orphans: List[_Orphan[Self.T, Self.D]],
-    ) -> Bool:
-        for i in range(len(self._nodes[index].entries)):
-            if self._nodes[index].level == 0:
-                if self._nodes[index].entries[i].record.value().id == id:
-                    _ = self._nodes[index].entries.pop(i)
-                    return True
-            else:
-                var child = self._nodes[index].entries[i].child
-                if self._remove_at(child, id, orphans):
-                    if len(self._nodes[child].entries) < Self.capacity // 2:
-                        var level = self._nodes[child].level
-                        while len(self._nodes[child].entries):
-                            orphans.append(
-                                _Orphan[Self.T, Self.D](
-                                    level, self._nodes[child].entries.pop()
-                                )
-                            )
-                        self._release(child)
-                        _ = self._nodes[index].entries.pop(i)
-                    else:
-                        var child_bounds = self._bounds(child)
-                        self._nodes[index].entries[i].box = child_bounds^
-                    return True
-        return False
-
     def remove(mut self, id: Int) -> Bool:
         """Erase exactly one ID; unknown/negative IDs return False unchanged.
 
-        ID search is O(n); condense reinserts orphan entries at original levels.
-        Fixed D/M worst-case O(n + log²(n+1)) tree work, plus arena allocation.
+        Expected O(1) finds the leaf, or its absence. Condensing follows one
+        path upward and reinserts orphan entries at their original levels.
+        Fixed D/M expected amortized O(log(n+1)) without underflow and
+        O(log²(n+1)) tree work at worst, plus arena allocation.
         """
-        if id < 0 or id >= self._next_id or self._root < 0:
+        var found = self._leaf_of.get(id)
+        if not found:
             return False
+        var node = found.value()
+        _ = self._leaf_of.remove(id)
+        self._leaf_of._shrink_if_sparse()
+        _ = self._nodes[node].entries.pop(self._slot_of_record(node, id))
         var orphans = List[_Orphan[Self.T, Self.D]]()
-        if not self._remove_at(self._root, id, orphans):
-            return False
+        while node != self._root:
+            var parent = self._nodes[node].parent
+            if len(self._nodes[node].entries) < Self.capacity // 2:
+                var level = self._nodes[node].level
+                while len(self._nodes[node].entries):
+                    orphans.append(
+                        _Orphan[Self.T, Self.D](
+                            level, self._nodes[node].entries.pop()
+                        )
+                    )
+                var slot = self._slot_of_child(parent, node)
+                _ = self._nodes[parent].entries.pop(slot)
+                self._release(node)
+            elif not self._update_cover(parent, node):
+                break  # No ancestor changes either.
+            node = parent
         self._size -= 1
         # Collected bottom-up; highest levels must be reinserted first.
         while len(orphans):
@@ -378,25 +425,11 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
         ):
             var old = self._root
             self._root = self._nodes[old].entries[0].child
+            self._nodes[self._root].parent = -1
             self._release(old)
         if self._size == 0:
             self.clear()
         return True
-
-    def _locate_moves(self, index: Int, mut targets: List[_MoveTarget]):
-        ref node = self._nodes[index]
-        if node.level:
-            for entry in node.entries:
-                self._locate_moves(entry.child, targets)
-            return
-        for i in range(len(node.entries)):
-            var id = node.entries[i].record.value().id
-            # Both IDs are nonnegative, so signed subtraction is safe.
-            if case .some(j) = Span(targets).binary_search_by(
-                lambda item: item.id - id
-            ):
-                targets[j].node = index
-                targets[j].slot = i
 
     def _refit(mut self, index: Int):
         if not self._nodes[index].level:
@@ -412,8 +445,9 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
 
         Borrow requests. Reject duplicates, invalid geometry, missing IDs
         and unrepresentable buffers before mutation. Preserve IDs and
-        payloads. Empty is a no-op. Nonempty valid input takes O(n(D+
-        log(b+1))) time and O(b+hD) scratch for height h.
+        payloads. Empty is a no-op. With M=capacity and height h, expected
+        O(b(log(b+1) + min(hMD, M+nD/b))) time and O(b+hD) scratch: refit
+        the paths above the moved boxes, or all covers if b is near n.
         """
         var b = len(changes)
         if not b:
@@ -431,10 +465,12 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
         for i in range(1, b):
             if targets[i].id == targets[i - 1].id:
                 raise Error("duplicate box move")
-        self._locate_moves(self._root, targets)
-        for t in targets:
-            if t.node < 0:
+        for i in range(b):
+            var id = targets[i].id
+            guard case .some(leaf) = self._leaf_of.get(id) else:
                 raise Error("removed box ID")
+            targets[i].node = leaf
+            targets[i].slot = self._slot_of_record(leaf, id)
 
         # All checks are complete. No arena or payload operations below.
         for t in targets:
@@ -442,7 +478,19 @@ struct RTree[T: Copyable & Deinitable, D: Int, capacity: Int = 16](
             ref entry = self._nodes[t.node].entries[t.slot]
             entry.box = box.copy()
             entry.record.value().box = box.copy()
-        self._refit(self._root)
+        var height = self._nodes[self._root].level
+        if b > len(self) // (Self.capacity * (height + 1)):
+            self._refit(self._root)
+            return
+        for t in targets:
+            # Stop below the first cover that is already exact. A later
+            # target repairs whatever its own changes require above it.
+            var node = t.node
+            while node != self._root:
+                var parent = self._nodes[node].parent
+                if not self._update_cover(parent, node):
+                    break
+                node = parent
 
     def query(
         self, box: Box[Self.D]

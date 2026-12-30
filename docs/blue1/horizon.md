@@ -3065,8 +3065,9 @@ replay matched all 176 AMD records and both input digests.
 [Batch relocation](box_relocation.md) compares [D57's Boost
 R-tree](#d57). The adapter retains the old box by ID for exact
 removal, then reinserts the new box with the same ID. Check
-that each removal succeeded. The native implementation has no
-ID index or external old-box table. Reference rollback, arena
+that each removal succeeded. The measured native version had no
+ID index and located moved boxes by a full scan. The tree now keeps
+an ID map and refits single paths for small batches. Reference rollback, arena
 reuse and payload stability are outside the comparison.
 
 Seed 5901. For stream word x place the original 2×2 box at

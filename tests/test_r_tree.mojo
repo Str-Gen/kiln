@@ -49,6 +49,7 @@ def visit[
             for previous in ids:
                 assert_true(previous != id)
             ids.append(id)
+            assert_equal(tree._leaf_of.get(id).value(), index)
             for d in range(D):
                 assert_equal(entry.box.low[d], entry.record.value().box.low[d])
                 assert_equal(
@@ -59,6 +60,7 @@ def visit[
             assert_equal(
                 tree._nodes[entry.child].level, tree._nodes[index].level - 1
             )
+            assert_equal(tree._nodes[entry.child].parent, index)
             var bounds = visit(tree, entry.child, seen, ids)
             for d in range(D):
                 assert_equal(entry.box.low[d], bounds.low[d])
@@ -75,9 +77,11 @@ def audit[
     var ids = List[Int]()
     if len(tree):
         _ = visit(tree, tree._root, seen, ids)
+        assert_equal(tree._nodes[tree._root].parent, -1)
     else:
         assert_equal(tree._root, -1)
     assert_equal(len(ids), len(tree))
+    assert_equal(len(tree._leaf_of), len(tree))
     for index in tree._free:
         assert_false(seen[index])
         seen[index] = True

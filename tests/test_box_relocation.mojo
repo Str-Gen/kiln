@@ -172,5 +172,36 @@ def test_no_payload_copies_at_id_exhaustion() raises:
     assert_equal(len(t.query(Box[1]([1.79e308], [1.79e308]))), 129)
 
 
+def test_few_moves_in_a_large_tree() raises:
+    # Small batches refit single paths, larger ones the whole tree.
+    comptime n = 1500
+    var tree = RTree[Int, 2, 4]()
+    var model = List[Record]()
+    for i in range(n):
+        var box = box2(i % 41, i % 37, i % 3, i % 2)
+        model.append(Record(i, box.copy(), i))
+        _ = tree.insert(box, i)
+    var state = UInt64(5902)
+    for step in range(120):
+        var changes = List[Move]()
+        var count = [1, 2, 9, 40, 60, 700][step % 6]
+        var first = step * 13 % n
+        for i in range(count):
+            state = state * 6364136223846793005 + 1442695040888963407
+            # Neighboring IDs share leaves and strides do not.
+            var at = (first + i * (1 if step % 4 < 2 else 2)) % n
+            var b = box2(
+                Int((state >> 32) % 60) - 9,
+                Int((state >> 40) % 60) - 9,
+                Int(state >> 62),
+                1,
+            )
+            model[at].box = b.copy()
+            changes.append(Move(model[at].id, b^))
+        tree.relocate(changes)
+        audit(tree)
+        check(tree, model, box2(step % 40, step % 31, 5, 5))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
