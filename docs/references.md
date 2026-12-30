@@ -12026,3 +12026,10 @@ Both checksum loops start at zero and apply h ← 65599h + field
 modulo 2⁶⁴. For allocation counts keep sizes through 4,099 with
 one sample, no warmup and either one or two repetitions. Then
 double just the histogram repetitions.
+
+For F299 attach original indices to the F297 inputs. Find the
+bucket of every key with range::lower_bound on the sampled cuts
+using the same comparison and [Range revision](#bucket-timing-procedure).
+Sort tagged records stably by bucket alone with spinsort. Compare
+zero followed by all bucket ends and then all reordered IDs, with
+no sorting inside a bucket.

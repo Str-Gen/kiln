@@ -66,3 +66,31 @@ The vector path uses O(b + n(b−1)) scalar lane work for bounded
 b and O(width) scratch beyond the b returned counts. It can read
 the span once per cut. Prefer the scalar API when inputs are
 small or many cuts would require multiple scans.
+
+## F299 · Scatter into contiguous buckets
+
+`plan.scatter(values)` rearranges a mutable span into stable
+bucket order and returns b+1 offsets. Bucket i occupies
+[off[i], off[i+1]). The first offset is zero and the last is
+n. Empty buckets have equal adjacent offsets. For empty input
+all offsets are zero. Within each bucket the original sequence
+is preserved, even when keys compare differently. There is no
+ordering guarantee within a bucket beyond that stability.
+
+`plan.scatter(values, key=f)` also accepts move-only records.
+Borrow each record and call f once from left to right, including
+with just one bucket. Require an ordered key of the plan's type.
+If f raises, stop immediately and propagate the failure before
+any record moves. Other effects of f remain visible. Neither
+form keeps references or changes the plan. Positions may change
+and the returned indices describe the span at return time only.
+
+Record the bucket numbers and count occurrences. Replace each
+count by the exclusive sum of earlier counts, then walk the
+original sequence to assign the next position in each bucket.
+The intervals are disjoint and every position is assigned once.
+The final cursors are bucket ends. Apply the resulting permutation
+by cycles, fixing at least one position per swap. This takes
+O(b+n(1+log b)) work, plus key costs and at most n swaps. Space
+is n temporary indices and b+1 output offsets. The algorithm
+does not copy records or run user code on a worker thread.

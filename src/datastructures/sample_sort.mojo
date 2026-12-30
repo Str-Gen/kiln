@@ -1,10 +1,11 @@
 """Deterministic sampling and stable bucket distribution."""
 
 from std.bit import pop_count
-from std.collections import ImmSpan
+from std.collections import ImmSpan, MutSpan
 from std.sys import simd_width_of
 from ._lane_mask import _lane_mask
 from .bounds import _bound_index
+from .permutation import _apply_destinations
 
 
 enum SampleSortError(Equatable, ImplicitlyCopyable, Writable):
@@ -104,6 +105,53 @@ struct SampleSplitters[
         for value in values:
             result[self.bucket(value)] += 1
         return result^
+
+    def scatter(self, values: MutSpan[Self.T, _]) -> List[Int]:
+        """Stably group values in place and return b+1 bucket boundaries.
+
+        All boundaries are zero on empty input. Positions can change.
+        O(b+n(1+log b)) work, n temporary indices, no record copies.
+        """
+        var labels = List[Int](capacity=len(values))
+        for i in range(len(values)):
+            labels.append(self.bucket(values[i]))
+        return _distribute(values, labels^, self.bucket_count())
+
+    def scatter[
+        U: Movable
+    ](
+        self, values: MutSpan[U, _], *, key: Some[def(U) raises -> Self.T]
+    ) raises -> List[Int]:
+        """Group as above with one key call per record, in input order.
+
+        No calls for empty input. Errors leave positions intact. Supports
+        move-only records and adds only the projection costs.
+        """
+        var labels = List[Int](capacity=len(values))
+        for i in range(len(values)):
+            labels.append(self.bucket(key(values[i])))
+        return _distribute(values, labels^, self.bucket_count())
+
+
+def _distribute[
+    T: Movable
+](values: MutSpan[T, _], var labels: List[Int], buckets: Int) -> List[Int]:
+    # The spare leading zero lets the same table hold final endpoints.
+    var offsets = List[Int](length=buckets + 1, fill=0)
+    for label in labels:
+        offsets[label + 1] += 1
+    var total = 0
+    for j in range(1, len(offsets)):
+        var count = offsets[j]
+        offsets[j] = total
+        total += count
+    for i in range(len(labels)):
+        var j = labels[i] + 1
+        labels[i] = offsets[j]
+        offsets[j] += 1
+    # Each destination belongs to one disjoint bucket and occurs once.
+    _apply_destinations(values, labels)
+    return offsets^
 
 
 def bucket_counts_simd[
