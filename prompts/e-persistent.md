@@ -511,3 +511,18 @@ separate floating SI temperature contract.
 | E378 | Convert absolute coordinates of the same dimension. | Known temperature pairs, signed origins and overflow after reduction. |
 | E379 | Subtract two points to obtain a displacement in the left unit. | Origin cancellation, reconstruction and extreme differences. |
 | E380 | Translate a point by a mixed-scale displacement. | Round trips, signed extrema and compile-time dimension checks. |
+
+## Wave 96 · Spherical projections
+
+Use [spherical points](../docs/spherical-paths.md)
+and [Boost.Geometry on the sphere](../docs/references.md#boostgeometry-spherical-projections).
+Measure lengths in radii and angles in degrees at
+the geographic interface. Test odd, offset batches
+at all supported widths against the scalar maps.
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E381 | Mercator about a given meridian. | Equator, dateline, poles, log tangent formula. |
+| E382 | Inverse Mercator on the principal strip. | Known parallels, seam identification and round trips. |
+| E383 | Stereographic about an arbitrary point. | Cartesian ray-plane intersection, antipodes and polar aspects. |
+| E384 | Inverse stereographic on the finite plane. | Radius law, exact center, large finite coordinates and reconstruction. |

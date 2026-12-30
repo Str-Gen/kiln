@@ -12949,3 +12949,25 @@ reduced reading or overflow for each of the six results.
 | 1, 2/7 | M, 2/7 |
 
 All 245,790 outcomes agreed, including 210,492 overflows.
+
+## Boost.Geometry spherical projections
+
+Use [E321's Boost.Geometry revision, license and compiler
+settings](#boostgeometry-spherical-paths). Include the
+sphere kernels under `srs/projections/proj/merc.hpp` and
+`stere.hpp`. Before those headers expose the long double
+overloads of sin, cos, tan, asin, atan, atan2, fabs, log
+and exp from `<cmath>`. Use unit radius, scale k0 = 1,
+no false offsets and long double throughout. Compare scalar
+and widths 1, 2, 4 and 8. Each row has 129 points.
+
+For i = 0…255 set center longitude to
+((167i mod 1440)−720)/4 degrees. For j = 0…128 use
+k = 371i + 137j + 13, longitude ((1423k mod 2880)−1440)/8
+and latitude ((751k mod 1439)−719)/8 degrees.
+Wrap the relative longitude to [−180,180) before calling
+`detail::merc::base_merc_spheroid::fwd` in radians.
+E381 requires absolute error ≤2×10⁻¹³ times max(1,|ref|)
+per coordinate. Test poles and their immediate neighbors
+separately. Boost's forward kernel excludes a band of
+10⁻¹⁰ radians around either pole.
