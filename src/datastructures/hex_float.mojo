@@ -1,9 +1,10 @@
 """Exact hexadecimal text for finite binary floating-point values."""
 
+from std.builtin.globals import global_constant
 from std.bit import count_trailing_zeros, count_leading_zeros
 from std.collections import MutSpan, ImmSpan
 from std.memory import bitcast
-from .integer_text import _count, _write, _eights, _combine
+from .integer_text import _count, _write, _eights, _combine, _digit_table
 from ._ascii_digits import _digits
 
 
@@ -177,9 +178,17 @@ struct _Mantissa(ImplicitlyCopyable):
     def scan[width: Int](mut self, data: ImmSpan[UInt8, _], mut i: Int):
         comptime if width in (4, 8):
             while len(data) - i >= width:
-                var digits = _digits[width](
-                    data.unsafe_ptr().unsafe_load[width=width](i)
-                )
+                # A complete group remains inside the input span.
+                var chars = data.unsafe_ptr().unsafe_load[width=width](i)
+                if self.kept == 16:
+                    # Only validity and the sticky bit still matter.
+                    if chars.ne(48).reduce_or():
+                        if not _digits[width](chars).lt(16).reduce_and():
+                            break
+                        self.sticky = True
+                    i += width
+                    continue
+                var digits = _digits[width](chars)
                 if not digits.lt(16).reduce_and():
                     break
                 comptime if width == 8:
@@ -198,8 +207,10 @@ struct _Mantissa(ImplicitlyCopyable):
                         )
                     )
                 i += width
+        comptime table = _digit_table()
+        ref lookup = global_constant[table]()
         while i < len(data):
-            var digit = _digits[1](data[i])
+            var digit = lookup[Int(data[i])]
             if digit >= 16:
                 break
             self.push[1](UInt64(digit))
@@ -277,7 +288,13 @@ def parse_hex_float[
     var negative = len(data) != 0 and data[0] == 45
     var i = Int(negative)
     var m = _Mantissa(0, 0, 0, False)
-    m.scan[width](data, i)
+    # Canonical output has just one digit before the point. Avoid
+    # probing across it and rescanning the same bytes in scalar code.
+    if len(data) - i >= 2 and data[i + 1] == 46 and data[i] - 48 < 2:
+        m.push[1](UInt64(data[i] - 48))
+        i += 1
+    else:
+        m.scan[width](data, i)
     var before = i - Int(negative)
     if i < len(data) and data[i] == 46:
         i += 1
