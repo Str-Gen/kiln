@@ -66,3 +66,24 @@ Both paths use `HashMap.extract_entry`. A successful probe takes the
 entry and leaves a tombstone so all later collisions remain reachable.
 Neither operation shrinks or rehashes. Each costs one lookup and O(1)
 scratch, plus element costs. End earlier borrows before extraction.
+
+## F328 · Transfer and merge
+
+`dest.transfer(source, key)` moves the matching key and owner between
+distinct maps. It returns false for a missing source key or a conflict,
+leaving both maps unchanged. The source probe identifies the exact
+slot. The destination searches using the stored representative and
+its own hash policy. Only after a vacancy is available does the source
+release that slot to the destination. A capacity error precedes the
+transfer. The expected amortized cost is O(1), with the source probe
+cost plus destination insertion bounds for a single call.
+
+`dest.merge(source)` moves all nonconflicting entries in unspecified
+order and returns the number moved. It checks representability for
+the all-distinct case before changing either map. An empty source costs
+O(1). Otherwise add a scan of its full capacity to the cost of inserting
+each live source key. See [batch bounds](hash-batches.md). Both
+operations retain source capacity and tombstones, keep both original
+entries on conflict and use O(1) scratch except for destination rehash.
+End borrows from both maps first. Hash and probe policies may differ.
+No key or payload copy is required. Each owner stays unique.

@@ -140,3 +140,35 @@ struct PointerHashMap[
         if not held:
             return None
         return held.take().into_value()
+
+    def transfer[
+        source_hash: def(Self.K) thin -> UInt64, source_width: Int
+    ](
+        mut self,
+        mut source: PointerHashMap[Self.K, Self.T, source_hash, source_width],
+        key: Self.K,
+    ) raises -> Bool:
+        """Move one resident pair from a distinct source if absent here.
+
+        Return False on a source miss or conflict, including empty input.
+        Capacity errors precede transfer. End borrows on both maps first.
+        One source probe plus insertion costs. Expected amortized O(1).
+        """
+        var found, slot = source._owners._probe(key)
+        if not found:
+            return False
+        return self._owners._transfer_at(source._owners, slot)
+
+    def merge[
+        source_hash: def(Self.K) thin -> UInt64, source_width: Int
+    ](
+        mut self,
+        mut source: PointerHashMap[Self.K, Self.T, source_hash, source_width],
+    ) raises -> Int:
+        """Transfer all nonconflicting pairs and return the number moved.
+
+        Preserve both owners on a conflict. End borrows first. The source
+        must be distinct. Empty source takes O(1). Same all-distinct
+        capacity check and source scan plus insertion bounds as HashMap.merge.
+        """
+        return self._owners.merge(source._owners)

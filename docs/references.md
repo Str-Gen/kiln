@@ -12557,3 +12557,33 @@ the stored key before release. Otherwise check the miss and install
 a new allocation. Match address, extracted key and payload, remaining
 count and cumulative destruction. Use distinct labels for equivalent
 keys in native tests.
+
+For F328 read `detail/associative_ptr_container.hpp` in the same
+Boost.Pointer Container revision. Compare `transfer(iterator, from)`
+and `transfer(from)` on all pairs of subsets of six keys. Check a
+missing source key before calling Boost. Compare every single transfer
+and a whole-source merge independently for each starting pair. Record
+owner identity, conflict retention, size and destruction in key order.
+Test distinct native hash and probing specializations against Dict.
+
+### Unordered pointer timing procedure
+
+Run [pointer_hash.mojo](../benchmarks/pointer_hash.mojo) and the
+[Boost control](#unordered-pointer-owners) as in the
+[common procedure](f-series/verification.md). For each n in 7, 65,
+4099 and 65539, build two initially empty maps of 64-bit keys and
+owned 64-bit integers. Insert (i, i) in source for 0 ≤ i < n and
+(i, i + n) in destination when i is divisible by three. Hash k by
+multiplying k (modes 0–3) or floor(k/8) (10–13) by
+11400714819323198485 modulo 2⁶⁴. Use widths 1, 16 and 64.
+All inputs are deterministic.
+
+Stage 0 includes allocation, construction and growth. Stage 1 reads
+keys 17i mod n and tests absence of the same keys plus n. Stage 2
+merges into the destination, leaving conflicts in the source.
+Stage 3 extracts and drops all destination owners in key order.
+Source cleanup occurs outside timing. Consume results with multiply
+by 257 and add modulo 2⁶⁴, including the moved count in stage 2.
+Check both final sizes and count. Average max(2, 4096 div n)
+repetitions per sample. For allocation counts keep the two smaller
+sizes and one sample, varying repetitions from one to two.

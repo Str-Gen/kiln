@@ -490,14 +490,26 @@ struct HashMap[
         var before = self._size
         for i in range(source.capacity()):
             if source._slots[i].entry:
-                ref key = source._slots[i].entry.value().key
-                var digest = Self.hash_key(key)
-                var found, index = self._prepare(key, digest)
-                if not found:
-                    # Only this source slot changes. Subsequent probes
-                    # still see the deletion marker and all survivors.
-                    self._insert_at(index, digest, source._take_at(i))
+                _ = self._transfer_at(source, i)
         return self._size - before
+
+    def _transfer_at[
+        source_hash: def(Self.K) thin -> UInt64, source_width: Int
+    ](
+        mut self,
+        mut source: HashMap[Self.K, Self.V, source_hash, source_width],
+        i: Int,
+    ) raises -> Bool:
+        # The source slot is live. Probe with the destination policy
+        # and finish all fallible work before detaching its entry.
+        ref key = source._slots[i].entry.value().key
+        var digest = Self.hash_key(key)
+        var found, index = self._prepare(key, digest)
+        if found:
+            return False
+        # Source survivors remain reachable through the tombstone.
+        self._insert_at(index, digest, source._take_at(i))
+        return True
 
     def setdefault(
         mut self, var key: Self.K, var default: Self.V
