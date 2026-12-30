@@ -72,6 +72,31 @@ Run `pixi run test-spherical-distance` for direct
 and `pixi run example-spherical-distance` for
 [a dateline crossing](../examples/spherical_distance.mojo).
 
+### Distance batches
+
+Complete groups in `distances` need only the angle. Compute
+both half-angle squares independently by applying the
+haversine identity to the target and to its antipode.
+
+```text
+c = cos φ cos ψ
+a = sin²((ψ−φ)/2) + c sin²(Δ/2)
+b = sin²((ψ+φ)/2) + c cos²(Δ/2)
+θ = 2 atan2(√a, √b)
+```
+
+Here a = sin²(θ/2) and b = cos²(θ/2). Each is a sum
+of nonnegative terms. Use the same reduced longitude h
+and swap sin²(h/2) and its complement on the far side.
+Since |h| ≤ π/2, computing the complement loses no small
+longitude residual. If either square is below 10⁻²⁸⁰
+in any lane, repeat that group in the local frame.
+Its norms use direct sums of squares for bounded unit
+components and the scaled stdlib hypot below that same
+threshold. This leaves ample margin above binary64
+underflow. Independent evaluations, including the scalar
+tail, may differ by rounding.
+
 ## E322 · Bearings
 
 `a.initial_bearing(b)` and `a.final_bearing(b)` report the

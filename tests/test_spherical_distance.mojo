@@ -115,5 +115,35 @@ def test_widths_subspans_and_invalid_scale() raises:
         _ = a.distances[4](pts, Float64.max_finite)
 
 
+def test_half_angle_switches_and_underflow_lanes() raises:
+    for source in [-180, -90, 0, 90]:
+        var a = SphericalPoint(Float64(source), -20)
+        var v = List[SphericalPoint]()
+        for x in range(-180, 181, 90):
+            for y in range(-90, 91, 5):
+                v.append(SphericalPoint(Float64(x), Float64(y)))
+        var d = a.distances[8](v)
+        for j in range(len(v)):
+            near(d[j], chord(a, v[j]), 2e-15)
+    var a = SphericalPoint(0, 0)
+    var v = List[SphericalPoint]()
+    for delta in [
+        Float64(0),
+        Float64(1e-300),
+        Float64(1e-200),
+        Float64(1e-154),
+        Float64(1e-140),
+        Float64(1e-12),
+        Float64(0.25),
+        Float64(180),
+    ]:
+        v.append(SphericalPoint(delta, 0))
+    comptime for w in [1, 2, 4, 8]:
+        var d = a.distances[w](v)
+        for j in range(len(v)):
+            var want = abs(v[j].longitude()) * RAD
+            near(d[j], want, 2e-15 * want)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

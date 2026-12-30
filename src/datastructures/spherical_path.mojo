@@ -1,7 +1,7 @@
 """Spherical positions and local tangent planes. See docs/spherical-paths.md."""
 
 from std.collections import ImmSpan
-from std.math import abs, atan2, cos, hypot, isfinite, pi, sin
+from std.math import abs, atan2, cos, hypot, isfinite, pi, sin, sqrt
 
 comptime _Rad = Float64(pi) / 180
 
@@ -38,6 +38,19 @@ def _heading(h: Float64) -> Float64:
     return h if h > 0 else 0
 
 
+def _norm[
+    w: Int
+](x: SIMD[DType.float64, w], y: SIMD[DType.float64, w]) -> SIMD[
+    DType.float64, w
+]:
+    # Only unit-frame projections enter here. Squaring cannot overflow.
+    # Fall back to the scaled stdlib norm before underflow can matter.
+    var square = x * x + y * y
+    if square.lt(1e-280).reduce_or():
+        return hypot(x, y)
+    return sqrt(square)
+
+
 @fieldwise_init
 struct _Frame[w: Int](ImplicitlyCopyable):
     """Unit vectors resolved on the east, north and outward axes."""
@@ -48,7 +61,7 @@ struct _Frame[w: Int](ImplicitlyCopyable):
     var up: Self.V
 
     def angle(self) -> Self.V:
-        return atan2(hypot(self.east, self.north), self.up)
+        return atan2(_norm[Self.w](self.east, self.north), self.up)
 
 
 struct _Origin(ImplicitlyCopyable):
@@ -63,10 +76,10 @@ struct _Origin(ImplicitlyCopyable):
         self.s = sin(self.lat * _Rad)
         self.c = sin((90 - abs(self.lat)) * _Rad)
 
-    def project[
+    def _meridian[
         w: Int
-    ](self, lon: SIMD[DType.float64, w], lat: SIMD[DType.float64, w]) -> _Frame[
-        w
+    ](self, lon: SIMD[DType.float64, w]) -> Tuple[
+        SIMD[DType.float64, w], SIMD[DType.bool, w]
     ]:
         comptime V = SIMD[DType.float64, w]
         # Use the closer of the base meridian and its opposite.
@@ -84,6 +97,35 @@ struct _Origin(ImplicitlyCopyable):
         h = a.gt(270).select(
             (lon - turn) - (V(self.lon) + turn), half.select(h, d)
         )
+        return h, half
+
+    def separation[
+        w: Int
+    ](self, lon: SIMD[DType.float64, w], lat: SIMD[DType.float64, w]) -> SIMD[
+        DType.float64, w
+    ]:
+        # Compute both squared half angles from nonnegative terms.
+        # Neither small endpoint comes from subtracting nearly equal values.
+        comptime V = SIMD[DType.float64, w]
+        var (h, half) = self._meridian[w](lon)
+        var x = sin(h * V(_Rad / 2))
+        var q = x * x
+        var a = sin((lat - V(self.lat)) * V(_Rad / 2))
+        var b = sin((lat + V(self.lat)) * V(_Rad / 2))
+        var c = V(self.c) * sin((90 - abs(lat)) * V(_Rad))
+        var u = a * a + c * half.select(1 - q, q)
+        var v = b * b + c * half.select(q, 1 - q)
+        if min(u, v).lt(1e-280).reduce_or():
+            return self.project[w](lon, lat).angle()
+        return 2 * atan2(sqrt(u), sqrt(v))
+
+    def project[
+        w: Int
+    ](self, lon: SIMD[DType.float64, w], lat: SIMD[DType.float64, w]) -> _Frame[
+        w
+    ]:
+        comptime V = SIMD[DType.float64, w]
+        var (h, half) = self._meridian[w](lon)
         var sign = half.select(V(-1), V(1))
         var z = sin(h * V(_Rad / 2))
         var q = 2 * z * z
@@ -208,7 +250,7 @@ struct SphericalPoint(Equatable, ImplicitlyCopyable):
             comptime for j in range(width):
                 x[j] = points[i + j]._lon
                 y[j] = points[i + j]._lat
-            var d = center.project[width](x, y).angle() * V(radius)
+            var d = center.separation[width](x, y) * V(radius)
             if not isfinite(d).reduce_and():
                 raise SphericalError.overflow
             # The loop guard accounts for the complete store.
@@ -255,7 +297,7 @@ struct GreatCircleArc(ImplicitlyCopyable):
             # Normalize after scaling even for subnormal components.
             e = v.east / m
             n = v.north / m
-            var length = hypot(e, n)
+            var length = sqrt(e * e + n * n)
             e /= length
             n /= length
         self._a = a
@@ -291,7 +333,7 @@ struct GreatCircleArc(ImplicitlyCopyable):
         var z = c * V(self._origin.s) + north * V(self._origin.c)
         var lon = V(self._a._lon) + atan2(y, x) / V(_Rad)
         lon = lon.ge(180).select(lon - 360, lon.lt(-180).select(lon + 360, lon))
-        var lat = atan2(z, hypot(x, y)) / V(_Rad)
+        var lat = atan2(z, _norm[w](x, y)) / V(_Rad)
         return lon, min(V(90), max(V(-90), lat))
 
     def at(self, fraction: Float64) raises SphericalError -> SphericalPoint:
@@ -345,7 +387,7 @@ struct GreatCircleArc(ImplicitlyCopyable):
         # Tangent and left normal in the oriented great-circle frame.
         var along = v.east * self._east + v.north * self._north
         var left = v.north * self._east - v.east * self._north
-        return along, atan2(left, hypot(v.up, along))
+        return along, atan2(left, _norm[1](v.up, along))
 
     def cross_track(
         self, point: SphericalPoint, radius: Float64 = 1
