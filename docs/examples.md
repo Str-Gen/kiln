@@ -257,6 +257,10 @@ Check each numerical contract for floating-point options such as
 | [Compose heterogeneous fields](archive.md#f422--heterogeneous-tuples) | `example-archive-tuple` |
 | [Select a tagged alternative](archive.md#f423--tagged-alternatives) | `example-archive-variant` |
 | [Restore a counted dictionary](archive.md#f424--counted-dictionaries) | `example-archive-table` |
+| [Tokenize DOT colons](read-graphviz.md#f425--port-separators) | `example-dot-colon` |
+| [Parse a quoted port](read-graphviz.md#f426--endpoint-descriptors) | `example-dot-endpoint` |
+| [Resolve ports on edge chains](read-graphviz.md#f427--port-qualified-edge-chains) | `example-dot-port-chains` |
+| [Write a flattened DOT document](read-graphviz.md#f428--emit-a-flattened-document) | `example-write-dot-document` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
