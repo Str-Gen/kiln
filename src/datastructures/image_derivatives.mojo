@@ -1,6 +1,8 @@
 """Signed Sobel derivatives of grayscale images."""
 
+from std.bit import log2_floor
 from std.collections import ImmSpan
+from .scan import _shift_indices
 from .raster import EdgeMode, GrayView, RasterError, _raster_count, _neighbor
 
 
@@ -381,8 +383,26 @@ struct _Columns:
             var c = self._three[1](x + 2 * self.cols)
             result[base + x] = _score[1, penalty](a, b, c, k) / 81
 
+    @inline(.always)
+    def _slide[
+        w: Int
+    ](self, i: Int, side: Int, mut carry: Int64) -> SIMD[.int64, w]:
+        # Each lane removes its old column and takes the one a window
+        # ahead. Both runs fit in the active plane. Prefix differences
+        # are differences of two complete window sums and fit Int64.
+        var ptr = self.sums.unsafe_ptr()
+        var block = ptr.unsafe_load[width=w](i + side) - ptr.unsafe_load[
+            width=w
+        ](i)
+        comptime V = SIMD[.int64, w]
+        comptime for j in range(log2_floor(w)):
+            block += V(0).shuffle[mask=_shift_indices[w, 1 << j]()](block)
+        var out = V(carry) + block
+        carry += block[w - 1]
+        return out
+
     def write[
-        penalty: Bool
+        w: Int, penalty: Bool
     ](
         self,
         mut result: List[Float64],
@@ -399,13 +419,22 @@ struct _Columns:
             a += self.sums[j]
             b += self.sums[cols + j]
             c += self.sums[2 * cols + j]
-        for x in range(cols - side + 1):
-            if x:
-                var i = x - 1
-                a += self.sums[i + side] - self.sums[i]
-                b += self.sums[cols + i + side] - self.sums[cols + i]
-                c += self.sums[2 * cols + i + side] - self.sums[2 * cols + i]
-            result[base + x] = _score[1, penalty](a, b, c, k) / divisor
+        result[base] = _score[1, penalty](a, b, c, k) / divisor
+        var n = cols - side
+        var end = n - n % w
+        for i in range(0, end, w):
+            var x = self._slide[w](i, side, a)
+            var y = self._slide[w](cols + i, side, b)
+            var z = self._slide[w](2 * cols + i, side, c)
+            var score = _score[w, penalty](x, y, z, k)
+            result.unsafe_ptr().unsafe_store(
+                base + 1 + i, score / SIMD[.float64, w](divisor)
+            )
+        for i in range(end, n):
+            a += self.sums[i + side] - self.sums[i]
+            b += self.sums[cols + i + side] - self.sums[cols + i]
+            c += self.sums[2 * cols + i + side] - self.sums[2 * cols + i]
+            result[base + 1 + i] = _score[1, penalty](a, b, c, k) / divisor
 
 
 def _response[
@@ -439,7 +468,9 @@ def _response[
         if r == 1:
             sums.triplets[lanes, F._penalty](result, y * cols + r, k)
         else:
-            sums.write[F._penalty](result, y * cols + r, side, divisor, k)
+            sums.write[lanes, F._penalty](
+                result, y * cols + r, side, divisor, k
+            )
     return result^
 
 
