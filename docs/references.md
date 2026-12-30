@@ -14129,3 +14129,7 @@ in order with all fields, including original charges.
 - F406 uses p = 0…4 for each cache and length. Read and
   pop the sequenced head n times then once on empty. Compare
   all 21,450 steps, including the complete remaining order.
+- F407 uses the count cache with p = 0…2. For every new limit
+  from zero through n+1 independently pop the oldest entries
+  while size exceeds the limit. Compare limit, victims and
+  survivors for all 6,630 changes.

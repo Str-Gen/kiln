@@ -33,3 +33,22 @@ the slot directly. The same unlinking, charge, ownership,
 space and time bounds as keyed removal apply. In particular
 this operation changes no remaining value and performs no
 key copy beyond the independent directory's original copy.
+
+## F407 · Change the count limit
+
+`cache.set_capacity(limit)` on LRUCache rejects a negative Int
+without any change. Otherwise install the limit and transfer the
+oldest max(0,n−limit) entries in order into a List. Limit zero
+empties the cache. Empty input, unchanged limits and growth yield
+an empty List. Growing reserves no slots. The new limit governs
+future writes. End borrows first. Taking exactly the excess from
+the head leaves the most recent min(n,limit) entries in order.
+Reserve exactly the excess in the output. For k victims use
+O(k+1) output, expected amortized O(k+1) time and worst
+O(1+k(P+1)) including collisions and growth of the free list.
+
+For a named List of move-only entries use `for e in victims^:`
+to consume it or borrow `victims[i]` by index to retain it. On
+Mojo 1.3 the List's ordinary borrowed iterator requires Copyable
+even for `for ref`. Iterating the fresh result directly uses
+the owning iterator.

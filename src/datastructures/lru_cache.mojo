@@ -84,6 +84,22 @@ struct LRUCache[
             return None
         return self._take_at(self._order._head)
 
+    def set_capacity(mut self, limit: Int) raises -> List[Self.Entry]:
+        """Install a nonnegative limit and transfer oldest excess entries.
+
+        Negative limits raise unchanged. No excess returns an empty List.
+        End borrows first. For k victims, expected amortized O(k+1),
+        worst O(1+k*(P+1)) at peak P. Growth reserves no cache storage.
+        """
+        if limit < 0:
+            raise Error("negative cache capacity")
+        var count = max(0, len(self) - limit)
+        var victims = List[Self.Entry](capacity=count)
+        for _ in range(count):
+            victims.append(self._take_at(self._order._head))
+        self._limit = limit
+        return victims^
+
     def put(
         mut self, var key: Self.K, var value: Self.V
     ) raises -> Optional[Self.Entry]:
