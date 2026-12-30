@@ -116,3 +116,53 @@ Run `pixi run test-csr-scale-columns` for the
 [tests](../tests/test_csr_scale_columns.mojo) and
 `pixi run example-csr-scale-columns` for the
 [billion-column example](../examples/csr_scale_columns.mojo).
+
+## E312 · Transposed products
+
+`csr_transpose_matvec[width](a,x)` returns a new list holding
+Aᵀx. For A with m rows and n columns, x is a borrowed
+`ImmSpan[Float64, _]` of length m and the output has length n.
+`csr_transpose_dense[width](a,b)` returns AᵀB for a borrowed
+m by p `MatrixView` of Float64 or a stable
+[`DenseRows` provider](sparse-products.md). The result is a
+flat row-major list of n p elements. Input storage can overlap.
+For signed strides check only logical cells and ignore padding.
+Use widths 1 (default), 2, 4, 8 or 16.
+
+The functions report `MatrixError` in the following order.
+
+1. Reject negative provider dimensions with `invalid_shape()`
+   and a mismatch in row count with `incompatible_shapes()`.
+2. Reject a result whose byte size exceeds `Int.max` with
+   `storage_bounds()`.
+3. Require every logical RHS value finite, including unused
+   rows. Otherwise raise `nonfinite_input()`.
+4. Reject nonfinite results with `arithmetic_failure()`. No
+   partial result escapes.
+
+Start all outputs at +0 and visit stored entries in source
+row order. Each A[i,j] contributes its product with x[i] or
+the row B[i,:] to output row j by binary64 fused multiply-add.
+Skip absent entries. Thus the partial sums after row i equal
+the corresponding [ordered products](sparse-products.md) of
+the materialized transpose through inner index i. Each row
+stores unique columns, so vector updates within a row can
+gather and scatter in parallel without conflicts. Consecutive
+columns permit one contiguous load and store. Multiple right
+sides vectorize across their columns, retaining the same
+source order. Only final values need checking because an
+infinite or NaN accumulator cannot become finite in a later
+FMA with finite multiplicands.
+
+Zero output dimensions yield an empty list. A zero inner
+dimension gives all +0. The vector operation takes O(1+m+n+nnz)
+work. The matrix operation takes O(1+m+(m+n+nnz)p) work for
+validation, zero initialization, updates and result checks.
+Both use O(width) additional scratch without materializing Aᵀ.
+
+Run `pixi run test-csr-transpose-product` and
+`pixi run example-csr-transpose-product`. The
+[example](../examples/csr_transpose_product.mojo) accumulates
+features. The [checks](../tests/test_csr_transpose_product.mojo)
+include generated inputs, signed strides and a product whose
+low bit is lost if the multiplication rounds before addition.

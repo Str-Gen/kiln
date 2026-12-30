@@ -11726,3 +11726,19 @@ entries, matching SIMD groups with partial underflow,
 unreferenced nonfinite factors and aliasing with matrix
 storage. Compiler probes reject width three and integer
 factors.
+
+For E312 reuse the E309 panels with `operation.hpp`,
+`matrix.hpp`, `matrix_expression.hpp` and `vector.hpp`.
+For a vector x with x[i] = ((3i+1) mod 17 − 8)/8, use
+`axpy_prod(x,A,y,true)`. For p in [0,1,3,7,17,33] set
+B[i,j] = ((3i+1+11j) mod 17 − 8)/8. Use
+`noalias(C) = prod(trans(A),B)`. Initialize outputs with
+zeros and skip the Boost product for any empty axis.
+Print each output size and 64 times each value in row-major
+order. Products and sums in this panel are exactly
+representable, so the arithmetic agrees despite distinct
+contraction settings in the kernels. Check all widths against
+the scalar result. All 575,892 records agreed. Native checks
+use an ordered FMA oracle for inexact products. Compiler probes
+reject width three for vectors, width 32 for matrices and an
+integer matrix as the right-hand side.
