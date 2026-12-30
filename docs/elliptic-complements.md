@@ -122,3 +122,38 @@ q⁻³ᐟ², while K rises by a factor at most q⁻¹ᐟ². The coefficient is
 therefore between q/2 and q⁻³ᐟ²/2. Split the two modulus factors
 across the products to retain subnormal results. At small angles
 the leading slope is k² D(k)/K(k).
+
+## Heuman's lambda
+
+[`heuman_lambda(k, phi)`](../examples/heuman_lambda.mojo) accepts
+the same finite moduli |k| ≤ 1 and finite angles as Jacobi zeta.
+Write h = √(1−k²). For |k| < 1 define
+
+    Λ(k,phi) = (E(k) F(h,phi) + K(k) (E(h,phi) − F(h,phi))) / (π/2).
+
+Use the continuous limits at singular factors. The function is
+even in k and odd in phi. For k = 0 the principal arc is sin(phi).
+At |k| = 1 the whole function is phi/(π/2). At zero amplitude
+return signed zero. The first complete quarter gives one by
+Legendre's relation. Reflect at each quarter and add two per π.
+Treat the binary64 constants ±π/2 and ±π as exact endpoints.
+
+For nonnegative first-quadrant sine s and cosine c, let
+q = (1−|k|)(1+|k|), d = k²+q c² and p = q c²/d. Evaluate
+
+    Λ = s (q c / √d) (K(k) + (k²/d) RJ(0,q,1,p)/3) / (π/2).
+
+All contributions are nonnegative. Preserve q near unit modulus,
+avoid forming h, and apply s last to preserve subnormal angles.
+Handle c = 0 exactly. Limit the principal result to one to suppress
+roundoff beyond the endpoint. Monotonicity follows by differentiating
+the definition. The sign is that of E(k)−q K(k) sin²(phi), bounded
+below by E(k)−q K(k), an integral with nonnegative numerator
+k² cos²(t). Reuse the Legendre amplitude reduction for |phi| < 2⁴⁶.
+Beyond that threshold the linear advance phi/(π/2) omits at most
+one unit of bounded residual before rounding.
+
+Jacobi zeta and Heuman's lambda specialize the same internal trait
+for valid amplitudes. Both share the scalar and vector domain
+checks, span traversal and tail rule, with no runtime selection
+between functions.

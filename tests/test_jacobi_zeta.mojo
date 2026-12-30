@@ -1,18 +1,15 @@
 """Jacobi zeta by independent integrals and limiting arguments."""
 
-from std.collections import ImmSpan
-from std.math import abs, cos, inf, ldexp, nan, nextafter, pi, sin
+from std.math import cos, ldexp, nextafter, pi, sin
 from std.memory import bitcast
-from std.sys import simd_width_of
-from std.testing import TestSuite, assert_equal, assert_raises, assert_true
+from std.testing import TestSuite, assert_equal, assert_true
 from datastructures import (
-    SpecialFunctionError as Failure,
     jacobi_zeta,
-    jacobi_zeta_many,
     ellint_1,
     ellint_d,
 )
 from elliptic_model import integrate, near
+from amplitude_model import check_widths, check_failures
 
 
 def test_independent_integral_and_period() raises:
@@ -83,80 +80,11 @@ def test_half_quantum_and_small_modulus_transition() raises:
 
 
 def test_widths_on_offsets_and_tails() raises:
-    var k: List[Float64] = [
-        0,
-        0,
-        0.8,
-        1,
-        -1,
-        0.125,
-        0.75,
-        nextafter(Float64(1), 0),
-        1e-8,
-        1e-155,
-        0.9,
-        0.5,
-        -0.5,
-        0.75,
-        1e-9,
-        1,
-        1e-40,
-        0.5,
-        0.9,
-    ]
-    var p: List[Float64] = [
-        0,
-        0.5,
-        -5,
-        -pi / 2,
-        1.6,
-        pi,
-        -0.0,
-        nextafter(Float64(pi / 2), 2),
-        1e99,
-        0.5,
-        1e-308,
-        -1.7,
-        -0.625,
-        1e280,
-        2.25,
-        Float64.max_finite,
-        2.75,
-        5.5,
-        1e-160,
-    ]
-    comptime for w in [1, 2, 4, 8, simd_width_of[Float64]()]:
-        for n in range(len(k)):
-            var x = ImmSpan(k)[1 : n + 1]
-            var y = ImmSpan(p)[1 : n + 1]
-            var z = jacobi_zeta_many[w](x, y)
-            assert_equal(len(z), n)
-            for i in range(n):
-                near(z[i], jacobi_zeta(x[i], y[i]))
-                assert_true(abs(z[i]) <= 1)
+    check_widths[False]()
 
 
 def test_invalid_and_error_precedence() raises:
-    var k = List[Float64](length=13, fill=0.5)
-    var p = k.copy()
-    p[12] = nan[.float64]()
-    with assert_raises(error=Failure.domain(0)):
-        _ = jacobi_zeta(nextafter(Float64(1), 2), 0)
-    for bad in [nan[.float64](), inf[.float64](), -inf[.float64]()]:
-        with assert_raises(error=Failure.nonfinite_argument(0)):
-            _ = jacobi_zeta(-2, bad)
-        with assert_raises(error=Failure.nonfinite_argument(0)):
-            _ = jacobi_zeta(bad, 0)
-    comptime for w in [1, 2, 4, 8]:
-        with assert_raises(error=Failure.length_mismatch()):
-            _ = jacobi_zeta_many[w](ImmSpan(k)[1:], p)
-        for i in range(12):
-            k[i] = -1.1
-            with assert_raises(error=Failure.domain(i)):
-                _ = jacobi_zeta_many[w](k, p)
-            k[i] = 0
-        with assert_raises(error=Failure.nonfinite_argument(12)):
-            _ = jacobi_zeta_many[w](k, p)
+    check_failures[False]()
 
 
 def main() raises:

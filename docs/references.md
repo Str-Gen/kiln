@@ -10796,3 +10796,16 @@ and [second](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd1
 kinds in 520 decimal digits. The central value in least subnormal
 units lies 7.86×10⁻²¹⁷ below 1/2. All three rounded outputs agree
 after specializing the small-modulus coefficient.
+
+For [Heuman's lambda](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/heuman_lambda.hpp)
+use the same 15,930-pair amplitude panel and budget. For the
+high-precision calculation add twice the signed count of removed
+π periods. Use the linear identity at |k| = 1 and signed one or
+two at ±Q or ±2Q. On all other reduced arcs check the 100-digit
+reference to 10⁻⁴⁸ relative against the complementary first- and
+second-kind identity in [the contract](elliptic-complements.md).
+All Kiln calls met budget with maximum relative difference below
+7.78×10⁻¹⁶ and at most seven binary64 steps. Direct binary64
+Boost calls on the original inputs rejected 1,614 cases and
+missed budget on another 48. Endpoint and outside-quarter domains
+differ, particularly where 1−k² rounds to one.

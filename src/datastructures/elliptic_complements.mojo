@@ -1,11 +1,17 @@
 """Real elliptic functions of a modulus and a radian amplitude."""
 
 from std.collections import ImmSpan
-from std.math import copysign, cos, isfinite, ldexp, pi, sin, sqrt
+from std.math import copysign, cos, isfinite, ldexp, min, pi, sin, sqrt
 from ._probability import _load_tail
 from ._special import SpecialFunctionError, _special_blocks, _special_width
 from .carlson import _duplicate, _Form
-from .elliptic_integrals import _complete, _Kind, _HALF_PI
+from .elliptic_integrals import (
+    _complete,
+    _Kind,
+    _HALF_PI,
+    _LARGE_ANGLE,
+    _quadrant,
+)
 
 
 trait _Complement:
@@ -100,3 +106,64 @@ def jacobi_zeta_many[
     Use O(1+n) time, O(width) scratch and n owned results, empty for n=0.
     """
     return _many[_Zeta, width](k, phi)
+
+
+struct _Lambda(_Complement):
+    @staticmethod
+    def evaluate[
+        w: Int
+    ](k: SIMD[.float64, w], phi: SIMD[.float64, w]) -> SIMD[.float64, w]:
+        comptime V = SIMD[.float64, w]
+        var regular = k.lt(1) & abs(phi).lt(_LARGE_ANGLE)
+        var linear = phi / _HALF_PI
+        if not regular.reduce_or():
+            return linear
+        var angle = regular.select(abs(phi), 0)
+        var periods, s, c, subtract = _quadrant(angle)
+        var a = regular.select(k, 0)
+        var endpoint = c.eq(0)
+        # Keep the third-kind parameter positive at the exact
+        # quarter. Its limit is applied after the ordinary lanes.
+        var part = s
+        var use = a.ne(0) & (~endpoint)
+        if use.reduce_or():
+            var q = (1 - a) * (1 + a)
+            var cc = endpoint.select(V(1), c * c)
+            var t = a * a
+            var delta = t + q * cc
+            var p = q * cc / delta
+            var rj = _duplicate[_Form.rj](V(0), q, V(1), p)
+            var first = _complete[_Kind.first](a, V(0))
+            # Multiply by s last, preserving tiny amplitudes.
+            var slope = (q * c / sqrt(delta)) * (
+                (first + (t / delta) * rj / 3) / _HALF_PI
+            )
+            part = use.select(min(V(1), s * slope), part)
+        var total = periods + subtract.select(-part, part)
+        total = angle.eq(pi).select(V(2), total)
+        return regular.select(copysign(total, phi), linear)
+
+
+def heuman_lambda(
+    k: Float64, phi: Float64
+) raises SpecialFunctionError -> Float64:
+    """Evaluate Heuman's lambda at finite |k| <= 1 and finite radians phi.
+
+    The value advances by two per pi and equals one at the first
+    complete quarter. At |k|=1 use phi/(pi/2). Bounded work and
+    constant space. See docs/elliptic-complements.md.
+    """
+    return _point[_Lambda](k, phi, 0)
+
+
+def heuman_lambda_many[
+    width: Int = 1
+](
+    k: ImmSpan[Float64, _], phi: ImmSpan[Float64, _]
+) raises SpecialFunctionError -> List[Float64]:
+    """Apply Heuman's lambda to equal borrowed spans. Width 1, 2, 4 or 8.
+
+    Check lengths before values and report the first failing position.
+    Use O(1+n) time, O(width) scratch and n owned results, empty for n=0.
+    """
+    return _many[_Lambda, width](k, phi)
