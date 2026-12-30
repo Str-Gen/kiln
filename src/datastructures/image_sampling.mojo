@@ -286,6 +286,42 @@ struct BilinearGray(GraySampler):
 
 
 @inline(.always)
+def _rounded[w: Int](x: SIMD[.float64, w]) -> SIMD[.int, w]:
+    var base = x.cast[.int]()
+    return base + (x - base.cast[.float64]()).ge(0.5).cast[.int]()
+
+
+@inline(.always)
+def _interior[
+    S: GraySampler, w: Int
+](image: GrayView[_], x: SIMD[.float64, w], y: SIMD[.float64, w]) -> SIMD[
+    .uint8, w
+]:
+    # The caller admits complete 2x2 neighborhoods. The validated
+    # row pitch and offset put each index within the source span.
+    var ptr = image._pixels.unsafe_ptr()
+    var stride = image.stride()
+    comptime if S == NearestGray:
+        var idx = _rounded[w](x) + _rounded[w](y) * stride + image._offset
+        return ptr.unsafe_gather[width=w](idx)
+    else:
+        var i = x.cast[.int]()
+        var j = y.cast[.int]()
+        var u = x - i.cast[.float64]()
+        var v = y - j.cast[.float64]()
+        var idx = i + j * stride + image._offset
+        var a = ptr.unsafe_gather[width=w](idx).cast[.float64]()
+        var b = ptr.unsafe_gather[width=w](idx + 1).cast[.float64]()
+        var c = ptr.unsafe_gather[width=w](idx + stride).cast[.float64]()
+        var d = ptr.unsafe_gather[width=w](idx + stride + 1).cast[.float64]()
+        var top = fma(u, b - a, a)
+        var bottom = fma(u, d - c, c)
+        var level = fma(v, bottom - top, top)
+        comptime V = SIMD[.float64, w]
+        return _rounded[w](min(V(255), max(V(0), level))).cast[.uint8]()
+
+
+@inline(.always)
 def _sample_group[
     S: GraySampler, w: Int
 ](
@@ -299,6 +335,18 @@ def _sample_group[
     var p, q = transform.map_lanes[w](
         iota[.float64, w](Float64(x)), SIMD[.float64, w](Float64(y))
     )
+    comptime if w > 1 and (S == NearestGray or S == BilinearGray):
+        if (
+            p.ge(0)
+            & q.ge(0)
+            & p.lt(Float64(image.width() - 1))
+            & q.lt(Float64(image.height() - 1))
+        ).reduce_and():
+            # Only complete output groups take this branch.
+            dst.unsafe_ptr().unsafe_store(
+                base + x, _interior[S, w](image, p, q)
+            )
+            return
     for j in range(w):
         var value = S.sample(image, p[j], q[j])
         if value:
