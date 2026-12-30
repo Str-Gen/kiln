@@ -148,3 +148,29 @@ struct IndexedTensorView[
         for i in range(Self.rank):
             point[i] = indices[i]
         return self._data[self.offset(point)]
+
+    def stride(
+        self, axis: Int
+    ) raises ArrayError -> Int __accesses(none Self.origin):
+        """Return the signed element step, or zero without adjacent cells.
+
+        O(1). Require 0 <= axis < rank even for an empty view.
+        """
+        var n = self._layout.extent(axis)
+        return self._layout.step[axis] if self._layout.count and n > 1 else 0
+
+    def reversed(
+        self, axis: Int
+    ) raises ArrayError -> Self __accesses(none Self.origin):
+        """Reverse the selected axis without moving elements in O(rank).
+
+        Preserve all labels and extents. Require 0 <= axis < rank.
+        Empty and singleton axes are unchanged.
+        """
+        var step = self.stride(axis)
+        var v = self._layout.copy()
+        if step:
+            # First and last are both live. Their displacement fits Int.
+            v.base += (v.shape[axis] - 1) * step
+            v.step[axis] = -step
+        return Self(self._data, self._bases, _validated=v)

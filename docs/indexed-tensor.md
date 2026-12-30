@@ -58,3 +58,28 @@ Run `pixi run test-indexed-tensor` and `pixi run example-indexed-tensor`.
 The [tests](../tests/test_indexed_tensor.mojo) compare with the pinned
 stdlib List and Array, a flat offset formula and TensorView aliases.
 See the [Boost comparison](references.md#boostmultiarray-signed-views).
+
+## E274 · Reversing axes
+
+`v.reversed(axis)` returns an alias in O(r) time and metadata.
+Preserve all labels and extents. On the specified axis, position
+j relative to its lower bound now denotes the original position
+n−1−j. On an empty tensor or singleton axis reversal has no effect.
+`v.stride(axis)` gives the signed physical step in elements in O(1).
+It returns zero if two adjacent positions do not exist. Both
+operations require an axis in [0,r) even for an empty view.
+
+Let o denote the original offset of the lowest labels and s the
+axis stride. Moving o by (n−1)s and negating s produces exactly
+the desired translation. The displacement fits in Int because
+the old and new starting addresses are both valid. Negation is
+safe for the same reason. Reversal is a bijection and its own
+inverse. Different axes can be reversed independently.
+
+Use `v.zero_based().matrix()` on rank two for a zero-based matrix
+alias, or `pack_tensor[w](v.zero_based())` to copy scalar cells
+in the new order. Both retain their [original bounds](multi-array.md).
+The [tests](../tests/test_reversed_tensor.mojo) compare explicit
+flat indices, all eight direction masks at rank three, padding,
+alias writes and widths 1 through 16 by powers of two. Run
+`pixi run test-reversed-tensor` and `pixi run example-reversed-tensor`.

@@ -11002,3 +11002,12 @@ from (−3,0,9), (−7,0,5), (−11,0,2) respectively. Visit each point
 in logical row-major order and compare the C++ address difference
 from the storage start and cell value with Kiln's offset and
 indexed read. All 113,400 pairs agreed.
+
+For reversal use the same sizes and guard offset without padding.
+Apply all six axis permutations and eight reversal masks, followed
+by labels (−3,5,−11). On Boost construct the permuted extents
+with `general_storage_order<3>`. List axes from innermost to
+outermost, using the inverse permutation to locate each original
+axis. Use ascending flags where the corresponding output axis
+is not reversed. Every one of the 201,600 address and value pairs
+agreed.
