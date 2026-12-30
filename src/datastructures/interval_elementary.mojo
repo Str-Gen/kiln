@@ -63,6 +63,18 @@ def _bounds(y: Int128, error: Int128, k: Int = 0) -> RealInterval:
     )
 
 
+def _interleaved[
+    n: Int
+](z: Int128, a: Array[Int128, n], b: Array[Int128, n]) -> Tuple[Int128, Int128]:
+    # Horner evaluation with two independent chains of nonnegative terms.
+    var even = a[n - 1]
+    var odd = b[n - 1]
+    for j in range(n - 2, -1, -1):
+        even = a[j] + _product(z, even)
+        odd = b[j] + _product(z, odd)
+    return even, odd
+
+
 def _exp_point(x: Float64) -> RealInterval:
     var top = inf[.float64]()
     if x >= 1024:
@@ -93,16 +105,17 @@ def _exp_point(x: Float64) -> RealInterval:
     if f.sign < 0:
         k = -k
         r = -r
-    var t = _ONE
-    var y = _ONE
-    for j in range(1, 27):
-        t = _product(t, abs(r)) // Int128(j)
-        if t == 0:
-            break
-        y += -t if r < 0 and (j & 1) else t
-    # At most 1551 units lost in reduction. The exponential's
-    # derivative is below two here. Allow 128 for the series.
-    return _bounds(y, 4096, Int(k))
+    # Interleave two Horner chains for the even and odd powers.
+    # Their coefficients also serve the trigonometric polynomials.
+    comptime ce = _coefficients[True]()
+    comptime co = _coefficients[False]()
+    ref evens = global_constant[ce]()
+    ref odds = global_constant[co]()
+    var (even, odd) = _interleaved(_product(abs(r), abs(r)), evens, odds)
+    var t = _product(abs(r), odd)
+    var y = even - t if r < 0 else even + t
+    # Reduction costs at most |k| units and exp' is below two.
+    return _bounds(y, 2 * abs(k) + 8, Int(k))
 
 
 def interval_exp(x: RealInterval) -> RealInterval:
@@ -119,10 +132,10 @@ def interval_exp(x: RealInterval) -> RealInterval:
     return RealInterval(first.lower(), _exp_point(x.upper()).upper())
 
 
-def _odd_reciprocals() -> Array[Int128, 26]:
-    var a = Array[Int128, 26](fill=0)
-    for i in range(26):
-        a[i] = _ONE // Int128(2 * i + 1)
+def _odd_reciprocals[first: Int]() -> Array[Int128, 13]:
+    var a = Array[Int128, 13](fill=0)
+    for i in range(13):
+        a[i] = _ONE // Int128(4 * i + first)
     return a^
 
 
@@ -149,12 +162,12 @@ def _log_point(x: Float64) -> RealInterval:
     if n != d:
         var t = _fraction(abs(n - d), n + d)
         var u = _product(t, t)
-        comptime table = _odd_reciprocals()
-        ref c = global_constant[table]()
-        var y = c[25]
-        for j in range(24, -1, -1):
-            y = c[j] + _product(u, y)
-        var v = 2 * _product(t, y)
+        comptime ce = _odd_reciprocals[1]()
+        comptime co = _odd_reciprocals[3]()
+        ref evens = global_constant[ce]()
+        ref odds = global_constant[co]()
+        var (even, odd) = _interleaved(_product(u, u), evens, odds)
+        var v = 2 * _product(t, even + _product(u, odd))
         # All coefficients and nonnegative products were floored.
         if n > d:
             lo += v
@@ -191,7 +204,7 @@ def interval_log(x: RealInterval) -> RealInterval:
 comptime _HALF_PI = Int128(0x1921FB54442D18469898CC51701B8)
 
 
-def _reciprocal_quarter() -> Array[UInt64, 20]:
+def _reciprocal_quarter() -> Array[UInt64, 22]:
     # floor(2^1280 * 2/pi), least significant word first.
     return [
         0xF0CFBC209AF4361D,
@@ -214,6 +227,8 @@ def _reciprocal_quarter() -> Array[UInt64, 20]:
         0xDB6295993C439041,
         0xFC2757D1F534DDC0,
         0xA2F9836E4E441529,
+        0,
+        0,  # Pad for the top of a shifted product.
     ]
 
 
@@ -229,7 +244,7 @@ struct _Phase(ImplicitlyCopyable):
     var fine: Bool
 
 
-def _window(p: Array[UInt64, 22], shift: Int) -> UInt128:
+def _window(p: Array[UInt64, 4], shift: Int) -> UInt128:
     # Low 128 bits of the product after a right shift.
     var j = shift >> 6
     var r = shift & 63
@@ -253,18 +268,20 @@ def _reduce(x: Float64) -> _Phase:
         )
 
     ref c = global_constant[_TWO_OVER_PI]()
-    var p = Array[UInt64, 22](fill=0)
-    var carry = UInt128(0)
-    for i in range(20):
-        var w = UInt128(c[i]) * UInt128(f.mantissa) + carry
+    # Read a 160-bit slice plus space for the offset within a word.
+    # Keep one extra product limb below it. The discarded part
+    # contributes less than 2^-11 of even the finer unit.
+    var shift = 1280 + 1074 - f.shift - 144
+    var first = shift >> 6  # 2 through 18
+    var m = UInt128(f.mantissa)
+    var carry = (UInt128(c[first - 1]) * m) >> 64
+    var p = Array[UInt64, 4](fill=0)
+    comptime for i in range(4):
+        var w = UInt128(c[first + i]) * m + carry
         p[i] = UInt64(w)
         carry = w >> 64
-    p[20] = UInt64(carry)
-
-    # Keep three quotient bits plus 112 fractional bits. The two
-    # limiting indices are 3 and 19. Word 21 is zero padding.
-    var shift = 1280 + 1074 - f.shift - 112
-    var window = _window(p, shift)
+    var offset = shift & 63
+    var window = _window(p, offset + 32)
     var scaled = Int128(window & UInt128(8 * _ONE - 1))
     var q = (scaled + (_ONE >> 1)) >> 112
     var delta = scaled - q * _ONE
@@ -273,7 +290,7 @@ def _reduce(x: Float64) -> _Phase:
     # then vanishes modulo 2^128 and the signed fraction fits.
     var fine = abs(delta) < (_ONE >> 49)
     if fine:
-        delta = bitcast[.int128](_window(p, shift - 32))
+        delta = bitcast[.int128](_window(p, offset))
     var reduced = _product(abs(delta), _HALF_PI)
     if (delta < 0) != (x < 0):
         reduced = -reduced

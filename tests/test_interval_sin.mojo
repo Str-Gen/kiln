@@ -35,7 +35,7 @@ def test_angle_constants() raises:
     assert_true((hi >> 1297) == half)
     ref words = global_constant[_TWO_OVER_PI]()
     var inv = BigInt()
-    for i in range(19, -1, -1):
+    for i in range(len(words) - 1, -1, -1):
         inv = (inv << 64) + BigInt.from_unsigned(words[i])
     var scale = BigInt(1) << 2689
     assert_true(inv * hi <= scale)

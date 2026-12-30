@@ -68,14 +68,16 @@ x−k log 2 by at most 1,551 units. Both magnitudes are below 0.35.
 Thus the error in exp(r) is below 3,102 units by the derivative
 bound two. All reduction integers fit below 2¹²³ in magnitude.
 
-Evaluate the degree-26 Taylor sum in increasing powers. Multiply
-the previous term magnitude by |r| and divide by the next degree,
-rounding down in units. Alternate signs when r < 0. Each term
-error is less than two units by induction since 0.35·2+1 < 2.
-Once a term rounds to zero, subsequent computed terms stay zero.
-The remainder is bounded by 2·0.35²⁷/27!, less than one unit.
-Therefore 4,096 units on either side enclose the reduced
-exponential. Apply 2ᵏ during final rounding.
+Evaluate the degree-29 Taylor sum as A(z) + r B(z) with z = r².
+A uses the fifteen even reciprocal factorials and B the fifteen
+odd ones, shared with the trigonometric series. Interleave both
+Horner recurrences. Each exact suffix is at most 1/(1−0.123) < 1.15.
+Squaring loses less than one unit. By induction the error in
+either chain is below four units since 1.15 + 0.123·4 + 2 < 4,
+including floors of the coefficient and product. Recombination
+gives less than 4 + 0.35·4 + 1 units of error. The remainder is
+at most 2·0.35³⁰/30!, less than one unit. Widen by 2|k|+8 units
+to include reduction and apply 2ᵏ during final rounding.
 
 Run `pixi run test-interval-exp` and `pixi run example-interval-exp`.
 The [tests](../tests/test_interval_exp.mojo) include exact integer
@@ -108,11 +110,16 @@ The omitted tail is at most 2t⁵³/(53(1−u)), less than one
 unit. All intermediate terms are nonnegative. Round each down
 including the compile-time reciprocal coefficients. The error
 in u is below 1.4 units since t is truncated by less than a
-unit. Every exact Horner suffix is at most 25/24. If its inner
-suffix has error below four units, the next error is below
-1.4·25/24 + 4/25 + 2 < 4 units, counting both floors. The
-last multiplication and doubling contribute a total error
-below 2(25/24 + 4/5 + 1) units before the omitted tail.
+unit. Split the polynomial in u as A(u²)+u B(u²). Interleave
+the two chains of thirteen coefficients, with denominators 4j+1
+and 4j+3. The squared variable u² loses less than 1.12 units
+since u ≤ 1/25. Its Horner suffixes are below 1.01. By induction
+both chains lose less than four units each since
+1.12·1.01 + 4/625 + 2 < 4. Recombination adds the errors of
+both chains, the error in u and another floor, giving less than
+4 + 4/25 + 1.4·1.01 + 1 < 6.6 units. The final multiplication by
+t and doubling give less than 2(25/24 + 6.6/5 + 1) units before
+the omitted tail.
 Thus the computed magnitude and that value plus eight units
 enclose |log m|. Apply the sign of n−d before combining with
 the k log 2 bounds.
@@ -148,7 +155,7 @@ C = floor(2¹²⁸⁰·2/π).
 For 2⁻⁵⁵ ≤ |x| ≤ 0.75 use x exactly with quarter index zero.
 Below this threshold also retain index zero and conservatively
 allow an endpoint at the origin during extrema checks. For larger
-arguments multiply the binary64 significand by C in 64-bit limbs.
+arguments use a window of the binary64 significand product with C.
 Write |x| = m·2^(s−1074). Then
 
     floor(m C / 2^(1280+1074−s−112))
@@ -161,8 +168,15 @@ fraction in [−1/2,1/2]. Reflect both for negative x. Each
 64-by-53-bit product plus carry fits in 128 bits.
 
 Even the largest finite |x| incurs less than 2⁻²⁵⁶ absolute
-quarter error from C. The fraction truncation adds less than
-one unit. Multiply by floor(Qπ/2) with the fixed-point product.
+quarter error from C. To include the finer scale below, let
+j = floor((1280+1074−s−144)/64). Multiply only limbs j−1 through
+j+3, padding the high end of C with zeros. Here 2 ≤ j ≤ 18.
+Higher limbs cannot reach the requested bits. The omitted low
+part is below 2^(64(j−1)). Since m < 2⁵³ its product contributes
+less than 2⁻¹¹ of even a 2⁻¹⁴⁴ unit in the quarter count.
+Including truncation, the fraction error stays below 1.001
+units at either scale. Multiply by floor(Qπ/2) with the
+fixed-point product.
 Converting the fraction error to radians, truncating π/2 and
 flooring the product cost less than four units together. The
 true residual for that index has magnitude below 0.786.
@@ -201,7 +215,9 @@ radians return [−1,1]. This cutoff has ample margin beyond 2π
 even after rounding the subtraction. Otherwise the ordered
 nearest quarter indices differ by at most five, so subtraction
 modulo eight recovers the full count. The rounded count increases
-monotonically since the reduction uses a common positive constant.
+monotonically since the truncated positive multiplier can only
+increase with |x| as j decreases. Discarding multiples of eight
+quarters preserves the modular difference.
 Enumerate every quarter from the first through the last. Exclude
 an endpoint quarter only when the residual bound proves it
 outside. Add +1 for indices congruent to one modulo four and
