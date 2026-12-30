@@ -143,6 +143,7 @@ stems. The initializer remains the compatibility layer.
 | F369–F372 Graph copies | `GraphCopy`, `relabel_graph`, `induced_graph`, `reachable_graph` | [Relabeling, ordered selections, reachable rows and transported properties](graph-copy.md) |
 | F373–F376 Option sources | `OptionSchema.environment`, `CommandQuoting`, `split_command_line`, `OptionSchema.help_text` | [Explicit environment pairs, command splitting and option descriptions](program-options.md) |
 | F377–F380 Projected owner sets | `PointerKey`, `PointerHashSet` | [Read-only residents, duplicate recovery, extraction and transfer between projections](pointer-hash.md) |
+| F381–F384 Property tree edits | `PropertyTree.reverse_children`, `sort_children`, `erase_children`, `clone_subtree` | [Reordering, bulk removal and detached subtree copies](property-tree.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

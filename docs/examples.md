@@ -213,6 +213,10 @@ Check each numerical contract for floating-point options such as
 | [Retry a rejected owner](pointer-hash.md#f378--keep-rejected-owners) | `example-pointer-set-insert` |
 | [Extract and reindex an object](pointer-hash.md#f379--recover-an-object-and-its-stored-key) | `example-pointer-set-extract` |
 | [Transfer from IDs to names](pointer-hash.md#f380--transfer-between-owner-sets) | `example-pointer-set-transfer` |
+| [Reverse direct children](property-tree.md#f381--reverse-the-children-of-one-node) | `example-reverse-children` |
+| [Sort siblings stably](property-tree.md#f382--sort-siblings-stably) | `example-sort-children` |
+| [Remove children by name](property-tree.md#f383--erase-all-children-with-one-name) | `example-erase-children` |
+| [Clone a detached subtree](property-tree.md#f384--clone-a-detached-subtree) | `example-clone-subtree` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

@@ -161,6 +161,7 @@ See the last row for the latest reviewed F-series group.
 | F369–F372 | [Relabeling, ordered selections, reachable rows and transported properties](graph-copy.md) | [Wave 93](f-series/review-wave93.md) |
 | F373–F376 | [Explicit environment pairs, command splitting and option descriptions](program-options.md) | [Wave 94](f-series/review-wave94.md) |
 | F377–F380 | [Read-only residents, duplicate recovery, extraction and transfer between projections](pointer-hash.md) | [Wave 95](f-series/review-wave95.md) |
+| F381–F384 | [Reordering, bulk removal and detached subtree copies](property-tree.md) | [Wave 96](f-series/review-wave96.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
