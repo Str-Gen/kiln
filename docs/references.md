@@ -13655,3 +13655,10 @@ then agreed. Retain the direct and adjusted outputs in
 in `profiling/blue0/dec29/382-review`. Native failure injection
 checks every projection position, the prefix of visible effects
 and destruction of exactly the keys built before failure.
+
+For F383 erase each of the names empty, B, a and A on independent
+copies of every F381 input. Compare Boost erase(key) with
+erase_children including the direct match count, complete surviving
+sequence and each nested value. All 15,680 traces agreed. Native
+fixtures also check every removal mask over eight siblings, slot
+reuse, repeated index updates and a chain of 30,000 descendants.

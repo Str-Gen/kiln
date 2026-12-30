@@ -147,3 +147,23 @@ node identity. Use O(1+d log(d+1)) worst-case work for bounded
 comparisons plus projection, key destruction and any index rebuild
 as in F381. Scratch is O(1+d) positions plus projected keys and
 any index storage. Allocation failure follows stdlib List.
+
+## F383 · Erase all children with one name
+
+`tree.erase_children(parent, name)` removes every direct child
+with this literal name, including an empty name, together with
+its descendants. Return the number of matching direct children.
+In contrast, `erase(position)` returns the number of nodes in
+one removed subtree. Return zero without any change on an empty
+row or a miss. A foreign or stale parent raises
+`PropertyError.invalid_node` before any change.
+
+Read the sibling IDs once. The compacted prefix always lists
+exactly the survivors of the processed prefix in their old order.
+Removed roots head disjoint subtrees. Release each node once with
+an explicit stack, invalidating just the removed positions, and
+rebuild the parent index once. No other parent links change.
+For d direct children, b bytes of their names and r total removed
+nodes, use expected O(1+d+b+r) time and O(1+d+b+r) worst-case
+scratch, plus destruction costs. Charge extra comparisons for hash
+collisions as in F381. The arena can reuse vacant slots.

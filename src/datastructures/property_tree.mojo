@@ -362,7 +362,37 @@ struct PropertyTree(Copyable, Movable, Sized):
             k += 1
         _ = siblings.pop(k)
         self._reindex(p)
-        var stack: List[Int] = [i]
+        return self._release_subtrees([i])
+
+    def erase_children(
+        mut self, parent: SlotKey, name: StringSpan
+    ) raises PropertyError -> Int:
+        """Remove matching child subtrees and count only their roots.
+
+        Validate the parent before changes. A miss returns zero.
+        Keep all surviving positions in order. Expected linear cost
+        in sibling and removed counts plus name bytes. See F383.
+        """
+        var i = self._index(parent)
+        var removed = List[Int]()
+        var kept = 0
+        for offset in range(len(self._node(i).children)):
+            var j = self._node(i).children[offset]
+            if self._node(j).key == name:
+                removed.append(j)
+            else:
+                if kept != offset:
+                    self._node(i).children[kept] = j
+                kept += 1
+        var count = len(removed)
+        if count:
+            self._node(i).children.resize(kept, 0)
+            self._reindex(i)
+            _ = self._release_subtrees(removed^)
+        return count
+
+    def _release_subtrees(mut self, var stack: List[Int]) -> Int:
+        # Stack roots are disjoint and no live parent still names them.
         var removed = 0
         while stack:
             var item = self._arena._remove_at(stack.pop())
