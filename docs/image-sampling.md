@@ -59,3 +59,34 @@ storage. Run `pixi run test-image-affine` for the
 [tests](../tests/test_image_affine.mojo) and
 `pixi run example-image-affine` to
 [compose and invert](../examples/image_affine.mojo).
+
+## E354 · Nearest neighbor
+
+A `GraySampler` policy supplies an implicitly
+copyable `Value`, a static `sample(image,x,y)`
+returning `Optional[Value]`, and a static
+`byte(value)` for a present sample. These operations
+take O(1) time and storage. Read the logical
+`GrayView` only during the call. Return a copy.
+Changes to the backing bytes affect future reads.
+Empty images, nonfinite coordinates and points
+outside the policy footprint return `None`.
+
+`NearestGray.sample(image,x,y)` returns a byte
+at the nearest center, breaking ties away from
+zero. Its byte conversion is the identity. For
+an axis of length n the support is (−½,n−½).
+Check the lower limit and machine integer range
+before conversion. Truncation toward zero maps
+the small negative fringe to index zero. For
+nonnegative x compare the fractional part with
+½ and increment the index on a tie. The subtraction
+is exact for a nonzero truncated integer by the
+factor-of-two bound, and trivial for zero. This
+distinguishes the predecessor of ½ from the tie
+itself. Check the index against n before any load.
+
+Run `pixi run test-nearest-gray` for the
+[grid and boundary tests](../tests/test_nearest_gray.mojo)
+and `pixi run example-nearest-gray` for
+[a half-pixel tie](../examples/nearest_gray.mojo).

@@ -12523,3 +12523,27 @@ All 835,110 coordinates agreed and Kiln rejected
 the 79 exact singular cases. Test extreme exponents
 and near-singularity independently since the Boost
 inverse uses rounded binary64 determinants.
+
+For E354 use widths 1, 2, 7, 16, 19, 33 and
+heights 1, 2, 5, 11, 17 in that nesting order.
+Continue the E345 recurrence from an initial state
+of 20261230 throughout, one top byte per pixel
+in logical row order. Use a Boost subimage with
+a two-pixel margin and a Kiln view with seven
+padding bytes per row, offset three at the lowest
+physical address and negative stride. Visit y
+then x in steps of ⅛ from −1½ through the
+corresponding extent plus 1½, inclusive.
+Compare `nearest_neighbor_sampler` status and
+byte. All 319,662 matched including 144,768 misses.
+
+Separately use the row [0,1,2] at y = 0 and
+each of the four half-integers −½ through 2½,
+with its immediate predecessor and successor.
+Two of twelve results differ. Boost `iround`
+adds a signed half before truncating. At the
+successor of −½ it rounds outside and at the
+predecessor of ½ it rounds to index one. Both
+points lie strictly inside the open footprint
+of center zero. Kiln's independent half-step
+tests require index zero at both.

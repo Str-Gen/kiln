@@ -2,7 +2,7 @@
 
 from std.math import cos, fma, isfinite, sin
 from .big_rational import BigRational
-from .raster import RasterError
+from .raster import GrayView, RasterError
 
 
 struct ImageAffine(Equatable, ImplicitlyCopyable):
@@ -128,3 +128,62 @@ struct ImageAffine(Equatable, ImplicitlyCopyable):
             )
         except:
             raise RasterError.arithmetic_failure()
+
+
+trait GraySampler:
+    """Static point sampler for immutable logical gray coordinates.
+
+    Return an independent value or None outside the supported footprint.
+    Implementations must not retain the view or change any input. A
+    sampling call and conversion must take constant time and storage.
+    """
+
+    comptime Value: ImplicitlyCopyable & Deinitable
+
+    @staticmethod
+    def sample(
+        image: GrayView[_], x: Float64, y: Float64
+    ) -> Optional[Self.Value]:
+        """Sample one point. Empty images and nonfinite points are missing."""
+        ...
+
+    @staticmethod
+    def byte(value: Self.Value) -> UInt8:
+        """Convert a present sample to one output byte."""
+        ...
+
+
+@inline(.always)
+def _nearest(x: Float64, n: Int) -> Int:
+    # Float64(Int.max) is 2^63. Admit only coordinates whose
+    # truncation and possible unit increment both fit Int.
+    if not (-0.5 < x < Float64(Int.max)):
+        return -1
+    var i = Int(x)
+    i += Int(x - Float64(i) >= 0.5)
+    return i if i < n else -1
+
+
+struct NearestGray(GraySampler):
+    """Round to the nearest pixel center, breaking ties away from zero."""
+
+    comptime Value = UInt8
+
+    @staticmethod
+    @inline(.always)
+    def sample(image: GrayView[_], x: Float64, y: Float64) -> Optional[UInt8]:
+        """Copy the nearest byte in O(1) time and space. Read only.
+
+        Return None if either rounded index is outside the image, the
+        view is empty or the supplied coordinates are nonfinite.
+        """
+        var i = _nearest(x, image.width())
+        var j = _nearest(y, image.height())
+        if i < 0 or j < 0:
+            return None
+        return image._row(j)[i]
+
+    @staticmethod
+    def byte(value: UInt8) -> UInt8:
+        """Return the sampled byte unchanged in O(1)."""
+        return value

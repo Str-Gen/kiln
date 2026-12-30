@@ -147,7 +147,7 @@ from .color import (
     interleave_rgb,
     convert_color,
 )
-from .image_sampling import ImageAffine
+from .image_sampling import ImageAffine, GraySampler, NearestGray
 from .image_derivatives import (
     SobelGradient,
     SobelHessian,
