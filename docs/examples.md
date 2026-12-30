@@ -126,6 +126,10 @@ Check each numerical contract for floating-point options such as
 | [Expand a determinant by cofactors](exact-matrix.md) | `example-exact-cofactors` |
 | [Compute an adjugate with its determinant](exact-matrix.md) | `example-exact-adjugate` |
 | [Invert an integer matrix over the rationals](exact-matrix.md) | `example-exact-inverse` |
+| [Reuse a histogram matching map](intensity.md) | `example-histogram-match` |
+| [Match BGRA to an RGB reference](intensity.md) | `example-color-histogram-match` |
+| [Limit contrast with an integer cap](intensity.md) | `example-clipped-histogram` |
+| [Interpolate local equalizers](intensity.md) | `example-adaptive-equalization` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
