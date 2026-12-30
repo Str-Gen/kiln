@@ -10710,3 +10710,30 @@ inputs too. For each F231 pattern, length n = 60…324 and k = 0…3
 start a 32-bit unsigned state at 205+7n+k. Each byte updates the
 state to 1664525 times itself plus 1013904223 modulo 2³². Emit 97
 plus the upper 16 bits modulo (3+17k). All ordered spans agreed.
+
+## Boost.JSON document edits
+
+Use [JSON](https://github.com/boostorg/json/tree/053d6ae58d5d593fa4fb9ab3194bb08b88d6a09a/include/boost/json)
+at `053d6ae58d5d593fa4fb9ab3194bb08b88d6a09a` with
+[Charconv](https://github.com/boostorg/charconv/tree/cca644c37d2b1d39e347fbea0766d0e328d4a6f5)
+at `cca644c37d2b1d39e347fbea0766d0e328d4a6f5` from the
+[same Boost checkout, license and isolated build procedure](#boostgraph-augmentation-and-clustering).
+Include Charconv `src/to_chars.cpp` once for serializer linkage,
+`boost/json/src.hpp` once for the JSON implementation and
+`boost/json.hpp`. Compare compact bytes from `serialize.hpp`
+and `JSONSerializer`. Restrict shared cases to unique keys, small
+integers and strings with common escaping. Copy the original Boost
+value before each edit. Pinned Mojo has no matching document editor.
+Use List and Dict to model local sequence and membership operations.
+Reparse independently assembled expectations and compare preorder IDs,
+keys, node kinds, subscript results, unique or ambiguous lookup, scalar
+spellings and serialized content. Check unchanged inputs on errors.
+
+F233 uses [value.hpp](https://github.com/boostorg/json/blob/053d6ae58d5d593fa4fb9ab3194bb08b88d6a09a/include/boost/json/value.hpp)
+and [impl/pointer.ipp](https://github.com/boostorg/json/blob/053d6ae58d5d593fa4fb9ab3194bb08b88d6a09a/include/boost/json/impl/pointer.ipp).
+Assign through `at_pointer` to require existing nodes. For n = 0…64
+use `{"a/b":[…],"tail":[1,2]}` with element i of the first array
+equal to `{"x~":[i,false],"tag":-i}` where i starts at zero.
+Replace the root, `/a~1b`, each `/a~1b/i` and each
+`/a~1b/i/x~0/0` with −5, null, `[]` and `{"a":[false,7]}`.
+All 17,160 trees matched.

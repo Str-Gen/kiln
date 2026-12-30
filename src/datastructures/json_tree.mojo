@@ -59,6 +59,14 @@ struct _Branch(Copyable, Movable):
     var table: Int
 
 
+@fieldwise_init
+struct _DocumentStorage(Movable):
+    # Private transfer type for a complete preorder build.
+    var nodes: List[_Node]
+    var branches: List[_Branch]
+    var tables: List[Dict[String, Int]]
+
+
 def _quad(bytes: ImmSpan[UInt8, _], at: Int) -> Int:
     var code = 0
     for i in range(4):
@@ -116,6 +124,14 @@ struct JSONDocument(Copyable, Movable, Sized):
     var _nodes: List[_Node]
     var _branches: List[_Branch]
     var _tables: List[Dict[String, Int]]
+
+    def __init__(out self, var storage: _DocumentStorage):
+        self._nodes = List[_Node]()
+        self._branches = List[_Branch]()
+        self._tables = List[Dict[String, Int]]()
+        swap(self._nodes, storage.nodes)
+        swap(self._branches, storage.branches)
+        swap(self._tables, storage.tables)
 
     def __init__(
         out self,
