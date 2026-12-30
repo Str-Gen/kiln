@@ -12677,3 +12677,27 @@ widths 1, 16 and 32 with one Boost control. All folds wrap in
 `command_line_parser` driver linked as above. Each sample repeats
 `max(2,1024//n)` times. For allocation probes use n=17 and one
 retained sample per case with one then two repetitions.
+
+## Graphviz input
+
+Use [Boost.Graph](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd)
+at `fca983ec9ddb07bfc89c8da391757e09ca95bdfd` and
+[Boost.Regex](https://github.com/boostorg/regex/tree/a640597d6e118bf76ca2067b629fa1336f58409a)
+at `a640597d6e118bf76ca2067b629fa1336f58409a` from
+[Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43),
+all Boost Software License 1.0. Compile Graph's
+`src/read_graphviz_new.cpp` once per external driver using
+`include/boost/graph/{graphviz,detail/read_graphviz_new}.hpp` and
+Regex's `include/boost/regex.hpp`. See the [common procedure](f-series/verification.md).
+Use [DOT syntax](https://graphviz.org/doc/info/lang.html) as the
+language reference. The pinned standard library provides borrowed
+UTF-8 byte slices, owned strings and dictionaries. It has no DOT reader.
+
+For F333 include the implementation in the comparison translation unit
+to use `read_graphviz_detail::tokenizer::get_token` directly. Compare
+normalized values and kinds through EOF over all three-token inputs
+from sixteen lexemes separated by comments. Cover case-folded keywords,
+quoted keywords, concatenation, identifiers, numbers and punctuation.
+Test extended UTF-8 bare identifiers, invalid input and exact byte
+positions in Mojo. Boost's default regex character classes are
+locale dependent.

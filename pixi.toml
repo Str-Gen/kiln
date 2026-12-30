@@ -339,6 +339,7 @@ test-f-series = { depends-on = [
     "test-option-implicit",
     "test-option-style",
     "test-option-notify",
+    "test-dot-tokens",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -673,6 +674,7 @@ example-f-series = { depends-on = [
     "example-option-implicit",
     "example-option-style",
     "example-option-notify",
+    "example-dot-tokens",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1338,6 +1340,8 @@ test-option-style = "mojo run -I src tests/test_option_style.mojo"
 example-option-style = "mojo run -I src examples/option_style.mojo"
 test-option-notify = "mojo run -I src tests/test_option_notify.mojo"
 example-option-notify = "mojo run -I src examples/option_notify.mojo"
+test-dot-tokens = "mojo run -I src tests/test_dot_tokens.mojo"
+example-dot-tokens = "mojo run -I src examples/dot_tokens.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

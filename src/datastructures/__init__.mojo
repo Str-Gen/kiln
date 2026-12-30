@@ -440,6 +440,7 @@ from .graphml import (
     GraphMLProperties,
     write_graphml,
 )
+from .dot_tokens import DOTLexer, DOTToken, DOTTokenKind, DOTError
 from .graphviz import (
     GraphvizProperties,
     GraphvizAttributes,
