@@ -426,6 +426,79 @@ struct RealFFTPlan[width: Int = 4](Movable, Sized):
         self._inverse(x)
         self._samples(dst)
 
+    def _energy(mut self, x: ImmSpan[Float64, _]) raises FFTError:
+        self._forward(x)
+        # Scale one factor first so X^2 need not fit before division by n.
+        var f = Float64(1) / Float64(self._n)
+        var a = self._fft._data.real[0]
+        self._fft._data.real[0] = a * (a * f)
+        if not isfinite(self._fft._data.real[0]):
+            raise FFTError.overflow
+        var end = self.bins()
+        if self._n % 2 == 0:
+            end -= 1
+            var b = self._fft._data.imag[0]
+            self._fft._data.imag[0] = b * (b * f)
+            if not isfinite(self._fft._data.imag[0]):
+                raise FFTError.overflow
+        # Each remaining bin stands for a conjugate pair.
+        f *= 2
+        for k in range(1, end):
+            var re = self._fft._data.real[k]
+            var im = self._fft._data.imag[k]
+            var value = re.fma(re * f, im * (im * f))
+            if not isfinite(value):
+                raise FFTError.overflow
+            self._fft._data.real[k] = value
+
+    def _store_energy(self, dst: MutSpan[Float64, _]):
+        var end = self.bins()
+        if self._n % 2 == 0:
+            end -= 1
+            dst[end] = self._fft._data.imag[0]
+        for k in range(end):
+            dst[k] = self._fft._data.real[k]
+
+    def energy(
+        mut self, x: ImmSpan[Float64, _]
+    ) raises FFTError -> List[Float64]:
+        """Borrow n real samples. Return bins() owned one-sided energies.
+
+        Divide squared bin magnitudes by n, doubling conjugate pairs.
+        Raise length, nonfinite_input or overflow as for forward.
+        O(n log(1+n)) time and O(n) output space.
+        """
+        self._energy(x)
+        var y = List[Float64](length=self.bins(), fill=0)
+        self._store_energy(y)
+        return y^
+
+    def energy_into(
+        mut self, x: ImmSpan[Float64, _], dst: MutSpan[Float64, _]
+    ) raises FFTError:
+        """As energy, writing bins() disjoint values only on success.
+
+        O(1) extra space beyond the plan. Wrong sizes raise length.
+        """
+        if len(dst) != self.bins():
+            raise FFTError.length
+        self._energy(x)
+        self._store_energy(dst)
+
+
+def energy_spectrum[
+    width: Int = 4
+](x: ImmSpan[Float64, _]) raises FFTError -> List[Float64]:
+    """Borrow n samples and return an owned one-sided energy spectrum.
+
+    Empty gives empty. Otherwise use RealFFTPlan.energy and its errors,
+    n <= 2^53. O(1+n log(1+n)) work and O(1+n) space.
+    """
+    if not len(x):
+        return List[Float64]()
+    var plan = RealFFTPlan[width](len(x))
+    return plan.energy(x)
+
 
 def _product_length(a: Int, b: Int, capacity: Int) raises FFTError -> Int:
     if not a or not b:

@@ -1444,6 +1444,7 @@ from .fourier import (
     FFTError,
     FFTPlan,
     RealFFTPlan,
+    energy_spectrum,
     ConvolutionPlan,
     linear_convolution,
     linear_correlation,

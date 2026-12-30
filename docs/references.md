@@ -12821,3 +12821,12 @@ the padded inputs. Read lag k at index k modulo the
 padded size for k = 1−n,…,m−1 in that order. All
 506,588 outputs passed the E369 bound within
 6.08×10⁻¹⁷ on the same scale.
+
+For E372 use a alone and its full complex transform
+from E369. Sum `std::norm(X[j])/n` into slot
+min(j,n−j) over all n bins, including the omitted
+negative frequencies. Use `squared_norm()` on the
+pinned Mojo complex type in a separate quadratic
+model. Allow 10⁻¹¹ times the larger of one and
+the sum of squares of a. All 222,516 bins passed
+within 5.45×10⁻¹⁶ on that scale.

@@ -83,3 +83,33 @@ prepare. Each use costs at most O(c log(1+c)) time and
 O(1) space beyond the plan and output. See the [template
 match](../examples/linear_correlation.mojo) and [overlap
 tests](../tests/test_linear_correlation.mojo).
+
+## E372 · One-sided energy
+
+`energy_spectrum[w](x)` returns a new list for n real
+samples. Empty gives empty. For a fixed 1 ≤ n ≤ 2⁵³
+reuse a [RealFFTPlan](fourier-transforms.md#e331--real-half-spectra).
+`plan.energy(x)` returns a new list of floor(n/2)+1
+values, and `plan.energy_into(x, dst)` fills that many
+disjoint slots only after all checks pass. Use the same
+size, finite-input and overflow errors as the forward
+transform. Each call requires O(1+n log(1+n)) time,
+O(1) scratch beyond the plan and output. A one-shot
+call also allocates O(1+n) space for its plan.
+
+For the unnormalized DFT X use |X[k]|²/n at DC and
+at Nyquist when n is even. Use twice that quantity at
+all other stored bins. The final stored bin at odd n
+has a distinct conjugate. Pairing bins preserves the
+full spectral sum. Orthogonality cancels cross terms
+and gives n copies of each x[j]² before division, so
+the result sums to the time-domain energy in exact
+arithmetic. Each bin is checked separately. Summing
+a list of finite energies can still overflow.
+
+Multiply one factor by 1/n or 2/n before squaring to
+avoid overflow from an unnormalized square. Expect
+ordinary transform and product roundoff. Very small
+components can underflow. See the [DC and Nyquist
+example](../examples/energy_spectrum.mojo) and [full
+DFT tests](../tests/test_energy_spectrum.mojo).
