@@ -11628,3 +11628,9 @@ on abcxy using low-first base-five digits. Compare success, both
 half-open capture ranges and final position. All 19,531 cases
 agreed. Separately test ties, move-only fields, zero, one and five
 children, throwing decoders and nested tuple types in Mojo.
+
+For F279 reuse the F278 inputs with an optional raw literal ab
+followed by a required raw byte from ax. Use separate again and
+print −1 for both offsets of an absent optional. All 19,531
+decisions and resulting captures matched. Native checks distinguish
+absent, nested absent, successful empty and full-match failure.

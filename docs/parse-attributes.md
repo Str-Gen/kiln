@@ -74,3 +74,20 @@ fail, return the farther failure, with ties left. Errors propagate
 immediately. A later entire-input check never retries a branch.
 Cost is O(1) beyond moves, drop costs and attempted rules. Neither
 combinator retains the input or reverses decoder side effects.
+
+## F279 · Optional fields
+
+`attribute_optional(parser)` owns a rule and attempts it once.
+On a child success it returns a present Optional holding that
+attribute and keeps the child's end. A failed requirement becomes
+a successful absent Optional at the original start, even if the
+child had inspected later bytes. A child error propagates.
+A child that matched zero bytes is present, including at the
+end of empty input.
+
+The enclosing AttributeResult still has its own optional value.
+Check that result before borrowing the field. For example, an
+absent field followed by unconsumed input fails an entire match.
+No later mismatch retries a previously successful optional as
+absent. Setup and parsing add constant overhead beyond moves,
+the child call and space for one optional attribute.

@@ -994,6 +994,7 @@ from .parse_attributes import (
     byte_capture,
     attribute_sequence,
     attribute_first,
+    attribute_optional,
     parse_attribute,
     parse_attribute_next,
 )

@@ -265,3 +265,30 @@ def attribute_first[
     """
     comptime assert A.Attribute == B.Attribute, "different attribute types"
     return _First[A, B](left^, right^)
+
+
+@fieldwise_init
+struct _Optional[P: AttributeParser](AttributeParser):
+    comptime Attribute = Optional[Self.P.Attribute]
+    var child: Self.P
+
+    def read(
+        self, data: ImmSpan[UInt8, _], start: Int
+    ) raises ByteParserError -> AttributeResult[Self.Attribute]:
+        var item = parse_attribute(self.child, data, start)
+        if not item:
+            return AttributeResult[Self.Attribute].match(
+                start, Self.Attribute()
+            )
+        var value = Self.Attribute(item.value.take())
+        return AttributeResult[Self.Attribute].match(item.result.offset, value^)
+
+
+def attribute_optional[P: AttributeParser](var parser: P) -> _Optional[P]:
+    """Own parser and capture a successful value in an Optional.
+
+    Missing fields succeed at the start with None. Empty hits are
+    present. Errors propagate. O(1) setup and matching overhead plus
+    moves, one child attempt and space for its optional value.
+    """
+    return _Optional[P](parser^)
