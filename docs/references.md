@@ -10897,3 +10897,11 @@ an explicit LF, or return an empty string on rejection. Compare
 against `LineSelector` with that stateful policy on the same inputs.
 All 36,409 traces matched. Verify exact call counts even when no
 line passes with an independent list of input offsets in Mojo.
+
+For F243 return a reversed copy of the payload followed by the
+original. Repeat F241 with suppress_newlines both false and true.
+Compare the full resulting string with `LineWriter` in terminate
+and suppress modes respectively, drained one byte at a time.
+All 72,818 byte sequences matched. Boost writes always get full
+capacity. The native suite separately checks preserve mode, compares
+reversal with List.reverse and exercises blocked stage attempts.

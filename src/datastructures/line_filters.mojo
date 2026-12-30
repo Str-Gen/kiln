@@ -1,8 +1,8 @@
 """Incremental LF splitting and ordered byte filters."""
 
-from std.collections import ImmSpan
+from std.collections import ImmSpan, MutSpan
 from ._lane_search import _Equals, _find_lane
-from .byte_stream import ByteStreamError
+from .byte_stream import ByteStreamError, _move
 from .stream_text import LineEnding, LineRecord
 
 
@@ -211,3 +211,84 @@ struct LineSelector[P: LinePredicate, width: Int = 1](
         self._reader.finish()
         if not pending:
             self._consider()
+
+
+enum LineBreakPolicy(Equatable, ImplicitlyCopyable, Writable):
+    """Keep the original ending, always add one LF, or add nothing."""
+
+    case preserve
+    case terminate
+    case suppress
+
+
+trait LineRewrite(Deinitable, Movable):
+    """Produce one owned payload per line in order."""
+
+    def rewrite(mut self, line: LineView[_], mut output: List[UInt8]):
+        """Fill an empty list. Retain neither borrow. Leave room for the ending.
+        """
+        ...
+
+
+@fieldwise_init
+struct CopyLine(Copyable, LineRewrite):
+    """Copy the payload in O(1+length), excluding its terminator."""
+
+    def rewrite(mut self, line: LineView[_], mut output: List[UInt8]):
+        output.extend(line.data)
+
+
+struct LineWriter[
+    R: LineRewrite, mode: LineBreakPolicy = LineBreakPolicy.preserve
+](Copyable where conforms_to(R, Copyable), Movable):
+    """Stage at most one rewrite and drain it without replaying effects.
+
+    Retain space for the largest staged capacity plus policy state.
+    Copies duplicate policy, cursor and staged bytes in O(1+length)
+    plus the policy copy. Moves and construction move the policy.
+    """
+
+    var _rewrite: Self.R
+    var _data: List[UInt8]
+    var _at: Int
+
+    def __init__(out self, var rewrite: Self.R):
+        """Own the policy with no pending bytes."""
+        self._rewrite = rewrite^
+        self._data = List[UInt8]()
+        self._at = 0
+
+    def pending(self) -> Int:
+        """Return the number of bytes still to drain in O(1)."""
+        return len(self._data) - self._at
+
+    def stage(mut self, line: LineView[_]) raises ByteStreamError:
+        """Borrow for one rewrite or raise pending_output before any change.
+
+        Add the selected ending even on empty results. Require the total
+        length to fit a List. Amortized O(1) beyond the rewrite, plus
+        its length if extending the list reallocates.
+        """
+        if self.pending():
+            raise ByteStreamError.pending_output()
+        self._data.clear()
+        self._at = 0
+        self._rewrite.rewrite(line, self._data)
+        comptime if Self.mode == LineBreakPolicy.terminate:
+            self._data.append(10)
+        elif Self.mode == LineBreakPolicy.preserve:
+            if line.ending == LineEnding.crlf or line.ending == LineEnding.cr:
+                self._data.append(13)
+            if line.ending == LineEnding.crlf or line.ending == LineEnding.lf:
+                self._data.append(10)
+
+    def drain(mut self, destination: MutSpan[UInt8, _]) -> Int:
+        """Write and consume the fitting prefix in O(1+written), possibly zero.
+        """
+        var n = _move(destination, ImmSpan(self._data)[self._at :])
+        self._at += n
+        return n
+
+    def take_rewrite(deinit self) -> Self.R:
+        """Move out the policy and discard any pending bytes in O(1)."""
+        return self._rewrite^

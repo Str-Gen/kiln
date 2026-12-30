@@ -632,6 +632,10 @@ from .hex_codec import HexError, hex_encode, hex_decode
 from .integer_text import IntegerTextError, parse_integer, format_integer
 from .line_filters import (
     AllLines,
+    CopyLine,
+    LineBreakPolicy,
+    LineRewrite,
+    LineWriter,
     LinePredicate,
     LineSelector,
     LineSplitter,

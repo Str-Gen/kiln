@@ -77,3 +77,36 @@ immediately. Add one call per newly completed line to the splitter
 bounds, including any cost of deciding on a previously buffered tail.
 Policy storage and lifecycle costs are extra. Only LF search may
 inspect multiple lanes at once.
+
+## F243 · Rewrite once and drain
+
+[Example](../examples/line_writer.mojo) · [Tests](../tests/test_line_writer.mojo)
+
+`LineWriter[R, mode]` owns a `LineRewrite` and one reusable byte
+list. Supply a nonthrowing `rewrite(mut self, line: LineView[_],
+mut output: List[UInt8])` that fills an initially empty list and
+retains no borrows. `CopyLine()` copies the payload as-is. Ensure
+the result including any terminator fits a List. Each rewrite may
+contract, expand or completely remove the payload.
+
+- `stage(line)` borrows the line for this call and runs the policy
+  once. With bytes still pending it raises `pending_output()`
+  without invoking the policy or altering buffered bytes.
+- Choose a `LineBreakPolicy` at compile time. The default `preserve`
+  appends the supplied ending, including CR and CRLF on manually
+  supplied views and no bytes for EOF. `terminate` always adds one
+  LF. `suppress` adds nothing. The rule applies even to empty output.
+- `pending()` is the remaining byte count. `drain(destination)`
+  writes the longest prefix that fits and returns its length. It
+  accepts zero capacity and leaves any unused suffix untouched.
+- Copying, when the policy supports it, duplicates the staged bytes,
+  cursor and policy. `writer^.take_rewrite()` returns the policy
+  by move and drops any remaining output.
+
+Only drain advances the cursor, never beyond the current staged
+length. A retry therefore neither duplicates output nor repeats
+effects. For a result of length b, stage costs one policy call plus
+O(1) amortized for the terminator, O(1+b) if the list grows on
+append. Copies cost O(1+b) plus copying the policy. Drain takes
+O(1+written). Other operations take O(1) plus policy lifecycle.
+Storage is O(1+maximum staged capacity) plus the policy.
