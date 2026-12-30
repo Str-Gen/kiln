@@ -12765,3 +12765,27 @@ each length modulo 2⁶⁴. Include result destruction. Use native
 widths 1, 16, 32 and 64. Use max(2,4096 div n) repetitions for
 tokenization and max(2,128 div n) for complete graphs. For the
 allocation probe use n=7, sampling once with one then two repetitions.
+
+## JSON Patch comparisons
+
+Use the [F233 Boost.JSON and Charconv revisions, Boost Software
+License 1.0 and external driver procedure](#boostjson-document-edits).
+Read JSON's `include/boost/json/{value.hpp,impl/value.ipp,object.hpp}`
+and `boost/json/{parse,serialize}.hpp` for the shared operations.
+Use [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902.html) and
+[RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.html) for the patch
+and plain pointer semantics. Boost has no identified native patch
+runner in this snapshot. Compare shared primitives by composition.
+Pinned Mojo offers List and Dict equality on corresponding flat
+values. It has no matching document patch or lossless decimal API.
+
+F337 compares `boost::json::value::operator==` for strings, booleans,
+null, arrays and objects with unique names and small integer numbers.
+Boost distinguishes an integer from a stored double, and a double may
+collapse distinct decimal spellings. Test mathematical equality beyond
+this common domain independently with integer scaling and decimal
+carry chains. Exercise preserved duplicate keys separately in Mojo.
+Use nine base values `null`, `false`, `true`, `0`, `-7`, `"a"`,
+`[]`, `{}` and `{"q":[3,0]}`. For each ordered pair also include
+the two-element array and the object with names a and b in both
+member orders. All 63,504 pairwise results agreed.
