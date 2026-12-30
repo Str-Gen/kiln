@@ -12578,3 +12578,45 @@ first nearest then bilinear. Add ½ and truncate
 each nonnegative result. The eighth-grid inputs
 make all blends and final rounding exact. All
 374,544 bytes agreed with Kiln at all five widths.
+
+## Boost.Int128 wide products
+
+Use [Boost.Int128](https://github.com/boostorg/int128/tree/7f968d325ad8e8143a15d46f79bed5d3ae0988bc)
+`include/boost/int128/{int128,utilities}.hpp` and
+[Boost.Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588)
+`include/boost/multiprecision/cpp_int.hpp` from
+[Boost](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under BSL-1.0. Use the same frozen include root,
+pinned compiler and flags as the other E-series panels.
+The pinned standard library provides word arithmetic,
+`mulhi` through 64-bit inputs and `mulwide` through
+32-bit inputs. Compare each successful result's
+low bits directly in native tests.
+
+For E357 draw three unsigned 128-bit words a, b, c
+per row, each high half first, with two successive
+states of the 64-bit recurrence
+`s = 6364136223846793005*s + 1442695040888963407`
+starting at 20261230. Use 131,072 rows. Transform
+the raw words according to the zero-based row
+modulo eight with unsigned wrap throughout.
+
+1. Shift a and b right by 64.
+2. As above, then negate a.
+3. Set b to (b mod 5) − 2.
+4. As above, also set c to the complement of a.
+5. Shift a, b and c right by 32, 96 and 31.
+6. Shift b right by 127.
+7. Shift a and b right by 63 and 65, set c to −ab.
+8. Keep all three words.
+
+Interpret each signed input in two's complement.
+Compute the product and sum as `cpp_int` and check
+the range only at the end. Verify `ckd_mul`'s
+status for every row and `ckd_add`'s status and
+representable value when the product itself fits.
+These checks cover the overlapping part of
+Boost.Int128. A separate multiply with overflow
+checking would reject recoverable results. All
+rows matched, with 98,035 products in range and
+4,203 additional representable sums after cancellation.

@@ -1,46 +1,35 @@
+from wide_model import exact
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_true
 from datastructures import (
-    BigInt,
     saturating_add,
     saturating_subtract,
     saturating_multiply,
 )
 
 
-def _exact[d: DType](value: Scalar[d]) raises -> BigInt:
-    var raw = bitcast[.uint128](value)
-    var result = (
-        BigInt.from_unsigned(UInt64(raw >> 64)) << 64
-    ) + BigInt.from_unsigned(UInt64(raw))
-    comptime if d == DType.int128:
-        if value < 0:
-            return result - (BigInt(1) << 128)
-    return result^
-
-
 def _check[d: DType](x: Scalar[d], y: Scalar[d]) raises:
-    var a = _exact(x)
-    var b = _exact(y)
-    var lo = _exact(Scalar[d].min)
-    var hi = _exact(Scalar[d].max)
+    var a = exact(x)
+    var b = exact(y)
+    var lo = exact(Scalar[d].min)
+    var hi = exact(Scalar[d].max)
     var expected = a + b
     assert_equal(
-        _exact(saturating_add(x, y)),
+        exact(saturating_add(x, y)),
         lo.copy() if expected
         < lo else hi.copy() if expected
         > hi else expected.copy(),
     )
     expected = a - b
     assert_equal(
-        _exact(saturating_subtract(x, y)),
+        exact(saturating_subtract(x, y)),
         lo.copy() if expected
         < lo else hi.copy() if expected
         > hi else expected.copy(),
     )
     expected = a * b
     assert_equal(
-        _exact(saturating_multiply(x, y)),
+        exact(saturating_multiply(x, y)),
         lo.copy() if expected
         < lo else hi.copy() if expected
         > hi else expected.copy(),

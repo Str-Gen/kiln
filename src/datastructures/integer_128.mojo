@@ -3,7 +3,7 @@ from std.memory import bitcast
 
 
 enum WideIntegerError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid or unrepresentable 128-bit division."""
+    """Invalid divisor or unrepresentable 128-bit result."""
 
     case division_by_zero
     case overflow
@@ -213,3 +213,58 @@ def rounded_div_rem(
     if _increment(rule, False, False, q, r, y):
         return q + 1, UnsignedResidual(True, y - r)
     return q, UnsignedResidual(False, r)
+
+
+def _full_product(x: UInt128, y: UInt128) -> Tuple[UInt128, UInt128]:
+    # Each partial product has two base-2^64 digits. The middle sum
+    # fits in 66 bits. Carry it once into the upper word.
+    var a = UInt128(UInt64(x))
+    var b = x >> 64
+    var c = UInt128(UInt64(y))
+    var d = y >> 64
+    var low = a * c
+    var bc = b * c
+    var ad = a * d
+    var mid = (low >> 64) + UInt128(UInt64(bc)) + UInt128(UInt64(ad))
+    var high = b * d + (bc >> 64) + (ad >> 64) + (mid >> 64)
+    return high, (mid << 64) | UInt128(UInt64(low))
+
+
+def _signed_sum(
+    x: Int128, y: Int128, z: Int128
+) raises WideIntegerError -> Int128:
+    var high, p = _full_product(_magnitude(x), _magnitude(y))
+    # Even cancellation by the largest opposite offset cannot
+    # bring a magnitude of 2^128 into the signed domain.
+    if high:
+        raise WideIntegerError.overflow
+    var negative = (x < 0) != (y < 0)
+    var c = _magnitude(z)
+    if negative == (z < 0):
+        if p > UInt128(Int128.max) + UInt128(negative) - c:
+            raise WideIntegerError.overflow
+        return _signed(p + c, negative)
+    if p < c:
+        return _signed(c - p, not negative)
+    if p - c > UInt128(Int128.max) + UInt128(negative):
+        raise WideIntegerError.overflow
+    return _signed(p - c, negative)
+
+
+def checked_multiply_add[
+    d: DType, w: SIMDLength, //
+](x: SIMD[d, w], y: SIMD[d, w], z: SIMD[d, w]) raises WideIntegerError -> SIMD[
+    d, w
+]:
+    """Return exact signed x*y+z per lane, allowing intermediate overflow.
+
+    Raise overflow if any final lane is out of range. Inputs are unchanged.
+    O(w) time and only the result group plus constant working storage.
+    """
+    comptime assert d == DType.int128, "expected signed 128-bit words"
+    var result = SIMD[d, w](0)
+    for i in range(Int(w)):
+        result[i] = Scalar[d](
+            _signed_sum(Int128(x[i]), Int128(y[i]), Int128(z[i]))
+        )
+    return result

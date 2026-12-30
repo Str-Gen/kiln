@@ -404,3 +404,16 @@ using a compile-time sampling policy. Check the
 | E354 | Nearest grayscale byte or missing outside the footprint. | Half-pixel ties, adjacent binary64 values and negative row steps. |
 | E355 | Bilinear grayscale sample with an extended edge. | Exact lattice and dyadic four-corner averages, singleton dimensions. |
 | E356 | Destination-to-source resampling with an explicit background. | Flips, transposition, clipping, shears and all scalar tails. |
+
+## Wave 90 · Wide products
+
+Add a single final range check across multiplication
+and addition or rounded division. Preserve the existing
+division rules and compare against [exact products](../docs/references.md#boostint128-wide-products).
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E357 | Checked signed product plus offset, scalar and lanes. | Cancellation into range, final underflow and overflow. |
+| E358 | Checked unsigned product plus offset. | High products, low carries, exactly full words. |
+| E359 | Rounded signed product division with residual. | Floor and ceiling candidates, signed limits, all tie rules. |
+| E360 | Rounded unsigned product division with signed residual. | Quotient carry, full divisor range and exact identity. |

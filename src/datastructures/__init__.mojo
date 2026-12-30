@@ -1520,6 +1520,7 @@ from .jacobi_elliptic import (
 from .big_integer import BigInt, BigIntError
 from .big_rational import BigRational, BigRationalError
 from .integer_128 import (
+    checked_multiply_add,
     WideIntegerError,
     UnsignedResidual,
     DivisionRounding,
