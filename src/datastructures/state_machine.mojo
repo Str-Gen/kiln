@@ -273,7 +273,7 @@ struct StateMachine[Actions: StateActions](Movable):
     ) raises StateError -> Optional[Int]:
         """Get a saved leaf or child ID in O(1), including while stopped.
 
-        Return None until a direct child has exited successfully.
+        Return None before the first departure or after clearing.
         Reject an unknown state. Ignore any new active configuration.
         """
         self._check(state)
@@ -282,6 +282,28 @@ struct StateMachine[Actions: StateActions](Movable):
         if id < 0:
             return None
         return id
+
+    def clear_history(
+        mut self, state: Int, history: Optional[StateHistory] = None
+    ) raises StateError:
+        """Forget one or both records of a valid state in O(1).
+
+        Preserve all other states, active configuration and queued events.
+        The next departure of a direct child records both histories again.
+        """
+        self._check(state)
+        ref node = self._nodes[state]
+        if not history or history.value() == StateHistory.shallow:
+            node.last = -1
+        if not history or history.value() == StateHistory.deep:
+            node.last_leaf = -1
+
+    def clear_history(mut self):
+        """Forget all saved paths in O(states) without callbacks."""
+        for i in range(len(self._nodes)):
+            ref node = self._nodes[i]
+            node.last = -1
+            node.last_leaf = -1
 
     def _remember(mut self, state: Int) -> Int:
         var parent = self._nodes[state].parent

@@ -50,3 +50,20 @@ valid state. Resolve and enter in O(1+depth) plus callbacks using
 the reusable path buffer. Restoration adds O(1+depth) worst-case
 time and O(1) scratch to a transition, retaining the original bound.
 An entry failure publishes no state or history changes.
+
+## F283 · Clear saved history
+
+`clear_history(state, history)` forgets just the selected record
+of that state. Omit history to clear both records of the same state.
+Both forms check the ID before writing, raise invalid_state for an
+unknown ID and take O(1). Neither touches descendants or ancestors.
+In particular a saved deep path still works if an intermediate
+state's own record has been erased. Use `clear_history()` to clear
+both records of every state in O(number of states) time.
+
+All three calls use constant scratch space, permit repeated clears,
+and work before start, after stop or between event deliveries. A
+cleared record reads as absent. Restoration uses initial descent
+until the next departure records history again. Clearing during an
+active configuration does not cancel reentry from the current leaf.
+No callbacks run, no queued events change and rules stay in force.

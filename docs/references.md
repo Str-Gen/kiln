@@ -11705,3 +11705,10 @@ For F282 extend to six commands. Command 4 takes Off to
 The fallback in each case enters the default path of Run.
 All 32,769 rows agreed. Test active-target reentry, guarded
 nested restoration, replay and start directly in Mojo.
+
+For F283 use eight commands. While Off, commands 6 and 7
+respectively call clear_shallow_history and clear_deep_history
+on Run in region zero. Skip these commands in any other state.
+All 32,769 rows agreed. Independent native cases clear both
+records, the intermediate state, all states and active history,
+including configurations with pending events.
