@@ -70,6 +70,9 @@ contents. `MapEntry` construction/copy costs its key/value moves/copies.
 | `remove(key)` | Destroy equivalent entry; False if absent, True otherwise | O(log(n+1)) |
 | `lower_bound(key)` | Optional MapEntry copy for first key not less than query; None at end | O(log(n+1)) |
 | `upper_bound(key)` | Optional MapEntry copy for first key strictly greater than query; None at end | O(log(n+1)) |
+| `successor(key)`, `predecessor(key)` | Optional MapEntry copy for the nearest strictly greater or smaller key; key need not be present | O(log(n+1)) |
+| `minimum()`, `maximum()` | MapEntry copy; raises Error when empty | O(log(n+1)) |
+| `search(key)`, `delete(key)` | Textbook names for `get` and `remove` | Same as those |
 | `entries()` | Sorted owning List[MapEntry]; empty list when empty | O(n) |
 | `len(map)` | Number of comparator-unique entries | O(1) |
 | `clear()` | Destroy all entries; no-op if empty | O(n) |

@@ -200,6 +200,14 @@ def check_models(
     for i in range(len(values)):
         assert_equal(occurrences[i].rank, values[i].rank)
         assert_equal(occurrences[i].payload, values[i].payload)
+    if len(entries):
+        assert_equal(mapping.minimum().key.payload, entries[0].key.payload)
+        assert_equal(mapping.maximum().value, entries[len(entries) - 1].value)
+    else:
+        with assert_raises():
+            _ = mapping.minimum()
+        with assert_raises():
+            _ = mapping.maximum()
     for rank in range(-1, 34):
         var q = Record(rank, "query")
         var lower = 0
@@ -223,6 +231,21 @@ def check_models(
         if hi:
             assert_equal(hi.value().key.payload, entries[upper].key.payload)
             assert_equal(hi.value().value, entries[upper].value)
+        var searched = mapping.search(q)
+        assert_equal(Bool(searched), lower != upper)
+        if searched:
+            assert_equal(searched.value(), entries[lower].value)
+        var after = mapping.successor(q)
+        var before = mapping.predecessor(q)
+        assert_equal(Bool(after), upper < len(entries))
+        assert_equal(Bool(before), lower > 0)
+        if after:
+            assert_equal(after.value().key.payload, entries[upper].key.payload)
+        if before:
+            assert_equal(
+                before.value().key.payload, entries[lower - 1].key.payload
+            )
+            assert_equal(before.value().value, entries[lower - 1].value)
         lower = 0
         while lower < len(values) and values[lower].rank < rank:
             lower += 1
@@ -268,7 +291,10 @@ def test_deterministic_independent_models() raises:
                     index, MapEntry[Record, String](q.copy(), String(step))
                 )
         elif op < 5:
-            assert_equal(mapping.remove(q), present)
+            if step % 2:
+                assert_equal(mapping.remove(q), present)
+            else:
+                assert_equal(mapping.delete(q), present)
             if present:
                 _ = entries.pop(index)
         index = 0

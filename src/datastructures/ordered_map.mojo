@@ -105,6 +105,10 @@ struct OrderedMap[
             return None
         return Optional[Self.V](self._tree._node(link)[].key.value.copy())
 
+    def search(self, key: Self.K) -> Optional[Self.V]:
+        """Textbook name for `get`: same result and cost."""
+        return self.get(key)
+
     def __getitem__(self, key: Self.K) raises -> Self.V:
         """Copy the mapped value in O(log(n+1)); raise Error when missing."""
         var link = self._find(key)
@@ -119,6 +123,10 @@ struct OrderedMap[
             return False
         self._tree._remove_link(link)
         return True
+
+    def delete(mut self, key: Self.K) -> Bool:
+        """Textbook name for `remove`: same result and cost."""
+        return self.remove(key)
 
     def transfer_to(
         mut self, key: Self.K, mut destination: Self
@@ -156,6 +164,45 @@ struct OrderedMap[
         if not link:
             return None
         return Optional[MapEntry[Self.K, Self.V]](self._entry(link))
+
+    def minimum(self) raises -> MapEntry[Self.K, Self.V]:
+        """Copy the entry with the least key, O(log(n+1)); raise when empty."""
+        return self._extreme[False]()
+
+    def maximum(self) raises -> MapEntry[Self.K, Self.V]:
+        """Copy the entry with the greatest key, O(log(n+1)); raise when empty.
+        """
+        return self._extreme[True]()
+
+    def _extreme[right: Bool](self) raises -> MapEntry[Self.K, Self.V]:
+        var current = self._tree._root
+        if not current:
+            raise Error("ordered map is empty")
+        while self._tree._child(current, right):
+            current = self._tree._child(current, right)
+        return self._entry(current)
+
+    def successor(self, key: Self.K) -> Optional[MapEntry[Self.K, Self.V]]:
+        """Textbook name for `upper_bound`: same result and cost."""
+        return self.upper_bound(key)
+
+    def predecessor(self, key: Self.K) -> Optional[MapEntry[Self.K, Self.V]]:
+        """Copy the entry with the greatest key less than query, or None.
+
+        O(log(n+1)). The query key need not be present.
+        """
+        var current = self._tree._root
+        var found: _Link = None
+        while current:
+            var node = self._tree._node(current)
+            if node[].key.key < key:
+                found = current
+                current = node[].right
+            else:
+                current = node[].left
+        if not found:
+            return None
+        return self._entry(found)
 
     def entries(self) -> List[MapEntry[Self.K, Self.V]]:
         """Copy sorted entries; O(n) time/output space, O(1) extra; empty list if empty.
