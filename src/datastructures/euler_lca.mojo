@@ -1,5 +1,6 @@
 """Static Euler tour LCA by preorder minima. See docs/blue1/euler_lca.md."""
 
+from std.bit import count_trailing_zeros
 from std.collections import ImmSpan
 from std.sys import size_of
 from .tree_queries import RootedForest
@@ -7,24 +8,92 @@ from .sparse_table import SparseTable
 from .monoid import IntMin
 
 
-struct EulerLCA(Copyable, Movable, Sized):
-    """Own a forest, first occurrences and a static range-minimum table.
+struct _LinearMinimum(Copyable, Movable, Sized):
+    """Static range minima in O(n) build and storage and O(1) queries.
 
-    O(1+n log(n+1)) build, storage and copy. Queries take O(1) time
+    Split the values into blocks of 64. A sparse table over the block minima
+    has n/64 entries on at most 64 levels. Bit j of _stacks[i] is set if
+    entry j of i's block is below all later entries of the block up to i.
+    """
+
+    comptime _WIDTH = 64
+    var _values: List[Int]
+    var _stacks: List[UInt64]
+    var _blocks: SparseTable[IntMin]
+
+    def __init__(out self, var values: List[Int]) raises:
+        self._stacks = _minimum_stacks(values)
+        var minima = List[Int](capacity=len(values) // Self._WIDTH + 1)
+        for start in range(0, len(values), Self._WIDTH):
+            # The bottom of the last stack is the minimum of the block.
+            var last = min(start + Self._WIDTH, len(values)) - 1
+            minima.append(
+                values[start + Int(count_trailing_zeros(self._stacks[last]))]
+            )
+        self._blocks = SparseTable[IntMin](minima)
+        self._values = values^
+
+    def __len__(self) -> Int:
+        return len(self._values)
+
+    def _suffix(self, start: Int, last: Int) -> Int:
+        # Both positions lie in one block. The lowest stack entry not
+        # below start is the minimum of the closed range.
+        var skip = start % Self._WIDTH
+        var stack = self._stacks[last] >> UInt64(skip)
+        return self._values[start + Int(count_trailing_zeros(stack))]
+
+    def query(self, start: Int, last: Int) raises -> Int:
+        # Require 0 <= start <= last < len(self).
+        var first_block = start // Self._WIDTH
+        var last_block = last // Self._WIDTH
+        if first_block == last_block:
+            return self._suffix(start, last)
+        var least = min(
+            self._suffix(start, (first_block + 1) * Self._WIDTH - 1),
+            self._suffix(last_block * Self._WIDTH, last),
+        )
+        return min(least, self._blocks.query(first_block + 1, last_block))
+
+
+def _minimum_stacks(values: List[Int]) -> List[UInt64]:
+    # Each entry is pushed once and popped at most once.
+    var stacks = List[UInt64](capacity=len(values))
+    var open = Array[Int, _LinearMinimum._WIDTH](fill=0)
+    var size = 0
+    var stack = UInt64(0)
+    for i in range(len(values)):
+        var offset = i % _LinearMinimum._WIDTH
+        if offset == 0:
+            size = 0
+            stack = 0
+        while size and values[i] <= values[i - offset + open[size - 1]]:
+            size -= 1
+            stack ^= UInt64(1) << UInt64(open[size])
+        open[size] = offset
+        size += 1
+        stack |= UInt64(1) << UInt64(offset)
+        stacks.append(stack)
+    return stacks^
+
+
+struct EulerLCA(Copyable, Movable, Sized):
+    """Own a forest, first occurrences and a static range-minimum index.
+
+    O(n+1) worst-case build, storage and copy. Queries take O(1) time
     and space. No escaped views. Roots have parent -1.
     """
 
     var _forest: RootedForest
     var _first: List[Int]
-    var _rmq: SparseTable[IntMin]
+    var _rmq: _LinearMinimum
 
     def __init__(out self, parents: List[Int]) raises:
         """Snapshot live parents as for Span. Empty input is valid."""
         self = Self(Span(parents))
 
     def __init__(out self, parents: ImmSpan[Int, _]) raises:
-        """Snapshot in O(1+n log(n+1)). Reject cycles, bad IDs and oversized input.
-        """
+        """Snapshot in O(n+1). Reject cycles, bad IDs and oversized input."""
         var n = len(parents)
         if (
             n > Int.max // size_of[List[Int]]()
@@ -34,7 +103,7 @@ struct EulerLCA(Copyable, Movable, Sized):
         self._forest = RootedForest(parents)
         self._first = List[Int](length=n, fill=0)
         var tour = _tour(self._forest, self._first)
-        self._rmq = SparseTable[IntMin](tour)
+        self._rmq = _LinearMinimum(tour^)
 
     def __len__(self) -> Int:
         """Read the number of vertices in O(1)."""
@@ -51,7 +120,7 @@ struct EulerLCA(Copyable, Movable, Sized):
             return None
         var a = self._first[u]
         var b = self._first[v]
-        var least = self._rmq.query(min(a, b), max(a, b) + 1)
+        var least = self._rmq.query(min(a, b), max(a, b))
         return self._forest._vertices[least]
 
     def distance(self, u: Int, v: Int) raises -> Optional[Int]:

@@ -6,6 +6,7 @@ from std.testing import (
     assert_raises,
 )
 from datastructures import EulerLCA, BinaryLiftingLCA
+from datastructures.euler_lca import _LinearMinimum
 
 
 def _check(p: List[Int]) raises:
@@ -90,6 +91,41 @@ def test_multiroot_and_invalid() raises:
             _ = a.distance(i, 1)
         with assert_raises():
             _ = a.depth(i)
+
+
+def test_block_minima_against_scans() raises:
+    var state = UInt64(97)
+    for n in [0, 1, 2, 63, 64, 65, 127, 128, 129, 200, 321]:
+        for shape in range(4):
+            var values = List[Int]()
+            for i in range(n):
+                state = state * 6364136223846793005 + 1442695040888963407
+                if shape == 0:
+                    values.append(i)
+                elif shape == 1:
+                    values.append(-i)
+                else:
+                    var spread = 3 if shape == 2 else 1000
+                    values.append(Int((state >> 33) % UInt64(spread)))
+            var index = _LinearMinimum(values.copy())
+            assert_equal(len(index), n)
+            for start in range(n):
+                var least = values[start]
+                for last in range(start, n):
+                    least = min(least, values[last])
+                    assert_equal(index.query(start, last), least)
+
+
+def test_random_forests_across_blocks() raises:
+    var state = UInt64(5)
+    for n in [30, 33, 100, 180]:
+        for window in [1, 4, 200]:
+            var p = List[Int]()
+            for i in range(n):
+                state = state * 6364136223846793005 + 1442695040888963407
+                var back = Int((state >> 33) % UInt64(min(i + 1, window)))
+                p.append(-1 if i % 71 == 0 else i - 1 - min(back, i - 1))
+            _check(p)
 
 
 def main() raises:
