@@ -12874,3 +12874,33 @@ Compare to `merged[8]`, in both cases for counts
 and weights. All 10,500 fields agreed. Native tests
 add differing layouts of the same size, each width
 and tail, overflow and a rightmost-nonempty policy.
+
+## Boost.Units affine points
+
+Use the [E305–E308 Boost.Units and Boost.Rational
+revisions, license and builds](#boostunits-custom-dimensions).
+Read `boost/units/absolute.hpp`, `detail/absolute_impl.hpp`,
+`quantity.hpp` and `conversion.hpp`. The pinned standard
+library supplies scalar integer arithmetic and type
+reflection. Use native `Rational` and an independent
+wide model for affine arithmetic. F112 separately
+covers physical SI temperatures.
+
+Use frame as coherent unit. Define base units A and B
+with IDs 531 and 532, scaling to frames by 3/2 and
+5/9 and adding −7/3 and 45967/180 respectively.
+Register both conversion factors, offsets and default
+conversions to frame. Use `boost::rational<int64_t>`
+for shared small values. With seed 20261230 and the
+E307 recurrence, draw pairs x,y for 16,385 iterations.
+For each successive post-step word u take numerator
+(u mod 2000001)−1000000 and denominator
+((u shifted right by 32) mod 997)+1.
+
+For E377 use `quantity<absolute<A>,R>::from_value`
+where A denotes the unit type. Compare the reduced
+components of x and the results of <, == and ≥ for
+x and y in that coordinate. All 81,925 fields agreed.
+Native compiler probes separately reject zero or
+negative scale, zero offset denominator, addition of
+two points and an implicit origin change.

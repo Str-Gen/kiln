@@ -497,3 +497,17 @@ still queued.
 | 104 | E413–416 | Exact Bernoulli sequence, Bernoulli polynomial evaluation, tangent numbers, sums of powers | Rational recurrences, finite differences, odd-term zeros and direct integer power sums. |
 | 105 | E417–420 | Spherical azimuthal equidistant forward and inverse, Lambert azimuthal equal-area forward and inverse | Center and antipodal cut, meridians, radial distance, area of polar disks and round trips. |
 | 106 | E421–424 | Arcsine, Rayleigh, Pareto and skew-normal random variates | Reproduce deterministic input streams, endpoint rules, reflected shapes, empirical ranks and existing distribution CDFs. |
+
+## Wave 95 · Exact affine units
+
+Build on [custom dimensions and exact units](../docs/custom-dimensions.md).
+Use [Boost.Units absolute quantities](../docs/references.md#boostunits-affine-points)
+and exact rational models. Preserve the existing
+separate floating SI temperature contract.
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E377 | Typed points with a rational scale and signed coherent origin. | Equivalent static spellings, exact local order and rejected point addition. |
+| E378 | Convert absolute coordinates of the same dimension. | Known temperature pairs, signed origins and overflow after reduction. |
+| E379 | Subtract two points to obtain a displacement in the left unit. | Origin cancellation, reconstruction and extreme differences. |
+| E380 | Translate a point by a mixed-scale displacement. | Round trips, signed extrema and compile-time dimension checks. |
