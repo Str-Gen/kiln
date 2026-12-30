@@ -71,5 +71,46 @@ def test_against_partition_model() raises:
             assert_equal(sets.size(item), expected_size)
 
 
+def test_make_set_and_textbook_names() raises:
+    # Grow from empty and compare with labels after every step.
+    var sets = DisjointSet(0)
+    var labels = List[Int]()
+    var state = UInt64(99)
+    for step in range(300):
+        state = state * 1664525 + 1013904223
+        if len(labels) < 2 or state % 5 == 0:
+            assert_equal(sets.make_set(), len(labels))
+            labels.append(1000 + step)
+        else:
+            var left = Int((state >> 8) % UInt64(len(labels)))
+            var right = Int((state >> 24) % UInt64(len(labels)))
+            var root = sets.union(left, right)
+            assert_equal(root, sets.find_set(left))
+            assert_equal(root, sets.leader(right))
+            var old = labels[right]
+            var new = labels[left]
+            for i in range(len(labels)):
+                if labels[i] == old:
+                    labels[i] = new
+        var count = 0
+        for i in range(len(labels)):
+            var first = True
+            var size = 0
+            for j in range(len(labels)):
+                var expected = labels[i] == labels[j]
+                assert_equal(sets.find_set(i) == sets.find_set(j), expected)
+                size += Int(expected)
+                if expected and j < i:
+                    first = False
+            count += Int(first)
+            assert_equal(sets.size(i), size)
+        assert_equal(len(sets), len(labels))
+        assert_equal(sets.component_count(), count)
+    with assert_raises():
+        _ = sets.find_set(len(sets))
+    with assert_raises():
+        _ = sets.union(0, len(sets))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

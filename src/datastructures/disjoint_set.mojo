@@ -10,6 +10,8 @@ from std.sys import size_of
 struct DisjointSet(Copyable, Movable, Sized):
     """Partition integer IDs in [0, n) into disjoint components.
 
+    make_set, union and find_set are the CLRS names (4th ed., §19.1);
+    union and find_set are the same operations as merge and leader.
     Construction takes O(n) time and space. Union by size bounds tree depth
     by O(log n); path compression gives O(alpha(n)) amortized operations.
     Queries compress paths and therefore require a mutable borrow.
@@ -35,6 +37,16 @@ struct DisjointSet(Copyable, Movable, Sized):
         """Return the number of components in O(1)."""
         return self._components
 
+    def make_set(mut self) -> Int:
+        """Append a singleton and return its ID, the previous len(self).
+
+        Existing IDs, representatives and sizes are unchanged. Amortized
+        O(1), worst O(n) when the buffer grows.
+        """
+        self._parent_or_size.append(-1)
+        self._components += 1
+        return len(self) - 1
+
     def _check_index(self, item: Int) raises:
         if item < 0 or item >= len(self):
             raise Error("element index out of range")
@@ -58,6 +70,10 @@ struct DisjointSet(Copyable, Movable, Sized):
         self._check_index(item)
         return self._leader(item)
 
+    def find_set(mut self, item: Int) raises -> Int:
+        """Return a representative. Textbook name for leader."""
+        return self.leader(item)
+
     def merge(mut self, left: Int, right: Int) raises -> Int:
         """Join components, returning their leader; O(alpha(n)) amortized.
 
@@ -77,6 +93,11 @@ struct DisjointSet(Copyable, Movable, Sized):
         self._parent_or_size[right_root] = left_root
         self._components -= 1
         return left_root
+
+    def union(mut self, left: Int, right: Int) raises -> Int:
+        """Join two components, returning their leader. Textbook name for merge.
+        """
+        return self.merge(left, right)
 
     def same(mut self, left: Int, right: Int) raises -> Bool:
         """Test connectivity in O(alpha(n)) amortized time."""
