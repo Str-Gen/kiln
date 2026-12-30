@@ -81,6 +81,15 @@ def _word(text: StringSpan) -> _K:
     var n = text.byte_length()
     if n < 4 or n > 8:
         return _K.identifier
+    var first = text.as_bytes()[0] | 32
+    if (
+        first != 100
+        and first != 101
+        and first != 103
+        and first != 110
+        and first != 115
+    ):
+        return _K.identifier
     for c in text.as_bytes():
         if c >= 128:
             return _K.identifier

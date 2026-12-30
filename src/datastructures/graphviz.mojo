@@ -2,6 +2,7 @@
 
 from std.sys import simd_width_of
 from ._lane_search import _find_lane
+from .dot_tokens import DOTTokenKind, _word
 from .stable_partition import LanePredicate
 from .text_fields import _write_quoted
 from .graph import DirectedGraph
@@ -41,26 +42,7 @@ def _check_label[width: Int](text: StringSpan) raises:
 
 
 def _keyword(name: StringSpan) -> Bool:
-    if name.byte_length() < 4 or name.byte_length() > 8:
-        return False
-    var first = name.as_bytes()[0] | 32
-    if (
-        first != 100
-        and first != 101
-        and first != 103
-        and first != 110
-        and first != 115
-    ):
-        return False
-    var s = name.lower()
-    return (
-        s == "node"
-        or s == "edge"
-        or s == "graph"
-        or s == "digraph"
-        or s == "strict"
-        or s == "subgraph"
-    )
+    return _word(name) != DOTTokenKind.identifier
 
 
 struct GraphvizAttributes(Movable, Writable):

@@ -12735,3 +12735,33 @@ The sixteen F333 lexemes in order are `StRiCt`, `GRAPH`, `digraph`,
 `"x" + "y"`, `"a\\"b"`, `{`, `}`, `--` and `->`. Separate the
 first two terms by a block comment and the last two by a line comment
 and LF. All 4,096 token sequences agreed.
+
+For F336 compare the full reader with Boost's parser result on
+ordinary graph and digraph documents. Use single assignments, node
+and edge settings, node statements, repeated edges, nested defaults,
+loops and two-edge chains. Normalize by node name and edge order,
+retaining root attributes. Check strict updates, exact error offsets,
+very deep blocks and [writer](graphviz.md) round trips in native tests.
+Enumerate all four-statement words for both orientations. The
+alphabet is `x=g`, `node [x=q]`, `edge [x=z]`, `a [x=b]`, `a->b`,
+`b->a->b [x=c]`, `{ node [x=t]; c->a; }` and `a->a`. Replace
+arrows with double dashes when undirected. Compare x on the root,
+each existing node in a,b,c order, and all edges with named
+endpoints. All 8,192 documents agreed.
+
+### Graphviz input timing procedure
+
+Run [read_graphviz.mojo](../benchmarks/read_graphviz.mojo) and a
+Boost driver using the two entry points above. Prebuild input for
+n in 7, 65, 257 and 4,099. In modes 0 and 1 tokenize one quoted
+string containing n copies of a with every 97th or fifth character
+respectively replaced by an escaped double quote. Include cursor
+construction and sum normalized bytes. In modes 2 and 3 parse a
+digraph G with n arcs from i to (i+1) mod n in numeric order,
+one statement per edge. Mode 3 adds a label of 129 copies of a
+per edge. Fold endpoint name lengths and any label length into
+the vertex count in edge order, multiplying by 257 and adding
+each length modulo 2⁶⁴. Include result destruction. Use native
+widths 1, 16, 32 and 64. Use max(2,4096 div n) repetitions for
+tokenization and max(2,128 div n) for complete graphs. For the
+allocation probe use n=7, sampling once with one then two repetitions.

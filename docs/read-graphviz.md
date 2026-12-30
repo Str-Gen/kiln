@@ -106,3 +106,35 @@ attributes applied to each record. Colliding keys can require a full
 table scan. New nodes and edges use O(1) amortized words per record
 plus owned names, attributes and dictionary capacity. An individual
 growth can relocate an entire list or rebuild a hash table.
+
+## F336 · Graphviz documents
+
+`read_graphviz[width](text)` consumes one complete DOT graph or digraph,
+optionally strict and optionally named. It returns a `DOTDocument` with
+owned optional `name`, root graph `attributes` and `topology`. The latter
+has the [chain semantics](#f335--named-nodes-and-chains) above.
+Empty braces are valid. Missing headers, blank input, mixed edge
+operators and trailing documents raise `DOTError`. The operation
+borrows input only for the call and exposes no partial result.
+Token errors and unexpected tokens use zero-based UTF-8 byte offsets.
+
+The accepted subset covers [Kiln output](graphviz.md), explicit node
+and chain statements, graph, node and edge defaults, graph assignments,
+optional semicolons and nested blocks. Blocks can be anonymous or
+introduced by `subgraph` and an optional unique name. They scope
+defaults lexically. Every node and edge belongs to one shared topology.
+Closing a block restores the parent defaults. The flattened result
+discards membership and local graph attributes. Reject repeated named
+blocks, subgraphs as endpoints, ports, HTML IDs and comma-separated
+node lists. No layout or escape expansion follows lexical decoding.
+
+After a complete statement the topology represents all prior nodes
+and edges in encounter order. The current maps apply exactly those
+defaults active in the enclosing blocks. An iterative loop and the
+scope log avoid call stack growth. For n bytes, expected amortized
+time is O(1+n) plus the cost of scanning, copying and updating maps
+per statement and expanded record. Defaults or chain attributes can
+expand quadratically. Hash collisions may increase the work further.
+Space is O(1+n) plus the result, retained dictionaries and active
+history including saved text. Require representable sizes. The scan
+width has the same constraints as the lexer.
