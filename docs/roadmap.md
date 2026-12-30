@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E304 and
-F001–F204. The next groups are [custom dimensions](../prompts/e-persistent.md#wave-77--custom-dimensions)
+for supported subsets and gaps by module. Kiln implements E001–E308 and
+F001–F204. The next groups are [sparse matrix transforms](../prompts/e-persistent.md#wave-78--sparse-matrix-transforms)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -67,6 +67,7 @@ are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
 | [Mixed histograms](../prompts/e-persistent.md#wave-74--mixed-histograms) | E293–E296 [Typed axes, checked flow storage, slicing and ordered projection](e-series/review-wave74.md) | [Mixed bin contracts](mixed-histogram.md) |
 | [Integer text](../prompts/e-persistent.md#wave-75--integer-text) | E297–E300 [Signed and unsigned 128-bit formatting, parsing and bounded writes](e-series/review-wave75.md) | [Wide text contracts](integer-text.md) |
 | [Decimal special values](../prompts/e-persistent.md#wave-76--decimal-special-values) | E301–E304 [Signed zero, classification, total order and propagation](e-series/review-wave76.md) | [Extended decimal64](decimal-special.md) |
+| [Custom dimensions](../prompts/e-persistent.md#wave-77--custom-dimensions) | E305–E308 [Typed bases, dimension algebra, exact scales and mixed readings](e-series/review-wave77.md) | [Dimension contracts](custom-dimensions.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

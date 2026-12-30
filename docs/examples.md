@@ -150,6 +150,10 @@ Check each numerical contract for floating-point options such as
 | [Decimal classification and counts](decimal-special.md) | `example-decimal-classify` |
 | [Numeric and total order](decimal-special.md) | `example-decimal-order` |
 | [Decimal special arithmetic](decimal-special.md) | `example-decimal-arithmetic` |
+| [Application-defined dimensions](custom-dimensions.md) | `example-dimension-system` |
+| [Derived dimension algebra](custom-dimensions.md) | `example-dimension-algebra` |
+| [Exact unit conversion](custom-dimensions.md) | `example-exact-unit` |
+| [Mixed rational quantities](custom-dimensions.md) | `example-mixed-quantity` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
