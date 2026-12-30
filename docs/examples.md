@@ -65,6 +65,10 @@ Check each numerical contract for floating-point options such as
 | [Inspect full-match captures](regex-captures.md#f230--captured-spans) | `example-regex-capture` |
 | [Distinguish absent and empty groups](regex-captures.md#f231--optional-groups-in-searches) | `example-regex-optional` |
 | [Expand matched fields into new text](regex-captures.md#f232--replacement-references) | `example-regex-expand` |
+| [Replace an existing JSON subtree](json-edits.md#f233--replace-at-an-existing-pointer) | `example-json-replace` |
+| [Insert an escaped object key](json-edits.md#f234--insert-a-new-member) | `example-json-insert-member` |
+| [Insert before an array element](json-edits.md#f235--insert-an-array-element) | `example-json-insert-element` |
+| [Remove a task and resolve its successor](json-edits.md#f236--erase-one-subtree) | `example-json-erase` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

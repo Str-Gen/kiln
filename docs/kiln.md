@@ -106,6 +106,7 @@ stems. The initializer remains the compatibility layer.
 | F221–F224 graph properties | `property_map` | [Edge, keyed, transformed and composed property maps](property-maps.md) |
 | F225–F228 traversal | `zip_adapters`, `shared_traversal`, `indexed_view` | [Padded and three-way zip, shared traversal and indexed projection](zip-adapters.md) |
 | F229–F232 byte captures | `byte_regex` | [Numbered groups, captured spans and replacement references](regex-captures.md) |
+| F233–F236 JSON edits | `json_edit` | [Immutable JSON replacement, insertion and removal](json-edits.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

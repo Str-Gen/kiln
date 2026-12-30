@@ -258,6 +258,8 @@ is workload specific. No asymptotic conclusion about Boost follows.
 
 ## C20 · JSON Pointer
 
+See [document edits](json-edits.md) for immutable updates using the same pointer syntax.
+
 [`json_pointer(doc, path)`](../src/datastructures/json_pointer.mojo) takes a
 plain string pointer and returns the addressed preorder node. The
 empty string selects the root. Otherwise require an initial slash.

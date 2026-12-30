@@ -124,6 +124,7 @@ See the last row for the latest reviewed F-series group.
 | F221–F224 | [Edge, keyed, transformed and composed property maps](property-maps.md) | [Wave 56](f-series/review-wave56.md) |
 | F225–F228 | [Padded and three-way zip, shared traversal and indexed projection](zip-adapters.md) | [Wave 57](f-series/review-wave57.md) |
 | F229–F232 | [Numbered groups, captured spans and replacement references](regex-captures.md) | [Wave 58](f-series/review-wave58.md) |
+| F233–F236 | [Immutable JSON replacement, insertion and removal](json-edits.md) | [Wave 59](f-series/review-wave59.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
