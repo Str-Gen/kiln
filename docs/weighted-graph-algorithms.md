@@ -51,6 +51,11 @@ An invalid source raises Error; every source is invalid when V=0. For valid inpu
 - `parent_edges[v]`: corresponding original edge index, likewise -1 for source
   and unreachable vertices. This distinguishes parallel edges.
 
+`path_to(v)` on this result and on `BellmanFordResult` returns the vertices of a
+shortest path from the source to v, both included, in O(1+path length). It is
+empty for an unreachable v. Invalid IDs raise, as does any path query after a
+negative cycle.
+
 Loops, parallel edges and zero-weight cycles are valid. Outgoing edges are
 examined in input order. Each built-in queue pops by `(distance, vertex ID)` and
 only strict improvements replace parents. These rules are deterministic, but do

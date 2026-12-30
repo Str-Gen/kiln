@@ -40,7 +40,12 @@ def check_model(n: Int, edges: List[WeightedEdge]) raises:
             assert_equal(len(result.reachable), 0)
             assert_equal(len(result.parents), 0)
             assert_equal(len(result.parent_edges), 0)
+            with assert_raises():
+                _ = result.path_to(source)
             continue
+        for bad in [-1, n]:
+            with assert_raises():
+                _ = result.path_to(bad)
         assert_equal(len(result.distances), n)
         assert_equal(len(result.reachable), n)
         assert_equal(len(result.parents), n)
@@ -48,6 +53,13 @@ def check_model(n: Int, edges: List[WeightedEdge]) raises:
         for v in range(n):
             var reachable = expected[source * n + v] != infinity
             assert_equal(result.reachable[v], reachable)
+            var path = result.path_to(v)
+            assert_equal(len(path) > 0, reachable)
+            if path:
+                assert_equal(path[0], source)
+                assert_equal(path[len(path) - 1], v)
+            for i in range(1, len(path)):
+                assert_equal(result.parents[path[i]], path[i - 1])
             assert_equal(
                 result.distances[v],
                 expected[source * n + v] if reachable else Int64(0),

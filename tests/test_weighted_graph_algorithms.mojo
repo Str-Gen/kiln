@@ -5,7 +5,12 @@ from std.testing import (
     assert_raises,
     TestSuite,
 )
-from datastructures import WeightedEdge, dijkstra, kruskal
+from datastructures import (
+    WeightedEdge,
+    dijkstra,
+    kruskal,
+    DijkstraResult,
+)
 
 
 def check_paths(n: Int, edges: List[WeightedEdge], source: Int) raises:
@@ -27,6 +32,13 @@ def check_paths(n: Int, edges: List[WeightedEdge], source: Int) raises:
     assert_equal(len(result.parent_edges), n)
     for v in range(n):
         assert_equal(result.distances[v], expected[v])
+        var path = result.path_to(v)
+        assert_equal(len(path) == 0, expected[v] == -1)
+        if path:
+            assert_equal(path[0], source)
+            assert_equal(path[len(path) - 1], v)
+        for i in range(1, len(path)):
+            assert_equal(result.parents[path[i]], path[i - 1])
         if v == source or expected[v] == -1:
             assert_equal(result.parents[v], -1)
             assert_equal(result.parent_edges[v], -1)
@@ -331,6 +343,25 @@ def test_borrow_edge_subrange() raises:
     assert_equal(len(forest.edge_indices), 2)
     assert_equal(forest.edge_indices[0], 0)
     assert_equal(forest.edge_indices[1], 1)
+
+
+def test_path_to_rejects_bad_vertices_and_edited_parents() raises:
+    var edges: List[WeightedEdge] = [
+        WeightedEdge(0, 1, 0),
+        WeightedEdge(1, 2, 3),
+    ]
+    var result = dijkstra(4, edges, 0)
+    assert_equal(result.path_to(0), [0])
+    assert_equal(result.path_to(2), [0, 1, 2])
+    assert_equal(len(result.path_to(3)), 0)
+    for bad in [Int.min, -1, 4, Int.max]:
+        with assert_raises():
+            _ = result.path_to(bad)
+    for parent in [2, 1, 4, -2]:
+        var edited: DijkstraResult = result.copy()
+        edited.parents[1] = parent
+        with assert_raises():
+            _ = edited.path_to(2)
 
 
 def main() raises:

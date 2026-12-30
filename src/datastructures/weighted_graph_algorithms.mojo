@@ -5,6 +5,7 @@ See docs/weighted-graph-algorithms.md for invariants and arithmetic contracts.
 
 from std.collections import ImmSpan, Span
 from std.sys import size_of
+from ._parent_path import _parent_path
 from .disjoint_set import DisjointSet
 from .indexed_priority_queue import PriorityEntry
 from .dijkstra_queue import DijkstraQueue, FibonacciDijkstraQueue
@@ -39,6 +40,17 @@ struct DijkstraResult(Copyable, Movable):
     var distances: List[Int64]
     var parents: List[Int]
     var parent_edges: List[Int]
+
+    def path_to(self, vertex: Int) raises -> List[Int]:
+        """Own the vertices of a shortest path from the source to vertex.
+
+        Both ends are included. The source gives itself and an unreachable
+        vertex gives []. Raise for an invalid vertex. O(1+path
+        length) time and space. No references escape.
+        """
+        if vertex < 0 or vertex >= len(self.distances):
+            raise Error("path target out of range")
+        return _parent_path(self.parents, self.distances[vertex] >= 0, vertex)
 
 
 @fieldwise_init
@@ -264,6 +276,19 @@ struct BellmanFordResult(Copyable, Movable):
     var reachable: List[Bool]
     var parents: List[Int]
     var parent_edges: List[Int]
+
+    def path_to(self, vertex: Int) raises -> List[Int]:
+        """Own the vertices of a shortest path from the source to vertex.
+
+        Both ends are included. The source gives itself and an unreachable
+        vertex gives []. Raise for an invalid vertex or a negative cycle. O(1+path
+        length) time and space. No references escape.
+        """
+        if self.has_negative_cycle:
+            raise Error("no shortest paths with a negative cycle")
+        if vertex < 0 or vertex >= len(self.reachable):
+            raise Error("path target out of range")
+        return _parent_path(self.parents, self.reachable[vertex], vertex)
 
 
 def bellman_ford(
