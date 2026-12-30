@@ -7,17 +7,18 @@ product, so the cutoffs below only affect speed.
 from std.bit import bit_width
 from std.collections import ImmSpan, MutSpan, Span
 from ._big_words import _pair_words, _trim, _unpair_words
+from ._modular_transform import (
+    _MAX_TRANSFORM,
+    _ModularTransform,
+    _mod_multiply,
+)
 
 # Limbs in the shorter operand where each tier overtakes the previous one.
 comptime _KARATSUBA_LIMBS = 32
 comptime _SQUARE_KARATSUBA_LIMBS = 48
-comptime _TRANSFORM_LIMBS = 3072
+comptime _TRANSFORM_LIMBS = 5120
 
-# The transform works modulo p = 2^64 - 2^32 + 1. Its multiplicative group
-# has order 2^32 (2^32 - 1) and generator 7, which bounds the length.
-comptime _PRIME = UInt64(0xFFFFFFFF00000001)
-comptime _FOLD = UInt64(0xFFFFFFFF)
-comptime _TRANSFORM_LOG = 32
+# A limb splits into this many 16-bit transform digits.
 comptime _DIGITS = 4
 
 
@@ -182,150 +183,12 @@ def _multiply_limbs[
             _schoolbook(z, x, y)
     elif m >= _TRANSFORM_LIMBS and n > 4 * m:
         _multiply_blocks(z, x, y, 3 * m)
-    elif m >= _TRANSFORM_LIMBS and m + n <= (1 << _TRANSFORM_LOG) // _DIGITS:
+    elif m >= _TRANSFORM_LIMBS and m + n <= _MAX_TRANSFORM // _DIGITS:
         _transform_product[square](z, x, y)
     elif m == n:
         _karatsuba[square](z, x, y)
     else:
         _multiply_blocks(z, x, y, m)
-
-
-@inline(.always)
-def _mod_add(a: UInt64, b: UInt64) -> UInt64:
-    var gap = _PRIME - b
-    return a - gap if a >= gap else a + b
-
-
-@inline(.always)
-def _mod_subtract(a: UInt64, b: UInt64) -> UInt64:
-    return a - b if a >= b else a + (_PRIME - b)
-
-
-@inline(.always)
-def _mod_multiply(a: UInt64, b: UInt64) -> UInt64:
-    # Write the product as low + 2^64 mid + 2^96 high with 32-bit mid, high.
-    # Modulo p, 2^64 = 2^32 - 1 and 2^96 = -1.
-    var product = UInt128(a) * UInt128(b)
-    var low = UInt64(product)
-    var top = UInt64(product >> 64)
-    var high = top >> 32
-    var difference = low - high
-    if low < high:
-        # Wrapping added 2^64. The result stays nonnegative since
-        # the wrapped difference is at least 2^64 - 2^32 + 1.
-        difference -= _FOLD
-    var fold = (top & _FOLD) * _FOLD
-    var result = difference + fold
-    if result < fold:
-        # The wrapped sum is below 2^64 - 2^32, so this cannot wrap.
-        result += _FOLD
-    return result - _PRIME if result >= _PRIME else result
-
-
-def _mod_power(base: UInt64, var exponent: UInt64) -> UInt64:
-    var result = UInt64(1)
-    var factor = base
-    while exponent:
-        if exponent & 1:
-            result = _mod_multiply(result, factor)
-        factor = _mod_multiply(factor, factor)
-        exponent >>= 1
-    return result
-
-
-def _twiddles(size: Int) -> List[UInt64]:
-    # Entry h+j holds w^j for the root w of order 2h, for each power h < size.
-    var table = List[UInt64](length=size, fill=1)
-    var h = size // 2
-    var root = _mod_power(7, (_PRIME - 1) // UInt64(size))
-    for j in range(1, h):
-        table[h + j] = _mod_multiply(table[h + j - 1], root)
-    for i in range(h - 1, 0, -1):
-        table[i] = table[2 * i]
-    return table^
-
-
-def _forward(mut a: List[UInt64], start: Int, size: Int, table: List[UInt64]):
-    # Decimation in frequency: natural order in, bit-reversed order out.
-    # Finish each half before the other to stay in cache.
-    if size < 2:
-        return
-    var h = size // 2
-    var values = Span(a)[start : start + size]
-    var roots = Span(table)[h:size]
-    for j in range(h):
-        var u = values.unsafe_get(j)
-        var v = values.unsafe_get(j + h)
-        values.unsafe_get(j) = _mod_add(u, v)
-        values.unsafe_get(j + h) = _mod_multiply(
-            _mod_subtract(u, v), roots.unsafe_get(j)
-        )
-    _forward(a, start, h, table)
-    _forward(a, start + h, h, table)
-
-
-def _inverse(mut a: List[UInt64], start: Int, size: Int, table: List[UInt64]):
-    # Decimation in time from bit-reversed order, without the 1/size factor.
-    if size < 2:
-        return
-    var h = size // 2
-    _inverse(a, start, h, table)
-    _inverse(a, start + h, h, table)
-    var values = Span(a)[start : start + size]
-    var roots = Span(table)[h:size]
-    var u0 = values[0]
-    var v0 = values[h]
-    values[0] = _mod_add(u0, v0)
-    values[h] = _mod_subtract(u0, v0)
-    for j in range(1, h):
-        # w^(-j) = -w^(h-j) since w^h = -1.
-        var u = values.unsafe_get(j)
-        var v = _mod_multiply(values.unsafe_get(j + h), roots.unsafe_get(h - j))
-        values.unsafe_get(j) = _mod_subtract(u, v)
-        values.unsafe_get(j + h) = _mod_add(u, v)
-
-
-def _forward_thirds(mut a: List[UInt64], root: UInt64):
-    # One radix-3 layer of a transform whose root has order len(a) = 3h.
-    var h = len(a) // 3
-    var cube = _mod_power(root, UInt64(h))
-    var w = UInt64(1)
-    for j in range(h):
-        var x = a[j]
-        var y = a[j + h]
-        var z = a[j + 2 * h]
-        # With 1 + cube + cube^2 = 0, x + c^2 y + c z = x - y - c(y - z).
-        var turn = _mod_multiply(_mod_subtract(y, z), cube)
-        a[j] = _mod_add(_mod_add(x, y), z)
-        a[j + h] = _mod_multiply(_mod_add(_mod_subtract(x, z), turn), w)
-        a[j + 2 * h] = _mod_multiply(
-            _mod_subtract(_mod_subtract(x, y), turn), _mod_multiply(w, w)
-        )
-        w = _mod_multiply(w, root)
-
-
-def _inverse_thirds(mut a: List[UInt64], root: UInt64):
-    var h = len(a) // 3
-    var cube = _mod_power(root, UInt64(h))
-    var back = _mod_power(root, _PRIME - 2)
-    var w = UInt64(1)
-    for j in range(h):
-        var x = a[j]
-        var y = _mod_multiply(a[j + h], w)
-        var z = _mod_multiply(a[j + 2 * h], _mod_multiply(w, w))
-        var turn = _mod_multiply(_mod_subtract(y, z), cube)
-        a[j] = _mod_add(_mod_add(x, y), z)
-        a[j + h] = _mod_subtract(_mod_subtract(x, y), turn)
-        a[j + 2 * h] = _mod_add(_mod_subtract(x, z), turn)
-        w = _mod_multiply(w, back)
-
-
-def _transform_size(digits: Int) -> Int:
-    # Smallest 2^k or 3 * 2^k at least digits, to halve the padding steps.
-    var size = 1
-    while size < digits:
-        size *= 2
-    return 3 * (size // 4) if 3 * (size // 4) >= digits else size
 
 
 def _spread(x: ImmSpan[UInt64, _], size: Int) -> List[UInt64]:
@@ -339,43 +202,27 @@ def _spread(x: ImmSpan[UInt64, _], size: Int) -> List[UInt64]:
 def _transform_product[
     square: Bool
 ](z: MutSpan[UInt64, _], x: ImmSpan[UInt64, _], y: ImmSpan[UInt64, _]):
-    # Convolve 16-bit digits. The size N <= 2^32 divides p-1 and holds all
-    # 4(m+n) digits, so the cyclic product does not wrap. The shorter
-    # operand has at most N/2 <= 2^31 digits, so a coefficient is at most
-    # 2^31 (2^16-1)^2 < 2^63 < p and is recovered exactly.
-    var size = _transform_size(_DIGITS * (len(x) + len(y)))
-    var part = size // 3 if size % 3 == 0 else size
-    var root = _mod_power(7, (_PRIME - 1) // UInt64(size))
-    var table = _twiddles(part)
-
-    def forward(mut values: List[UInt64]) {imm}:
-        if part != size:
-            _forward_thirds(values, root)
-        for start in range(0, size, part):
-            _forward(values, start, part, table)
-
-    var a = _spread(x, size)
-    forward(a)
+    # Convolve 16-bit digits. All 4(m+n) of them fit the transform, so the
+    # cyclic product does not wrap. The shorter operand has at most 2^31, so
+    # a coefficient is at most 2^31 (2^16-1)^2 < 2^63 < p and is exact.
+    var transform = _ModularTransform(_DIGITS * (len(x) + len(y)))
+    var a = _spread(x, transform.size)
+    transform.forward(a)
     comptime if square:
-        for i in range(size):
+        for i in range(transform.size):
             a[i] = _mod_multiply(a[i], a[i])
     else:
-        var b = _spread(y, size)
-        forward(b)
-        for i in range(size):
+        var b = _spread(y, transform.size)
+        transform.forward(b)
+        for i in range(transform.size):
             a[i] = _mod_multiply(a[i], b[i])
-    for start in range(0, size, part):
-        _inverse(a, start, part, table)
-    if part != size:
-        _inverse_thirds(a, root)
-    # 1/N modulo p. N divides p-1, so -(p-1)/N * N = 1.
-    var scale = _PRIME - (_PRIME - 1) // UInt64(size)
+    transform.inverse(a)
     # carry < 2^48 always, thus coefficient + carry < 2^64.
     var carry = UInt64(0)
     for i in range(len(z)):
         var limb = UInt64(0)
         for k in range(_DIGITS):
-            carry += _mod_multiply(a[_DIGITS * i + k], scale)
+            carry += a[_DIGITS * i + k]
             limb |= (carry & 0xFFFF) << UInt64(16 * k)
             carry >>= 16
         z[i] = limb

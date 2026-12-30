@@ -98,7 +98,7 @@ Let m and n count 32-bit words. Write d for the digit or byte count.
 
 For m ≤ n words, multiplication uses the O(mn) schoolbook method below
 64 words in the shorter factor, Karatsuba's O(n m^0.585) method up to
-6,144 words and then a transform modulo 2⁶⁴ − 2³² + 1 in O(n log m).
+10,240 words and then a transform modulo 2⁶⁴ − 2³² + 1 in O(n log m).
 The transform holds products up to 2³¹ words. Karatsuba halves larger
 factors until they fit. Longer factors are cut into blocks near the
 size of the shorter one.

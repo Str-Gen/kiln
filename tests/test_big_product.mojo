@@ -157,7 +157,7 @@ def test_cutoffs_and_unbalanced_lengths() raises:
 def test_largest_coefficients() raises:
     # (2^k-1)^2 = 2^2k - 2^(k+1) + 1 maximizes every digit product.
     var one = BigInt(1)
-    for size in [1024, 3071, 3072, 4096, 4097, 6144]:
+    for size in [1024, 3072, 5119, 5120, 5121, 8192]:
         var power = one << (64 * size)
         var x = power - one
         var y = x.copy()
