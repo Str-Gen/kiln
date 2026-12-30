@@ -113,6 +113,10 @@ struct IndexedPriorityQueue[T: Copyable & Deinitable & Comparable](
             raise Error("empty priority queue")
         return self._heap[0]
 
+    def minimum(self) raises -> PriorityEntry[Self.T]:
+        """Copy the minimum entry in O(1), as peek_min does. Empty raises."""
+        return self.peek_min()
+
     def _before(self, a: Int, b: Int) -> Bool:
         if self._heap[a].priority < self._heap[b].priority:
             return True
@@ -189,6 +193,17 @@ struct IndexedPriorityQueue[T: Copyable & Deinitable & Comparable](
         self._heap[pos].priority = priority.copy()
         self._repair(pos)
 
+    def decrease_key(mut self, id: Int, priority: Self.T) raises:
+        """Copy a priority no greater than the current one. O(log(n+1)).
+
+        Invalid or missing IDs and greater priorities raise unchanged.
+        """
+        var pos = self._position(id)
+        if self._heap[pos].priority < priority:
+            raise Error("decrease_key would increase the priority")
+        self._heap[pos].priority = priority.copy()
+        self._sift_up(pos)
+
     def _compact(mut self):
         # Hysteresis keeps capacity O(n+1), with amortized constant relocation.
         if len(self) == 0:
@@ -212,6 +227,10 @@ struct IndexedPriorityQueue[T: Copyable & Deinitable & Comparable](
         self._compact()
         return result^
 
+    def delete(mut self, id: Int) raises -> PriorityEntry[Self.T]:
+        """Transfer the entry out, as remove does. O(log(n+1))."""
+        return self.remove(id)
+
     def _remove_retaining_capacity(
         mut self, id: Int
     ) raises -> PriorityEntry[Self.T]:
@@ -231,6 +250,10 @@ struct IndexedPriorityQueue[T: Copyable & Deinitable & Comparable](
         if len(self) == 0:
             raise Error("empty priority queue")
         return self.remove(self._heap[0].id)
+
+    def extract_min(mut self) raises -> PriorityEntry[Self.T]:
+        """Transfer the minimum, as pop_min does. O(log(n+1)). Empty raises."""
+        return self.pop_min()
 
     def clear(mut self):
         """Remove all entries, release heap capacity in O(n+1), retain U.

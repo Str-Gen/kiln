@@ -24,11 +24,12 @@ mutable external state. These laws are caller obligations, not trait proofs.
 | `contains(id)` | Valid absent ID returns False | O(1) |
 | `priority_of(id)` | Independent priority copy; require present ID | O(1) plus copy |
 | `priority_of_ref(id)` | Read-only priority borrow; require present ID | O(1) |
-| `peek_min()` | Independent entry copy; require nonempty | O(1) plus copy |
+| `peek_min()`, `minimum()` | Independent entry copy; require nonempty | O(1) plus copy |
 | `peek_min_ref()` | Read-only entry borrow; require nonempty | O(1) |
-| `pop_min()` | Transfer minimum entry out; require nonempty | O(log(n+1)) |
+| `pop_min()`, `extract_min()` | Transfer minimum entry out; require nonempty | O(log(n+1)) |
 | `change_priority(id, priority)` | Copy replacement; increases/decreases/equivalent values allowed | O(log(n+1)) |
-| `remove(id)` | Transfer entry out; require present ID | O(log(n+1)) |
+| `decrease_key(id, priority)` | Copy a priority no greater than the current one; a greater one raises | O(log(n+1)) |
+| `remove(id)`, `delete(id)` | Transfer entry out; require present ID | O(log(n+1)) |
 | `len(q)`, `universe_size()` | Live count n and fixed U | O(1) |
 | `clear()` | Destroy all live priorities and free heap buffer; retain position table | O(n+1) |
 | `copy()` | Independent queue via owning List copy constructors | O(U+n+1) |

@@ -239,5 +239,26 @@ def test_borrowed_entries_and_priorities() raises:
         _ = empty.peek_min_ref()
 
 
+def test_textbook_names() raises:
+    var queue = IndexedPriorityQueue[Int](5)
+    for id in range(5):
+        queue.insert(id, 10 * id + 10)
+    queue.decrease_key(4, 5)
+    queue.decrease_key(4, 5)
+    with assert_raises():
+        queue.decrease_key(3, 41)
+    with assert_raises():
+        queue.decrease_key(5, 0)
+    queue.validate()
+    assert_equal(queue.priority_of(3), 40)
+    assert_equal(queue.minimum().id, 4)
+    assert_equal(queue.delete(0).priority, 10)
+    assert_equal(queue.extract_min().id, 4)
+    assert_equal(queue.extract_min().id, 1)
+    with assert_raises():
+        queue.decrease_key(1, 0)
+    queue.validate()
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
