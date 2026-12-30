@@ -389,6 +389,60 @@ struct IntrusiveLists[T: Movable & Deinitable, hooks: Int, o: MutOrigin](
         """Merge ascending lists with the same checks, effects and bounds."""
         self.merge[hook](target, source, less=_ascending[Self.T])
 
+    def _run_stop[
+        h: Int
+    ](self, var i: Int, less: Some[def(Self.T, Self.T) -> Bool]) -> Int:
+        # First record of the next strictly separated run.
+        while True:
+            var j = self._nodes[i]._links[h].following
+            if j == _END or less(self._nodes[j].value, self._nodes[i].value):
+                return j
+            i = j
+
+    def sort[
+        hook: Int = 0
+    ](
+        mut self, group: Int, *, less: Some[def(Self.T, Self.T) -> Bool]
+    ) raises HookError:
+        """Stable natural merge sort using constant scratch and no moves.
+
+        Require a nonraising strict weak ordering. Check group first.
+        Leave all owners, payloads and other hooks in place. For n
+        records in r runs use O(1+n log(r+1)) work. Empty lists are valid.
+        """
+        var k = self._head[hook](group)
+        if self._heads[k].count < 2:
+            return
+        while True:
+            var start = self._heads[k].first
+            var tail = _END
+            while start != _END:
+                var middle = self._run_stop[hook](start, less)
+                if middle == _END:
+                    # An unpaired final run still has its original tail.
+                    if tail == _END:
+                        return
+                    self._join[hook](k, tail, start)
+                    break
+                var stop = self._run_stop[hook](middle, less)
+                var single_pair = tail == _END and stop == _END
+                tail = self._merge_runs[hook, False](
+                    k, group, tail, start, middle, middle, stop, less
+                )
+                if stop == _END:
+                    self._join[hook](k, tail, _END)
+                    if single_pair:
+                        return
+                start = stop
+
+    def sort[
+        hook: Int = 0
+    ](mut self, group: Int) raises HookError where conforms_to(
+        Self.T, Comparable
+    ):
+        """Sort ascending with the same checks, stability and bounds."""
+        self.sort[hook](group, less=_ascending[Self.T])
+
     def splice_before[
         hook: Int = 0
     ](

@@ -137,3 +137,24 @@ remain valid. Neighbors and owners on this hook can change.
 Other hooks are untouched. For m and n members, use O(1+m+n)
 time with at most max(0,m+n−1) comparisons and O(1) scratch.
 Sorted input is a precondition. The method does not check it.
+
+## F396 · Sort one linked list
+
+`view.sort[hook](group, less=before)` stably orders one list by
+a nonraising strict weak ordering on borrowed payloads. Keep
+the keys and list fixed during comparison. Omit the comparator
+for ascending Comparable values. The hook defaults to zero.
+Check the group before any comparisons. An invalid group raises
+`HookError.invalid_group`. Empty and single-member lists are
+unchanged. No nodes are detached, moved, allocated or destroyed.
+All indices, addresses, owners and other hooks remain valid.
+Neighbors and endpoints can change.
+
+The algorithm walks maximal nondecreasing runs. Each pass merges
+adjacent pairs using the same stable comparison rule as F395,
+leaving an odd final run in place. Each run stays in original
+order among ties. The number of runs falls to at most half,
+rounded up, and the final pass leaves one ordered list. No
+recursion or buffer is needed. With r initial runs among n
+records use O(1+n log(r+1)) worst-case work and O(1) scratch,
+including a linear scan for an already sorted group.

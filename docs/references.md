@@ -13928,3 +13928,38 @@ agreed in all 8,385 cases. The native oracle applies the pinned
 Also test a reverse ordering with move-only records and count
 destructions, moves and comparisons. A compile probe checks that
 a throwing comparison cannot be passed to merge.
+
+F396 puts the alternating ID sequence in one list for all
+129 lengths. For seeds s from zero through 63, use key
+(i·(s+5)+31s) modulo (1+s) for ID i. Compare ascending stable
+sort with list::sort. All 8,256 forward and reverse traces
+agreed. Native tests compare all ternary key sequences of
+length at most eight to the pinned stable sort, verify comparison
+bounds for long runs and check a descending ordering on a
+secondary hook with move-only payloads.
+
+### Intrusive list order timing procedure
+
+Run [intrusive_order](../benchmarks/intrusive_order.mojo) and the
+[dual-host procedure](f-series/verification.md) with one CPU.
+Both drivers use contiguous 32-byte records. Boost has 64-bit key
+and ID plus two pointers. Kiln has an Int key, one group and two
+neighbor indices. Reuse prepared storage. Rebuild memberships
+before every timed edit. Keep the lists live across the timer
+and restore the original
+links outside the timed interval. Start the result at list size,
+fold every ID plus one in traversal order with multiplier 257
+and sum repetitions modulo 2^64. Traversal and cleanup are
+outside timing. Each repetition includes a clock pair, which
+limits interpretation on small inputs.
+
+Use n in 7, 65, 257, 4,099 and 65,539. For each value use
+max(1, floor(8192/n)) repetitions. Insert IDs 0 through n−1
+in order and use key floor(ID/4) unless specified. Reverse
+(0), rotate right floor(n/3) (1), merge odd IDs into even
+IDs (2), and sort by key (3–6). Mode 3 sets keys to
+(109i+floor(i/37)) modulo 257. Mode 4 is sorted. Prepend
+instead of append for 5. Rotate as in mode 1 before timing
+mode 6. Use Boost's safe member hooks and ascending comparisons.
+Reduce to n of 7 and 257 for allocation counts, one retained
+sample and one then two repetitions.
