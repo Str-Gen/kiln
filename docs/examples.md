@@ -230,6 +230,10 @@ Check each numerical contract for floating-point options such as
 | [Recover a geographic grid](spherical-projections.md) | `example-inverse-mercator` |
 | [Place a station on a polar chart](spherical-projections.md) | `example-stereographic` |
 | [Invert a polar chart](spherical-projections.md) | `example-inverse-stereographic` |
+| [Inspect low and detail bands](haar.md) | `example-haar-analysis` |
+| [Reconstruct edited Haar bands](haar.md) | `example-haar-synthesis` |
+| [Borrow a multilevel approximation](haar.md) | `example-haar-pyramid` |
+| [Filter small changes](haar.md) | `example-haar-threshold` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
