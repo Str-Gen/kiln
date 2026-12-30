@@ -189,6 +189,10 @@ Check each numerical contract for floating-point options such as
 | [Inspect two tuples through one view](tuple-sequences.md#f354--join-two-borrowed-tuples) | `example-tuple-join` |
 | [Find changed fields](tuple-sequences.md#f355--traverse-pairs-of-fields) | `example-tuple-pairs` |
 | [Change the state type at each step](tuple-sequences.md#f356--fold-heterogeneous-fields-from-the-left) | `example-tuple-fold` |
+| [Rearm a guard after an exit](scope.md#f357--rearm-an-action) | `example-scope-rearm` |
+| [Activate cleanup after acquisition](scope.md#f358--start-inactive) | `example-scope-inactive` |
+| [Check for pending changes before committing](scope.md#f359--conditional-cleanup) | `example-scope-condition` |
+| [Keep a valid resource after rejection](scope.md#f360--check-a-replacement-before-release) | `example-checked-resource` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

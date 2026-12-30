@@ -160,7 +160,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `scope` | Implemented | [Exit, success and failure actions and typed resource ownership](scope.md) | Rearming guards and custom exception predicates |
+| `scope` | Implemented | [Exit, success and failure actions and typed resource ownership](scope.md) | Exception counters outside lexical blocks |
 | `statechart` | Implemented | [Guarded transitions, single-region hierarchy, shallow history and bounded deferral](state-machine.md), [deep history, reset and event-aware entry](state-history.md) | Orthogonal regions and asynchronous scheduling |
 | `assert`, `compat`, `config`, `contract`, `core`, `detail`, `exception`, `headers`, `leaf`, `msm`, `outcome`, `predef`, `scope_exit`, `stl_interfaces`, `test`, `throw_exception`, `utility`, `wave` | Absent | — | — |
 
