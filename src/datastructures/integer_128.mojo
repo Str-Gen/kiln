@@ -256,15 +256,21 @@ def checked_multiply_add[
 ](x: SIMD[d, w], y: SIMD[d, w], z: SIMD[d, w]) raises WideIntegerError -> SIMD[
     d, w
 ]:
-    """Return exact signed x*y+z per lane, allowing intermediate overflow.
+    """Return exact signed or unsigned x*y+z per lane, allowing cancellation.
 
     Raise overflow if any final lane is out of range. Inputs are unchanged.
     O(w) time and only the result group plus constant working storage.
     """
-    comptime assert d == DType.int128, "expected signed 128-bit words"
+    _check[d]()
     var result = SIMD[d, w](0)
     for i in range(Int(w)):
-        result[i] = Scalar[d](
-            _signed_sum(Int128(x[i]), Int128(y[i]), Int128(z[i]))
-        )
+        comptime if d == DType.int128:
+            result[i] = Scalar[d](
+                _signed_sum(Int128(x[i]), Int128(y[i]), Int128(z[i]))
+            )
+        else:
+            var high, low = _full_product(UInt128(x[i]), UInt128(y[i]))
+            if high or low > UInt128.max - UInt128(z[i]):
+                raise WideIntegerError.overflow
+            result[i] = Scalar[d](low) + z[i]
     return result

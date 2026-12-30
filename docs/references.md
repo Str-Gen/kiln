@@ -12620,3 +12620,9 @@ Boost.Int128. A separate multiply with overflow
 checking would reject recoverable results. All
 rows matched, with 98,035 products in range and
 4,203 additional representable sums after cancellation.
+
+For E358 use the same generator and comparisons,
+interpreting all inputs and final ranges as
+unsigned. All 131,072 rows matched, including
+the additional checked addition on the 82,075
+products in range.

@@ -33,3 +33,8 @@ dominates. In the remaining case compare the
 difference with the appropriate limit. Form the
 signed result by reinterpreting the low bits so
 the signed minimum requires no signed negation.
+
+The same API accepts UInt128 groups. The upper
+word must be zero and the lower word at most
+`UInt128.max - z`. These conditions are necessary
+and sufficient because both summands are nonnegative.

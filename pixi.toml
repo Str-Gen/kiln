@@ -1185,6 +1185,7 @@ example-e-series = { depends-on = [
     "example-bilinear-gray",
     "example-resample-gray",
     "example-signed-multiply-add",
+    "example-unsigned-multiply-add",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1544,6 +1545,7 @@ test-e-series = { depends-on = [
     "test-bilinear-gray",
     "test-resample-gray",
     "test-signed-multiply-add",
+    "test-unsigned-multiply-add",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1795,6 +1797,8 @@ example-resample-gray = "mojo run --fp-mode contract=off -I src examples/resampl
 test-resample-gray = "mojo run --fp-mode contract=off -I src tests/test_resample_gray.mojo"
 example-signed-multiply-add = "mojo run --fp-mode contract=off -I src examples/signed_multiply_add.mojo"
 test-signed-multiply-add = "mojo run --fp-mode contract=off -I src tests/test_signed_multiply_add.mojo"
+example-unsigned-multiply-add = "mojo run --fp-mode contract=off -I src examples/unsigned_multiply_add.mojo"
+test-unsigned-multiply-add = "mojo run --fp-mode contract=off -I src tests/test_unsigned_multiply_add.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"
