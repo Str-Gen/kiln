@@ -201,6 +201,7 @@ from .sample_sort import (
     SampleSplitters,
     bucket_counts_simd,
     sample_sort,
+    sample_sort_by,
 )
 from .statistics import RunningStats, StatisticsError
 from .p_square_quantile import PSquareQuantile

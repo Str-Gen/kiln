@@ -199,3 +199,38 @@ permutation without copying records. Positions and borrows into
 the records may change. Storage outside the span is untouched.
 Use O(b+n(1+log b)) work and O(n) scratch beyond the offsets,
 excluding user comparisons, projections and record operations.
+
+## F364 · Stable sorting by comparator
+
+`sample_sort_by[Order](values, workers=1)` stably sorts a mutable
+span of keys. Supply `key=project` for movable records with a
+separate owned key. For n below two perform no calls. Otherwise
+run the projection once per record in input order on the caller.
+Any error leaves the input in place with prior projection effects
+retained. A nonpositive worker count raises `invalid_size` before
+any work, even for empty input. No borrows escape. Finish using
+position-dependent references before a call that can reorder
+records.
+
+A policy must define a strict weak order, including for any NaNs
+it permits. Comparisons must be pure. With multiple workers, keys
+must support concurrent read-only access and the comparator must
+be safe for concurrent calls. Use the serial default otherwise.
+The [numeric worker limits](#f300--sort-by-projected-scalar-keys)
+also apply here. Only the caller projects, copies samples and
+moves user records. Workers sort disjoint ranges of indices.
+
+An adjacent inversion check returns early for ordered keys.
+For n below 4,096 sort indices directly. Otherwise choose
+max(8, 2p) buckets for p workers and stably group source indices
+by the number of cuts strictly before their keys. Keys from
+earlier buckets precede keys from later buckets. Equivalent keys
+stay in the same bucket and retain input order through stable
+sorting within it. Invert this gather permutation, then apply
+it to records on the caller after joining all workers.
+
+Use O(1+n log(n+1)) worst-case work and O(1+n) auxiliary storage,
+including all index arrays, any projected keys and local sort
+buffers, assuming constant-cost key and record operations. The
+fixed limits bound the number of samples and buckets. A skewed
+distribution can leave one worker with almost all the work.

@@ -13220,3 +13220,48 @@ endpoints beginning at zero and the complete sequence of tags.
 Discard the initial control run which sorted the input in place
 across successive policies. With a fresh source, all 15,480 cases
 agreed. Independently grouping the F362 labels gave the same traces.
+
+F364 repeats the [F300 trace](#sample-sort-trace) with all three
+F361 comparators and all four worker budgets. Check every ordered
+pair for inversion and original position within a tie, then compare
+key and position checksums with boost::sort::sample_sort. All 720
+traces matched. For additional native stress use the F300
+[worker checks](f-series/review-wave75.md), now with the static
+comparator policy over tagged keys.
+
+### Comparator timing procedure
+
+Run [sample_sort_by.mojo](../benchmarks/sample_sort_by.mojo) and
+the [Boost.Sort controls](#comparator-sampling-controls) with the
+[shared settings](f-series/verification.md) on CPUs 0 through 3,
+four separate physical cores on both hosts. Use the same
+Boost superproject for [Boost.Range](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494)
+at `7481e429b023655a6e77799d5f2cf4788145d494`, Boost Software
+License 1.0, `include/boost/range/algorithm/lower_bound.hpp`.
+Use tagged 64-bit integer fields with original zero-based indices.
+For n of 17, 4,099, 65,539 and 262,147 use the upper 31 bits from
+the [F356 generator](#tuple-sequence-timing-procedure).
+
+Time descending order (mode 0), ascending key modulo five (mode 1)
+and descending order after zeroing all except every 23rd key
+starting at zero (mode 2). Compare pinned stable sort (label 0),
+native worker budgets 1, 2 and 4 (labels 1, 2 and 4) and Boost.Sort
+sample_sort for those budgets (labels −2, −3 and −4 respectively).
+Neither implementation must use the entire budget. For every sort
+and scatter prepare fresh copies outside timing. Afterwards check
+every output field against the stable reference in Mojo, and order,
+stability and key identity in C++. Consume a rolling checksum over
+all source positions as in F300.
+
+Use eight buckets, oversampling eight and descending order on
+unmodified keys for modes 3 through 5. Time construction and
+destruction including the checksum over cut indices (3), counting
+against a prebuilt plan including the checksum over counts (4),
+and stable grouping including production of offsets (5). Use the
+F361 control for construction, Range lower_bound per input key for
+counts and labels, then the F363 grouping control. Labels 1 and
+−2 identify the native and Boost cases. Use the same rolling
+checksum for cut and count arrays, summing these checksums over
+repetitions. Use 64 repetitions for construction and max(1,8192 div n)
+elsewhere. Probe native aligned allocations separately with one
+sample and one then two repetitions for sizes 65 and 4,099 on CPU 3.

@@ -278,6 +278,13 @@ def _scatter_projected[
 def _distribute[
     T: Movable
 ](values: MutSpan[T, _], var labels: List[Int], buckets: Int) -> List[Int]:
+    var offsets = _bucket_destinations(labels, buckets)
+    _apply_destinations(values, labels)
+    return offsets^
+
+
+def _bucket_destinations(mut labels: List[Int], buckets: Int) -> List[Int]:
+    # Turn bucket labels into a stable bijection from source to output.
     # The spare leading zero lets the same table hold final endpoints.
     var offsets = List[Int](length=buckets + 1, fill=0)
     for label in labels:
@@ -291,8 +298,6 @@ def _distribute[
         var j = labels[i] + 1
         labels[i] = offsets[j]
         offsets[j] += 1
-    # Each destination belongs to one disjoint bucket and occurs once.
-    _apply_destinations(values, labels)
     return offsets^
 
 
@@ -347,8 +352,9 @@ __async def _run_block[F: def(Int) -> None](ref work: F, block: Int):
 
 
 def _stage(work: Some[def(Int) -> None], blocks: Int):
-    # Internal bodies have no user code. The callable, its captures and
-    # every backing allocation live until all tasks have completed.
+    # The callable, its captures and backing storage outlive every task.
+    # Only the comparator overload may call user code here. Its contract
+    # requires a pure comparator safe for concurrent reads.
     if blocks == 1:
         work(0)
         return
@@ -357,6 +363,10 @@ def _stage(work: Some[def(Int) -> None], blocks: Int):
         group.create_task(_run_block(work, block))
     work(0)
     group.wait()
+
+
+def _worker_count(n: Int, workers: Int) -> Int:
+    return max(1, min(workers, 32, n // 65536, parallelism_level()))
 
 
 struct _SampleOrder[d: DType, descending: Bool, width: Int]:
@@ -421,7 +431,7 @@ struct _SampleOrder[d: DType, descending: Bool, width: Int]:
             sort[stable=True](ordered, Self._less)
             return ordered^
 
-        var p = max(1, min(workers, 32, n // 65536, parallelism_level()))
+        var p = _worker_count(n, workers)
         var chunk = n // p
         var b = max(8, 2 * p)
         var plan = Self.Plan(keys, b)
@@ -568,3 +578,101 @@ def sample_sort[
     var ordered = Order.order(values, workers)
     for i in range(len(values)):
         values[i] = ordered[i].key
+
+
+def _ordered_destinations[
+    Order: SampleOrder
+](keys: ImmSpan[Order.Key, _], workers: Int) raises SampleSortError -> List[
+    Int
+]:
+    var n = len(keys)
+    var first = 1
+    while first < n and not Order.less(keys[first], keys[first - 1]):
+        first += 1
+    if first >= n:
+        return List[Int]()
+
+    var indices = List[Int](unsafe_uninit_length=n)
+    var destinations = List[Int](capacity=n)
+
+    def before(a: Int, b: Int) {keys} -> Bool:
+        return Order.less(keys[a], keys[b])
+
+    if n < 4096:
+        for i in range(n):
+            indices[i] = i
+        sort[stable=True](indices, before)
+        destinations.resize(n, 0)
+    else:
+        var p = _worker_count(n, workers)
+        var b = max(8, 2 * p)
+        var plan = OrderedSplitters[Order](keys, b)
+        for i in range(n):
+            destinations.append(plan.bucket(keys[i]))
+        var offsets = _bucket_destinations(destinations, b)
+        for i in range(n):
+            indices[destinations[i]] = i
+        var ptr = indices.unsafe_ptr()
+
+        def finish(block: Int) {b, p, offsets, ptr, before}:
+            for j in range(block, b, p):
+                var start = offsets[j]
+                var size = offsets[j + 1] - start
+                if size > 1:
+                    # SAFETY: all positions were filled exactly once.
+                    # Each block owns disjoint complete index buckets.
+                    var part = MutSpan(
+                        unsafe_ptr=ptr.unsafe_offset(start), length=size
+                    )
+                    sort[stable=True](part, before)
+
+        _stage(finish, p)
+
+    # Reuse the label array for the final inverse permutation.
+    for i in range(n):
+        destinations[indices[i]] = i
+    return destinations^
+
+
+def sample_sort_by[
+    Order: SampleOrder
+](values: MutSpan[Order.Key, _], *, workers: Int = 1) raises SampleSortError:
+    """Stably sort keys in place. Require positive workers even when empty.
+
+    Use a strict weak order, safe for concurrent comparisons if workers
+    exceeds one. Empty or singleton input makes no calls. Positions can
+    change. No borrows escape. Worst-case O(1+n log(n+1)) work and
+    O(1+n) scratch assuming constant-time key operations.
+    """
+    if workers < 1:
+        raise SampleSortError.invalid_size
+    var dest = _ordered_destinations[Order](values.as_imm(), workers)
+    if dest:
+        _apply_destinations(values, dest)
+
+
+def sample_sort_by[
+    T: Movable, //, Order: SampleOrder
+](
+    values: MutSpan[T, _],
+    *,
+    key: Some[def(T) raises -> Order.Key],
+    workers: Int = 1,
+) raises:
+    """Stably sort records by owned keys, under the same worker contract.
+
+    With at least two records, project once in input order on the caller.
+    On failure keep positions intact. Success can change positions. No
+    borrows escape. O(1+n log(n+1)) worst-case work and O(1+n) scratch
+    outside projection, comparisons and moves.
+    """
+    if workers < 1:
+        raise SampleSortError.invalid_size
+    if len(values) < 2:
+        return
+    var keys = List[Order.Key](capacity=len(values))
+    for i in range(len(values)):
+        keys.append(key(values[i]))
+    var dest = _ordered_destinations[Order](keys, workers)
+    if dest:
+        _apply_destinations(values, dest)
