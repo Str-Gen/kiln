@@ -1,6 +1,12 @@
 """Independent exhaustive feasible-flow oracle and residual certificates."""
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
-from datastructures import CostEdge, MinCostFlowResult, min_cost_flow
+from datastructures import (
+    CapacityEdge,
+    CostEdge,
+    MinCostFlowResult,
+    edmonds_karp,
+    min_cost_flow,
+)
 
 
 def check_certificate(
@@ -238,6 +244,69 @@ def test_deep_path() raises:
     assert_equal(result.total_cost, 12288)
     for flow in result.edge_flows:
         assert_equal(flow, 3)
+
+
+def test_capacity_scales_against_certificates() raises:
+    # Residual cycles certify the cost, a separate solver the value.
+    var state = UInt64(7309)
+    for trial in range(180):
+        var n = 4 + trial % 23
+        var kind = trial % 6
+        var shift = [0, 3, 12, 25, 40, 40][kind]
+        var edges = List[CostEdge]()
+        var plain = List[CapacityEdge]()
+        for i in range(n * (2 + trial % 4)):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var word = Int(state >> 33)
+            var u = i % n
+            var v = (word >> 5) % n
+            if trial % 3 == 0:
+                # Local arcs make long paths and long detours.
+                v = min(n - 1, u + 1 + (word >> 5) % 3)
+            var capacity = Int64((word >> 12) % 16) << Int64(shift)
+            if kind == 5:
+                # Every scale from one to 2^40 occurs.
+                capacity = Int64(1) << Int64((word >> 12) % 41)
+            capacity += Int64(word % 3)
+            var cost = Int64((word >> 3) % (2 if trial % 5 == 0 else 60))
+            edges.append(CostEdge(u, v, capacity, cost))
+            plain.append(CapacityEdge(u, v, capacity))
+        var most = edmonds_karp(n, plain, 0, n - 1).value
+        for limit in [most // 3, max(Int64(0), most - 1), most, Int64.max]:
+            var result = min_cost_flow(n, edges, 0, n - 1, flow_limit=limit)
+            assert_equal(result.value, min(limit, most))
+            check_certificate(n, edges, 0, n - 1, result)
+        var full = min_cost_flow(n, edges, 0, n - 1)
+        assert_equal(full.value, most)
+        check_certificate(n, edges, 0, n - 1, full)
+
+
+def test_scale_boundaries() raises:
+    # Values around powers of two, split over edges of every binary size.
+    for bits in [1, 2, 7, 31, 32, 61]:
+        var top = Int64(1) << Int64(bits)
+        for value in [top - 1, top, top + 1]:
+            var edges = List[CostEdge]()
+            for b in range(bits + 1):
+                edges.append(CostEdge(0, 1, Int64(1) << Int64(b), Int64(b % 2)))
+            edges.append(CostEdge(1, 2, value, 0))
+            edges.append(CostEdge(2, 0, Int64.max, 0))
+            var result = min_cost_flow(3, edges, 0, 2)
+            assert_equal(result.value, value)
+            check_certificate(3, edges, 0, 2, result)
+    # A dead end that can absorb a large scale but passes nothing on.
+    var trap: List[CostEdge] = [
+        CostEdge(0, 1, 1 << 40, 0),
+        CostEdge(1, 2, 1 << 40, 0),
+        CostEdge(2, 1, 1 << 40, 0),
+        CostEdge(2, 3, 1, 9),
+        CostEdge(0, 3, 5, 50),
+        CostEdge(1, 3, 1, 70),
+    ]
+    var result = min_cost_flow(4, trap, 0, 3)
+    assert_equal(result.value, 7)
+    assert_equal(result.total_cost, 9 + 70 + 250)
+    check_certificate(4, trap, 0, 3, result)
 
 
 def main() raises:

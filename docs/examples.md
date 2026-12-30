@@ -785,7 +785,7 @@ paired residual arcs and the source-side partition. See the
 
 `min_cost_flow(V, edges, source, sink, flow_limit=...)` adds minimum costs
 and optional flow limits with nonnegative Int64 `CostEdge` capacities/costs.
-It returns owned per-edge flows and paired residual arcs, using successive
+It returns owned per-edge flows and paired residual arcs, using capacity-scaled
 shortest paths with potentials and checked result arithmetic. See the
 [contract](minimum-cost-flow.md), `pixi run example-minimum-cost-flow`,
 and `pixi run test-minimum-cost-flow`.

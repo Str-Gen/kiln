@@ -45,61 +45,65 @@ indices are relative to the supplied sequence.
 
 CLRS, *Introduction to Algorithms*, **fourth edition §§24.1–24.2** supplies
 residual networks and augmenting paths; **§22.3** supplies Dijkstra and **§23.3**
-the potential/reweighting foundation. The successive-shortest-path extension is
-also the selected [Boost.Graph design/reference](references.md#boostgraph-minimum-cost-flow).
+the potential/reweighting foundation. Capacity scaling is due to Edmonds and Karp
+(1972). The [Boost.Graph reference](references.md#boostgraph-minimum-cost-flow)
+uses successive shortest paths without scaling.
 No textbook or Boost implementation code is copied.
 
 Each original edge has its own residual pair, including antiparallel originals.
 Augmentation subtracts from one arc and adds to its paired reverse. Their sum
-is the original capacity. Bottleneck augmentation preserves nonnegative
-residuals, edge bounds and flow conservation; every augmentation increases the
-flow by a positive integer.
+is the original capacity.
 
-Potentials start at zero. On the source-reachable residual network, reduced
-costs `c(u,v)+p[u]-p[v]` are nonnegative, so indexed-heap Dijkstra applies.
-Complete Dijkstra before updating only reached vertices by `p[v] += d[v]`.
-Shortest-path inequalities preserve nonnegative reduced costs, and reversed
-path arcs have reduced cost zero. Reachability can only shrink after an
-augmentation: newly enabled reverse arcs join vertices already reached. Thus
-frozen potentials on unreachable vertices cannot invalidate later searches;
-infinity is never added to a potential.
+First compute the value F, the smaller of the limit and the maximum flow, with
+[push–relabel](blue1/push_relabel.md). A new source edge of capacity equal to the
+limit caps it. Then give source an excess of F and sink a deficit of F and start
+from the zero flow. A flow that balances both within the capacities exists.
 
-The zero flow has minimum cost at value zero because all original costs are
-nonnegative. Augmenting a shortest residual path preserves minimum cost at the
-new value (equivalently, no negative residual cycle is introduced). This also
-holds for a partial bottleneck augmentation to meet a limit. If no path remains,
-residual reachability proves maximality; otherwise the limit is reached. This
-establishes both objectives. Nonnegative original costs imply nonnegative,
-nondecreasing marginal path costs from the initial zero potentials.
+Work in phases with scale D, from the largest power of two at most F down to one.
+Potentials start at zero. During a phase every residual arc of capacity at least
+D has nonnegative reduced cost `c(u,v)+p[u]-p[v]`:
 
-Distances and potentials use scalar `SIMD[DType.int128,1]`, not vectorized
-execution. Source potential stays zero. A reached potential equals a shortest
-original-cost residual path length and is at most `(V-1)*Int64.MAX`: with no
-negative cycles a simple shortest path suffices. Frozen potentials obey the
-same bound. Reduced distances and relaxation intermediates are bounded by a
-small constant times `V*Int64.MAX`, safely below Int128 limits under the
-conservative storage bound `V <= Int.MAX/(2*sizeof(PriorityEntry[Int128]))`.
-Infinity is Int128.MAX and cannot equal a real distance. Large unused paths do
-not trigger Int64 overflow errors.
+1. At the start, fill each arc of capacity at least D whose reduced cost is
+   negative. Its reverse then has positive reduced cost. Its ends take the
+   imbalance. All costs are nonnegative, so the first phase fills nothing.
+2. While some vertex has excess at least D, run Dijkstra from it over arcs of
+   capacity at least D until the first vertex with a deficit of at least D is
+   settled, at distance L. Add `min(d[v]-L, 0)` to the potential of each reached
+   vertex. This keeps reduced costs nonnegative and makes them zero on the path.
+   Send as much as the path, the excess and the deficit allow, at least D.
+3. If no such deficit can be reached, the reached set has no exit of capacity D.
+   No later path of this phase can pass through it, so its vertices need no
+   further search until the next phase.
 
-Before augmentation, check flow addition and compare the marginal path cost
-against `(Int64.MAX-total_cost)//amount` in Int128. Multiply only after this
-check: even an Int128 path cost times an Int64 amount could otherwise overflow
-Int128. Since marginal costs are nonnegative, rejecting an overflowing partial
-optimum cannot reject a representable later optimum. Paired residual sums are
-bounded by the original Int64 capacity, so their updates cannot overflow.
+With scale one, every residual arc is covered and a path always exists, since
+the remaining imbalances can be balanced. The final flow is feasible, has value
+F, and nonnegative reduced costs rule out negative residual cycles, so its cost
+is minimum for that value.
+
+Potentials and distances use scalar `SIMD[DType.int128,1]`. After a search, a
+shifted vertex lies on a residual path from the root with reduced costs of zero,
+so its potential differs from that of the settled deficit by at most the original
+costs of two simple paths, `2V*Int64.MAX`. The range of potentials therefore
+grows by at most that much per search. Filling signed 128 bits would take more
+than 2^60 vertex-search pairs. Large unused paths do not trigger Int64 overflow
+errors.
+
+Reject a value above Int64.MAX before the cost phase. Add the products of
+flows and costs in signed 256 bits, which hold every sum of E products, and
+narrow only the final total. Residuals never exceed the original Int64 capacity.
 
 ## Bounds and stdlib overlap
 
-Let A be the number of successful augmentations. CSR construction and result
-extraction cost O(V+E+1). Each full indexed-heap Dijkstra, array reset and
-potential update costs O((V+E) log(V+1)); each path update is O(V). There is at
-most one final unsuccessful search. Total worst-case time is
-**O(V+E+(A+1)(V+E) log(V+1))**, space **O(V+E+1)** including the owned result.
-Heap buffer relocation adds O(V) amortized work per search and fits that bound.
-Each augmentation increases integral flow by at least one, so A is at most the
-returned flow on successful calls. This is a capacity-dependent,
-pseudo-polynomial bound, not a strongly polynomial guarantee.
+Let m be V+E. When a phase ends, the vertices with excess at least D lie in sets
+without an exit of capacity D. Any balancing flow must carry their excess out, so
+it is at most mD in total, plus D for each smaller deficit. The next phase starts
+with O(m) units of its scale D/2, and filling arcs adds less than two units each.
+Every path removes at least one unit, and each vertex fails at most once. A phase
+thus makes O(m) searches, and there are at most log2(F)+1 phases. One search costs
+O(m log(V+1)) with the indexed heap and touches only what it reaches. Worst-case
+time is **O(1+m log(F+1) · m log(V+1))** plus **O(1+V+VE+V² √E)** for the
+value. The bound is polynomial in the input length. Space is **O(V+E+1)**
+including the owned result.
 
 Inspected Mojo 1.1.0 collection/algorithm exports and List source at the pinned
 revision recorded in references. They expose owning List and BinaryHeap but no
@@ -116,7 +120,10 @@ checks verify conservation, residual pairs,
 costs and absence of negative residual cycles. Additional cases exercise reverse
 rerouting, isolated vertices, invalid inputs even at limit zero, result copies,
 determinism, deep paths, exact Int64 boundaries, aggregate/product overflow and
-large unused paths. These are durable native tests requiring no external source.
+large unused paths. Another 180 networks (7309) with capacities up to 15·2^40 are
+checked by the same certificates, with values from `edmonds_karp`, at four limits.
+Values next to powers of two and a dead end with large capacity cover the scales.
+These are durable native tests requiring no external source.
 
 `pixi run example-minimum-cost-flow` solves a two-worker assignment: two jobs
 cost 4, while the cheapest single assignment costs 1. Reversing an earlier
