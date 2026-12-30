@@ -153,6 +153,10 @@ Check each numerical contract for floating-point options such as
 | [Number declared GraphML vertices](read-graphml.md#f318--number-declared-vertices) | `example-graphml-nodes-in` |
 | [Resolve forward GraphML edges](read-graphml.md#f319--resolve-edges-after-numbering-vertices) | `example-graphml-topology` |
 | [Read a typed GraphML document](read-graphml.md#f320--read-a-complete-typed-graph) | `example-read-graphml` |
+| [Claim fixed treap records](intrusive-treap.md#f321--fixed-records-and-claims) | `example-intrusive-treap-hooks` |
+| [Insert jobs with explicit priorities](intrusive-treap.md#f322--priority-insertion) | `example-intrusive-treap-insert` |
+| [Scan treap intervals and select ranks](intrusive-treap.md#f323--ranges-and-positions) | `example-intrusive-treap-range` |
+| [Detach and reuse a treap slot](intrusive-treap.md#f324--physical-unlink-and-reuse) | `example-intrusive-treap-unlink` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

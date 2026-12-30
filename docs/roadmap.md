@@ -146,6 +146,7 @@ See the last row for the latest reviewed F-series group.
 | F309–F312 | [Sliding windows, chunks, adjacent pairs and flattening](span-groups.md) | [Wave 78](f-series/review-wave78.md) |
 | F313–F316 | [Entity decoding, pull tokens and mixed-content XML](property-xml.md) | [Wave 79](f-series/review-wave79.md) |
 | F317–F320 | [Typed keys, node indexing, edge resolution and GraphML reading](read-graphml.md) | [Wave 80](f-series/review-wave80.md) |
+| F321–F324 | [Intrusive treap hooks, priority insertion, ranges and unlink](intrusive-treap.md) | [Wave 81](f-series/review-wave81.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
