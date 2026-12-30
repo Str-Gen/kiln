@@ -142,6 +142,10 @@ Check each numerical contract for floating-point options such as
 | [Count with per-axis flow flags](mixed-histogram.md) | `example-mixed-histogram` |
 | [Account for discarded histogram bins](mixed-histogram.md) | `example-mixed-slice` |
 | [Reorder and project mixed histograms](mixed-histogram.md) | `example-mixed-projection` |
+| [Signed 128-bit strings](integer-text.md) | `example-signed-128-text` |
+| [Unsigned 128-bit strings](integer-text.md) | `example-unsigned-128-text` |
+| [Parsing 128-bit prefixes](integer-text.md) | `example-parse-128` |
+| [Bounded 128-bit output](integer-text.md) | `example-format-128` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

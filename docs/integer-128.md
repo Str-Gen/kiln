@@ -1,5 +1,8 @@
 # Arithmetic on 128-bit words
 
+See [integer text](integer-text.md) for parsing, formatting and bounded
+output in bases 2 through 36.
+
 Use the standard `Int128` and `UInt128` scalar types. All operations
 on single words use bounded work and constant storage. Addition,
 subtraction, multiplication and midpoint also accept SIMD values
