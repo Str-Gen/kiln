@@ -70,3 +70,27 @@ Run `pixi run test-hex-float64` for the
 [binary64 checks](../tests/test_hex_float64.mojo)
 and `pixi run example-hex-float64` to
 [inspect a stored tenth](../examples/hex_float64.mojo).
+
+## E343 · Bounded output
+
+`format_hex_float[width=1, upper=False](x, dst)`
+writes the identical ASCII text into the start of
+a borrowed mutable byte span and returns the byte
+count. Leave all remaining bytes untouched. There
+is no terminator or retained reference.
+
+First classify the input and calculate the exact
+length, including any minus sign. A nonfinite value
+raises `nonfinite()`. For a finite value an empty
+or short buffer raises
+`HexFloatError.buffer_too_small(required)`. Both
+errors leave every byte untouched. Once admitted,
+the writer only fills slices of the computed length
+and performs no further checks that can fail. The
+fixed-precision operation uses O(1) work, O(1)
+scratch and no output allocation.
+
+Run `pixi run test-format-hex-float` for
+[capacity and guard checks](../tests/test_format_hex_float.mojo)
+and `pixi run example-format-hex-float` for
+[writing into a buffer](../examples/format_hex_float.mojo).

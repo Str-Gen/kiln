@@ -10,6 +10,7 @@ union HexFloatError(Equatable, ImplicitlyCopyable, Writable):
     """A hexadecimal floating-point conversion failed."""
 
     case nonfinite()
+    case buffer_too_small(Int)
 
 
 def _width[width: Int]():
@@ -119,3 +120,23 @@ def hex_float_string[
     parts.write[width, upper](Span(storage))
     # Exactly this prefix was filled with ASCII digits and punctuation.
     return String(unsafe_from_utf8=Span(storage)[: parts.length()])
+
+
+def format_hex_float[
+    dtype: DType, //, width: Int = 1, upper: Bool = False
+](value: Scalar[dtype], dst: MutSpan[UInt8, _]) raises HexFloatError -> Int:
+    """Write the exact ASCII prefix and return its byte length.
+
+    Accept finite binary32 and binary64. Choose width 1, 4 or 8 and
+    optional uppercase as for hex_float_string. No terminator or
+    retained span. Leave the suffix untouched. A nonfinite value
+    takes precedence over buffer_too_small(required), including an
+    empty span. Errors change no bytes. O(1) work and scratch.
+    """
+    _width[width]()
+    var parts = _parts(value)
+    var n = parts.length()
+    if len(dst) < n:
+        raise HexFloatError.buffer_too_small(n)
+    parts.write[width, upper](dst)
+    return n

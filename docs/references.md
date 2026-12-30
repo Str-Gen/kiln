@@ -12309,3 +12309,17 @@ all negative subnormals with the same exponent issue.
 Every magnitude-plus-sign result agreed. Rerunning
 all 136,658 E341 cases after sharing the compile-time
 layout also passed.
+
+E343 starts the same recurrence and interleaves
+the binary32 and binary64 values from its first
+65,539 updates, omitting nonfinite values. Format
+the magnitude into large scratch with the explicit
+sign as above. Treat its completed size as the
+required capacity. This adapter enforces Kiln's
+transactional contract independently of the size
+Boost may request before trimming zeros. Compare
+the size and exact text. Cycle destination offsets
+1 through 16 and test exact capacity and one byte
+short at widths 1, 4 and 8. All 130,776 records
+agreed. Independently sweep capacities 0 through
+24 for both letter cases in the native suite.
