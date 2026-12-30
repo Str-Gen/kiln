@@ -12705,3 +12705,17 @@ worst relative error 7.24e−15. Separately enumerate
 coverage for n from one through 16, levels .5, .8,
 .95 and .99 and 65 evenly spaced probabilities
 including zero and one. Allow 1e−14 at a boundary.
+
+For E364 use the E361 grid as null probabilities.
+With Boost.Math long-double binomial laws compare
+`cdf(law,k)`, `cdf(complement(law,k-1))` and
+the smaller of one and twice the smaller tail.
+Supply one for the left tail at n and the right
+tail at zero. Compare scalar results and the first
+16 results for each of widths 1, 2, 4 and 8 with
+the E361 tolerance. For batches skip a leading
+0.5 and append .5, .0625 and .9375 to force tails.
+All 133,440 values passed. The worst relative error
+was 2.77e−13. Native tests independently check
+each output, including the tail, against the
+recurrence on unaligned slices of lengths 0…17.

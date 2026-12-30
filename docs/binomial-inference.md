@@ -67,3 +67,33 @@ bound. Adding these two probabilities proves
 coverage of at least the requested level for
 the mathematical procedure. Binary64 rounding
 can affect comparisons at a boundary.
+
+## Testing one or several null probabilities
+
+`p_value(p, alternative=Alternative.two_sided)`
+tests a null success probability. For `less`
+use L = Pₚ(X ≤ k). For `greater` use G = Pₚ(X ≥ k).
+For `two_sided` return min(1,2 min(L,G)). This
+equal-tail convention includes the observed
+outcome in both tails. A probability ordering
+of the individual outcomes would define a
+different test. Zero trials give one for all
+alternatives. At p = 0 or 1 the distribution
+is a point mass. Small probabilities may
+underflow. Each call uses at most two bounded
+incomplete beta evaluations.
+
+`p_values[width](probabilities, alternative)`
+borrows a span of null probabilities, checks
+every input before computing, then returns a
+new list in order. Neither success nor failure
+changes the inputs or retains a reference.
+Empty input gives an empty result. The same
+probability and convergence errors apply as
+for scalar calls. Prepare the shapes once and
+broadcast the shared normalization to groups
+of width 1 (default), 2, 4 or 8. Duplicate a
+real argument in inactive lanes and emit only
+the requested outputs. For m nulls this costs
+O(1+m) time at the fixed evaluation limits
+and O(width) auxiliary space besides m outputs.
