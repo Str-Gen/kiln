@@ -53,6 +53,28 @@ def main() raises:
     print(sets.same(0, 4))  # True
 ```
 
+### Import one structure
+
+Each structure lives in a module named after it, and importing that module
+brings in only what it needs. The package root exports the same names.
+
+```mojo
+from datastructures.binomial_heap import BinomialHeap
+
+def main() raises:
+    var heap = BinomialHeap[Int]()
+    for key in [7, 2, 9]:
+        _ = heap.insert(key)
+    print(heap.minimum())  # 2
+    print(heap.extract_min())  # 2
+```
+
+Operations carry their textbook names: `insert`, `search`, `delete`,
+`minimum`, `maximum`, `successor` and `predecessor` on ordered sets,
+`extract_min`, `decrease_key` and `union` on heaps, `enqueue` and `dequeue`
+on queues, and `make_set`, `find_set` and `union` on disjoint sets. Shorter
+names such as `push`, `pop` and `merge` do the same work.
+
 Run a file with `pixi run mojo run -I src your_program.mojo`.
 For a precompiled package, run `pixi run build` and use `-I build`.
 The lockfile targets Linux x86-64 and macOS on Apple silicon. Run one test with its named task
