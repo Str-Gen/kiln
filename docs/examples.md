@@ -94,6 +94,10 @@ Check each numerical contract for floating-point options such as
 | [Multiply rising or falling integer factors](exact-counting.md) | `example-shifted-factorial` |
 | [Compute an exact binomial coefficient](exact-counting.md) | `example-binomial-coefficient` |
 | [Return consecutive Fibonacci numbers](exact-counting.md) | `example-fibonacci` |
+| [Evaluate a centered B-spline and its derivatives](uniform-splines.md) | `example-cardinal-b-spline` |
+| [Interpolate uniform samples with a quadratic spline](uniform-splines.md) | `example-uniform-quadratic-spline` |
+| [Evaluate a quintic spline and both derivatives](uniform-splines.md) | `example-uniform-quintic-spline` |
+| [Share a barycentric weight table across coordinates](uniform-splines.md) | `example-vector-barycentric` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
