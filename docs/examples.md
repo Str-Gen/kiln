@@ -165,6 +165,10 @@ Check each numerical contract for floating-point options such as
 | [Distinguish omitted and implicit values](program-options.md#f330--implicit-command-line-values) | `example-option-implicit` |
 | [Choose the command-line syntax](program-options.md#f331--compile-time-option-styles) | `example-option-style` |
 | [Deliver converted option values](program-options.md#f332--typed-notifications) | `example-option-notify` |
+| [Tokenize quoted DOT names](read-graphviz.md#f333--tokens-and-identifiers) | `example-dot-tokens` |
+| [Inherit DOT settings](read-graphviz.md#f334--scoped-attributes) | `example-dot-defaults` |
+| [Build named edge chains](read-graphviz.md#f335--named-nodes-and-chains) | `example-dot-chains` |
+| [Read a graph with nested defaults](read-graphviz.md#f336--graphviz-documents) | `example-read-graphviz` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
