@@ -377,9 +377,10 @@ struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
     def gcd(self, other: Self) -> Self:
         """Return the nonnegative greatest common divisor.
 
-        Zero is the identity, so two zeros give zero. Euclidean steps are
-        batched on leading words. For m, n words use O(1+m+n+mn) worst-case
-        time and linear storage. See CLRS 31.2.
+        Zero is the identity, so two zeros give zero. For m <= n words use
+        O(1+n+mn) time while m < 400 and then O(n/m M(m) log m) by recursive
+        half-gcds, where M is the product time. Storage is linear. See
+        CLRS 31.2 for Euclid's algorithm.
         """
         return Self(
             _words=_gcd_words(self._words, other._words), negative=False

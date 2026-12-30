@@ -1,5 +1,10 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import BigInt, BigIntError
+from datastructures._big_gcd import (
+    _HALF_GCD_WORDS,
+    _gcd_words,
+    _half_gcd,
+)
 from datastructures._big_division import (
     _RECURSIVE_WORDS,
     _divide_long,
@@ -162,6 +167,135 @@ def test_small_blocks_by_padding() raises:
             var q0, r0 = _divide_schoolbook(a, b)
             assert_equal(q, q0)
             assert_equal(r, r0)
+
+
+def magnitude(var words: List[UInt32]) -> BigInt:
+    return BigInt(_words=words^, negative=False)
+
+
+def euclid(a: BigInt, b: BigInt) raises -> BigInt:
+    var x = a.magnitude()
+    var y = b.magnitude()
+    while y:
+        var r = x % y
+        x = y^
+        y = r^
+    return x^
+
+
+def check_gcd(a: BigInt, b: BigInt) raises:
+    # Small cutoffs exercise every level of the recursion on short inputs.
+    var g = euclid(a, b)
+    assert_equal(magnitude(_gcd_words(a._words, b._words)), g)
+    assert_equal(magnitude(_gcd_words[8, 8](a._words, b._words)), g)
+    assert_equal(magnitude(_gcd_words[8, 8](b._words, a._words)), g)
+    assert_equal(magnitude(_gcd_words[24, 11](a._words, b._words)), g)
+
+
+def test_half_gcd_patterns() raises:
+    var seed = UInt64(77)
+    for m in [7, 8, 9, 15, 16, 17, 31, 40, 63, 64, 65, 97, 130]:
+        for n in [1, 8, 20, m, m + 1, 3 * m]:
+            for kind in range(16):
+                var a = magnitude(pattern(m, kind % 4, seed))
+                var b = magnitude(pattern(n, kind // 4, seed))
+                check_gcd(a, b)
+                var g = magnitude(pattern(1 + m // 3, kind % 4, seed))
+                a = a * g
+                b = b * g
+                check_gcd(a, b)
+                assert_equal(a.gcd(b) % g, BigInt())
+
+
+def test_half_gcd_special_pairs() raises:
+    var one = BigInt(1)
+    # Consecutive Fibonacci numbers need the most divisions.
+    var low = one.copy()
+    var high = one.copy()
+    for i in range(6000):
+        var next = low + high
+        low = high^
+        high = next^
+        if i % 397 == 0 or i == 5999:
+            check_gcd(high, low)
+            check_gcd(high * BigInt(12), low * BigInt(18))
+    for size in [8, 9, 33, 64, 100]:
+        var power = one << (32 * size)
+        # Operands at word boundaries, close together, equal, or multiples.
+        for a in [power - one, power.copy(), power + one, (power << 31) - one]:
+            for b in [
+                a.copy(),
+                a - one,
+                a + one,
+                a * BigInt(3),
+                a * (power - one),
+                a * (power - one) + one,
+                a >> (16 * size),
+                (a >> (16 * size)) + one,
+                (one << (16 * size)) - one,
+                BigInt(),
+            ]:
+                check_gcd(a, b)
+
+
+def test_half_gcd_quotients() raises:
+    # Build pairs from chosen quotients, so that large ones and runs of ones
+    # fall on both sides of each split.
+    var seed = UInt64(3)
+    for rounds in [20, 60, 150]:
+        for kind in range(4):
+            var x = magnitude(pattern(2, 0, seed))
+            var y = BigInt()
+            for i in range(rounds):
+                var words = 1 + Int(seed >> 61) if kind == 1 else 1
+                var q = magnitude(pattern(words, kind, seed))
+                if kind == 0:
+                    q = BigInt(1)
+                elif kind == 3 and i == rounds // 2:
+                    q = magnitude(pattern(rounds // 2, 0, seed))
+                var next = q * x + y
+                y = x^
+                x = next^
+            check_gcd(x, y)
+            check_gcd(x, y * BigInt(7) + BigInt(1))
+
+
+def test_half_gcd_reduction() raises:
+    # The matrix is unimodular, rebuilds the inputs, and stops in time.
+    var seed = UInt64(19)
+    for keep in [8, 9, 16, 21, 40, 77]:
+        for kind in range(16):
+            var a = pattern(2 * keep - 1 - kind % 3, kind % 4, seed)
+            var b = pattern(2 * keep - 1 - kind // 5, kind // 4, seed)
+            var x = a.copy()
+            var y = b.copy()
+            var m = _half_gcd[8](x, y, keep)
+            var u = magnitude(x^)
+            var v = magnitude(y^)
+            var p = magnitude(m.a.copy())
+            var q = magnitude(m.b.copy())
+            var r = magnitude(m.c.copy())
+            var s = magnitude(m.d.copy())
+            assert_equal(p * s - q * r, BigInt(1))
+            assert_equal(p * u + q * v, magnitude(a^))
+            assert_equal(r * u + s * v, magnitude(b^))
+            var least = BigInt(1) << (32 * keep)
+            assert_true(u >= least and v >= least)
+            assert_true((u - v).magnitude() < least)
+
+
+def test_gcd_across_cutoff() raises:
+    var seed = UInt64(2718)
+    for m in [_HALF_GCD_WORDS - 1, _HALF_GCD_WORDS, _HALF_GCD_WORDS + 1, 1100]:
+        for n in [_HALF_GCD_WORDS - 1, m, 2 * m + 5]:
+            var a = magnitude(pattern(m, 0, seed))
+            var b = magnitude(pattern(n, 3, seed))
+            var g = magnitude(pattern(m // 2, 0, seed))
+            assert_equal(a.gcd(b), euclid(a, b))
+            a = a * g
+            b = b * g
+            assert_equal(a.gcd(-b), euclid(a, b))
+            assert_equal(a.gcd(b) % g, BigInt())
 
 
 def test_gcd_against_euclid() raises:

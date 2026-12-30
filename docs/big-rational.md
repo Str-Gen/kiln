@@ -46,8 +46,9 @@ use O(1+n) output space. Equality and hashing take constant scratch
 space. Truth, sign and component access are constant time.
 
 Construction from components, order comparisons and the four
-binary operations take O(1+n²) worst-case time with quadratic
-integer arithmetic and O(1+n) storage. Allocations follow `BigInt`
+binary operations take O(M(n) log n) worst-case time and O(1+n)
+storage. M(n) is the time of an [integer product](big-integer.md#costs).
+Below its cutoffs the integer arithmetic is quadratic. Allocations follow `BigInt`
 and standard library limits. Formatting uses the same decimal
 conversion as the component integers. Conversion from binary64
 has fixed bounds. Conversion to binary64 uses O(1+n) time and
