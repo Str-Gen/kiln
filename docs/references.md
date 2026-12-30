@@ -13344,3 +13344,25 @@ and max(4,262144 div n) otherwise. Sum results over repetitions
 for every mode. Labels give native width or −2 for Boost. Test all
 seven widths for modes 2–7. For native allocation probes use n of
 17 and 257 and one sample at one then two repetitions.
+
+## Graph copies and property transport
+
+Use [Boost.Graph](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd)
+at `fca983ec9ddb07bfc89c8da391757e09ca95bdfd`, Boost Software
+License 1.0, and the [pinned build setup](f-series/verification.md).
+See `include/boost/graph/{adjacency_list,copy,filtered_graph,breadth_first_search}.hpp`.
+Use a directed adjacency_list with vecS for rows and vertices.
+Assign source-major IDs to original arcs, counting parallel entries
+separately. Copy bundled original vertex and arc IDs. Compare the
+new row order, both vertex maps and every original position. For
+arbitrary relabeling, compose copy_graph with a permutation of the
+copied vertex IDs. Boost's default insertion order alone does not
+provide caller-selected dense labels.
+
+F369 uses V=4 and all 512 low-nine-bit masks. For set bit i in
+increasing order append (i mod 3, 2−floor(i/3)). When bit zero is
+set, append another (0,2). Vertex 3 is always isolated. For each
+of the 24 permutations of old vertices build the inverse labels
+and compare the native result with a fresh Boost copy. All 12,288
+traces agreed, including every degree, translated endpoint, copied
+vertex ID, old-to-new entry and original arc position.

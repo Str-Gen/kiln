@@ -1,0 +1,106 @@
+"""Ordered CSR copies with both vertex maps and original edge positions."""
+
+from std.collections import ImmSpan
+from .graph import CSRGraph, DirectedGraph, _MAX_VERTICES, _MAX_EDGES
+
+
+struct GraphCopy(Copyable, Movable):
+    """Own a CSR and the correspondence to its source. See docs/graph-copy.md.
+
+    Space and deep copy take O(1+V+e) for V original vertices and e
+    copied arcs. All views expire on move, replacement or destruction.
+    """
+
+    var _graph: CSRGraph
+    var _labels: List[Int]
+    var _vertices: List[Int]
+    var _positions: List[Int]
+    var _original_edges: Int
+
+    def __init__(out self) raises:
+        """Create an independent empty result with no source in O(1)."""
+        self._graph = CSRGraph(0, [])
+        self._labels = List[Int]()
+        self._vertices = List[Int]()
+        self._positions = List[Int]()
+        self._original_edges = 0
+
+    def graph(self) -> ref[self._graph] CSRGraph:
+        """Borrow the copied CSR, possibly empty, in O(1)."""
+        return self._graph
+
+    def labels(self) -> type_of(Span(self._labels)):
+        """Borrow new IDs per old ID, with −1 for omissions, in O(1)."""
+        return Span(self._labels)
+
+    def vertices(self) -> type_of(Span(self._vertices)):
+        """Borrow old IDs per new ID in O(1). Empty for no retained vertices."""
+        return Span(self._vertices)
+
+    def positions(self) -> type_of(Span(self._positions)):
+        """Borrow old source-major IDs in copied arc order in O(1)."""
+        return Span(self._positions)
+
+    def original_edge_count(self) -> Int:
+        """Read the original arc count including omitted arcs in O(1)."""
+        return self._original_edges
+
+    def original_position(self, vertex: Int, index: Int) raises -> Int:
+        """Map a copied row and local index in O(1). Reject invalid indices."""
+        if index < 0 or index >= self._graph.out_degree(vertex):
+            raise Error("copied arc index out of bounds")
+        return self._positions[self._graph._offsets[vertex] + index]
+
+    def _pack[G: DirectedGraph](mut self, source: G) raises:
+        var n = len(self._labels)
+        var starts = List[Int](capacity=n + 1)
+        starts.append(0)
+        for u in range(n):
+            var degree = source.out_degree(u)
+            if degree < 0 or degree > _MAX_EDGES - self._original_edges:
+                raise Error("invalid graph copy edge count")
+            self._original_edges += degree
+            starts.append(self._original_edges)
+
+        self._graph._offsets.reserve(n + 1)
+        self._graph._destinations.reserve(self._original_edges)
+        self._positions.reserve(self._original_edges)
+        for u in self._vertices:
+            var base = starts[u]
+            for i in range(starts[u + 1] - base):
+                var v = source.neighbor_at(u, i)
+                if v < 0 or v >= n:
+                    raise Error("graph copy endpoint outside graph")
+                self._graph._destinations.append(self._labels[v])
+                self._positions.append(base + i)
+            self._graph._offsets.append(len(self._positions))
+
+
+def _inverse(n: Int, ids: ImmSpan[Int, _]) raises -> List[Int]:
+    var inverse = List[Int](length=n, fill=-1)
+    for i in range(len(ids)):
+        var v = ids[i]
+        if v < 0 or v >= n or inverse[v] >= 0:
+            raise Error("invalid or duplicate graph copy ID")
+        inverse[v] = i
+    return inverse^
+
+
+def relabel_graph[
+    G: DirectedGraph
+](graph: G, labels: ImmSpan[Int, _]) raises -> GraphCopy:
+    """Copy all rows with the given permutation from old IDs to new.
+
+    Require stable graph access. Reject invalid sizes, labels and
+    endpoints. Empty inputs give an empty result. Borrow both inputs
+    only during the call. O(1+V+E) worst-case work and result storage,
+    O(1+V) scratch. Preserve parallel edges, loops and row order.
+    """
+    var n = graph.vertex_count()
+    if n < 0 or n > _MAX_VERTICES or len(labels) != n:
+        raise Error("relabeling requires one label per vertex")
+    var result = GraphCopy()
+    result._vertices = _inverse(n, labels)
+    result._labels.extend(labels)
+    result._pack(graph)
+    return result^
