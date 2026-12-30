@@ -393,3 +393,53 @@ struct ArchivePair[First: ArchiveCodec, Second: ArchiveCodec](ArchiveCodec):
         var first = reader.get[Self.First]()
         var second = reader.get[Self.Second]()
         return (first^, second^)
+
+
+comptime _Value[C: ArchiveCodec]: Movable & Deinitable = C.Value
+comptime _Slot[C: ArchiveCodec]: Movable & Deinitable & Defaultable = Optional[
+    C.Value
+]
+
+
+def _tuple_min[*Fields: ArchiveCodec]() -> Int:
+    var n = 0
+    comptime for i in range(Fields.length):
+        comptime assert Fields[i].min_size > 0, "invalid field minimum"
+        if Fields[i].min_size > Int.max - n:
+            return 0
+        n += Fields[i].min_size
+    return n
+
+
+struct ArchiveTuple[*Fields: ArchiveCodec](ArchiveCodec):
+    """A nonempty tuple with one untagged value per codec, in order.
+
+    Work is linear in arity plus codec costs. The reader temporarily
+    owns one typed slot per field. Use put/get for atomic rollback.
+    """
+
+    comptime Value = Tuple[*Self.Fields.Map[_Value]()]
+    comptime min_size = _tuple_min[*Self.Fields]()
+
+    @staticmethod
+    def write(mut writer: ArchiveWriter, value: Self.Value) raises ArchiveError:
+        """Borrow and write each field once, from left to right."""
+        comptime for i in range(Self.Fields.length):
+            # Map preserves index i. Refine its projected associated type.
+            ref v = rebind[Self.Fields[i].Value](value[i])
+            writer.put[Self.Fields[i]](v)
+
+    @staticmethod
+    def read(mut reader: ArchiveReader[_]) raises ArchiveError -> Self.Value:
+        """Stage fields in order. On failure each filled slot owns its cleanup.
+        """
+        var slots = Tuple[*Self.Fields.Map[_Slot]()]()
+        comptime for i in range(Self.Fields.length):
+            ref slot = rebind[Optional[Self.Fields[i].Value]](slots[i])
+            slot = reader.get[Self.Fields[i]]()
+
+        def take[i: Int]() {mut slots} -> Self.Value.Ts[i]:
+            ref cell = rebind[Optional[Self.Value.Ts[i]]](slots[i])
+            return cell.take()
+
+        return Self.Value(init_with=take)

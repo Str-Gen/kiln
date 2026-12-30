@@ -428,6 +428,7 @@ test-f-series = { depends-on = [
     "test-format-network",
     "test-network-matches",
     "test-archive-pair",
+    "test-archive-tuple",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -851,6 +852,7 @@ example-f-series = { depends-on = [
     "example-format-network",
     "example-network-matches",
     "example-archive-pair",
+    "example-archive-tuple",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1694,6 +1696,8 @@ test-network-matches = "mojo run -I src tests/test_network_matches.mojo"
 example-network-matches = "mojo run -I src examples/network_matches.mojo"
 test-archive-pair = "mojo run -I src tests/test_archive_pair.mojo"
 example-archive-pair = "mojo run -I src examples/archive_pair.mojo"
+test-archive-tuple = "mojo run -I src tests/test_archive_tuple.mojo"
+example-archive-tuple = "mojo run -I src examples/archive_tuple.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

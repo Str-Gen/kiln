@@ -85,3 +85,17 @@ Time is the sum of the two codec costs plus constant work and
 any growable output cost. In addition to codec scratch and
 returned storage, decoding can hold one pending value per field.
 No references to the original input are retained by the pair.
+
+## F422 · Heterogeneous tuples
+
+`ArchiveTuple[C0, C1, ...]` maps a nonempty pack of codecs to
+a native Tuple of their Value types. Encode in index order
+without padding, count or tags. The two-field spelling has the
+same representation as ArchivePair. Reject an empty schema at
+compile time since every archive codec promises positive progress.
+The minimum is the sum of field minima. A short input, including
+an empty one, raises truncated. Use the same ownership, borrowing
+and rollback rules as for pairs. The reader stages each value
+in a typed slot until all fields succeed, then moves each out
+once. For k fields use O(k) work plus the codec and output costs
+and O(k) typed slots plus nested scratch.

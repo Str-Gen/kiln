@@ -1,3 +1,4 @@
+from archive_model import Blob, BlobCodec
 from std.collections import ImmSpan
 from std.sys import Endian
 from std.testing import TestSuite, assert_equal, assert_raises
@@ -5,9 +6,7 @@ from datastructures import (
     ArchiveWriter,
     ArchiveReader,
     ArchivePair,
-    ArchiveCodec,
     ArchiveScalar,
-    ArchiveSequence,
     ArchiveError,
 )
 
@@ -31,27 +30,9 @@ def test_fields() raises:
     assert_equal(r.remaining(), 0)
 
 
-@fieldwise_init
-struct _Blob(Movable):
-    var data: List[UInt8]
-
-
-struct _Codec(ArchiveCodec):
-    comptime Value = _Blob
-    comptime min_size = 4
-
-    @staticmethod
-    def write(mut w: ArchiveWriter, value: _Blob) raises ArchiveError:
-        w.put[ArchiveSequence[U]](value.data)
-
-    @staticmethod
-    def read(mut r: ArchiveReader[_]) raises ArchiveError -> _Blob:
-        return _Blob(r.get[ArchiveSequence[U]]())
-
-
 def test_nested_rollback() raises:
-    comptime P = ArchivePair[_Codec, _Codec]
-    var pair = P.Value(_Blob([1, 2]), _Blob([3, 4, 5]))
+    comptime P = ArchivePair[BlobCodec, BlobCodec]
+    var pair = P.Value(Blob([1, 2]), Blob([3, 4, 5]))
     var bytes: List[UInt8] = [99, 2, 0, 0, 0, 1, 2, 3, 0, 0, 0, 3, 4, 5]
     for cut in range(1, len(bytes)):
         var w = ArchiveWriter(limit=cut)

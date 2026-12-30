@@ -14369,3 +14369,13 @@ matching archive policy in the inspected tree.
   Emit each visited field by shifting in big then little endian
   respectively. Check all 9,363 wire images and verify native
   reads recover the input.
+- F422 uses [Boost.Fusion](https://github.com/boostorg/fusion/tree/017a8399fd62e81cf11ecea8c4063d055088458e)
+  `017a8399fd62e81cf11ecea8c4063d055088458e`, same license,
+  `include/boost/fusion/include/{std_tuple,for_each}.hpp`.
+  Visit four fields and pass each to the F421 sink via
+  Serialization's `nvp.hpp`. No direct Serialization tuple
+  adapter was identified. Use the same inner pair of fields
+  with i stepping by 11, preceded by its low byte and followed
+  by its high byte. Compare all 5,958 encodings and check native
+  reads. The pinned Tuple initializer supports heterogeneous
+  fields. Use Optional slots to allow a later failing read.
