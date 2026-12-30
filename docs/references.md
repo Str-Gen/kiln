@@ -13266,6 +13266,15 @@ repetitions. Use 64 repetitions for construction and max(1,8192 div n)
 elsewhere. Probe native aligned allocations separately with one
 sample and one then two repetitions for sizes 65 and 4,099 on CPU 3.
 
+For F364 compare the original classification at `3ecb613` with
+repeated-cut handling at `dbf0429`. Repeat the full protocol on
+each revision. Then alternate the order of the two Mojo binaries
+over four fresh process pairs. Run the second build of the Boost
+control after each pair. Discard the first trio and use the same
+two warmup and seven timed samples per process as before. The
+[review](f-series/review-wave91.md) uses these paired results.
+Both revisions agreed on all 720 Boost traces.
+
 ## Dynamic bitset growth and intersection
 
 Use [Boost.DynamicBitset](https://github.com/boostorg/dynamic_bitset/tree/6e5931fef13f0da404c5066918ce89e4736b8842)

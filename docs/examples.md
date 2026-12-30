@@ -193,6 +193,10 @@ Check each numerical contract for floating-point options such as
 | [Activate cleanup after acquisition](scope.md#f358--start-inactive) | `example-scope-inactive` |
 | [Check for pending changes before committing](scope.md#f359--conditional-cleanup) | `example-scope-condition` |
 | [Keep a valid resource after rejection](scope.md#f360--check-a-replacement-before-release) | `example-checked-resource` |
+| [Sample by a record comparator](sample-sort.md#f361--sample-by-comparator) | `example-ordered-splitters` |
+| [Find a bucket under a custom order](sample-sort.md#f362--look-up-a-bucket-by-comparator) | `example-ordered-buckets` |
+| [Group by a projected comparator key](sample-sort.md#f363--group-records-by-comparator) | `example-ordered-scatter` |
+| [Sort records by a custom order](sample-sort.md#f364--stable-sorting-by-comparator) | `example-sample-sort-by` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

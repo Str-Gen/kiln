@@ -156,6 +156,7 @@ See the last row for the latest reviewed F-series group.
 | F349–F352 | [Continuous insertion, removal, intersection and membership](continuous-sets.md) | [Wave 88](f-series/review-wave88.md) |
 | F353–F356 | [Heterogeneous subsequences, borrowed joins, paired visits and folds](tuple-sequences.md) | [Wave 89](f-series/review-wave89.md) |
 | F357–F360 | [Rearming, initial state, conditions and checked resource replacement](scope.md) | [Wave 90](f-series/review-wave90.md) |
+| F361–F364 | [Policy-based cuts, counts, stable grouping and sorting](sample-sort.md) | [Wave 91](f-series/review-wave91.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
