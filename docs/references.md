@@ -12194,3 +12194,38 @@ and first-error priority independently with native
 overflow, invalid weight, nonfinite coordinate and
 dictionary tests. Separate builds reject width three
 and a fixed `IntegerAxis` in the growing histogram.
+
+## Boost.Random noncentral samplers
+
+Use Boost superproject
+`b814cc4b177ee46477139c5a2f4e9af5c80b4e43` with
+[Random](https://github.com/boostorg/random/tree/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random)
+and [Math distributions](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions)
+under BSL-1.0. Use the same isolated header tree and
+contract-off builds as the earlier distribution panels.
+The pinned standard library supplies random primitives.
+These noncentral laws and their ordered stream policies
+are additional APIs.
+
+Restart `mersenne_twister.hpp` MT19937 with seed
+20261230 per case, and separately restart Kiln's
+MT19937 with the same seed. For each implementation
+count draws ≤ x among 131,072 draws for each of 15
+thresholds. Compare with Np for the long-double
+Boost.Math CDF at the binary64 threshold, accepting
+absolute count error ≤ 7√(Np(1−p)) + 10. Stream
+consumption differs, so compare empirical probabilities.
+Independently replay Kiln's specified component draws
+and check subsequent engine words in the native suite.
+
+E337 uses `non_central_chi_squared_distribution.hpp`
+for positive λ and `chi_squared_distribution.hpp` for
+zero, with `non_central_chi_squared.hpp` as the CDF.
+Boost.Random uses a shifted normal square plus a central
+draw above one degree. Kiln uses the Poisson mixture
+throughout. Test (df, λ) = (0.5, 0), (0.5, 0.25),
+(1, 4), (1.5, 2), (2, 20), (5.5, 9), (16, 100),
+(64, 500). Use x = 0.01, 0.1, 0.25 and the powers
+of two from 0.5 through 1024. Both passed all 120
+checks. Maximum absolute CDF errors were 0.003181
+for Kiln and 0.002829 for Boost, rounded up.

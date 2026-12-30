@@ -1,0 +1,54 @@
+# Noncentral random draws
+
+The [sampling policies](../src/datastructures/noncentral_sampling.mojo)
+implement `RandomSampler` with `Float64` results.
+Construct once in O(1), then call `sample(engine)` or
+`sample_into(engine, output)` with a mutable word source.
+No stream state, buffer or borrowed input survives a
+call. Copying a policy preserves its parameters. Only
+the engine and supplied output can change. A batch
+writes in scalar order and does nothing for an empty
+span. Failure may consume words. Only the successful
+prefix stays written.
+
+Each draw needs O(1) storage and expected O(1) work
+assuming independent uniform engine words. Batches
+take expected O(n) work and O(1) additional space.
+The Poisson and gamma rejection stages have finite
+retry limits and may raise
+`DistributionError.convergence_failure`. As for the
+central laws, finite word grids and floating rounding
+limit accessible tail probabilities. An overflowing
+ordinary result raises `result_too_large`.
+
+## E337 · Noncentral chi-square
+
+`NoncentralChiSquaredSampler(df, noncentrality=0)`
+first requires finite df with a positive representable
+half. The noncentrality λ is the **square** of the
+shift length and must lie in [0,2⁴¹]. The two checks
+raise `invalid_degrees` and `invalid_noncentrality`,
+respectively.
+
+Draw J from Poisson(λ/2), then sample a central
+chi-square with df + 2J degrees. Averaging the
+conditional moment generating function
+(1−2t)^(−df/2−J) over J gives
+(1−2t)^(−df/2) exp(λt/(1−2t)) for t < 1/2.
+This describes the law for fractional degrees as
+well. The count cap is the existing Poisson rate
+limit applied to λ/2. When that rounded rate is
+zero, including the smallest positive subnormal,
+no words are consumed for J and the central draw
+is reproduced exactly.
+
+`sample` allows underflow to zero. `sample_log`
+uses the same stream but evaluates the natural log
+on the selected component directly, retaining small
+draws that round to zero on the ordinary scale.
+The log itself can reach negative infinity.
+
+Run `pixi run test-noncentral-chi-squared-sampler`
+for [stream and distribution checks](../tests/test_noncentral_chi_squared_sampler.mojo)
+and `pixi run example-noncentral-chi-squared-sampler`
+for a [biased sensor example](../examples/noncentral_chi_squared_sampler.mojo).

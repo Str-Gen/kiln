@@ -307,3 +307,18 @@ standard library dictionaries.
 | E334 | Anchored regular bins with stable floating boundaries. | Neighboring representable values, fractional steps, collapsed edges and nonfinite rejection. |
 | E335 | Categories assigned in first-seen order. | Owned labels, collisions, initial duplicates and independent copies. |
 | E336 | Atomic span updates with optional parallel amounts. | Scalar replay, shifts, ordered policies, repeated bins, late errors and offsets. |
+
+## Wave 85 · Noncentral samplers
+
+Sample directly from caller-owned word engines. Reuse
+central gamma, ratio and normal policies without an
+allocated CDF table. Require central stream compatibility
+and compare to analytic probabilities and to independent
+Boost.Random draws.
+
+| ID | Contract | Check |
+|---|---|---|
+| E337 | Noncentral chi-square and log draws. | Replay the mixture, check mean, variance and quantiles. |
+| E338 | Noncentral F and log ratio draws. | Keep the original normalization and verify both tails. |
+| E339 | Noncentral beta proportions and complementary shares. | Verify paired replay, extreme asymmetry and quantiles. |
+| E340 | Signed noncentral Student draws. | Check normal shifts, central streams and sign probabilities. |
