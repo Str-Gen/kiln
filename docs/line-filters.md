@@ -149,3 +149,10 @@ the previous contents of a buffer. Storage is bounded by the two
 individual buffers and policy state, independent of the total stream
 length for fixed maximum line and rewrite lengths. Queries take O(1).
 Copying, moving and discarding combine the two adapters' costs.
+
+For `CopyLine` with preserved endings, when a feed begins at a line
+boundary with no pending output and the entire input fits in the
+destination, complete lines require no internal buffer growth.
+Only the unfinished suffix needs storage. This excludes storage
+inside the predicate. The predicate still observes complete lines
+one at a time in input order.

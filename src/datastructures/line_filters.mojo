@@ -205,6 +205,29 @@ struct LineSelector[P: LinePredicate, width: Int = 1](
             self._consider()
         return i
 
+    def _copy_fitting(
+        mut self, data: ImmSpan[UInt8, _], destination: MutSpan[UInt8, _]
+    ) -> Int:
+        # Start on a line boundary. Every selected record (including
+        # its LF) fits, so a decision can borrow the input directly.
+        var start = self.consumed()
+        var at = 0
+        var written = 0
+        while at < len(data):
+            var end = at + _find_lane[Self.width, True](
+                data[at:], _Equals[.uint8](10)
+            )
+            if end == len(data):
+                self._reader._data.extend(data[at:])
+                break
+            var line = LineView(start + at, data[at:end], LineEnding.lf)
+            if self._predicate.accept(line):
+                written += _move(destination[written:], data[at : end + 1])
+            at = end + 1
+        self._reader._start = start + at
+        self._reader._at = start + len(data)
+        return written
+
     def finish(mut self):
         """Seal and decide once on any new tail. Preserve a pending match."""
         var pending = self.ready()
@@ -353,6 +376,15 @@ struct LineFilter[
             raise ByteStreamError.closed()
         if len(data) > Int.max - self.consumed():
             raise ByteStreamError.overflow()
+        comptime if Self.R == CopyLine and Self.mode == LineBreakPolicy.preserve:
+            if (
+                len(data) <= len(destination)
+                and not self.pending()
+                and not len(self._lines._reader._data)
+            ):
+                return StreamProgress(
+                    len(data), self._lines._copy_fitting(data, destination)
+                )
         var written = self._writer.drain(destination)
         var read = 0
         while read < len(data) and written < len(destination):

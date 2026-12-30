@@ -10917,6 +10917,12 @@ an initial zero-capacity finish. All 72,818 results matched. Native
 checks also compare preserve mode and exact policy call order across
 every short input split and output capacities zero, one, two and seven.
 
+Also compare `CopyLine` preserving the original endings with
+Boost returning each accepted line followed by LF. Retain the same
+rejection rule, append one LF to each input before enumerating
+every cut and allow output space for the full input. Check complete
+input consumption and an empty final flush. All 41,870 results agreed.
+
 ### Line filter timing procedure
 
 Run the [native driver](../benchmarks/line_filters.mojo) under the

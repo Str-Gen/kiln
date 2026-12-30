@@ -169,5 +169,37 @@ def test_large_identity() raises:
         assert_equal(out[len(out) - 1], 64)
 
 
+def test_fitting_copy_keeps_only_the_tail() raises:
+    for n in [0, 1, 7, 31, 64, 129, 8193]:
+        var data = List[UInt8](length=n + 7, fill=241)
+        data[1] = 10
+        data[2] = 13
+        data[3] = 10
+        data[4 + n] = 10
+        var output = List[UInt8](length=n + 10, fill=9)
+        comptime for w in [1, 16, 64]:
+            var f = LineFilter[Select, CopyLine, LineBreakPolicy.preserve, w](
+                Select(List[Int]()), CopyLine()
+            )
+            var x = ImmSpan(data)[1 : n + 5]
+            var y = MutSpan(output)[1 : n + 5]
+            var in_cap = f._lines._reader._data.capacity()
+            var out_cap = f._writer._data.capacity()
+            var p = f.feed(x, y)
+            assert_equal(p, StreamProgress(n + 4, n + 2))
+            assert_equal(f._lines._reader._data.capacity(), in_cap)
+            assert_equal(f._writer._data.capacity(), out_cap)
+            assert_equal(y[0], 10)
+            assert_equal(ImmSpan(y)[1 : n + 2], x[3:])
+            var more = f.feed("x\ny".as_bytes(), y)
+            assert_equal(more, StreamProgress(3, 2))
+            assert_equal(y[0], 120)
+            assert_equal(y[1], 10)
+            assert_equal(f.finish(y), 1)
+            assert_equal(y[0], 121)
+            var (predicate, _) = f^.take_policies()
+            assert_equal(predicate.starts, [0, 1, 3, n + 4, n + 6])
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
