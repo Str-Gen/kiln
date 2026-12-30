@@ -153,3 +153,59 @@ For N evaluated points, cache size is O(1+N). Each level works
 over its own grid a constant number of times. Grid sizes grow
 at least geometrically, so total work is O(1+N) plus integrand
 costs. There are exactly N scalar calls or N evaluated SIMD lanes.
+
+## Fixed-budget box integration
+
+`monte_carlo_box(f, lower, upper, engine, samples=n)` takes two
+`Array[Float64, d]` bounds and borrows a callable on a point of the
+same type. The compile-time dimension is positive and at most
+`Int.max // 4096` to leave room for scale exponents. The mutable
+`RandomWordEngine` stays with the caller. No arguments are retained.
+
+First require n ≥ 2 (`QuadratureError.invalid_budget`). In axis
+order require finite bounds (`nonfinite_input`) and lower ≤ upper
+(`invalid_scale`). Any zero width on a valid box returns a
+`MonteCarloEstimate` of three zeros without draws or callbacks.
+Otherwise sample one point at a time, consuming one 52-bit open
+midpoint per axis in index order as in [law sampling](law-sampling.md).
+Interpolate by a fused multiply-add from the nearer endpoint, halving
+both endpoints if their difference overflows. Rounding can reach an
+endpoint. Stop at the first nonfinite observation
+(`nonfinite_evaluation`). A nonfinite final estimate or standard error
+raises `arithmetic_failure`. All draws and calls up to failure stand.
+
+For each binary64 observation write yᵢ = Iᵢ 2⁻¹⁰⁷⁴. Maintain the
+exact sums S = ΣIᵢ and Q = ΣIᵢ² in 37 and 72 signed base-2⁶⁰ bins
+respectively. Each addend contributes at most 60 bits per bin,
+so even an Int-sized count leaves carry room in Int128. The largest
+magnitude Iᵢ needs 2,098 bits, so both totals fit their arrays.
+At the end compute Δ = nQ − S² with integers. This equals
+Σᵢ<ⱼ(Iᵢ−Iⱼ)², ensuring nonnegative variance even at huge offsets.
+
+Accumulate the volume V in axis order with binary64 precision
+and a separate exponent, allowing intermediate width or product
+exponents outside the binary64 range. Relative to this rounded V
+and the actual observations, round the two answers once to nearest
+with ties to even, retaining the sign of a negative mean that
+underflows. Exact cancellation gives positive zero.
+
+- `value` is V 2⁻¹⁰⁷⁴ S/n.
+- `standard_error` is V 2⁻¹⁰⁷⁴ √(Δ/(n²(n−1))).
+- `evaluations` equals n.
+
+For the root, scale the squared rational to include a guard bit
+at the target spacing. Integer square root of the integer quotient
+preserves the floor of the exact root. A nonzero remainder from
+either operation distinguishes values above a midpoint from ties.
+This avoids rounding variance before taking the square root.
+
+The standard error assumes independent uniform points and finite
+variance. It does not account for discretization bias or guarantee
+that rare features are sampled. The pinned stdlib supplies arrays,
+FMA and floating-point primitives. Kiln supplies engine injection,
+exact moments and the fixed budget. The box uses O(d) scratch plus
+bounded integer temporaries for fixed Float64 and Int. Expected
+work is O(nd) plus calls under uniform words. Rejection sampling
+has no finite worst-case draw bound on arbitrary streams. Ordered
+scalar draws preserve callback effects and the stream position
+even on failure.

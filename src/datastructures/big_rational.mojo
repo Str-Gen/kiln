@@ -201,19 +201,27 @@ struct BigRational(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
         return _ratio_to_float64(self._num, self._den)
 
 
-def _ratio_to_float64(numerator: BigInt, denominator: BigInt) -> Float64:
+def _ratio_to_float64(
+    numerator: BigInt, denominator: BigInt, power: Int = 0
+) -> Float64:
+    # Scale the quotient by 2^power before rounding. Internal exponents
+    # are bounded so adding either bit length remains representable.
     # Requires a positive denominator. Rounding needs no GCD reduction.
     if not numerator:
         return 0
     # Exactly representable operands below 2^53 need just one
     # binary64 division, far from the subnormal boundary.
-    if numerator.bit_length() <= 53 and denominator.bit_length() <= 53:
+    if (
+        power == 0
+        and numerator.bit_length() <= 53
+        and denominator.bit_length() <= 53
+    ):
         var x = Float64(numerator._unsigned()) / Float64(
             denominator._unsigned()
         )
         return -x if numerator._negative else x
     var sign_bit = UInt64(numerator._negative) << 63
-    var diff = numerator.bit_length() - denominator.bit_length()
+    var diff = numerator.bit_length() - denominator.bit_length() + power
     if diff > 1024:
         return bitcast[.float64](sign_bit | 0x7FF0000000000000)
     if diff < -1075:
@@ -221,16 +229,51 @@ def _ratio_to_float64(numerator: BigInt, denominator: BigInt) -> Float64:
     # Keep a guard bit if available. On the subnormal grid,
     # one unit is already 2^-1074 and must be rounded only once.
     var shift = min(1074, 53 - diff)
+    var align = shift + power
     var raw: UInt64
-    if shift > 0:
+    if align > 0:
         raw = _round_bits(
-            _left_words(numerator._words, shift), denominator._words, shift
+            _left_words(numerator._words, align), denominator._words, shift
         )
     else:
         raw = _round_bits(
-            numerator._words, _left_words(denominator._words, -shift), shift
+            numerator._words, _left_words(denominator._words, -align), shift
         )
     return bitcast[.float64](sign_bit | raw)
+
+
+def _sqrt_ratio_to_float64(a: BigInt, b: BigInt, power: Int) -> Float64:
+    # Round sqrt(a/b)*2^power directly. Require a>=0, b>0 and bounded
+    # exponents. The floor log2 of the root is e or e-1.
+    if not a:
+        return 0
+    var e = (a.bit_length() - b.bit_length()) // 2 + power
+    if e > 1024:
+        return bitcast[.float64](UInt64(0x7FF0000000000000))
+    if e < -1075:
+        return 0
+    var shift = min(1074, 53 - e)
+    # Keep one extra binary digit even on the subnormal grid. Taking
+    # the integer square root of the floor preserves the integer part.
+    var align = 2 * (shift + power + 1)
+    var quotient: List[UInt32]
+    var rest: List[UInt32]
+    if align > 0:
+        quotient, rest = _divide_words(_left_words(a._words, align), b._words)
+    else:
+        quotient, rest = _divide_words(a._words, _left_words(b._words, -align))
+    # The scaled root is below 2^55, so its square fits four words.
+    var root, tail = BigInt(_words=quotient^, negative=False)._small_root()
+    var digits = root._unsigned()
+    var sticky = Bool(tail) or Bool(rest)
+    if digits >= UInt64(1) << 54:
+        sticky = sticky or Bool(digits & 1)
+        digits >>= 1
+        shift -= 1
+    if (digits & 1) and (sticky or (digits & 2)):
+        digits += 1
+    var bits = (UInt64(1074 - shift) << 52) + (digits >> 1)
+    return bitcast[.float64](min(bits, UInt64(0x7FF0000000000000)))
 
 
 def _round_bits[

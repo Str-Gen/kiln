@@ -14,7 +14,19 @@ from .big_rational import _ratio_to_float64
 comptime _Digits = Array[Int128, 37]
 
 
-def _integer(bins: _Digits, lo: Int, hi: Int) -> BigInt:
+@inline(.always)
+def _accumulate(mut bins: _Digits, f: _Factor) -> Tuple[Int, Int128, Int128]:
+    # Add a signed term and expose both pieces for an optional L1 sum.
+    var i = f.shift // 60
+    var block = UInt128(f.mantissa) << UInt128(f.shift % 60)
+    var lo = Int128(block & UInt128(_MASK))
+    var hi = Int128(block >> 60)
+    bins[i] += Int128(f.sign) * lo
+    bins[i + 1] += Int128(f.sign) * hi
+    return i, lo, hi
+
+
+def _integer[n: Int](bins: Array[Int128, n], lo: Int, hi: Int) -> BigInt:
     # Pack normalized magnitude digits into little-endian 32-bit words.
     var words = List[UInt32](capacity=(60 * (hi - lo + 1) + 31) // 32)
     var pending = UInt128(0)
@@ -54,13 +66,7 @@ struct SummationCondition(Copyable, Movable, Sized):
         return self._count
 
     def _add(mut self, x: Float64):
-        var f = _Factor(x)
-        var i = f.shift // 60
-        var block = UInt128(f.mantissa) << UInt128(f.shift % 60)
-        var lo = Int128(block & UInt128(_MASK))
-        var hi = Int128(block >> 60)
-        self._total[i] += Int128(f.sign) * lo
-        self._total[i + 1] += Int128(f.sign) * hi
+        var i, lo, hi = _accumulate(self._total, _Factor(x))
         self._norm[i] += lo
         self._norm[i + 1] += hi
 

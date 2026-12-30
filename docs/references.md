@@ -10662,3 +10662,38 @@ rounded. Neither estimate certifies the result.
 | √x √y | 4/9 | 1.81e−7 | 1.26e−6 | 3.61e−7 | 3.80e−6 |
 | abs(x−y) | 1/3 | 1.67e−5 | 5.02e−5 | 5.70e−5 | 2.61e−5 |
 | Indicator x+y < 0.7 | 0.245 | 5.62e−4 | 3.97e−4 | 4.06e−3 | 1.01e−2 |
+
+For [naive_monte_carlo](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/naive_monte_carlo.hpp)
+use one thread, finite [0,1]², no singular boundary transforms,
+goal 0.01 and seeds 20261230 through 20261237. Use
+[Boost.Random MT19937](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/mersenne_twister.hpp)
+and [Boost.Multiprecision binary floats](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+from the same Boost checkout and license. Count calls and require
+agreement with the reported total. Boost polls asynchronously.
+Kiln takes exactly 65,536 points per seed. For x+y² the mean is
+5/6 and variance 31/180. Require absolute deviations within seven
+theoretical standard errors and reported errors within 5% of
+√(31/(180n)). Kiln reached 1.81 standard errors and 0.72% relative
+error or less. Boost took 15,593,473 to 15,853,569 calls in the
+recorded run and reached at most 1.91 standard errors and 0.021%.
+
+Independently replay Kiln's stream using two successive low 26-bit
+chunks per coordinate, first chunk high, adding half a bin on
+the 2⁻⁵² grid. Evaluate in binary64 with contraction off and sum
+both moments in `cpp_bin_float_quad`. Means, standard errors rounded
+to binary64 and the next word agreed for all eight seeds.
+
+For observation-level checks reset a UInt64 state to 20261230 per
+panel. Before each observation apply s ← 6364136223846793005 s +
+1442695040888963407 modulo 2⁶⁴. Retain the sign and fraction and
+set the exponent field to e. Reuse each sample for volumes 1,
+2^(1023−e) and 2^(e−1023). Check result bits or overflow.
+
+- For each e = 0,…,2046 take two observations and use their
+  half-sum and absolute half-difference in quad precision. Rounding
+  variance first missed 1,352 ties. Direct integer root rounding
+  agreed in all 6,141 cases including 512 overflows.
+- For every third e starting at zero take 3, 7, 17 and 31 fresh
+  observations in that order. Compare both moments and the final
+  uncertainty formula using `cpp_bin_float_100`. All 8,196 results
+  agreed including 684 overflows.

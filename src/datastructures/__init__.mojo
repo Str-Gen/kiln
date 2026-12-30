@@ -286,6 +286,7 @@ from .dense_matrix import (
     MatrixError,
 )
 from .unit_square import integrate_unit_square, SIMDSquareIntegrand
+from .monte_carlo_box import monte_carlo_box, MonteCarloEstimate
 from .quadrature import (
     exp_sinh,
     tanh_sinh,
