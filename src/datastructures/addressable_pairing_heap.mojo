@@ -237,6 +237,21 @@ struct AddressablePairingHeap[
             self._include(node^)
         return replacement^
 
+    def _remove_tree(mut self, node: Self.Link) -> Self.T:
+        self._combine(node)
+        self._size -= 1
+        return node[].value.take()
+
+    def erase(mut self, key: Self.Handle) raises PairingHeapError -> Self.T:
+        """Transfer this value out, expiring only this node's handles.
+
+        Reject expired or foreign handles without mutation. For d children
+        and g owner generations use O(1+d+log g) time and O(1) link scratch.
+        """
+        var node = self._resolve(key)
+        self._detach(node)
+        return self._remove_tree(node)
+
     def pop(mut self) raises PairingHeapError -> Self.T:
         """Transfer the top and expire its handles. Raise on empty.
 
@@ -246,6 +261,4 @@ struct AddressablePairingHeap[
         if not self._root:
             raise PairingHeapError.empty
         var root = self._root.take()
-        self._combine(root)
-        self._size -= 1
-        return root[].value.take()
+        return self._remove_tree(root)

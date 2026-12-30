@@ -11225,3 +11225,12 @@ through the handle, then size and top after each update. Drain as
 for F257. All 4,353 rows agreed. The native scan visits every active
 ID after every operation. Additional checks count move-only drops
 on equal-priority, foreign and expired replacements.
+
+For F259 run [test_pairing_erase](../tests/test_pairing_erase.mojo)
+for seeds 0 through 15 with 257 entries as in F258. Track removed
+IDs separately. Follow the same target selection, top changes and
+reverse melds. Read the selected pair, call erase and compare that
+pair, size and the new top when present. Skip all intentional
+invalid calls in Boost. All 4,112 rows matched. Native checks also
+compare the active model after every erase and remove 257 move-only
+values by original handle with just two distinct priorities.

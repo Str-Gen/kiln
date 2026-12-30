@@ -92,3 +92,21 @@ Splicing that slot to the successor repairs both directions.
 The lookup costs O(1+log g). Add O(1) link work on improvement or
 equivalence, or O(1+d) for d children on reduction, worst O(n).
 Scratch space is O(1). The operation allocates no new nodes.
+
+## F259 · Erase by handle
+
+[Example](../examples/pairing_erase.mojo) · [Tests](../tests/test_pairing_erase.mojo)
+
+`heap.erase(handle)` transfers the exact payload out, including
+when priorities tie. All copies of its handle expire. Other
+handles stay valid. A stale or foreign handle raises the same
+error as update before the heap changes, even on an empty heap.
+
+Cut the node as in update. Only its children become detached
+trees, so combining those children and linking the resulting
+root to the rest restores heap order. No sentinel or strict
+priority decrease is necessary. For d children and g owner
+generations the work is O(1+d+log g), including possible
+release of ownership records. The link algorithm needs constant
+scratch and no new allocation. Releasing identities may use
+O(1+log g) stack.
