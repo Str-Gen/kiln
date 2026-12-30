@@ -69,3 +69,51 @@ across the 64 shapes. Generic x86-64 and AddressSanitizer
 runs covered the opening and existing image-analysis
 tests and examples. AArch64 Linux coverage is limited
 to object compilation.
+
+## Opening measurements on AMD
+
+These initial measurements cover E393 only, using
+the [AMD configuration from wave 59](e-series/review-wave59.md#reproduction)
+and the [second GIL panel](references.md#boostgil-grayscale-morphology).
+Use the offset inputs unchanged. Prebuild GIL's square kernel. Each
+timed call creates, fills, consumes and releases a fresh result.
+Keep the entire result and sum its first pixel, three times pixel
+N div 2 and eleven times its last pixel. Use max(2,4096 div N)
+calls per batch. For each of three process pairs, warm up twice
+and measure seven batches. Run Kiln first in pairs one and three
+and GIL first in pair two. Pin to CPU 3 on the idle host. The
+corresponding checksums agreed across all 378 measurements.
+
+Median ± median absolute deviation in ns per image.
+
+| Image | Square side | Kiln | Boost.GIL |
+|---|---:|---:|---:|
+| 7×4 | 3 | 365 ± 1 | 578 ± 0.4 |
+| 7×4 | 7 | 342 ± 0.8 | 2,446 ± 6 |
+| 7×4 | 15 | 336 ± 0.6 | 9,118 ± 11 |
+| 65×33 | 3 | 20,982 ± 145 | 43,661 ± 95 |
+| 65×33 | 7 | 20,897 ± 155 | 257,094 ± 927 |
+| 65×33 | 15 | 18,838 ± 65 | 1,212,251 ± 932 |
+| 257×129 | 3 | 326,719 ± 6,515 | 678,219 ± 270 |
+| 257×129 | 7 | 304,035 ± 1,182 | 4,081,960 ± 1,447 |
+| 257×129 | 15 | 288,356 ± 761 | 20,130,508 ± 2,193 |
+
+Kiln specializes in rectangles. GIL's general kernel loop examines
+every mask entry, even for an all-ones square. On the largest input,
+increasing the window area by 25× raised GIL's median by about 30×.
+The queue implementation's median changed by about 12%. The smaller
+images had occasional outliers, including 135 µs for the Kiln 65×33
+case at side three. No Intel timing is inferred from this panel.
+
+For a separate 257×129 constant image of value 17 and a 15×15
+window, breakpoints on the Mojo runtime aligned allocator recorded
+two 2,056-byte index buffers and four 33,153-byte images after
+input setup. The C++ adapter made three 33,153-byte calls to
+`operator new` with its input and kernel already prepared.
+These are allocation totals over the call. They include storage
+that can be released before later allocations.
+
+| Driver | Build s | Compiler peak KiB | Text bytes | Max process KiB |
+|---|---:|---:|---:|---:|
+| Kiln | 1.42 | 369,396 | 41,661 | 11,776 |
+| Boost.GIL | 0.70 | 229,968 | 19,018 | 12,032 |

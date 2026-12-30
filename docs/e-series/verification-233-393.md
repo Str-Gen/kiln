@@ -10,8 +10,9 @@ it with later F work remains open.
 The [roadmap](../roadmap.md#remaining-work) links the 40 complete waves
 from E233 through E392 and their individual measurements. The first
 operation of wave 99, [rectangular opening](../gray-morphology.md),
-has separate correctness checks. Finish wave 99 and its cross-vendor
-benchmarks after the three remaining operations. Continue with [E394, rectangular closing](../../prompts/e-persistent.md#wave-99--grayscale-morphology).
+has separate correctness checks and [initial AMD measurements](../gray-morphology.md#opening-measurements-on-amd).
+Continue with [E394, rectangular closing](../../prompts/e-persistent.md#wave-99--grayscale-morphology).
+Wave 99 still needs three operations and cross-vendor benchmarks.
 The queue extends to E424.
 
 Two choices reflect existing coverage. E277–E280 provide
@@ -68,6 +69,13 @@ All checks below used the same frozen revision on the AMD host.
   747 passing cases. Compile with `mojo build -j 2 -O3 --fp-mode
   contract=off -I src` and add either `--target-triple
   x86_64-unknown-linux-gnu --target-cpu x86-64` or `--sanitize address`.
+* For compatibility, select earlier runners and examples whose
+  direct imports from `datastructures` name symbols defined by
+  modified modules. All 154 runners and 64 examples passed against
+  the new package. The 754 case names and all 64 example outputs
+  matched the source run. The same 154 runners passed a separate
+  source build with AddressSanitizer and the tasks’ floating-point
+  settings. Indirect consumers are covered by the full native suite.
 * The 40 new benchmark drivers built with the same optimization
   and floating-point flags and `-I build`. Timing results come from
   the separate, single-host runs in the wave reviews.
