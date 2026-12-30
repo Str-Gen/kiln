@@ -59,3 +59,29 @@ vertices strictly inside it. Consequently suppressing boundary
 rows preserves discovery distances and order at or below the
 limit. Bounds use the edges in the expanded rows only. Source
 checks, ownership and immediate termination are unchanged.
+
+## F412 · Retain predecessor edges
+
+`bfs_predecessors(graph, source, depth_limit=Int.max)` returns
+an owned BFSPredecessors snapshot. The same source, size, error
+and depth rules apply. Record one label per vertex, including
+unreachable ones. Every tree_edge stores its originating vertex,
+row position and the discovered distance. That transition only
+occurs on a white target, so the first parallel arc or shortest
+path wins. No per-edge storage or graph references survive.
+Worst-case O(V+E+1) time, O(V+1) scratch and result. Deep copies
+take O(V+1) time and space. Moves take O(1).
+
+- `len(tree)` returns vertex count. `tree.distance_to(v)`
+  returns edge count, zero at the source, −1 if unreachable or
+  outside the limit. `tree.edge_to(v)` returns the original
+  tree_edge event or None at the source and for missing paths.
+  All three take O(1) time and scratch.
+- `tree.path_to(v)` returns those events in source-to-target
+  order. Source and unreachable yield empty lists. Each parent
+  reduces distance by one, so fill an exact-size output from the
+  back in O(1+distance) time and output with O(1) scratch. An
+  unrepresentable result size raises.
+- Each query taking a vertex rejects IDs outside [0,len(tree)).
+  The records are independent of later mutations. Positions
+  should only be used with rows in the original order.

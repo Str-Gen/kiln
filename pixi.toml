@@ -418,6 +418,7 @@ test-f-series = { depends-on = [
     "test-collect-bfs-events",
     "test-bfs-events",
     "test-bfs-depth",
+    "test-bfs-predecessors",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -831,6 +832,7 @@ example-f-series = { depends-on = [
     "example-collect-bfs-events",
     "example-bfs-events",
     "example-bfs-depth",
+    "example-bfs-predecessors",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1654,6 +1656,8 @@ test-bfs-events = "mojo run -I src tests/test_bfs_events.mojo"
 example-bfs-events = "mojo run -I src examples/bfs_events.mojo"
 test-bfs-depth = "mojo run -I src tests/test_bfs_depth.mojo"
 example-bfs-depth = "mojo run -I src examples/bfs_depth.mojo"
+test-bfs-predecessors = "mojo run -I src tests/test_bfs_predecessors.mojo"
+example-bfs-predecessors = "mojo run -I src examples/bfs_predecessors.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

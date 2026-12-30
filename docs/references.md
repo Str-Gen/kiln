@@ -14197,3 +14197,34 @@ adjacency list and CSR representations.
   beyond the limit. Compare a second ordinary Boost traversal
   to the limited native traversal over 12,288 traces. Synthetic
   graphs separately reject any read of a boundary row.
+- F412 uses the same 12,288 graph, root and depth combinations.
+  Compose Boost record_distances and record_edge_predecessors
+  on tree edges. Follow predecessor descriptors back to the
+  root and reverse. Compare every distance and every ordered
+  (source, row index, target) path including absent results.
+
+### BFS event timing procedure
+
+Run [bfs_events](../benchmarks/bfs_events.mojo) and the
+[dual-host procedure](f-series/verification.md) with one CPU.
+Use prebuilt adjacency lists of n = 7, 65, 257, 4,099 and 65,539.
+Each i has edges to (i+j) mod n for j = 1, 17, 1, 0 in that
+order. Use root 0. Take max(1, floor(2048/n)) repetitions.
+Include labels, work queues, traversal, digest and destruction
+in timing. Use the same Boost visitors as the controls.
+
+- Modes 0, 1 and 2 stream, collect then consume, or stop on
+  discovery of floor(n/4). Use the C++ stop marker for 2.
+  Mode 5 streams with limit 2. Prepare the pruned reference
+  graph outside timing as for F411.
+- Mode 3 consumes ordinary BFS distance plus one, parent plus
+  one and discovery-order entry, interleaved by array offset.
+  Mode 4 uses F412 and consumes distance plus one then the
+  incoming tree event if any, in vertex order.
+
+From zero multiply by 257 and add each value, summing repetitions
+modulo 2^64. Use event value 3u + 5(v+1) + 7(i+1) + 11(d+1)
+for vertex, target, row position and depth, adding 13 for a tree
+edge and 17 for a black target. For allocation checks include
+setup, reduce to n = 7 and 257, one sample and one then two
+repetitions.
