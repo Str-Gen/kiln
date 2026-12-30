@@ -88,3 +88,47 @@ Run `pixi run test-mean-excess` for the
 [exact moment checks](../tests/test_mean_excess.mojo)
 and `pixi run example-mean-excess` for
 [pooled shortfalls](../examples/mean_excess.mojo).
+
+## E327 · Fit a generalized Pareto tail
+
+`tail.fit()` returns an independent `ParetoTail[upper]`.
+Require at least two peaks and at least two distinct
+selected levels. Raise `insufficient_samples` or
+`constant_sample` respectively. The model stores u and
+the empirical rate p = k/n separately from its shape ξ
+and conditional scale β. Use the same positive-distance
+convention for shortfalls and exceedances.
+
+Match the population moments of a generalized Pareto
+excess distribution, whose mean and variance in the
+finite-variance regime are β/(1−ξ) and
+β²/((1−ξ)²(1−2ξ)). Substitution of E/k and D/k² gives
+
+```text
+ξ = (D − E²) / (2D)
+β = E (D + E²) / (2kD)
+```
+
+Evaluate these fractions before rounding either parameter.
+The exponent cancels in ξ and occurs once in β. A tiny
+positive variance may round to zero on its own and still
+produce a valid fit. Report `arithmetic_overflow` for a
+nonfinite rounded parameter. Exact zero shape gives the
+exponential limit. This is a population-moment estimator.
+It provides no automatic choice of threshold or guarantee
+that the selected levels follow a Pareto law.
+
+Alternatively construct `ParetoTail[upper](u,p,ξ,β)`
+directly. Require finite u, 0 < p ≤ 1, finite ξ and
+finite positive β. Otherwise raise `nonfinite_input`,
+`invalid_probability` or `invalid_fit`, in that order.
+Directly supplied shapes may also describe laws without
+finite variance. Access the four numbers by value with
+`threshold()`, `rate()`, `shape()` and `scale()`.
+All operations borrow their arguments without mutation
+and use bounded time and space under the E326 limits.
+
+Run `pixi run test-tail-fit` for the
+[synthetic fits](../tests/test_tail_fit.mojo) and
+`pixi run example-tail-fit` for a
+[small sample](../examples/tail_fit.mojo).

@@ -246,3 +246,82 @@ struct ThresholdTail[upper: Bool = True](Copyable, Movable, Sized):
         """
         var k = BigInt(self._k)
         return _rounded(self._scatter(self._sum()), k * k, 2 * self._unit())
+
+    def fit(self) raises StatisticsError -> ParetoTail[Self.upper]:
+        """Fit excesses by population moments in bounded time and space.
+
+        Return an independent model with the empirical tail rate.
+        Require at least two peaks and nonzero variance, raising
+        insufficient_samples or constant_sample. Reject a nonfinite
+        rounded parameter with arithmetic_overflow. No mutation.
+        """
+        if self._k < 2:
+            raise StatisticsError.insufficient_samples
+        var total = self._sum()
+        var d = self._scatter(total)
+        if not d:
+            raise StatisticsError.constant_sample
+        var e = self._excess(total)
+        var square = e * e
+        var twice = d + d
+        var shape = _rounded(d - square, twice, 0)
+        var scale = _rounded(
+            e * (d + square), twice * BigInt(self._k), self._unit()
+        )
+        return ParetoTail[Self.upper](
+            self._threshold, self.rate(), shape, scale
+        )
+
+
+struct ParetoTail[upper: Bool = True](ImplicitlyCopyable):
+    """Generalized Pareto excess model with a separate peak probability.
+
+    The default upper side models distance above the threshold.
+    Lower tails use positive shortfalls. Scalar operations use O(1)
+    time and space. Instances are self-contained values.
+    """
+
+    var _threshold: Float64
+    var _rate: Float64
+    var _shape: Float64
+    var _scale: Float64
+
+    def __init__(
+        out self,
+        threshold: Float64,
+        rate: Float64,
+        shape: Float64,
+        scale: Float64,
+    ) raises StatisticsError:
+        """Require finite parameters, rate in (0,1] and positive scale.
+
+        Reject a nonfinite cutoff with nonfinite_input, invalid rate
+        with invalid_probability and invalid shape or scale with invalid_fit.
+        Zero shape gives the exponential limit.
+        """
+        if not isfinite(threshold):
+            raise StatisticsError.nonfinite_input
+        if not (rate > 0 and rate <= 1):
+            raise StatisticsError.invalid_probability
+        if not isfinite(shape) or not isfinite(scale) or scale <= 0:
+            raise StatisticsError.invalid_fit
+        self._threshold = threshold
+        self._rate = rate
+        self._shape = shape
+        self._scale = scale
+
+    def threshold(self) -> Float64:
+        """Original cutoff, including its sign for lower tails."""
+        return self._threshold
+
+    def rate(self) -> Float64:
+        """Unconditional probability assigned to the fitted side."""
+        return self._rate
+
+    def shape(self) -> Float64:
+        """Generalized Pareto shape of the positive excesses."""
+        return self._shape
+
+    def scale(self) -> Float64:
+        """Positive conditional scale in the observation units."""
+        return self._scale

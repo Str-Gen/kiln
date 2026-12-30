@@ -12001,3 +12001,36 @@ means and the latter population variance to within
 passed within 1.7×10⁻¹⁶ on that scale. Splitting each
 stream at s modulo its length and merging at each of
 the five native widths gave identical results.
+
+For E327 use `stats<tag::pot_quantile<Side>>` on long
+doubles with `pot_threshold_value=u`. Supply raw values
+including all ties and nonpeaks. After the final update
+take `peaks_over_threshold` once. Elements 2 and 1 of
+the zero-based tuple are ξ and βp^ξ respectively.
+Recover the conditional scale by multiplying element 1
+by p^(−ξ). All 4,096 comparisons passed within 2.9×10⁻¹⁶
+times max(1, |reference|) against a 5×10⁻¹⁴ limit. Check
+all five native widths using the E326 split. Query the
+Boost estimator after the last sample, since its result
+method overwrites internal raw sums.
+
+For a separate exact comparison use
+[Boost.Multiprecision cpp_int.hpp](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+at the same superproject and license. Use s = 0,…,8191
+and generate positive binary64 values V(j) by bit pattern.
+Take raw exponent (181s+83j) mod 2047, omitting 83j for
+s divisible by 4. Set the fraction to the low 52 bits
+of (s+1)×6364136223846793005+j×1442695040888963407,
+then set bit zero. Use u = −V(0) if s is divisible by 3
+and 0 otherwise. Insert V(j) for j = 1,…,2+(s mod 17).
+For odd s negate all observations and u and use the lower
+side. Express raw levels as integers in units of 2⁻¹⁰⁷⁴
+and evaluate the [moment and fit ratios](threshold-tails.md#e327--fit-a-generalized-pareto-tail).
+For each ratio use integer bit lengths and a shifted
+comparison to find its leading exponent e. Round directly
+at 2^max(−1074,e−52) by comparing twice the remainder
+with the divisor, choosing even on ties. Compare the
+three empirical results and the two model parameters
+by bits, recording overflow of either parameter as one
+rejection. All 40,875 fields agreed, including 85 rejected
+fits.
