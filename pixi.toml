@@ -304,6 +304,7 @@ test-f-series = { depends-on = [
     "test-tuple-partial",
     "test-tuple-fused",
     "test-sample-splitters",
+    "test-bucket-counts",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -603,6 +604,7 @@ example-f-series = { depends-on = [
     "example-tuple-partial",
     "example-tuple-fused",
     "example-sample-splitters",
+    "example-bucket-counts",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1198,6 +1200,8 @@ test-tuple-fused = "mojo run -I src tests/test_tuple_fused.mojo"
 example-tuple-fused = "mojo run -I src examples/tuple_fused.mojo"
 test-sample-splitters = "mojo run -I src tests/test_sample_splitters.mojo"
 example-sample-splitters = "mojo run -I src examples/sample_splitters.mojo"
+test-bucket-counts = "mojo run -I src tests/test_bucket_counts.mojo"
+example-bucket-counts = "mojo run -I src examples/bucket_counts.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

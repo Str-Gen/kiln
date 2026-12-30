@@ -1,6 +1,10 @@
 """Deterministic sampling and stable bucket distribution."""
 
+from std.bit import pop_count
 from std.collections import ImmSpan
+from std.sys import simd_width_of
+from ._lane_mask import _lane_mask
+from .bounds import _bound_index
 
 
 enum SampleSortError(Equatable, ImplicitlyCopyable, Writable):
@@ -81,3 +85,62 @@ struct SampleSplitters[
     def bucket_count(self) -> Int:
         """Return one plus the number of cuts in O(1)."""
         return len(self._cuts) + 1
+
+    @inline(.always)
+    def bucket(self, value: Self.T) -> Int:
+        """Count cuts strictly before value. Equal keys go left.
+
+        O(1+log b) time and O(1) scratch. No cuts gives zero. No changes
+        or retained references.
+        """
+        return _bound_index(self.cuts(), value, Self._before)
+
+    def counts(self, values: ImmSpan[Self.T, _]) -> List[Int]:
+        """Borrow n keys and return b counts, all zero for empty input.
+
+        O(b+n(1+log b)) work and O(1) extra space beyond the output.
+        """
+        var result = List[Int](length=self.bucket_count(), fill=0)
+        for value in values:
+            result[self.bucket(value)] += 1
+        return result^
+
+
+def bucket_counts_simd[
+    d: DType, descending: Bool, //, width: Int = simd_width_of[d]()
+](
+    plan: SampleSplitters[Scalar[d], descending=descending],
+    values: ImmSpan[Scalar[d], _],
+) -> List[Int]:
+    """Count borrowed numeric keys with the same ordering as plan.counts.
+
+    For at most 16 cuts scan once per cut, with scalar tails and no
+    padding. O(b+n(b-1)) lane work and O(width) extra space. Use binary
+    counts for width one, shorter inputs and more cuts. No NaNs.
+    """
+    comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid bucket width"
+    var n = len(values)
+    var cuts = plan.cuts()
+    if width == 1 or n < width or len(cuts) > 16:
+        return plan.counts(values)
+    var result = List[Int](capacity=plan.bucket_count())
+    var remaining = n
+    for cut in cuts:
+        # Count a nested suffix of the key order. No conflicting writes.
+        var after = 0
+        var i = 0
+        while n - i >= width:
+            # SAFETY: only complete groups with scalar alignment.
+            var group = values.unsafe_ptr().unsafe_load[width=width](i)
+            comptime if descending:
+                after += Int(pop_count(_lane_mask(group.lt(cut))))
+            else:
+                after += Int(pop_count(_lane_mask(group.gt(cut))))
+            i += width
+        while i < n:
+            after += Int(plan._before(cut, values[i]))
+            i += 1
+        result.append(remaining - after)
+        remaining = after
+    result.append(remaining)
+    return result^

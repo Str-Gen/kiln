@@ -11996,3 +11996,33 @@ and both ascending and descending order. For F297 take the
 [specified midpoint samples](sample-sort.md#f297--choose-reproducible-splitters).
 Use boost::sort::spinsort on that sample. Emit the bucket
 count followed by each selected quantile.
+
+For F298 stable-sort the complete keys separately with spinsort.
+For each ordered cut walk forward through keys up to and including
+the cut. Emit the count since the previous boundary, then the
+unconsumed count for the last bucket. Compare the 37,008 histograms
+with the native binary and vector paths on Int32 keys.
+
+### Bucket timing procedure
+
+Run [bucket_counts.mojo](../benchmarks/bucket_counts.mojo) under
+the [shared procedure](f-series/verification.md) with the Sort
+checkout above. Also use [Boost.Range](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494)
+at `7481e429b023655a6e77799d5f2cf4788145d494`, Boost Software
+License 1.0, `include/boost/range/algorithm/lower_bound.hpp`.
+
+Generate n = 7, 65, 257, 4,099 and 65,539 Int32 values with the
+F297 recurrence and reduce bits 33 through 63 modulo 4096. Skip
+one leading sentinel. In mode 0 construct a plan with b = 8 and
+oversampling 8 including sample sorting, cut copies and destruction.
+Use the F297 control and 64 repetitions. Consume all cuts.
+For modes 1 through 5 prepare b = 2, 8, 17, 32 and 8 buckets
+respectively. Use cuts floor(4096j/b) for j from 1 to b−1. For
+mode 5 replace keys whose zero-based position is not divisible
+by 23 with 2048. Each repetition returns a fresh histogram.
+Use max(1, floor(8192/n)) repetitions. Compare widths 1, 4,
+8 and 16 with range::lower_bound per key. Consume the counts.
+Both checksum loops start at zero and apply h ← 65599h + field
+modulo 2⁶⁴. For allocation counts keep sizes through 4,099 with
+one sample, no warmup and either one or two repetitions. Then
+double just the histogram repetitions.

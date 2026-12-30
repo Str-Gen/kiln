@@ -36,3 +36,33 @@ Both queries take O(1). Sampling costs O(1+m log(m+1)) work and
 O(m) scratch. Explicit cuts and plan copies cost O(b) work with
 O(b) output storage. Moving a plan takes O(1). Costs assume
 constant-time element operations.
+
+## F298 · Count values by bucket
+
+`plan.bucket(value)` returns the number of cuts strictly before
+value in the chosen order. Binary search finds the first cut
+that does not precede it. Thus equality belongs on the earlier
+side and repeated cuts leave empty buckets. With no cuts return
+zero. This takes O(1+log b) time and O(1) space.
+
+`plan.counts(values)` returns b counts in bucket order, all zero
+on empty input. Each value increments one counter, so the sum
+equals the input length. Work is O(b+n(1+log b)) with O(1)
+scratch beyond the output. Both operations borrow without
+changing or retaining inputs. Use the same order as at setup.
+
+`bucket_counts_simd(plan, values)` accepts integer and floating
+point SIMD scalar keys under that same order. For up to 16 cuts,
+count the values strictly after each cut. The counts form a
+nonincreasing sequence from n to zero when extended with both
+endpoints. Adjacent differences give the histogram. Each mask
+covers a complete group with ordinary element alignment and
+the last partial group runs scalar. No padding is required.
+Width defaults to the target width. Pass a power of two from
+1 through 64 explicitly to force a width. With width one, a
+shorter input or more than 16 cuts, use binary search.
+
+The vector path uses O(b + n(b−1)) scalar lane work for bounded
+b and O(width) scratch beyond the b returned counts. It can read
+the span once per cut. Prefer the scalar API when inputs are
+small or many cuts would require multiple scans.
