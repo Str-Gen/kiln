@@ -73,6 +73,14 @@ Check each numerical contract for floating-point options such as
 | [Replace a URI authority](uri-editor.md#f238--authority) | `example-uri-authority` |
 | [Protect path delimiters](uri-editor.md#f239--path) | `example-uri-path` |
 | [Set a query and keep the fragment](uri-editor.md#f240--query) | `example-uri-query` |
+| [Pull one LF-delimited record](line-filters.md#f241--pull-one-line) | `example-line-splitter` |
+| [Select lines with an owned predicate](line-filters.md#f242--select-lines-in-order) | `example-line-selector` |
+| [Rewrite once and drain in stages](line-filters.md#f243--rewrite-once-and-drain) | `example-line-writer` |
+| [Flush filtered lines to a short sink](line-filters.md#f244--flush-a-complete-filter) | `example-line-filter` |
+| [Keep stable objects in a fixed ring](pointer-ring.md#f245--store-stable-objects) | `example-pointer-ring` |
+| [Transfer owners and recover evictions](pointer-ring.md#f246--transfer-with-eviction) | `example-pointer-ring-transfer` |
+| [Rotate full and partial rings](pointer-ring.md#f247--rotate-either-ring) | `example-ring-rotation` |
+| [Clone with a custom payload rule](pointer-ring.md#f248--clone-live-payloads) | `example-pointer-ring-clone` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

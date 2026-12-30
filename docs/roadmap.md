@@ -126,6 +126,8 @@ See the last row for the latest reviewed F-series group.
 | F229–F232 | [Numbered groups, captured spans and replacement references](regex-captures.md) | [Wave 58](f-series/review-wave58.md) |
 | F233–F236 | [Immutable JSON replacement, insertion and removal](json-edits.md) | [Wave 59](f-series/review-wave59.md) |
 | F237–F240 | [Scheme, authority, path and query setters](uri-editor.md) | [Wave 60](f-series/review-wave60.md) |
+| F241–F244 | [Resumable line filters](line-filters.md) | [Wave 61](f-series/review-wave61.md) |
+| F245–F248 | [Bounded owners, eviction, rotation and cloning](pointer-ring.md) | [Wave 62](f-series/review-wave62.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

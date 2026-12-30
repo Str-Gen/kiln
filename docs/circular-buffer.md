@@ -1,5 +1,8 @@
 # CircularBuffer
 
+See [rotation](pointer-ring.md#f247--rotate-either-ring) for signed
+shifts and the related circular buffer of unique owners.
+
 Run `pixi run example-circular-buffer` to keep the last three events
 and recover the oldest one. A `CircularBuffer[T](capacity)` owns a
 fixed number C of slots. Use [BoundedQueue](queue-adapters.md) when

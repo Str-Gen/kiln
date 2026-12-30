@@ -1,5 +1,8 @@
 # Owning pointers in a sequence or sorted map
 
+Use an [owning circular buffer](pointer-ring.md) for bounded storage
+with rotation and explicit recovery of displaced objects.
+
 [Sequence](../examples/pointer_vector.mojo) · [Transfer](../examples/pointer_transfer.mojo) · [Clone](../examples/pointer_clone.mojo) · [Map](../examples/pointer_map.mojo) · [Review](f-series/review-wave36.md)
 
 Keep a resource at one address while changing its position, moving

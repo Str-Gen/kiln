@@ -25,14 +25,14 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
 | `container` | Implemented | [Static](static-vector.md), [small](small-vector.md) and [stable](blue1/stable_vector.md) vectors, [DeVector](blue1/devector.md), [flat](flat-containers.md) and [ordered](ordered-map-multiset.md) collections, [FlatMultiMap](blue1/flat_multimap.md), [ForwardList](forward-list.md) and [linked deque range transfer](addressable-storage.md) | Allocator policies |
-| `circular_buffer` | Implemented | [CircularBuffer](circular-buffer.md) with eviction and borrowed spans, [space-optimized buffer](addressable-storage.md) | Custom allocator policies |
-| `unordered` | Implemented | [HashMap and HashSet](scalar-hash-containers.md) with [optional SIMD](hash-probing.md), [HashMultiSet](blue1/hash_multiset.md), [HashMultiMap](hash-multimap.md) | Concurrent maps and sets |
+| `circular_buffer` | Implemented | [CircularBuffer](circular-buffer.md) with eviction, [rotation](pointer-ring.md#f247--rotate-either-ring) and borrowed spans, [space-optimized buffer](addressable-storage.md) | Custom allocator policies |
+| `unordered` | Implemented | [HashMap and HashSet](scalar-hash-containers.md) with [optional SIMD](hash-probing.md) and [batch operations](hash-batches.md), [HashMultiSet](blue1/hash_multiset.md), [HashMultiMap](hash-multimap.md) | Concurrent maps and sets |
 | `bimap`, `multi_index` | Implemented | [BiMap](bimap.md), [ManyToOne](blue1/many_to_one.md), [MultiIndex](multi-index.md), [RankedMultiMap](blue1/ranked_multimap.md), [RandomAccessIndex](blue1/random_access_index.md) | Arbitrary combinations of indices on one collection |
 | `heap` | Implemented | [D-ary, binomial, Fibonacci, pairing and skew heaps](heaps.md), [mutable d-ary handles](blue1/handle_heap.md) and [addressable Fibonacci priorities](addressable-storage.md) | Stable references across melds |
 | `icl` | Implemented | [Joining sets and maps](interval-algebra.md), [split sets](blue1/split_interval_set.md) and [split maps](blue1/split_interval_map.md) | General open and closed endpoint policies |
 | `dynamic_bitset`, `bloom` | Implemented | [DynamicBitSet](dynamic-bitset.md), [block import/export](blue1/bit_blocks.md), [rank and select](blue1/bit_select.md), [BloomFilter](blue1/bloom_filter.md), [blocked Bloom keys and packed queries](packed-masks.md#blocked-bloom-membership) | Multiple blocks per key and custom block types |
 | `intrusive` | Implemented | [Borrowed record lists, multiple hooks and a queue](intrusive.md), [AVL multiset](intrusive-avl.md) and [independent hash indices](intrusive-hash.md) | Intrusive treaps and automatic unlink |
-| `ptr_container` | Implemented | [Sequences of unique owners, cloning, transfer and sorted maps](pointer-container.md) | Unordered containers and circular buffers |
+| `ptr_container` | Implemented | [Sequences of unique owners, cloning, transfer and sorted maps](pointer-container.md), [owning circular buffers](pointer-ring.md) | Unordered containers |
 | `flyweight`, `pool` | Implemented | [Contiguous byte runs, object blocks and generic interning](block-pools.md), [StringPool](blue1/string_pool.md), [SlotArena](blue1/slot_arena.md) | Global factories and custom upstream allocators |
 | `assign` | Implemented | [Bounded generation, repetition, extension and fixed-array output](sequence-builder.md) | Associative container insertion |
 | `poly_collection` | Implemented | [Typed segments, iteration and stable selection](variant-collection.md) | Runtime type registration |
@@ -127,7 +127,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
 | `program_options` | Implemented | [Command-line options, settings and typed values](program-options.md) | Notifications and custom option styles |
-| `iostreams` | Implemented | [Byte devices, newline filters, counters and tees](byte-streams.md) | File devices and compression |
+| `iostreams` | Implemented | [Byte devices, newline filters, counters and tees](byte-streams.md), [incremental line filters](line-filters.md) | File devices and compression |
 | `chrono` | Implemented | [Exact conversions between integer tick periods](civil-time.md) | Host clocks and process time |
 | `signals2` | Implemented | [Ordered callbacks, scoped links, blocking and results](event-signal.md) | Thread-safe calls and stored capturing callbacks |
 | `filesystem` | Implemented | [Lexical POSIX paths and relative routes](posix-path.md) | Directory traversal, Windows roots and file operations |

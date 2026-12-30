@@ -1,5 +1,8 @@
 # Byte streams and newline filters
 
+Use [line filters](line-filters.md) for whole LF-delimited records,
+selection and rewriting across input and output boundaries.
+
 Operate on memory supplied by the caller. All counts and positions
 are byte counts. These devices do no decoding, file access or
 allocation. Keep the underlying storage alive and fixed in size.

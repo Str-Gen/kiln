@@ -1,5 +1,8 @@
 # Scalar HashMap and HashSet
 
+See [batch operations](hash-batches.md) for ordered duplicate handling,
+merging and reading entries into caller-supplied storage.
+
 Native CPU-only Mojo, based on CLRS,
 *Introduction to Algorithms*, **fourth edition, Chapter 11**, especially §11.4
 (open addressing, linear probing, and deletion markers). This is an original
