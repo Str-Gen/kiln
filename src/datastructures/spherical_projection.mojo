@@ -128,8 +128,19 @@ struct Mercator(_Forward, _Inverse):
         comptime V = SIMD[.float64, w]
         if abs(lat).eq(90).reduce_or():
             raise SphericalError.coordinate
-        var x = lon - V(self._lon)
-        x = _wrap[w](x)
+        var center = V(self._lon)
+        var d = lon - center
+        var x = _wrap[w](d)
+        if abs(d).ge(180).reduce_or():
+            # Near a full turn subtract the half turns first. If the
+            # difference rounds to the cut, use the TwoSum residual
+            # to distinguish the two sides. Exact ties map west.
+            var half = d.lt(0).select(V(-180), V(180))
+            var residual = (lon - half) - (center + half)
+            var t = d - lon
+            var err = (lon - (d - t)) + (-center - t)
+            x = abs(d).gt(270).select(residual, x)
+            x = abs(d).eq(180).select(err.lt(0).select(V(180), V(-180)), x)
         var t = sin(lat * V(_Rad)) / sin((90 - abs(lat)) * V(_Rad))
         return x * V(_Rad), asinh(t)
 

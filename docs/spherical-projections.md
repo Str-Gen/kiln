@@ -24,7 +24,11 @@ roundoff differences between lane widths.
 `Mercator(meridian=0)` requires a finite longitude in
 [−180,180]. Subtract the central meridian, wrap the
 difference to [−180,180) and convert to radians for x.
-The opposite meridian uses the western edge. At latitude φ
+The opposite meridian uses the western edge. Preserve
+tiny differences crossing the dateline by subtracting half
+turns first. Use the exact subtraction residual to choose
+the side if rounding alone places a point at the cut. In
+that case x can round to positive π. At latitude φ
 in radians, y = asinh(tan φ), equal to
 log(tan(π/4 + φ/2)). Its derivative is sec φ, the same
 scale factor as along a parallel. Compute the cosine as

@@ -20,6 +20,21 @@ def test_equator_and_cut() raises:
             _ = Mercator(bad)
 
 
+def test_seam_residual() raises:
+    var west = nextafter(Float64(180), Float64(0))
+    var p = SphericalPoint(-180, 0)
+    var m = Mercator(west)
+    near(m.forward(p).x, (180 - west) * RAD, 1e-29)
+    # A true difference just below 180 rounds to exactly 180.
+    var a = Mercator(-2e-14)
+    var b = SphericalPoint(west, 0)
+    assert_true(a.forward(b).x > 3)
+    var sites = List[SphericalPoint](length=17, fill=b)
+    comptime for w in [1, 2, 4, 8]:
+        for z in a.forward_many[w](sites):
+            assert_true(z.x > 3)
+
+
 def test_both_poles() raises:
     var m = Mercator()
     for s in [-1, 1]:
