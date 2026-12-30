@@ -268,6 +268,25 @@ struct WindowsPath(Copyable, Equatable, Movable, Writable):
         """
         return StringSpan(self._text)[byte = self._filename_start[width]() :]
 
+    def parent_path[
+        width: Int = 1
+    ](self) -> StringSpan[String._InteriorOrigin[origin_of(self._text)]]:
+        """Borrow the original prefix until move or drop, using parts widths.
+
+        Preserve roots and empty paths. A trailing separator removes only
+        the final separator run. O(1 + removed bytes + width) work and
+        O(width) scratch.
+        """
+        var text = StringSpan(self._text)
+        if self._root.after == text.byte_length():
+            return text
+        var start = self._filename_start[width]()
+        var before = text.as_bytes()[self._root.after : start]
+        var i = _find_lane[width, False, True](before, _Separator())
+        if i == len(before):
+            return self.root_path()
+        return text[byte = 0 : self._root.after + i + 1]
+
     def parts[
         width: Int = 1
     ](

@@ -109,3 +109,15 @@ Keep dot components literally. End the borrow before the owner
 moves, changes or drops. Search the relative bytes backward in
 O(1 + filename bytes + width) work and O(width) scratch using
 1 (scalar default), 2, 4, 8, 16, 32 or 64 lanes.
+
+## F430 · Parent path
+
+`parent_path[width]()` borrows a prefix of the original path.
+An empty relative path leaves the entire spelling intact, even
+with repeated root separators. Otherwise remove the last name
+and its preceding separator run, preserving the root name and
+one root directory separator. A final separator means the name
+is empty. Dot and dot-dot are ordinary names. No normalization
+or drive lookup. End the borrow before the owner moves, changes
+or drops. Use the same widths as filename. Time is O(1 + bytes
+removed + width) and scratch is O(width).

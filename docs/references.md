@@ -14505,3 +14505,6 @@ a.b:c and /d.e/f. Compare the original input and equal byte
 spelling of each result on 16,875 paths, native width 16.
 
 - F429 compares filename(), including empty and trailing cases.
+- F430 compares parent_path(), preserving redundant root separators
+  only for a path with no relative part. Check common slash parents
+  against pinned std.os.path.dirname and span addresses directly.
