@@ -145,5 +145,38 @@ def test_deterministic_partition_model() raises:
         check_model(sets, labels)
 
 
+def test_make_set_survives_rollback() raises:
+    var sets = RollbackDisjointSet(0)
+    assert_equal(sets.make_set(), 0)
+    assert_equal(sets.make_set(), 1)
+    check_model(sets, [0, 1])
+    _ = sets.union(0, 1)
+    var before = sets.snapshot()
+    var copy = sets.copy()
+    assert_equal(sets.make_set(), 2)
+    assert_equal(sets.make_set(), 3)
+    assert_equal(sets.snapshot(), before)
+    _ = sets.union(2, 3)
+    assert_equal(sets.union(1, 3), sets.find_set(2))
+    check_model(sets, [0, 0, 0, 0])
+    sets.rollback(before)
+    check_model(sets, [0, 0, 2, 3])
+    sets.rollback(0)
+    check_model(sets, [0, 1, 2, 3])
+    check_model(copy, [0, 0])
+    with assert_raises():
+        _ = sets.find_set(4)
+    with assert_raises():
+        _ = sets.union(4, 0)
+    # Every element may still be merged: history has one slot per element.
+    for i in range(4, 200):
+        assert_equal(sets.make_set(), i)
+    for i in range(1, 200):
+        _ = sets.union(0, i)
+    assert_equal(sets.component_count(), 1)
+    sets.rollback(100)
+    assert_equal(sets.component_count(), 100)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

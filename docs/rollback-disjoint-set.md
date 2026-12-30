@@ -1,6 +1,7 @@
 # Rollback disjoint-set union
 
 `RollbackDisjointSet(n)` owns a partition of dense integer IDs `[0,n)`.
+`make_set()` appends ID n.
 It retains union by size and avoids path compression so queries leave the
 forest unchanged. Temporary constraints and backtracking use snapshots.
 The [offline connectivity scheduler](blue1/offline_connectivity.md) uses
@@ -15,12 +16,13 @@ needed for fixed integer IDs.
 |---|---|---|
 | Construction | Reject negative n; zero creates an empty partition | O(n+1) |
 | `copy()` | Independent owned forest and history, including current snapshots | O(n+1) |
-| `len(sets)` | Fixed element count | O(1) |
+| `len(sets)` | Element count | O(1) |
+| `make_set()` | Append a singleton and return its ID; not undone by rollback | O(1) amortized, O(n+1) worst |
 | `component_count()` | Current component count, zero for empty input | O(1) |
-| `leader(i)` | Read representative; it may change on merge/rollback | O(log(n+1)) |
+| `leader(i)`, `find_set(i)` | Read representative; it may change on merge/rollback | O(log(n+1)) |
 | `same(a,b)` | Read whether two IDs share a component | O(log(n+1)) |
 | `size(i)` | Read component cardinality | O(log(n+1)) |
-| `merge(a,b)` | Join components and return leader; equal sizes keep left root | O(log(n+1)) |
+| `merge(a,b)`, `union(a,b)` | Join components and return leader; equal sizes keep left root | O(log(n+1)) |
 | `snapshot()` | Return an integer history depth | O(1) |
 | `rollback(token)` | Undo k successful merges to restore a valid prefix | O(k+1) |
 
@@ -55,8 +57,8 @@ the parent's size, and restoring the child entry splits the components exactly.
 The component counter decreases/increases once per logged merge/undo.
 
 At most n-1 successful merges can be live. The implementation initializes n
-history slots and uses a logical depth, with no buffer growth or shrinking in
-merge or rollback. Even copies retain initialized slots, so there is no hidden
+history slots, adds one per `make_set`, and uses a logical depth, with no buffer
+growth or shrinking in merge or rollback. Even copies retain initialized slots, so there is no hidden
 amortized allocation term in subsequent merges. Total owned storage is O(n+1),
 including unused history slots, and each undo is worst-case O(1). Rollback does
 not reclaim capacity. Destruction is O(n+1).

@@ -16,8 +16,10 @@ def _check_rollback_size(count: Int) raises:
 
 
 struct RollbackDisjointSet(Copyable, Movable, Sized):
-    """Own a reversible partition of fixed integer IDs in [0, n).
+    """Own a reversible partition of integer IDs in [0, n).
 
+    make_set, union and find_set are the CLRS names (4th ed., §19.1);
+    union and find_set are the same operations as merge and leader.
     Construction/copy and storage are O(n+1). Queries and merges are
     O(log(n+1)) worst case; queries never mutate. History has n slots,
     avoiding allocations during merge/rollback, including after copying.
@@ -44,12 +46,24 @@ struct RollbackDisjointSet(Copyable, Movable, Sized):
         self._components = count
 
     def __len__(self) -> Int:
-        """Return the fixed element count in O(1), including zero."""
+        """Return the element count in O(1), including zero."""
         return len(self._parent_or_size)
 
     def component_count(self) -> Int:
         """Return the current component count in O(1); zero when empty."""
         return self._components
+
+    def make_set(mut self) -> Int:
+        """Append a singleton and return its ID, the previous len(self).
+
+        This is not a logged merge: rollback keeps the new element and
+        undoes only its merges, and all snapshots stay valid. Amortized
+        O(1), worst O(n) when the buffers grow.
+        """
+        self._parent_or_size.append(-1)
+        self._history.append(_Merge(0, 0, 0))
+        self._components += 1
+        return len(self) - 1
 
     def _check_index(self, item: Int) raises:
         if item < 0 or item >= len(self):
@@ -68,6 +82,10 @@ struct RollbackDisjointSet(Copyable, Movable, Sized):
         """
         self._check_index(item)
         return self._leader(item)
+
+    def find_set(self, item: Int) raises -> Int:
+        """Read a representative. Textbook name for leader."""
+        return self.leader(item)
 
     def same(self, left: Int, right: Int) raises -> Bool:
         """Read connectivity in O(log(n+1)); reject either invalid ID."""
@@ -104,6 +122,11 @@ struct RollbackDisjointSet(Copyable, Movable, Sized):
         self._parent_or_size[child] = parent
         self._components -= 1
         return parent
+
+    def union(mut self, left: Int, right: Int) raises -> Int:
+        """Join two components, returning their leader. Textbook name for merge.
+        """
+        return self.merge(left, right)
 
     def snapshot(self) -> Int:
         """Return history depth in O(1), initially zero even when empty.
