@@ -144,6 +144,7 @@ stems. The initializer remains the compatibility layer.
 | F373–F376 Option sources | `OptionSchema.environment`, `CommandQuoting`, `split_command_line`, `OptionSchema.help_text` | [Explicit environment pairs, command splitting and option descriptions](program-options.md) |
 | F377–F380 Projected owner sets | `PointerKey`, `PointerHashSet` | [Read-only residents, duplicate recovery, extraction and transfer between projections](pointer-hash.md) |
 | F381–F384 Property tree edits | `PropertyTree.reverse_children`, `sort_children`, `erase_children`, `clone_subtree` | [Reordering, bulk removal and detached subtree copies](property-tree.md) |
+| F385–F388 Regex syntax | `ByteRegex` groups, boundaries, `ignore_case` and `state_limit` | [Noncapturing groups, boundaries, case folding and counts](byte-regex.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

@@ -217,6 +217,10 @@ Check each numerical contract for floating-point options such as
 | [Sort siblings stably](property-tree.md#f382--sort-siblings-stably) | `example-sort-children` |
 | [Remove children by name](property-tree.md#f383--erase-all-children-with-one-name) | `example-erase-children` |
 | [Clone a detached subtree](property-tree.md#f384--clone-a-detached-subtree) | `example-clone-subtree` |
+| [Group without captures](byte-regex.md#f385--noncapturing-groups) | `example-regex-noncapturing` |
+| [Match at an ASCII word boundary](byte-regex.md#f386--ascii-word-boundaries) | `example-regex-boundaries` |
+| [Ignore ASCII case](byte-regex.md#f387--ascii-case-insensitive-patterns) | `example-regex-ignore-case` |
+| [Limit a counted repetition](byte-regex.md#f388--counted-repetition) | `example-regex-counts` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
