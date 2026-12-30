@@ -24,6 +24,13 @@ def _check(g: List[IntRect]) raises:
                 count += 1
     assert_equal(count, len(r.pairs))
     assert_equal(peak, r.peak_active)
+    # A query expands one boundary path and the hits, each with two children.
+    var levels = 1
+    while 1 << (levels - 1) < len(g):
+        levels += 1
+    assert_true(
+        r.examined <= SIMD[.uint128, 1](2 * len(g) * (levels + 1) + 2 * count)
+    )
 
 
 def test_all_small_pairs() raises:
@@ -64,6 +71,21 @@ def test_high_peak_and_dense_output() raises:
     assert_equal(len(r.pairs), 0)
     assert_true(r.examined < 1000000)
     _check(List[IntRect](length=257, fill=IntRect(0, 0, 0, 0)))
+
+
+def test_nested_tops_and_shared_bottoms() raises:
+    for n in [1, 2, 3, 4, 5, 8, 9, 31, 32, 33, 64, 65]:
+        var g = List[IntRect]()
+        for i in range(n):
+            # Nested in y, leaving in another order than they arrive.
+            g.append(IntRect(i, i, i + 1 + 7 * i % n, 3 * n - i))
+        _check(g)
+        for i in range(n):
+            g[i] = IntRect(i // 3, 0, i // 3 + i % 4, 5 * i % n)
+        _check(g)
+        for i in range(n):
+            g[i] = IntRect(-i, 2 * (n - i), i % 3, 2 * (n - i) + 1 + i % 5)
+        _check(g)
 
 
 def test_limits() raises:

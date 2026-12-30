@@ -5980,6 +5980,9 @@ occupancy. Emit peak, count and every ordered pair after
 timing, reserving n²+2 words. See the [working memory
 measurements](horizon_memory.md) for all four final waves.
 
+These native timings predate the priority search tree and counting
+sorts. They describe a maximum tree with a comparison sort.
+
 At 513 rectangles on AMD the sweep had lower medians for the
 disjoint and scattered fixtures. With coincident starts it
 emitted 131,328 pairs. Its 5,924.994 µs median includes sorting
