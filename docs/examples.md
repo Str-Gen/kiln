@@ -233,6 +233,10 @@ Check each numerical contract for floating-point options such as
 | [Invert a Cartesian row number](cartesian.md#f398--convert-positions-and-coordinates) | `example-cartesian-index` |
 | [Traverse triples in nested-loop order](cartesian.md#f399--product-of-three-ranges) | `example-cartesian-triples` |
 | [Write a page of Cartesian projections](cartesian.md#f400--write-a-bounded-page) | `example-project-product` |
+| [Recover both stored keys](bimap.md#f401--extract-a-stored-relation) | `example-bimap-extract` |
+| [Replace a whole relation](bimap.md#f402--replace-a-whole-relation) | `example-bimap-replace` |
+| [Exchange partners without copying](bimap.md#f403--swap-partners) | `example-bimap-swap` |
+| [Merge nonconflicting pairs](bimap.md#f404--merge-disjoint-relations) | `example-bimap-merge` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

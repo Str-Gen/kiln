@@ -148,6 +148,7 @@ stems. The initializer remains the compatibility layer.
 | F389–F392 JSON Merge Patch | `json_merge_patch`, `json_merge_all`, `json_merge_diff` | [Value and text merging, ordered plans and generated patches](json-merge.md) |
 | F393–F396 Intrusive list order | `IntrusiveLists.reverse`, `rotate`, `merge`, `sort` | [Reversal, rotation, ordered transfer and stable link sorting](intrusive.md) |
 | F397–F400 Cartesian ranges | `cartesian_pairs`, `cartesian_triples`, `cartesian_index`, `cartesian_coordinates`, `project_product_into` | [Borrowed products, checked indexing and bounded SIMD projection](cartesian.md) |
+| F401–F404 BiMap edits | `BiMap.extract_left`, `extract_right`, `replace_pair`, `swap_partners`, `merge` | [Pair extraction, checked replacement, partner exchange and merge](bimap.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |
