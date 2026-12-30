@@ -144,6 +144,44 @@ struct FlatMap[K: Copyable & Deinitable & Comparable, V: Copyable & Deinitable](
             raise Error("flat map key not found")
         return self._entries[i].value
 
+    def search(self, key: Self.K) -> Optional[Self.V]:
+        """Copy the mapped value, or None. Textbook name for get."""
+        return self.get(key)
+
+    def delete(mut self, key: Self.K) -> Bool:
+        """Destroy an equivalent entry if present. Textbook name for remove."""
+        return self.remove(key)
+
+    def minimum(self) raises -> MapEntry[Self.K, Self.V]:
+        """Copy the entry with the least key in O(1). Raise if empty."""
+        if not len(self):
+            raise Error("flat map is empty")
+        return self._entries[0].copy()
+
+    def maximum(self) raises -> MapEntry[Self.K, Self.V]:
+        """Copy the entry with the greatest key in O(1). Raise if empty."""
+        if not len(self):
+            raise Error("flat map is empty")
+        return self._entries[len(self) - 1].copy()
+
+    def successor(self, key: Self.K) -> Optional[MapEntry[Self.K, Self.V]]:
+        """Copy the entry with the least key greater than the query.
+
+        The query key may be absent. Textbook name for upper_bound.
+        O(log(n+1)), None if there is none.
+        """
+        return self.upper_bound(key)
+
+    def predecessor(self, key: Self.K) -> Optional[MapEntry[Self.K, Self.V]]:
+        """Copy the entry with the greatest key less than the query.
+
+        The query key may be absent. O(log(n+1)), None if there is none.
+        """
+        var i = self._bound[False](key)
+        if not i:
+            return None
+        return Optional[MapEntry[Self.K, Self.V]](self._entries[i - 1].copy())
+
     def remove(mut self, key: Self.K) -> Bool:
         """Destroy equivalent entry; False if absent/empty, True if removed.
 

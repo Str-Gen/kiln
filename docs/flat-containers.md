@@ -37,6 +37,7 @@ moving, or destroying its container.
 | Construction, `len` | Empty container; live element count | O(1) |
 | `key in container` | Comparator-equivalent membership; `False` if absent | O(log(n+1)) comparisons |
 | Set `insert(key)` | Boolean described above | O(log(n+1)) comparisons + O(n+1) moves if new |
+| `FlatSet(keys)`, set `insert_range(keys)` | Copy m keys in any order; count of new keys. A stored key wins, then the first incoming one | O(n + m log(m+1)) comparisons and moves, O(n+m) temporary space |
 | Map `insert_or_assign(key,value)` | Boolean described above | O(log(n+1)) comparisons + O(n+1) moves if new; replacement adds one assignment |
 | `remove(key)` | Destroy equivalent key/entry; `True` if removed, `False` if absent | O(log(n+1)) comparisons + O(n) shifts if present |
 | Map `get(key)` | Owned optional value; `None` if absent | O(log(n+1)) comparisons + one value copy if found |
@@ -45,10 +46,15 @@ moving, or destroying its container.
 | Set `values_view()`, map `entries_view()` | Read-only sorted span; empty span if empty | O(1) time and space |
 | `lower_bound(key)` | Owned optional first key/entry not less than query; `None` at end, including empty | O(log(n+1)) comparisons + one result copy |
 | `upper_bound(key)` | Owned optional first key/entry strictly greater than query; `None` at end, including empty | O(log(n+1)) comparisons + one result copy |
+| `successor(key)`, `predecessor(key)` | Owned optional nearest strictly greater or smaller key/entry; the query may be absent | O(log(n+1)) comparisons + one result copy |
+| `minimum()`, `maximum()` | Owned key/entry; raise `Error` if empty | O(1) + one result copy |
 | Set `to_list()`, map `entries()` | Owned sorted snapshot; empty list if empty | O(n+1) time and output storage |
 | `clear()` | Destroy all live elements, retain capacity; empty is a no-op | O(n+1) time, O(1) auxiliary space |
 | Container copy | Copy live elements and retain source capacity | O(C+n+1), including allocation extent |
 | Move / destruction | Transfer storage / destroy remaining live elements | O(1) / O(n+1) |
+
+`search` and `delete` are the CLRS names for set membership or map `get` and
+for `remove`. `successor` is `upper_bound`.
 
 Here n is live size and C is retained backing capacity. Bounds assume constant
 comparison, copy, move, assignment and destruction costs; charge actual user
@@ -101,7 +107,7 @@ snapshot type and replacement semantics, but uses red-black balancing.
 Boost.Container 1.85.0 `flat_set` and `flat_map` with their default vector storage
 are the external semantic targets. Their iterators and mutable references have
 invalidation rules; our snapshot-only API does not expose those capabilities.
-Allocator controls, bulk/sorted constructors, custom comparator parameters,
+Allocator controls, sorted-input constructors, custom comparator parameters,
 iterators and complete Boost API parity are outside this first implementation.
 See [the pinned source and comparison protocol](references.md#boostcontainer-flat-ordered-containers).
 

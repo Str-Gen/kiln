@@ -84,6 +84,20 @@ def audit(
     assert_equal(len(mapping), count)
     assert_equal(len(snapshot), count)
     assert_equal(len(entries), count)
+    if count:
+        assert_equal(keys.minimum(), snapshot[0])
+        assert_equal(keys.maximum(), snapshot[count - 1])
+        assert_equal(mapping.minimum().key, snapshot[0])
+        assert_equal(mapping.maximum().key, snapshot[count - 1])
+    else:
+        with assert_raises():
+            _ = keys.minimum()
+        with assert_raises():
+            _ = keys.maximum()
+        with assert_raises():
+            _ = mapping.minimum()
+        with assert_raises():
+            _ = mapping.maximum()
     for query in range(-1, len(present) + 1):
         var exists = query >= 0 and query < len(present) and present[query]
         assert_equal(query in keys, exists)
@@ -101,6 +115,27 @@ def audit(
                     lo = candidate
                 if hi == -1 and candidate > query:
                     hi = candidate
+        var before = -1
+        for candidate in range(min(query, len(present))):
+            if present[candidate]:
+                before = candidate
+        assert_equal(keys.search(query), exists)
+        assert_equal(Bool(keys.predecessor(query)), before != -1)
+        if before != -1:
+            assert_equal(keys.predecessor(query).value(), before)
+        assert_equal(Bool(keys.successor(query)), hi != -1)
+        if hi != -1:
+            assert_equal(keys.successor(query).value(), hi)
+        assert_equal(Bool(mapping.search(query)), exists)
+        assert_equal(Bool(mapping.predecessor(query)), before != -1)
+        if before != -1:
+            assert_equal(mapping.predecessor(query).value().key, before)
+            assert_equal(
+                mapping.predecessor(query).value().value, values[before]
+            )
+        assert_equal(Bool(mapping.successor(query)), hi != -1)
+        if hi != -1:
+            assert_equal(mapping.successor(query).value().key, hi)
         var sl = keys.lower_bound(query)
         var su = keys.upper_bound(query)
         var ml = mapping.lower_bound(query)
@@ -139,8 +174,8 @@ def test_exhaustive_short_sequences() raises:
                 present[key] = True
                 values[key] = step
             else:
-                assert_equal(keys.remove(key), present[key])
-                assert_equal(mapping.remove(key), present[key])
+                assert_equal(keys.delete(key), present[key])
+                assert_equal(mapping.delete(key), present[key])
                 present[key] = False
             audit(keys, mapping, present, values)
 
@@ -274,6 +309,42 @@ def test_borrowed_keys_entries_and_values() raises:
     assert_true(mapping.remove("alpha"))
     assert_equal(keys.values_view()[0], "beta")
     assert_equal(mapping.entries_view()[0].key, "beta")
+
+
+def test_set_insert_range_matches_single_insertions() raises:
+    # Few ranks and many payloads, so the surviving representative matters.
+    var state = UInt64(77)
+    for n in [0, 1, 2, 7, 40]:
+        for m in [0, 1, 2, 3, 33, 200]:
+            for ranks in [1, 5, 300]:
+                var single = FlatSet[Record]()
+                for i in range(n):
+                    state = state * 6364136223846793005 + 1442695040888963407
+                    var rank = Int((state >> 33) % UInt64(ranks))
+                    _ = single.insert(Record(rank, "old" + String(i)))
+                var bulk = single.copy()
+                var rows = List[Record]()
+                var added = 0
+                for i in range(m):
+                    state = state * 6364136223846793005 + 1442695040888963407
+                    var rank = Int((state >> 33) % UInt64(ranks))
+                    rows.append(Record(rank, "new" + String(i)))
+                    added += Int(single.insert(rows[i].copy()))
+                assert_equal(bulk.insert_range(rows), added)
+                assert_equal(len(rows), m)
+                assert_equal(len(bulk), len(single))
+                for i in range(len(single)):
+                    assert_equal(
+                        bulk.values_view()[i].payload,
+                        single.values_view()[i].payload,
+                    )
+                if not n:
+                    var built = FlatSet[Record](rows)
+                    assert_equal(len(built), len(single))
+                    for i in range(len(single)):
+                        assert_true(
+                            built.values_view()[i] == single.values_view()[i]
+                        )
 
 
 def main() raises:

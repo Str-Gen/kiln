@@ -1,5 +1,7 @@
 """Sorted owning flat set. See docs/flat-containers.md."""
 
+from std.collections import ImmSpan
+
 from .bounds import _bound_index
 
 
@@ -28,6 +30,15 @@ struct FlatSet[T: Copyable & Deinitable & Comparable](Copyable, Movable, Sized):
         """Create an empty set in O(1)."""
         self._values = List[Self.T]()
 
+    def __init__(out self, keys: ImmSpan[Self.T, _]):
+        """Copy m keys in any order, keeping the first of equivalent keys.
+
+        O(m log(m+1)) comparisons and moves, O(m+1) space. Same result as
+        inserting the keys one by one. Empty input creates an empty set.
+        """
+        self = Self()
+        _ = self.insert_range(keys)
+
     def __len__(self) -> Int:
         """Return the live key count in O(1), zero if empty."""
         return len(self._values)
@@ -52,6 +63,74 @@ struct FlatSet[T: Copyable & Deinitable & Comparable](Copyable, Movable, Sized):
             return False
         self._values.insert(i, key^)
         return True
+
+    def insert_range(mut self, keys: ImmSpan[Self.T, _]) -> Int:
+        """Copy m keys in any order and return the number of new ones.
+
+        Equivalent to inserting them one by one: a stored key wins, then the
+        first incoming one. O(n + m log(m+1)) comparisons and moves with
+        O(n+m) temporary space. Empty input is a no-op.
+        """
+        if not len(keys):
+            return 0
+        var before = len(self)
+        var incoming = List[Self.T](capacity=len(keys))
+        incoming.extend(keys)
+        sort[stable=True](incoming, lambda a, b: a < b)
+
+        # Pop from both tails. The result holds the complete strictly larger
+        # suffix in reverse order.
+        var result = List[Self.T](capacity=before + len(keys))
+        while len(incoming):
+            var last = incoming.pop()
+            while len(incoming) and not (incoming[len(incoming) - 1] < last):
+                last = incoming.pop()
+            while len(self) and last < self._values[len(self) - 1]:
+                result.append(self._values.pop())
+            if not len(self) or self._values[len(self) - 1] < last:
+                result.append(last^)
+        while len(self):
+            result.append(self._values.pop())
+        result.reverse()
+        self._values = result^
+        return len(self) - before
+
+    def delete(mut self, key: Self.T) -> Bool:
+        """Destroy an equivalent key if present. Textbook name for remove."""
+        return self.remove(key)
+
+    def search(self, key: Self.T) -> Bool:
+        """Test equivalent-key membership. Textbook name for `in`."""
+        return key in self
+
+    def minimum(self) raises -> Self.T:
+        """Copy the least key in O(1). Raise if empty."""
+        if not len(self):
+            raise Error("flat set is empty")
+        return self._values[0].copy()
+
+    def maximum(self) raises -> Self.T:
+        """Copy the greatest key in O(1). Raise if empty."""
+        if not len(self):
+            raise Error("flat set is empty")
+        return self._values[len(self) - 1].copy()
+
+    def successor(self, key: Self.T) -> Optional[Self.T]:
+        """Copy the least key greater than the query, which may be absent.
+
+        Textbook name for upper_bound. O(log(n+1)), None if there is none.
+        """
+        return self.upper_bound(key)
+
+    def predecessor(self, key: Self.T) -> Optional[Self.T]:
+        """Copy the greatest key less than the query, which may be absent.
+
+        O(log(n+1)), None if there is none.
+        """
+        var i = self._bound[False](key)
+        if not i:
+            return None
+        return Optional[Self.T](self._values[i - 1].copy())
 
     def remove(mut self, key: Self.T) -> Bool:
         """Destroy an equivalent key; False if absent/empty, True if removed.
