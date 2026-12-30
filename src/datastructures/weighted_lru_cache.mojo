@@ -81,6 +81,22 @@ struct WeightedLRUCache[
             return self._order._slots[i].value().value.payload.copy()
         return None
 
+    def _take_at(mut self, i: Int) -> Self.Entry:
+        var key, charged = self._order._take_at(i).into_pair()
+        var weight = charged.weight
+        self._total -= weight
+        return Self.Entry(key^, charged^.take(), weight)
+
+    def remove(mut self, key: Self.K) -> Optional[Self.Entry]:
+        """Transfer the stored entry without refreshing any other key.
+
+        Empty or missing returns None unchanged. End peek borrows first.
+        Expected amortized O(1), worst O(P+1) for peak population P.
+        """
+        if case .some(i) = self._order._map.get(key):
+            return self._take_at(i)
+        return None
+
     def put(
         mut self, var key: Self.K, var value: Self.V, weight: UInt64
     ) raises -> List[Self.Entry]:

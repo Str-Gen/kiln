@@ -14101,3 +14101,28 @@ the lookup back to the left as in mode 0. Sum 257h + 31A + B
 using these digests, modulo 2^64. Reduce to n = 7 and 257, one
 retained sample, one then two repetitions for allocation checks
 including preparation and cleanup.
+
+### Live cache edits
+
+Use [Boost.MultiIndex](https://github.com/boostorg/multi_index/tree/ba30d1e16e3623c4f17c6b4f089cadb68901fa35)
+`ba30d1e16e3623c4f17c6b4f089cadb68901fa35` from Boost HEAD
+`b814cc4b177ee46477139c5a2f4e9af5c80b4e43`, Boost Software License 1.0.
+Inspect `include/boost/multi_index_container.hpp` and the
+`multi_index/{sequenced_index,hashed_index,member}.hpp` headers,
+plus pinned stdlib `collections/{list,dict}.mojo`. Follow the
+[existing cache composition](blue1/horizon.md#d01) with sequenced
+oldest first and hashed_unique on key. This is a control built
+from two indices. Capacity and charge decisions are explicit.
+Use Int64 keys and values, UInt64 charges and constant hash 17
+in the C++ traces. Vary n from zero to 64. Insert keys i from
+0 to n−1 in order with value 11i+5 and weight (i+p) mod 5.
+For count caches use unit charge. Start with capacity n or
+unlimited weight. Relocate keys starting at p mod 3 by threes
+to the tail in ascending order. Default phase p is zero.
+Compare returned entries, length, total and every survivor
+in order with all fields, including original charges.
+
+- F405 probes each key from −1 through n independently for each
+  cache. Read and erase the hashed hit if present. Compare 4,420
+  traces. Native tests force equal and colliding keys and use a
+  separate linear order, Dict and move-only destructor counters.

@@ -1,0 +1,24 @@
+# Editing live LRU caches
+
+Extend the [count limit](blue1/lru_cache.md) and
+[weight budget](blue1/weighted_lru_cache.md) with owned results.
+Keep the original key, value and, for WeightedEntry, UInt64 charge.
+End all peek borrows from the owner before editing. Results can
+outlive the cache and its recycled slots. Use stable equality and
+hashing. Bounds assume constant hash, equality and transfer costs.
+P denotes peak slot population. Both owners retain O(P+1) storage,
+including after draining.
+
+## F405 · Remove a binding
+
+`cache.remove(key)` borrows the key and returns an optional
+CacheEntry or WeightedEntry, including move-only values.
+On a miss, including in an empty cache, return None unchanged.
+A hit unlinks exactly that binding, preserving the relative
+order and charges of survivors. Subtract its charge once on a
+weighted hit, even at the maximum UInt64 total. Never promote
+a neighbor or alter the limit. The directory finds the slot,
+the linked order supplies its two neighbors, and the same slot
+joins the free list. Expected amortized O(1), worst O(P+1)
+including adversarial probing and free-list growth. Use O(1)
+scratch aside from the retained storage and its growth.

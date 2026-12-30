@@ -60,6 +60,20 @@ struct LRUCache[
             return self._order._slots[i].value().value.copy()
         return None
 
+    def _take_at(mut self, i: Int) -> Self.Entry:
+        var key, value = self._order._take_at(i).into_pair()
+        return Self.Entry(key^, value^)
+
+    def remove(mut self, key: Self.K) -> Optional[Self.Entry]:
+        """Transfer the stored entry without refreshing any other key.
+
+        Empty or missing returns None unchanged. End peek borrows first.
+        Expected amortized O(1), worst O(P+1) for peak population P.
+        """
+        if case .some(i) = self._order._map.get(key):
+            return self._take_at(i)
+        return None
+
     def put(
         mut self, var key: Self.K, var value: Self.V
     ) raises -> Optional[Self.Entry]:
