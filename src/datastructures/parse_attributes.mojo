@@ -1,0 +1,173 @@
+"""Typed byte parser values. See docs/parse-attributes.md."""
+from std.collections import ImmSpan
+from .byte_split import ByteRange
+from .byte_parser import (
+    ByteParser,
+    ByteParserError,
+    ByteParse,
+    ParseExpectation,
+    parse_prefix,
+)
+
+
+@fieldwise_init
+struct AttributeResult[T: Movable & Deinitable](Boolable, Movable):
+    """Match diagnostic and, only on success, its owned attribute.
+
+    Moving out of value leaves the diagnostic intact. No input borrow.
+    Storage and move or drop costs include one optional T.
+    """
+
+    var result: ByteParse
+    var value: Optional[Self.T]
+
+    @staticmethod
+    def match(end: Int, var value: Self.T) -> Self:
+        """Own a success at the exclusive byte end, possibly empty. O(1) plus moves.
+        """
+        return Self(ByteParse(end), Optional[Self.T](value^))
+
+    @staticmethod
+    def miss(failure: ByteParse) -> Self:
+        """Keep a required unsuccessful diagnostic without a value. O(1)."""
+        return Self(failure, None)
+
+    def __bool__(self) -> Bool:
+        """Return the original success flag in O(1), even after take()."""
+        return Bool(self.result)
+
+
+trait AttributeParser(ByteParser):
+    """A byte parser producing one owned attribute on success."""
+
+    comptime Attribute: Movable & Deinitable
+
+    def read(
+        self, data: ImmSpan[UInt8, _], start: Int
+    ) raises ByteParserError -> AttributeResult[Self.Attribute]:
+        """Attempt one prefix from a valid byte position, borrowing data.
+
+        Return positions in start...len(data), with an attribute iff
+        successful. Callers use parse_attribute to check both conditions.
+        """
+        ...
+
+    def step(
+        self, data: ImmSpan[UInt8, _], start: Int
+    ) raises ByteParserError -> ByteParse:
+        """Recognize by one checked read, discarding the owned attribute."""
+        return parse_attribute(self, data, start).result
+
+
+def parse_attribute[
+    P: AttributeParser
+](
+    parser: P, data: ImmSpan[UInt8, _], start: Int = 0, *, entire: Bool = False
+) raises ByteParserError -> AttributeResult[P.Attribute]:
+    """Attempt a checked match, with no retained borrow of parser or input.
+
+    Require 0 <= start <= len(data). Empty matches are valid. With
+    entire=True, reject leftover bytes and drop the partial attribute.
+    O(1) overhead beyond one read and value moves or destruction.
+    """
+    if start < 0 or start > len(data):
+        raise ByteParserError.invalid_start
+    var parsed = parser.read(data, start)
+    var end = parsed.result.offset
+    if end < start or end > len(data) or Bool(parsed.value) != Bool(parsed):
+        raise ByteParserError.invalid_result
+    if entire and parsed and end != len(data):
+        return AttributeResult[P.Attribute].miss(
+            ByteParse(end, ParseExpectation.end_of_input)
+        )
+    return parsed^
+
+
+def parse_attribute[
+    P: AttributeParser
+](
+    parser: P, text: StringSpan, start: Int = 0, *, entire: Bool = False
+) raises ByteParserError -> AttributeResult[P.Attribute]:
+    """Use parse_attribute on the borrowed UTF-8 bytes with the same bounds."""
+    return parse_attribute(parser, text.as_bytes(), start, entire=entire)
+
+
+def parse_attribute_next[
+    P: AttributeParser
+](
+    mut cursor: Int, parser: P, data: ImmSpan[UInt8, _], *, entire: Bool = False
+) raises ByteParserError -> AttributeResult[P.Attribute]:
+    """Use parse_attribute at cursor, updating it only on successful return.
+
+    Same costs and bounds. An empty success leaves the cursor unchanged.
+    """
+    var parsed = parse_attribute(parser, data, cursor, entire=entire)
+    if parsed:
+        cursor = parsed.result.offset
+    return parsed^
+
+
+def parse_attribute_next[
+    P: AttributeParser
+](
+    mut cursor: Int, parser: P, text: StringSpan, *, entire: Bool = False
+) raises ByteParserError -> AttributeResult[P.Attribute]:
+    """Use parse_attribute_next on UTF-8 bytes with the same cursor contract."""
+    return parse_attribute_next(cursor, parser, text.as_bytes(), entire=entire)
+
+
+trait ByteDecoder(Deinitable, Movable):
+    """Take a recognized byte range to an owned value."""
+
+    comptime Value: Movable & Deinitable
+
+    def decode(
+        self, data: ImmSpan[UInt8, _], hit: ByteRange
+    ) raises ByteParserError -> Self.Value:
+        """Project a valid half-open range, possibly empty. Do not retain data.
+        """
+        ...
+
+
+@fieldwise_init
+struct _Range(ByteDecoder):
+    comptime Value = ByteRange
+
+    def decode(
+        self, data: ImmSpan[UInt8, _], hit: ByteRange
+    ) raises ByteParserError -> ByteRange:
+        return hit
+
+
+@fieldwise_init
+struct _Capture[P: ByteParser, D: ByteDecoder](AttributeParser):
+    comptime Attribute = Self.D.Value
+    var parser: Self.P
+    var decoder: Self.D
+
+    def read(
+        self, data: ImmSpan[UInt8, _], start: Int
+    ) raises ByteParserError -> AttributeResult[Self.Attribute]:
+        var status = parse_prefix(self.parser, data, start)
+        if not status:
+            return AttributeResult[Self.Attribute].miss(status)
+        var value = self.decoder.decode(data, ByteRange(start, status.offset))
+        return AttributeResult[Self.Attribute].match(status.offset, value^)
+
+
+def byte_capture[P: ByteParser](var parser: P) -> _Capture[P, _Range]:
+    """Own parser and capture its half-open byte offsets, including empty hits.
+
+    O(1) setup beyond moves. O(1) work and space per match beyond parser.
+    """
+    return _Capture[P, _Range](parser^, _Range())
+
+
+def byte_capture[
+    P: ByteParser, D: ByteDecoder
+](var parser: P, var decoder: D) -> _Capture[P, D]:
+    """Own both arguments and decode each success, even an empty one, once.
+
+    O(1) setup beyond moves. Parsing adds the decoder and value costs.
+    """
+    return _Capture[P, D](parser^, decoder^)

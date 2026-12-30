@@ -987,6 +987,14 @@ from .byte_parser import (
     byte_first,
     byte_repeat,
 )
+from .parse_attributes import (
+    AttributeResult,
+    AttributeParser,
+    ByteDecoder,
+    byte_capture,
+    parse_attribute,
+    parse_attribute_next,
+)
 from .parse_search import (
     parse_search,
     parse_matches,

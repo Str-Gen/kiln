@@ -11597,3 +11597,25 @@ stream. For B bytes the checksum is B plus the sum of (17k+1)
 times the byte at floor(kB/8), k from 1 through 7. Use the two
 smallest sizes with no warmup and a single sample for aligned
 allocation counts, forcing one then two repetitions.
+
+## Boost.Parser attributes
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Parser](https://github.com/boostorg/parser/tree/b0d95375ffbc04b16d06988a9677eed8ce2670a2)
+at `b0d95375ffbc04b16d06988a9677eed8ce2670a2`, Boost Software
+License 1.0. See `include/boost/parser/{parser,tuple,config}.hpp`
+for raw, seq_parser, or_parser, opt_parser, repeat_parser and
+attribute type formation. Use C++20 with standard tuples,
+prefix_parse on explicit iterator ranges without skipping, and
+the [shared procedure](f-series/verification.md). Compare
+presence, successful end offsets and synthesized values. Native
+fixtures additionally check diagnostic selection, cursor rollback,
+invalid custom rules, and the lifetime of move-only results.
+
+For F277 use raw around repeat(1,111) of char_ with the ten ASCII
+digits in a string_view. For offsets 0 through 64 and lengths 0
+through 139, use that many x bytes, then that many copies of 2,
+a NUL and 12. Start after the prefix. All 9,100 decisions and
+successful cursor and range positions matched Kiln at width 32.
+Also compare the recognition-only width-one parser to every
+supported capture width in the default suite.
