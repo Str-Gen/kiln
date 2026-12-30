@@ -10977,3 +10977,28 @@ to check ordered span outputs and first errors. All 585 variants
 agreed. Durable tests also cover the pinned stdlib cast on valid
 inputs, every position of the first invalid value in a short span,
 and inactive lanes with invalid values.
+
+## Boost.MultiArray signed views
+
+For [indexed tensors](indexed-tensor.md) use the
+[Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use [Boost.MultiArray](https://github.com/boostorg/multi_array/tree/a31951fd81aaf02530f3819681b0b79250cde79f/include/boost/multi_array)
+`multi_array_ref.hpp`, `base.hpp`, `index_range.hpp`,
+`storage_order.hpp` and `view.hpp`. Compile the C++17 adapter on
+AMD with GCC 13.3 and `-O3 -DNDEBUG -ffp-contract=off` against
+the pinned headers, including the superproject's
+[Functional](https://github.com/boostorg/functional/tree/3c468dd0246577c20c3d6f88b2d42be92adaafa6)
+dependency. Build Mojo 1.3.0 with `-O3 --fp-mode contract=off`.
+Compare valid coordinates only. Directly test invalid inputs,
+lifetime errors and extreme labels in Mojo.
+
+Initialize 10,000 machine integers by position. Start data at
+4,096 to keep even the adjusted C++ origin inside this allocation.
+Vary x = 1…4, y = 1…5, z = 1…7. Make a `multi_array_ref` of shape
+(x,y,z+2) and slice the last axis to [0,z). In Kiln borrow (x,y,z)
+with two padding elements. Use `reindex` for every triple of bases
+from (−3,0,9), (−7,0,5), (−11,0,2) respectively. Visit each point
+in logical row-major order and compare the C++ address difference
+from the storage start and cell value with Kiln's offset and
+indexed read. All 113,400 pairs agreed.

@@ -1,0 +1,150 @@
+"""Fixed-rank borrowed tensor coordinates with signed axis labels."""
+
+from std.collections import Array, Span
+from ._array_layout import ArrayError, _ArrayLayout
+from .tensor_view import TensorView
+
+
+def _check_bases[
+    r: Int
+](layout: _ArrayLayout[r], bases: Array[Int, r]) raises ArrayError:
+    for i in range(r):
+        var n = layout.shape[i]
+        if n > 0 and bases[i] > Int.max - (n - 1):
+            raise ArrayError.invalid_shape
+
+
+struct IndexedTensorView[
+    mut: Bool, //, T: AnyType, rank: Int, origin: Origin[mut=mut]
+](Copyable, Movable, Sized):
+    """Borrow a tensor with an independent lower bound on each axis.
+
+    Copies and derived views use O(rank) metadata and no element
+    copies. They alias the original span with the same mutability and
+    lifetime. Keep its storage stable throughout all borrows. See
+    docs/indexed-tensor.md.
+    """
+
+    var _data: Span[Self.T, Self.origin]
+    var _layout: _ArrayLayout[Self.rank]
+    var _bases: Array[Int, Self.rank]
+
+    def __init__(
+        out self,
+        view: TensorView[Self.T, Self.rank, Self.origin],
+        bases: Array[Int, Self.rank],
+    ) raises ArrayError __accesses(none Self.origin):
+        """Relabel the axes in O(rank) time. Preserve all physical addresses.
+
+        Reject a nonempty axis whose last label would exceed Int.max,
+        even if the tensor has zero elements. Empty axes accept any base.
+        """
+        _check_bases(view._layout, bases)
+        self = Self(view._data, bases, _validated=view._layout)
+
+    def __init__(
+        out self,
+        data: Span[Self.T, Self.origin],
+        bases: Array[Int, Self.rank],
+        *,
+        _validated: _ArrayLayout[Self.rank],
+    ) __accesses(none Self.origin):
+        self._data = data
+        self._layout = _validated.copy()
+        self._bases = bases.copy()
+
+    def __len__(self) -> Int __accesses(none Self.origin):
+        """Return the logical element count in O(1), zero for any empty axis."""
+        return self._layout.count
+
+    def extent(
+        self, axis: Int
+    ) raises ArrayError -> Int __accesses(none Self.origin):
+        """Return an axis size in O(1). Require 0 <= axis < rank."""
+        return self._layout.extent(axis)
+
+    def base(
+        self, axis: Int
+    ) raises ArrayError -> Int __accesses(none Self.origin):
+        """Return the lower label even on empty axes. Same checks as extent."""
+        if axis < 0 or axis >= Self.rank:
+            raise ArrayError.index_out_of_bounds
+        return self._bases[axis]
+
+    def reindexed(
+        self, bases: Array[Int, Self.rank]
+    ) raises ArrayError -> Self __accesses(none Self.origin):
+        """Return an alias with replacement bases. Same checks and cost as init.
+        """
+        _check_bases(self._layout, bases)
+        return Self(self._data, bases, _validated=self._layout)
+
+    def zero_based(
+        self,
+    ) -> TensorView[Self.T, Self.rank, Self.origin] __accesses(
+        none Self.origin
+    ):
+        """Return a zero-based alias in O(rank), including for empty shapes."""
+        return TensorView(self._data, _validated=self._layout)
+
+    @inline(.always)
+    def _relative(
+        self, axis: Int, label: Int
+    ) raises ArrayError -> Int __accesses(none Self.origin):
+        var first = self._bases[axis]
+        var n = self._layout.shape[axis]
+        if n == 0 or label < first or label > first + (n - 1):
+            raise ArrayError.index_out_of_bounds
+        return label - first
+
+    @inline(.always)
+    def offset(
+        self, point: Array[Int, Self.rank]
+    ) raises ArrayError -> Int __accesses(none Self.origin):
+        """Return the absolute index in the original span in O(rank).
+
+        Reject labels outside any axis, including all points on empty views.
+        """
+        var index = self._layout.base
+        for i in range(Self.rank):
+            index += self._relative(i, point[i]) * self._layout.step[i]
+        return index
+
+    def offsets[
+        width: SIMDLength, //
+    ](
+        self, points: Array[SIMD[.int, width], Self.rank]
+    ) raises ArrayError -> SIMD[.int, width] __accesses(none Self.origin):
+        """Map one point per lane. Reject the entire group on any bad label.
+
+        Support widths 1, 2, 4, 8 and 16. O(rank * width) scalar work.
+        """
+        comptime assert Int(width) in (1, 2, 4, 8, 16), "invalid index width"
+        if self._layout.count == 0:
+            raise ArrayError.index_out_of_bounds
+        var index = SIMD[.int, width](self._layout.base)
+        for i in range(Self.rank):
+            var first = self._bases[i]
+            var last = first + (self._layout.shape[i] - 1)
+            var p = points[i]
+            if (p.lt(first) | p.gt(last)).reduce_or():
+                raise ArrayError.index_out_of_bounds
+            index += (p - first) * self._layout.step[i]
+        return index
+
+    def __getitem__(
+        self, point: Array[Int, Self.rank]
+    ) raises ArrayError -> ref[Self.origin] Self.T __accesses(none Self.origin):
+        """Borrow a cell with offset's checks and O(rank) work."""
+        return self._data[self.offset(point)]
+
+    def __getitem__(
+        self, *indices: Int
+    ) raises ArrayError -> ref[Self.origin] Self.T __accesses(none Self.origin):
+        """Borrow a checked cell as above. Require exactly rank labels."""
+        if len(indices) != Self.rank:
+            raise ArrayError.invalid_shape
+        var point = Array[Int, Self.rank](fill=0)
+        for i in range(Self.rank):
+            point[i] = indices[i]
+        return self._data[self.offset(point)]
