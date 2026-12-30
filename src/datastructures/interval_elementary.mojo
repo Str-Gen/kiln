@@ -505,3 +505,36 @@ def interval_cosh(x: RealInterval) -> RealInterval:
     if near == far:
         return hi
     return RealInterval(_cosh_point(near).lower(), hi.upper())
+
+
+@inline(.always)
+def _reciprocal_fixed(d: Int128) -> Int128:
+    # Q <= d < 2Q. The first quotient has about 61 useful bits.
+    # One Newton correction leaves less than four fixed-point units.
+    var r = ((Int128(1) << 124) // (d >> 50)) << 50
+    return _product(r, 2 * _ONE - _product(r, d))
+
+
+def _tanh_point(x: Float64) -> RealInterval:
+    if x == 0:
+        return RealInterval(0)
+    if x < _CUBIC_CUTOFF:
+        return RealInterval(nextafter(x, Float64(0)), x)
+    if x >= 20:
+        return RealInterval(nextafter(Float64(1), Float64(0)), 1)
+    var h = _hyperbolic(x)
+    # The common scale cancels. Normalize the approximate denominator
+    # to [Q,2Q) before forming the quotient.
+    var shift = Int128(h.even < _ONE)
+    var inverse = _reciprocal_fixed(h.even << shift)
+    var y = _product(h.odd << shift, inverse)
+    return _bounds(y, 4 * h.error + 12)
+
+
+def interval_tanh(x: RealInterval) -> RealInterval:
+    """Enclose tanh on any closed interval, preserving empty input.
+
+    Include the limits -1 and 1 at unbounded ends. No mutation or
+    retained storage. Constant worst-case time and space. Return by value.
+    """
+    return _odd_image(x, _tanh_point)

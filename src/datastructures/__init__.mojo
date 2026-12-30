@@ -467,6 +467,7 @@ from .interval_elementary import (
     interval_exp,
     interval_sinh,
     interval_cosh,
+    interval_tanh,
     interval_log,
     interval_sin,
     interval_cos,

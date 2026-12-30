@@ -12475,3 +12475,9 @@ brackets at the same thresholds and minimum one
 on intervals containing zero. All 49,166 pairs
 matched exactly. The Boost.Interval policy missed
 4,301 independent brackets.
+
+For E351 apply the same procedure to `tanh` using
+odd symmetry, exact zero, and the analytic small
+and saturation brackets for |x| < 2^−28 and
+|x| ≥ 20. All 49,166 pairs matched exactly.
+The Boost.Interval policy missed 27,115 brackets.

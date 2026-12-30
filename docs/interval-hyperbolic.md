@@ -97,3 +97,56 @@ Run `pixi run test-interval-cosh` for
 [reflection and crossing tests](../tests/test_interval_cosh.mojo)
 and `pixi run example-interval-cosh` to
 [recover the interior minimum](../examples/interval_cosh.mojo).
+
+## E351 · Hyperbolic tangent
+
+`interval_tanh(x)` uses the odd, increasing mapping
+from E349, with limits ±1 and exact zero. For
+0 < t < 2^−28 integrate 1−tanh′(s) = tanh²(s) ≤ s²
+to bound t−tanh(t) by t³/3. Use the predecessor
+of t and t itself. For t ≥ 20 the difference from
+one is 2/(exp(2t)+1) < 2^−53. Use the predecessor
+of one and one. For instance e > 8/3 suffices
+for this inequality.
+
+Otherwise divide the two components at their
+shared scale. Write A and B for the approximate
+odd and even coefficients in real units. The
+small branch has 1 ≤ B < 1.13. In the reduced
+branch the denominator is within (4k+20)/Q of
+exp(r)+exp(−r)/4^k, with the exact residual
+|r| < 0.35 and k ≥ 1. Hence 0.7 < B < 1.8.
+The quotient error from both series is below
+4 times their common bound, since the true ratio
+is at most one and division by B costs less than
+a factor of two. Double both components when B
+is below one. This puts the denominator in [1,2).
+
+### Reciprocal refinement
+
+Let d be the integer denominator in [Q,2Q). Start
+with the integer estimate
+
+    r = floor(2^124 / floor(d / 2^50)) × 2^50.
+
+The denominator floor has relative error below
+2^−62. The outer floor loses less than 2^−62 in
+the real estimate r/Q. Thus |1−dr/Q²| < 2^−59.
+One Newton step R ← R(2−DR) on R = r/Q and
+D = d/Q squares that relative error. The exact
+step is within one unit of the true reciprocal.
+The inner product floor contributes less than two
+units after multiplication by R < 2 and the outer
+floor less than one. The final numerator is below
+two, so multiplying by this reciprocal and flooring
+costs less than nine further units in the ratio.
+Use four times the pair error plus twelve units
+before rounding out. All reciprocal products have
+nonnegative arguments below two. Even immediately
+below t = 20 the distance to one exceeds this
+error budget by many orders of magnitude.
+
+Run `pixi run test-interval-tanh` for
+[exact ratio bounds](../tests/test_interval_tanh.mojo)
+and `pixi run example-interval-tanh` for
+[a saturated interval](../examples/interval_tanh.mojo).
