@@ -19,6 +19,9 @@ struct HashEntry[K: Copyable & Deinitable, V: Copyable & Deinitable](
     var value: Self.V
 
 
+comptime _Grouped[width: Int] = width > 1 and Endian.native() == Endian.little
+
+
 struct _Slot[
     K: Copyable & Deinitable, V: Copyable & Deinitable, grouped: Bool = False
 ](Copyable, Movable):
@@ -35,12 +38,18 @@ struct _Slot[
 struct _EntryCursor[
     K: Copyable & Deinitable,
     V: Copyable & Deinitable,
-    grouped: Bool,
+    width: Int,
     o: ImmOrigin,
+    c: ImmOrigin,
 ](Copyable, Movable):
     """Borrow the same map and advance independently on an O(1) copy."""
 
-    var _slots: ImmSpan[_Slot[Self.K, Self.V, Self.grouped], Self.o]
+    comptime _grouped = _Grouped[Self.width]
+
+    var _slots: ImmSpan[_Slot[Self.K, Self.V, Self._grouped], Self.o]
+    # Keep the scalar cursor free of group state.
+    var _controls: Array[ImmSpan[UInt8, Self.c], Int(Self._grouped)]
+    var _pending: Array[UInt64, Int(Self._grouped)]
     var _at: Int
     var _left: Int
 
@@ -57,16 +66,40 @@ struct _EntryCursor[
         examined) plus element costs. No cursor storage allocation.
         """
         var count = min(self._left, len(destination))
-        var written = 0
-        while written < count:
-            # There are exactly _left live entries in the unread
-            # suffix. The map borrow keeps every slot fixed.
-            ref slot = self._slots[self._at]
-            self._at += 1
-            if slot.entry:
-                destination[written] = slot.entry.value().copy()
-                written += 1
-                self._left -= 1
+        comptime if Self._grouped:
+            # Bits from a partially consumed group survive short reads.
+            # Only live tags have their high bit set. Process the bits in
+            # address order, just like the scalar slot scan.
+            var live = self._pending[0]
+            for written in range(count):
+                while live == 0:
+                    # SAFETY: a live entry remains. The group starts
+                    # inside the table and has width-1 initialized padding
+                    # bytes available. For capacity < width the mirrored
+                    # entries follow every real entry, so the exact count
+                    # stops us before any of those bits can be used.
+                    var group = (
+                        self._controls[0]
+                        .unsafe_ptr()
+                        .unsafe_load[width=Self.width](self._at)
+                    )
+                    self._at += Self.width
+                    live = UInt64(pack_bits(group.ge(0x80)))
+                var index = (
+                    self._at - Self.width + Int(count_trailing_zeros(live))
+                )
+                live &= live - 1
+                destination[written] = self._slots[index].entry.value().copy()
+            self._pending[0] = live
+        else:
+            var written = 0
+            while written < count:
+                ref slot = self._slots[self._at]
+                self._at += 1
+                if slot.entry:
+                    destination[written] = slot.entry.value().copy()
+                    written += 1
+        self._left -= count
         return count
 
 
@@ -90,7 +123,7 @@ struct HashMap[
     All operation bounds exclude nonconstant element/hash/equality costs.
     """
 
-    comptime _grouped = Self.probe_width > 1 and Endian.native() == Endian.little
+    comptime _grouped = _Grouped[Self.probe_width]
 
     comptime _Storage = _Slot[Self.K, Self.V, Self._grouped]
 
@@ -588,17 +621,33 @@ struct HashMap[
         self._size = 0
         self._occupied = 0
 
+    comptime _Cursor[o: ImmOrigin, c: ImmOrigin] = _EntryCursor[
+        Self.K, Self.V, Self.probe_width, o, c
+    ]
+
     def entry_cursor(
         self,
-    ) -> _EntryCursor[Self.K, Self.V, Self._grouped, origin_of(self._slots[0])]:
+    ) -> Self._Cursor[
+        origin_of(self._slots[0]), origin_of(self._controls[0][0])
+    ]:
         """Borrow for bounded reads in O(1), including empty tables.
 
         End all cursor uses before mutation, move or drop. Consume all
         n entries in O(capacity+calls) plus copy and replacement costs.
         """
-        return _EntryCursor[
-            Self.K, Self.V, Self._grouped, origin_of(self._slots[0])
-        ](ImmSpan(self._slots), 0, self._size)
+        comptime Controls = ImmSpan[UInt8, origin_of(self._controls[0][0])]
+        var controls = Controls()
+        comptime if Self._grouped:
+            controls = ImmSpan(self._controls[0])
+        return Self._Cursor[
+            origin_of(self._slots[0]), origin_of(self._controls[0][0])
+        ](
+            ImmSpan(self._slots),
+            Array[Controls, Int(Self._grouped)](fill=controls),
+            Array[UInt64, Int(Self._grouped)](fill=0),
+            0,
+            self._size,
+        )
 
     def entries(self) -> List[HashEntry[Self.K, Self.V]]:
         """Return an independent owned snapshot in unspecified order.

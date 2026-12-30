@@ -113,3 +113,13 @@ individual read costs O(1+slots examined), worst O(1+capacity),
 plus copying and replacement costs. Zero-capacity reads take O(1).
 Total work over p calls is O(p+capacity) plus element costs. Scratch
 is O(1) beyond the supplied buffer and any per-element allocations.
+
+Grouped tables reuse the high bits of the control bytes. A set
+bit marks a live entry. Read a full control group at a time,
+extract the least significant remaining bit first and retain the
+remaining mask across page boundaries. The immutable borrow
+covers both arrays, so the mask stays valid. Each control group
+is read at most once. The initialized probe padding supports
+a full load even when the table is shorter than one group. Every
+real slot precedes its mirror and the count stops after the last
+real entry. The scalar layout has no such arrays or mask.

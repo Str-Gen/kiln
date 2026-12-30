@@ -84,5 +84,41 @@ def test_no_hidden_snapshot() raises:
         assert_equal(row.value.value, 3 * row.key)
 
 
+def _identity(k: Int) -> UInt64:
+    return UInt64(k)
+
+
+def _with_holes[w: Int]() raises:
+    for count in [1, 2, 4, 8, 16, 32, 63, 64, 65, 128, 4097]:
+        var t = HashMap[Int, Int, _identity, w]()
+        t.reserve(count)
+        # Fill the first and last control lanes. In a short table a
+        # vector extending past the last slot can see the mirrored prefix.
+        var cap = t.capacity()
+        for i in range(count):
+            var k = i // 2 if i % 2 == 0 else cap - 1 - i // 2
+            _ = t.insert(k, i)
+        for i in range(1, count // 2, 3):
+            _ = t.remove(i)
+        var expected = t.entries()
+        var live = t.entry_cursor()
+        var single = List[HashEntry[Int, Int]](
+            length=1, fill=HashEntry(Int(-1), Int(-1))
+        )
+        for row in expected:
+            var other = live.copy()
+            assert_equal(live.read(MutSpan(single)), 1)
+            assert_equal(single[0].key, row.key)
+            assert_equal(single[0].value, row.value)
+            assert_equal(other.read(MutSpan(single)), 1)
+            assert_equal(single[0].key, row.key)
+        assert_equal(live.read(MutSpan(single)), 0)
+
+
+def test_one_at_a_time_across_control_groups() raises:
+    comptime for w in [1, 8, 16, 32, 64]:
+        _with_holes[w]()
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
