@@ -162,6 +162,10 @@ Check each numerical contract for floating-point options such as
 | [Compare error norms](rosenbrock-control.md) | `example-rosenbrock-error` |
 | [Control a stiff advance](rosenbrock-control.md) | `example-rosenbrock-control` |
 | [Sample the cubic and its slope](rosenbrock-control.md) | `example-rosenbrock-dense` |
+| [Combine regions](orthogonal-overlay.md) | `example-orthogonal-union` |
+| [Measure an intersection](orthogonal-overlay.md) | `example-orthogonal-intersection` |
+| [Subtract a courtyard](orthogonal-overlay.md) | `example-orthogonal-difference` |
+| [Compare floor plans](orthogonal-overlay.md) | `example-orthogonal-xor` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
