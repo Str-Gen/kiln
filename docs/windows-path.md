@@ -121,3 +121,13 @@ is empty. Dot and dot-dot are ordinary names. No normalization
 or drive lookup. End the borrow before the owner moves, changes
 or drops. Use the same widths as filename. Time is O(1 + bytes
 removed + width) and scratch is O(width).
+
+## F431 · Stem and extension
+
+`stem[width]()` and `extension[width]()` split the final filename
+at the last dot after its first byte. Include that dot in the
+extension. Treat dot and dot-dot as whole names. An empty name
+yields two empty views. A leading dot alone does not start an
+extension, a final dot can be the entire extension and dots in
+a root or directory have no effect. Both views borrow the owner
+with the same lifetime, widths and cost bounds as filename.

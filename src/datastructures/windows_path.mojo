@@ -4,6 +4,7 @@ from std.collections import ImmSpan
 from std.iter import IterableOwned, Iterator, StopIteration
 from ._lane_search import _Hits, _find_lane
 from .stable_partition import LanePredicate
+from ._path_leaf import _extension_start
 
 
 enum WindowsPathError(Equatable, ImplicitlyCopyable, Writable):
@@ -267,6 +268,28 @@ struct WindowsPath(Copyable, Equatable, Movable, Writable):
         O(1 + filename bytes + width) work and O(width) scratch.
         """
         return StringSpan(self._text)[byte = self._filename_start[width]() :]
+
+    def stem[
+        width: Int = 1
+    ](self) -> StringSpan[String._InteriorOrigin[origin_of(self._text)]]:
+        """Borrow the name before its last extension. Same bounds as filename.
+
+        Empty for a missing filename. Keep dot and dot-dot intact.
+        """
+        var name = self.filename[width]()
+        var end = _extension_start[width](name.as_bytes())
+        return name[byte=0:end]
+
+    def extension[
+        width: Int = 1
+    ](self) -> StringSpan[String._InteriorOrigin[origin_of(self._text)]]:
+        """Borrow the last extension with its dot, or the empty suffix.
+
+        Ignore an initial dot and dot-dot. Lifetime, widths and costs as filename.
+        """
+        var name = self.filename[width]()
+        var start = _extension_start[width](name.as_bytes())
+        return name[byte=start:]
 
     def parent_path[
         width: Int = 1

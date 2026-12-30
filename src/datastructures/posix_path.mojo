@@ -1,5 +1,6 @@
 """Purely lexical paths with POSIX separators and borrowed components."""
 from std.collections import ImmSpan
+from ._path_leaf import _extension_start
 
 
 enum PosixPathError(Equatable, ImplicitlyCopyable, Writable):
@@ -22,19 +23,8 @@ def _leaf(bytes: ImmSpan[UInt8, _]) -> Int:
 
 
 def _extension(bytes: ImmSpan[UInt8, _]) -> Int:
-    # Dot one and two are complete names. A first dot never starts
-    # an extension, but later dots in a hidden filename can do so.
     var start = _leaf(bytes)
-    if (
-        len(bytes) == start + 2
-        and bytes[start] == 46
-        and bytes[start + 1] == 46
-    ):
-        return len(bytes)
-    for i in range(len(bytes) - 1, start, -1):
-        if bytes[i] == 46:
-            return i
-    return len(bytes)
+    return start + _extension_start[1](bytes[start:])
 
 
 def _append(mut data: String, piece: StringSpan):

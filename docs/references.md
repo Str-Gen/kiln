@@ -14508,3 +14508,6 @@ spelling of each result on 16,875 paths, native width 16.
 - F430 compares parent_path(), preserving redundant root separators
   only for a path with no relative part. Check common slash parents
   against pinned std.os.path.dirname and span addresses directly.
+- F431 compares stem() and extension() on every input. The pinned
+  Path.suffix covers ordinary final extensions across slash paths.
+  Compare UTF-8 byte offsets independently at all seven widths.

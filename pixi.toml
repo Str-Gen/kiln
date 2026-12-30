@@ -437,6 +437,7 @@ test-f-series = { depends-on = [
     "test-write-dot-document",
     "test-windows-filename",
     "test-windows-parent",
+    "test-windows-extension",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -869,6 +870,7 @@ example-f-series = { depends-on = [
     "example-write-dot-document",
     "example-windows-filename",
     "example-windows-parent",
+    "example-windows-extension",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1730,6 +1732,8 @@ test-windows-filename = "mojo run -I src tests/test_windows_filename.mojo"
 example-windows-filename = "mojo run -I src examples/windows_filename.mojo"
 test-windows-parent = "mojo run -I src tests/test_windows_parent.mojo"
 example-windows-parent = "mojo run -I src examples/windows_parent.mojo"
+test-windows-extension = "mojo run -I src tests/test_windows_extension.mojo"
+example-windows-extension = "mojo run -I src examples/windows_extension.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
