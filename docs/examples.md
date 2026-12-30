@@ -182,6 +182,10 @@ Check each numerical contract for floating-point options such as
 | [Grow a latency grid](growing-histograms.md) | `example-growing-regular` |
 | [Count event types](growing-histograms.md) | `example-growing-category` |
 | [Rebase an index after growth](growing-histograms.md) | `example-batch-growth` |
+| [Simulate biased sensor energy](noncentral-samplers.md) | `example-noncentral-chi-squared-sampler` |
+| [Estimate F exceedances](noncentral-samplers.md) | `example-noncentral-f-sampler` |
+| [Split signal and background](noncentral-samplers.md) | `example-noncentral-beta-sampler` |
+| [Replay shifted Student statistics](noncentral-samplers.md) | `example-noncentral-t-sampler` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

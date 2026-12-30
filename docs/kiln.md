@@ -107,6 +107,7 @@ stems. The initializer remains the compatibility layer.
 | threshold tails | threshold_tail | [Threshold tails](threshold-tails.md) |
 | Fourier transforms | fourier, _real_fft | [Fourier transforms](fourier-transforms.md) |
 | growing histograms | growing_histogram | [Growing histograms](growing-histograms.md) |
+| noncentral samplers | noncentral_sampling | [Noncentral samplers](noncentral-samplers.md) |
 | graph metrics | degree_centrality, sloan_ordering, edge_coloring, mean_cycle | [Counts, ordering, colors and exact cycle witnesses](graph-metrics.md) |
 | polylines | polyline_transform, polyline_distance | [Vertex selection, subdivision and discrete distances](polyline-geometry.md) |
 | byte expressions | byte_regex, _regex_compile | [Compile, match, locate and replace byte patterns](byte-regex.md) |

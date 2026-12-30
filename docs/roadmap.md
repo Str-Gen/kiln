@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E336 and
-F001–F204. The next groups are [noncentral samplers](../prompts/e-persistent.md#wave-85--noncentral-samplers)
+for supported subsets and gaps by module. Kiln implements E001–E340 and
+F001–F204. The next groups are [hexadecimal floating point](../prompts/e-persistent.md#wave-86--hexadecimal-floating-point)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -75,6 +75,7 @@ are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
 | [Threshold tails](../prompts/e-persistent.md#wave-82--threshold-tails) | E325–E328 [Strict exceedances, exact excess moments and return levels](e-series/review-wave82.md) | [Generalized Pareto tails](threshold-tails.md) |
 | [Fourier transforms](../prompts/e-persistent.md#wave-83--fourier-transforms) | E329–E332 [Reusable complex and real plans, scaled convolution](e-series/review-wave83.md) | [Fourier plans](fourier-transforms.md) |
 | [Growing histograms](../prompts/e-persistent.md#wave-84--growing-histograms) | E333–E336 [Extensible axes, signed shifts and atomic batch growth](e-series/review-wave84.md) | [Growing bins](growing-histograms.md) |
+| [Noncentral samplers](../prompts/e-persistent.md#wave-85--noncentral-samplers) | E337–E340 [Shifted normal ratios and Poisson mixtures](e-series/review-wave85.md) | [Noncentral draws](noncentral-samplers.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed
