@@ -145,3 +145,29 @@ Allow O(log(1+M)) word operations for Euclid on maximum term
 magnitude M and O(1) space. Conversion borrows without mutation
 or allocation. See the [native checks](../tests/test_exact_unit.mojo).
 Run `pixi run test-exact-unit` and `pixi run example-exact-unit`.
+
+### Integral counts
+
+`source.convert_counts[width](input, target, output)` converts
+an `ImmSpan[Int64, _]` to a separate `MutSpan[Int64, _]` of the
+same length. The units must have the same dimension. Accept
+widths 1 (default), 2, 4, 8 and 16. The spans may start at any
+element. The operation retains no borrows, allocates nothing
+and accepts two empty spans.
+
+Require equal lengths before scanning or raise
+`UnitCountError.length_mismatch()`. Check all inputs before
+writing. At the first invalid index i raise `inexact(i)` for a
+fractional result, otherwise `overflow(i)` for an integer outside
+Int64. Every error leaves the destination unchanged.
+
+For the reduced factor a/b, divisibility by b is necessary
+and sufficient for a whole result. Divide unsigned magnitudes,
+including 2⁶³ for the signed minimum. A denominator above 2⁶³
+admits only zero. Compare each exact quotient to the signed
+limit's magnitude divided by a before multiplying. The second
+pass can then write the validated magnitudes with the original
+sign. The identity conversion needs no range scan. Full groups
+use lane masks and the first set bit preserves input order.
+Each pass finishes any partial group one element at a time.
+Worst-case work is O(n) and scratch space O(width).

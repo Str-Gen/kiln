@@ -11631,3 +11631,15 @@ returns zero over 2⁶³ on zero input. The unreduced denominator
 caused 1,025 false overflows in the initial adapter. A separate
 probe dividing `cpp_rational(0,35)` confirmed this behavior
 and the canonical 0/1 result with the rational divisor.
+
+For E307 integral batches reset the generator and take 65,539
+integer numerators x as in the ordinary panel. Use x gross to
+centi, 1,001x block to dozen and 14,400x centi to gross.
+Require unit denominators in Boost, compare all three outputs
+and check the direct integer factors 14,400, 2,500 and 1
+relative to x at widths 1, 2, 4, 8 and 16. Start each span
+at offset one with guard elements. All 196,617 results agreed.
+Separate native checks cover first failure, transactionality
+and overwide ratios. Compiler probes reject width three,
+read-only destinations, different dimensions and overlapping
+borrows from a single list.
