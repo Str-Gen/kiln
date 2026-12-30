@@ -194,6 +194,10 @@ Check each numerical contract for floating-point options such as
 | [Recover quadratic curvature](image-derivatives.md) | `example-sobel-hessian` |
 | [Measure saddle curvature](image-derivatives.md) | `example-hessian-response` |
 | [Compare an edge with a corner](image-derivatives.md) | `example-harris-response` |
+| [Enclose positive and negative sinh](interval-hyperbolic.md) | `example-interval-sinh` |
+| [Include the interior cosh minimum](interval-hyperbolic.md) | `example-interval-cosh` |
+| [Bound a saturated tanh](interval-hyperbolic.md) | `example-interval-tanh` |
+| [Enclose radian angles](interval-hyperbolic.md) | `example-interval-atan` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
