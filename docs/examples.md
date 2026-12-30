@@ -177,6 +177,10 @@ Check each numerical contract for floating-point options such as
 | [Borrow filename components](windows-path.md#f342--borrowed-components) | `example-windows-parts` |
 | [Join a drive-relative suffix](windows-path.md#f343--joining-paths) | `example-windows-join` |
 | [Normalize paths without filesystem access](windows-path.md#f344--lexical-normalization) | `example-windows-normal` |
+| [Pad three heterogeneous columns](zip-adapters.md#f345--padded-triples) | `example-padded-zip-three` |
+| [Write through a dynamic zip](zip-adapters.md#f346--multiway-zip) | `example-zip-columns` |
+| [Generate fills by row and column](zip-adapters.md#f347--padding-policies) | `example-padded-columns` |
+| [Project rows into bounded pages](zip-adapters.md#f348--bounded-row-projection) | `example-project-rows` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

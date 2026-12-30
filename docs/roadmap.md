@@ -152,6 +152,7 @@ See the last row for the latest reviewed F-series group.
 | F333–F336 | [DOT tokens, scoped defaults, chains and document input](read-graphviz.md) | [Wave 84](f-series/review-wave84.md) |
 | F337–F340 | [Exact decimal equality, test guards and patch wire format](json-patch.md) | [Wave 85](f-series/review-wave85.md) |
 | F341–F344 | [Drive and network roots, components, joining and normalization](windows-path.md) | [Wave 86](f-series/review-wave86.md) |
+| F345–F348 | [Padded triples, dynamic columns and bounded projections](zip-adapters.md) | [Wave 87](f-series/review-wave87.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
