@@ -1,13 +1,15 @@
 # Maximum flow and minimum cut
 
-`max_flow(V, edges, source, sink)` is a scalar, iterative Edmonds–Karp solver
-for directed capacitated multigraphs. It returns both a feasible maximum flow
-and a minimum-cut certificate. This revision uses Mojo **1.3.0 (421b1046)**.
-Capacities are **Int64**, establishing exact arithmetic before generic numeric
-policies, floating point, warm starts, or faster flow algorithms are considered.
+`max_flow(V, edges, source, sink)` solves directed capacitated multigraphs with
+highest-label [push–relabel](blue1/push_relabel.md) in O(V+VE+V² √E) worst-case
+time. `edmonds_karp(V, edges, source, sink)` runs the textbook algorithm in O(VE²)
+under the same contract. Both are scalar and iterative, and return a feasible
+maximum flow with a minimum-cut certificate. This revision uses Mojo
+**1.3.0 (421b1046)**. Capacities are **Int64**, establishing exact arithmetic
+before generic numeric policies, floating point or warm starts are considered.
 There is no SIMD or comparative performance claim.
-See [FIFO push–relabel](blue1/push_relabel.md) for a second solver with
-the same residual representation, input bounds and certificate contract.
+`push_relabel_max_flow` is the same solver as `max_flow` with a compile-time switch
+for the gap test.
 
 ## Input and ownership
 
@@ -61,11 +63,15 @@ but can invalidate the certificate. No resumable residual mutation API is expose
 The partition contains source and excludes sink. Sum the capacities at
 `cut_edge_indices` to obtain `value`; no second solver invocation is needed.
 Conservation holds at every other vertex, with net outgoing flow `value` at
-source and net incoming flow `value` at sink. Equal optima use deterministic BFS
-order (paired arc indices within each outgoing row), but neither the particular
-flow nor a tie-selected cut is promised to match another solver.
+source and net incoming flow `value` at sink. Equal optima are deterministic for
+each solver, but the particular flow is not promised to match another solver.
+The source side is the intersection of all minimum source sides, so both solvers
+report the same cut.
 
 ## Arithmetic, invariants and bounds
+
+See [push–relabel](blue1/push_relabel.md) for the proof of `max_flow`. The rest of
+this section covers `edmonds_karp`.
 
 Initially each pair is `(capacity,0)`, a feasible zero flow. BFS finds a shortest
 residual path in number of arcs. Its bottleneck is strictly positive. Subtracting
@@ -75,7 +81,8 @@ flow on its own original edge. Every path is simple because BFS visits each
 vertex once, so loops never enter an augmenting path. All operations are iterative.
 
 Each residual stays between zero and its original capacity, so paired updates
-cannot overflow. Before increasing the total, check `value > Int64.MAX-amount`.
+cannot overflow. `max_flow` keeps excess in signed 128 bits and narrows only the
+final value. In `edmonds_karp`, before increasing the total, check `value > Int64.MAX-amount`.
 Raise Error with no partial result exactly when maximum flow exceeds Int64.MAX:
 a failing augmentation already certifies a feasible larger flow. A representable
 optimum cannot fail this check. Aggregate input capacities may exceed Int64.MAX;
@@ -94,8 +101,8 @@ residual capacity requires a shortest path using its reverse. Each of 2E arcs
 is therefore critical O(V) times, giving O(VE) augmentations. Each BFS/path pass
 costs O(E+1): after one initial O(V) allocation, only vertices visited by the
 previous BFS have their parent entries reset. At most 2E+1 vertices can be
-visited, regardless of isolated vertices. Consequently total worst-case time is
-**O(V+E+VE²+1)**, commonly O(VE²) on nontrivial connected inputs. Total working
+visited, regardless of isolated vertices. Consequently total worst-case time of
+`edmonds_karp` is **O(V+E+VE²+1)**, commonly O(VE²) on nontrivial connected inputs. Total working
 and output storage is **O(V+E+1)**. Preallocated output/arc buffers avoid growth;
 constant-time scalar arithmetic and buffer access are assumed, excluding allocator
 wall-clock latency. These are algorithmic bounds, not timing claims.
@@ -120,7 +127,9 @@ An independent oracle enumerates every s-t cut. Tests audit capacity constraints
 conservation, residual pair endpoints/sums, exact residual reachability, cut
 membership/capacity, loops, parallel/antiparallel edges, reverse cancellation,
 repeat calls, copy/move independence, rejected inputs and arithmetic limits.
+The two solvers are audited separately and compared on 60 larger networks (7304).
 A 4,095-edge path plus isolated vertices exercises iterative traversal.
+Earlier, the Edmonds–Karp version passed the comparison below.
 The [pinned Boost comparison](references.md#boostgraph-maximum-flow) compares
 994 maximum-flow values with `push_relabel_max_flow` using matching capacities.
 Run the allocation example with `pixi run example-network-flow`.

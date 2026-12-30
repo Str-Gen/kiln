@@ -683,7 +683,13 @@ from .weighted_graph_algorithms import (
 
 from .astar import AStarResult, astar
 
-from .maximum_flow import CapacityEdge, ResidualArc, MaxFlowResult, max_flow
+from .maximum_flow import (
+    CapacityEdge,
+    ResidualArc,
+    MaxFlowResult,
+    max_flow,
+    edmonds_karp,
+)
 
 from .differential_evolution import (
     ContinuousObjective,

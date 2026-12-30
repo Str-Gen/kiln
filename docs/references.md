@@ -3524,8 +3524,8 @@ and tests require none of these ignored sources or comparison artifacts.
   `adjacency_list.hpp` and `properties.hpp`. Inspected the paired reverse map,
   residual initialization, flow conversion and optimality checks in the archive.
   [Versioned API documentation](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/push_relabel_max_flow.html)
-  specifies reverse edges and zero reverse capacity. Native Edmonds–Karp is a
-  different algorithm with the same flow-value objective.
+  specifies reverse edges and zero reverse capacity. The recorded trace ran the
+  native Edmonds–Karp solver, now `edmonds_karp`, with the same flow-value objective.
 - Complete archive: https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2,
   SHA-256 `7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617`.
   Use the archive recreation procedure above; retain Boost Software License 1.0,

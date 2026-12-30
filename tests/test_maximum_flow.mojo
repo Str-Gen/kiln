@@ -5,7 +5,12 @@ from std.testing import (
     assert_raises,
     TestSuite,
 )
-from datastructures import CapacityEdge, max_flow
+from datastructures import (
+    CapacityEdge,
+    MaxFlowResult,
+    edmonds_karp,
+    max_flow,
+)
 
 
 def check_certificate(
@@ -23,7 +28,20 @@ def check_certificate(
             ):
                 capacity += edge.capacity
         optimum = min(optimum, capacity)
-    var result = max_flow(n, edges, source, sink)
+    _audit(n, edges, source, sink, max_flow(n, edges, source, sink), optimum)
+    _audit(
+        n, edges, source, sink, edmonds_karp(n, edges, source, sink), optimum
+    )
+
+
+def _audit(
+    n: Int,
+    edges: List[CapacityEdge],
+    source: Int,
+    sink: Int,
+    result: MaxFlowResult,
+    optimum: Int64,
+) raises:
     assert_equal(result.value, optimum)
     assert_equal(len(result.edge_flows), len(edges))
     assert_equal(len(result.residual_arcs), 2 * len(edges))
@@ -231,6 +249,48 @@ def test_deep_path_and_isolated_vertices() raises:
         assert_equal(flow, 3)
     for v in range(1, 8192):
         assert_false(result.source_side[v])
+
+
+def test_edmonds_karp_contract() raises:
+    var m = Int64.max
+    var edges: List[CapacityEdge] = [
+        CapacityEdge(0, 1, m),
+        CapacityEdge(1, 2, m),
+        CapacityEdge(0, 2, 1),
+    ]
+    with assert_raises():
+        _ = edmonds_karp(3, edges, 0, 2)
+    edges[2].capacity = 0
+    assert_equal(edmonds_karp(3, edges, 0, 2).value, m)
+    assert_equal(edmonds_karp(3, edges[1:3], 0, 2).value, 0)
+    with assert_raises():
+        _ = edmonds_karp(3, edges, 1, 1)
+    with assert_raises():
+        _ = edmonds_karp(2, edges, 0, 1)
+    with assert_raises():
+        _ = edmonds_karp(0, [], 0, 1)
+
+
+def test_solvers_agree_on_larger_networks() raises:
+    var state = UInt64(7304)
+    for sample in range(60):
+        var n = 20 + 3 * sample
+        var edges = List[CapacityEdge]()
+        for i in range(n * (2 + sample % 5)):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var word = Int(state >> 33)
+            var u = i % n
+            var v = word % n
+            if sample % 2:
+                # Mostly local arcs give long augmenting paths.
+                v = min(n - 1, u + 1 + word % 4)
+            edges.append(CapacityEdge(u, v, Int64((word >> 12) % 50)))
+        var first = max_flow(n, edges, 0, n - 1)
+        var second = edmonds_karp(n, edges, 0, n - 1)
+        _audit(n, edges, 0, n - 1, first, second.value)
+        # Both report the smallest source side of a minimum cut.
+        assert_equal(first.source_side, second.source_side)
+        assert_equal(first.cut_edge_indices, second.cut_edge_indices)
 
 
 def main() raises:

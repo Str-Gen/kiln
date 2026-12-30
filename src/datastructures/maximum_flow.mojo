@@ -1,10 +1,11 @@
-"""Exact scalar maximum flow and minimum cut; CLRS fourth edition §§24.1–24.2.
+"""Exact scalar maximum flow and minimum cut; CLRS fourth edition chapter 24.
 
 See docs/maximum-flow.md for the residual-network contract and proofs.
 """
 
 from std.collections import ImmSpan, Span
 from std.sys import size_of
+from .push_relabel import push_relabel_max_flow
 
 
 @fieldwise_init
@@ -63,7 +64,7 @@ def max_flow(
 def max_flow(
     vertex_count: Int, edges: ImmSpan[CapacityEdge, _], source: Int, sink: Int
 ) raises -> MaxFlowResult:
-    """Borrow edges and return an Edmonds–Karp maximum-flow/minimum-cut snapshot.
+    """Borrow edges and return a maximum-flow/minimum-cut snapshot.
 
     Validate all endpoints/capacities and storage bounds before allocation.
     Invalid/equal terminals raise, including all terminals when V=0. Empty
@@ -71,10 +72,30 @@ def max_flow(
     antiparallel edges are accepted; loop flow is zero. Start from zero on each
     call; no warm start or mutation of input. Raise without a partial result
     exactly when the maximum value exceeds Int64.max. Allocation failure uses
-    stdlib behavior. Worst-case O(V+E+VE²+1) time, O(V+E+1) total space.
-    BFS examines a row's forward arcs in input order, then its reverse arcs
-    from latest to earliest edge; equal optima are deterministic
-    but not promised to match other solvers' edge flows or cut partitions.
+    stdlib behavior. Forward to push_relabel_max_flow with its worst-case
+    O(1+V+VE+V^2 sqrt(E)) time and O(V+E+1) total space. Equal optima are
+    deterministic but not promised to match other solvers' edge flows. The
+    source side is always the smallest one among minimum cuts.
+    """
+    return push_relabel_max_flow(vertex_count, edges, source, sink)
+
+
+def edmonds_karp(
+    vertex_count: Int, edges: List[CapacityEdge], source: Int, sink: Int
+) raises -> MaxFlowResult:
+    """Borrow a List with the same contract as the span overload."""
+    return edmonds_karp(vertex_count, Span(edges), source, sink)
+
+
+def edmonds_karp(
+    vertex_count: Int, edges: ImmSpan[CapacityEdge, _], source: Int, sink: Int
+) raises -> MaxFlowResult:
+    """Solve by shortest augmenting paths; CLRS fourth edition §24.2.
+
+    Same input, error and result contract as max_flow, which has the better
+    bound. Worst-case O(V+E+VE^2+1) time, O(V+E+1) space. BFS
+    examines a row's forward arcs in input order, then its reverse arcs from
+    latest to earliest edge.
     """
     var arcs, offsets, indices = _build_residual(
         vertex_count, edges, source, sink

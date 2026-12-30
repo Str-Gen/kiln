@@ -777,7 +777,8 @@ returns an assignment or `None` in O(N+C+1). See the [contract](scc-two-sat.md)
 and run `pixi run example-scc-two-sat` or `pixi run test-scc-two-sat`.
 
 `max_flow(V, edges, source, sink)` computes exact Int64 maximum flow and a
-minimum-cut certificate using scalar Edmonds–Karp. Results include per-edge flows,
+minimum-cut certificate using highest-label push–relabel, and `edmonds_karp`
+offers the textbook method with the same contract. Results include per-edge flows,
 paired residual arcs and the source-side partition. See the
 [contract](maximum-flow.md), and run `pixi run example-network-flow` or
 `pixi run test-maximum-flow`.

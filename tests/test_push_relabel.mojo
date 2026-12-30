@@ -2,7 +2,7 @@ from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
     CapacityEdge,
     MaxFlowResult,
-    max_flow,
+    edmonds_karp,
     push_relabel_max_flow,
 )
 
@@ -31,7 +31,7 @@ def _check(n: Int, edges: List[E], s: Int, t: Int) raises:
         with assert_raises():
             _ = push_relabel_max_flow[use_gap=False](n, edges, s, t)
         return
-    var ek = max_flow(n, edges, s, t)
+    var ek = edmonds_karp(n, edges, s, t)
     assert_equal(ek.value, Int64(optimum))
     _certificate(
         n, edges, s, t, push_relabel_max_flow(n, edges, s, t), optimum, common
@@ -238,7 +238,7 @@ def test_gap_relabeling_bottlenecks_and_dead_regions() raises:
                                 edges.append(
                                     E(i - 1, v, Int64((x >> (4 * j)) % 31))
                                 )
-                var ek = max_flow(n, edges, 0, n - 1)
+                var ek = edmonds_karp(n, edges, 0, n - 1)
                 var gap = push_relabel_max_flow[use_gap=True](
                     n, Span(edges), 0, n - 1
                 )
@@ -262,7 +262,7 @@ def test_gap_relabeling_bottlenecks_and_dead_regions() raises:
 
 
 def _compare(n: Int, edges: List[E], s: Int, t: Int) raises:
-    var ek = max_flow(n, edges, s, t)
+    var ek = edmonds_karp(n, edges, s, t)
     var gap = push_relabel_max_flow(n, edges, s, t)
     var plain = push_relabel_max_flow[use_gap=False](n, edges, s, t)
     _certificate(n, edges, s, t, gap, Wide(ek.value))
