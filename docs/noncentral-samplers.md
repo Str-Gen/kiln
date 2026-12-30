@@ -104,3 +104,43 @@ Run `pixi run test-noncentral-beta-sampler` for
 [component checks and F identities](../tests/test_noncentral_beta_sampler.mojo)
 and `pixi run example-noncentral-beta-sampler` for
 [a signal split](../examples/noncentral_beta_sampler.mojo).
+
+## E340 · Noncentral Student
+
+`NoncentralTSampler(df, noncentrality=0)` checks the
+degrees as in E337 and takes a finite **signed** shift
+δ, raising `invalid_noncentrality` for other values.
+`sample` draws a standard normal Z, adds δ and divides
+by √(Y/df) for an independent central chi-square Y
+with df degrees. The random denominator rescales
+the shift too. At zero this reproduces
+`StudentsTSampler`. For df < 0.25 it uses the log of
+the denominator draw, so a rounded zero need not
+discard a representable statistic.
+
+`from_standard(z, chi_square)` applies the same formula
+to supplied inputs in O(1). Check finite z
+(`nonfinite_argument`), then positive finite Y
+(`invalid_scale`). If the numerator overflows first,
+halve the summands, multiply the result by 2√df and
+divide by √Y using the existing wide multiply/divide
+kernel. The root factors are representable throughout
+the degree domain. For an extreme Y/df the central
+transform uses a log ratio. Final overflow raises
+`result_too_large`.
+
+`from_standards[w=4](z, chi_square)` borrows two
+spans. Require equal lengths (`length_mismatch`),
+then transform in order. Return an independent owned
+list, empty if the inputs are empty. Widths 1, 2, 4
+and 8 use O(n) work and output space plus O(w)
+scratch. Use direct lane division only for finite
+shifted values and finite Y/df ≥ 10⁻³⁰⁰. Revisit
+other groups and trailing elements through the scalar
+API so failures retain their order. Neither transform
+accesses an engine.
+
+Run `pixi run test-noncentral-t-sampler` for
+[shift, range and SIMD checks](../tests/test_noncentral_t_sampler.mojo)
+and `pixi run example-noncentral-t-sampler` to
+[replay supplied scenarios](../examples/noncentral_t_sampler.mojo).

@@ -12251,3 +12251,16 @@ the same two Boost.Random draws. Check x = 0.001,
 and 0.999. All 120 checks passed for both. The
 maximum absolute CDF errors were below 0.003138
 for Kiln and 0.002359 for the Boost composition.
+
+E340 uses `non_central_t.hpp`. No dedicated noncentral
+Student sampler was found in the pinned Boost.Random tree.
+Draw Z from `normal_distribution.hpp` and Y from
+`chi_squared_distribution.hpp`, then compute
+(Z+δ)/√(Y/df). Use (df, δ) = (0.5, 0), (0.5, 0.25),
+(1, −4), (1.5, 2), (2, −2), (5.5, 9), (16, −1),
+(64, 5). Check zero, ±1, ±2, ±4, ±8, ±16, ±32
+and ±128. All 120 checks passed for both. The maximum
+absolute CDF errors were below 0.002200 for Kiln
+and 0.002153 for Boost. For supplied inputs compare
+the defining expression independently in Mojo. A
+separate build at width three must fail.
