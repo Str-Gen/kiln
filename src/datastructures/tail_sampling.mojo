@@ -62,6 +62,11 @@ struct StudentsTSampler(ImplicitlyCopyable, RandomSampler):
     ](self, mut engine: E) raises DistributionError -> Float64:
         """Draw the normal first. The denominator can fail rejection."""
         var z = _normal_pairs[1](engine)[0]
+        return self._scale_draw(z, engine)
+
+    def _scale_draw[
+        E: RandomWordEngine
+    ](self, z: Float64, mut engine: E) raises DistributionError -> Float64:
         if self._df < 0.25:
             # At such small degrees the denominator may round to zero
             # while the t statistic is still representable.

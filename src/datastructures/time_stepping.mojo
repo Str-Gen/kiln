@@ -40,7 +40,8 @@ struct ControlledStep(ImplicitlyCopyable):
 
     step is the actual signed time difference tried. next_step is
     the signed proposal, zero if no shorter distinct endpoint was found.
-    error_ratio is the final maximum scaled estimate (possibly infinity).
+    error_ratio is the final scaled error, possibly infinite.
+    Dopri5 uses the maximum, Rosenbrock uses the RMS.
     attempts and evaluations count all trials and system calls here.
     """
 
@@ -72,7 +73,12 @@ def _smaller(
     var factor = Float64(0.2)
     if isfinite(ratio):
         factor = max(factor, Float64(0.9) * pow(ratio, Float64(-1) / 3))
-    var proposed = h * factor
+    return _interior_step(t, target, h, h * factor)
+
+
+def _interior_step(
+    t: Float64, target: Float64, h: Float64, var proposed: Float64
+) -> Float64:
     # Clamp to the interior in floating-point time. The ordinary
     # controller can round back to either endpoint.
     var endpoint = t + proposed

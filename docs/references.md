@@ -14529,3 +14529,2871 @@ the same spelling via each API, including ownership and encoding
 differences. It does not isolate scan throughput between languages.
 Compare native widths for that. Count aligned allocation calls in
 one sample at one and two repetitions with all sizes retained.
+
+## Numerical panels from E233
+
+The [Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+at HEAD on 2026-12-29 pins the following comparison modules and
+dependencies under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use their include trees at the recorded gitlinks. Keep the sources,
+notices and adapters under ignored `sources/`. Build isolated C++17
+adapters with GCC 13.3, `-O3 -DNDEBUG -ffp-contract=off -MD`. Inspect
+dependencies for system Boost headers. Use the [pinned stdlib](#shared-sources-for-the-cpu-algorithms)
+and `pixi run --locked mojo build -O3 --fp-mode contract=off -I src`
+for the native counterparts under `experiments/<ID>/tests/`. Compare
+the complete output streams. Timings use separate programs.
+
+### Boost.uBLAS compressed vectors
+
+Use [vector_sparse.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/vector_sparse.hpp)
+at `212d9b43ad02080bb5a5d8729fcbc2e281516708`. Use a zero-based
+`compressed_vector<double>` with std::vector index and value arrays.
+For s from 0 to 1,023 set n = s mod 41. For n positive insert the
+following pairs in increasing j for 0 ≤ j < (31s mod 89).
+
+- i = (17j+s+j²) mod n
+- v = (19j+11s) mod 23 − 11
+- Also insert (i,−v) immediately after (i,v) when j mod 7 = 0.
+
+Use `a(i) += v` in Boost. Its storage can retain explicit zeros, so
+skip them when reporting the support. Compare the size, normalized
+nonzero count, every retained index and value and all n logical
+weights as integers. These sums are exact. Native [assembly tests](sparse-vector.md)
+also exercise inputs for which serial addition can lose a residual.
+
+For [vector_expression.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/vector_expression.hpp)
+at the same revision, form b by replacing s with s+193 in the pair
+generator while keeping n fixed. Set α = s mod 7 − 3 and
+β = ⌊s/7⌋ mod 9 − 4. Materialize αa+βb as a compressed vector.
+Compare the same normalized fields. General binary64 inputs can
+differ because Kiln rounds the two products together.
+
+For each of those two inputs compare `inner_prod(a,b)` and
+`inner_prod(a,a)` using the sparse iterator path in
+[functional.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/functional.hpp).
+Check integer results exactly in both Kiln modes at widths 1, 2, 4
+and 8. Boost performs ordered product and sum rounding, so the exact
+mode uses a separate BigRational oracle for arbitrary exponents.
+
+For [matrix_expression.hpp](https://github.com/boostorg/ublas/blob/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas/matrix_expression.hpp)
+form a as before, and b with seed s+193 and dimension 17s mod 23.
+Materialize `outer_prod(a,b)` in a row-major compressed matrix.
+Compare shape, every cell in row order and the count of nonzero
+values. Include empty dimensions.
+
+### Boost.Math binary64 steps
+
+Use the [numerical panel setup](#numerical-panels-from-e233) with
+[Boost.Math next.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/next.hpp)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10`. For encoded exponents
+0 through 2045, use fractions 0, 1, 7, 2⁵¹, 2⁵²−3 and 2⁵²−1 and both
+signs. Compare the raw bits from `float_advance` at steps −7, −2, −1,
+0, 1, 2 and 7, retaining any Boost exceptions separately.
+
+All 171,858 results returned by Boost agreed. Six other calls threw
+while computing distance to an infinite binade boundary. These start
+one or three representable positions below 2¹⁰²³ in magnitude and
+move past it by a finite jump. The [native tests](../tests/test_float_advance.mojo)
+check both signs against repeated `nextafter`. The two APIs also differ
+in the accepted count type, C++ int versus Mojo Int128.
+
+For `float_distance` from the same header draw 65,536 ordered pairs.
+Start s = 20261230. For each value update s to
+6364136223846793005s + 1442695040888963407 modulo 2⁶⁴. Interpret the
+bits as binary64 after toggling bit 52 if all exponent bits were set.
+Index pairs from zero. Replace b by the neighbor of a toward zero
+at indices 0 mod 4, and by −a at indices 1 mod 4. Compare the raw
+bits of the Boost result to the correctly rounded conversion of the
+Kiln Int128 count. Round-trip through Kiln advance using the integer
+count. All pairs agreed after conversion and all round trips passed.
+49,099 counts lost precision in binary64, by up to 1,022 positions.
+Every count through 2⁵³ in magnitude is exactly representable. Beyond
+that point the spacing doubles at each power of two.
+
+For [ulp.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ulp.hpp)
+use the advance grid with the same fractions and signs and extend
+the encoded exponents through 2046. Compare Kiln spacing and Boost
+`ulp` bitwise. All 24,562 returned values matched. At both largest
+finite magnitudes Boost reports overflow, while Kiln and pinned Mojo
+`std.math.ulp` use the inward gap 2⁹⁷¹.
+
+For [relative_difference.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/relative_difference.hpp)
+repeat the distance panel, this time retaining nonfinite encodings.
+Add all 256 signed pairs over magnitudes 0, least and greatest
+subnormal, least normal, 1, greatest finite, infinity and quiet NaN.
+Compare both diagnostics bitwise after saturating a positive Boost
+relative overflow to the greatest finite value, as specified by
+[the contract](float-steps.md#e240--relative-and-epsilon-differences).
+All 65,792 pairs agreed for both diagnostics. Boost returned positive
+infinity for 4,113 relative differences. Neither epsilon path needed
+any correction.
+
+### Boost.Math conditioning and convergence
+
+Use the [E233 numerical setup](#numerical-panels-from-e233) and
+[condition_numbers.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/condition_numbers.hpp)
+at Boost.Math `4786dccb6968cc60996879e6eefd19bcc8ad0f10`.
+For cases k = 0 through 4,095 start each accumulator empty. Draw
+k mod 129 words from the continuous [step generator](#boostmath-binary64-steps)
+with seed 20261230. Use bits 32–43 minus 2,048, replacing every
+term by zero when 11 divides k. Also subtract each term immediately
+after adding it when 7 divides k. Compare sum, L1 norm and condition
+of `tools::summation_condition_number<double>` (default Kahan mode)
+with Kiln width four. Compare bits, classifying NaNs together. All
+12,288 fields agreed. These short integer sequences have exact
+intermediate totals. Kiln's exact merging and rounding for general
+finite inputs are stronger guarantees.
+
+For `tools::evaluation_condition_number` in the same header use
+x = i/64 for 32 ≤ |i| ≤ 256, with x², x⁵ and exp(x). Compare default
+finite-difference estimates with each other and with 2, 5 and |x|
+respectively. Require absolute error divided by 1 plus the analytic
+answer at most 10⁻⁸. The largest of the 1,350 pairwise discrepancies
+was 5.63 × 10⁻¹⁴ in these units. The Kiln analytic comparison peaked
+at 3.34 × 10⁻¹⁴ with nine calls per estimate. Boost uses its own step
+and fallback policy. Select the Kiln stencil explicitly for half-line
+domains. Invalid samples raise an error immediately.
+
+For [agm.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/agm.hpp)
+use Boost.Multiprecision
+[cpp_bin_float_quad](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588` from the same
+superproject and license. Evaluate Boost AGM at 113 bits then convert
+to binary64. Also evaluate directly in double if both arguments
+are in [2⁻⁵⁰⁰,2⁵⁰⁰], avoiding overflow and loss of the geometric
+iterate in Boost's unscaled product. Require at most eight binary64
+steps for either comparison.
+
+Start the step generator at 20261230. For k = 0 through 15, then
+i = 0 through 2046, use two successive low 52-bit fractions with
+positive sign and encoded exponents i and (41i+387k) mod 2047.
+Append all pairs of positive subnormal indices 1 through 128,
+the pairs (max finite, least subnormal) and (1, least subnormal),
+then (0,0). The worst gap was three steps in 49,139 wide comparisons.
+All 7,819 ordinary double comparisons agreed exactly.
+
+For [centered_continued_fraction.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/centered_continued_fraction.hpp)
+use the same Boost.Math revision. Compare `partial_denominators()`
+with all Kiln terms for each integer k from −32 through 32 and
+k ± 2⁻ᵖ for p = 1 through 20. Both recurrences terminate at the
+same integer in this domain. All 2,665 lengths and 5,265 coefficients
+agreed. Elsewhere Boost uses floating reciprocals, a tolerance and a
+bounded coefficient type. Kiln's exact quotient choices, truncation
+and reconstruction use separate rational tests.
+
+### Boost.Math exact counting
+
+Use the [E233 setup](#numerical-panels-from-e233),
+[Boost.Math factorials.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/factorials.hpp)
+at `4786dccb6968cc60996879e6eefd19bcc8ad0f10`, and
+[Boost.Multiprecision cpp_int.hpp](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+and [cpp_bin_float.hpp](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+at `a585504efa59a27ab9c1a2d4f1daca6b152f6588`. Use the superproject
+gitlinks and Boost Software License 1.0 linked above. Require exact
+decimal equality to `cpp_int` products. For the floating reference
+use `number<cpp_bin_float<Bits, digit_base_2>>`.
+
+Accumulate an integer factorial and separate odd and even products,
+all initialized to one. Compare n! and n!! at each n from 0 through
+1,024. All 2,050 fields agreed. For n through 170 also evaluate
+Boost.Math `factorial` and `double_factorial`. At 1,024 bits, converting
+the results to integers matched 341 of 342 values. Boost.Math's 170!
+was five too high, though the true result has only 1,020 bits. This
+configuration's [table limit](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/detail/unchecked_factorial.hpp)
+is 100. Larger factorials use a gamma evaluation and rounding. A
+second adapter reproduced the discrepancy and checked both functions
+at 1,536 bits against exact integer products before conversion. All
+342 higher-precision results agreed.
+
+For rising and falling products in the same header use all starts
+−48 through 48 and orders 0 through 64. Also check both signs of
+2ᵈ for d in {63,64,127,128,255,400} and orders 0 through 20. Both
+Kiln products agree with successive `cpp_int` multiplication on all
+13,114 fields. For the small starts also evaluate the corresponding
+Boost.Math functions at 1,024 binary digits. Before rounding to an
+integer require absolute error below 1/4. Of the 12,609 comparable
+values, 11,627 were exact and the other 982 met that bound. At
+(0,0) Boost's falling factorial returns zero, while its rising
+factorial, pinned `perm(0,0)` and both Kiln empty products give one.
+Boost's reciprocal extension for negative rising orders is outside
+this integer contract.
+
+For [binomial.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/binomial.hpp)
+use the same configuration. Compare every coefficient for 0 ≤ k ≤ n
+through row 256 to `binomial_coefficient` at 1,024 binary digits
+and to the exact `cpp_int` recurrence. Also compare the latter
+for k = 0 through 120 at rows 4,096, 2³² and 2⁶³−1, plus the
+middle coefficient of row 4,096. All 33,517 fields agreed. For
+k > n Boost.Math reports a domain error and pinned Mojo and Kiln
+return zero.
+
+For [fibonacci.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/fibonacci.hpp)
+use `fibonacci<cpp_int>(n)` and the first two outputs of
+`fibonacci_generator<cpp_int>` after `set(n)`. Compare the scalar to
+the first term and print both integers in decimal. Check n = 0
+through 2,048 and 2ᵉ−1, 2ᵉ, 2ᵉ+1 for e = 12 through 17.
+All 2,067 scalar checks and 4,134 pair fields agreed.
+
+### Boost.Math uniform splines and vector curves
+
+Use the [E233 setup](#numerical-panels-from-e233), including
+the Boost Software License 1.0, with
+[cardinal_b_spline.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/cardinal_b_spline.hpp)
+at Math revision `4786dccb6968cc60996879e6eefd19bcc8ad0f10`.
+For n in {0,1,2,3,4,5,8,13,32,64}, evaluate at i/128 for all
+integers with |i| ≤ 64(n+3). Compare double values and first
+derivatives and, for n ≥ 3, second derivatives to the
+[centered basis](uniform-splines.md#e249--centered-cardinal-basis).
+Use a 4×10⁻¹⁴ absolute budget. All 20,746 values and 20,488
+comparable first derivatives agreed exactly. The largest absolute
+gap among the 19,207 second derivatives was 2.23×10⁻¹⁶ or less.
+
+At the two degree-zero jumps Boost returns signed infinity and
+Kiln signals an undefined derivative. For degree one beyond the
+support Boost's first derivative returns −1 to the right and +1
+to the left (256 queries). Kiln uses the derivative of the constant
+zero exterior. Boost rejects second derivatives below degree three
+at compile time. Kiln tests the quadratic directly against its
+piecewise second derivative including all four jumps.
+
+For [cardinal_quadratic_b_spline.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/cardinal_quadratic_b_spline.hpp)
+and [its detail header](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/cardinal_quadratic_b_spline_detail.hpp)
+use the same revision and double precision. For n in {3,4,8,17,64,257}
+sample (((67i + 3i²) mod 89) − 44)/16 for i = 0,…,n−1. Use origin
+−1.5 and h in {1/8,1,4}. Independently supply slopes 1.25 at left
+and −0.75 at right or omit them (NaN for Boost). At each sixteenth
+of a cell, including the last sample, compare value and h times
+`prime` to Kiln value and h times `derivative`. Use a 2×10⁻¹²
+absolute budget. The maximum discrepancies in 66,696 pairs were
+8.89×10⁻¹⁶ and 1.78×10⁻¹⁵ or less. Kiln rejects extrapolation
+past the final sample even though the Boost detail guard admits
+a further step beyond its advertised `t_max()`.
+
+For [cardinal_quintic_b_spline.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/cardinal_quintic_b_spline.hpp)
+and [its detail header](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/cardinal_quintic_b_spline_detail.hpp)
+use the quadratic protocol with n in {8,9,17,64,257}. Also independently
+supply second derivatives −0.5 and 0.25 or omit them. Pass the
+endpoint pairs in (first, second) order to Boost. Compare value,
+h times first derivative and h² times second derivative, using
+absolute budgets of 2×10⁻¹¹, 2×10⁻¹⁰ and 2×10⁻⁹. Across 269,040
+triples the worst differences were below 3.82×10⁻¹⁴, 8.89×10⁻¹⁴
+and 3.70×10⁻¹³ respectively. Boost requires eight samples even
+when derivatives are supplied. Shorter Kiln cases use independent
+quintic fixtures.
+
+For [vector_barycentric_rational.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/vector_barycentric_rational.hpp)
+and [its detail header](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/interpolators/detail/vector_barycentric_rational_detail.hpp)
+use the same revision with vectors of double times and three-coordinate
+double arrays. For n in {2,4,8,17,65,257} use all degrees from 0
+through min(n−1,6). At i = 0,…,n−1 take xᵢ = (3i + (i mod 2))/4 − 2
+and coordinate k = 0,1,2 equal to (((i+19)(k+3)17 mod 83) − 41)/8.
+Compare Boost `eval_with_prime` to `value` and `tangent` at each
+sixteenth of every interval and at the final knot. Use absolute
+budgets 2×10⁻¹⁰ and 2×10⁻⁸. The exponent-scaled implementation's
+116,022 coordinate pairs agreed within 4.27×10⁻¹⁴ and 4.03×10⁻¹³.
+Repeating the vector panel with normalized signed weights and
+width one gave maximum differences of 4.27×10⁻¹⁴ and 4.02×10⁻¹³
+or less across the same 116,022 coordinate pairs.
+
+### Boost.Random draws from existing laws
+
+Use the [E233 setup](#numerical-panels-from-e233), including
+Boost Software License 1.0, with Boost.Random
+`edf1d832230b608ab633d9e0756469a309430b68` and Boost.Math
+`4786dccb6968cc60996879e6eefd19bcc8ad0f10`. Use double precision.
+Separate deterministic comparisons and distribution checks.
+For the latter generate 131,072 draws with Kiln MT19937 and with
+[Boost mt19937](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/mersenne_twister.hpp),
+each freshly seeded with 20261230. At the analytic quantiles for
+p = 0.01, 0.25, 0.5, 0.75 and 0.99 require the number ≤ the quantile
+to lie within 7√(np(1−p))+8 of np. Do not equate streams when the
+samplers consume different bits. For coordinate comparisons use
+the error |Kiln−reference|/max(1,|reference|).
+
+For [Laplace](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/laplace_distribution.hpp)
+use a = 1.5, b = 2.25. Compare `from_unit` to
+[Boost.Math quantile](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/laplace.hpp)
+on u = (i+1/2)/16384 for i = 0,…,16383. Maximum normalized error
+was 6.67×10⁻¹⁶ or less against a 2×10⁻¹³ budget. The maximum
+absolute standardized frequency deviations were 1.40 for Kiln and
+2.08 for Boost or less. Boost's stream replay used a fresh unit-rate
+[exponential](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/exponential_distribution.hpp)
+then [uniform_01](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/uniform_01.hpp)
+below 1/2 for the negative sign. All draws and the next word
+735454622 matched that replay. Kiln tests its midpoint consumption
+independently, including a non-power-of-two source.
+
+For [Cauchy](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/cauchy_distribution.hpp)
+use the same parameters and grid. Supply a custom engine with
+range [0,2⁵³−1] returning (2i+1)2³⁸ for the ith grid coordinate.
+Boost divides by 2⁵³. Compare the direct tangent in Boost to the
+smaller-tail approach in Kiln with a 3×10⁻¹¹ normalized budget.
+The maximum difference was below 1.33×10⁻¹². For the frequency check
+use the usual MT19937 engines. The largest absolute standardized
+deviations were below 1.40 for Kiln and 1.83 for Boost.
+
+For a matched stream, feed Boost the odd 53-bit integer made
+by concatenating the low 26 bits of two successive MT words and
+a final one bit. Compare to Kiln draws and a second Kiln engine
+replaying the midpoint integers. Multiply normalized error by
+min(u,1−u) to account for angular sensitivity near the poles.
+Use a 3×10⁻¹⁵ budget. The maximum was below 3.02×10⁻¹⁶. All
+131,072 midpoint integers and the following word 122753383 agreed.
+
+For [lognormal](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/lognormal_distribution.hpp)
+use `boost::random::lognormal_distribution<double>` with log-location
+−0.5 and log-scale 0.75. Its deprecated namesake outside the random
+namespace takes different parameters. Run 16,384 Boost draws alongside
+[standard normal](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/normal_distribution.hpp)
+draws from a second engine, both seeded 255. Check the mapped
+exponentials and next engine words for equality in the adapter.
+Pass the unrounded standard normals as binary64 values into Kiln's
+width-four transform. Maximum normalized error was below 3.88×10⁻¹⁶
+against a 2×10⁻¹³ budget. For the independent frequency panel the
+absolute standardized deviations stayed below 2.51 for Kiln and
+1.85 for Boost.
+
+A separate exponent stress test uses every z = i/256 from i =
+−190976 through 181704, location zero and scale one. Compare
+width eight to the standard exponential used by Boost.Random.
+All 372,681 results met a 3×10⁻¹⁵ relative budget plus one least
+subnormal.
+
+For [hyperexponential](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/hyperexponential_distribution.hpp)
+use weights (1,0,3) and rates (0.5,1,3). With the Laplace panel's
+midpoints uᵢ choose rate 0.5 below 1/4 and 3 otherwise. Compare
+the conditional wait at u₍₃₇ᵢ mod ₁₆₃₈₄₎ to the corresponding
+[Boost.Math exponential quantile](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/exponential.hpp).
+Maximum normalized difference was below 1.12×10⁻¹⁶ against
+2×10⁻¹³. For the frequency panel bisect the mixture CDF on
+[0,100] for 80 iterations. Absolute standardized deviations were
+below 2.82 for Kiln and 0.82 for Boost. Replaying a Boost
+[discrete](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/discrete_distribution.hpp)
+and an exponential draw on a separate copy of the Boost engine
+matched every wait and the next word 311879798, with no inactive
+phase selected.
+
+Independently scale the binary64 coordinates and weights by 2¹⁰⁷⁴
+using [Boost.Multiprecision integers](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp).
+Check the first strict prefix by cross multiplication. Use MT19937
+seed 256 for 2,048 nine-phase mixtures. For each weight concatenate
+two words (high first) modulo 0x7ff0000000000000 as a positive
+binary64 encoding. Cycle by mixture between replacing with the
+next word modulo 15, scaling by 2⁻¹⁰³⁰, replacing with
+(1+(word mod 128)/128)2^(−1000 + (word mod 2000)), and keeping
+the original. For the two-word replacement draw the exponent
+first. Force indices 1 and 6 to zero and ensure positive total by
+setting the last entry to one if needed. Probe zero, the predecessor
+of one and each rounded rational cut with its two neighbors,
+clipped to the same endpoints. All 59,392 phase indices agreed.
+
+### Boost.Math digit expansions
+
+Use the [December Boost tree](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+For the [Engel header](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/engel_expansion.hpp)
+compare `boost::math::tools::engel_expansion<double>::digits()`
+with Kiln on i/1024 for 1 ≤ i ≤ 4095. All lengths and digits
+agreed. Boost uses a growing floating tolerance and a fixed-width
+default digit type. Kiln requires positivity and stops only at a
+zero remainder or the requested term cap.
+
+For an exact model use [cpp_int and cpp_rational](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp).
+Include the same inputs and a positive binary64 for each exponent
+field e = 0,…,2046. Starting at 20261230 apply
+s ← 6364136223846793005 s + 1442695040888963407 modulo 2⁶⁴
+before taking the low 52 bits for each field. For a/b use
+d = (b+a−1) div a and a ← ad−b. Independently accumulate the
+prefix forward by p ← pd+1 and q ← qd from 0/1. With 37 terms
+at most, all 6,142 completion flags, lengths, digit sequences and
+reduced prefixes agreed exactly.
+
+For the [Lüroth header](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/luroth_expansion.hpp)
+use the convention in `boost::math::tools::luroth_expansion<double>`
+at a reciprocal boundary. Compare integers m = −8,…,8, the values
+m+2⁻ⁱ for i = 1,…,20 and m+1−2⁻ⁱ for i = 1,…,17. All 646
+sequences agreed exactly. Boost's tolerance-based stopping rule
+is separate from Kiln's finite budget.
+
+For an exact comparison add all a/b with −63 ≤ a ≤ 63, 1 ≤ b ≤ 63.
+Start p/q at floor(a/b) over one and reduce a modulo b to [0,b).
+At each fractional digit d = (b−1) div a take
+a ← d((d+1)a−b), p ← pd(d+1)+d and q ← qd(d+1).
+Compare both endpoints p/q and (p+1)/q, every digit, length
+and completion flag, including the integer part in the 19-term
+cap. All 8,647 cases matched the integer and rational model above.
+
+To stress the word-sized paths, reset s to 20261230 and use
+successive outputs of the recurrence above (with low bit forced
+on after each update, retaining the original state) as unsigned
+numerator and denominator. For 4,096 pairs compare Engel with cap
+37 and Lüroth for both signs with cap 19. Check length, completion
+and exact prefix plus the upper Lüroth endpoint against the same
+integer models. All 12,288 expansions agreed.
+
+### Boost.Math square and box integration
+
+Use the same Boost.Math revision and Boost Software License as for
+the [digit panels](#boostmath-digit-expansions).
+[van_den_bos_unit_square](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/van_den_bos_unit_square.hpp)
+uses a reduced nested hierarchy. Kiln uses complete nested Fejér
+tensor grids. Both avoid endpoints. Use tolerance 10⁻¹² for Boost
+and both Kiln tolerances. Count calls and save estimates and errors
+separately. Their nodes, ceilings and roundoff tests differ.
+
+Check xⁱ yʲ for i,j = 0,…,16 and exp(−kx)exp(−ky) for k = 1,…,16
+against 1/((i+1)(j+1)) and (−expm1(−k)/k)² with a 2×10⁻¹¹ absolute
+budget. Both maximum errors were below 5.56×10⁻¹⁷ for these 305
+smooth cases. Kiln reported convergence using 49, 225, 961, 3,969
+or 16,129 calls. Boost used 133, 293, 549, 1,113 or 2,197.
+
+Separately exercise rough cases at the same requested tolerance.
+All three exhausted the available levels (16,129 and 2,197 calls).
+The following absolute observed errors and reported estimates are
+rounded. Neither estimate certifies the result.
+
+| Function | Integral | Kiln error | Estimate | Boost error | Estimate |
+|---|---:|---:|---:|---:|---:|
+| √x √y | 4/9 | 1.81e−7 | 1.26e−6 | 3.61e−7 | 3.80e−6 |
+| abs(x−y) | 1/3 | 1.67e−5 | 5.02e−5 | 5.70e−5 | 2.61e−5 |
+| Indicator x+y < 0.7 | 0.245 | 5.62e−4 | 3.97e−4 | 4.06e−3 | 1.01e−2 |
+
+For [naive_monte_carlo](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/naive_monte_carlo.hpp)
+use one thread, finite [0,1]², no singular boundary transforms,
+goal 0.01 and seeds 20261230 through 20261237. Use
+[Boost.Random MT19937](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/mersenne_twister.hpp)
+and [Boost.Multiprecision binary floats](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+from the same Boost checkout and license. Count calls and require
+agreement with the reported total. Boost polls asynchronously.
+Kiln takes exactly 65,536 points per seed. For x+y² the mean is
+5/6 and variance 31/180. Require absolute deviations within seven
+theoretical standard errors and reported errors within 5% of
+√(31/(180n)). Kiln reached 1.81 standard errors and 0.72% relative
+error or less. Boost took 15,593,473 to 15,853,569 calls in the
+recorded run and reached at most 1.91 standard errors and 0.021%.
+
+Independently replay Kiln's stream using two successive low 26-bit
+chunks per coordinate, first chunk high, adding half a bin on
+the 2⁻⁵² grid. Evaluate in binary64 with contraction off and sum
+both moments in `cpp_bin_float_quad`. Means, standard errors rounded
+to binary64 and the next word agreed for all eight seeds.
+
+For observation-level checks reset a UInt64 state to 20261230 per
+panel. Before each observation apply s ← 6364136223846793005 s +
+1442695040888963407 modulo 2⁶⁴. Retain the sign and fraction and
+set the exponent field to e. Reuse each sample for volumes 1,
+2^(1023−e) and 2^(e−1023). Check result bits or overflow.
+
+- For each e = 0,…,2046 take two observations and use their
+  half-sum and absolute half-difference in quad precision. Rounding
+  variance first missed 1,352 ties. Direct integer root rounding
+  agreed in all 6,141 cases including 512 overflows.
+- For every third e starting at zero take 3, 7, 17 and 31 fresh
+  observations in that order. Compare both moments and the final
+  uncertainty formula using `cpp_bin_float_100`. All 8,196 results
+  agreed including 684 overflows.
+
+### Boost.Math elliptic complements
+
+Use Boost [b814cc4](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt),
+with [Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+and the linked Math headers. Compare identical binary64 arguments
+at `-O3` without contraction. Retain the native double comparison
+separately from higher precision. Compute the latter with
+`cpp_bin_float_quad` and round to binary64 on output.
+
+For [ellint_rg](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_rg.hpp)
+use all ordered triples of zero, the two smallest and the greatest
+positive subnormals, the least normal, 10⁻³⁰⁰, 2⁻¹²¹, 2⁻¹²⁰, 2⁻¹¹⁹,
+10⁻⁸, 1/2, one and both neighbors, two, 10¹⁵⁰, 10³⁰⁰ and the
+greatest finite value. Append 32,768 triples. Start UInt64 s at
+20261230 and set s ← 6364136223846793005 s + 1442695040888963407
+modulo 2⁶⁴ before each coordinate. Use its low 52 bits for the
+fraction and the high 12 bits modulo L plus (2047−L)/2 for the
+exponent field. Use L = 121 on even zero-based triples, 2047 on
+odd. Force the first coordinate of every 17th triple to zero
+starting at zero, still consuming its word.
+
+A run with the default iteration cap stalled within the subnormal
+panel. Use `max_series_iterations<2048>` for all RG comparisons.
+Evaluate quad both directly and after dividing by the maximum and
+rescaling by its square root, handling all-zero separately. They
+agreed to one binary64 step, as did direct x86 long double against
+unscaled quad. Kiln met a 3×10⁻¹⁴ relative budget on all 38,600
+triples, with positive zero at the origin and maximum observed
+relative error below 1.06×10⁻¹⁵. In a separate direct binary64
+Boost run (53-bit evaluation) 3,644 calls threw, 2,051 returned
+NaN and 325 more fell outside budget. For example RG(0,t,2t) at
+the least positive subnormal t gave 1.74575×10⁻¹⁶² in that run
+and 2.12284×10⁻¹⁶² in both higher precisions and Kiln.
+
+For [ellint_d](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_d.hpp)
+use the same 2,048-iteration policy with `cpp_bin_float_100` to
+resolve squared cosines at the unit pole. For the high-precision
+comparison only, pass the binary64 quarter Q = π/2 as a complete
+call. Compare rejection or overflow separately. Accept 3×10⁻¹³
+relative error plus four least subnormal units.
+
+* For k = i/513, i from −512 to 512, test complete and angles
+  −17.125, −Q/2, −0.01, 0, 10⁻¹⁰⁰, 10⁻⁷, Q, 3.625, 2⁴⁹, 10²⁸⁰.
+* For k = 1−2⁻ⁱ, i from 1 to 53, test complete, Q−2⁻ʲ for
+  j from 0 to 60, the successor of Q, 3Q, 5Q and −10¹⁸.
+* For x = 2⁻ⁱ, i from 0 to 1074 by two, test complete at x and
+  angle x with moduli x and 1. For k = 2ⁱ from i = 28 through
+  1023 by five, use angle 1/k and both neighbors. Finish at k = 1
+  with Q's predecessor, and k = 0.99 with the greatest binary64.
+
+All 16,989 cases met budget, including 201 rejected inputs and
+one overflow. Maximum relative error on nonzero results was
+below 1.50×10⁻¹⁵. The direct 53-bit Boost call missed the
+high-precision budget or status on 1,532 cases, including small
+arcs and inputs close to a pole. Native tests distinguish the
+complete unit pole from an arc outside the real domain.
+
+For [Jacobi zeta](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/jacobi_zeta.hpp)
+compare modulus and amplitude in radians. Use the same policy and
+100-digit arithmetic as for D. For angles beyond Q reduce by the
+nearest multiple of π in a 420-decimal-digit `cpp_bin_float` before
+the higher-precision call. Use |k| for the even continuation and
+exact zero at ±Q, ±2Q and k = 0. For the direct double call pass
+the original signed modulus and binary64 angle. Use 8×10⁻¹³ relative
+plus four least subnormal units as the comparison budget.
+
+The amplitude panel uses 15,930 pairs.
+
+1. For i from −256 to 256 take k = i/256 and angles −17.125, −2Q,
+   −Q, −Q/2, −0.01, −10⁻³¹⁰, 0, 10⁻¹⁰⁰, 10⁻⁷, Q, 2Q, 3.625,
+   2⁴⁹, 10²⁸⁰ and the greatest finite value.
+2. Repeat the k = 1−2⁻ⁱ angle sweep for D, omitting complete calls.
+3. For x = 2⁻ⁱ from i = 0 through 1074 by two, test k = x at
+   0.75, Q's predecessor, 3.75 and x. Also use angle x with
+   k = 1, 0.75 and the predecessor of one.
+4. Reset the RG generator and use one word per exponent field
+   e from 1023 through 2046. Preserve sign and fraction and replace
+   the exponent with e for the angle. Take k = 0.75 for odd e and
+   the predecessor of one for even e.
+
+All native cases met budget with at most six binary64 steps.
+The direct Boost call rejected 15 cases at −1 and missed budget
+on 2,468 canonical endpoints and 603 other inputs. For k = 2⁻³⁵⁸
+and phi equal to k or either neighbor, evaluate the defining
+difference of [first](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_1.hpp)
+and [second](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/ellint_2.hpp)
+kinds in 520 decimal digits. The central value in least subnormal
+units lies 7.86×10⁻²¹⁷ below 1/2. All three rounded outputs agree
+after specializing the small-modulus coefficient.
+
+For [Heuman's lambda](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/heuman_lambda.hpp)
+use the same 15,930-pair amplitude panel and budget. For the
+high-precision calculation add twice the signed count of removed
+π periods. Use the linear identity at |k| = 1 and signed one or
+two at ±Q or ±2Q. On all other reduced arcs check the 100-digit
+reference to 10⁻⁴⁸ relative against the complementary first- and
+second-kind identity in [the contract](elliptic-complements.md).
+All Kiln calls met budget with maximum relative difference below
+7.78×10⁻¹⁶ and at most seven binary64 steps. Direct binary64
+Boost calls on the original inputs rejected 1,614 cases and
+missed budget on another 48. Endpoint and outside-quarter domains
+differ, particularly where 1−k² rounds to one.
+
+## Boost.Accumulators weighted tails
+
+Use the [Boost tree](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Take [Accumulators](https://github.com/boostorg/accumulators/tree/6bd97b3843f3488af28c18aa9d0f06275b6c6c75/include/boost/accumulators/statistics)
+at the linked gitlink, including `stats.hpp`, `sum.hpp`, `tail.hpp`,
+`tail_variate.hpp`, `tail_quantile.hpp` and `weighted_tail_quantile.hpp`.
+Build a C++17 adapter with GCC 13.3, `-O3 -DNDEBUG -ffp-contract=off`
+and the merged pinned headers. Compare against locked Mojo 1.3.0
+`-O3 --fp-mode contract=off`. See [contracts](weighted-tails.md).
+
+For s = 0…1023 use n = 17 + (37s mod 191), with full capacity
+when s is a multiple of three and floor(n/2)+1 otherwise. Start
+u at 20261230+s. Before each word replace u with
+6364136223846793005u + 1442695040888963407 modulo 2⁶⁴.
+For zero-based row i, take h = u >> 32, x = 256((h mod 201)−100)+i
+and w = (1 + u mod 13)/4. On multiples of five replace x with
+(h mod 7)−3 to force ties.
+
+For each side and p = j/16, j = 1…15, stable-sort by extreme first
+and compare integer quarter weights to the exact target. On covered
+distinct keys also call `weighted_tail_quantile` with
+`tag::tail<Side>::cache_size` set to the same capacity and double
+sample and weight. All 16,576 such results agreed. Compare tied rows
+against the stable model because heap tie order is unspecified in
+Boost. All 4,157 ties-panel results and 9,987 missing queries agreed,
+checking weight, index and rank as well as value for every hit.
+
+For a separate exact comparison use [Multiprecision cpp_int.hpp](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+with checked 8,192-bit signed integers. Use the same seeds and capacity
+rule with n = 11 + (37s mod 23). For each row draw a then b. Preserve
+a's binary64 sign and fraction with exponent field (a >> 12) mod 2047.
+On multiples of four use (a mod 7)−3 instead. For the weight use b's
+fraction with low bit set, positive sign and exponent field
+(b >> 12) mod 2047. On multiples of five alternate fields 0 and
+2046 starting at 0. Use the two smallest positive binary64 values,
+10⁻³⁰⁰, 10⁻¹⁶⁰, 10⁻³⁰, .01, .1, 1/3, .5 and both neighbors,
+.7, .9 and the predecessor of one. Scale weights and probabilities
+by 2¹⁰⁷⁴, stable-sort and compare integer cross products. All 28,672
+results agreed, including the exact bits of 19,637 covered cuts.
+
+For whole-row means include `weighted_tail_mean.hpp` and
+`tail_mean.hpp`. Request `non_coherent_weighted_tail_mean<Side>`.
+Repeat both panels. Compare the first to the integer dot product
+divided by the sum of quarter weights through the crossing row.
+All 16,576 eligible Boost calls agreed exactly. In the exponent
+panel, binary-search the positive binary64 encodings for the largest
+value no greater than the exact absolute mean by cross multiplication.
+Compare twice the numerator with the sum of adjacent scaled values
+times the denominator, select the even encoding on a tie, then
+restore the sign. This checks rounding independently of long division.
+All 59,392 query results across the two panels agreed bitwise or
+raised the expected missing-prefix error.
+
+For associated variates enable
+`BOOST_NUMERIC_FUNCTIONAL_STD_VECTOR_SUPPORT` before including the
+framework. Include `variates/covariate.hpp` and
+`weighted_tail_variate_means.hpp`. Request absolute and relative
+weighted tail variate means for a `std::vector<double>` attached
+as `covariate1`. Only query covered prefixes. The missing-prefix
+branch for floating output in the linked header can repeat without
+advancing the index or leaving its loop.
+
+Use columns (7i−16, 3x−5, (i mod 9)−5) in the quarter-weight
+panel. All 16,576 eligible absolute triples matched Boost exactly.
+The relative triples agreed within two binary64 steps against a
+four-step allowance. Boost multiplies a rounded mean by the
+weight sum to recover the denominator. The exact model divides
+the column dots by the sample dot directly. Two tied queries had
+zero denominators. In the exponent panel use (w, −x, (i mod 9)−5)
+and the same midpoint search, with 2¹⁰²⁴ for the neighbor above the
+largest finite number. All bits and errors in the two panels
+matched the integer models, including 1,627 relative overflows.
+
+For coherent weighted interpolation, `tail_mean.hpp` supplies
+a unit-weight estimator and `weighted_tail_mean.hpp` supplies
+the whole-row estimator. No equivalent weighted fractional
+operation was identified. Defer that direct comparison. Repeat
+the two variate panels with an independent budget scan. Multiply
+the quarter units by 16 or the exponent-panel units by 2¹⁰⁷⁴
+and consume the lesser of each row weight and the unused budget.
+Check the sample and each column, absolute and relative, with the
+same integer midpoint rule. All 59,392 queries agreed, including
+1,554 relative overflows. The native tests also duplicate integral
+weights into individual rows and compare against `TailSummary.mean`.
+
+## Boost.NumericConversion floating destinations
+
+For [checked floating casts](float-conversion.md) use the
+[Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use [Numeric Conversion](https://github.com/boostorg/numeric_conversion/tree/d1b479f7a4aa54d8ffb93d8dc4ee0c24670210d8/include/boost/numeric/conversion)
+`cast.hpp`, `converter.hpp`, `converter_policies.hpp` and
+`detail/converter.hpp`. The built-in integer-to-float checker
+assumes range coverage. Use direct `boost::numeric_cast` on
+integer types up to 64 bits for float and double, and a separate
+integer model for all pairs. Defer direct comparisons for binary16
+and extended integers where the built-in type assumptions differ.
+Build the external C++17 adapter with GCC 13.3 and
+`-O3 -DNDEBUG -ffp-contract=off` against the merged pinned headers.
+Compile Kiln with locked Mojo 1.3.0 and `-O3 --fp-mode contract=off`.
+
+For each signed and unsigned width 8, 16, 32, 64 and 128, and each
+destination, reset u to 20261230. Generate two consecutive words
+per q = 0…4095 using the [tail recurrence](#boostaccumulators-weighted-tails).
+Concatenate high then low, replacing these ranges before narrowing
+to the source type modulo its width in two's complement.
+
+| q | Replacement |
+|---|---|
+| 0…511 | q−256 |
+| 512…1023 | 2^floor((q−512)/4) + (q mod 4)−2 |
+| 1024…1279 | 65504 + q−1152 |
+| 1280…1535 | −65504 + q−1408 |
+| 1536…1791 | (2²⁴−1) × 2¹⁰⁴ + q−1664 |
+
+Compare to [Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+`checked_int256_t` magnitudes. Check the exact input range,
+then retain the high 11, 24 or 53 bits. Use `bit_test` on the
+guard bit and `lsb` to distinguish a tie from a larger residue.
+Increment on a tie with odd retained coefficient. Restore scale
+and sign, then compare the binary64 bits after widening. All
+122,880 cases agreed, including 102,884 successful conversions
+and 65,536 direct Boost calls.
+
+For the nine floating pairs reset u to the same seed per pair.
+For q = 0…65535 generate one word. Take q itself as raw binary16.
+For the wider source let F be 256 or 2048 exponent fields. Use
+q mod F for the field and the low bit of floor(q/F) for sign.
+For h = floor(q/(2F)) mod 8, take fraction 0, 1, all ones minus
+one, all ones for h = 0…3. Otherwise use the low fraction bits
+of the word. Compare all finite float/double pairs directly to
+`boost::numeric_cast`, including its directional exceptions.
+
+Use the same Multiprecision header with checked unsigned 128-bit
+integers. Decode the source as an integer coefficient times a
+power of two. Compare at the exact finite endpoint and align the
+coefficient to the destination binade or subnormal spacing. Divide
+by a power of two, using the remainder to round ties to even.
+Restore the original sign bit even on zero. All 589,824 cases
+agreed, with 493,136 successes, 7,008 nonfinite errors and 89,680
+overflows. The 261,568 eligible Boost comparisons all agreed.
+
+Repeat both destination panels under `.exact` and `.saturating`.
+For integers shift the rounded coefficient back and compare the
+result with the original magnitude. For floats test for any nonzero
+residue before rounding. Reject all nonfinites and handle finite
+overflow before inexactness. Replace a finite overflow by the
+signed endpoint only in saturating mode. No directly equivalent
+built-in Boost policies were identified for these two modes.
+All 712,704 pairs of results agreed with the Multiprecision model.
+The integer panel rejected 33,118 in-range values as inexact, the
+floating panel 104,020.
+
+For masks and batches, no equivalent Boost.NumericConversion
+group API was identified. Check against the scalar policy results
+for all 13 sources, three destinations, five widths and three
+policies. On the AMD matrix run use the same generator and draw
+two words for each of 1,025 positions. Start with small integers
+and mix in raw floating patterns, infinity, NaN and integers near
+the binary16 and binary32 endpoints. Skip the first position and
+compare all 1,024 lanes per configuration with inactive holes.
+Use offsets 1 through 970 by 17 and lengths (7 × offset) mod 41
+to check ordered span outputs and first errors. All 585 variants
+agreed. Durable tests also cover the pinned stdlib cast on valid
+inputs, every position of the first invalid value in a short span,
+and inactive lanes with invalid values.
+
+## Boost.MultiArray signed views
+
+For [indexed tensors](indexed-tensor.md) use the
+[Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use [Boost.MultiArray](https://github.com/boostorg/multi_array/tree/a31951fd81aaf02530f3819681b0b79250cde79f/include/boost/multi_array)
+`multi_array_ref.hpp`, `base.hpp`, `index_range.hpp`,
+`storage_order.hpp` and `view.hpp`. Compile the C++17 adapter on
+AMD with GCC 13.3 and `-O3 -DNDEBUG -ffp-contract=off` against
+the pinned headers, including the superproject's
+[Functional](https://github.com/boostorg/functional/tree/3c468dd0246577c20c3d6f88b2d42be92adaafa6)
+dependency. Build Mojo 1.3.0 with `-O3 --fp-mode contract=off`.
+Compare valid coordinates only. Directly test invalid inputs,
+lifetime errors and extreme labels in Mojo.
+
+Initialize 10,000 machine integers by position. Start data at
+4,096 to keep even the adjusted C++ origin inside this allocation.
+Vary x = 1…4, y = 1…5, z = 1…7. Make a `multi_array_ref` of shape
+(x,y,z+2) and slice the last axis to [0,z). In Kiln borrow (x,y,z)
+with two padding elements. Use `reindex` for every triple of bases
+from (−3,0,9), (−7,0,5), (−11,0,2) respectively. Visit each point
+in logical row-major order and compare the C++ address difference
+from the storage start and cell value with Kiln's offset and
+indexed read. All 113,400 pairs agreed.
+
+For reversal use the same sizes and guard offset without padding.
+Apply all six axis permutations and eight reversal masks, followed
+by labels (−3,5,−11). On Boost construct the permuted extents
+with `general_storage_order<3>`. List axes from innermost to
+outermost, using the inverse permutation to locate each original
+axis. Use ascending flags where the corresponding output axis
+is not reversed. Every one of the 201,600 address and value pairs
+agreed.
+
+For signed selection borrow shape (7,11) at offset 4,096 and
+reindex to (−3,5) after choosing each of four axis directions.
+Use every valid start and every pair of nonzero steps with
+magnitudes up to four and five respectively. For Boost take
+`index_range(start,finish,step)` with finish one past the last
+label for a positive step or one before the first for a negative
+step. In Mojo enumerate until outside the axis to get the count.
+Compare the two output extents and all positions in zero-based
+order. All 24,640 shapes and 176,352 address and value pairs agreed.
+
+For nested slices start with (5,7,9) at the same offset and
+all eight axis directions. For each of eight step-sign choices
+take the full first axis and every other position of the next
+two axes from the corresponding ends. Reindex to (−3,5,11).
+Fix the middle label in turn to 5…8. Reverse the first remaining
+axis and take labels 11,13,15 on the second. Fix each row and
+reverse its three elements. Use scalar indices alongside Boost
+index ranges to remove axes and compare every final absolute
+offset and value. All 3,840 pairs agreed. Four Kiln probes
+separately rejected mutation through an immutable projection,
+use after moving the owner, width 32 and fixing the only axis.
+
+## Boost.QVM exact integer matrices
+
+For [exact matrices](exact-matrix.md) use the
+[Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Inspect [QVM](https://github.com/boostorg/qvm/tree/2e574dd16f812b99423ad20fa72b3738ff053390/include/boost/qvm)
+`mat.hpp`, `mat_operations.hpp`, the dimension specializations
+and `detail/{determinant_impl,cofactor_impl}.hpp`. For exact
+comparison use [Boost.Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+`cpp_int`. Compile the C++17 adapter on AMD with GCC 13.3 and
+`-O3 -DNDEBUG -ffp-contract=off`. Compile locked Mojo 1.3.0
+with `-O3 --fp-mode contract=off`.
+
+At each size n = 1…8 take q = 0…95. Reset u to 20261230+q and
+advance the [tail recurrence](#boostaccumulators-weighted-tails)
+once per row-major position. For q < 64 use the unsigned high
+word modulo 13 minus six. Otherwise interpret u as signed Int64
+in two's complement. Replace q = 0,1,3 with identity, zeros and
+ones respectively. For q = 2 or 71 and n > 1 replace the last
+row by the first.
+
+Compute the determinant and each deleted submatrix determinant
+in row-major deletion order. Use independent fraction-free
+elimination in cpp_int. At each column swap in the first nonzero
+pivot when needed and track the sign. Return zero if none exists.
+Update each trailing entry by the two-by-two determinant with the
+pivot divided by the previous pivot, initially one. The final
+signed pivot is the determinant. Set the empty determinant to one.
+For q < 64 and result dimensions 2 through 5 also compare directly
+with QVM `determinant` on signed 64-bit matrices. All intermediates
+fit for this bounded panel. All 20,352 results agreed, including
+5,760 direct QVM calls. Negative probes rejected rectangular,
+nine-row and floating input matrices.
+
+Repeat the panel for signed cofactors. Apply the checkerboard sign
+to each reference minor and check both the individual Mojo result
+and the entire table. For q < 64 at n = 3, 4 and 5, also evaluate
+QVM's internal `qvm_detail::cofactor_impl` on Int64 inputs. Its
+generic helper requires subdeterminants of size at least two.
+All 19,584 entries matched, including 3,200 internal QVM results.
+
+For adjugates transpose the reference cofactor indices and emit
+the determinant first. Use QVM's `transposed` in
+[`map_mat_mat.hpp`](https://github.com/boostorg/qvm/blob/2e574dd16f812b99423ad20fa72b3738ff053390/include/boost/qvm/map_mat_mat.hpp)
+on the same bounded cofactor subset. The paired and standalone
+adjugates agreed, as did all 20,352 emitted results including
+3,200 transposed QVM entries.
+
+For inverses use independent Gauss–Jordan elimination over
+`cpp_rational`, augmenting by the identity. Swap in the first
+nonzero pivot, normalize its row and eliminate all other rows.
+A missing pivot indicates singularity. For dimensions two through
+four also run QVM `inverse` on
+`number<cpp_rational_backend,et_off>` and specialize
+`boost::qvm::is_scalar` for that type. Use the generated
+`gen/mat_operations{2,3,4}.hpp` overloads. Compare every reduced
+numerator and denominator and catch `zero_determinant_error`.
+All 18,715 entries of 728 inverse matrices agreed. All 40
+singular cases were rejected. The QVM subset covered 2,617
+entries and 18 singular cases.
+
+## Boost.GIL intensity maps
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [GIL](https://github.com/boostorg/gil/tree/9f4045a3cd8925cb66079cb38ef56584927ad1e2/include/boost/gil)
+at the linked commits under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use `histogram.hpp` and `image_processing/histogram_matching.hpp`.
+Build as in the [matrix panel](#boostqvm-exact-integer-matrices).
+The pinned Mojo standard library has no image matching routine.
+
+The comparison uses a **guarded adapter**. The upstream histogram
+overload looks up the next key even when the current key is
+already last. Copy the header into the ignored harness with
+its license intact. At line 101 prepend
+`start + 1 < std::ptrdiff_t(ref_keys.size()) &&` to the comparison
+inside the if condition, followed by one space. Include this copy
+directly. Omit the GIL umbrella header and verify dependencies
+with `-MD`. The resulting SHA-256 is
+`99499d70794266e64b059c406b7d02b8e8bfd3fd84e3b36f4079266b9a41c649`.
+Discard the initial run whose include order selected the original
+header. All results below for matching refer to the adapter.
+
+Initialize u = 20261230 and use the [tail recurrence](#boostaccumulators-weighted-tails)
+continuously. For q = 0…511 take N = 2^(q mod 10) and
+M = 2^(floor(q/10) mod 10). Take the high 32 bits of each new u
+modulo 256. For the N source values instead reduce modulo four
+when q is divisible by four. For the following M reference values
+reduce modulo five when q is divisible by five. Build sparse
+`histogram<uint8_t>` counts by incrementing `h(value)` once per
+sample. Call the three-histogram overload of `histogram_matching`,
+check the destination sum and apply its map in source order. The
+power-of-two sample sizes ensure exact CDF scaling in binary64.
+All 52,176 output bytes matched width eight on AMD. Unused levels
+and empty distributions are tested with the native model.
+
+For E282 reset u to 20261230 and use the same generator, always
+reducing the high word modulo 256. At q = 0…511 select source
+and reference orders by q mod 4 and floor(q/4) mod 4 respectively
+in RGB, BGR, RGBA, BGRA order. Generate all source bytes followed
+by all reference bytes, with N = 2^(floor(q/16) mod 9) and
+M = 2^(floor(q/48) mod 8). Copy the source. Run the same guarded
+sparse matching procedure three times for red, green and blue and
+overwrite just those channels. All 87,584 bytes agreed with the
+native width-eight result including retained alpha.
+
+For E283 use the unmodified `image_processing/adaptive_histogram_equalization.hpp`
+and `image_processing/histogram_equalization.hpp` at the same GIL
+revision. Test `detail::clip_and_redistribute` on a dense
+256-key histogram with N = 4096 and fraction f/256. GIL searches
+for a threshold and redistributes a floating quotient. Kiln
+enforces an integer cap with a conserving final partial round.
+These rules agree on the following whole-round cases.
+
+For q = 0…511 set j = q mod 4, f = 1+2^j, d = 7+j, and
+t = 16f−d. Start p at 2^(floor(q/4) mod 7) and halve it until
+pt ≤ 4096−256d. Assign t+256d/p units to each of the first p
+bins. Divide the remaining mass as evenly as possible among the
+other bins, one extra unit at each of the earliest positions
+for the remainder. Permute bin i to ((2q+1)i+q) mod 256.
+There are exactly 256d units above t and the other counts are
+below t. Check GIL's actual threshold times N equals t before
+redistributing. Verify the total and call `histogram_equalization`
+on the new histogram. Compare every bin count and every intensity
+of the native map for a 64×64 image with those counts. All
+131,072 pairs agreed.
+
+A separate threshold check at q = 0 with d = 8 yielded 23 in
+GIL and the exact whole-round threshold 24. The GIL search can
+stop with the last singleton interval unevaluated. This case is
+outside the matching subset. Use the independent round-by-round
+model for all distributions, including partial rounds.
+
+For E284 compare GIL `non_overlapping_interpolated_clahe` on
+full odd-sized tiles with unit bin width, clip fraction one and
+no mask. The reference uses integer centers and pads the image.
+In a licensed local copy of `adaptive_histogram_equalization.hpp`
+skip unused padded tiles before making a subimage. Otherwise the
+routine can try to normalize zero histogram mass. Immediately
+before `auto img_view = subimage_view(` insert the following
+line with the same indentation.
+
+```cpp
+                    if (j - sample_x1 < top_left_x || j - sample_x1 >= bottom_right_x || next * tile_width_y >= bottom_right_y) continue;
+```
+
+The adapted header SHA-256 is
+`fcf8da01e7ba9d9e1f5562a444bf1f721b6f3ddd5e9bd91ab817284d0368b9a7`.
+Include `boost/gil/typedefs.hpp` and this copy directly, verifying
+the dependency list. Use `gray8_image_t` for both views. Reset u
+to 20261230 and use the same generator as E282. For q = 0…95 set
+tile width 3+2(q mod 4) and height 3+2(floor(q/4) mod 4).
+Use 3+(q mod 3) columns and 2+(floor(q/3) mod 4) rows of tiles.
+Generate all bytes in row order. Compare against width eight
+with factor 256.
+
+Independently count values at or below each pixel key in each
+surrounding tile and floor the scaled CDF. Clamp coordinates to
+the outside centers and form the exact four integer weighted
+products before dividing and flooring once. Require exact native
+agreement. Allow GIL's long double interpolation followed by a
+truncating cast to fall one unit below an exact integer only.
+All 50,304 native bytes agreed with exact evaluation. GIL agreed
+on 50,002 and was one lower at 302 integral values. Even tile
+sizes, partial edges and integer clipping use the native model.
+
+## Boost.Math mixed partials
+
+For [mixed jets](mixed-jet.md) use the
+[Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Math autodiff.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/differentiation/autodiff.hpp)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Build on AMD with the [exact matrix panel flags](#boostqvm-exact-integer-matrices).
+The pinned Mojo standard library has SIMD elementary functions
+and fixed arrays. It has no matching automatic differentiation API.
+
+For each of widths 1, 2, 4 and 8 take q = 0…2047, x = ((q mod
+64)−32)/16 and y = (floor(q/64)−16)/8. Use
+`make_ftuple<double,2,2>(x,y)` and extract `derivative(i,j)` in
+order (0,0), (1,0), (0,1), (2,0), (1,1), (0,2). Emit the same
+fields per native lane in ascending point order. For dyadic
+polynomials multiply by 2²⁰ and require exact integers before
+comparing. Otherwise use round-trip precision and absolute error
+at most 2e−11 × (1+|reference|) for each field.
+
+For E285 compare x+x−y, xy+x−y and −(x+y). Seed the xy term in
+Mojo with gradient (y,x) and packed curvature (0,1,0).
+Boost differentiates the product directly. All 147,456 fields
+agreed exactly. Negative compilation probes rejected dimensions
+zero and 17 and SIMD width 16.
+
+For E286 compare x²y+y²x+(xy)² exactly and compare (x+y)/(y²+1)
+and (xy+x²)/(x²+y²+1) with the stated tolerance. All 49,152
+polynomial fields agreed exactly. Across the 98,304 rational
+fields the respective maximum absolute differences were
+8.89e−16 and 4.45e−16 rounded upward.
+
+For E287 let u = xy+x+7. Compare exp(xy), log(u), sqrt(u), sin(u),
+cos(u) and sin(xy)exp(x+y)+sqrt(log(u)). All 294,912 fields met
+the budget. Maximum absolute differences in order were below
+2.85e−14, 8.89e−16, 3.34e−16, 8.89e−16, 8.89e−16 and 2.85e−14.
+A negative compilation probe rejected a first-order primitive in
+place of a second-order rule.
+
+For E288 extend the same grid through q = 2050. Let
+z = (((37q+11) mod 31)−15)/4. Use
+`make_ftuple<double,2,2,2>(x,y,z)` for x²y+y²z+xz+z³. Emit the
+value, three first derivatives in coordinate order and all nine
+second derivatives in row order, including both copies of each
+off-diagonal. For row i and column j request the derivative
+multi-index eᵢ+eⱼ. Feed native batches from a contiguous span
+of triples starting after one guard scalar. All 106,652 fields
+matched exactly at the dyadic scale. A compile probe rejected
+batch width 16.
+
+## Boost.Interval elementary functions
+
+For [elementary enclosures](interval-elementary.md) use the
+[Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Interval](https://github.com/boostorg/interval/tree/45c33f547d458f3177131010203db93724faedfb/include/boost/numeric/interval)
+`transc.hpp`, `rounded_transc.hpp`, `rounding.hpp`, `hw_rounding.hpp`
+and `constants.hpp`. The independent high-precision check uses
+[Boost.Multiprecision cpp_bin_float.hpp](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp).
+These sources use the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+
+Use the [exact matrix panel procedure](#boostqvm-exact-integer-matrices)
+on AMD with additional GCC flags `-frounding-math -fno-fast-math`.
+Select `interval<double, policies<save_state<rounded_transc_std<double>>,
+checking_base<double>>>`. Emit input and result bit patterns, ignoring
+the sign of zero in comparisons. Separately compute a high-precision
+point result, convert it to binary64 and compare the converted value
+back at high precision. Take the neighbor in the direction of the
+difference to obtain a bracketing pair. Require the Kiln bounds to
+contain the pair. Report additional width and Boost.Interval coverage
+separately. This finite-precision cross-check complements the proof.
+The hardware rounding policy depends on system math behavior.
+
+Use a common point panel. Take k/16 for k = −12,800…12,800. For
+each exponent field 0…2,046 use both signs with fraction field 1.
+Then take 4,096 words of the [tail recurrence](#boostaccumulators-weighted-tails)
+seeded with 20261230. Reinterpret the updated words as binary64,
+keeping finite inputs, for 33,790 points in total.
+
+For E289 use `cpp_bin_float_100` for exp, with analytic brackets
+for |x| < 2⁻⁵⁵, x ≤ −1075 and x ≥ 1024 as in the
+[exponential proof](interval-elementary.md#e289--natural-exponential).
+Kiln matched all 33,790 pairs. Boost.Interval matched 32,779 and
+missed coverage of 371 pairs. For example, both of its bounds at
+−705.25 were the lower neighbor of the high-precision result.
+
+For E290 take the strictly positive common points, every 2ᵏ
+for k = −1074…1023 and the bit pattern of 1.0 plus each integer
+−4,096…4,096. Use `cpp_bin_float_100` for log. Kiln matched
+all 27,199 bracketing pairs. Boost.Interval contained every
+pair and matched 27,198 exactly. Test domain cuts separately
+in the native suite.
+
+For E291 use the common panel and both signs of the largest finite
+value. For k = 1…1024 also multiply k by the binary64 pattern
+0x3ff921fb54442d18 and take the resulting pattern plus each
+integer −3…3. For sine use analytic tiny bounds through 2⁻²⁷,
+100 decimal digits through 2⁶⁰ and `cpp_bin_float<400>` beyond
+that magnitude. Convert the last result to 100 decimal digits
+before extracting neighbors.
+
+Check wider intervals by taking the endpoint hull and enumerating
+integer multiples of π/2 in the interval using 100 decimal digits
+and [Boost.Math constants](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/constants/constants.hpp).
+Add the exact value at each such multiple. Use [−1,1] for spans
+at least seven radians.
+
+- Let t be the same binary64 multiple with k = −1024…1024.
+  Pair its immediate neighbors. Also add offsets (−1/8,1/8),
+  (1/8,49/8) and (1/16,101/16) to t.
+- For k = 0…54 take 64 adjacent pairs starting at 2ᵏ.
+  Include their negatives with endpoints exchanged.
+- From the same seed use 8,192 recurrence words u. Set the
+  left endpoint to (u >> 24)/262144 − 2097152 and add the low
+  sixteen bits divided by 8192 for the right endpoint.
+
+Kiln matched all 40,960 point and 23,428 interval brackets.
+Boost.Interval matched 47 and 6,556 respectively, with 3,622 and
+1,061 failing to cover the high-precision brackets on this build.
+
+For E292 repeat the E291 panels with cosine, using the tiny cosine
+bounds and the shifted integer extrema. Kiln matched all 40,960
+point and 23,428 interval brackets. Boost.Interval matched 54 and
+6,496 respectively, with 7,797 and 1,120 missing coverage. The
+discrepancies motivate checking comparable timing inputs individually.
+
+## Boost.Histogram mixed axes
+
+Use the [Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Histogram](https://github.com/boostorg/histogram/tree/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Read `axis/integer.hpp`, `axis/regular.hpp`, `axis/variable.hpp`,
+`axis/category.hpp`, `histogram.hpp`, `algorithm/reduce.hpp` and
+`algorithm/project.hpp`. Use the [exact matrix build procedure](#boostqvm-exact-integer-matrices).
+The [mixed histogram API](mixed-histogram.md) keeps upper edges
+exclusive. Boost regular axes without overflow can instead put an
+exact upper edge in the last bin. Use default flows for shared runs.
+
+Construct an integer axis [−3,5), eight regular bins on [−2,2),
+variable edges [−4,−2,0,0.25,3,7] and integer labels [17,−2,31,9].
+Use `make_histogram_with` and a UInt64 vector. For i = 0…65,536
+draw four successive high 32-bit words from the
+[tail recurrence](#boostaccumulators-weighted-tails) seeded with
+20261230. Apply the following operations in signed arithmetic.
+
+- Reduce the first modulo 14 and subtract six.
+- Reduce the second modulo 25, subtract twelve and divide by four.
+  Use NaN if 71 divides i.
+- Reduce the third modulo 57, subtract twenty and divide by four.
+  Override with −∞, +∞ or NaN if 73, 79 or 83 divides i,
+  respectively, with later overrides taking precedence.
+- Use the fourth modulo six to select from [17,−2,31,9,10,−7].
+
+For E293 compare the four logical indices from the Boost tuple
+of axes with `MixedAxes.indices`. All 262,148 fields agreed exactly.
+Separate compiler probes rejected rank zero, indexing past the
+last axis and an integer in a string coordinate.
+
+For E294 repeat E293. Fill a count histogram and a second one
+from `make_weighted_histogram` with `weight(((i mod 19)−9)/8)`.
+Use `make_histogram.hpp`, `weight.hpp` and
+`accumulators/weighted_sum.hpp`. Iterate logical indices including
+flows in nested axis order, last axis fastest. Compare count,
+64 times weight sum and 64 times sum of squares as integers.
+All 10,500 fields agreed exactly.
+
+For E295 reuse both E294 tables. Independently visit every nonempty
+half-open window of each axis, keeping the others unchanged. Compare
+`algorithm::reduce` with `algorithm::slice` in modes `shrink` and
+`crop` against `slice[d,8]` in modes `to_flows` and `discard`.
+Compare the E294 triples for lost first, using differences of
+`algorithm::sum` from `algorithm/sum.hpp`, then for every stored
+output cell. These dyadic sums are exact. All 1,127,982 fields
+agreed across 194 reductions of both tables. Compile probes also
+rejected a nonexistent dimension and width three.
+
+For E296 visit every permutation of every nonempty subset of
+the four E294 axes. Pass their zero-based indices as unsigned
+integral constants to `algorithm::project`. Repeat for
+`coverage::all` and `coverage::inner`, mapped to native
+`inner=False` and `inner=True` at width eight. Compare every
+triple in projected axis order with flows, even if excluded
+from input traversal. All 577,092 fields agreed for 128 selections
+and coverage modes. Compile probes rejected empty, negative,
+out-of-range and repeated selections and width three.
+
+## Boost.Charconv 128-bit integers
+
+Use the [Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Charconv](https://github.com/boostorg/charconv/tree/cca644c37d2b1d39e347fbea0766d0e328d4a6f5/include/boost/charconv)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use the [exact matrix build procedure](#boostqvm-exact-integer-matrices).
+The [earlier integer panels](#arbitrary-base-integers) cover
+8–64 bits. For 128 bits read `to_chars.hpp`, `from_chars.hpp`,
+`detail/to_chars_integer_impl.hpp` and
+`detail/from_chars_integer_impl.hpp`. These integer overloads
+are header-only. Require `BOOST_CHARCONV_HAS_INT128`.
+
+Start from state 20261230 and use the [tail recurrence](#boostaccumulators-weighted-tails).
+For each base 2 through 36 in order, and each i = 0…1,024,
+take two whole successive states as the high and low halves of
+a 128-bit word. Override the first six words in each base with
+0, 2¹²⁷, 2¹²⁷−1, 2¹²⁸−1, 2⁶⁴ and 2⁶⁴−1, in order.
+Continue the recurrence across bases.
+
+For E297 interpret the word as two's complement
+`boost::int128_type`. Write `to_chars` into 129 available bytes,
+requiring success. Compare the exact spelling and a second copy
+with letters converted to ASCII uppercase. Check both cases at
+widths 1, 8, 16 and 32. All 71,750 strings agreed. Compile probes
+reject width four and a floating-point source.
+
+For E298 reset the generator and use `boost::uint128_type`
+with the same bits. Compare both cases at all four widths.
+All 71,750 unsigned strings and the repeated 71,750 signed
+strings agreed.
+
+For E299 repeat each generator from its initial state, signed
+then unsigned. Uppercase the spelling when i is divisible by
+three. Insert (17i mod 65) zeros after any minus. Append a zero
+when i mod 5 equals one and another 97 zeros if i is divisible
+by 13. Append `?tail`. Immediately after i = 0 in each base add
+the 15 literal fields from F006 in the same order. Compare
+`from_chars` with all four native widths, recording success,
+syntax or range, consumed bytes and, on success, the high and
+low words interpreted as unsigned. Independently scan the
+digit prefix, parse with BigInt, apply the exact signed or
+unsigned bounds and export the magnitude of the result modulo
+2¹²⁸. All 72,800 native results agreed with the independent
+model, including 54,677 successes, 624 syntax failures and
+17,499 range errors.
+
+GCC 13.3 with `-std=gnu++17` also agreed on all 72,800.
+In the initial strict `-std=c++17` build, 605 signed nondecimal
+range errors returned success in Boost. All other records
+agreed. In `detail/from_chars_integer_impl.hpp`, when
+`__GLIBCXX_TYPE_INT_N_0` is absent, a nondecimal signed 128-bit
+conversion doubles the quotient threshold. For example, with
+base two and i = 1, the signed minimum followed by an extra
+zero represents −2¹²⁸. The strict build consumed all 147 bytes
+and returned zero. Use the GNU mode for shared overflow timings.
+
+For E300 replay E297 and E298. Use `to_chars` to obtain the
+lowercase spelling and length n, then supply exactly n and
+n−1 bytes at offset 1+(i mod 32) in a 170-byte buffer. Require
+the same spelling and end pointer on the exact fit and
+`value_too_large` on the shorter buffer. Only Kiln promises
+that failure leaves the buffer intact. Check this and all guards
+against byte 160 at all four widths. The length, spelling and
+short-buffer status agreed for all 71,750 words.
+
+## Boost.Decimal special values
+
+Use the [Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Decimal](https://github.com/boostorg/decimal/tree/4f95b7e0dd3e5865e45b86ceec584f6391ec40e0/include/boost/decimal)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use the [exact matrix build procedure](#boostqvm-exact-integer-matrices).
+Read `decimal64_t.hpp`, `cmath.hpp`, `detail/cmath/nan.hpp`
+and `detail/write_payload.hpp`. Use `decimal64_t` without fast
+math. Preserve the [finite decimal procedures](#boostdecimal-finite-quantities)
+for existing operations.
+
+For E301 visit positive then negative. Construct unsigned
+coefficient zero with each exponent from −398 through 369 and
+the explicit sign, then infinity via `numeric_limits`. Generate
+8,193 payloads per sign using consecutive full states of the
+[tail recurrence](#boostaccumulators-weighted-tails) seeded once
+with 20261230. Reduce modulo 10¹⁵, overriding the first two
+payloads per sign with 0 and 10¹⁵−1. Use unpadded digit strings
+with `nan<decimal64_t>` and `snan<decimal64_t>` in order. Apply
+unary negation for negative specials. Compare kind, sign bit,
+`read_payload` (zero outside NaNs) and finite `quantexpd64`
+(zero outside finite values). Require exact native text round
+trips independently. All 137,240 fields agreed.
+
+For E302 use `detail/cmath/fpclassify.hpp`, splitting the NaN
+class with `issignaling`. Seed the same recurrence with 20261230.
+For each sign and quantum in E301 order visit zero and, for
+p = 10⁰…10¹⁵, magnitudes p, 10p−1 and p + (next state mod 9p).
+Use unsigned coefficients and explicit sign. After each sign's
+finite values append its infinity and quiet then signaling
+NaNs at payloads 0 and 10¹⁵−1. Compare class, `isfinite`,
+`isinf` and `isnan` for all 75,274 values. All 301,096 fields
+agreed. Cross-check the six class totals at widths 1, 2, 4,
+8 and 16 separately and require width three to fail compilation.
+
+For E303 read `detail/cmath/comparetotal.hpp`. Construct the
+following positive values in order, prepend their negations
+in reverse and compare every ordered pair.
+
+- Zero at exponents −398, −384, −383, −5, −1, 0, 1 and 369.
+- Powers 10ᵉ at e in [−398,−397,−384,−383,−382,−255,−22,
+  −1,0,1,22,255,368,369,370,383,384]. For d descending from 15
+  to zero use coefficient 10ᵈ and exponent e−d whenever it
+  lies in [−398,369].
+- Infinity, then signaling and quiet NaNs, each with payloads
+  0, 1, 9 and 10¹⁵−1 in that order.
+
+For all 458² = 209,764 pairs, require the native total order
+to match indices. For numeric comparison rank powers by signed
+magnitude, coalesce both zeros and mark all NaNs unordered.
+All numeric results agreed with Boost using `isnan`, `<` and
+`>`. The predicate `total_compare <= 0` agreed with
+`comparetotal` for all pairs without NaNs. Among pairs with
+NaNs there were 5,360 differences. The header returns false
+on 16 self-pairs, true on 32 positive-before-negative pairs
+of different NaN kinds and true on 5,312 reversed pairs of
+a number and a NaN. In the last case the ordering falls
+through to the quantum test. Retain the independent order
+table as the contract and exclude NaNs from shared total-order
+timings.
+
+For E304 read `cfenv.hpp`, `decimal64_t.hpp`,
+`detail/cmath/fma.hpp` and `detail/cmath/frexp10.hpp`. Select
+`rounding_mode::fe_dec_to_nearest`. Form the following list of
+positive values and append their negations in the same order.
+
+1. Zeros at exponents 0 and −398, then 1, 0.5 and 2.
+2. The smallest positive subnormal, the largest finite value
+   and infinity.
+3. Quiet NaN with payload 42 and signaling NaN with payload 7.
+
+For every ordered pair evaluate sum, difference, product and
+quotient. For each third value evaluate `fma` on the triple.
+Then generate 16,385 triples from the E301 recurrence reset
+to 20261230. Use one state per operand. Take magnitude modulo
+10¹⁶, exponent (state shifted right 12) mod 768 minus 398
+and sign from the top bit. For i starting at zero, at multiples
+of 7 replace x by list item i mod 20. At multiples of 11 replace
+y by item floor(i/11) mod 20. At multiples of 13 replace z by
+item floor(i/13) mod 20. Repeat the same four binary operations
+and one fused operation per triple.
+
+Compare kind, sign, magnitude or payload and exponent. Remove
+trailing zeros on nonzero finite results from `frexp10` and
+use zero exponent for zeros and specials. All 81,925 generated
+results and 9,492 of the 9,600 table results agreed. The
+108 differences all returned quiet NaNs. In 32 cases of
+zero times infinity plus a quiet diagnostic, Boost returned
+the invalid-form NaN. In 76 cases with a signaling addend
+and a prior signaling operand, the result signs differed.
+Kiln consistently chooses the first signaling operand and
+gives input diagnostics priority. Test this rule separately
+with distinct diagnostics at each position. Keep these cases
+out of shared arithmetic timings.
+
+## Boost.Units custom dimensions
+
+Use the [Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Units](https://github.com/boostorg/units/tree/f39b667d7803a6428d869c0087d92128b1212685/include/boost/units)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use the [exact matrix build procedure](#boostqvm-exact-integer-matrices).
+The [earlier SI checks](#boostunits) cover the fixed SI family.
+
+For E305 read `base_dimension.hpp`, `base_unit.hpp`,
+`derived_dimension.hpp`, `make_system.hpp`, `unit.hpp`,
+`dim.hpp`, `detail/dimension_impl.hpp` and
+`detail/dimension_list.hpp`. Define frame, tick and channel
+base dimensions with IDs 501 through 503. Give their base
+units IDs 511 through 513. Use that order in `make_system`.
+Compare the three base vectors and scalar, then every triple
+of exponents in [−1024,−1,0,1,1024] in lexicographic order.
+Read the three powers by walking the unit's dimension list
+by `tag_type`, requiring denominator one and supplying zero
+for missing terms. Compare the scalar flag by type identity.
+
+Construct `derived_dimension` with the nonzero terms only,
+using `dimensionless_type` when none remain. All 516 fields
+agreed. Explicitly listing the three zero exponents in Boost
+yields a distinct type, confirmed by a separate static
+assertion. The initial dense adapter therefore differed on
+the scalar flag of that one row. Kiln's canonical vector
+always has one exponent per base.
+
+Compiler probes reject an empty system, empty symbol,
+duplicate base, nonmember lookup, short or long power vector,
+powers −1025 and 1025, an out-of-range symbol position and
+an unconstrained integer in place of a base.
+
+For E306 use `unit.hpp` and `pow.hpp` in the same system.
+For p in [−5,−1,0,2,7] and q in [−3,0,1] construct units A
+with dimension (p,q,−p) and B with (1−p,q,p+q). Compare
+the vectors and scalar flags for A×B, A/B, A⁻³, B⁵,
+the seventh root of A⁷ and A/A. Use `decltype` of unit
+arithmetic and `power_typeof_helper` and `root_typeof_helper`
+with `static_rational`. Require integral components. All 360
+fields agreed. Compiler probes reject mixed systems, assigning
+a different dimension, positive and negative exponent overflow,
+an excessive power, zero root order and an inexact root.
+Repeat the root probe using only the computed type and check
+overflow of two successive powers.
+
+For E307 use `conversion.hpp`, `quantity.hpp` and
+[Boost.Rational](https://github.com/boostorg/rational/blob/421b19c3eaa3fc8019b435faeb02666ad929493b/include/boost/rational.hpp)
+under the same license. Define four more base units with
+the frame dimension and IDs 521–524. Register factors to
+frame with `BOOST_UNITS_DEFINE_CONVERSION_FACTOR` and
+`BOOST_UNITS_DEFAULT_CONVERSION`. Use `boost::rational<int64_t>`
+for both factors and quantity storage. Set dozen, gross, centi
+and block to 12, 144, 1/100 and 30000/1001 frames respectively.
+
+Use 16,385 states of the [E301 generator](#boostdecimal-special-values)
+reset to 20261230. For state u, form numerator (u mod 2000001)
+minus 1000000 and denominator 1 + ((u shifted right 32) mod 997).
+Construct destination quantities from source quantities. Compare
+dozen to frame, frame to dozen, gross to centi, block to dozen
+and centi to block. All 163,850 numerator and denominator fields
+agreed. Separately reject negative and zero scales, zero
+denominator, unreducible overflow, a nondimension, incompatible
+powers and a different system at compile time.
+
+For extreme ratios use
+[Boost.Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision)
+`cpp_int.hpp` and `rational_adaptor.hpp` under the same license.
+Reset the generator. Take 8,193 pairs, using the first word as
+a signed numerator and the second shifted right one bit with
+low bit set as denominator. Let M = 2⁶³−1. For i mod 8 equal
+to 0…5 respectively use (M−1)/M, set numerator to −2⁶³,
+use 1/M, set denominator to one, use zero, or replace the
+numerator by its truncating remainder modulo 997 and the
+denominator by M. Leave the final two residues unchanged.
+
+Apply each of M², 23M/(19(M−1)), M(M−2)/((M−1)(M−3)) and
+2⁶³ and its reciprocal. Use `cpp_rational` and compare
+reduced components or overflow. A native BigRational model
+forms both full products before reduction. All 65,544 records
+agreed, including 53,203 overflows. For the last reciprocal
+divide by `cpp_rational(cpp_int(1) << 63)`. With a `cpp_int`
+divisor the pinned mixed overload of `eval_divide` instead
+returns zero over 2⁶³ on zero input. The unreduced denominator
+caused 1,025 false overflows in the initial adapter. A separate
+probe dividing `cpp_rational(0,35)` confirmed this behavior
+and the canonical 0/1 result with the rational divisor.
+
+For E307 integral batches reset the generator and take 65,539
+integer numerators x as in the ordinary panel. Use x gross to
+centi, 1,001x block to dozen and 14,400x centi to gross.
+Require unit denominators in Boost, compare all three outputs
+and check the direct integer factors 14,400, 2,500 and 1
+relative to x at widths 1, 2, 4, 8 and 16. Start each span
+at offset one with guard elements. All 196,617 results agreed.
+Separate native checks cover first failure, transactionality
+and overwide ratios. Compiler probes reject width three,
+read-only destinations, different dimensions and overlapping
+borrows from a single list.
+
+For E308 reset the ordinary E307 generator. Use 16,385 pairs
+of consecutive readings x and y. Construct gross x, dozen y
+and tick y. For sums, differences and all comparisons convert
+gross to dozen in Boost and use its same-unit operators. Check
+the trichotomy and all six Boolean comparisons. Multiply and
+divide gross by tick, divide gross by dozen and check the last
+quotient again after conversion to coherent scalar. For this
+last check divide the two dozen readings in Boost. Skip
+divisions with zero y. Compare exact canonical components of
+every reading. All 114,695 records agreed.
+
+For cancellation and overflow use 8,193 groups of four states.
+Use the E307 extreme recipe on the first two states for x and
+the unmodified signed numerator and positive odd denominator
+recipe on the second pair for y. For i mod 7 equal to 0…4
+respectively use y = x, y = −x (keep x when the reduced
+numerator is −2⁶³), y = 0, (x,y) = (2/M,M), or use x's input
+denominator for y. For each of (M,M−1), (M²,1), (1,M²)
+and (9,10) as tick multipliers, compare trichotomy, sum and
+difference to full `cpp_rational` arithmetic. Use unit scales
+(M,M−1), (M,1/M), (1/M,M) and (6/35,4/21). Also compare x
+in scale M/(M−1) with y in scale (M−2)/(M−3). All 106,509
+records agreed, including 50,865 overflow outcomes.
+
+Ten compiler probes reject unlike sums and orderings, implicit
+scale changes, conversion to unlike dimensions, common tick
+and product scale overflow, exponent overflow, negative scales,
+products across systems and an invalid sum used only through
+`type_of`. The native suite also evaluates a derived speed
+times a duration plus a length without intermediate annotations.
+
+## Boost.uBLAS sparse transforms
+
+Follow the [E233 setup](#numerical-panels-from-e233), including
+the superproject pin, license and isolated build flags. Use
+[Boost.uBLAS](https://github.com/boostorg/ublas/tree/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas)
+`matrix_sparse.hpp`, `matrix_proxy.hpp`, `storage.hpp`
+and `vector_sparse.hpp`. Use a zero-based row-major
+`compressed_matrix<double>`. Start the [generator](#boostdecimal-special-values)
+at 20261230. In nested loops over m, n in [0,1,2,7,8,15,32,63,129]
+and density h in [0,1,5,16], draw one word u per cell in row-major
+order without resetting the state. Let v be ((u shifted right
+24) mod 17) minus 8. Append v/8 only when v is nonzero and
+((u shifted right 56) mod 16) < h. Complete the row offsets.
+
+For E309 visit offsets −m−2 through n+2 inclusive. Use
+`matrix_vector_slice<const M>` with matching unit-stride
+slices from the top or left edge. Collect nonzeros into a
+`compressed_vector<double>`. Return an empty vector for an
+empty intersection. Compare logical length, stored count and
+each index paired with eight times its value. All 105,658
+records agreed. Separate native checks include extreme offsets,
+duplicate cancellation and subnormal values.
+
+For E310 use the same matrices with `matrix.hpp` and
+`operation_sparse.hpp`. For each p in [1,4,19] put weights
+((13i+7) mod 17 − 8)/4 at indices i divisible by p and
+zero elsewhere. Assemble a square compressed diagonal D,
+omitting zeros. Use `sparse_prod<M>(D,A)` for positive
+dimensions. The initial reference run including zero axes
+terminated in the C++ adapter. The row-major implementation
+uses a temporary of length n and considers index zero even
+on an empty row when n is zero. Use the mathematical empty
+result for a zero axis and test those shapes independently in
+Mojo. Compare shape, stored size and each coordinate with its
+value scaled by 32. Require identical canonical output from
+dense and sparse factors at widths 1, 2, 4, 8 and 16.
+All 106,363 records agreed, including 204 empty-shape headers.
+Compiler probes reject width three and integer factors.
+Use `bitcast[.float64](UInt64(1))` for the least subnormal
+in native tests. The pinned `ldexp(Float64(1), -1074)` gave
+a large negative value in the initial fixture.
+
+For E311 repeat the E310 panel with D indexed by column
+and the right product `sparse_prod<M>(A,D)`. All 106,206
+records agreed, again including 204 empty-shape headers.
+Cross-check the product via transposed row scaling. Native
+tests include sparse supports separated by thousands of
+entries, matching SIMD groups with partial underflow,
+unreferenced nonfinite factors and aliasing with matrix
+storage. Compiler probes reject width three and integer
+factors.
+
+For E312 reuse the E309 panels with `operation.hpp`,
+`matrix.hpp`, `matrix_expression.hpp` and `vector.hpp`.
+For a vector x with x[i] = ((3i+1) mod 17 − 8)/8, use
+`axpy_prod(x,A,y,true)`. For p in [0,1,3,7,17,33] set
+B[i,j] = ((3i+1+11j) mod 17 − 8)/8. Use
+`noalias(C) = prod(trans(A),B)`. Initialize outputs with
+zeros and skip the Boost product for any empty axis.
+Print each output size and 64 times each value in row-major
+order. Products and sums in this panel are exactly
+representable, so the arithmetic agrees despite distinct
+contraction settings in the kernels. Check all widths against
+the scalar result. All 575,892 records agreed. Native checks
+use an ordered FMA oracle for inexact products. Compiler probes
+reject width three for vectors, width 32 for matrices and an
+integer matrix as the right-hand side.
+
+## Boost.Odeint adaptive Rosenbrock steps
+
+Use the [E233 pin, build and Boost Software License 1.0](#numerical-panels-from-e233).
+Compare [rosenbrock4.hpp](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/rosenbrock4.hpp),
+[rosenbrock4_controller.hpp](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/rosenbrock4_controller.hpp)
+and [rosenbrock4_dense_output.hpp](https://github.com/boostorg/odeint/blob/485a46baa908df8569756ae80d72b0861427788c/include/boost/numeric/odeint/stepper/rosenbrock4_dense_output.hpp)
+at Odeint `485a46baa908df8569756ae80d72b0861427788c` with
+[uBLAS](https://github.com/boostorg/ublas/tree/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas)
+at `212d9b43ad02080bb5a5d8729fcbc2e281516708` for vectors,
+matrices and LU. Specialize `rosenbrock4<double,ClockPolicy>`
+with a derived default coefficient policy defining
+`d4 = -0.03620000000000023` as in the
+[forced-system check](e-series/review-wave48.md#time-as-a-state-variable).
+This matters for nonzero partial derivatives with respect to time.
+
+For E313 use the [E192 stiff system](#boostodeint-separable-and-stiff-steps)
+for s from 0 to 16,383. Take one signed step from the initial
+state. When s is divisible by 16 replace the first diagonal
+rate by −1000 in both callbacks. Save the input to each of
+the six right-hand-side calls. Recover increments one through
+four by subtracting the initial state and previously recovered
+weighted increments from the next callback state and dividing
+by a21, a32, a43 or a54, respectively. Subtract the fifth
+input from the sixth for increment five. Use the returned error
+as increment six. Compare calls and times exactly. Require
+each solved increment and trial component to be finite and
+agree within 2×10⁻¹¹ times one plus the larger magnitude.
+At width eight all 16,384 headers and 1,146,915 floating
+values passed. Peak absolute difference was 2.20×10⁻¹³ or less.
+Compiler probes reject width three, interchanged callbacks,
+a stage view live across discard and returning such a view
+from a local stepper with the initial input's origin.
+
+For E314 repeat the E313 trials. Cycle atol through 10⁻⁵,
+10⁻⁴ and 10⁻³ in order. Set rtol = 10 atol. Call
+`rosenbrock4_controller<R>::error` on the endpoints and
+correction. Print each component separately using the same
+scale. Require exact lengths, finite values and differences
+at most 5×10⁻⁸ plus 5×10⁻¹⁰ times the larger magnitude.
+All 180,229 values agreed within 2.85×10⁻¹². The Boost
+routine squares the raw correction before dividing twice.
+Use independent extreme cases in Mojo to exercise norms
+where these squares overflow or underflow. Compare moderate
+inputs directly with the pinned standard library's `hypot`
+recurrence and use exact integer sums of squares and
+prescribed sixth corrections for the large values.
+
+For E315 use the first 4,096 E313 systems and both tolerances
+10⁻⁸. Carry a single controller per system through four
+accepted steps with a limit of 64 attempts. Compare each
+`try_step` to a width-eight controlled step with zero retries.
+Feed each solver its own next proposal. Count agreement
+requires identical decisions, cumulative acceptances,
+attempts and callback counts including the Jacobians.
+Check direction exactly and allow absolute 2×10⁻⁸ plus
+5×10⁻⁸ times the larger magnitude for each clock, proposal
+and solution component. Kiln uses the actual time difference
+and scaled RMS accumulation. The reference uses the proposed
+step in the equations and an unscaled sum. All 20,594
+attempts agreed, including 4,210 rejections. All 248,537
+values passed with differences at most 7.16×10⁻⁹.
+Resolution limits, tolerance changes and extreme predictors
+are covered separately by native tests.
+
+For E316 take the first 4,096 E313 trials. Call the stepper's
+`prepare_dense_output` and `calc_state` directly to avoid
+changing the grid through controller feedback. Evaluate at
+k/8 through the step for k from 0 to 8. Independently
+differentiate the unique cubic through the Boost values at
+k = 0, 2, 6 and 8. Use the product rule on each Lagrange
+basis in C++ long double, then multiply by 8/h and convert
+to binary64. Require finite values and a tolerance of
+2×10⁻¹¹ absolute and relative for values, 2×10⁻⁹ absolute
+and 2×10⁻¹⁰ relative for slopes. Add the absolute term to
+the relative term times the larger magnitude. All 368,784
+pairs at width eight agreed. Maximum absolute differences
+were below 1.25×10⁻¹⁴ and 4.33×10⁻¹² respectively.
+Compiler probes reject width three for values and width 32
+for slopes.
+
+## Boost.Polygon orthogonal overlays
+
+Use the [E233 pin, build and Boost Software License 1.0](#numerical-panels-from-e233).
+Compare [Boost.Polygon](https://github.com/boostorg/polygon/tree/ddb9c8adadbbb539fe52cb7f8ee0a446ba5ead04/include/boost/polygon)
+at `ddb9c8adadbbb539fe52cb7f8ee0a446ba5ead04`. Include
+`polygon.hpp` and use `polygon_90_data.hpp`,
+`polygon_90_set_data.hpp`, `polygon_90_set_concept.hpp`,
+`detail/polygon_90_set_view.hpp` and `rectangle_data.hpp`.
+Use `polygon_90_set_data<int>` throughout with operators from
+`boost::polygon::operators`. Compare regularized orthogonal
+regions on the integer lattice.
+
+For E317 take s from 0 to 2047. Generate the following
+operands with i starting at zero.
+
+* A contains (37s mod 23) rectangles at
+  x = ((53i+7s) mod 17)−9, y = ((7i+13s) mod 19)−9.
+  Width is (19i+5s) mod 8 and height is (5i+17s) mod 8.
+  Insert positive-area rectangles in Boost.
+* B contains (13s mod 17) rings at
+  x = ((31i+11s) mod 17)−9, y = ((11i+5s) mod 19)−9.
+  Width w = 2+((17i+7s) mod 5) and height
+  h = 2+((7i+3s) mod 5). Relative to (x,y) visit (0,0),
+  (w,0), (w,h), (0,h). For odd i+s replace (w,h) by
+  (w,1), (1,1), (1,h). Reverse the sequence if i+s is
+  divisible by three. Call `set_points` on each polygon and
+  XOR its singleton set into B to match parity.
+
+For each of A, B and `A | B`, call `get_rectangles` and
+mark their unit cells. Check `area` against their count.
+Count exposed sides by four-neighbor differences. Emit
+area, perimeter and 26 bit masks, one per y from −10 through
+15 with bit x+10 for occupied cells at x from −10 through
+15. Compare these with the native set's measures and cell
+queries. All 6,144 records, 172,032 fields, agreed. Native
+tests also cover retracing and the extreme coordinate box.
+Compiler probes reject a single flat vertex list as a list
+of walks and a rectangle list passed as a union operand.
+
+For E318 repeat the 2,048 E317 operand pairs with
+`C = A & B`. Emit C as above followed by a second record
+containing `!C.empty()` and `area(C)`. Check the first
+against the native intersection and the second against
+the allocation-free predicate and area query. All 4,096
+records, 61,440 fields, agreed. Native checks compare
+overlaps and positive intersections directly with the
+pinned standard library's half-open `Interval[Int]`.
+
+For E319 repeat E317 with `C = A - B` and `D = B - A`.
+Report both regions and their emptiness flags and areas.
+Compare each flag with inclusion in the opposite operand
+and each area with the allocation-free difference measure.
+All 6,144 records, 122,880 fields, agreed. Verify unit
+cells independently by half-open stdlib membership and
+sections by `IntervalSet.difference`.
+
+For E320 repeat E317 with `C = A ^ B`. Report C and
+`area(C)` in separate records, checking the latter
+against the native area-only operation. All 4,096 records,
+59,392 fields, agreed. Compare half-open interval membership
+by parity, check symmetric difference of sections against
+`IntervalSet`, and verify that double application restores
+the original region.
+
+## Boost.Geometry spherical paths
+
+Use [Boost.Geometry f39de8c30322067d0ed2c99b52ab9a140ea53c66](https://github.com/boostorg/geometry/tree/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Use the superproject's matching dependency headers and
+check the compiler dependency file for accidental system
+Boost includes. See `geometries/point.hpp`, `core/cs.hpp`,
+`util/math.hpp`, `formulas/spherical.hpp` and
+`strategies/spherical/` under `include/boost/geometry`.
+Use GCC 13.3, `-std=c++17 -O3 -DNDEBUG -ffp-contract=off`
+for the external panels and the locked Mojo compiler
+with `-O3 --fp-mode contract=off`.
+
+For the comparison harness include `<cmath>` and bring
+`std::sin`, `std::cos` and `std::asin` into scope **before**
+including Geometry. Its unqualified calls then see the
+long double overloads. Use `model::point<long double,2,
+cs::spherical_equatorial<degree>>`. For integer k ≥ 0 let
+P(k) have longitude ((1423k+917) mod 2881 − 1440)/8 and
+latitude ((751k+317) mod 1441 − 720)/8. Canonicalize
+the dateline to −180 and polar longitudes to 0.
+Use pairs A = P(i), B = P(371i+137j+13) in increasing
+i from 0 to 511 and j from 0 to 128.
+
+For E321 apply `strategy::distance::haversine<long double>`
+from `distance_haversine.hpp` at radii 1 and 6371. Check
+the unit angle, scalar distance and all four batched
+widths, using 129 targets from each A. Require absolute
+error divided by the radius ≤ 4×10⁻¹⁴. Initial unqualified
+lookup without the using declarations exceeded this limit
+in zero-based rows 22115 and 23580. With the overloads
+above, all 396,288 values were within 5.8×10⁻¹⁶ after
+conversion of the reference to binary64. The independent
+Mojo Cartesian chord formula also agreed within 9×10⁻¹⁶
+radians for all 66,048 unit angles.
+
+For E322 add `std::atan2` and `std::sqrt` to the overloads
+above and include `azimuth.hpp`. Pass both points in
+radians via `get_as_radian` to the two-output
+`strategy::azimuth::spherical<long double>::apply`.
+Compare the first and second outputs with the departure
+and arrival headings in the direction of travel. Require
+canonical Kiln headings and absolute circular differences
+≤ 3×10⁻¹³ radians. All 132,096 passed within 9×10⁻¹⁶.
+Exercise ambiguous directions separately in the native
+suite because the external strategy returns numbers even
+for indeterminate headings.
+
+For E323 add `std::acos` before including
+`line_interpolate.hpp`. Call
+`strategy::line_interpolate::spherical<long double>::apply`
+with A, B, (j mod 9)/8, the output point and 1 for the
+unused distance. Compare with `at` and the last lane of
+the first complete block in each width of `sample` on
+nine repeats. Require longitude and latitude in their
+canonical ranges and a central discrepancy ≤ 5×10⁻¹³
+radians measured as twice the arcsine of half the
+Cartesian chord. All 330,240 points were within 1.3×10⁻¹⁵.
+Test exact endpoints, constant paths, antipodes, reversal
+and near-antipodal rotations independently.
+
+For E324 include `distance_cross_track.hpp` using the
+E323 trigonometric overloads. For Q = P(823i+731j+999)
+compare `strategy::distance::cross_track<long double,D>`
+with unit radius and long-double haversine strategy D
+against both traversal orders of the shorter arc and
+the separation from the returned closest point. Use a
+3×10⁻¹² radian absolute limit. All 198,144 distances were
+within 10⁻¹⁵ radians. Require the fraction in [0,1].
+The unsigned point-to-segment strategy has no output
+for signed distance to the unbounded great circle.
+Compare the sine of that angle with the independent
+Cartesian dot product Q·(A×B)/|A×B|. All 66,048 values
+agreed within 3×10⁻¹⁴ against a 3×10⁻¹² limit.
+
+## Boost.Accumulators threshold tails
+
+Use [Boost.Accumulators 6bd97b3843f3488af28c18aa9d0f06275b6c6c75](https://github.com/boostorg/accumulators/tree/6bd97b3843f3488af28c18aa9d0f06275b6c6c75/include/boost/accumulators/statistics)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43),
+[Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Use the matching dependency headers and the compiler
+settings for the spherical comparison above. See
+`stats.hpp`, `count.hpp`, `peaks_over_threshold.hpp`
+and `pot_quantile.hpp`. Use the explicit threshold rule
+and both tail directions, with strict comparisons.
+
+For s = 0,…,1023 use u = ((47s mod 1025)−512)/16.
+Take 259+(s mod 127) samples. At zero-based i divisible
+by 11 set x to u. Otherwise use x =
+(((i(71+s mod 17)+151s) mod 4093)−2046)/16, with
+71 added to the remainder of s modulo 17. Process
+each stream first as a lower tail, then as an upper tail.
+
+For E325 run two `accumulator_set<double,stats<tag::count>>`
+instances over the full and strictly selected inputs.
+The external adapter supplies the selected subsequence,
+since the threshold estimator does not expose it. Emit
+both counts and the selected samples multiplied by 16
+as integers in arrival order. Kiln width eight agreed
+on all 302,890 fields. Native tests compare every prefix
+with the pinned standard library's `Span.count`. Compile
+a call to `update_all[32]` or a merge of opposite
+directions separately and require rejection.
+
+For E326 use the same selected streams with `mean.hpp`
+and `variance.hpp`. Feed long-double accumulators with
+`tag::mean` and `tag::lazy_variance` for the original
+levels and absolute excesses respectively. Compare both
+means and the latter population variance to within
+10⁻¹⁴ times max(1, |reference|). All 6,144 comparisons
+passed within 1.7×10⁻¹⁶ on that scale. Splitting each
+stream at s modulo its length and merging at each of
+the five native widths gave identical results.
+
+For E327 use `stats<tag::pot_quantile<Side>>` on long
+doubles with `pot_threshold_value=u`. Supply raw values
+including all ties and nonpeaks. After the final update
+take `peaks_over_threshold` once. Elements 2 and 1 of
+the zero-based tuple are ξ and βp^ξ respectively.
+Recover the conditional scale by multiplying element 1
+by p^(−ξ). All 4,096 comparisons passed within 2.9×10⁻¹⁶
+times max(1, |reference|) against a 5×10⁻¹⁴ limit. Check
+all five native widths using the E326 split. Query the
+Boost estimator after the last sample, since its result
+method overwrites internal raw sums.
+
+For a separate exact comparison use
+[Boost.Multiprecision cpp_int.hpp](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+at the same superproject and license. Use s = 0,…,8191
+and generate positive binary64 values V(j) by bit pattern.
+Take raw exponent (181s+83j) mod 2047, omitting 83j for
+s divisible by 4. Set the fraction to the low 52 bits
+of (s+1)×6364136223846793005+j×1442695040888963407,
+then set bit zero. Use u = −V(0) if s is divisible by 3
+and 0 otherwise. Insert V(j) for j = 1,…,2+(s mod 17).
+For odd s negate all observations and u and use the lower
+side. Express raw levels as integers in units of 2⁻¹⁰⁷⁴
+and evaluate the [moment and fit ratios](threshold-tails.md#e327--fit-a-generalized-pareto-tail).
+For each ratio use integer bit lengths and a shifted
+comparison to find its leading exponent e. Round directly
+at 2^max(−1074,e−52) by comparing twice the remainder
+with the divisor, choosing even on ties. Compare the
+three empirical results and the two model parameters
+by bits, recording overflow of either parameter as one
+rejection. All 40,875 fields agreed, including 85 rejected
+fits.
+
+For E328 reuse the E327 stream and fit. Extract
+`tag::pot_quantile<Side>` with `quantile_probability`
+equal to q = 2⁻ʲ for lower and 1−q for upper, j = 3,…,22.
+Compare to Kiln at q and periods 2ʲ, scalar and four
+period widths. All 245,760 levels passed within
+6.6×10⁻¹⁶ times max(1, |reference|) against a 3×10⁻¹²
+limit. Maximum absolute error after mapping the rounded
+level back to a probability was 2.82×10⁻¹⁵ or less.
+Relative error reached 1.18×10⁻⁸ near a finite bound.
+
+Check the limits separately with
+[Boost.Multiprecision cpp_bin_float_100](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+and the [direct formulas](threshold-tails.md#e328--return-levels-and-probabilities).
+
+* Rate 2⁻ᵏ for k = 0,1,7,23,61,512,1022.
+* Probability 2⁻ⁿ with n = min(k+j,1074) for j =
+  1,2,7,51,193,777,1023,1074.
+* Shapes −100, −1, −0.5, −10⁻²⁰⁰, −10⁻¹⁰, 0,
+  10⁻¹⁸, 1/8, 1, 2, 10 and 100 as binary64.
+* Scales 2ᵉ at e = −1022,−700,0,700,1023. Cutoffs
+  −β/2, 0 and β/2. Compare upper and mirrored lower
+  quantiles and, when n ≤ 1023, finite periods 2ⁿ.
+* Also test upper probabilities at cutoff 0 for levels
+  2 raised respectively to −1074,−1022,−600,−60,0,500,700
+  and 1023 in the same order as the eight j values.
+
+Require matching infinity signs and error ≤ 5×10⁻¹²
+times the absolute reference plus two minimum subnormals.
+For inverse levels use the larger magnitude of the cutoff
+and reference as the scale. All 10,080 rows passed.
+
+## Boost.Math Fourier transforms
+
+Use [Math tools/fft.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/fft.hpp)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43).
+Use the [E233 build and Boost Software License 1.0](#numerical-panels-from-e233).
+The pinned Mojo standard library provides complex arithmetic,
+conjugation and squared magnitudes. Use these directly
+for the native quadratic reference and energy checks.
+No public FFT plan was found there.
+
+For E329 construct `boost::math::tools::fft<std::complex<long double>>`
+and call `transform(input,output)`. Instantiate a plan
+per length and reuse it for s = 0,1,2. Use n = 1,…,129,
+201, 251, 255, 256, 257, 353, 511, 512, 513, 701, 997,
+1000, 1024, 1217, 1998, 2048, 4096, 4099 and 8192.
+For j from zero to n−1 use the following components.
+
+```text
+re[j] = (((37j+s) mod 29)−14)/8
+im[j] = (((j²+11j+2s) mod 31)−15)/16
+```
+
+Compare every component at widths 1, 2, 4 and 8. Allow
+10⁻¹¹ times max(1, sum of input magnitudes). All 442,392
+complex bins agreed within 3.85×10⁻¹⁶ on that scale.
+Compile a separate `FFTPlan[16](2)` and require rejection.
+
+For E330 use the same inputs as spectra and call
+`inverse_transform(input,output)`. Divide the input
+magnitude sum by n before taking the maximum with one.
+All 442,392 complex outputs agreed within 3.69×10⁻¹⁶
+on this scale at the same tolerance.
+
+For E331 apply `real_fft<std::complex<long double>>::transform`
+to the real parts at the same lengths and seeds. Check
+the stored bins with the E329 bound. Separately take the
+E329 values as the low half of a spectrum, set DC and
+even-length Nyquist imaginary parts to zero and reconstruct
+the omitted conjugates. Boost supplies only a forward
+real transform here. Apply the E330 complex inverse and
+compare its real parts with the native real inverse using
+the E330 bound on the reconstructed spectrum. Across
+four widths all 222,516 bins and 442,392 inverse samples
+agreed within 3.30×10⁻¹⁶ on the respective scales.
+
+For E332 take n, s and the first factor from the E331
+real panel. Use a second factor of length
+1+((11n+17s) mod 73) with the E329 imaginary component
+formula. Pad each real input separately to the smallest
+power of two covering the output. Use two forward complex
+transforms, pointwise multiplication and the normalized
+complex inverse from the same Boost.Math header. Keep
+the first n+m−1 real coefficients for second length m.
+This uses a different spectral product from the single
+packed transform in Kiln. Allow 10⁻¹¹ times the larger
+of one and the product of the two absolute input sums.
+All 506,588 coefficients across four widths passed
+within 8.79×10⁻¹⁷ on this scale.
+
+## Boost.Histogram growing axes
+
+Use [Histogram f9017f94684583eeef80eb230768c932a8a6e76c](https://github.com/boostorg/histogram/tree/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43).
+Use the [E233 build and Boost Software License 1.0](#numerical-panels-from-e233).
+Read `axis/integer.hpp`, `axis/regular.hpp`,
+`axis/category.hpp`, `axis/option.hpp` and
+`detail/fill.hpp`. Set `axis::option::growth_t` alone
+and use `make_histogram_with(std::vector<uint64_t>(),axis)`.
+Keep a separate copy of the axis to observe `update`
+and signed shifts. Kiln's pinned standard library has
+lists and dictionaries but no matching histogram API.
+Use dictionary counts as a separate native model.
+
+For E333 start an `axis::integer<int>` with the above
+options at [−2,3). Set unsigned 64-bit state to 20261230.
+Advance by multiplying by 6364136223846793005 and adding
+1442695040888963407 modulo 2⁶⁴ before each i = 0,…,65536.
+For i < 1024 use x = i for odd i and −i for even i.
+Otherwise use the high word modulo 2049 minus 1024.
+Insert with weight i mod 17, including zero. Emit the
+prior index, new index, signed shift, low and high
+endpoints and new cell count. For i divisible by 1024
+also emit all counts in bin order. All 524,358 integer
+fields matched exactly.
+
+For E334 use the E333 stream of integer keys k with
+`axis::regular<double>` and the growth option. Start
+five bins from −0.5 to 0.75 with step 1/4. Sample
+(k+0.5)/4, strictly inside a bin. Multiply endpoints
+by four and round to integers for reporting. All
+524,358 fields agreed.
+
+Check boundaries separately. For n = 1,…,512 on n bins
+from 0 to n compare `index(j)` at j = 0,…,n. Kiln
+returned j for all 131,840 inputs, including the upper
+sentinel. With no overflow option Boost's nonmutating
+lookup includes the upper endpoint in the last bin for
+all 512 lengths. Its growth update uses a separate rule.
+At 4,560 interior points the evaluation of (j/n)×n in
+binary64 produced a value just below j and Boost
+returned j−1, first at n = 22 and j = 15. Kiln checks
+the actual rounded boundaries. The native suite verifies
+both lookup and growth against the exact integer model.
+
+For E335 start `axis::category<int>` with labels −2 and
+3 in that order. Use the same state sequence and weights
+as E333. Use the high word modulo 257 minus 128 at every
+i, including the prefix. Replace the two endpoint fields
+with the selected label and number of labels. Preserve
+the full count snapshots and prior and updated indices.
+All 409,665 fields matched. The external axis uses a
+linear lookup. Kiln requires stable hashable keys and
+stores a dictionary in addition to the insertion order.
+
+For E336 extend the three previous generators without
+resetting between batches. Restart the state per axis.
+Repeat lengths 1, 2, 7, 8, 15, 16, 19, 64, 127, 254,
+1025 and 4099 twelve times. Use i mod 17 on even
+zero-based batches and one on odd batches. Replay the
+Boost scalar updates and count the total prepended and
+appended bins separately. After each batch emit both
+totals, current length and every count. Compare all
+three axes at Kiln widths 1, 2, 4, 8 and 16. All
+2,949,185 integer fields agreed. Check atomic failure
+and first-error priority independently with native
+overflow, invalid weight, nonfinite coordinate and
+dictionary tests. Separate builds reject width three
+and a fixed `IntegerAxis` in the growing histogram.
+
+## Boost.Random noncentral samplers
+
+Use Boost superproject
+`b814cc4b177ee46477139c5a2f4e9af5c80b4e43` with
+[Random](https://github.com/boostorg/random/tree/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random)
+and [Math distributions](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions)
+under BSL-1.0. Use the same isolated header tree and
+contract-off builds as the earlier distribution panels.
+The pinned standard library supplies random primitives.
+These noncentral laws and their ordered stream policies
+are additional APIs.
+
+Restart `mersenne_twister.hpp` MT19937 with seed
+20261230 per case, and separately restart Kiln's
+MT19937 with the same seed. For each implementation
+count draws ≤ x among 131,072 draws for each of 15
+thresholds. Compare with Np for the long-double
+Boost.Math CDF at the binary64 threshold, accepting
+absolute count error ≤ 7√(Np(1−p)) + 10. Stream
+consumption differs, so compare empirical probabilities.
+Independently replay Kiln's specified component draws
+and check subsequent engine words in the native suite.
+
+E337 uses `non_central_chi_squared_distribution.hpp`
+for positive λ and `chi_squared_distribution.hpp` for
+zero, with `non_central_chi_squared.hpp` as the CDF.
+Boost.Random uses a shifted normal square plus a central
+draw above one degree. Kiln uses the Poisson mixture
+throughout. Test (df, λ) = (0.5, 0), (0.5, 0.25),
+(1, 4), (1.5, 2), (2, 20), (5.5, 9), (16, 100),
+(64, 500). Use x = 0.01, 0.1, 0.25 and the powers
+of two from 0.5 through 1024. Both passed all 120
+checks. Maximum absolute CDF errors were 0.003181
+for Kiln and 0.002829 for Boost, rounded up.
+
+E338 uses `non_central_f.hpp`. No dedicated noncentral
+F sampler was found in the pinned Boost.Random tree.
+Compose the E337 draw X with an independent central
+chi-square Y and compute (X/df1)/(Y/df2), in that
+order. Use (df1, df2, λ) = (0.5, 7, 0), (0.5, 1, 0.25),
+(1, 5, 4), (1.5, 2, 2), (2, 9, 20), (5.5, 3.5, 9),
+(16, 64, 100), (64, 128, 500). Compare at 0.001,
+0.01, 0.05, 0.1 and powers of two from 0.25 through
+256. Both passed all 120 checks. The maximum absolute
+CDF errors were under 0.002916 and 0.003053 respectively
+for Kiln and the Boost composition.
+
+E339 uses `non_central_beta.hpp`. No dedicated
+noncentral beta sampler was found in the pinned
+Boost.Random tree. For each E338 tuple use shapes
+df1/2, df2/2 and the same λ. Form X/(X+Y) with
+the same two Boost.Random draws. Check x = 0.001,
+0.01, 0.05, 0.1 through 0.9 in tenths, 0.95, 0.99
+and 0.999. All 120 checks passed for both. The
+maximum absolute CDF errors were below 0.003138
+for Kiln and 0.002359 for the Boost composition.
+
+E340 uses `non_central_t.hpp`. No dedicated noncentral
+Student sampler was found in the pinned Boost.Random tree.
+Draw Z from `normal_distribution.hpp` and Y from
+`chi_squared_distribution.hpp`, then compute
+(Z+δ)/√(Y/df). Use (df, δ) = (0.5, 0), (0.5, 0.25),
+(1, −4), (1.5, 2), (2, −2), (5.5, 9), (16, −1),
+(64, 5). Check zero, ±1, ±2, ±4, ±8, ±16, ±32
+and ±128. All 120 checks passed for both. The maximum
+absolute CDF errors were below 0.002200 for Kiln
+and 0.002153 for Boost. For supplied inputs compare
+the defining expression independently in Mojo. A
+separate build at width three must fail.
+
+## Boost.Charconv hexadecimal floats
+
+Use [Boost.Charconv](https://github.com/boostorg/charconv/tree/cca644c37d2b1d39e347fbea0766d0e328d4a6f5)
+from Boost `b814cc4b177ee46477139c5a2f4e9af5c80b4e43`
+under BSL-1.0, with its headers and `src/to_chars.cpp`,
+`src/to_chars_float_impl.hpp`, `src/from_chars.cpp` and
+`src/from_chars_float_impl.hpp`. Compile the corresponding
+implementation with the panel in the same pinned header
+tree as the [integer checks](#boostcharconv-128-bit-integers).
+For E341 use `boost::charconv::to_chars` with
+`chars_format::hex`, unspecified precision and 128-byte
+scratch. Compare every output byte. Repeat at Kiln
+widths 1, 4 and 8, including uppercase against the
+capitalized scalar result.
+
+Let M be the fraction mask. For each finite exponent
+field and both signs use fractions 0, 1, 2, 3, M,
+M−1, M−2, ⌊M/2⌋, ⌊M/2⌋+1, 0x1400, 0xabc000 & M
+and 0x51230. Then start unsigned 64-bit state at
+20261230 and repeat 131,072 times, setting
+s = 6364136223846793005s + 1442695040888963407
+modulo 2⁶⁴. Use the high 32 bits for binary32.
+Skip infinities and NaNs.
+
+Of 136,658 binary32 strings, direct Boost output
+differed at 290 negative subnormals. In
+`src/to_chars_float_impl.hpp`, `extract_exp` shifts
+the word including its sign. The subsequent zero
+field check in `to_chars_hex` misses these subnormals.
+For bits 0x80000001 Boost wrote `-1.000002p-127`.
+The exact value is −2⁻¹⁴⁹, or `-0.000002p-126`.
+Formatting the magnitude with the same unmodified
+Boost code and supplying the sign separately matched
+all 136,658 strings. The native oracle independently
+rescales exact dyadics and extracts digits by repeated
+multiplication by sixteen and standard library `hex`.
+
+E342 repeats the same panel using all finite
+binary64 exponent fields and the entire 64-bit state.
+Of 180,126 strings, 44 direct Boost outputs differed,
+all negative subnormals with the same exponent issue.
+Every magnitude-plus-sign result agreed. Rerunning
+all 136,658 E341 cases after sharing the compile-time
+layout also passed.
+
+E343 starts the same recurrence and interleaves
+the binary32 and binary64 values from its first
+65,539 updates, omitting nonfinite values. Format
+the magnitude into large scratch with the explicit
+sign as above. Treat its completed size as the
+required capacity. This adapter enforces Kiln's
+transactional contract independently of the size
+Boost may request before trimming zeros. Compare
+the size and exact text. Cycle destination offsets
+1 through 16 and test exact capacity and one byte
+short at widths 1, 4 and 8. All 130,776 records
+agreed. Independently sweep capacities 0 through
+24 for both letter cases in the native suite.
+
+E344 compares three methods. Use
+[Boost.Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+under BSL-1.0 to adjudicate exact binary exponents.
+For a fixed target, express each positive encoding
+as an integer number of minimum subnormals. A normal
+with biased field E and fraction F contributes
+(2^f+F) × 2^(E−1), where f is the fraction width.
+Include the next power of two past the largest finite
+value as a final sentinel. Convert the complete hex
+coefficient to `cpp_int`, align both sides by powers
+of two, binary search adjacent encodings and compare
+twice the input with their sum. Break ties by parity.
+Map a rounded zero from nonzero input or the sentinel
+to a range error. Compare signed encodings or exact
+error and end position to Kiln at all three widths.
+
+Start the E341 recurrence again, interleaving both
+formats. At i = 0,…,65535 use the canonical finite
+text from the sign adapter and Kiln respectively.
+At i = 65536,…,98303 use a minus for odd i, then
+`0.` for multiples of three or `1.` otherwise.
+Append the minimal lower-case hex digits of the
+state and its 64-bit complement, then `p` followed
+by (47i mod (2r+1))−r in decimal with r = 160 or
+1100 for binary32 or binary64. Require identical
+input bytes. All 196,306 records matched the exact
+search, including 5,820 range errors.
+
+Direct `from_chars(..., chars_format::hex)` differed
+on every such record, including 66,611 end-position
+differences. A separate compilation of `from_chars.cpp`
+confirmed that `1p+1` yields 10 and `1.8p+0` yields
+2.4. The upstream [scientific hex tests](https://github.com/boostorg/charconv/blob/cca644c37d2b1d39e347fbea0766d0e328d4a6f5/test/from_chars_float.cpp)
+also expect decimal scaling. Use a separate comparison
+where the interpretations overlap. With the first
+65,539 state updates use the low 23 bits of the
+high word for binary32 and the low 51 bits of the
+state for binary64. Format as hex integers with a
+minus on odd i and uppercase on multiples of three.
+All 131,078 values and end positions agreed with
+Boost.Charconv and with exact integer conversion.
+Separate compilation probes reject binary16 output,
+integer parsing targets and width three.
+
+## Boost.GIL image derivatives
+
+Use [Boost.GIL](https://github.com/boostorg/gil/tree/9f4045a3cd8925cb66079cb38ef56584927ad1e2/include/boost/gil)
+from Boost `b814cc4b177ee46477139c5a2f4e9af5c80b4e43`
+under BSL-1.0, with `detail/math.hpp` and
+`image_processing/{kernel,convolve,numeric,hessian,harris}.hpp`.
+Use the locked native and pinned C++ builds as for
+the intensity maps. The pinned standard library
+supplies arrays, spans and SIMD. Kiln's existing
+`separable_convolution` also provides a direct check
+of the signed gradient planes.
+
+For E345 visit widths 1, 2, 3, 7, 9, 16, 17, 31, 34,
+65 and 129, then heights 1, 2, 3, 7, 16, 33 and 64.
+At each shape use six patterns in order. Use 127,
+(5x+3y) mod 256, 255 on the bottom right quadrant
+including x ≥ ⌊width/2⌋ and y ≥ ⌊height/2⌋ with zero
+elsewhere, then 255((x+y) mod 2), then two random
+images. Start unsigned state at 20261230 and apply the
+E341 recurrence once for every pixel of all patterns
+in row order. Use its top byte for random intensities.
+Kiln uses seven padding bytes per row and offset three,
+reversing physical storage on odd zero-based patterns.
+
+Use a Boost `gray8_image_t` and convolve with
+`generate_dx_sobel()` and `generate_dy_sobel()`
+via `detail::convolve_2d` into signed 16-bit planes.
+Match zero extension and the unnormalized coefficients.
+All 474,768 signed fields matched at Kiln widths 1, 2,
+4, 8 and 16. Test clamping and reflection separately
+against direct integer weights and separable convolution.
+
+For E346 feed those signed planes to
+`compute_hessian_entries` in the order dx, dy,
+dxx, dxy, dyy. Compare all three signed 16-bit
+outputs at every pixel. All 712,152 entries agreed
+exactly with all five widths. Repeat E345 after
+sharing the signed and unsigned stencil code.
+
+For E347 use those three planes with
+`compute_hessian_responses`, a square
+`detail::kernel_2d<float>` of ones centered
+at radius r, and a double-channel gray destination
+initialized to zero. Use r = 0, 1, 2 and 3. Skip
+the call when the kernel is larger than the image.
+Divide each result by (2r+1)^4 to obtain the
+determinant of the box mean. Every product before
+that division is an exactly representable integer
+on this panel. All 949,536 binary64 encodings
+agreed exactly at all five Kiln widths.
+
+E348 uses E345 gradients and `compute_tensor_entries`.
+Check each binary32 tensor entry against the exact
+signed integer product first. Then call
+`compute_harris_responses` on these planes with
+the E347 kernels, a zeroed gray32f output and
+k = 0.04 in each target precision. Normalize in
+binary64 as for E347. Boost accumulates and scores
+in binary32. Independently sum the trace in binary64
+and divide by the window area to obtain T. Require
+absolute error ≤ 2×10^−6 T² + 10^−4, exact zeros
+at zero trace and matching native widths. All
+949,536 records passed with a maximum error below
+3.89×10^−8 T² at positive T. Native tests include
+a 99×99 window with an entry sum exceeding 2^32.
+
+## Boost.Interval hyperbolic functions and arctangent
+
+Use the [Boost.Interval elementary comparison](#boostinterval-elementary-functions)
+with the same [Boost.Interval revision](https://github.com/boostorg/interval/tree/45c33f547d458f3177131010203db93724faedfb/include/boost/numeric/interval)
+and [Boost.Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+under BSL-1.0. Use the same `transc.hpp`,
+`rounded_transc.hpp` and hardware rounding policy,
+GCC flags and bracketing procedure. Compare
+`cpp_bin_float_100` point bounds separately from
+the system-dependent Boost.Interval results. The
+pinned Mojo `std.math` has the four point operations,
+with no outward interval guarantee. The native
+tests include point comparisons and rational oracles.
+
+Start with the same 33,790 inputs as E289. For
+each center 2^−28, 0.5, 1, 20, 709.782712893384,
+710.4758600739439 and 2^56 take both signs of the
+513 encodings centered on its binary64 value.
+Then at x = k/32 for k = −2048…2048 use [x,x+⅛]
+and [x,x+64]. Bound the endpoint images individually
+and include any interior extremum. This gives
+49,166 records per function. Require containment
+of each independent bracket and record any extra
+width as well as policy misses.
+
+For E349 compare `sinh` using odd symmetry, exact
+zero, analytic brackets for |x| < 2^−28 or
+|x| ≥ 1024 as in the [proof](interval-hyperbolic.md)
+and high precision otherwise. All 49,166 pairs
+matched exactly. The Boost.Interval policy missed
+23,106 brackets on this machine, including reversed
+endpoints for some negative arguments. The shared
+series change also reproduced all 33,790 E289
+point enclosures bit for bit.
+
+For E350 apply the same procedure to `cosh`
+with exact one at zero, even reflection, analytic
+brackets at the same thresholds and minimum one
+on intervals containing zero. All 49,166 pairs
+matched exactly. The Boost.Interval policy missed
+4,301 independent brackets.
+
+For E351 apply the same procedure to `tanh` using
+odd symmetry, exact zero, and the analytic small
+and saturation brackets for |x| < 2^−28 and
+|x| ≥ 20. All 49,166 pairs matched exactly.
+The Boost.Interval policy missed 27,115 brackets.
+
+For E352 compare `atan` using odd symmetry, exact
+zero, analytic brackets for |x| < 2^−28 and
+high precision otherwise. All 49,166 pairs matched.
+The Boost.Interval policy missed 47,109 brackets.
+Of the first 25,601 point records, only zero gave
+the same two endpoints under that policy. Retain
+mixed-endpoint intervals for the performance
+comparison. Sharing the odd reciprocal tables
+also preserved all 27,199 E290 log records.
+
+## Boost.GIL affine image sampling
+
+Use [Boost.GIL](https://github.com/boostorg/gil/tree/9f4045a3cd8925cb66079cb38ef56584927ad1e2/include/boost/gil/extension/numeric)
+from the [same superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under [BSL-1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use `extension/numeric/affine.hpp`, `sampler.hpp`,
+`resample.hpp`, `gil/utilities.hpp`, `point.hpp`
+and `image_view_factory.hpp`. Follow the E345
+compiler and dependency procedure. The pinned
+Mojo stdlib offers arithmetic and SIMD operations.
+C120 supplies a fixed resize convention. This
+wave adds [arbitrary maps and samples](image-sampling.md).
+
+For E353 start the E345 recurrence at 20261230.
+For each of 8,192 trials use the top five bits
+of each new word minus 16, divided by eight.
+Draw six coefficients in a,b,c,d,e,f order for
+`matrix3x2<double>` m, then sixteen x,y pairs.
+Use n = (1,−½,¼,2,4,−3). Compare `transform`
+for m, m·n and n·m in order. With these dyadic
+inputs all intermediate products and additions
+are exact. Compare Kiln lane widths 1, 2, 4, 8
+and 16 with the scalar m. For each nonzero
+determinant compare the images of (0,0), (1,0)
+and (0,1) under `inverse(m)`. All numerators and
+determinants are exact before the divisions.
+Normalize signed zero in the bit comparison.
+All 835,110 coordinates agreed and Kiln rejected
+the 79 exact singular cases. Test extreme exponents
+and near-singularity independently since the Boost
+inverse uses rounded binary64 determinants.
+
+For E354 use widths 1, 2, 7, 16, 19, 33 and
+heights 1, 2, 5, 11, 17 in that nesting order.
+Continue the E345 recurrence from an initial state
+of 20261230 throughout, one top byte per pixel
+in logical row order. Use a Boost subimage with
+a two-pixel margin and a Kiln view with seven
+padding bytes per row, offset three at the lowest
+physical address and negative stride. Visit y
+then x in steps of ⅛ from −1½ through the
+corresponding extent plus 1½, inclusive.
+Compare `nearest_neighbor_sampler` status and
+byte. All 319,662 matched including 144,768 misses.
+
+Separately use the row [0,1,2] at y = 0 and
+each of the four half-integers −½ through 2½,
+with its immediate predecessor and successor.
+Two of twelve results differ. Boost `iround`
+adds a signed half before truncating. At the
+successor of −½ it rounds outside and at the
+predecessor of ½ it rounds to index one. Both
+points lie strictly inside the open footprint
+of center zero. Kiln's independent half-step
+tests require index zero at both.
+
+E355 repeats the E354 grid using `bilinear_sampler`
+and a double-channel gray subimage of the unscaled
+byte values. The margin keeps temporary negative
+locator offsets inside the parent. Select a double
+destination to preserve all fractional bits. Check
+that every present intensity times 64 is integral
+on both paths, then compare that integer or a
+negative sentinel for missing. All 319,662 matched,
+including 99,246 missing. Native tests include
+all supported fringes, exact integer tents and
+dyadic comparisons with C120.
+
+For E356 reuse the E355 source setup. For each
+shape try the following destination-to-source
+matrices in E353 coefficient order.
+
+* Identity, horizontal reflection about (w−1)/2
+  and coordinate exchange.
+* Translations (½,−½) and (−1,0).
+* (¾,⅛,−¼,5/4,3/2,−⅞).
+* A constant map to (½,½).
+* Translations (−3,4) and (3,−4).
+
+For each map call `resample_pixels` into a
+double-channel destination prefilled with 73.
+Use output widths w, w+9 and 33 at height h+3,
+first nearest then bilinear. Add ½ and truncate
+each nonnegative result. The eighth-grid inputs
+make all blends and final rounding exact. All
+374,544 bytes agreed with Kiln at all five widths.
+
+## Boost.Int128 wide products
+
+Use [Boost.Int128](https://github.com/boostorg/int128/tree/7f968d325ad8e8143a15d46f79bed5d3ae0988bc)
+`include/boost/int128/{int128,utilities}.hpp` and
+[Boost.Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588)
+`include/boost/multiprecision/cpp_int.hpp` from
+[Boost](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under BSL-1.0. Use the same frozen include root,
+pinned compiler and flags as the other E-series panels.
+The pinned standard library provides word arithmetic,
+`mulhi` through 64-bit inputs and `mulwide` through
+32-bit inputs. Compare each successful result's
+low bits directly in native tests.
+
+For E357 draw three unsigned 128-bit words a, b, c
+per row, each high half first, with two successive
+states of the 64-bit recurrence
+`s = 6364136223846793005*s + 1442695040888963407`
+starting at 20261230. Use 131,072 rows. Transform
+the raw words according to the zero-based row
+modulo eight with unsigned wrap throughout.
+
+1. Shift a and b right by 64.
+2. As above, then negate a.
+3. Set b to (b mod 5) − 2.
+4. As above, also set c to the complement of a.
+5. Shift a, b and c right by 32, 96 and 31.
+6. Shift b right by 127.
+7. Shift a and b right by 63 and 65, set c to −ab.
+8. Keep all three words.
+
+Interpret each signed input in two's complement.
+Compute the product and sum as `cpp_int` and check
+the range only at the end. Verify `ckd_mul`'s
+status for every row and `ckd_add`'s status and
+representable value when the product itself fits.
+These checks cover the overlapping part of
+Boost.Int128. A separate multiply with overflow
+checking would reject recoverable results. All
+rows matched, with 98,035 products in range and
+4,203 additional representable sums after cancellation.
+
+For E358 use the same generator and comparisons,
+interpreting all inputs and final ranges as
+unsigned. All 131,072 rows matched, including
+the additional checked addition on the 82,075
+products in range.
+
+For E359 generate the first 32,768 triples as in
+E357. Replace the transformation by the following
+sequence by zero-based row index i modulo 16.
+Let M be the final positive limit. All shifts
+operate on unsigned words before interpretation.
+
+* 0 shifts all three right by 64, 1 shifts only b and c.
+* 2 replaces c by 2^((i div 16) mod 128).
+* 3 and 4 shift b right by 64 and use c equal to
+  2^64 or 2^127 respectively plus (i div 16) mod
+  9 minus four.
+* 5 sets both low operand bits to one and c to two.
+  6 copies a to c and 7 copies b to c.
+* 8 uses M−1, M−1, M−2. 9 sets c to zero.
+* 10 shifts a and b right by 64 and sets c to
+  2^127. 11 shifts b and c right by 96.
+* 12 through 15 retain unmodified triples.
+
+Compute the `cpp_int` floor and ceiling from
+the truncated product quotient and remainder.
+Compare distances to the two multiples, choose
+each of the eleven rules independently, check
+the selected range, then form the residual by
+subtraction. Check the division-by-zero tag
+before the quotient. Compare Boost.Int128 `/`
+and `%` directly where the intermediate product
+and truncated quotient both fit. All 360,448
+decisions and residuals matched, including 3,442
+direct word divisions.
+
+For E360 repeat E359 with unsigned inputs and
+range. Form the residual in signed `cpp_int`
+and compare its mathematical value including
+sign. All 360,448 decisions and residuals agreed
+with 4,096 direct word divisions.
+
+## Boost.Math binomial inference
+
+Use [Boost.Math binomial.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/binomial.hpp)
+and [beta.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/special_functions/beta.hpp)
+from [Boost](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under BSL-1.0, with the frozen headers and E-series
+compiler flags. The pinned stdlib supplies elementary
+operations for independent power checks. Kiln's
+`BinomialDistribution` provides a separate mass
+recurrence. Test small counts directly with the
+finite sum and integral binomial coefficients.
+
+For E361 use `binomial_distribution<long double>`
+and `find_lower_bound_on_p` with the default
+Clopper–Pearson convention. Use n = 0, 1, 2, 3,
+7, 9, 16, 31, 64, 127, 255, 1,000, 4,096, 65,535
+and 1,000,000. For n ≤ 64 use every valid k.
+Otherwise take floor(in/64) for i = 0…64 then
+1, 2, n−2, n−1. For each pair promote the
+binary64 values 0, 1e−300, 1e−100, 1e−24,
+1e−12, 1e−6, .001, .025, .05, .1, .25, .5,
+.75, .95, the predecessor of one and one. Emit
+21 significant digits. Require [0,1], error at
+most 5e−12 times the rounded reference plus
+2e−323, and exact endpoint results at area zero
+or one. All 8,896 lower limits passed. The worst
+relative error was 4.87e−14.
+
+For E362 use the E361 grid, precision and
+tolerances with `find_upper_bound_on_p`.
+All 8,896 upper limits passed. The worst
+relative error was 7.24e−15.
+
+For E363 take each area in E361 as a confidence
+level C instead. Compute (1−C)/2 in binary64
+before promoting that tail area. Compare both
+Boost limits and require ordered endpoints.
+All 17,792 limits passed with the same tolerance,
+worst relative error 7.24e−15. Separately enumerate
+coverage for n from one through 16, levels .5, .8,
+.95 and .99 and 65 evenly spaced probabilities
+including zero and one. Allow 1e−14 at a boundary.
+
+For E364 use the E361 grid as null probabilities.
+With Boost.Math long-double binomial laws compare
+`cdf(law,k)`, `cdf(complement(law,k-1))` and
+the smaller of one and twice the smaller tail.
+Supply one for the left tail at n and the right
+tail at zero. Compare scalar results and the first
+16 results for each of widths 1, 2, 4 and 8 with
+the E361 tolerance. For batches skip a leading
+0.5 and append .5, .0625 and .9375 to force tails.
+All 133,440 values passed. The worst relative error
+was 2.99e−13 after the single-integral optimization. Native tests independently check
+each output, including the tail, against the
+recurrence on unaligned slices of lengths 0…17.
+
+For a second E364 panel reset the E357 recurrence
+to 20261230 and use the top 40 bits per draw.
+For i = 0…2047 draw n = 16 + draw mod 999985,
+then k = draw mod (n+1). For i mod 4 equal to
+0, 1 or 2 replace k with (i div 4) mod 8, n
+minus that count or n div 2 respectively.
+Use 0, 1, the minimum subnormal, the predecessor
+of one, k/n, 1e−300, the next draw shifted right
+by eight divided by 2^32, and k/n plus j/2048
+for j = −4…4 clipped to the unit interval.
+Use binary64 arithmetic and repeat the same
+alternatives, widths and comparisons. All
+491,520 fields passed, worst relative error
+3.02e−13.
+
+## Boost.uBLAS sparse triangular solves
+
+Use [Boost.uBLAS](https://github.com/boostorg/ublas/tree/212d9b43ad02080bb5a5d8729fcbc2e281516708)
+`include/boost/numeric/ublas/{matrix,matrix_sparse,triangular,vector}.hpp`
+from [Boost](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under BSL-1.0. Use the E-series frozen include
+root and optimized C++17 and Mojo builds. The
+pinned stdlib supplies scalar and SIMD fused
+multiply-add. For common shapes use Kiln's
+separately packed `TriangularMatrix` as a native
+check, plus planted answers for the sparse contract.
+
+For E365 run `inplace_solve` on a row-major
+`compressed_matrix<double>` and a dense vector,
+first with `lower_tag`, then `unit_lower_tag`.
+For s from 0 through 1023 use n = 1 + s mod 67.
+For each i > j store the nonzero values
+((3i+5j+s) mod 9 − 4)/16 where (97i+31j+13s)
+mod 23 is less than 1 + s mod 7. Use diagonal
+−2 when i+s is odd, 4 otherwise. In unit mode
+omit even diagonal entries and store one at odd
+indices. Complete the row offsets. Plant xᵢ =
+(17i+s) mod 29 − 14 and accumulate the right side
+from the mathematical entries. Require exact
+equality to the planted integers on both sides
+before comparing the dumps. These dyadic products,
+subtractions and divisions are representable
+with and without fusion. All 68,720 answers matched.
+
+For E366 repeat E365 over i < j with
+`upper_tag` and `unit_upper_tag`. Compare the
+68,720 answers to the same planted solutions.
+They all agreed. Repeat E365 after sharing
+the orientation code and require unchanged
+results.
+
+For E367 repeat both orientations and diagonal
+policies but use Aᵀx as the right-hand side.
+Apply `inplace_solve(trans(a),b,tag)` with
+the opposite orientation and the same diagonal
+policy. All 137,440 answers matched. Native
+tests also explicitly transpose the matrix
+and compare solves with non-dyadic right sides.
+
+For E368 take s = 0…511 and m = 1 + s mod 17.
+Use the same systems as E365–E367 with row-major
+`matrix<double>` right-hand sides. For column c,
+replace the planted solution index i by im+c.
+Generate the direct or transposed right-hand
+sides as appropriate. For all eight combinations
+of orientation, unit policy and transposition
+require all four widths to agree with the planted
+solution and with Boost.uBLAS. All 1,219,000 values
+matched. Test zero extents, partial final groups,
+invalid shapes and overflow separately in Mojo.
+
+## Boost.Math circular transforms
+
+Use the [E329 header, revision, Boost Software License 1.0,
+build and lengths](#boostmath-fourier-transforms). Keep
+all three seeds per length. Use the real and imaginary
+sequences as separate real signals a and b. Run widths
+1, 2, 4 and 8. The pinned standard library exposes complex
+arithmetic, conjugation and squared norms. Use direct sums
+for cyclic and finite-lag products.
+
+For E369 take two independent length-n transforms with
+`boost::math::tools::fft<std::complex<long double>>`.
+Multiply pointwise, take the normalized inverse and retain
+the real parts. This compares a frequency-domain product
+at the original period against Kiln's packed square and
+time-domain fold. Allow 10⁻¹¹ times the larger of one
+and the product of the absolute input sums. All 442,392
+outputs passed within 5.76×10⁻¹⁷ on that scale.
+
+For E370 conjugate the first spectrum in the E369
+procedure before multiplication. The positive lag
+advances b. All 442,392 outputs passed at the same
+tolerance within 3.47×10⁻¹⁷ on the same scale.
+
+For E371 use E332's unequal lengths, values and zero
+padding. Apply E370's conjugated spectral product to
+the padded inputs. Read lag k at index k modulo the
+padded size for k = 1−n,…,m−1 in that order. All
+506,588 outputs passed the E369 bound within
+6.08×10⁻¹⁷ on the same scale.
+
+For E372 use a alone and its full complex transform
+from E369. Sum `std::norm(X[j])/n` into slot
+min(j,n−j) over all n bins, including the omitted
+negative frequencies. Use `squared_norm()` on the
+pinned Mojo complex type in a separate quadratic
+model. Allow 10⁻¹¹ times the larger of one and
+the sum of squares of a. All 222,516 bins passed
+within 5.45×10⁻¹⁶ on that scale.
+
+## Boost.Histogram mixed transforms
+
+Use [E293's Boost.Histogram revision, Boost Software
+License 1.0, headers, compiler settings, axes and input
+stream](#boosthistogram-mixed-axes). Fill both counts and
+weighted cells, using (i mod 19 − 9)/8 as in E295.
+Compare every physical cell including flows, reporting
+counts and 64 times the sum of weights and sum of
+squared weights as integers. Require exact agreement.
+Native tests also use the pinned Mojo `Counter` over
+logical tuples.
+
+For E373 call `algorithm::reduce` with
+`algorithm::rebin(d,f)` on axes d = 1 and 2, taking
+every positive divisor f of the number of bins.
+Compare with `coarsen[d,8](f)`. All 39,150 fields
+matched. Boost's integer and category constructors
+reject factors above one. Check these axis kinds
+by native coordinate models and chained fills.
+
+For E374 repeat E373 for factors up to the number
+of regular bins which leave a nonzero remainder.
+Compare to `rebin[d,8](f, RebinRemainder.to_overflow)`
+with default flows. All 28,650 fields matched. Test
+short final groups, exact-only rejection, zero
+result bins, disabled flows and discarded mass
+separately in Mojo.
+
+For E375 use all 24 full permutations from E296
+with `coverage::all`. Compare the E373 field triples
+with a consuming permutation of an independent
+table. All 252,000 fields matched. Boost projection
+creates a new table. Check storage reuse separately
+on the native side by recording the numeric cell
+address before the move and after the inverse.
+
+For E376 split the E373 stream into observations
+with odd and even indices. Use `histogram::operator+=`
+on the first table with the second as its argument.
+Compare to `merged[8]`, in both cases for counts
+and weights. All 10,500 fields agreed. Native tests
+add differing layouts of the same size, each width
+and tail, overflow and a rightmost-nonempty policy.
+
+## Boost.Units affine points
+
+Use the [E305–E308 Boost.Units and Boost.Rational
+revisions, license and builds](#boostunits-custom-dimensions).
+Read `boost/units/absolute.hpp`, `detail/absolute_impl.hpp`,
+`quantity.hpp` and `conversion.hpp`. The pinned standard
+library supplies scalar integer arithmetic and type
+reflection. Use native `Rational` and an independent
+wide model for affine arithmetic. F112 separately
+covers physical SI temperatures.
+
+Use frame as coherent unit. Define base units A and B
+with IDs 531 and 532, scaling to frames by 3/2 and
+5/9 and adding −7/3 and 45967/180 respectively.
+Register both conversion factors, offsets and default
+conversions to frame. Use `boost::rational<int64_t>`
+for shared small values. With seed 20261230 and the
+E307 recurrence, draw pairs x,y for 16,385 iterations.
+For each successive post-step word u take numerator
+(u mod 2000001)−1000000 and denominator
+((u shifted right by 32) mod 997)+1.
+
+For E377 use `quantity<absolute<A>,R>::from_value`
+where A denotes the unit type. Compare the reduced
+components of x and the results of <, == and ≥ for
+x and y in that coordinate. All 81,925 fields agreed.
+Native compiler probes separately reject zero or
+negative scale, zero offset denominator, addition of
+two points and an implicit origin change.
+
+For E378 convert x in A and y in B to frame using
+Boost.Units. Convert each to the opposite coordinate
+through frame and back to its original coordinate
+from frame. This tests explicit offsets in both
+directions. Compare the six reduced pairs with
+Kiln including direct A↔B conversion. All 196,620
+components matched. A separate probe required a
+dimension mismatch to fail at compile time.
+
+For E379 subtract absolute quantities using the E378
+inputs. Compare A(x)−B(y) in A ticks, B(y)−A(x) in B
+ticks, the coherent difference in frame units and
+A(x)−A(y). Convert the right quantity to the correct
+coordinate through frame before Boost subtraction.
+All 131,080 components matched.
+
+For E380 combine A(x) with a displacement of y
+B ticks and B(y) with a displacement of x A ticks,
+adding and subtracting in both cases. Also reverse
+the first addition's arguments. Convert **relative**
+quantities through frame on the Boost side. Compare
+the resulting point readings. All 163,850 components
+agreed. Confirm that the compiler still rejects point
+addition and dimensionally incompatible displacements.
+
+For E378–E380 additionally use the E308 full-width
+8,193-pair generator, substitutions, Boost.Multiprecision
+revision and `cpp_rational` model. Set M = 2⁶³−1 and
+L = −2⁶³. For each of the following source and target
+(scale, origin) pairs, form both coherent coordinates,
+convert each into the other system, subtract in each
+direction in the corresponding left unit and translate
+the first point by ±y target ticks. Require the exact
+reduced reading or overflow for each of the six results.
+
+| Source | Target |
+|---|---|
+| 3/2, −7/3 | 5/9, 45967/180 |
+| M, L | 1/M, M |
+| M/(M−1), (M−2)/(M−3) | (M−2)/(M−3), L/(M−4) |
+| 1, L | 1, M |
+| 1, 2/7 | M, 2/7 |
+
+All 245,790 outcomes agreed, including 210,492 overflows.
+
+## Boost.Geometry spherical projections
+
+Use [E321's Boost.Geometry revision, license and compiler
+settings](#boostgeometry-spherical-paths). Include the
+sphere kernels under `srs/projections/proj/merc.hpp` and
+`stere.hpp`. Before those headers expose the long double
+overloads of sin, cos, tan, asin, atan, atan2, fabs, log
+and exp from `<cmath>`. Use unit radius, scale k0 = 1,
+no false offsets and long double throughout. Compare scalar
+and widths 1, 2, 4 and 8. Each row has 129 points.
+
+For i = 0…255 set center longitude to
+((167i mod 1440)−720)/4 degrees. For j = 0…128 use
+k = 371i + 137j + 13, longitude ((1423k mod 2880)−1440)/8
+and latitude ((751k mod 1439)−719)/8 degrees.
+Wrap the relative longitude to [−180,180) before calling
+`detail::merc::base_merc_spheroid::fwd` in radians.
+E381 requires absolute error ≤2×10⁻¹³ times max(1,|ref|)
+per coordinate. Test poles and their immediate neighbors
+separately. Boost's forward kernel excludes a band of
+10⁻¹⁰ radians around either pole.
+
+For E382 use the same centers and indices with
+x = ((349k mod 769)−384)/128 and
+y = ((331k mod 2049)−1024)/128. Apply the Mercator
+kernel's `inv` to x,y, convert to degrees and add the
+central meridian. Bound latitude and wrapped longitude
+errors by 5×10⁻¹² degrees. All 330,240 fields per panel
+passed for E381 and E382.
+
+For E383 use E381's point grid and center longitude
+with center latitude ((67i mod 641)−320)/4 degrees.
+Use `detail::stere::base_stere_spheroid` in oblique
+mode with sinX1 and cosX1 of the center latitude,
+akm1 = 2 and phi0 in radians. Call `fwd`. Bound the
+Euclidean difference by 3×10⁻¹¹ times max(1, reference
+radius). The 330,240 fields passed. Test polar frames
+and nearly antipodal directions independently. The
+oblique kernel rejects 1 + dot ≤10⁻¹⁰.
+
+For E384 take E382's plane grid and E383's centers
+and parameters. Apply the stereographic kernel's
+`inv` and compare as for E382 with a 4×10⁻¹⁰ degree
+budget including the less well conditioned longitudes.
+All 330,240 fields passed. Native tests additionally
+check both polar modes, the radial law and simultaneous
+maximum finite x and y.
+
+## Boost.Math Haar filters
+
+Use [Boost.Math 4786dccb6968cc60996879e6eefd19bcc8ad0f10](https://github.com/boostorg/math/tree/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/filters)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Use the E381 compiler settings. From
+`boost/math/filters/daubechies.hpp` take
+`daubechies_scaling_filter<long double,1>()` and
+`daubechies_wavelet_filter<long double,1>()` as the
+two filter rows. No matching packed finite-signal
+transform was identified. Compare compositions of
+these filters and defer direct end-to-end library
+comparison. The pinned Mojo standard library supplies
+`SIMD.shuffle` with static masks and checked scalar
+classification. Native tests compare independent
+pair trees and energy identities.
+
+For n = 0…257 and 4099 take x[i] =
+((71i+13i²+23) mod 251 −125)/8. Compare all results
+at widths 1, 2, 4, 8 and 16. Require equal widths
+and absolute error ≤2×10⁻¹³ times 15.625 against
+the filter model. E385 takes the two row dot products
+with every consecutive pair in order. Append an odd
+carry to the low band before the detail band.
+
+For E386 treat x as packed bands and take the transpose
+of the E385 matrix, restoring the odd endpoint. Native
+tests include arbitrary coefficients and independent
+impulse responses. Both panels compare 186,260 values
+with the same width and error requirements.
+
+For E387 apply E385 recursively to the leading
+ceil(n/2) samples, stopping when fewer than two
+remain. Compare the entire packed result against
+`HaarPyramid[width](x).coefficients()`. All 186,260
+values matched within budget. Separately test every
+legal partial depth on selected lengths, band origins,
+invalid depths and reconstruction.
+
+For E388 start from E387. Set detail magnitudes at
+or below the binary64 cutoff 1.123 to zero. Repeat
+with larger magnitudes also reduced by that amount.
+After each edit apply the transposed filters to the
+nested prefixes in reverse order. All 372,520
+reconstructed values matched. Exact ties are covered
+separately using the value of a stored detail.
+
+## Boost.Accumulators positive means
+
+Use [the E325 Boost.Accumulators revision, license and
+builds](#boostaccumulators-threshold-tails). See
+`statistics/mean.hpp`, `statistics/weighted_mean.hpp`
+and their sum dependencies. No direct positive-stream
+geometric or harmonic mean was identified. Use a
+long double `accumulator_set` on transformed samples
+for shared arithmetic and defer a direct standalone
+comparison. Native tests compare the pinned standard
+library's power, square root and other scalar primitives
+plus independent products, rational sums and replication.
+
+For i = 0…4095 take j = 0…(i mod 65) and k =
+113i + 71j + 17. Form x = (0.5 + (37k mod 997)/2048)
+times 2 to the power ((991k mod 2001)−1000). Compare
+one scalar stream and widths 1, 2, 4, 8, 16, allowing
+relative error 5×10⁻¹³ plus three subnormal steps.
+Require finite positive output. For E389 apply
+`tag::mean` to log(x) and exponentiate the result.
+
+For E390 use `tag::mean` on 1/x and invert the mean.
+Native checks use exact rational reciprocals for
+small integers and include the smallest positive
+binary64 sample. Both E389 and E390 compare 24,576
+values.
+
+For E391 keep the same x and take weights
+(0.5 + (53k mod 991)/2048) times 2 to the power
+((701k mod 2001)−1000). Feed the log values into
+`tag::weighted_mean` using the `weight` keyword and
+exponentiate. The native count reflects positive
+weights. Also test zero weights and integer replication.
+
+For E392 use E391's weights on 1/x and invert the
+result. Test extreme ratios with algebraic identities
+outside the shared range. Both weighted panels
+compare 24,576 values including all batch widths.
+
+## Boost.GIL grayscale morphology
+
+Use [Boost.GIL 9f4045a3cd8925cb66079cb38ef56584927ad1e2](https://github.com/boostorg/gil/tree/9f4045a3cd8925cb66079cb38ef56584927ad1e2/include/boost/gil/image_processing)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Follow the E381 build procedure. Include
+`boost/gil.hpp`, then `image_processing/kernel.hpp`
+and `image_processing/morphology.hpp`. Make a packed
+gray8 image for each width 1, 2, 7, 17, 33 and 65 and
+height 1, 3, 7 and 11. Pixel i is
+(71i+13i²+23) mod 256 in row order. Use centered
+all-ones square kernels of side 1, 3, 5 and 9,
+passing the total coefficient count to the iterator
+constructor of `detail::kernel_2d<int>`. All 11,000
+bytes of `opening` agreed with E393.
+
+Repeat with widths 7, 65 and 257, height equal to
+one plus half the width rounded down, and square
+windows of side 3, 7 and 15. Use the same pixel
+formula with a 64-bit index and start one pixel
+into a contiguous buffer. All 105,978 additional
+output bytes agreed. The independent [level-set
+comparison](gray-morphology.md#verification) also
+covers even footprints, reversed rows and padded
+spans. The pinned standard library supplies list
+storage, borrowed spans and SIMD arithmetic.

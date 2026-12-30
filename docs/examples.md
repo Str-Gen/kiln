@@ -313,6 +313,167 @@ Check each numerical contract for floating-point options such as
 | [Minimize an objective on an interval](objective-minimization.md) | `example-brent-minimum` |
 | [Solve a triangular system](banded-triangular.md) | `example-triangular-solve` |
 | [Multiply complex sparse matrices](complex-sparse.md) | `example-complex-product` |
+| [Accumulate a sum condition number](conditioning.md) | `example-summation-condition` |
+| [Estimate the conditioning of a function](conditioning.md) | `example-evaluation-condition` |
+| [Compute an arithmetic–geometric mean](conditioning.md) | `example-agm` |
+| [Expand a centered fraction](conditioning.md) | `example-centered-fraction` |
+| [Build exact factorials and double factorials](exact-counting.md) | `example-big-factorial` |
+| [Multiply rising or falling integer factors](exact-counting.md) | `example-shifted-factorial` |
+| [Compute an exact binomial coefficient](exact-counting.md) | `example-binomial-coefficient` |
+| [Return consecutive Fibonacci numbers](exact-counting.md) | `example-fibonacci` |
+| [Evaluate a centered B-spline and its derivatives](uniform-splines.md) | `example-cardinal-b-spline` |
+| [Interpolate uniform samples with a quadratic spline](uniform-splines.md) | `example-uniform-quadratic-spline` |
+| [Evaluate a quintic spline and both derivatives](uniform-splines.md) | `example-uniform-quintic-spline` |
+| [Share a barycentric weight table across coordinates](uniform-splines.md) | `example-vector-barycentric` |
+| [Draw Laplace noise](law-sampling.md) | `example-laplace-sampler` |
+| [Sample a Cauchy law](law-sampling.md) | `example-cauchy-sampler` |
+| [Draw from a lognormal law](law-sampling.md) | `example-lognormal-sampler` |
+| [Choose a phase and waiting time](law-sampling.md) | `example-hyperexponential-sampler` |
+| [Expand an Engel series](alternative-quadrature.md) | `example-engel-expansion` |
+| [Recover a Lüroth cylinder](alternative-quadrature.md) | `example-luroth-expansion` |
+| [Integrate over the unit square](alternative-quadrature.md) | `example-unit-square` |
+| [Estimate a box integral](alternative-quadrature.md) | `example-monte-carlo-box` |
+| [Find an ellipse perimeter with RG](elliptic-complements.md) | `example-ellint-rg` |
+| [Compute complete and incomplete D](elliptic-complements.md) | `example-ellint-d` |
+| [Compare Jacobi zeta across periods](elliptic-complements.md) | `example-jacobi-zeta` |
+| [Track the advance of Heuman’s lambda](elliptic-complements.md) | `example-heuman-lambda` |
+| [Select a weighted boundary row](weighted-tails.md) | `example-weighted-tail-cut` |
+| [Average whole tail observations](weighted-tails.md) | `example-weighted-tail-mean` |
+| [Track associated tail columns](weighted-tails.md) | `example-weighted-tail-variates` |
+| [Interpolate at the exact requested mass](weighted-tails.md) | `example-coherent-tail` |
+| [Convert integers to floating point](float-conversion.md) | `example-integer-to-float` |
+| [Check floating-point narrowing](float-conversion.md) | `example-float-narrowing` |
+| [Choose exact or saturating casts](float-conversion.md) | `example-float-cast-mode` |
+| [Inspect active conversion lanes](float-conversion.md) | `example-float-cast-lanes` |
+| [Address a tile with signed coordinates](indexed-tensor.md) | `example-indexed-tensor` |
+| [Reverse a tensor axis](indexed-tensor.md) | `example-reversed-tensor` |
+| [Take a signed tensor slice](indexed-tensor.md) | `example-signed-tensor-slice` |
+| [Borrow a plane from a tensor](indexed-tensor.md) | `example-tensor-plane` |
+| [Delete a row and column for an exact minor](exact-matrix.md) | `example-exact-minor` |
+| [Expand a determinant by cofactors](exact-matrix.md) | `example-exact-cofactors` |
+| [Compute an adjugate with its determinant](exact-matrix.md) | `example-exact-adjugate` |
+| [Invert an integer matrix over the rationals](exact-matrix.md) | `example-exact-inverse` |
+| [Reuse a histogram matching map](intensity.md) | `example-histogram-match` |
+| [Match BGRA to an RGB reference](intensity.md) | `example-color-histogram-match` |
+| [Limit contrast with an integer cap](intensity.md) | `example-clipped-histogram` |
+| [Interpolate local equalizers](intensity.md) | `example-adaptive-equalization` |
+| [Coordinate and mixed seeds](mixed-jet.md) | `example-mixed-jet` |
+| [Product and quotient rules](mixed-jet.md) | `example-mixed-product` |
+| [Composition with a cubic](mixed-jet.md) | `example-mixed-composition` |
+| [Hessian batches](mixed-jet.md) | `example-jet-hessian` |
+| [Exponential decay](interval-elementary.md) | `example-interval-exp` |
+| [Log likelihood](interval-elementary.md) | `example-interval-log` |
+| [Sine extrema](interval-elementary.md) | `example-interval-sin` |
+| [Horizontal reach](interval-elementary.md) | `example-interval-cos` |
+| [Classify mixed coordinates](mixed-histogram.md) | `example-mixed-axes` |
+| [Count with per-axis flow flags](mixed-histogram.md) | `example-mixed-histogram` |
+| [Account for discarded histogram bins](mixed-histogram.md) | `example-mixed-slice` |
+| [Reorder and project mixed histograms](mixed-histogram.md) | `example-mixed-projection` |
+| [Signed 128-bit strings](integer-text.md) | `example-signed-128-text` |
+| [Unsigned 128-bit strings](integer-text.md) | `example-unsigned-128-text` |
+| [Parsing 128-bit prefixes](integer-text.md) | `example-parse-128` |
+| [Bounded 128-bit output](integer-text.md) | `example-format-128` |
+| [Signed zeros and diagnostics](decimal-special.md) | `example-decimal-special` |
+| [Decimal classification and counts](decimal-special.md) | `example-decimal-classify` |
+| [Numeric and total order](decimal-special.md) | `example-decimal-order` |
+| [Decimal special arithmetic](decimal-special.md) | `example-decimal-arithmetic` |
+| [Application-defined dimensions](custom-dimensions.md) | `example-dimension-system` |
+| [Derived dimension algebra](custom-dimensions.md) | `example-dimension-algebra` |
+| [Exact unit conversion](custom-dimensions.md) | `example-exact-unit` |
+| [Mixed rational quantities](custom-dimensions.md) | `example-mixed-quantity` |
+| [Signed sparse diagonals](sparse-transforms.md) | `example-csr-diagonal` |
+| [Scale observations by row](sparse-transforms.md) | `example-csr-scale-rows` |
+| [Sparse column weights](sparse-transforms.md) | `example-csr-scale-columns` |
+| [Apply a transposed sparse matrix](sparse-transforms.md) | `example-csr-transpose-product` |
+| [Inspect solved stages](rosenbrock-control.md) | `example-rosenbrock-trial` |
+| [Compare error norms](rosenbrock-control.md) | `example-rosenbrock-error` |
+| [Control a stiff advance](rosenbrock-control.md) | `example-rosenbrock-control` |
+| [Sample the cubic and its slope](rosenbrock-control.md) | `example-rosenbrock-dense` |
+| [Combine regions](orthogonal-overlay.md) | `example-orthogonal-union` |
+| [Measure an intersection](orthogonal-overlay.md) | `example-orthogonal-intersection` |
+| [Subtract a courtyard](orthogonal-overlay.md) | `example-orthogonal-difference` |
+| [Compare floor plans](orthogonal-overlay.md) | `example-orthogonal-xor` |
+| [Measure spherical distances](spherical-paths.md) | `example-spherical-distance` |
+| [Find departure and arrival headings](spherical-paths.md) | `example-spherical-bearing` |
+| [Sample a transpacific arc](spherical-paths.md) | `example-spherical-interpolation` |
+| [Project onto a short route](spherical-paths.md) | `example-cross-track` |
+| [Count hot days](threshold-tails.md) | `example-threshold-tail` |
+| [Measure pooled shortfalls](threshold-tails.md) | `example-mean-excess` |
+| [Fit an excess model](threshold-tails.md) | `example-tail-fit` |
+| [Estimate return levels](threshold-tails.md) | `example-return-level` |
+| [Find spectral peaks](fourier-transforms.md) | `example-fft-plan` |
+| [Remove a DC component](fourier-transforms.md) | `example-inverse-fft` |
+| [Filter alternating noise](fourier-transforms.md) | `example-real-fft` |
+| [Multiply polynomials](fourier-transforms.md) | `example-linear-convolution` |
+| [Track temperature bins](growing-histograms.md) | `example-growing-integer` |
+| [Grow a latency grid](growing-histograms.md) | `example-growing-regular` |
+| [Count event types](growing-histograms.md) | `example-growing-category` |
+| [Rebase an index after growth](growing-histograms.md) | `example-batch-growth` |
+| [Simulate biased sensor energy](noncentral-samplers.md) | `example-noncentral-chi-squared-sampler` |
+| [Estimate F exceedances](noncentral-samplers.md) | `example-noncentral-f-sampler` |
+| [Split signal and background](noncentral-samplers.md) | `example-noncentral-beta-sampler` |
+| [Replay shifted Student statistics](noncentral-samplers.md) | `example-noncentral-t-sampler` |
+| [Inspect adjacent single-precision values](hex-float.md) | `example-hex-float32` |
+| [Inspect a stored tenth](hex-float.md) | `example-hex-float64` |
+| [Write a bounded hexadecimal field](hex-float.md) | `example-format-hex-float` |
+| [Parse two precisions](hex-float.md) | `example-parse-hex-float` |
+| [Read signed Sobel planes](image-derivatives.md) | `example-sobel-gradient` |
+| [Recover quadratic curvature](image-derivatives.md) | `example-sobel-hessian` |
+| [Measure saddle curvature](image-derivatives.md) | `example-hessian-response` |
+| [Compare an edge with a corner](image-derivatives.md) | `example-harris-response` |
+| [Enclose positive and negative sinh](interval-hyperbolic.md) | `example-interval-sinh` |
+| [Include the interior cosh minimum](interval-hyperbolic.md) | `example-interval-cosh` |
+| [Bound a saturated tanh](interval-hyperbolic.md) | `example-interval-tanh` |
+| [Enclose radian angles](interval-hyperbolic.md) | `example-interval-atan` |
+| [Compose image maps](image-sampling.md) | `example-image-affine` |
+| [Inspect a half-pixel tie](image-sampling.md) | `example-nearest-gray` |
+| [Keep a fractional intensity](image-sampling.md) | `example-bilinear-gray` |
+| [Rotate a grayscale image](image-sampling.md) | `example-resample-gray` |
+| [Cancel an overwide signed product](wide-products.md) | `example-signed-multiply-add` |
+| [Compute two large row offsets](wide-products.md) | `example-unsigned-multiply-add` |
+| [Scale a signed word with ties to even](wide-products.md) | `example-signed-product-division` |
+| [Retain the adjustment on an unsigned ratio](wide-products.md) | `example-unsigned-product-division` |
+| [Bound the delivery rate from below](binomial-inference.md) | `example-binomial-lower-bound` |
+| [Bound a defect rate after zero defects](binomial-inference.md) | `example-binomial-upper-bound` |
+| [Find an exact central interval](binomial-inference.md) | `example-binomial-interval` |
+| [Test a batch of null probabilities](binomial-inference.md) | `example-binomial-test` |
+| [Solve a unit lower triangle](csr-solve.md) | `example-csr-lower-solve` |
+| [Back-substitute an upper triangle](csr-solve.md) | `example-csr-upper-solve` |
+| [Solve the transposed system](csr-solve.md) | `example-csr-transpose-solve` |
+| [Solve five columns at once](csr-solve.md) | `example-csr-batch-solve` |
+| [Smooth across a periodic seam](circular-transforms.md) | `example-circular-convolution` |
+| [Recover a periodic delay](circular-transforms.md) | `example-circular-correlation` |
+| [Match a finite template](circular-transforms.md) | `example-linear-correlation` |
+| [Separate DC and Nyquist energy](circular-transforms.md) | `example-energy-spectrum` |
+| [Group hours into six-hour blocks](mixed-transforms.md) | `example-mixed-coarsen` |
+| [Count a trailing partial group](mixed-transforms.md) | `example-mixed-rebin` |
+| [Transfer to channel-major storage](mixed-transforms.md) | `example-mixed-permutation` |
+| [Merge two independent shards](mixed-transforms.md) | `example-mixed-merge` |
+| [Own an exact temperature point](affine-units.md) | `example-affine-unit` |
+| [Convert absolute readings](affine-units.md) | `example-affine-conversion` |
+| [Subtract two survey points](affine-units.md) | `example-point-difference` |
+| [Translate a survey point](affine-units.md) | `example-point-translation` |
+| [Map a dateline crossing](spherical-projections.md) | `example-mercator` |
+| [Recover a geographic grid](spherical-projections.md) | `example-inverse-mercator` |
+| [Place a station on a polar chart](spherical-projections.md) | `example-stereographic` |
+| [Invert a polar chart](spherical-projections.md) | `example-inverse-stereographic` |
+| [Inspect low and detail bands](haar.md) | `example-haar-analysis` |
+| [Reconstruct edited Haar bands](haar.md) | `example-haar-synthesis` |
+| [Borrow a multilevel approximation](haar.md) | `example-haar-pyramid` |
+| [Filter small changes](haar.md) | `example-haar-threshold` |
+| [Average multiplicative growth](positive-means.md) | `example-geometric-mean` |
+| [Average equal-distance speeds](positive-means.md) | `example-harmonic-mean` |
+| [Annualize unequal durations](positive-means.md) | `example-weighted-geometric-mean` |
+| [Average unequal-distance speeds](positive-means.md) | `example-weighted-harmonic-mean` |
+| [Remove a bright speck](gray-morphology.md) | `example-gray-opening` |
+| [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
+| [Count representable steps exactly](float-steps.md) | `example-float-distance` |
+| [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
+| [Measure relative and epsilon differences](float-steps.md) | `example-relative-difference` |
+| [Assemble a compressed vector](sparse-vector.md) | `example-sparse-vector` |
+| [Subtract sparse vectors with different supports](sparse-vector.md) | `example-sparse-scaled-add` |
+| [Keep the residual of a sparse dot product](sparse-vector.md) | `example-sparse-dot` |
+| [Form a wide sparse outer product](sparse-vector.md) | `example-sparse-outer` |
 | [Draw counts](count-sampling.md) | `example-poisson-sampler` |
 | [Draw a positive amount](gamma-sampling.md) | `example-gamma-sampler` |
 | [Simulate a lifetime](tail-sampling.md) | `example-weibull-sampler` |

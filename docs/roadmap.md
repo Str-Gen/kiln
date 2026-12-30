@@ -4,18 +4,24 @@ The CPU-first library uses the exact Mojo release pinned in [pixi.toml](../pixi.
 See the [Kiln project map](kiln.md) for current coverage, proposed module
 boundaries and priorities against Boost HEAD. The [combined checks](combined-checks.md)
 cover both development branches through E232 and F204.
+See [E233–E393 verification](e-series/verification-233-393.md) for
+the subsequent numerical work, reproduction steps and comparison limits.
 
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. The combined baseline
-covers E001–E232 and F001–F204. Later F-series reviews below record
+for supported subsets and gaps by module. Kiln implements E001–E393 and
+F001–F431. Continue [grayscale morphology](../prompts/e-persistent.md#wave-99--grayscale-morphology)
+with E394, rectangular closing. Resume the F series with F432 in
+[wave 108](f-series/review-wave108.md). The F-series reviews below record
 the checks for each group in the [persistent queue](../prompts/persistent.md#blue0--24-waves).
 Each review describes the tested domain and hardware.
 
 The [E-series](../prompts/e-series.md) covers the first 144 numerical
 assignments. The [next 48](../prompts/e-next.md) and the [40 extensions](../prompts/e-extensions.md)
-are complete. The [next numerical queue](../prompts/e-numerics.md) plans E233–E264.
+are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
+The [continued numerical queue](../prompts/e-persistent.md) covers
+E265–E424. Its first 32 waves, E265–E392, are complete.
 
 | Work | Implemented | Open |
 |---|---|---|
@@ -48,6 +54,47 @@ are complete. The [next numerical queue](../prompts/e-numerics.md) plans E233–
 | [Objective minimization](../prompts/e-extensions.md#wave-56--objective-minimization) | E221–E224 [scalar, gradient and box methods](e-series/review-wave56.md) | [Budgets and supplied objectives](objective-minimization.md) |
 | [Structured systems](../prompts/e-extensions.md#wave-57--dense-structure) | E225–E228 [banded rows and triangular solves](e-series/review-wave57.md) | [Storage and pivots](banded-triangular.md) |
 | [Complex sparse products](../prompts/e-extensions.md#wave-58--complex-sparse-products) | E229–E232 [assembly, adjoints and multiplication](e-series/review-wave58.md) | [Ordering and temporary storage](complex-sparse.md) |
+| [Compressed vectors](../prompts/e-numerics.md#wave-59--sparse-vectors) | E233–E236 [assembly, scaled addition, dot and outer products](e-series/review-wave59.md) | [Rounding and storage limits](sparse-vector.md) |
+| [Floating-point steps](../prompts/e-numerics.md#wave-60--floating-point-steps) | E237–E240 [movement, distance, spacing and diagnostics](e-series/review-wave60.md) | [Zero, overflow and saturation](float-steps.md) |
+| [Conditioning and convergence](../prompts/e-numerics.md#wave-61--conditioning-and-convergence) | E241–E244 [sum and evaluation conditioning, AGM and centered fractions](e-series/review-wave61.md) | [Exact rounding and budgets](conditioning.md) |
+| [Exact counting](../prompts/e-numerics.md#wave-62--exact-counting) | E245–E248 [factorials, signed products, binomial coefficients and Fibonacci numbers](e-series/review-wave62.md) | [Bit budgets and word costs](exact-counting.md) |
+| [Uniform splines and vector curves](../prompts/e-numerics.md#wave-63--uniform-splines-and-vector-curves) | E249–E252 [cardinal basis, quadratic and quintic interpolation and vector barycentric curves](e-series/review-wave63.md) | [Knot and derivative conventions](uniform-splines.md) |
+| [Sampling from existing laws](../prompts/e-numerics.md#wave-64--sampling-from-existing-laws) | E253–E256 [Laplace, Cauchy, lognormal and hyperexponential draws](e-series/review-wave64.md) | [Open units, order and tails](law-sampling.md) |
+| [Alternative expansions and quadrature](../prompts/e-numerics.md#wave-65--alternative-expansions-and-quadrature) | E257–E260 [Engel and Lüroth digits, nested cubature and box integration](e-series/review-wave65.md) | [Exact prefixes and budgets](alternative-quadrature.md) |
+| [Elliptic complements](../prompts/e-numerics.md#wave-66--elliptic-complements) | E261–E264 [Carlson RG, Legendre D, Jacobi zeta and Heuman’s lambda](e-series/review-wave66.md) | [Real arcs and endpoints](elliptic-complements.md) |
+| [Weighted tails](../prompts/e-persistent.md#wave-67--weighted-tails) | E265–E268 [Weighted cuts, whole and coherent means with variates](e-series/review-wave67.md) | [Exact mass and ties](weighted-tails.md) |
+| [Checked numeric conversions](../prompts/e-persistent.md#wave-68--checked-numeric-conversions) | E269–E272 [Checked floating destinations and SIMD diagnostics](e-series/review-wave68.md) | [Range and precision](float-conversion.md) |
+| [Signed array views](../prompts/e-persistent.md#wave-69--signed-array-views) | E273–E276 [Reindexing, negative steps and rank reduction](e-series/review-wave69.md) | [Labels and borrowed projections](indexed-tensor.md) |
+| [Exact fixed matrices](../prompts/e-persistent.md#wave-70--exact-fixed-matrices) | E277–E280 [Exact minors, cofactor tables, adjugates and rational inverses](e-series/review-wave70.md) | [Integer matrix bounds](exact-matrix.md) |
+| [Histogram matching and adaptive equalization](../prompts/e-persistent.md#wave-71--histogram-matching-and-adaptive-equalization) | E281–E284 [Gray and color matching, integer clipping and tiled blending](e-series/review-wave71.md) | [Exact byte maps](intensity.md) |
+| [Mixed partial derivatives](../prompts/e-persistent.md#wave-72--mixed-partial-derivatives) | E285–E288 [Second-order jets, checked composition and Hessian batches](e-series/review-wave72.md) | [Mixed derivative rules](mixed-jet.md) |
+| [Interval elementary functions](../prompts/e-persistent.md#wave-73--interval-elementary-functions) | E289–E292 [Fixed-point enclosures for exp, log, sine and cosine](e-series/review-wave73.md) | [Integer reduction and bounds](interval-elementary.md) |
+| [Mixed histograms](../prompts/e-persistent.md#wave-74--mixed-histograms) | E293–E296 [Typed axes, checked flow storage, slicing and ordered projection](e-series/review-wave74.md) | [Mixed bin contracts](mixed-histogram.md) |
+| [Integer text](../prompts/e-persistent.md#wave-75--integer-text) | E297–E300 [Signed and unsigned 128-bit formatting, parsing and bounded writes](e-series/review-wave75.md) | [Wide text contracts](integer-text.md) |
+| [Decimal special values](../prompts/e-persistent.md#wave-76--decimal-special-values) | E301–E304 [Signed zero, classification, total order and propagation](e-series/review-wave76.md) | [Extended decimal64](decimal-special.md) |
+| [Custom dimensions](../prompts/e-persistent.md#wave-77--custom-dimensions) | E305–E308 [Typed bases, dimension algebra, exact scales and mixed readings](e-series/review-wave77.md) | [Dimension contracts](custom-dimensions.md) |
+| [Sparse matrix transforms](../prompts/e-persistent.md#wave-78--sparse-matrix-transforms) | E309–E312 [Signed diagonals, scaling and transposed products](e-series/review-wave78.md) | [Ordering and storage](sparse-transforms.md) |
+| [Adaptive Rosenbrock integration](../prompts/e-persistent.md#wave-79--adaptive-rosenbrock-integration) | E313–E316 [Trial solves, feedback and cubic snapshots](e-series/review-wave79.md) | [Ownership and error control](rosenbrock-control.md) |
+| [Orthogonal polygon overlays](../prompts/e-persistent.md#wave-80--orthogonal-polygon-overlays) | E317–E320 [Parity rings, counted rectangles and region algebra](e-series/review-wave80.md) | [Exact set operations](orthogonal-overlay.md) |
+| [Spherical paths](../prompts/e-persistent.md#wave-81--spherical-paths) | E321–E324 [Distance, headings and great-circle projections](e-series/review-wave81.md) | [Spherical route geometry](spherical-paths.md) |
+| [Threshold tails](../prompts/e-persistent.md#wave-82--threshold-tails) | E325–E328 [Strict exceedances, exact excess moments and return levels](e-series/review-wave82.md) | [Generalized Pareto tails](threshold-tails.md) |
+| [Fourier transforms](../prompts/e-persistent.md#wave-83--fourier-transforms) | E329–E332 [Reusable complex and real plans, scaled convolution](e-series/review-wave83.md) | [Fourier plans](fourier-transforms.md) |
+| [Growing histograms](../prompts/e-persistent.md#wave-84--growing-histograms) | E333–E336 [Extensible axes, signed shifts and atomic batch growth](e-series/review-wave84.md) | [Growing bins](growing-histograms.md) |
+| [Noncentral samplers](../prompts/e-persistent.md#wave-85--noncentral-samplers) | E337–E340 [Shifted normal ratios and Poisson mixtures](e-series/review-wave85.md) | [Noncentral draws](noncentral-samplers.md) |
+| [Hexadecimal floating point](../prompts/e-persistent.md#wave-86--hexadecimal-floating-point) | E341–E344 [Exact binary32 and binary64 strings, bounded writes and ties-even parsing](e-series/review-wave86.md) | [Hexadecimal floats](hex-float.md) |
+| [Image derivatives](../prompts/e-persistent.md#wave-87--image-derivatives) | E345–E348 [Signed Sobel planes, second differences and exact box sums for Hessian and Harris responses](e-series/review-wave87.md) | [Image derivatives](image-derivatives.md) |
+| [Hyperbolic intervals and arctangent](../prompts/e-persistent.md#wave-88--hyperbolic-intervals-and-arctangent) | E349–E352 [Outward sinh, cosh, tanh and atan using fixed-point reduction](e-series/review-wave88.md) | [Hyperbolic intervals and arctangent](interval-hyperbolic.md) |
+| [Affine image sampling](../prompts/e-persistent.md#wave-89--affine-image-sampling) | E353–E356 [Inverse affine maps, nearest and bilinear sampling and clipped output](e-series/review-wave89.md) | [Affine image sampling](image-sampling.md) |
+| [Wide products](../prompts/e-persistent.md#wave-90--wide-products) | E357–E360 [Checked multiply-add and rounded product division on 128-bit words](e-series/review-wave90.md) | [Wide products](wide-products.md) |
+| [Exact binomial inference](../prompts/e-persistent.md#wave-91--exact-binomial-inference) | E361–E364 [One-sided bounds, central coverage and directional or equal-tail tests](e-series/review-wave91.md) | [Exact binomial inference](binomial-inference.md) |
+| [Sparse triangular solves](../prompts/e-persistent.md#wave-92--sparse-triangular-solves) | E365–E368 [Borrowed CSR validation, substitution, transpose and batched solves](e-series/review-wave92.md) | [Sparse triangular solves](csr-solve.md) |
+| [Circular transforms](../prompts/e-persistent.md#wave-93--circular-transforms) | E369–E372 [Periodic products, lag sums and one-sided energy](e-series/review-wave93.md) | [Circular transforms](circular-transforms.md) |
+| [Mixed histogram transforms](../prompts/e-persistent.md#wave-94--mixed-histogram-transforms) | E373–E376 [Exact and partial groups, consuming permutation and checked merge](e-series/review-wave94.md) | [Mixed transforms](mixed-transforms.md) |
+| [Exact affine units](../prompts/e-persistent.md#wave-95--exact-affine-units) | E377–E380 [Canonical coordinates, absolute conversion, difference and translation](e-series/review-wave95.md) | [Affine units](affine-units.md) |
+| [Spherical projections](../prompts/e-persistent.md#wave-96--spherical-projections) | E381–E384 [Principal Mercator and arbitrary-center stereographic maps and inverses](e-series/review-wave96.md) | [Spherical projections](spherical-projections.md) |
+| [Haar transforms](../prompts/e-persistent.md#wave-97--haar-transforms) | E385–E388 [Packed analysis, synthesis, multilevel decomposition and thresholding](e-series/review-wave97.md) | [Haar transforms](haar.md) |
+| [Positive stream means](../prompts/e-persistent.md#wave-98--positive-stream-means) | E389–E392 [Geometric and harmonic means with optional nonnegative weights](e-series/review-wave98.md) | [Positive means](positive-means.md) |
+| [Grayscale morphology](../prompts/e-persistent.md#wave-99--grayscale-morphology) | E393 [Clipped rectangular opening](gray-morphology.md#e393--opening) | [Opening checks](gray-morphology.md#verification) · E394–E396 remain open |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

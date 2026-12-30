@@ -1,5 +1,7 @@
 # SI quantities and temperature
 
+For other application-defined bases, see [custom dimensions](custom-dimensions.md).
+
 Use [`SI.Length(400)`](../examples/si_quantity.mojo) for 400 metres.
 The value stores one finite `Float64`. Its dimension is part of the
 type. `value()` returns the reading in coherent SI units. Operations

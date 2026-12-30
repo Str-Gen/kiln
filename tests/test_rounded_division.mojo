@@ -1,22 +1,6 @@
 from std.testing import TestSuite, assert_true, assert_equal, assert_raises
+from wide_model import rounding_rules
 from datastructures import DivisionRounding, WideIntegerError, rounded_div_rem
-
-
-def _cases() -> List[DivisionRounding]:
-    comptime R = DivisionRounding
-    return [
-        R.toward_zero,
-        R.away_zero,
-        R.down,
-        R.up,
-        R.euclidean,
-        R.nearest_zero,
-        R.nearest_away,
-        R.nearest_down,
-        R.nearest_up,
-        R.nearest_even,
-        R.nearest_odd,
-    ]
 
 
 def _model(x: Int, y: Int, mode: Int) -> Int:
@@ -44,7 +28,7 @@ def _model(x: Int, y: Int, mode: Int) -> Int:
 
 
 def test_all_modes() raises:
-    var modes = _cases()
+    var modes = rounding_rules()
     for i in range(len(modes)):
         for x in range(-39, 40):
             for y in range(-19, 20):
@@ -68,7 +52,7 @@ def test_extreme_divisors_and_signed_residual() raises:
     var u, s = rounded_div_rem(UInt128(1), UInt128.max, DivisionRounding.up)
     assert_true(u == 1 and s.negative and s.magnitude == UInt128.max - 1)
     assert_true(s.wrapped() == 2)
-    for mode in _cases():
+    for mode in rounding_rules():
         var a, b = rounded_div_rem(Int128.min, Int128(1), mode)
         assert_true(a == Int128.min and b == 0)
         var x, y = rounded_div_rem(Int128.min, Int128.min, mode)

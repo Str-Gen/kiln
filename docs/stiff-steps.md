@@ -72,7 +72,8 @@ Return six system calls. `estimate()` borrows the embedded correction.
 the same component scales as above. At zero scale the result for
 that component is zero for a zero correction, infinity otherwise.
 The estimate is diagnostic. A large ratio does not reject the
-step. Keep a copy of the solver if you need to retry a step.
+step. Use [a pending trial](rosenbrock-control.md) to inspect
+the result before committing it.
 
 ## Errors and comparison
 

@@ -3,7 +3,8 @@
 Use [MultiArray](../src/datastructures/multi_array.mojo) to own
 elements and [TensorView](../src/datastructures/tensor_view.mojo)
 to borrow them. The type fixes the rank. Each value supplies its
-extents. All indices start at zero.
+extents. Both types index from zero. For signed lower bounds and negative
+steps at arbitrary rank see [IndexedTensorView](indexed-tensor.md).
 
 ```mojo
 from datastructures import MultiArray, pack_tensor

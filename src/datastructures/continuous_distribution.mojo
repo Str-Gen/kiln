@@ -26,6 +26,7 @@ enum DistributionError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_noncentrality
     case invalid_weights
     case invalid_concentration
+    case length_mismatch
 
 
 def _check_shape(a: Float64) raises DistributionError:

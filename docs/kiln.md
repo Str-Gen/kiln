@@ -31,6 +31,7 @@ stems. The initializer remains the compatibility layer.
 | streaming quantiles | quantile_markers | [Joint and weighted P² estimates and CDFs](quantile-markers.md) |
 | streaming density and tails | streaming_tails | [Calibrated probability histograms and exact tails](streaming-tails.md) |
 | weighted statistics | weighted_moments | [Covariance, raw moments, skewness and excess](weighted-moments.md) |
+| weighted tails | weighted_tails | [Weighted tails](weighted-tails.md) |
 | signal measurements | signal_metrics | [Gini, Hoyer and signal-to-noise estimates](signal-metrics.md) |
 | log transforms | log_transforms | [Logistic functions and addition in log space](log-transforms.md) |
 | elementary differences | elementary_differences | [Perturbed powers, roots and cardinal hyperbolic sine](elementary-differences.md) |
@@ -46,6 +47,12 @@ stems. The initializer remains the compatibility layer.
 | statistics | statistics, sample_statistics, distributions, rolling, resampling | Streaming summaries, probability and resampling |
 | model checks | _binary_scale, linear_regression, chatterjee, anderson_darling, signal_statistics | [Least squares, rank dependence, normality and signal power](model-checks.md) |
 | inference | _inference, _test_tails, student_test, mean_z_test, runs_test, ljung_box | [Mean comparisons and tests of serial structure](inference.md) |
+| conditioning | summation_condition, evaluation_condition, arithmetic_geometric, centered_fraction | [Condition numbers, AGM and centered fractions](conditioning.md) |
+| exact counting | exact_counting | [Exact counting](exact-counting.md) |
+| interpolation | cardinal_b_spline, uniform_splines, vector_barycentric | [Uniform splines and vector curves](uniform-splines.md) |
+| law sampling | law_sampling | [Sampling from existing laws](law-sampling.md) |
+| alternative quadrature | series_expansion, unit_square, monte_carlo_box | [Alternative expansions and quadrature](alternative-quadrature.md) |
+| binary64 diagnostics | float_steps | [Representable steps, spacing and comparisons](float-steps.md) |
 | special functions | _special, _float_pair, gamma_functions, _psi, digamma, trigamma, polygamma | [Signed log gamma, ratios and derivatives](gamma-functions.md) |
 | probability kernels | _gamma_density, _gaussian_coordinates, _probability, incomplete_gamma, incomplete_beta, inverse_error, owens_t | [Incomplete integrals, quantiles and normal tails](probability-kernels.md) |
 | count distributions | count_distribution, count_laws | [Mass, direct tails and integer inverses](count-distributions.md) |
@@ -59,6 +66,7 @@ stems. The initializer remains the compatibility layer.
 | wave functions | cyl_bessel, modified_bessel, bessel_prime, airy | [Real cylinder functions and Airy solutions](wave-functions.md) |
 | elliptic integrals | carlson | [Real symmetric forms, pole handling and scaling](carlson.md) |
 | Legendre integrals and Jacobi functions | elliptic_integrals, jacobi_elliptic | [Modulus, real arcs and large phases](elliptic-integrals.md) |
+| elliptic complements | elliptic_complements | [Elliptic complements](elliptic-complements.md) |
 | spectral tools | chebyshev, chebyshev_transform, jacobi, spherical_harmonic | [Series, approximation and real or complex bases](spectral-tools.md) |
 | orthogonal bases | three_term, associated_legendre, laguerre, hermite, gegenbauer | [Orthogonal polynomials and user-defined recurrences](orthogonal-bases.md) |
 | numerics | _compensated, _exact_products, numerical_stability, polynomial, estrin, root_finding, _root_dyadic, real_roots, series, convergents, series_sum, cohen_acceleration, _differentiation, taylor_jet, gradient_tape, _real_samples, adaptive_difference, lanczos_derivative, interpolation, shape_cubic, _knot_lookup, higher_hermite, parametric, _real_fft, cardinal, quadrature, _quadrature_samples, gauss_kronrod, gauss_hermite, sinh_sinh, ooura_fourier, dense_matrix, sparse_matrix, linear_systems, iterative_solvers, time_stepping, signals, raster, image_analysis | Numerical kernels, solvers, signal and image processing |
@@ -73,7 +81,7 @@ stems. The initializer remains the compatibility layer.
 | packed masks | tribool, blocked_bloom, _fold_hash | [Nullable Boolean columns and word-local membership](packed-masks.md) |
 | histograms | histogram_nd, histogram_batch, histogram_transform | [Flow bins, weighted columns and reductions](multidimensional-histograms.md) |
 | arrays | _array_layout, multi_array, tensor_view | [Row-major ownership, borrowed transforms and packing](multi-array.md) |
-| sparse products | csr_matmul, csr_dense | [Compressed rows times sparse or dense matrices](sparse-products.md) |
+| sparse products | sparse_vector, csr_matmul, csr_dense | [Compressed vectors](sparse-vector.md) and [compressed rows times sparse or dense matrices](sparse-products.md) |
 | streaming statistics | paired_stats, weighted_stats, rolling_variance, p_square_quantile | [Centered moments, bounded windows and five-marker quantiles](streaming-summaries.md) |
 | ranges | fenwick_tree, segment_tree, lazy_segment_tree, sparse_table, interval_map, interval_set, interval_overlap_tree | Aggregate queries, updates and interval algebra |
 | spatial | ball_tree, r_tree, _box_distance | Point distances and bounding boxes |
@@ -82,6 +90,38 @@ stems. The initializer remains the compatibility layer.
 | byte tokenization | literal_search, char_tokens, offset_tokens, trim_runs | [Lazy literal matches and gaps, separators, field schedules and run compression](tokenization.md) |
 | sequence queries | quantifiers, reverse_search, partition_queries, sorted_until, _lane_search | [Quantifiers, backward matches, partition lookup and prefix checks](sequence-queries.md) |
 | conversion | numeric_cast, integer_rounding, clamp_range, endian_batch, _wire_groups | [Checked conversion and clipping](numeric-conversion.md), [packed fields](endian.md) |
+| floating conversions | float_conversion | [Checked numeric conversions](float-conversion.md) |
+| indexed tensors | indexed_tensor | [Signed array views](indexed-tensor.md) |
+| exact matrices | exact_matrix | [Exact fixed matrices](exact-matrix.md) |
+| intensity maps | intensity, adaptive_equalization | [Histogram matching and adaptive equalization](intensity.md) |
+| mixed derivatives | mixed_jet, jet_hessian | [Mixed partial derivatives](mixed-jet.md) |
+| elementary intervals | interval_elementary | [Interval elementary functions](interval-elementary.md) |
+| mixed histograms | binning_axis, mixed_axes, mixed_histogram | [Mixed histograms](mixed-histogram.md) |
+| wide integer text | integer_text | [Integer text](integer-text.md) |
+| extended decimal | decimal_special | [Decimal special values](decimal-special.md) |
+| custom dimensions | dimension_system, exact_unit | [Custom dimensions](custom-dimensions.md) |
+| sparse transforms | csr_transform, csr_transpose_product | [Sparse matrix transforms](sparse-transforms.md) |
+| adaptive Rosenbrock | stiff_stepper, rosenbrock_dense | [Adaptive Rosenbrock integration](rosenbrock-control.md) |
+| orthogonal overlays | orthogonal_overlay | [Orthogonal polygon overlays](orthogonal-overlay.md) |
+| spherical paths | spherical_path | [Spherical paths](spherical-paths.md) |
+| threshold tails | threshold_tail | [Threshold tails](threshold-tails.md) |
+| Fourier transforms | fourier, _real_fft | [Fourier transforms](fourier-transforms.md) |
+| growing histograms | growing_histogram | [Growing histograms](growing-histograms.md) |
+| noncentral samplers | noncentral_sampling | [Noncentral samplers](noncentral-samplers.md) |
+| hexadecimal floats | hex_float | [Hexadecimal floating point](hex-float.md) |
+| image derivatives | image_derivatives | [Image derivatives](image-derivatives.md) |
+| hyperbolic intervals | interval_elementary | [Hyperbolic intervals and arctangent](interval-hyperbolic.md) |
+| affine image sampling | image_sampling | [Affine image sampling](image-sampling.md) |
+| wide products | integer_128 | [Wide products](wide-products.md) |
+| binomial inference | binomial_inference | [Exact binomial inference](binomial-inference.md) |
+| sparse triangular solves | csr_solve | [Sparse triangular solves](csr-solve.md) |
+| circular transforms | fourier | [Circular transforms](circular-transforms.md) |
+| mixed transforms | mixed_histogram, mixed_axes | [Mixed histogram transforms](mixed-transforms.md) |
+| affine units | affine_unit | [Exact affine units](affine-units.md) |
+| spherical projections | spherical_projection, spherical_path | [Spherical projections](spherical-projections.md) |
+| Haar transforms | haar | [Haar transforms](haar.md) |
+| positive means | positive_mean | [Positive stream means](positive-means.md) |
+| grayscale morphology | image_analysis | [Clipped rectangular opening](gray-morphology.md) |
 | graph metrics | degree_centrality, sloan_ordering, edge_coloring, mean_cycle | [Counts, ordering, colors and exact cycle witnesses](graph-metrics.md) |
 | polylines | polyline_transform, polyline_distance | [Vertex selection, subdivision and discrete distances](polyline-geometry.md) |
 | byte expressions | byte_regex, _regex_compile | [Compile, match, locate and replace byte patterns](byte-regex.md) |

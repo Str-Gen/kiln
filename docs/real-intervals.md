@@ -44,6 +44,10 @@ line. Use the split form to keep the gap.
 point twice. For x = [−1, 1], `x.square()` gives [0, 1] while
 `x * x` considers independent choices and gives [−1, 1].
 
+For `interval_exp`, `interval_log`, `interval_sin` and `interval_cos`,
+see [elementary functions](interval-elementary.md). These return
+closed enclosures using the same domain and empty-set conventions.
+
 ## Decisions and polynomials
 
 Choose `lt`, `le`, `eq`, `ne`, `ge` or `gt` from `IntervalRelation`.

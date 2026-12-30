@@ -60,15 +60,15 @@ def _special_values[
 
 
 def _special_blocks[
-    w: Int
+    w: Int, result_type: DType = .float64
 ](
     xs: ImmSpan[Float64, _],
     kernel: Some[
         def(
             SIMD[.float64, w], Int
-        ) raises SpecialFunctionError -> SIMD[.float64, w]
+        ) raises SpecialFunctionError -> SIMD[result_type, w]
     ],
-) raises SpecialFunctionError -> List[Float64]:
+) raises SpecialFunctionError -> List[Scalar[result_type]]:
     # Callers validate the public width before optional unrolling.
     comptime assert w in (
         1,
@@ -77,7 +77,7 @@ def _special_blocks[
         8,
         16,
     ), "invalid special function width after unrolling"
-    var result = List[Float64](length=len(xs), fill=0)
+    var result = List[Scalar[result_type]](length=len(xs), fill=0)
     var src = xs.unsafe_ptr()
     var dst = result.unsafe_ptr()
     var i = 0

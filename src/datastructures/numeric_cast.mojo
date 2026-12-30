@@ -22,6 +22,7 @@ union NumericConversionError(Equatable, ImplicitlyCopyable, Writable):
     case negative_overflow(Int)
     case positive_overflow(Int)
     case nonfinite(Int)
+    case inexact(Int)
 
 
 @fieldwise_init

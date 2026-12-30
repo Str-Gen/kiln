@@ -1,13 +1,13 @@
 from std.testing import TestSuite, assert_equal, assert_true
 from datastructures import BigInt, integer_midpoint
-from test_saturating_arithmetic import _exact
+from wide_model import exact
 
 
 def check[d: DType](a: Scalar[d], b: Scalar[d]) raises:
-    var left = _exact(a)
-    var right = _exact(b)
+    var left = exact(a)
+    var right = exact(b)
     var step, _ = (right - left).div_rem(BigInt(2))
-    assert_equal(_exact(integer_midpoint(a, b)), left + step)
+    assert_equal(exact(integer_midpoint(a, b)), left + step)
 
 
 def test_direction_and_extremes() raises:

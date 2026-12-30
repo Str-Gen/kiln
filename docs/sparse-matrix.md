@@ -169,7 +169,7 @@ with no tolerance and preserve all other subnormals. Partial output
 is discarded on any error.
 
 In each row maintain the first unconsumed entry of each stream,
-using the column count as a sentinel for exhaustion. Consume the
+using `Int.max` as a sentinel for exhaustion. Consume the
 smaller column, or both on equality. This extends an increasing
 prefix without repeats since each input satisfies C49. At least
 one cursor advances per comparison. This is the merge invariant

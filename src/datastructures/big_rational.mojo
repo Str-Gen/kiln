@@ -198,49 +198,116 @@ struct BigRational(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
         Overflow yields signed infinity. Scale by no more than 1074
         bits and round a single integer quotient with its exact residual.
         """
-        if not self:
-            return 0
-        # Exactly representable operands below 2^53 need just one
-        # binary64 division, far from the subnormal boundary.
-        if self._num.bit_length() <= 53 and self._den.bit_length() <= 53:
-            var x = Float64(self._num._unsigned()) / Float64(
-                self._den._unsigned()
-            )
-            return -x if self._num._negative else x
-        var sign_bit = UInt64(self._num._negative) << 63
-        var diff = self._num.bit_length() - self._den.bit_length()
-        if diff > 1024:
-            return bitcast[.float64](sign_bit | 0x7FF0000000000000)
-        if diff < -1075:
-            return bitcast[.float64](sign_bit)
-        # Keep a guard bit if available. On the subnormal grid,
-        # one unit is already 2^-1074 and must be rounded only once.
-        var shift = min(1074, 53 - diff)
-        var raw: UInt64
-        if shift > 0:
-            raw = _round_bits(
-                _left_words(self._num._words, shift), self._den._words, shift
-            )
-        else:
-            raw = _round_bits(
-                self._num._words, _left_words(self._den._words, -shift), shift
-            )
-        return bitcast[.float64](sign_bit | raw)
+        return _ratio_to_float64(self._num, self._den)
 
 
-def _round_bits(a: List[UInt32], b: List[UInt32], var shift: Int) -> UInt64:
+def _ratio_to_float64(
+    numerator: BigInt, denominator: BigInt, power: Int = 0
+) -> Float64:
+    # Scale the quotient by 2^power before rounding. Internal exponents
+    # are bounded so adding either bit length remains representable.
+    # Requires a positive denominator. Rounding needs no GCD reduction.
+    if not numerator:
+        return 0
+    # Exactly representable operands below 2^53 need just one
+    # binary64 division, far from the subnormal boundary.
+    if (
+        power == 0
+        and numerator.bit_length() <= 53
+        and denominator.bit_length() <= 53
+    ):
+        var x = Float64(numerator._unsigned()) / Float64(
+            denominator._unsigned()
+        )
+        return -x if numerator._negative else x
+    var sign_bit = UInt64(numerator._negative) << 63
+    var diff = numerator.bit_length() - denominator.bit_length() + power
+    if diff > 1024:
+        return bitcast[.float64](sign_bit | 0x7FF0000000000000)
+    if diff < -1075:
+        return bitcast[.float64](sign_bit)
+    # Keep a guard bit if available. On the subnormal grid,
+    # one unit is already 2^-1074 and must be rounded only once.
+    var shift = min(1074, 53 - diff)
+    var align = shift + power
+    var raw: UInt64
+    if align > 0:
+        raw = _round_bits(
+            _left_words(numerator._words, align), denominator._words, shift
+        )
+    else:
+        raw = _round_bits(
+            numerator._words, _left_words(denominator._words, -align), shift
+        )
+    return bitcast[.float64](sign_bit | raw)
+
+
+def _sqrt_ratio_to_float64(a: BigInt, b: BigInt, power: Int) -> Float64:
+    # Round sqrt(a/b)*2^power directly. Require a>=0, b>0 and bounded
+    # exponents. The floor log2 of the root is e or e-1.
+    if not a:
+        return 0
+    var e = (a.bit_length() - b.bit_length()) // 2 + power
+    if e > 1024:
+        return bitcast[.float64](UInt64(0x7FF0000000000000))
+    if e < -1075:
+        return 0
+    var shift = min(1074, 53 - e)
+    # Keep one extra binary digit even on the subnormal grid. Taking
+    # the integer square root of the floor preserves the integer part.
+    var align = 2 * (shift + power + 1)
+    var quotient: List[UInt32]
+    var rest: List[UInt32]
+    if align > 0:
+        quotient, rest = _divide_words(_left_words(a._words, align), b._words)
+    else:
+        quotient, rest = _divide_words(a._words, _left_words(b._words, -align))
+    # The scaled root is below 2^55, so its square fits four words.
+    var root, tail = BigInt(_words=quotient^, negative=False)._small_root()
+    var digits = root._unsigned()
+    var sticky = Bool(tail) or Bool(rest)
+    if digits >= UInt64(1) << 54:
+        sticky = sticky or Bool(digits & 1)
+        digits >>= 1
+        shift -= 1
+    if (digits & 1) and (sticky or (digits & 2)):
+        digits += 1
+    var bits = (UInt64(1074 - shift) << 52) + (digits >> 1)
+    return bitcast[.float64](min(bits, UInt64(0x7FF0000000000000)))
+
+
+enum _RatioRounding(Equatable, ImplicitlyCopyable):
+    case nearest
+    case upward
+    case downward
+
+
+def _round_bits[
+    rounding: _RatioRounding = .nearest
+](a: List[UInt32], b: List[UInt32], var shift: Int) -> UInt64:
+    # Round a positive magnitude. Directed cuts preserve the order
+    # of comparisons with binary64 coordinates at exact boundaries.
     var q, r = _divide_words(a, b)
     var digits = BigInt(_words=q^, negative=False)._unsigned()
     if digits >= UInt64(1) << 53:
-        # Drop the guard bit. Any residual breaks a tie upward.
-        if (digits & 1) and (r or (digits & 2)):
-            digits += 1
-        digits >>= 1
+        comptime if rounding == _RatioRounding.upward:
+            var discarded = Bool(digits & 1) or Bool(r)
+            digits = (digits >> 1) + UInt64(discarded)
+        elif rounding == _RatioRounding.downward:
+            digits >>= 1
+        else:
+            # Drop the guard bit. Any residual breaks a tie upward.
+            if (digits & 1) and (r or (digits & 2)):
+                digits += 1
+            digits >>= 1
         shift -= 1
     else:
-        var cmp = _compare_words(_left_words(r, 1), b)
-        if cmp > 0 or (cmp == 0 and (digits & 1)):
-            digits += 1
+        comptime if rounding == _RatioRounding.upward:
+            digits += UInt64(Bool(r))
+        elif rounding == _RatioRounding.nearest:
+            var cmp = _compare_words(_left_words(r, 1), b)
+            if cmp > 0 or (cmp == 0 and (digits & 1)):
+                digits += 1
     # The leading bit contributes one exponent unit. A carry
     # automatically promotes a subnormal or increments the binade.
     var rounded = (UInt64(1074 - shift) << 52) + digits

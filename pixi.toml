@@ -1968,6 +1968,167 @@ example-e-series = { depends-on = [
     "example-complex-matvec",
     "example-complex-adjoint",
     "example-complex-product",
+    "example-sparse-vector",
+    "example-sparse-scaled-add",
+    "example-sparse-dot",
+    "example-sparse-outer",
+    "example-float-advance",
+    "example-float-distance",
+    "example-float-spacing",
+    "example-relative-difference",
+    "example-summation-condition",
+    "example-evaluation-condition",
+    "example-agm",
+    "example-centered-fraction",
+    "example-big-factorial",
+    "example-shifted-factorial",
+    "example-binomial-coefficient",
+    "example-fibonacci",
+    "example-cardinal-b-spline",
+    "example-uniform-quadratic-spline",
+    "example-uniform-quintic-spline",
+    "example-vector-barycentric",
+    "example-laplace-sampler",
+    "example-cauchy-sampler",
+    "example-lognormal-sampler",
+    "example-hyperexponential-sampler",
+    "example-engel-expansion",
+    "example-luroth-expansion",
+    "example-unit-square",
+    "example-monte-carlo-box",
+    "example-ellint-rg",
+    "example-ellint-d",
+    "example-jacobi-zeta",
+    "example-heuman-lambda",
+    "example-weighted-tail-cut",
+    "example-weighted-tail-mean",
+    "example-weighted-tail-variates",
+    "example-coherent-tail",
+    "example-integer-to-float",
+    "example-float-narrowing",
+    "example-float-cast-mode",
+    "example-float-cast-lanes",
+    "example-indexed-tensor",
+    "example-reversed-tensor",
+    "example-signed-tensor-slice",
+    "example-tensor-plane",
+    "example-exact-minor",
+    "example-exact-cofactors",
+    "example-exact-adjugate",
+    "example-exact-inverse",
+    "example-histogram-match",
+    "example-color-histogram-match",
+    "example-clipped-histogram",
+    "example-adaptive-equalization",
+    "example-mixed-jet",
+    "example-mixed-product",
+    "example-mixed-composition",
+    "example-jet-hessian",
+    "example-interval-exp",
+    "example-interval-log",
+    "example-interval-sin",
+    "example-interval-cos",
+    "example-mixed-axes",
+    "example-mixed-histogram",
+    "example-mixed-slice",
+    "example-mixed-projection",
+    "example-signed-128-text",
+    "example-unsigned-128-text",
+    "example-parse-128",
+    "example-format-128",
+    "example-decimal-special",
+    "example-decimal-classify",
+    "example-decimal-order",
+    "example-decimal-arithmetic",
+    "example-dimension-system",
+    "example-dimension-algebra",
+    "example-exact-unit",
+    "example-mixed-quantity",
+    "example-csr-diagonal",
+    "example-csr-scale-rows",
+    "example-csr-scale-columns",
+    "example-csr-transpose-product",
+    "example-rosenbrock-trial",
+    "example-rosenbrock-error",
+    "example-rosenbrock-control",
+    "example-rosenbrock-dense",
+    "example-orthogonal-union",
+    "example-orthogonal-intersection",
+    "example-orthogonal-difference",
+    "example-orthogonal-xor",
+    "example-spherical-distance",
+    "example-spherical-bearing",
+    "example-spherical-interpolation",
+    "example-cross-track",
+    "example-threshold-tail",
+    "example-mean-excess",
+    "example-tail-fit",
+    "example-return-level",
+    "example-fft-plan",
+    "example-inverse-fft",
+    "example-real-fft",
+    "example-linear-convolution",
+    "example-growing-integer",
+    "example-growing-regular",
+    "example-growing-category",
+    "example-batch-growth",
+    "example-noncentral-chi-squared-sampler",
+    "example-noncentral-f-sampler",
+    "example-noncentral-beta-sampler",
+    "example-noncentral-t-sampler",
+    "example-hex-float32",
+    "example-hex-float64",
+    "example-format-hex-float",
+    "example-parse-hex-float",
+    "example-sobel-gradient",
+    "example-sobel-hessian",
+    "example-hessian-response",
+    "example-harris-response",
+    "example-interval-sinh",
+    "example-interval-cosh",
+    "example-interval-tanh",
+    "example-interval-atan",
+    "example-image-affine",
+    "example-nearest-gray",
+    "example-bilinear-gray",
+    "example-resample-gray",
+    "example-signed-multiply-add",
+    "example-unsigned-multiply-add",
+    "example-signed-product-division",
+    "example-unsigned-product-division",
+    "example-binomial-lower-bound",
+    "example-binomial-upper-bound",
+    "example-binomial-interval",
+    "example-binomial-test",
+    "example-csr-lower-solve",
+    "example-csr-upper-solve",
+    "example-csr-transpose-solve",
+    "example-csr-batch-solve",
+    "example-circular-convolution",
+    "example-circular-correlation",
+    "example-linear-correlation",
+    "example-energy-spectrum",
+    "example-mixed-coarsen",
+    "example-mixed-rebin",
+    "example-mixed-permutation",
+    "example-mixed-merge",
+    "example-affine-unit",
+    "example-affine-conversion",
+    "example-point-difference",
+    "example-point-translation",
+    "example-mercator",
+    "example-inverse-mercator",
+    "example-stereographic",
+    "example-inverse-stereographic",
+    "example-haar-analysis",
+    "example-haar-synthesis",
+    "example-haar-pyramid",
+    "example-haar-threshold",
+    "example-geometric-mean",
+    "example-harmonic-mean",
+    "example-weighted-geometric-mean",
+    "example-weighted-harmonic-mean",
+    "example-gray-opening",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -2202,7 +2363,490 @@ test-e-series = { depends-on = [
     "test-complex-matvec",
     "test-complex-adjoint",
     "test-complex-product",
+    "test-sparse-vector",
+    "test-sparse-scaled-add",
+    "test-sparse-dot",
+    "test-sparse-outer",
+    "test-float-advance",
+    "test-float-distance",
+    "test-float-spacing",
+    "test-relative-difference",
+    "test-summation-condition",
+    "test-evaluation-condition",
+    "test-agm",
+    "test-centered-fraction",
+    "test-big-factorial",
+    "test-shifted-factorial",
+    "test-binomial-coefficient",
+    "test-fibonacci",
+    "test-cardinal-b-spline",
+    "test-uniform-quadratic-spline",
+    "test-uniform-quintic-spline",
+    "test-vector-barycentric",
+    "test-laplace-sampler",
+    "test-cauchy-sampler",
+    "test-lognormal-sampler",
+    "test-hyperexponential-sampler",
+    "test-engel-expansion",
+    "test-luroth-expansion",
+    "test-unit-square",
+    "test-monte-carlo-box",
+    "test-ellint-rg",
+    "test-ellint-d",
+    "test-jacobi-zeta",
+    "test-heuman-lambda",
+    "test-weighted-tail-cut",
+    "test-weighted-tail-mean",
+    "test-weighted-tail-variates",
+    "test-coherent-tail",
+    "test-integer-to-float",
+    "test-float-narrowing",
+    "test-float-cast-mode",
+    "test-float-cast-lanes",
+    "test-indexed-tensor",
+    "test-reversed-tensor",
+    "test-signed-tensor-slice",
+    "test-tensor-plane",
+    "test-exact-minor",
+    "test-exact-cofactors",
+    "test-exact-adjugate",
+    "test-exact-inverse",
+    "test-histogram-match",
+    "test-color-histogram-match",
+    "test-clipped-histogram",
+    "test-adaptive-equalization",
+    "test-mixed-jet",
+    "test-mixed-product",
+    "test-mixed-composition",
+    "test-jet-hessian",
+    "test-interval-exp",
+    "test-interval-log",
+    "test-interval-sin",
+    "test-interval-cos",
+    "test-mixed-axes",
+    "test-mixed-histogram",
+    "test-mixed-slice",
+    "test-mixed-projection",
+    "test-signed-128-text",
+    "test-unsigned-128-text",
+    "test-parse-128",
+    "test-format-128",
+    "test-decimal-special",
+    "test-decimal-classify",
+    "test-decimal-order",
+    "test-decimal-arithmetic",
+    "test-dimension-system",
+    "test-dimension-algebra",
+    "test-exact-unit",
+    "test-mixed-quantity",
+    "test-csr-diagonal",
+    "test-csr-scale-rows",
+    "test-csr-scale-columns",
+    "test-csr-transpose-product",
+    "test-rosenbrock-trial",
+    "test-rosenbrock-error",
+    "test-rosenbrock-control",
+    "test-rosenbrock-dense",
+    "test-orthogonal-union",
+    "test-orthogonal-intersection",
+    "test-orthogonal-difference",
+    "test-orthogonal-xor",
+    "test-spherical-distance",
+    "test-spherical-bearing",
+    "test-spherical-interpolation",
+    "test-cross-track",
+    "test-threshold-tail",
+    "test-mean-excess",
+    "test-tail-fit",
+    "test-return-level",
+    "test-fft-plan",
+    "test-inverse-fft",
+    "test-real-fft",
+    "test-linear-convolution",
+    "test-growing-integer",
+    "test-growing-regular",
+    "test-growing-category",
+    "test-batch-growth",
+    "test-noncentral-chi-squared-sampler",
+    "test-noncentral-f-sampler",
+    "test-noncentral-beta-sampler",
+    "test-noncentral-t-sampler",
+    "test-hex-float32",
+    "test-hex-float64",
+    "test-format-hex-float",
+    "test-parse-hex-float",
+    "test-sobel-gradient",
+    "test-sobel-hessian",
+    "test-hessian-response",
+    "test-harris-response",
+    "test-interval-sinh",
+    "test-interval-cosh",
+    "test-interval-tanh",
+    "test-interval-atan",
+    "test-image-affine",
+    "test-nearest-gray",
+    "test-bilinear-gray",
+    "test-resample-gray",
+    "test-signed-multiply-add",
+    "test-unsigned-multiply-add",
+    "test-signed-product-division",
+    "test-unsigned-product-division",
+    "test-binomial-lower-bound",
+    "test-binomial-upper-bound",
+    "test-binomial-interval",
+    "test-binomial-test",
+    "test-csr-lower-solve",
+    "test-csr-upper-solve",
+    "test-csr-transpose-solve",
+    "test-csr-batch-solve",
+    "test-circular-convolution",
+    "test-circular-correlation",
+    "test-linear-correlation",
+    "test-energy-spectrum",
+    "test-mixed-coarsen",
+    "test-mixed-rebin",
+    "test-mixed-permutation",
+    "test-mixed-merge",
+    "test-affine-unit",
+    "test-affine-conversion",
+    "test-point-difference",
+    "test-point-translation",
+    "test-mercator",
+    "test-inverse-mercator",
+    "test-stereographic",
+    "test-inverse-stereographic",
+    "test-haar-analysis",
+    "test-haar-synthesis",
+    "test-haar-pyramid",
+    "test-haar-threshold",
+    "test-geometric-mean",
+    "test-harmonic-mean",
+    "test-weighted-geometric-mean",
+    "test-weighted-harmonic-mean",
+    "test-gray-opening",
 ] }
+example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
+test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
+example-sparse-scaled-add = "mojo run --fp-mode contract=off -I src examples/sparse_scaled_add.mojo"
+test-sparse-scaled-add = "mojo run --fp-mode contract=off -I src tests/test_sparse_scaled_add.mojo"
+example-sparse-dot = "mojo run --fp-mode contract=off -I src examples/sparse_dot.mojo"
+test-sparse-dot = "mojo run --fp-mode contract=off -I src tests/test_sparse_dot.mojo"
+example-sparse-outer = "mojo run --fp-mode contract=off -I src examples/sparse_outer.mojo"
+test-sparse-outer = "mojo run --fp-mode contract=off -I src tests/test_sparse_outer.mojo"
+example-float-advance = "mojo run --fp-mode contract=off -I src examples/float_advance.mojo"
+test-float-advance = "mojo run --fp-mode contract=off -I src tests/test_float_advance.mojo"
+example-float-distance = "mojo run --fp-mode contract=off -I src examples/float_distance.mojo"
+test-float-distance = "mojo run --fp-mode contract=off -I src tests/test_float_distance.mojo"
+example-float-spacing = "mojo run --fp-mode contract=off -I src examples/float_spacing.mojo"
+test-float-spacing = "mojo run --fp-mode contract=off -I src tests/test_float_spacing.mojo"
+example-relative-difference = "mojo run --fp-mode contract=off -I src examples/relative_difference.mojo"
+test-relative-difference = "mojo run --fp-mode contract=off -I src tests/test_relative_difference.mojo"
+example-summation-condition = "mojo run --fp-mode contract=off -I src examples/summation_condition.mojo"
+test-summation-condition = "mojo run --fp-mode contract=off -I src tests/test_summation_condition.mojo"
+example-evaluation-condition = "mojo run --fp-mode contract=off -I src examples/evaluation_condition.mojo"
+test-evaluation-condition = "mojo run --fp-mode contract=off -I src tests/test_evaluation_condition.mojo"
+example-agm = "mojo run --fp-mode contract=off -I src examples/agm.mojo"
+test-agm = "mojo run --fp-mode contract=off -I src tests/test_agm.mojo"
+example-centered-fraction = "mojo run --fp-mode contract=off -I src examples/centered_fraction.mojo"
+test-centered-fraction = "mojo run --fp-mode contract=off -I src tests/test_centered_fraction.mojo"
+example-big-factorial = "mojo run --fp-mode contract=off -I src examples/big_factorial.mojo"
+test-big-factorial = "mojo run --fp-mode contract=off -I src tests/test_big_factorial.mojo"
+example-shifted-factorial = "mojo run --fp-mode contract=off -I src examples/shifted_factorial.mojo"
+test-shifted-factorial = "mojo run --fp-mode contract=off -I src tests/test_shifted_factorial.mojo"
+example-binomial-coefficient = "mojo run --fp-mode contract=off -I src examples/binomial_coefficient.mojo"
+test-binomial-coefficient = "mojo run --fp-mode contract=off -I src tests/test_binomial_coefficient.mojo"
+example-fibonacci = "mojo run --fp-mode contract=off -I src examples/fibonacci.mojo"
+test-fibonacci = "mojo run --fp-mode contract=off -I src tests/test_fibonacci.mojo"
+example-cardinal-b-spline = "mojo run --fp-mode contract=off -I src examples/cardinal_b_spline.mojo"
+test-cardinal-b-spline = "mojo run --fp-mode contract=off -I src tests/test_cardinal_b_spline.mojo"
+example-uniform-quadratic-spline = "mojo run --fp-mode contract=off -I src examples/uniform_quadratic_spline.mojo"
+test-uniform-quadratic-spline = "mojo run --fp-mode contract=off -I src tests/test_uniform_quadratic_spline.mojo"
+example-uniform-quintic-spline = "mojo run --fp-mode contract=off -I src examples/uniform_quintic_spline.mojo"
+test-uniform-quintic-spline = "mojo run --fp-mode contract=off -I src tests/test_uniform_quintic_spline.mojo"
+example-vector-barycentric = "mojo run --fp-mode contract=off -I src examples/vector_barycentric.mojo"
+test-vector-barycentric = "mojo run --fp-mode contract=off -I src tests/test_vector_barycentric.mojo"
+example-laplace-sampler = "mojo run --fp-mode contract=off -I src examples/laplace_sampler.mojo"
+test-laplace-sampler = "mojo run --fp-mode contract=off -I src tests/test_laplace_sampler.mojo"
+example-cauchy-sampler = "mojo run --fp-mode contract=off -I src examples/cauchy_sampler.mojo"
+test-cauchy-sampler = "mojo run --fp-mode contract=off -I src tests/test_cauchy_sampler.mojo"
+example-lognormal-sampler = "mojo run --fp-mode contract=off -I src examples/lognormal_sampler.mojo"
+test-lognormal-sampler = "mojo run --fp-mode contract=off -I src tests/test_lognormal_sampler.mojo"
+example-hyperexponential-sampler = "mojo run --fp-mode contract=off -I src examples/hyperexponential_sampler.mojo"
+test-hyperexponential-sampler = "mojo run --fp-mode contract=off -I src tests/test_hyperexponential_sampler.mojo"
+example-engel-expansion = "mojo run --fp-mode contract=off -I src examples/engel_expansion.mojo"
+test-engel-expansion = "mojo run --fp-mode contract=off -I src tests/test_engel_expansion.mojo"
+example-luroth-expansion = "mojo run --fp-mode contract=off -I src examples/luroth_expansion.mojo"
+test-luroth-expansion = "mojo run --fp-mode contract=off -I src tests/test_luroth_expansion.mojo"
+example-unit-square = "mojo run --fp-mode contract=off -I src examples/unit_square.mojo"
+test-unit-square = "mojo run --fp-mode contract=off -I src tests/test_unit_square.mojo"
+example-monte-carlo-box = "mojo run --fp-mode contract=off -I src examples/monte_carlo_box.mojo"
+test-monte-carlo-box = "mojo run --fp-mode contract=off -I src tests/test_monte_carlo_box.mojo"
+example-ellint-rg = "mojo run --fp-mode contract=off -I src examples/ellint_rg.mojo"
+test-ellint-rg = "mojo run --fp-mode contract=off -I src tests/test_ellint_rg.mojo"
+example-ellint-d = "mojo run --fp-mode contract=off -I src examples/ellint_d.mojo"
+test-ellint-d = "mojo run --fp-mode contract=off -I src tests/test_ellint_d.mojo"
+example-jacobi-zeta = "mojo run --fp-mode contract=off -I src examples/jacobi_zeta.mojo"
+test-jacobi-zeta = "mojo run --fp-mode contract=off -I src tests/test_jacobi_zeta.mojo"
+example-heuman-lambda = "mojo run --fp-mode contract=off -I src examples/heuman_lambda.mojo"
+test-heuman-lambda = "mojo run --fp-mode contract=off -I src tests/test_heuman_lambda.mojo"
+example-weighted-tail-cut = "mojo run --fp-mode contract=off -I src examples/weighted_tail_cut.mojo"
+test-weighted-tail-cut = "mojo run --fp-mode contract=off -I src tests/test_weighted_tail_cut.mojo"
+example-weighted-tail-mean = "mojo run --fp-mode contract=off -I src examples/weighted_tail_mean.mojo"
+test-weighted-tail-mean = "mojo run --fp-mode contract=off -I src tests/test_weighted_tail_mean.mojo"
+example-weighted-tail-variates = "mojo run --fp-mode contract=off -I src examples/weighted_tail_variates.mojo"
+test-weighted-tail-variates = "mojo run --fp-mode contract=off -I src tests/test_weighted_tail_variates.mojo"
+example-coherent-tail = "mojo run --fp-mode contract=off -I src examples/coherent_tail.mojo"
+test-coherent-tail = "mojo run --fp-mode contract=off -I src tests/test_coherent_tail.mojo"
+example-integer-to-float = "mojo run --fp-mode contract=off -I src examples/integer_to_float.mojo"
+test-integer-to-float = "mojo run --fp-mode contract=off -I src tests/test_integer_to_float.mojo"
+example-float-narrowing = "mojo run --fp-mode contract=off -I src examples/float_narrowing.mojo"
+test-float-narrowing = "mojo run --fp-mode contract=off -I src tests/test_float_narrowing.mojo"
+example-float-cast-mode = "mojo run --fp-mode contract=off -I src examples/float_cast_mode.mojo"
+test-float-cast-mode = "mojo run --fp-mode contract=off -I src tests/test_float_cast_mode.mojo"
+example-float-cast-lanes = "mojo run --fp-mode contract=off -I src examples/float_cast_lanes.mojo"
+test-float-cast-lanes = "mojo run --fp-mode contract=off -I src tests/test_float_cast_lanes.mojo"
+example-indexed-tensor = "mojo run --fp-mode contract=off -I src examples/indexed_tensor.mojo"
+test-indexed-tensor = "mojo run --fp-mode contract=off -I src tests/test_indexed_tensor.mojo"
+example-reversed-tensor = "mojo run --fp-mode contract=off -I src examples/reversed_tensor.mojo"
+test-reversed-tensor = "mojo run --fp-mode contract=off -I src tests/test_reversed_tensor.mojo"
+example-signed-tensor-slice = "mojo run --fp-mode contract=off -I src examples/signed_tensor_slice.mojo"
+test-signed-tensor-slice = "mojo run --fp-mode contract=off -I src tests/test_signed_tensor_slice.mojo"
+example-tensor-plane = "mojo run --fp-mode contract=off -I src examples/tensor_plane.mojo"
+test-tensor-plane = "mojo run --fp-mode contract=off -I src tests/test_tensor_plane.mojo"
+example-exact-minor = "mojo run --fp-mode contract=off -I src examples/exact_minor.mojo"
+test-exact-minor = "mojo run --fp-mode contract=off -I src tests/test_exact_minor.mojo"
+example-exact-cofactors = "mojo run --fp-mode contract=off -I src examples/exact_cofactors.mojo"
+test-exact-cofactors = "mojo run --fp-mode contract=off -I src tests/test_exact_cofactors.mojo"
+example-exact-adjugate = "mojo run --fp-mode contract=off -I src examples/exact_adjugate.mojo"
+test-exact-adjugate = "mojo run --fp-mode contract=off -I src tests/test_exact_adjugate.mojo"
+example-exact-inverse = "mojo run --fp-mode contract=off -I src examples/exact_inverse.mojo"
+test-exact-inverse = "mojo run --fp-mode contract=off -I src tests/test_exact_inverse.mojo"
+example-histogram-match = "mojo run --fp-mode contract=off -I src examples/histogram_match.mojo"
+test-histogram-match = "mojo run --fp-mode contract=off -I src tests/test_histogram_match.mojo"
+example-color-histogram-match = "mojo run --fp-mode contract=off -I src examples/color_histogram_match.mojo"
+test-color-histogram-match = "mojo run --fp-mode contract=off -I src tests/test_color_histogram_match.mojo"
+example-clipped-histogram = "mojo run --fp-mode contract=off -I src examples/clipped_histogram.mojo"
+test-clipped-histogram = "mojo run --fp-mode contract=off -I src tests/test_clipped_histogram.mojo"
+example-adaptive-equalization = "mojo run --fp-mode contract=off -I src examples/adaptive_equalization.mojo"
+test-adaptive-equalization = "mojo run --fp-mode contract=off -I src tests/test_adaptive_equalization.mojo"
+example-mixed-jet = "mojo run --fp-mode contract=off -I src examples/mixed_jet.mojo"
+test-mixed-jet = "mojo run --fp-mode contract=off -I src tests/test_mixed_jet.mojo"
+example-mixed-product = "mojo run --fp-mode contract=off -I src examples/mixed_product.mojo"
+test-mixed-product = "mojo run --fp-mode contract=off -I src tests/test_mixed_product.mojo"
+example-mixed-composition = "mojo run --fp-mode contract=off -I src examples/mixed_composition.mojo"
+test-mixed-composition = "mojo run --fp-mode contract=off -I src tests/test_mixed_composition.mojo"
+example-jet-hessian = "mojo run --fp-mode contract=off -I src examples/jet_hessian.mojo"
+test-jet-hessian = "mojo run --fp-mode contract=off -I src tests/test_jet_hessian.mojo"
+example-interval-exp = "mojo run --fp-mode contract=off -I src examples/interval_exp.mojo"
+test-interval-exp = "mojo run --fp-mode contract=off -I src tests/test_interval_exp.mojo"
+example-interval-log = "mojo run --fp-mode contract=off -I src examples/interval_log.mojo"
+test-interval-log = "mojo run --fp-mode contract=off -I src tests/test_interval_log.mojo"
+example-interval-sin = "mojo run --fp-mode contract=off -I src examples/interval_sin.mojo"
+test-interval-sin = "mojo run --fp-mode contract=off -I src tests/test_interval_sin.mojo"
+example-interval-cos = "mojo run --fp-mode contract=off -I src examples/interval_cos.mojo"
+test-interval-cos = "mojo run --fp-mode contract=off -I src tests/test_interval_cos.mojo"
+example-mixed-axes = "mojo run --fp-mode contract=off -I src examples/mixed_axes.mojo"
+test-mixed-axes = "mojo run --fp-mode contract=off -I src tests/test_mixed_axes.mojo"
+example-mixed-histogram = "mojo run --fp-mode contract=off -I src examples/mixed_histogram.mojo"
+test-mixed-histogram = "mojo run --fp-mode contract=off -I src tests/test_mixed_histogram.mojo"
+example-mixed-slice = "mojo run --fp-mode contract=off -I src examples/mixed_slice.mojo"
+test-mixed-slice = "mojo run --fp-mode contract=off -I src tests/test_mixed_slice.mojo"
+example-mixed-projection = "mojo run --fp-mode contract=off -I src examples/mixed_projection.mojo"
+test-mixed-projection = "mojo run --fp-mode contract=off -I src tests/test_mixed_projection.mojo"
+example-signed-128-text = "mojo run --fp-mode contract=off -I src examples/signed_128_text.mojo"
+test-signed-128-text = "mojo run --fp-mode contract=off -I src tests/test_signed_128_text.mojo"
+example-unsigned-128-text = "mojo run --fp-mode contract=off -I src examples/unsigned_128_text.mojo"
+test-unsigned-128-text = "mojo run --fp-mode contract=off -I src tests/test_unsigned_128_text.mojo"
+example-parse-128 = "mojo run --fp-mode contract=off -I src examples/parse_128.mojo"
+test-parse-128 = "mojo run --fp-mode contract=off -I src tests/test_parse_128.mojo"
+example-format-128 = "mojo run --fp-mode contract=off -I src examples/format_128.mojo"
+test-format-128 = "mojo run --fp-mode contract=off -I src tests/test_format_128.mojo"
+example-decimal-special = "mojo run --fp-mode contract=off -I src examples/decimal_special.mojo"
+test-decimal-special = "mojo run --fp-mode contract=off -I src tests/test_decimal_special.mojo"
+example-decimal-classify = "mojo run --fp-mode contract=off -I src examples/decimal_classify.mojo"
+test-decimal-classify = "mojo run --fp-mode contract=off -I src tests/test_decimal_classify.mojo"
+example-decimal-order = "mojo run --fp-mode contract=off -I src examples/decimal_order.mojo"
+test-decimal-order = "mojo run --fp-mode contract=off -I src tests/test_decimal_order.mojo"
+example-decimal-arithmetic = "mojo run --fp-mode contract=off -I src examples/decimal_arithmetic.mojo"
+test-decimal-arithmetic = "mojo run --fp-mode contract=off -I src tests/test_decimal_arithmetic.mojo"
+example-dimension-system = "mojo run --fp-mode contract=off -I src examples/dimension_system.mojo"
+test-dimension-system = "mojo run --fp-mode contract=off -I src tests/test_dimension_system.mojo"
+example-dimension-algebra = "mojo run --fp-mode contract=off -I src examples/dimension_algebra.mojo"
+test-dimension-algebra = "mojo run --fp-mode contract=off -I src tests/test_dimension_algebra.mojo"
+example-exact-unit = "mojo run --fp-mode contract=off -I src examples/exact_unit.mojo"
+test-exact-unit = "mojo run --fp-mode contract=off -I src tests/test_exact_unit.mojo"
+example-mixed-quantity = "mojo run --fp-mode contract=off -I src examples/mixed_quantity.mojo"
+test-mixed-quantity = "mojo run --fp-mode contract=off -I src tests/test_mixed_quantity.mojo"
+example-csr-diagonal = "mojo run --fp-mode contract=off -I src examples/csr_diagonal.mojo"
+test-csr-diagonal = "mojo run --fp-mode contract=off -I src tests/test_csr_diagonal.mojo"
+example-csr-scale-rows = "mojo run --fp-mode contract=off -I src examples/csr_scale_rows.mojo"
+test-csr-scale-rows = "mojo run --fp-mode contract=off -I src tests/test_csr_scale_rows.mojo"
+example-csr-scale-columns = "mojo run --fp-mode contract=off -I src examples/csr_scale_columns.mojo"
+test-csr-scale-columns = "mojo run --fp-mode contract=off -I src tests/test_csr_scale_columns.mojo"
+example-csr-transpose-product = "mojo run --fp-mode contract=off -I src examples/csr_transpose_product.mojo"
+test-csr-transpose-product = "mojo run --fp-mode contract=off -I src tests/test_csr_transpose_product.mojo"
+example-rosenbrock-trial = "mojo run --fp-mode contract=off -I src examples/rosenbrock_trial.mojo"
+test-rosenbrock-trial = "mojo run --fp-mode contract=off -I src tests/test_rosenbrock_trial.mojo"
+example-rosenbrock-error = "mojo run --fp-mode contract=off -I src examples/rosenbrock_error.mojo"
+test-rosenbrock-error = "mojo run --fp-mode contract=off -I src tests/test_rosenbrock_error.mojo"
+example-rosenbrock-control = "mojo run --fp-mode contract=off -I src examples/rosenbrock_control.mojo"
+test-rosenbrock-control = "mojo run --fp-mode contract=off -I src tests/test_rosenbrock_control.mojo"
+example-rosenbrock-dense = "mojo run --fp-mode contract=off -I src examples/rosenbrock_dense.mojo"
+test-rosenbrock-dense = "mojo run --fp-mode contract=off -I src tests/test_rosenbrock_dense.mojo"
+example-orthogonal-union = "mojo run --fp-mode contract=off -I src examples/orthogonal_union.mojo"
+test-orthogonal-union = "mojo run --fp-mode contract=off -I src tests/test_orthogonal_union.mojo"
+example-orthogonal-intersection = "mojo run --fp-mode contract=off -I src examples/orthogonal_intersection.mojo"
+test-orthogonal-intersection = "mojo run --fp-mode contract=off -I src tests/test_orthogonal_intersection.mojo"
+example-orthogonal-difference = "mojo run --fp-mode contract=off -I src examples/orthogonal_difference.mojo"
+test-orthogonal-difference = "mojo run --fp-mode contract=off -I src tests/test_orthogonal_difference.mojo"
+example-orthogonal-xor = "mojo run --fp-mode contract=off -I src examples/orthogonal_xor.mojo"
+test-orthogonal-xor = "mojo run --fp-mode contract=off -I src tests/test_orthogonal_xor.mojo"
+example-spherical-distance = "mojo run --fp-mode contract=off -I src examples/spherical_distance.mojo"
+test-spherical-distance = "mojo run --fp-mode contract=off -I src tests/test_spherical_distance.mojo"
+example-spherical-bearing = "mojo run --fp-mode contract=off -I src examples/spherical_bearing.mojo"
+test-spherical-bearing = "mojo run --fp-mode contract=off -I src tests/test_spherical_bearing.mojo"
+example-spherical-interpolation = "mojo run --fp-mode contract=off -I src examples/spherical_interpolation.mojo"
+test-spherical-interpolation = "mojo run --fp-mode contract=off -I src tests/test_spherical_interpolation.mojo"
+example-cross-track = "mojo run --fp-mode contract=off -I src examples/cross_track.mojo"
+test-cross-track = "mojo run --fp-mode contract=off -I src tests/test_cross_track.mojo"
+example-threshold-tail = "mojo run --fp-mode contract=off -I src examples/threshold_tail.mojo"
+test-threshold-tail = "mojo run --fp-mode contract=off -I src tests/test_threshold_tail.mojo"
+example-mean-excess = "mojo run --fp-mode contract=off -I src examples/mean_excess.mojo"
+test-mean-excess = "mojo run --fp-mode contract=off -I src tests/test_mean_excess.mojo"
+example-tail-fit = "mojo run --fp-mode contract=off -I src examples/tail_fit.mojo"
+test-tail-fit = "mojo run --fp-mode contract=off -I src tests/test_tail_fit.mojo"
+example-return-level = "mojo run --fp-mode contract=off -I src examples/return_level.mojo"
+test-return-level = "mojo run --fp-mode contract=off -I src tests/test_return_level.mojo"
+example-fft-plan = "mojo run --fp-mode contract=off -I src examples/fft_plan.mojo"
+test-fft-plan = "mojo run --fp-mode contract=off -I src tests/test_fft_plan.mojo"
+example-inverse-fft = "mojo run --fp-mode contract=off -I src examples/inverse_fft.mojo"
+test-inverse-fft = "mojo run --fp-mode contract=off -I src tests/test_inverse_fft.mojo"
+example-real-fft = "mojo run --fp-mode contract=off -I src examples/real_fft.mojo"
+test-real-fft = "mojo run --fp-mode contract=off -I src tests/test_real_fft.mojo"
+example-linear-convolution = "mojo run --fp-mode contract=off -I src examples/linear_convolution.mojo"
+test-linear-convolution = "mojo run --fp-mode contract=off -I src tests/test_linear_convolution.mojo"
+example-growing-integer = "mojo run --fp-mode contract=off -I src examples/growing_integer.mojo"
+test-growing-integer = "mojo run --fp-mode contract=off -I src tests/test_growing_integer.mojo"
+example-growing-regular = "mojo run --fp-mode contract=off -I src examples/growing_regular.mojo"
+test-growing-regular = "mojo run --fp-mode contract=off -I src tests/test_growing_regular.mojo"
+example-growing-category = "mojo run --fp-mode contract=off -I src examples/growing_category.mojo"
+test-growing-category = "mojo run --fp-mode contract=off -I src tests/test_growing_category.mojo"
+example-batch-growth = "mojo run --fp-mode contract=off -I src examples/batch_growth.mojo"
+test-batch-growth = "mojo run --fp-mode contract=off -I src tests/test_batch_growth.mojo"
+example-noncentral-chi-squared-sampler = "mojo run --fp-mode contract=off -I src examples/noncentral_chi_squared_sampler.mojo"
+test-noncentral-chi-squared-sampler = "mojo run --fp-mode contract=off -I src tests/test_noncentral_chi_squared_sampler.mojo"
+example-noncentral-f-sampler = "mojo run --fp-mode contract=off -I src examples/noncentral_f_sampler.mojo"
+test-noncentral-f-sampler = "mojo run --fp-mode contract=off -I src tests/test_noncentral_f_sampler.mojo"
+example-noncentral-beta-sampler = "mojo run --fp-mode contract=off -I src examples/noncentral_beta_sampler.mojo"
+test-noncentral-beta-sampler = "mojo run --fp-mode contract=off -I src tests/test_noncentral_beta_sampler.mojo"
+example-noncentral-t-sampler = "mojo run --fp-mode contract=off -I src examples/noncentral_t_sampler.mojo"
+test-noncentral-t-sampler = "mojo run --fp-mode contract=off -I src tests/test_noncentral_t_sampler.mojo"
+example-hex-float32 = "mojo run --fp-mode contract=off -I src examples/hex_float32.mojo"
+test-hex-float32 = "mojo run --fp-mode contract=off -I src tests/test_hex_float32.mojo"
+example-hex-float64 = "mojo run --fp-mode contract=off -I src examples/hex_float64.mojo"
+test-hex-float64 = "mojo run --fp-mode contract=off -I src tests/test_hex_float64.mojo"
+example-format-hex-float = "mojo run --fp-mode contract=off -I src examples/format_hex_float.mojo"
+test-format-hex-float = "mojo run --fp-mode contract=off -I src tests/test_format_hex_float.mojo"
+example-parse-hex-float = "mojo run --fp-mode contract=off -I src examples/parse_hex_float.mojo"
+test-parse-hex-float = "mojo run --fp-mode contract=off -I src tests/test_parse_hex_float.mojo"
+example-sobel-gradient = "mojo run --fp-mode contract=off -I src examples/sobel_gradient.mojo"
+test-sobel-gradient = "mojo run --fp-mode contract=off -I src tests/test_sobel_gradient.mojo"
+example-sobel-hessian = "mojo run --fp-mode contract=off -I src examples/sobel_hessian.mojo"
+test-sobel-hessian = "mojo run --fp-mode contract=off -I src tests/test_sobel_hessian.mojo"
+example-hessian-response = "mojo run --fp-mode contract=off -I src examples/hessian_response.mojo"
+test-hessian-response = "mojo run --fp-mode contract=off -I src tests/test_hessian_response.mojo"
+example-harris-response = "mojo run --fp-mode contract=off -I src examples/harris_response.mojo"
+test-harris-response = "mojo run --fp-mode contract=off -I src tests/test_harris_response.mojo"
+example-interval-sinh = "mojo run --fp-mode contract=off -I src examples/interval_sinh.mojo"
+test-interval-sinh = "mojo run --fp-mode contract=off -I src tests/test_interval_sinh.mojo"
+example-interval-cosh = "mojo run --fp-mode contract=off -I src examples/interval_cosh.mojo"
+test-interval-cosh = "mojo run --fp-mode contract=off -I src tests/test_interval_cosh.mojo"
+example-interval-tanh = "mojo run --fp-mode contract=off -I src examples/interval_tanh.mojo"
+test-interval-tanh = "mojo run --fp-mode contract=off -I src tests/test_interval_tanh.mojo"
+example-interval-atan = "mojo run --fp-mode contract=off -I src examples/interval_atan.mojo"
+test-interval-atan = "mojo run --fp-mode contract=off -I src tests/test_interval_atan.mojo"
+example-image-affine = "mojo run --fp-mode contract=off -I src examples/image_affine.mojo"
+test-image-affine = "mojo run --fp-mode contract=off -I src tests/test_image_affine.mojo"
+example-nearest-gray = "mojo run --fp-mode contract=off -I src examples/nearest_gray.mojo"
+test-nearest-gray = "mojo run --fp-mode contract=off -I src tests/test_nearest_gray.mojo"
+example-bilinear-gray = "mojo run --fp-mode contract=off -I src examples/bilinear_gray.mojo"
+test-bilinear-gray = "mojo run --fp-mode contract=off -I src tests/test_bilinear_gray.mojo"
+example-resample-gray = "mojo run --fp-mode contract=off -I src examples/resample_gray.mojo"
+test-resample-gray = "mojo run --fp-mode contract=off -I src tests/test_resample_gray.mojo"
+example-signed-multiply-add = "mojo run --fp-mode contract=off -I src examples/signed_multiply_add.mojo"
+test-signed-multiply-add = "mojo run --fp-mode contract=off -I src tests/test_signed_multiply_add.mojo"
+example-unsigned-multiply-add = "mojo run --fp-mode contract=off -I src examples/unsigned_multiply_add.mojo"
+test-unsigned-multiply-add = "mojo run --fp-mode contract=off -I src tests/test_unsigned_multiply_add.mojo"
+example-signed-product-division = "mojo run --fp-mode contract=off -I src examples/signed_product_division.mojo"
+test-signed-product-division = "mojo run --fp-mode contract=off -I src tests/test_signed_product_division.mojo"
+example-unsigned-product-division = "mojo run --fp-mode contract=off -I src examples/unsigned_product_division.mojo"
+test-unsigned-product-division = "mojo run --fp-mode contract=off -I src tests/test_unsigned_product_division.mojo"
+example-binomial-lower-bound = "mojo run --fp-mode contract=off -I src examples/binomial_lower_bound.mojo"
+test-binomial-lower-bound = "mojo run --fp-mode contract=off -I src tests/test_binomial_lower_bound.mojo"
+example-binomial-upper-bound = "mojo run --fp-mode contract=off -I src examples/binomial_upper_bound.mojo"
+test-binomial-upper-bound = "mojo run --fp-mode contract=off -I src tests/test_binomial_upper_bound.mojo"
+example-binomial-interval = "mojo run --fp-mode contract=off -I src examples/binomial_interval.mojo"
+test-binomial-interval = "mojo run --fp-mode contract=off -I src tests/test_binomial_interval.mojo"
+example-binomial-test = "mojo run --fp-mode contract=off -I src examples/binomial_test.mojo"
+test-binomial-test = "mojo run --fp-mode contract=off -I src tests/test_binomial_test.mojo"
+example-csr-lower-solve = "mojo run --fp-mode contract=off -I src examples/csr_lower_solve.mojo"
+test-csr-lower-solve = "mojo run --fp-mode contract=off -I src tests/test_csr_lower_solve.mojo"
+example-csr-upper-solve = "mojo run --fp-mode contract=off -I src examples/csr_upper_solve.mojo"
+test-csr-upper-solve = "mojo run --fp-mode contract=off -I src tests/test_csr_upper_solve.mojo"
+example-csr-transpose-solve = "mojo run --fp-mode contract=off -I src examples/csr_transpose_solve.mojo"
+test-csr-transpose-solve = "mojo run --fp-mode contract=off -I src tests/test_csr_transpose_solve.mojo"
+example-csr-batch-solve = "mojo run --fp-mode contract=off -I src examples/csr_batch_solve.mojo"
+test-csr-batch-solve = "mojo run --fp-mode contract=off -I src tests/test_csr_batch_solve.mojo"
+example-circular-convolution = "mojo run --fp-mode contract=off -I src examples/circular_convolution.mojo"
+test-circular-convolution = "mojo run --fp-mode contract=off -I src tests/test_circular_convolution.mojo"
+example-circular-correlation = "mojo run --fp-mode contract=off -I src examples/circular_correlation.mojo"
+test-circular-correlation = "mojo run --fp-mode contract=off -I src tests/test_circular_correlation.mojo"
+example-linear-correlation = "mojo run --fp-mode contract=off -I src examples/linear_correlation.mojo"
+test-linear-correlation = "mojo run --fp-mode contract=off -I src tests/test_linear_correlation.mojo"
+example-energy-spectrum = "mojo run --fp-mode contract=off -I src examples/energy_spectrum.mojo"
+test-energy-spectrum = "mojo run --fp-mode contract=off -I src tests/test_energy_spectrum.mojo"
+example-mixed-coarsen = "mojo run --fp-mode contract=off -I src examples/mixed_coarsen.mojo"
+test-mixed-coarsen = "mojo run --fp-mode contract=off -I src tests/test_mixed_coarsen.mojo"
+example-mixed-rebin = "mojo run --fp-mode contract=off -I src examples/mixed_rebin.mojo"
+test-mixed-rebin = "mojo run --fp-mode contract=off -I src tests/test_mixed_rebin.mojo"
+example-mixed-permutation = "mojo run --fp-mode contract=off -I src examples/mixed_permutation.mojo"
+test-mixed-permutation = "mojo run --fp-mode contract=off -I src tests/test_mixed_permutation.mojo"
+example-mixed-merge = "mojo run --fp-mode contract=off -I src examples/mixed_merge.mojo"
+test-mixed-merge = "mojo run --fp-mode contract=off -I src tests/test_mixed_merge.mojo"
+example-affine-unit = "mojo run --fp-mode contract=off -I src examples/affine_unit.mojo"
+test-affine-unit = "mojo run --fp-mode contract=off -I src tests/test_affine_unit.mojo"
+example-affine-conversion = "mojo run --fp-mode contract=off -I src examples/affine_conversion.mojo"
+test-affine-conversion = "mojo run --fp-mode contract=off -I src tests/test_affine_conversion.mojo"
+example-point-difference = "mojo run --fp-mode contract=off -I src examples/point_difference.mojo"
+test-point-difference = "mojo run --fp-mode contract=off -I src tests/test_point_difference.mojo"
+example-point-translation = "mojo run --fp-mode contract=off -I src examples/point_translation.mojo"
+test-point-translation = "mojo run --fp-mode contract=off -I src tests/test_point_translation.mojo"
+example-mercator = "mojo run --fp-mode contract=off -I src examples/mercator.mojo"
+test-mercator = "mojo run --fp-mode contract=off -I src tests/test_mercator.mojo"
+example-inverse-mercator = "mojo run --fp-mode contract=off -I src examples/inverse_mercator.mojo"
+test-inverse-mercator = "mojo run --fp-mode contract=off -I src tests/test_inverse_mercator.mojo"
+example-stereographic = "mojo run --fp-mode contract=off -I src examples/stereographic.mojo"
+test-stereographic = "mojo run --fp-mode contract=off -I src tests/test_stereographic.mojo"
+example-inverse-stereographic = "mojo run --fp-mode contract=off -I src examples/inverse_stereographic.mojo"
+test-inverse-stereographic = "mojo run --fp-mode contract=off -I src tests/test_inverse_stereographic.mojo"
+example-haar-analysis = "mojo run --fp-mode contract=off -I src examples/haar_analysis.mojo"
+test-haar-analysis = "mojo run --fp-mode contract=off -I src tests/test_haar_analysis.mojo"
+example-haar-synthesis = "mojo run --fp-mode contract=off -I src examples/haar_synthesis.mojo"
+test-haar-synthesis = "mojo run --fp-mode contract=off -I src tests/test_haar_synthesis.mojo"
+example-haar-pyramid = "mojo run --fp-mode contract=off -I src examples/haar_pyramid.mojo"
+test-haar-pyramid = "mojo run --fp-mode contract=off -I src tests/test_haar_pyramid.mojo"
+example-haar-threshold = "mojo run --fp-mode contract=off -I src examples/haar_threshold.mojo"
+test-haar-threshold = "mojo run --fp-mode contract=off -I src tests/test_haar_threshold.mojo"
+example-geometric-mean = "mojo run --fp-mode contract=off -I src examples/geometric_mean.mojo"
+test-geometric-mean = "mojo run --fp-mode contract=off -I src tests/test_geometric_mean.mojo"
+example-harmonic-mean = "mojo run --fp-mode contract=off -I src examples/harmonic_mean.mojo"
+test-harmonic-mean = "mojo run --fp-mode contract=off -I src tests/test_harmonic_mean.mojo"
+example-weighted-geometric-mean = "mojo run --fp-mode contract=off -I src examples/weighted_geometric_mean.mojo"
+test-weighted-geometric-mean = "mojo run --fp-mode contract=off -I src tests/test_weighted_geometric_mean.mojo"
+example-weighted-harmonic-mean = "mojo run --fp-mode contract=off -I src examples/weighted_harmonic_mean.mojo"
+test-weighted-harmonic-mean = "mojo run --fp-mode contract=off -I src tests/test_weighted_harmonic_mean.mojo"
+example-gray-opening = "mojo run --fp-mode contract=off -I src examples/gray_opening.mojo"
+test-gray-opening = "mojo run --fp-mode contract=off -I src tests/test_gray_opening.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

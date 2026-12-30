@@ -42,16 +42,18 @@ def _check_entries(
     return ordered
 
 
-def _sum_entries(group: ImmSpan[SparseEntry, _]) -> Float64:
+def _sum_entries[
+    T: AnyType
+](group: ImmSpan[T, _], weight: Some[def(T) -> Float64]) -> Float64:
     # Each entry was validated and this group is nonempty.
     if len(group) == 1:
-        return group[0].value
+        return weight(group[0])
     if len(group) == 2:
-        return group[0].value + group[1].value
+        return weight(group[0]) + weight(group[1])
     var bins = _Bins(fill=0)
     var unit = _Factor(1)
     for item in group:
-        _add_product(bins, unit, _Factor(item.value), 1)
+        _add_product(bins, unit, _Factor(weight(item)), 1)
     return _round_products(bins)
 
 
@@ -69,7 +71,7 @@ def _compact(mut data: List[SparseEntry]) raises MatrixError -> Int:
             and data[stop].col == first.col
         ):
             stop += 1
-        var value = _sum_entries(data[start:stop])
+        var value = _sum_entries(data[start:stop], lambda e: e.value)
         if not isfinite(value):
             raise MatrixError.arithmetic_failure()
         if value != 0:
@@ -103,6 +105,47 @@ def _scaled_pair[
     _add_product(bins, _Factor(alpha), _Factor(x), 1)
     _add_product(bins, _Factor(beta), _Factor(y), 1)
     return _round_products(bins)
+
+
+def _merge_supports[
+    detect: Bool
+](
+    mut indices: List[Int],
+    mut values: List[Float64],
+    left_indices: ImmSpan[Int, _],
+    left_values: ImmSpan[Float64, _],
+    right_indices: ImmSpan[Int, _],
+    right_values: ImmSpan[Float64, _],
+    alpha: Float64,
+    beta: Float64,
+) raises MatrixError:
+    # Append a canonical row, skipping supports scaled by either zero.
+    var p = 0 if alpha != 0 else len(left_indices)
+    var q = 0 if beta != 0 else len(right_indices)
+    while p < len(left_indices) or q < len(right_indices):
+        # Even the largest logical dimension excludes Int.max as an index.
+        var left = left_indices[p] if p < len(left_indices) else Int.max
+        var right = right_indices[q] if q < len(right_indices) else Int.max
+        var value: Float64
+        if left < right:
+            value = alpha * left_values[p]
+            p += 1
+        elif right < left:
+            value = beta * right_values[q]
+            q += 1
+        else:
+            value = _scaled_pair[detect](
+                alpha, left_values[p], beta, right_values[q]
+            )
+            p += 1
+            q += 1
+        if not isfinite(value):
+            raise MatrixError.arithmetic_failure()
+        if value != 0:
+            if len(indices) == Int.max // 16:
+                raise MatrixError.storage_bounds()
+            indices.append(min(left, right))
+            values.append(value)
 
 
 struct CSRMatrix(Copyable, Movable):
@@ -253,35 +296,20 @@ struct CSRMatrix(Copyable, Movable):
             raise MatrixError.nonfinite_input()
         var result = Self(self.rows(), self._cols)
         for i in range(self.rows()):
+            var p = self._offsets[i]
+            var q = other._offsets[i]
             var p_end = self._offsets[i + 1]
             var q_end = other._offsets[i + 1]
-            var p = self._offsets[i] if alpha != 0 else p_end
-            var q = other._offsets[i] if beta != 0 else q_end
-            while p < p_end or q < q_end:
-                # The column count is a strictly greater sentinel even
-                # at Int.max. Avoid incrementing that sentinel.
-                var left = self._columns[p] if p < p_end else self._cols
-                var right = other._columns[q] if q < q_end else self._cols
-                var value: Float64
-                if left < right:
-                    value = alpha * self._values[p]
-                    p += 1
-                elif right < left:
-                    value = beta * other._values[q]
-                    q += 1
-                else:
-                    value = _scaled_pair[detect](
-                        alpha, self._values[p], beta, other._values[q]
-                    )
-                    p += 1
-                    q += 1
-                if not isfinite(value):
-                    raise MatrixError.arithmetic_failure()
-                if value != 0:
-                    if result.nnz() == Int.max // 16:
-                        raise MatrixError.storage_bounds()
-                    result._columns.append(min(left, right))
-                    result._values.append(value)
+            _merge_supports[detect](
+                result._columns,
+                result._values,
+                self._columns[p:p_end],
+                self._values[p:p_end],
+                other._columns[q:q_end],
+                other._values[q:q_end],
+                alpha,
+                beta,
+            )
             result._offsets[i + 1] = result.nnz()
         return result^
 

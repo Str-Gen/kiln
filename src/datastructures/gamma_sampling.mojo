@@ -61,6 +61,13 @@ struct _GammaVariate(ImplicitlyCopyable):
         self.shape = shape
         self.core = _GammaCore(shape + 1 if shape < 1 else shape)
 
+    def shifted(self, count: Int) -> Self:
+        # A Poisson component adds whole units to the shape. Reuse
+        # the cached proposal in the central component.
+        if count == 0:
+            return self
+        return Self(self.shape + Float64(count))
+
     def draw[
         E: RandomWordEngine
     ](self, mut engine: E) raises DistributionError -> _Component:
@@ -136,7 +143,14 @@ struct BetaSampler(ImplicitlyCopyable, RandomSampler):
         E: RandomWordEngine
     ](self, mut engine: E) raises DistributionError -> Tuple[Float64, Float64]:
         """Draw both shares from one split. Evaluate the smaller directly."""
-        var a = self._left.draw(engine)
+        return self._split(engine, 0)
+
+    def _split[
+        E: RandomWordEngine
+    ](self, mut engine: E, count: Int) raises DistributionError -> Tuple[
+        Float64, Float64
+    ]:
+        var a = self._left.shifted(count).draw(engine)
         var b = self._right.draw(engine)
         var right_larger: Bool
         var ratio: Float64
@@ -232,22 +246,33 @@ struct FisherFSampler(ImplicitlyCopyable, RandomSampler):
         self._second = _GammaVariate(b)
         self._shift = log(b) - log(a)
 
+    def _ratio[
+        logarithmic: Bool, E: RandomWordEngine
+    ](self, mut engine: E, count: Int) raises DistributionError -> Float64:
+        var x = self._first.shifted(count).draw(engine)
+        var y = self._second.draw(engine)
+        if x.adjustment == 0 and y.adjustment == 0 and self._first.shape >= 1:
+            # Even in a shifted component, scale by the original shapes.
+            var a = x.base / self._first.shape
+            var b = y.base / y.shape
+            comptime if logarithmic:
+                return log(a) - log(b)
+            else:
+                return _finite_draw(a / b)
+        var z = x.difference(y) + self._shift
+        comptime if logarithmic:
+            return z
+        else:
+            return _draw_exp(z)
+
     def sample_log[
         E: RandomWordEngine
     ](self, mut engine: E) raises DistributionError -> Float64:
         """Return the natural log ratio. The logarithm may itself overflow."""
-        var x = self._first.draw(engine)
-        var y = self._second.draw(engine)
-        if x.adjustment == 0 and y.adjustment == 0:
-            return log(x.base / x.shape) - log(y.base / y.shape)
-        return x.difference(y) + self._shift
+        return self._ratio[True](engine, 0)
 
     def sample[
         E: RandomWordEngine
     ](self, mut engine: E) raises DistributionError -> Float64:
         """Draw a ratio, allowing zero on underflow and raising on overflow."""
-        var x = self._first.draw(engine)
-        var y = self._second.draw(engine)
-        if x.adjustment == 0 and y.adjustment == 0:
-            return _finite_draw((x.base / x.shape) / (y.base / y.shape))
-        return _draw_exp(x.difference(y) + self._shift)
+        return self._ratio[False](engine, 0)

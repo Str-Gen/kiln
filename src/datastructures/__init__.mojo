@@ -116,11 +116,22 @@ from .batch_processing import (
     external_sort_slot_bytes,
     external_stable_sort,
 )
+from .adaptive_equalization import equalize_adaptive
+from .intensity import (
+    IntensityMap,
+    histogram_match_map,
+    match_histogram,
+    match_color_histogram,
+    clipped_histogram,
+    clipped_histogram_map,
+    equalize_clipped,
+)
 from .image_analysis import (
     squared_distance_transform,
     NoSeeds,
     gray_erosion,
     gray_dilation,
+    gray_opening,
     ImageError,
     otsu_threshold,
     otsu_from_histogram,
@@ -136,6 +147,19 @@ from .color import (
     split_rgb,
     interleave_rgb,
     convert_color,
+)
+from .image_sampling import (
+    ImageAffine,
+    GraySampler,
+    NearestGray,
+    BilinearGray,
+    resample_gray,
+)
+from .image_derivatives import (
+    SobelGradient,
+    SobelHessian,
+    hessian_response,
+    harris_response,
 )
 from .raster import (
     bilinear_resize,
@@ -204,6 +228,13 @@ from .sample_sort import (
     sample_sort_by,
 )
 from .statistics import RunningStats, StatisticsError
+from .positive_mean import (
+    GeometricMean,
+    HarmonicMean,
+    PositiveMeanError,
+    WeightedGeometricMean,
+    WeightedHarmonicMean,
+)
 from .p_square_quantile import PSquareQuantile
 from .rolling_variance import RollingVariance
 from .weighted_stats import WeightedStats
@@ -224,6 +255,7 @@ from .time_stepping import (
 )
 from .multi_array import ArrayError, MultiArray
 from .tensor_view import TensorView, pack_tensor
+from .indexed_tensor import IndexedTensorView
 from .csr_matmul import csr_matmul
 from .csr_dense import DenseRows, csr_dense
 from .property_map import (
@@ -235,6 +267,7 @@ from .property_map import (
     transform_properties,
     compose_properties,
 )
+from .csr_transpose_product import csr_transpose_matvec, csr_transpose_dense
 from .vertex_property import (
     ReadableVertexMap,
     WritableVertexMap,
@@ -250,6 +283,13 @@ from .degree_centrality import DegreeCentrality, degree_centrality
 from .sloan_ordering import SloanOrder, sloan_ordering
 from .edge_coloring import EdgeColoring, edge_coloring
 from .mean_cycle import MeanCycle, minimum_mean_cycle, maximum_mean_cycle
+from .float_conversion import (
+    FloatCastMode,
+    FloatCastLanes,
+    checked_float_cast,
+    float_cast_lanes,
+    checked_float_cast_many,
+)
 from .numeric_cast import (
     NumericConversionError,
     CastLanes,
@@ -323,6 +363,7 @@ from .strided_view import StridedView, ViewError, pack_strided
 from .span_groups import sliding_windows, chunks, adjacent_pairs
 from .flatten import flatten
 from .sparse_matrix import BandedMatrix, CSRMatrix, SparseEntry
+from .csr_solve import CSRTriangular, csr_lower, csr_upper
 from .dense_matrix import (
     LUFactorization,
     triangular_solve,
@@ -331,6 +372,8 @@ from .dense_matrix import (
     MatrixView,
     MatrixError,
 )
+from .unit_square import integrate_unit_square, SIMDSquareIntegrand
+from .monte_carlo_box import monte_carlo_box, MonteCarloEstimate
 from .quadrature import (
     exp_sinh,
     tanh_sinh,
@@ -352,7 +395,10 @@ from .interpolation import (
 from .shape_cubic import pchip, makima
 from .higher_hermite import QuinticHermite, SepticHermite
 from .parametric import BezierCurve, CatmullRom, CurvePoints
+from .vector_barycentric import VectorBarycentricRational
 from .cardinal import CardinalTrigonometric, WhittakerShannon
+from .cardinal_b_spline import cardinal_b_spline, cardinal_b_spline_many
+from .uniform_splines import UniformQuadraticSpline, UniformQuinticSpline
 from .continuous_distribution import ContinuousDistribution
 from .noncentral_t import NoncentralTDistribution
 from .specialized_distributions import (
@@ -403,6 +449,7 @@ from .positive_distributions import (
     WeibullDistribution,
     LognormalDistribution,
 )
+from .binomial_inference import BinomialObservation
 from .distributions import (
     DistributionError,
     NormalDistribution,
@@ -420,6 +467,18 @@ from .sample_statistics import (
     population_skewness,
     population_excess_kurtosis,
 )
+from .binning_axis import BinningAxis
+from .growing_histogram import (
+    AxisGrowth,
+    BatchGrowth,
+    GrowingAxis,
+    GrowingIntegerAxis,
+    GrowingRegularAxis,
+    GrowingCategoryAxis,
+    GrowingHistogram,
+)
+from .mixed_axes import CategoryAxis, VariableAxis, MixedAxes
+from .mixed_histogram import FlowBins, MixedHistogram
 from .histogram import RegularAxis, RegularHistogram
 from .histogram_nd import (
     Histogram,
@@ -505,6 +564,16 @@ from .splay_tree import SplayTree
 
 from .scapegoat_tree import ScapegoatTree
 
+from .interval_elementary import (
+    interval_exp,
+    interval_sinh,
+    interval_cosh,
+    interval_tanh,
+    interval_atan,
+    interval_log,
+    interval_sin,
+    interval_cos,
+)
 from .real_interval import (
     RealInterval,
     IntervalRelation,
@@ -708,7 +777,18 @@ from .decimal import (
 )
 from .crc import CRC, CRCSpec, CRCModel, CRCError, CRC32, CRC32C, CRC64ECMA
 from .hex_codec import HexError, hex_encode, hex_decode
-from .integer_text import IntegerTextError, parse_integer, format_integer
+from .hex_float import (
+    hex_float_string,
+    format_hex_float,
+    parse_hex_float,
+    HexFloatError,
+)
+from .integer_text import (
+    IntegerTextError,
+    parse_integer,
+    format_integer,
+    integer_string,
+)
 from .line_filters import (
     AllLines,
     CopyLine,
@@ -792,6 +872,9 @@ from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant
 from .calendar import ISOWeekDate, GregorianDate, CalendarError
 from .si_quantity import SI, SIQuantity, QuantityValue, ScaledUnit, UnitError
+from .dimension_system import DimensionBase, DimensionSystem, Dimension
+from .exact_unit import ExactUnit, UnitCountError
+from .affine_unit import AffineUnit
 from .temperature import AbsoluteTemperature
 from .tick_duration import TickDuration, DurationError
 from .civil_time import CivilTimestamp, TimeOfDay, TimeError
@@ -911,6 +994,9 @@ from .convex_hull import IntPoint, convex_hull
 from .point_in_polygon import PointLocation, point_in_polygon
 from .segment_intersection import SegmentHit, segment_intersection
 from .rectangle_union import IntRect, rectangle_union_area
+from .spherical_path import SphericalPoint, SphericalError, GreatCircleArc
+from .spherical_projection import ProjectedPoint, Mercator, Stereographic
+from .orthogonal_overlay import OrthogonalError, OrthogonalPolygonSet
 from .global_min_cut import GlobalCut, global_min_cut
 from .general_matching import general_matching
 from .betweenness import betweenness
@@ -1375,6 +1461,15 @@ from .small_determinant import (
     small_determinant,
 )
 from .small_inverse import small_inverse
+from .exact_matrix import (
+    exact_determinant,
+    exact_minor,
+    exact_cofactor,
+    exact_cofactors,
+    exact_adjugate,
+    exact_adjugate_and_determinant,
+    exact_inverse,
+)
 from .quaternion import (
     Quaternion,
     rotation_quaternion,
@@ -1403,11 +1498,23 @@ from .digital_net import (
 )
 from .faure import FaureSequence
 from .random_sampler import RandomSampler
+from .law_sampling import (
+    CauchySampler,
+    HyperexponentialSampler,
+    LaplaceSampler,
+    LognormalSampler,
+)
 from .tail_sampling import (
     StudentsTSampler,
     WeibullSampler,
     InverseGaussianSampler,
     ExtremeValueSampler,
+)
+from .noncentral_sampling import (
+    NoncentralChiSquaredSampler,
+    NoncentralFSampler,
+    NoncentralBetaSampler,
+    NoncentralTSampler,
 )
 from .gamma_sampling import (
     GammaSampler,
@@ -1472,6 +1579,8 @@ from .series_sum import (
 )
 from .cohen_acceleration import cohen_acceleration, cohen_acceleration_columns
 from ._differentiation import DifferentiationError
+from .mixed_jet import MixedJet, UnarySecondDerivative
+from .jet_hessian import JetPoint, HessianFunction, hessian_at, hessian_batch
 from .taylor_jet import TaylorJet, JetFunction, jet_derivatives
 from .gradient_tape import GradientTape, UnaryDerivative
 from ._real_samples import SIMDRealFunction as SIMDIntegrand
@@ -1581,6 +1690,19 @@ from .chebyshev import (
 )
 from ._real_samples import SIMDRealFunction
 from .chebyshev_transform import chebyshev_interpolate, chebyshev_approximate
+from .haar import HaarError, haar_analysis, haar_synthesis, HaarPyramid
+from .fourier import (
+    FFTError,
+    FFTPlan,
+    RealFFTPlan,
+    energy_spectrum,
+    ConvolutionPlan,
+    linear_convolution,
+    linear_correlation,
+    CircularPlan,
+    circular_convolution,
+    circular_correlation,
+)
 from .jacobi import jacobi, jacobi_many
 from .spherical_harmonic import spherical_harmonic, spherical_harmonic_many
 
@@ -1623,19 +1745,29 @@ from .carlson import (
     ellint_rc,
     ellint_rf,
     ellint_rd,
+    ellint_rg,
     ellint_rj,
     ellint_rc_many,
     ellint_rf_many,
     ellint_rd_many,
+    ellint_rg_many,
     ellint_rj_many,
 )
 from .elliptic_integrals import (
     ellint_1,
     ellint_2,
     ellint_3,
+    ellint_d,
     ellint_1_many,
     ellint_2_many,
     ellint_3_many,
+    ellint_d_many,
+)
+from .elliptic_complements import (
+    jacobi_zeta,
+    jacobi_zeta_many,
+    heuman_lambda,
+    heuman_lambda_many,
 )
 from .jacobi_elliptic import (
     JacobiElliptic,
@@ -1646,10 +1778,12 @@ from .jacobi_elliptic import (
 from .big_integer import BigInt, BigIntError
 from .big_rational import BigRational, BigRationalError
 from .integer_128 import (
+    checked_multiply_add,
     WideIntegerError,
     UnsignedResidual,
     DivisionRounding,
     rounded_div_rem,
+    rounded_product_div_rem,
     saturating_add,
     saturating_subtract,
     saturating_multiply,
@@ -1657,6 +1791,14 @@ from .integer_128 import (
 )
 from .static_ratio import StaticRatio
 from .decimal64 import Decimal64, Decimal64Error
+from .decimal_special import (
+    ExtendedDecimal64,
+    DecimalKind,
+    DecimalSpecialError,
+    DecimalClass,
+    DecimalClassCounts,
+    decimal_class_counts,
+)
 from .packed_matrix import SymmetricMatrix, HermitianMatrix
 from .tensor_product import (
     TensorError,
@@ -1676,12 +1818,19 @@ from .adaptive_integration import (
     integrate_times,
 )
 from .stiff_stepper import SeparableStepper, StiffStepper
+from .rosenbrock_dense import RosenbrockDenseStep
 from .quantile_markers import (
     PSquareQuantiles,
     WeightedPSquareQuantiles,
     PSquareCDF,
 )
 from .streaming_tails import StreamingDensity, TailStats, TailSummary
+from .threshold_tail import ThresholdTail, ParetoTail
+from .weighted_tails import (
+    WeightedTailCut,
+    WeightedTailStats,
+    WeightedTailSummary,
+)
 from .weighted_moments import (
     WeightedPairedStats,
     weighted_moment,
@@ -1727,3 +1876,37 @@ from .objective_minimization import (
 )
 from .triangular_matrix import TriangularMatrix
 from .complex_sparse import ComplexSparseEntry, ComplexCSRMatrix
+from .sparse_vector import SparseVector, SparseVectorEntry
+from .csr_transform import csr_diagonal, csr_scale_rows, csr_scale_columns
+from .float_steps import (
+    float_advance,
+    float_advance_many,
+    float_distance,
+    float_distance_many,
+    float_spacing,
+    float_spacing_many,
+    relative_difference,
+    relative_difference_many,
+    epsilon_difference,
+    epsilon_difference_many,
+)
+from .summation_condition import SummationCondition
+from .evaluation_condition import (
+    EvaluationCondition,
+    relative_condition_number,
+    evaluation_condition_number,
+    jet_condition_numbers,
+)
+from .arithmetic_geometric import agm, agm_many
+from .centered_fraction import CenteredContinuedFraction, CenteredFractionError
+from .series_expansion import EngelExpansion, ExpansionError, LurothExpansion
+from .exact_counting import (
+    CountingError,
+    big_factorial,
+    double_factorial,
+    rising_factorial,
+    falling_factorial,
+    binomial_coefficient,
+    fibonacci,
+    fibonacci_pair,
+)

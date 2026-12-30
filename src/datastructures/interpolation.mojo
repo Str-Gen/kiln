@@ -673,6 +673,29 @@ def _common_exponent(
     return e
 
 
+def _barycentric_axis(
+    x: ImmSpan[Float64, _], count: Int, degree: Int
+) raises InterpolationError -> List[Float64]:
+    if not len(x) or count != len(x):
+        raise InterpolationError.invalid_shape
+    if degree < 0 or degree >= count or degree > Int.max // 4096:
+        raise InterpolationError.invalid_degree
+    var knots = _abscissas(x)
+    if not isfinite(x[count - 1] - x[0]):
+        raise InterpolationError.invalid_axis
+    return knots^
+
+
+def _barycentric_denominator(
+    den: Float64, magnitude: Float64, degree: Int
+) raises InterpolationError -> Float64:
+    # Estimate cancellation relative to accumulated absolute terms.
+    var tolerance = 3.552713678800501e-15 * Float64(degree + 1)
+    if abs(den) <= tolerance * magnitude:
+        raise InterpolationError.ill_conditioned
+    return den
+
+
 struct BarycentricRational(Copyable, Movable):
     """Floater-Hormann interpolation using windows of degree+1 points.
 
@@ -699,13 +722,7 @@ struct BarycentricRational(Copyable, Movable):
         finite knots of finite total width, then finite observations.
         Inputs remain unchanged on failure.
         """
-        if not len(x) or len(values) != len(x):
-            raise InterpolationError.invalid_shape
-        if degree < 0 or degree >= len(x) or degree > Int.max // 4096:
-            raise InterpolationError.invalid_degree
-        self._x = _abscissas(x)
-        if not isfinite(x[len(x) - 1] - x[0]):
-            raise InterpolationError.invalid_axis
+        self._x = _barycentric_axis(x, len(values), degree)
         self._values = _observations(values)
         self._degree = degree
         self._weights = _local_weights(self._x, degree)
@@ -717,15 +734,6 @@ struct BarycentricRational(Copyable, Movable):
         on severe denominator cancellation and arithmetic_failure on overflow.
         """
         return self._query[False](x)
-
-    def _checked_denominator(
-        self, den: Float64, magnitude: Float64
-    ) raises InterpolationError -> Float64:
-        # Estimate cancellation relative to accumulated absolute terms.
-        var tolerance = 3.552713678800501e-15 * Float64(self._degree + 1)
-        if abs(den) <= tolerance * magnitude:
-            raise InterpolationError.ill_conditioned
-        return den
 
     def _ordinary(
         self, x: Float64, e: Int
@@ -743,8 +751,8 @@ struct BarycentricRational(Copyable, Movable):
             magnitude += abs(term)
             bottom.add(term)
             top.add(term * self._values[i])
-        return top.value() / self._checked_denominator(
-            bottom.value(), magnitude
+        return top.value() / _barycentric_denominator(
+            bottom.value(), magnitude, self._degree
         )
 
     def _query[
@@ -773,8 +781,8 @@ struct BarycentricRational(Copyable, Movable):
             if self._values[i] != 0:
                 var parts = frexp(self._values[i])
                 top.add(term * parts[0], exponent + Int(parts[1]))
-        var den = self._checked_denominator(
-            bottom.terms.value(), bottom.magnitude
+        var den = _barycentric_denominator(
+            bottom.terms.value(), bottom.magnitude, self._degree
         )
         return _restore_scale(
             top.terms.value() / den, top.exponent - bottom.exponent

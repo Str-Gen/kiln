@@ -3,6 +3,7 @@
 from std.collections import Array
 from std.math import isfinite, min, max
 
+from .binning_axis import BinningAxis
 from .histogram import RegularAxis
 from .multi_array import MultiArray
 from .weighted_histogram import WeightTotals, _Sum, _Weights
@@ -128,12 +129,15 @@ struct WeightedBins(HistogramAccumulator):
         return a.totals()
 
 
-struct HistogramAxis(ImplicitlyCopyable, Sized):
+struct HistogramAxis(BinningAxis, Equatable, ImplicitlyCopyable):
     """Regular [low, high) bins with optional flow storage. O(1) per call.
 
     Keep the original classifier after grouping to preserve its decisions
     even when floating-point edges are not exactly representable.
     """
+
+    comptime Coordinate = Float64
+    comptime ordered = True
 
     var _base: RegularAxis
     var _first: Int
@@ -161,6 +165,19 @@ struct HistogramAxis(ImplicitlyCopyable, Sized):
         self._bins = bins
         self._underflow = underflow
         self._overflow = overflow
+
+    def __eq__(self, other: Self) -> Bool:
+        """Compare original bounds, grouping and flow defaults in O(1)."""
+        return (
+            self._base._low == other._base._low
+            and self._base._high == other._base._high
+            and self._base._bins == other._base._bins
+            and self._first == other._first
+            and self._factor == other._factor
+            and self._bins == other._bins
+            and self._underflow == other._underflow
+            and self._overflow == other._overflow
+        )
 
     def __len__(self) -> Int:
         """Return the number of regular bins."""
