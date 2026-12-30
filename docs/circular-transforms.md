@@ -56,3 +56,30 @@ Lag zero stays at index zero.
 
 See the [delay estimate](../examples/circular_correlation.mojo)
 and [sign and symmetry tests](../tests/test_circular_correlation.mojo).
+
+## E371 · Linear cross-correlation
+
+Call `linear_correlation[w](a, b)` for a new list or
+reuse a [ConvolutionPlan](fourier-transforms.md#e332--real-linear-convolution)
+of capacity c. Use `plan.correlate(a, b)` for an owned
+list or `plan.correlate_into(a, b, dst)` for a disjoint
+mutable span of exactly the output size. Either empty
+factor gives empty without inspecting the other. For n
+and m nonempty samples require L = n+m−1 ≤ 2⁵³ and
+L ≤ c for a prepared plan. The same length, finite-data
+and overflow errors as E369 apply, including atomic
+writes and reusable scratch.
+
+At index i store the sum of a[j] b[j+k] over valid pairs
+for lag k = i−(n−1), from 1−n to m−1. Reversing the
+first input at load time makes its j-th sample land at
+n−1−j. Adding the corresponding index j+k gives exactly
+i. Padding to at least L excludes periodic wraparound.
+Single samples use direct products in this same order.
+
+Use O(1+L log(1+L)) time and O(1+L) storage for one
+call. The reusable plan takes O(c) time and space to
+prepare. Each use costs at most O(c log(1+c)) time and
+O(1) space beyond the plan and output. See the [template
+match](../examples/linear_correlation.mojo) and [overlap
+tests](../tests/test_linear_correlation.mojo).

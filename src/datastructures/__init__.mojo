@@ -1446,6 +1446,7 @@ from .fourier import (
     RealFFTPlan,
     ConvolutionPlan,
     linear_convolution,
+    linear_correlation,
     CircularPlan,
     circular_convolution,
     circular_correlation,

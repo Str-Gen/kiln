@@ -12814,3 +12814,10 @@ For E370 conjugate the first spectrum in the E369
 procedure before multiplication. The positive lag
 advances b. All 442,392 outputs passed at the same
 tolerance within 3.47×10⁻¹⁷ on the same scale.
+
+For E371 use E332's unequal lengths, values and zero
+padding. Apply E370's conjugated spectral product to
+the padded inputs. Read lag k at index k modulo the
+padded size for k = 1−n,…,m−1 in that order. All
+506,588 outputs passed the E369 bound within
+6.08×10⁻¹⁷ on the same scale.

@@ -471,7 +471,7 @@ def _embed[
 
 
 struct ConvolutionPlan[width: Int = 4](Movable):
-    """Reusable real linear convolution with owned scratch and roots.
+    """Reusable real linear convolution and correlation with owned scratch.
 
     Borrow exclusively to multiply, without retaining inputs. The capacity
     is the maximum output length. See docs/fourier-transforms.md.
@@ -524,7 +524,10 @@ struct ConvolutionPlan[width: Int = 4](Movable):
             return
         if len(a) == 1 or len(b) == 1:
             for j in range(count):
-                var v = a[0] * b[j] if len(a) == 1 else a[j] * b[0]
+                var v = (
+                    a[0] * b[j] if len(a)
+                    == 1 else _sample[correlate, cyclic](a, j) * b[0]
+                )
                 if not isfinite(v):
                     raise FFTError.overflow
                 self._data.real[j] = v
@@ -592,10 +595,45 @@ struct ConvolutionPlan[width: Int = 4](Movable):
 
         Raise length on a size mismatch. O(1) space beyond the plan.
         """
+        self._write[False](a, b, dst)
+
+    def correlate(
+        mut self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
+    ) raises FFTError -> List[Float64]:
+        """Borrow factors and return an owned list in ascending lag order.
+
+        Lag k sums a[j]*b[j+k] over valid pairs. For nonempty inputs the
+        first lag is 1-len(a), the last len(b)-1. Either empty gives empty.
+        Same errors and O(c log(1+c)) cost as apply at capacity c.
+        """
+        var n = _product_length(len(a), len(b), self._limit)
+        self._compute[False, True](a, b, n)
+        return self._result(n)
+
+    def correlate_into(
+        mut self,
+        a: ImmSpan[Float64, _],
+        b: ImmSpan[Float64, _],
+        dst: MutSpan[Float64, _],
+    ) raises FFTError:
+        """As correlate, writing a disjoint, exactly sized buffer on success.
+
+        Raise length on a size mismatch. O(1) space beyond the plan.
+        """
+        self._write[True](a, b, dst)
+
+    def _write[
+        correlate: Bool
+    ](
+        mut self,
+        a: ImmSpan[Float64, _],
+        b: ImmSpan[Float64, _],
+        dst: MutSpan[Float64, _],
+    ) raises FFTError:
         var n = _product_length(len(a), len(b), self._limit)
         if len(dst) != n:
             raise FFTError.length
-        self._compute(a, b, n)
+        self._compute[False, correlate](a, b, n)
         for i in range(n):
             dst[i] = self._data.real[i]
 
@@ -617,6 +655,25 @@ def linear_convolution[
         return List[Float64]()
     var plan = ConvolutionPlan[width](n)
     return plan.apply(a, b)
+
+
+def linear_correlation[
+    width: Int = 4
+](a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]) raises FFTError -> List[
+    Float64
+]:
+    """Real correlation in ascending lag order at width 1, 2, 4 (default) or 8.
+
+    Borrow finite factors. Either empty gives empty without reading the
+    other. Otherwise return n=len(a)+len(b)-1 owned values. Raise length
+    above 2^53, nonfinite_input or overflow. O(1+n log(1+n)) time,
+    O(1+n) space. Require sufficient memory.
+    """
+    var n = _product_length(len(a), len(b), 1 << 53)
+    if not n:
+        return List[Float64]()
+    var plan = ConvolutionPlan[width](n)
+    return plan.correlate(a, b)
 
 
 struct CircularPlan[width: Int = 4](Movable, Sized):
