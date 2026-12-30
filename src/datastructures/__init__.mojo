@@ -1013,6 +1013,7 @@ from .event_signal import (
     SignalDeliveryError,
 )
 from .posix_path import PosixPath, PosixPathError
+from .windows_path import WindowsPath, WindowsPathError
 from .byte_parser import (
     ByteParser,
     ByteParserError,

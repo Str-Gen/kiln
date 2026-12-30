@@ -12853,3 +12853,40 @@ timed interval. The native encoder emits from the plan directly.
 Use native widths 1, 16, 32, 64. Each sample averages max(2,512 div n)
 runs. The reduced allocation probe uses n=17 and one sample with
 one then two repetitions.
+
+## Windows lexical paths
+
+Use [Boost.Filesystem](https://github.com/boostorg/filesystem/tree/3caed883713842f40299884e2940b61ee4f7b393)
+at `3caed883713842f40299884e2940b61ee4f7b393` from
+[Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43),
+Boost Software License 1.0. Read `include/boost/filesystem/path.hpp`,
+`include/boost/filesystem/config.hpp`, `src/path.cpp`,
+`src/windows/common.hpp` and `test/path_unit_test.cpp`. Use v4 semantics.
+The pinned stdlib `std.pathlib.Path` and `std.os.path` use the host's
+separator. Compare common relative slash paths in native tests.
+
+The [Linux builds](f-series/verification.md) run a lexical-only
+comparison harness, without Windows file operations. In one translation
+unit include boost/config.hpp. Set BOOST_FILESYSTEM_VERSION=4,
+BOOST_FILESYSTEM_ALLOW_SYSTEM_API_MISMATCH=2, BOOST_FILESYSTEM_SINGLE_THREADED,
+BOOST_FILESYSTEM_NO_LIB and BOOST_FILESYSTEM_USE_UTF8_CODECVT_FACET.
+Define BOOST_WINDOWS only around boost/filesystem/config.hpp.
+In the original namespace include the declarations of colon, questionmark
+and is_letter from src/windows/common.hpp. Define its include guard
+to omit the remaining Win32 handle and status dependencies. Include
+src/path.cpp unchanged. Use function and data sections and linker
+garbage collection to exclude unused locale conversion and platform
+code. Check wide native characters and a preferred backslash at compile
+time. Construct paths from wide strings, without narrow conversions.
+This exercises the actual Boost lexical algorithms on Linux with
+32-bit wchar_t. Restrict exact comparison to ASCII. Check non-ASCII
+data separately in Mojo. No Windows runtime or ABI validation is implied.
+
+F341 compares original spelling, root name including server and share,
+root directory, relative path and absolute flag. Test both separator
+styles, drive-relative paths, device prefixes and redundant separators.
+Boost treats a bare share as a root name without a root directory.
+Generate 27 possible starts (empty, 1–3 separators, drives, names,
+devices and NT/UNC prefixes) followed by two independently selected
+tails from 17 short strings including dot names, folders and separator
+runs. Compare all 7,803 observations, including repeated spellings.
