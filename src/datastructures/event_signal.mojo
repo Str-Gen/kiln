@@ -8,6 +8,7 @@ struct _Status(Movable):
     var count: ArcPointer[Int]
     var active: Bool
     var blockers: Int
+    var group: Int
 
 
 @fieldwise_init
@@ -27,6 +28,10 @@ struct Connection(Copyable, Equatable, Movable):
     def connected(self) -> Bool:
         """Check registration and owner lifetime, including blocked slots."""
         return self._status[].active and self._status[].count[] >= 0
+
+    def group(self) -> Int:
+        """Return the last assigned group, including after disconnection."""
+        return self._status[].group
 
     def blocked(self) -> Bool:
         """Return whether delivery would skip this connection."""
@@ -131,7 +136,6 @@ struct ConnectionBlock(Movable):
 struct _Slot[C: Copyable & Deinitable](Copyable, Movable):
     var call: Self.C
     var link: Connection
-    var group: Int
 
 
 struct Signal[
@@ -205,23 +209,46 @@ struct Signal[
             _ = self.collect()
         elif self._slots.count() > 1:
             self._slots = ArcPointer[Self._Slots](self._slots[].copy())
+        var lo = self._position(group, front)
+        var link = Connection(
+            ArcPointer[_Status](_Status(self._count.copy(), True, 0, group))
+        )
+        self._slots[].insert(lo, _Slot[Self.Callback](callback, link.copy()))
+        self._count[] += 1
+        return link^
+
+    def _position(self, group: Int, front: Bool) -> Int:
         var lo = 0
         var hi = len(self._slots[])
         while lo < hi:
             var mid = lo + (hi - lo) // 2
-            var g = self._slots[][mid].group
+            var g = self._slots[][mid].link.group()
             if g < group or (g == group and not front):
                 lo = mid + 1
             else:
                 hi = mid
-        var link = Connection(
-            ArcPointer[_Status](_Status(self._count.copy(), True, 0))
-        )
-        self._slots[].insert(
-            lo, _Slot[Self.Callback](callback, link.copy(), group)
-        )
-        self._count[] += 1
-        return link^
+        return lo
+
+    def reprioritize(
+        mut self, link: Connection, group: Int, *, front: Bool = False
+    ) -> Bool:
+        """Move a live registration to the end or front of a group in O(n).
+
+        Preserve identity, blocking and current snapshots. Return false
+        without effect if the connection is inactive or belongs elsewhere.
+        """
+        if not link.connected() or not (link._status[].count is self._count):
+            return False
+        for i in range(len(self._slots[])):
+            if self._slots[][i].link == link:
+                if self._slots.count() > 1:
+                    self._slots = ArcPointer[Self._Slots](self._slots[].copy())
+                var slot = self._slots[].pop(i)
+                var pos = self._position(group, front)
+                link._status[].group = group
+                self._slots[].insert(pos, slot^)
+                return True
+        return False
 
     def visit(
         mut self,

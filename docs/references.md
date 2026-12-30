@@ -11746,3 +11746,29 @@ chart and rolling callback trace.
 - For allocation counts keep lengths through 257, one sample
   and no warmup. Use one repetition in all modes, then double
   only the dispatch repetitions, then double only mode 0.
+
+## Boost.Signals2 delivery
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Signals2](https://github.com/boostorg/signals2/tree/e9fc828dd873cc1939a976ad39a585fa57f6c0ff)
+at `e9fc828dd873cc1939a976ad39a585fa57f6c0ff`, Boost Software
+License 1.0. In addition to the [earlier headers](#boostsignals2)
+inspect `include/boost/signals2/detail/{signal_template,slot_groups,slot_call_iterator}.hpp`.
+Use a single thread, signed integer groups, dummy_mutex,
+optional_last_value and extended slots. Follow the [shared
+procedure](f-series/verification.md). For priority changes compare
+disconnect and reconnect between deliveries. Boost assigns a new
+identity. Native tests cover identity preservation and priority
+changes during delivery separately.
+
+For F285 begin with IDs 0 through 16 in ascending insertion order.
+Place listener 0 at priority −99. For the
+others use priority (ID mod 7) − 3. Start s at 20261230 and use
+the same recurrence as the [statechart trace](#booststatechart-hierarchical-dispatch).
+For each of 32,768 steps i, starting at zero, update s and move
+ID 1 + ((s >> 33) mod 16) to priority ((s >> 17) mod 7) − 3.
+Prepend when bit 7 is set, otherwise append. Emit 10i.
+Record the event, ID and current connection status for each call
+by the recurrence h ← 65599h + field modulo 2⁶⁴ from zero.
+Return event plus ID. All 32,768 rows of last result, cumulative
+trace, live count and connected ID bitmask matched.
