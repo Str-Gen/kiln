@@ -101,3 +101,47 @@ Run `pixi run test-dimension-algebra` and
 `pixi run example-dimension-algebra` for the
 [checks](../tests/test_dimension_algebra.mojo) and
 [example](../examples/dimension_algebra.mojo).
+
+## E307 · Exact scales
+
+Use [`ExactUnit[Dim,n,d]`](../src/datastructures/exact_unit.mojo)
+to specify a linear unit worth n/d coherent units of dimension
+Dim. The default scale is one. The scale must be positive after
+[static ratio](static-ratio.md) reduction. Its terms must fit
+Int and the denominator must be nonzero. Equivalent fractions
+give the same type. The associated `Dim` and `Scale` types expose
+the dimension and reduced ratio. Units carry no runtime fields.
+Writing a unit displays any nonunit scale before the dimension
+in O(rank + output bytes) work.
+
+```mojo
+comptime Foot = ExactUnit[Length, 381, 1250]
+comptime Inch = ExactUnit[Length, 127, 5000]
+var inches = Foot().convert(Rational(7, 2), Inch())  # 42/1
+```
+
+Here `Length` denotes a dimension with metres as its coherent
+unit. The [complete example](../examples/exact_unit.mojo) defines
+the system. `source.convert(x, target)` takes an exact
+[`Rational`](checked-values.md) reading in the source unit and returns
+a new one in the target unit. The compiler requires identical
+dimensions and systems. There are no offsets. Zero converts
+to zero. A reduced result outside the signed 64-bit numerator
+and positive signed 64-bit denominator bounds raises
+`RationalError.overflow`.
+
+For scales n/d and m/e reduce the ratio ne/(dm) to a/b at
+compile time. Each product fits in 126 bits. If the reduced
+terms fit, apply ordinary checked rational multiplication.
+Otherwise, for a nonzero x = u/v, cancel gcd(u,b) and gcd(v,a)
+before multiplying. Each input fraction was already reduced,
+so the remaining factors cannot cancel. If the remaining a is
+above 2⁶³ or b exceeds 2⁶³−1 the result cannot fit. Otherwise
+each product has magnitude at most 2¹²⁶ and the final signed
+bound check distinguishes −2⁶³ from +2⁶³. Thus intermediate
+scale ratios can exceed 64 bits without losing a valid answer.
+
+Allow O(log(1+M)) word operations for Euclid on maximum term
+magnitude M and O(1) space. Conversion borrows without mutation
+or allocation. See the [native checks](../tests/test_exact_unit.mojo).
+Run `pixi run test-exact-unit` and `pixi run example-exact-unit`.

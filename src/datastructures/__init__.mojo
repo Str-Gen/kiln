@@ -712,6 +712,7 @@ from .uuid import UUID, UUIDError, UUIDVariant
 from .calendar import ISOWeekDate, GregorianDate, CalendarError
 from .si_quantity import SI, SIQuantity, QuantityValue, ScaledUnit, UnitError
 from .dimension_system import DimensionBase, DimensionSystem, Dimension
+from .exact_unit import ExactUnit
 from .temperature import AbsoluteTemperature
 from .tick_duration import TickDuration, DurationError
 from .civil_time import CivilTimestamp, TimeOfDay, TimeError

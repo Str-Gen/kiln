@@ -11589,3 +11589,45 @@ a different dimension, positive and negative exponent overflow,
 an excessive power, zero root order and an inexact root.
 Repeat the root probe using only the computed type and check
 overflow of two successive powers.
+
+For E307 use `conversion.hpp`, `quantity.hpp` and
+[Boost.Rational](https://github.com/boostorg/rational/blob/421b19c3eaa3fc8019b435faeb02666ad929493b/include/boost/rational.hpp)
+under the same license. Define four more base units with
+the frame dimension and IDs 521–524. Register factors to
+frame with `BOOST_UNITS_DEFINE_CONVERSION_FACTOR` and
+`BOOST_UNITS_DEFAULT_CONVERSION`. Use `boost::rational<int64_t>`
+for both factors and quantity storage. Set dozen, gross, centi
+and block to 12, 144, 1/100 and 30000/1001 frames respectively.
+
+Use 16,385 states of the [E301 generator](#boostdecimal-special-values)
+reset to 20261230. For state u, form numerator (u mod 2000001)
+minus 1000000 and denominator 1 + ((u shifted right 32) mod 997).
+Construct destination quantities from source quantities. Compare
+dozen to frame, frame to dozen, gross to centi, block to dozen
+and centi to block. All 163,850 numerator and denominator fields
+agreed. Separately reject negative and zero scales, zero
+denominator, unreducible overflow, a nondimension, incompatible
+powers and a different system at compile time.
+
+For extreme ratios use
+[Boost.Multiprecision](https://github.com/boostorg/multiprecision/tree/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision)
+`cpp_int.hpp` and `rational_adaptor.hpp` under the same license.
+Reset the generator. Take 8,193 pairs, using the first word as
+a signed numerator and the second shifted right one bit with
+low bit set as denominator. Let M = 2⁶³−1. For i mod 8 equal
+to 0…5 respectively use (M−1)/M, set numerator to −2⁶³,
+use 1/M, set denominator to one, use zero, or replace the
+numerator by its truncating remainder modulo 997 and the
+denominator by M. Leave the final two residues unchanged.
+
+Apply each of M², 23M/(19(M−1)), M(M−2)/((M−1)(M−3)) and
+2⁶³ and its reciprocal. Use `cpp_rational` and compare
+reduced components or overflow. A native BigRational model
+forms both full products before reduction. All 65,544 records
+agreed, including 53,203 overflows. For the last reciprocal
+divide by `cpp_rational(cpp_int(1) << 63)`. With a `cpp_int`
+divisor the pinned mixed overload of `eval_divide` instead
+returns zero over 2⁶³ on zero input. The unreduced denominator
+caused 1,025 false overflows in the initial adapter. A separate
+probe dividing `cpp_rational(0,35)` confirmed this behavior
+and the canonical 0/1 result with the rational divisor.

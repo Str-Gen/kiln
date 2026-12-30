@@ -76,10 +76,26 @@ struct DimensionSystem[*Bases: DimensionBase](_Basis):
     comptime Scalar = Dimension[Self, *ParameterList.Splat[Self.rank, 0]()]
 
 
-struct Dimension[System: _Basis, *exponents: Int](ImplicitlyCopyable, Writable):
+trait _DimensionType:
+    comptime Basis: _Basis
+
+    @staticmethod
+    def _at[i: Int]() -> Int:
+        ...
+
+
+struct Dimension[System: _Basis, *exponents: Int](
+    ImplicitlyCopyable, Writable, _DimensionType
+):
     """Type-only vector of integer powers in a fixed dimension system."""
 
     comptime rank = Self.System.rank
+    comptime Basis = Self.System
+
+    @staticmethod
+    def _at[i: Int]() -> Int:
+        Self._validate()
+        return Self.exponents[i]
 
     def __init__(out self):
         """Require one power in [-1024,1024] per base at compile time."""
