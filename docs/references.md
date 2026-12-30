@@ -12491,3 +12491,35 @@ the same two endpoints under that policy. Retain
 mixed-endpoint intervals for the performance
 comparison. Sharing the odd reciprocal tables
 also preserved all 27,199 E290 log records.
+
+## Boost.GIL affine image sampling
+
+Use [Boost.GIL](https://github.com/boostorg/gil/tree/9f4045a3cd8925cb66079cb38ef56584927ad1e2/include/boost/gil/extension/numeric)
+from the [same superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under [BSL-1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use `extension/numeric/affine.hpp`, `sampler.hpp`,
+`resample.hpp`, `gil/utilities.hpp`, `point.hpp`
+and `image_view_factory.hpp`. Follow the E345
+compiler and dependency procedure. The pinned
+Mojo stdlib offers arithmetic and SIMD operations.
+C120 supplies a fixed resize convention. This
+wave adds [arbitrary maps and samples](image-sampling.md).
+
+For E353 start the E345 recurrence at 20261230.
+For each of 8,192 trials use the top five bits
+of each new word minus 16, divided by eight.
+Draw six coefficients in a,b,c,d,e,f order for
+`matrix3x2<double>` m, then sixteen x,y pairs.
+Use n = (1,−½,¼,2,4,−3). Compare `transform`
+for m, m·n and n·m in order. With these dyadic
+inputs all intermediate products and additions
+are exact. Compare Kiln lane widths 1, 2, 4, 8
+and 16 with the scalar m. For each nonzero
+determinant compare the images of (0,0), (1,0)
+and (0,1) under `inverse(m)`. All numerators and
+determinants are exact before the divisions.
+Normalize signed zero in the bit comparison.
+All 835,110 coordinates agreed and Kiln rejected
+the 79 exact singular cases. Test extreme exponents
+and near-singularity independently since the Boost
+inverse uses rounded binary64 determinants.

@@ -389,3 +389,18 @@ The pinned scalar functions provide point checks.
 | E350 | Cosh with the minimum at zero. | Even series, reflected and straddling ranges. |
 | E351 | Tanh with finite saturation and infinite limits. | Exact series ratio bounds and near-unit endpoints. |
 | E352 | Atan using reciprocal and angular reduction. | Alternating rational sums and limiting half-pi bounds. |
+
+## Wave 89 · Affine image sampling
+
+C120 fixes the destination transform and rounding for
+`bilinear_resize`. Add reusable affine maps and point
+sampling with explicit clipping, then combine them
+using a compile-time sampling policy. Check the
+[Boost.GIL mapping and sampling conventions](../docs/references.md#boostgil-affine-image-sampling).
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E353 | Affine image coordinates, composition, inverse and lane mapping. | Basis images, composition order, extreme determinants and cancellation. |
+| E354 | Nearest grayscale byte or missing outside the footprint. | Half-pixel ties, adjacent binary64 values and negative row steps. |
+| E355 | Bilinear grayscale sample with an extended edge. | Exact lattice and dyadic four-corner averages, singleton dimensions. |
+| E356 | Destination-to-source resampling with an explicit background. | Flips, transposition, clipping, shears and all scalar tails. |
