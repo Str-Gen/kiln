@@ -12920,3 +12920,32 @@ ticks, the coherent difference in frame units and
 A(x)−A(y). Convert the right quantity to the correct
 coordinate through frame before Boost subtraction.
 All 131,080 components matched.
+
+For E380 combine A(x) with a displacement of y
+B ticks and B(y) with a displacement of x A ticks,
+adding and subtracting in both cases. Also reverse
+the first addition's arguments. Convert **relative**
+quantities through frame on the Boost side. Compare
+the resulting point readings. All 163,850 components
+agreed. Confirm that the compiler still rejects point
+addition and dimensionally incompatible displacements.
+
+For E378–E380 additionally use the E308 full-width
+8,193-pair generator, substitutions, Boost.Multiprecision
+revision and `cpp_rational` model. Set M = 2⁶³−1 and
+L = −2⁶³. For each of the following source and target
+(scale, origin) pairs, form both coherent coordinates,
+convert each into the other system, subtract in each
+direction in the corresponding left unit and translate
+the first point by ±y target ticks. Require the exact
+reduced reading or overflow for each of the six results.
+
+| Source | Target |
+|---|---|
+| 3/2, −7/3 | 5/9, 45967/180 |
+| M, L | 1/M, M |
+| M/(M−1), (M−2)/(M−3) | (M−2)/(M−3), L/(M−4) |
+| 1, L | 1, M |
+| 1, 2/7 | M, 2/7 |
+
+All 245,790 outcomes agreed, including 210,492 overflows.

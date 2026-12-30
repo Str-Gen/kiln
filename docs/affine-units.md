@@ -88,3 +88,18 @@ As in E378, only an unrepresentable reduced answer
 raises overflow, with the same work and storage bounds.
 See the [sensor readings](../examples/point_difference.mojo)
 and [difference tests](../tests/test_point_difference.mojo).
+
+## E380 · Translation
+
+For a point a and a linear quantity v of the same
+dimension and system, `a + v`, `v + a` and `a - v`
+produce points in a's coordinate. Operands are
+borrowed and unchanged. With local reading x,
+displacement reading y and respective scales s
+and t, the new reading is x ± y·t/s. The origin
+never enters this expression. Subtract directly
+so that y can have the minimum signed numerator.
+Apply the E378 error, work and storage bounds to
+the final reading, even if y·t/s alone would
+overflow. See the [survey example](../examples/point_translation.mojo)
+and [translation tests](../tests/test_point_translation.mojo).

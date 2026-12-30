@@ -1,7 +1,7 @@
 """Exact affine points and displacements. See docs/affine-units.md."""
 
 from .dimension_system import _Basis, _DimensionType, Dimension
-from .exact_unit import _Unit, _component, _rescale
+from .exact_unit import _Unit, _component, _rescale, _Quantity
 from .big_rational import BigRational
 from .rational import Rational, RationalError
 from .static_ratio import StaticRatio
@@ -180,6 +180,59 @@ struct _Point[System: _Basis, n: Int, d: Int, o: Int, p: Int, *powers: Int](
                     return Self.Delta(_narrow(_expand(self._reading) - y))
                 except:
                     raise RationalError.overflow
+
+    def _translate[
+        subtract: Bool, m: Int, e: Int, *other: Int
+    ](
+        self, delta: _Quantity[Self.System, m, e, *other]
+    ) raises RationalError -> Self:
+        comptime assert (
+            Self.Dim == Dimension[Self.System, *other]
+        ), "incompatible displacement dimensions"
+        comptime a = Int128(m) * Int128(Self.d)
+        comptime b = Int128(e) * Int128(Self.n)
+        try:
+            var y = _rescale[a, b](delta.value())
+            return Self(self._reading - y if subtract else self._reading + y)
+        except:
+            try:
+                var x = _expand(self._reading)
+                var y = (
+                    _expand(delta.value())
+                    * BigRational(m, e)
+                    * BigRational(Self.d, Self.n)
+                )
+                return Self(_narrow(x - y if subtract else x + y))
+            except:
+                raise RationalError.overflow
+
+    def __add__[
+        m: Int, e: Int, *other: Int
+    ](
+        self, delta: _Quantity[Self.System, m, e, *other]
+    ) raises RationalError -> Self:
+        """Translate by a like-dimension displacement. Keep the point unit.
+
+        No mutation. Raise overflow only for an unrepresentable result.
+        Same cost and wide fallback as conversion.
+        """
+        return self._translate[False](delta)
+
+    def __radd__[
+        m: Int, e: Int, *other: Int
+    ](
+        self, delta: _Quantity[Self.System, m, e, *other]
+    ) raises RationalError -> Self:
+        """As point plus displacement, with the operands reversed."""
+        return self._translate[False](delta)
+
+    def __sub__[
+        m: Int, e: Int, *other: Int
+    ](
+        self, delta: _Quantity[Self.System, m, e, *other]
+    ) raises RationalError -> Self:
+        """As point plus displacement, subtracting without prior negation."""
+        return self._translate[True](delta)
 
     def __eq__(self, other: Self) -> Bool:
         """Compare points expressed in the same unit."""

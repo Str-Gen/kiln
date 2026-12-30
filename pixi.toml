@@ -1207,6 +1207,7 @@ example-e-series = { depends-on = [
     "example-affine-unit",
     "example-affine-conversion",
     "example-point-difference",
+    "example-point-translation",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1588,6 +1589,7 @@ test-e-series = { depends-on = [
     "test-affine-unit",
     "test-affine-conversion",
     "test-point-difference",
+    "test-point-translation",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1883,6 +1885,8 @@ example-affine-conversion = "mojo run --fp-mode contract=off -I src examples/aff
 test-affine-conversion = "mojo run --fp-mode contract=off -I src tests/test_affine_conversion.mojo"
 example-point-difference = "mojo run --fp-mode contract=off -I src examples/point_difference.mojo"
 test-point-difference = "mojo run --fp-mode contract=off -I src tests/test_point_difference.mojo"
+example-point-translation = "mojo run --fp-mode contract=off -I src examples/point_translation.mojo"
+test-point-translation = "mojo run --fp-mode contract=off -I src tests/test_point_translation.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"
