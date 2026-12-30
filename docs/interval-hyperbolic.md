@@ -170,22 +170,36 @@ normalize t = D·2^e with 1 ≤ D < 2. Use the
 right shift by e to enclose the reduction error
 in 1/t by five units. The final angle is π/2
 minus the reduced angle. Otherwise start with the
-exact fixed-point t. For a reduced argument u above
-1/2 use π/4−atan((1−u)/(1+u)). The denominator
-lies in [1,2), since t = 1 was removed and the
-binary64 neighbors around one are many units
-away. The computed ratio has at most five further
-units of error. The derivative of atan is bounded
-by one, so each perturbation costs at most its
-absolute size in the final angle.
+exact fixed-point t. With the resulting u in [0,1)
+take a pivot b = 0 for u ≤ 1/5, b = 1 for u > 2/3,
+and b = floor(Q(√2−1))/Q between those thresholds.
+Use the subtraction identity
 
-For the resulting 0 ≤ a ≤ 1/2 take z = a² and
+    atan(u) = atan(b) + atan((u−b)/(1+ub)).
+
+For the middle case use π/8 for atan(b), since
+tan(π/8) = √2−1. An integer square comparison in
+the tests verifies the rounded pivot. This change
+costs below one unit because the derivative of
+atan is bounded by one. The other angles are zero
+and π/4. The quotient denominator is in [1,2)
+since the binary64 neighbors of one are many
+units away and t = 1 was removed. Its product
+floor costs below one unit in the quotient. The
+reciprocal and final product add below five units.
+The sign of u−b is taken before multiplication.
+
+For each fixed pivot the corrected argument grows
+monotonically with u. Checking the endpoints of
+each region with 0.414 < √2−1 < 0.415 gives
+absolute value below 0.21, including the fixed-point
+errors. For its magnitude a take z = a² and
 sum the alternating series as
 
     a (A(z²) − z B(z²))
     A(y) = Σ y^j/(4j+1)     B(y) = Σ y^j/(4j+3).
 
-Use j = 0…27. The omitted term a^113/113 is
+Use j = 0…12. The omitted term a^53/53 is
 below one unit. The squared variable z² has error
 below two units. Each Horner suffix is bounded by
 16/15, with error below five units by induction

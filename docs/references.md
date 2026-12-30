@@ -12489,5 +12489,5 @@ The Boost.Interval policy missed 47,109 brackets.
 Of the first 25,601 point records, only zero gave
 the same two endpoints under that policy. Retain
 mixed-endpoint intervals for the performance
-comparison. Parameterizing the odd reciprocal tables
+comparison. Sharing the odd reciprocal tables
 also preserved all 27,199 E290 log records.

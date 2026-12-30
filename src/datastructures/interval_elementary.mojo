@@ -135,9 +135,9 @@ def interval_exp(x: RealInterval) -> RealInterval:
     return RealInterval(first.lower(), _exp_point(x.upper()).upper())
 
 
-def _odd_reciprocals[first: Int, n: Int = 13]() -> Array[Int128, n]:
-    var a = Array[Int128, n](fill=0)
-    for i in range(n):
+def _odd_reciprocals[first: Int]() -> Array[Int128, 13]:
+    var a = Array[Int128, 13](fill=0)
+    for i in range(13):
         a[i] = _ONE // Int128(4 * i + first)
     return a^
 
@@ -540,11 +540,15 @@ def interval_tanh(x: RealInterval) -> RealInterval:
     return _odd_image(x, _tanh_point)
 
 
+# floor(Q * tan(pi/8)) = floor(Q * (sqrt(2) - 1)).
+comptime _TAN_EIGHTH = Int128(0x6A09E667F3BCC908B2FB1366EA95)
+
+
 def _atan_reduced(a: Int128) -> Int128:
-    # Split the series at degree 111 into positive Horner chains
+    # Split the series at degree 51 into positive Horner chains
     # at z^2=a^4. Both chains use the same odd divisors as log.
-    comptime ce = _odd_reciprocals[1, 28]()
-    comptime co = _odd_reciprocals[3, 28]()
+    comptime ce = _odd_reciprocals[1]()
+    comptime co = _odd_reciprocals[3]()
     ref evens = global_constant[ce]()
     ref odds = global_constant[co]()
     var z = _product(a, a)
@@ -569,12 +573,21 @@ def _atan_point(x: Float64) -> RealInterval:
         a = _reciprocal_fixed(significand) >> Int128(f.shift - 1022)
     else:
         a = Int128(f.mantissa) << Int128(f.shift - 962)
-    var shift = a > (_ONE >> 1)
-    if shift:
+    # Center around 0, pi/8 or pi/4, keeping the remaining
+    # tangent near zero. The sign of the correction is explicit.
+    var base = Int128(0)
+    var reverse = False
+    if a > (_ONE * 2) // 3:
+        base = _HALF_PI >> 1
+        reverse = True
         a = _product(_ONE - a, _reciprocal_fixed(_ONE + a))
-    var y = _atan_reduced(a)
-    if shift:
-        y = (_HALF_PI >> 1) - y
+    elif a > _ONE // 5:
+        base = _HALF_PI >> 2
+        reverse = a < _TAN_EIGHTH
+        var divisor = _ONE + _product(a, _TAN_EIGHTH)
+        a = _product(abs(a - _TAN_EIGHTH), _reciprocal_fixed(divisor))
+    var correction = _atan_reduced(a)
+    var y = base - correction if reverse else base + correction
     if x > 1:
         y = _HALF_PI - y
     return _bounds(y, 48)

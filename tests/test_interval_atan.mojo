@@ -5,7 +5,26 @@ from std.memory import bitcast
 from std.testing import TestSuite, assert_true, assert_equal
 from datastructures import BigInt, RealInterval, interval_atan
 
+from datastructures.interval_elementary import _TAN_EIGHTH
+
 comptime I = RealInterval
+
+
+def test_reduction_pivot() raises:
+    var pivot = (BigInt(Int(_TAN_EIGHTH >> 64)) << 64) + BigInt.from_unsigned(
+        UInt64(_TAN_EIGHTH)
+    )
+    var root = pivot + (BigInt(1) << 112)
+    var goal = BigInt(2) << 224
+    assert_true(root * root <= goal)
+    var higher = root + BigInt(1)
+    assert_true(higher * higher > goal)
+    for t in [Float64(0.2), 0.41421356237309503, Float64(2) / 3, 1.0, 1.5, 5.0]:
+        var x = nextafter(t, Float64(0))
+        var y = nextafter(t, Float64(6))
+        var a = interval_atan(I(x, y))
+        assert_true(a.lower() <= interval_atan(I(t)).lower())
+        assert_true(a.upper() >= interval_atan(I(t)).upper())
 
 
 def test_series() raises:
