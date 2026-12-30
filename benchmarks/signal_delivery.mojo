@@ -41,8 +41,9 @@ def _run(n: Int) raises:
         var first = s.connect(_relay, group=-1)
         for i in range(n):
             _ = s.connect(_append, group=i % 7)
+        var live = first.connected()
         keep(s)
-        return UInt64(n + Int(first.connected()))
+        return UInt64(n + Int(live))
 
     def deliver() raises {mut bus} -> UInt64:
         var h = UInt64(0)
