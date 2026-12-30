@@ -14511,3 +14511,21 @@ spelling of each result on 16,875 paths, native width 16.
 - F431 compares stem() and extension() on every input. The pinned
   Path.suffix covers ordinary final extensions across slash paths.
   Compare UTF-8 byte offsets independently at all seven widths.
+
+### Windows leaf timing procedure
+
+Run `benchmarks/windows_leaf.mojo` following the
+[F-series protocol](f-series/verification.md) at F431. Construct
+`C:/tmp//`, n copies of q, `.name.` and n copies of a before
+timing, with n in 1, 17, 257, 4099. At widths 1, 16, 32, 64
+consume the filename length, the parent length or 257 times the
+stem length plus the extension length in modes 0, 1, 2. Keep the
+input and all resulting views live. Use max(8, floor(32768/n))
+calls per observation. Check results before timing. Use the
+preceding Boost.Filesystem setup at width label −2, with the
+same path, calls and checksums. Boost returns owning wide paths
+on this Linux lexical harness. This measures the cost of obtaining
+the same spelling via each API, including ownership and encoding
+differences. It does not isolate scan throughput between languages.
+Compare native widths for that. Count aligned allocation calls in
+one sample at one and two repetitions with all sizes retained.
