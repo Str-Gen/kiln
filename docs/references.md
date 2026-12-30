@@ -11844,3 +11844,12 @@ type use minima 1, 2, 8, 16, 32, 64 and 256, offsets 0 through
 63 and lengths 0 through 65. Walk from the start to the first
 aligned element and back from the end to the last boundary at or
 after it. All 177,408 effective alignments and partitions agreed.
+
+For F290 use the same generator as the [buffer and offset
+procedure](#boostalign-buffers-and-offsets) from seed 20261230.
+Start a new layout every 257 steps including step zero. For
+each step i use r(33,16) elements and field type r(21,4) selecting
+uint8, uint64, float aligned to 32 bytes or a triple of uint16.
+Use align_up for each field offset and final stride, keeping the
+largest alignment. All 65,536 tuples of offset, end position, base
+alignment, stride and size of i records agreed.

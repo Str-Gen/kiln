@@ -1032,9 +1032,12 @@ from .intrusive import (
 )
 from .pointer_ring import PointerCircularBuffer
 from .pointer_container import PointerVector, PointerMap, PointerContainerError
-from .aligned_scratch import AlignedWindow, alignment_window, typed_alignment
+from .aligned_scratch import AlignedWindow, alignment_window
 from .alignment import (
     AlignmentError,
+    AlignedLayout,
+    checked_layout,
+    typed_alignment,
     alignment_padding,
     checked_align_up,
     checked_align_down,

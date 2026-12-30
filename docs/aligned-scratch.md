@@ -37,3 +37,40 @@ reduced address by this factor modulo p gives the least skip.
 When p is one all elements fit. A whole group spans p elements.
 The calculation uses O(1) runtime work and space without walking
 the span. The compile-time factor needs O(1 + log p) steps.
+
+## F290 · Compute a checked layout
+
+`checked_layout[T, minimum](count)` produces the standard
+`Layout` of count consecutive elements at the effective base
+alignment from F289. The default minimum is one. Require a
+positive element size. Zero length is valid. Negative lengths
+raise AlignmentError.negative. If even rounding the byte length
+up to that boundary cannot fit an Int, raise overflow before
+multiplication. The returned layout's byte view excludes trailing
+padding. No storage is allocated. The fixed AlignedBuffer uses the
+same check and still requires its specified alignment to meet the
+type's natural alignment.
+
+`AlignedLayout()` starts empty with base alignment one. To plan
+a record, call `append[T, minimum](count=1)` once per field. Get
+the byte offset of the next field, aligned to the effective
+requirement, and advance by count ordinary element strides.
+The same input checks apply. Zero-length fields can add leading
+padding and raise the record's alignment. A failed operation
+leaves the layout unchanged.
+
+`len(layout)` is the current end in bytes including interior
+padding. `alignment()` is the maximum requirement. `stride()`
+adds enough trailing padding for another record. `byte_size(n)`
+gives the padded size of n records, zero for zero records or an
+empty layout. Negative n raises negative and an unrepresentable
+product raises overflow. Every operation and a value copy cost
+O(1) time and space. The layout stores only counts and retains
+no addresses. Allocate any backing storage separately at the
+final alignment and keep the returned offsets with that layout.
+
+Every field alignment divides the maximum because all are powers
+of two. Thus shifting a finished record by a stride preserves
+every field boundary. Before committing an append, check that
+the new end fits the largest representable multiple of the
+new maximum. This guarantees the final rounding always succeeds.

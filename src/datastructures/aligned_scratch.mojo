@@ -1,15 +1,7 @@
 """Whole-element alignment, checked layouts and reusable typed storage."""
 from std.collections import Span
-from std.sys import align_of, size_of
-
-
-@inline(.always)
-def typed_alignment[T: AnyType, minimum: Int = 1]() -> Int:
-    """Return max(natural alignment, minimum) for a power-of-two minimum."""
-    comptime assert (
-        minimum > 0 and minimum.is_power_of_two()
-    ), "minimum must be a positive power of two"
-    return max(align_of[T](), minimum)
+from std.sys import size_of
+from .alignment import typed_alignment
 
 
 @fieldwise_init

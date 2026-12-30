@@ -296,6 +296,7 @@ test-f-series = { depends-on = [
     "test-signal-depth",
     "test-signal-retire",
     "test-typed-alignment",
+    "test-checked-layout",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -587,6 +588,7 @@ example-f-series = { depends-on = [
     "example-signal-depth",
     "example-signal-retire",
     "example-typed-alignment",
+    "example-checked-layout",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1166,6 +1168,8 @@ test-signal-retire = "mojo run -I src tests/test_signal_retire.mojo"
 example-signal-retire = "mojo run -I src examples/signal_retire.mojo"
 test-typed-alignment = "mojo run -I src tests/test_typed_alignment.mojo"
 example-typed-alignment = "mojo run -I src examples/typed_alignment.mojo"
+test-checked-layout = "mojo run -I src tests/test_checked_layout.mojo"
+example-checked-layout = "mojo run -I src examples/checked_layout.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

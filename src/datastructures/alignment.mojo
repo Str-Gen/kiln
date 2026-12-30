@@ -119,6 +119,87 @@ def aligned_subspan[
     return data[start : start + count]
 
 
+@inline(.always)
+def typed_alignment[T: AnyType, minimum: Int = 1]() -> Int:
+    """Return max(natural alignment, minimum) for a power-of-two minimum."""
+    comptime assert (
+        minimum > 0 and minimum.is_power_of_two()
+    ), "minimum must be a positive power of two"
+    return max(align_of[T](), minimum)
+
+
+def checked_layout[
+    T: AnyType, minimum: Int = 1
+](count: Int) raises AlignmentError -> Layout[
+    T, alignment=Alignment.of_bytes[typed_alignment[T, minimum]()]()
+]:
+    """Describe count elements, rejecting negative or excessive sizes in O(1).
+
+    Reserve room in the size check for rounding to the base alignment.
+    No allocation occurs, and a zero count yields an empty layout.
+    """
+    comptime assert size_of[T]() > 0, "elements must occupy storage"
+    comptime a = typed_alignment[T, minimum]()
+    if count < 0:
+        raise AlignmentError.negative
+    if count > (Int.max - (a - 1)) // size_of[T]():
+        raise AlignmentError.overflow
+    return Layout[T, alignment=Alignment.of_bytes[a]()](length=count)
+
+
+struct AlignedLayout(ImplicitlyCopyable, Sized):
+    """Plan a heterogeneous record in O(1) space without allocating it."""
+
+    var _end: Int
+    var _alignment: Int
+
+    def __init__(out self):
+        """Start with no fields and byte alignment."""
+        self._end = 0
+        self._alignment = 1
+
+    def __len__(self) -> Int:
+        """Return the byte end before final padding."""
+        return self._end
+
+    def alignment(self) -> Int:
+        """Return the required alignment of the whole record."""
+        return self._alignment
+
+    def stride(self) -> Int:
+        """Return the padded distance in bytes between consecutive records."""
+        # Every append checks room for the final padding.
+        return self._end + ((-self._end) & (self._alignment - 1))
+
+    def byte_size(self, count: Int) raises AlignmentError -> Int:
+        """Check count and return total padded size, including zero records."""
+        if count < 0:
+            raise AlignmentError.negative
+        var width = self.stride()
+        if width and count > Int.max // width:
+            raise AlignmentError.overflow
+        return count * width
+
+    def append[
+        T: AnyType, minimum: Int = 1
+    ](mut self, count: Int = 1) raises AlignmentError -> Int:
+        """Plan a typed field and return its aligned offset in O(1).
+
+        Align even for count zero. Reject negative counts or overflow
+        without updating any field.
+        """
+        comptime a = typed_alignment[T, minimum]()
+        var field = checked_layout[T, minimum](count)
+        var start = checked_align_up(self._end, a)
+        var alignment = max(self._alignment, a)
+        var length = len(field.as_byte_layout())
+        if length > Int.max - (alignment - 1) - start:
+            raise AlignmentError.overflow
+        self._end = start + length
+        self._alignment = alignment
+        return start
+
+
 struct AlignedBuffer[T: Movable & Deinitable, alignment: Int](Movable, Sized):
     """Own a fixed, initialized array with the given base alignment.
 
@@ -127,22 +208,19 @@ struct AlignedBuffer[T: Movable & Deinitable, alignment: Int](Movable, Sized):
     element destructor costs.
     """
 
-    comptime _align = Alignment.of_bytes[Self.alignment]()
+    comptime _align = Alignment.of_bytes[
+        typed_alignment[Self.T, Self.alignment]()
+    ]()
     var _storage: Allocation[Self.T, alignment=Self._align]
 
     @staticmethod
     def _layout(
         count: Int,
     ) raises AlignmentError -> Layout[Self.T, alignment=Self._align]:
-        comptime assert size_of[Self.T]() > 0, "elements must occupy storage"
         comptime assert (
             Self.alignment >= align_of[Self.T]()
         ), "alignment smaller than element alignment"
-        if count < 0:
-            raise AlignmentError.negative
-        if count > (Int.max - (Self.alignment - 1)) // size_of[Self.T]():
-            raise AlignmentError.overflow
-        return Layout[Self.T, alignment=Self._align](length=count)
+        return checked_layout[Self.T, Self.alignment](count)
 
     def __init__(
         out self, count: Int, *, init_with: Some[def(Int) -> Self.T]
