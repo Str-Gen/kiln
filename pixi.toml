@@ -1144,6 +1144,7 @@ example-e-series = { depends-on = [
     "example-rosenbrock-error",
     "example-rosenbrock-control",
     "example-rosenbrock-dense",
+    "example-orthogonal-union",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1462,6 +1463,7 @@ test-e-series = { depends-on = [
     "test-rosenbrock-error",
     "test-rosenbrock-control",
     "test-rosenbrock-dense",
+    "test-orthogonal-union",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1631,6 +1633,8 @@ example-rosenbrock-control = "mojo run --fp-mode contract=off -I src examples/ro
 test-rosenbrock-control = "mojo run --fp-mode contract=off -I src tests/test_rosenbrock_control.mojo"
 example-rosenbrock-dense = "mojo run --fp-mode contract=off -I src examples/rosenbrock_dense.mojo"
 test-rosenbrock-dense = "mojo run --fp-mode contract=off -I src tests/test_rosenbrock_dense.mojo"
+example-orthogonal-union = "mojo run --fp-mode contract=off -I src examples/orthogonal_union.mojo"
+test-orthogonal-union = "mojo run --fp-mode contract=off -I src tests/test_orthogonal_union.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

@@ -11822,3 +11822,42 @@ pairs at width eight agreed. Maximum absolute differences
 were below 1.25×10⁻¹⁴ and 4.33×10⁻¹² respectively.
 Compiler probes reject width three for values and width 32
 for slopes.
+
+## Boost.Polygon orthogonal overlays
+
+Use the [E233 pin, build and Boost Software License 1.0](#numerical-panels-from-e233).
+Compare [Boost.Polygon](https://github.com/boostorg/polygon/tree/ddb9c8adadbbb539fe52cb7f8ee0a446ba5ead04/include/boost/polygon)
+at `ddb9c8adadbbb539fe52cb7f8ee0a446ba5ead04`. Include
+`polygon.hpp` and use `polygon_90_data.hpp`,
+`polygon_90_set_data.hpp`, `polygon_90_set_concept.hpp`,
+`detail/polygon_90_set_view.hpp` and `rectangle_data.hpp`.
+Use `polygon_90_set_data<int>` throughout with operators from
+`boost::polygon::operators`. Compare regularized orthogonal
+regions on the integer lattice.
+
+For E317 take s from 0 to 2047. Generate the following
+operands with i starting at zero.
+
+* A contains (37s mod 23) rectangles at
+  x = ((53i+7s) mod 17)−9, y = ((7i+13s) mod 19)−9.
+  Width is (19i+5s) mod 8 and height is (5i+17s) mod 8.
+  Insert positive-area rectangles in Boost.
+* B contains (13s mod 17) rings at
+  x = ((31i+11s) mod 17)−9, y = ((11i+5s) mod 19)−9.
+  Width w = 2+((17i+7s) mod 5) and height
+  h = 2+((7i+3s) mod 5). Relative to (x,y) visit (0,0),
+  (w,0), (w,h), (0,h). For odd i+s replace (w,h) by
+  (w,1), (1,1), (1,h). Reverse the sequence if i+s is
+  divisible by three. Call `set_points` on each polygon and
+  XOR its singleton set into B to match parity.
+
+For each of A, B and `A | B`, call `get_rectangles` and
+mark their unit cells. Check `area` against their count.
+Count exposed sides by four-neighbor differences. Emit
+area, perimeter and 26 bit masks, one per y from −10 through
+15 with bit x+10 for occupied cells at x from −10 through
+15. Compare these with the native set's measures and cell
+queries. All 6,144 records, 172,032 fields, agreed. Native
+tests also cover retracing and the extreme coordinate box.
+Compiler probes reject a single flat vertex list as a list
+of walks and a rectangle list passed as a union operand.
