@@ -60,3 +60,36 @@ subsequent edit runs. Successful tests reuse the current snapshot.
 Only when the entire plan contains no mutations is one final deep
 copy necessary to detach the returned value. This includes empty
 plans. The original source and all commands remain unchanged.
+
+## F339 · Decoding a patch
+
+`json_decode_patch(text, max_depth=128)` reads a UTF-8 StringSpan
+as one JSON array. `json_decode_patch(document)` accepts an existing
+JSONDocument. Both borrow only for the call and produce a detached
+`List[JSONEdit]`. An empty array yields an empty plan. Blank text
+and invalid JSON raise `JSONPatchError.json` with the original error,
+including offsets and the [depth policy](json.md). The text overload
+retains every member until the operation schema is checked.
+
+Each element must be an object. Read exactly one string `op`,
+then one string `path`, then any required argument. Match all names
+and operation words by exact decoded spelling. Add, replace and test
+need a `value` of any JSON kind with unique decoded names throughout.
+Copy and move need a string `from`. Remove needs neither. Ignore
+members outside that operation's schema. Preserve number spellings
+and object member order in detached values.
+
+Reject a missing, repeated or mistyped required member with the
+zero-based command index and `JSONPatchField`. Pointer errors carry
+the underlying offset within the decoded pointer string. Validate
+only plain pointer syntax at this stage. Existence, array indexing,
+move restrictions and failed tests depend on the target or execution
+and remain [application errors](json-operations.md#f308--atomic-batches).
+No partial list escapes a failure.
+
+Each command inspects a constant number of fields and each selected
+value is disjoint. Subtree detachment rebuilds local preorder indices
+without reparsing. For n bytes plus nodes and m maximum object arity,
+expect O(1+n) time, O((1+n)(1+m)) with collisions, and O(1+n) space
+including the result and any parsed input. The first failing operation
+stops conversion once JSON syntax is valid.

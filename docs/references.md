@@ -12800,3 +12800,16 @@ the array 0 through n−1. For each k test element k through `/a~1b/k`,
 replace it by k+10 and test again. Independently increment each
 expected value by zero or one. Return the original element upon
 failure. All 8,320 outcomes agreed.
+
+F339 uses Boost.JSON parse, object lookup, value copying, pointer
+lookup, array insertion and removal to interpret a common six-command
+patch. Compare final compact bytes and first failure index for a
+malformed required field. Boost's value parser can collapse duplicate
+keys, so test repeated fields and exact byte diagnostics separately
+in Mojo using the preserving document policy.
+For n from 1 through 64 start with a single member a containing
+integers 0 through n−1. For each k test element k, append an object
+with member k storing k, copy the new object to /b, move element k
+to /c, replace /b/k with −7 and remove /a/0. Try the intact plan
+and six variants omitting the path at each respective position.
+All 14,560 comparisons agreed on index and resulting bytes.
