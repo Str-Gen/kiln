@@ -26,30 +26,37 @@ Rebuild from `to_list()` to discard the edit buffers.
 
 ## Representation and bounds
 
-A descriptor stores the source, source offset, positive length
-and exclusive document end. The source interval is always
-within one unchanged prefix of an owned List. The first
-descriptor starts at logical zero. Each following start equals
-the previous end. Two consecutive runs from consecutive ranges
-in one source are always joined. Logical and physical byte
-orders need not coincide. Increasing ends partition the live
-sequence, so a pinned Span binary search with comparison
-negative before the selected interval, zero inside it and
-positive after it finds exactly one descriptor. The position
-at the document end uses a separate sentinel.
+A descriptor stores the source, source offset and positive
+length. The source interval is always within one unchanged
+prefix of an owned List. Two consecutive runs from consecutive
+ranges in one source are always joined. Logical and physical
+byte orders need not coincide.
 
-For [a,b), copy complete prefix descriptors, shorten the prefix
-piece if necessary, emit the new run referencing the old end
-of the addition stream and emit the surviving suffix starting
-at b. In particular, a cut pair inside one piece can emit two
-fragments of that piece. Drop zero lengths and coalesce every
-new boundary with matching source and consecutive offsets.
-The new ends are prefix sums of positive lengths. This proves
-the partition and byte order by induction, including arbitrary
-overlapping edits. The append operation can relocate the List
-allocation. Source offsets stay valid. The descriptor list
-is replaced only after appending. The analysis uses CLRS
-fourth edition chapter 16 for geometric storage growth.
+Descriptors are the nodes of an AVL tree in document order
+(CLRS fourth edition, problem 13-3). Each node also stores the
+byte length and piece count of its subtree, the augmentation of
+chapter 17. Comparing a position with the left subtree length
+selects a child at each step, so a lookup follows one path.
+Nodes live in one List and refer to children by index.
+
+For [a,b), split the tree at a and then at b. A split that falls
+inside a piece cuts it into two fragments of that piece. Drop the
+middle tree and join the outer ones around the new run, which
+references the old end of the addition stream. A new run that
+continues the last addition extends that piece instead. After an
+erasure, the two pieces that meet join if their sources are
+consecutive. These are the only new boundaries, so the partition,
+byte order and maximal runs hold by induction for arbitrary
+overlapping edits. Joining trees of heights g and h takes
+O(1+|g-h|), and the joins in one split telescope to O(log(p+1)).
+
+The dropped tree is not visited. When dead nodes outnumber live
+ones by more than 64, copy the live nodes in order and relink them
+by halving. Each edit creates at most three nodes, so this adds
+amortized constant time and keeps storage linear in p. The append
+operation can relocate the List allocation. Source offsets stay
+valid. The analysis uses CLRS fourth edition chapter 16 for
+geometric storage growth.
 
 Let n count live bytes, p the pieces, O the original size,
 A the total previous additions, k the new bytes and q the
@@ -57,28 +64,27 @@ new piece count. Length and all counts take constant time.
 Lookup takes O(log(p+1)) time and constant space. Initial copy
 and flattening take linear time and space in their respective
 byte counts plus one. Retained space and independent copying
-cost O(1+O+A+p). A new descriptor list reserves the number of
-whole prefix and surviving suffix descriptors plus two. At
-most two joins are possible at the new boundaries. This
-reserves at most q+4 slots. Reject any such reservation above
-floor(Int.max / descriptor size), even if later joins might
-have reduced it.
+cost O(1+O+A+p).
 
-Edits cost O(1+p+k) amortized and O(1+p+k+A) worst case on
-addition-buffer growth. Extra storage is O(1+q+k) plus O(A)
-if growth copies the earlier additions. Explicitly guard
-doubling near Int.max. Erasure costs O(1+p) even in the worst
-case. Repeated scattered edits can fragment to a piece per
-byte and incur quadratic work. Repeated replacement can retain
+Edits cost O(1+log(p+1)+k) amortized, independent of the number of
+pieces replaced. The worst case is O(1+p+k+A), when the addition
+buffer grows or dead nodes are dropped. Extra storage for that
+call is O(1+k), plus O(A) or O(p) in those two cases. Recursion
+depth is O(log(p+1)). Reject a node List that could exceed
+floor(Int.max / node size) and explicitly guard doubling near
+Int.max. Erasure costs O(1+log(p+1)) amortized and O(1+p) in the
+worst case. Repeated scattered edits can fragment to a piece per
+byte. Repeated replacement can retain
 arbitrarily more bytes than the current document.
 
 ## Checks
 
-Five native cases include 3,150 two-edit histories on a
+Six native cases include 3,150 two-edit histories on a
 six-byte original and a 4,096-edit stream from seed 7901.
 After each edit compare the document to independent List
 splices, walk every physical range in both backing streams,
-audit every cumulative end and compare all indexed reads.
+audit every height, subtree length and count, and compare all
+indexed reads. Erase wide random ranges from 6,000 pieces.
 Check 513 consecutive appends coalesce, then force 1,025 live
 pieces and undo the interleaved insertions by deleting in
 reverse order. The addition stream still contains all inserted

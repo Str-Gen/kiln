@@ -4102,7 +4102,8 @@ timing, then emit the final piece and byte counts.
 
 At n = 65,537 the local stream retained three pieces after 256
 edits. The scattered stream retained 509–513. The timing includes
-rebuilding descriptors at each edit. The original source stays
+rebuilding descriptors at each edit. These timings predate the
+balanced tree of pieces that replaced the flat list. The original source stays
 fixed while inserted bytes accumulate. Intel outputs and timing keys matched.
 
 | n / case | Intel Mojo | AMD Mojo |
