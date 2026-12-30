@@ -308,6 +308,7 @@ test-f-series = { depends-on = [
     "test-sample-scatter",
     "test-sample-sort",
     "test-uri-user",
+    "test-uri-password",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -611,6 +612,7 @@ example-f-series = { depends-on = [
     "example-sample-scatter",
     "example-sample-sort",
     "example-uri-user",
+    "example-uri-password",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1214,6 +1216,8 @@ test-sample-sort = "mojo run -I src tests/test_sample_sort.mojo"
 example-sample-sort = "mojo run -I src examples/sample_sort.mojo"
 test-uri-user = "mojo run -I src tests/test_uri_user.mojo"
 example-uri-user = "mojo run -I src examples/uri_user.mojo"
+test-uri-password = "mojo run -I src tests/test_uri_password.mojo"
+example-uri-password = "mojo run -I src examples/uri_password.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

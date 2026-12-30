@@ -12118,3 +12118,6 @@ Use `""` for the empty string.
 F301 uses `set_encoded_user` and `remove_userinfo` with empty,
 `x`, `%40%3a`, `%00%2f`, `!$&'()*+,;=` and `a.B_c~d-`.
 All 5,094 pairs of buffers matched.
+
+F302 uses `set_encoded_password` and `remove_password` with
+the F301 values plus `:` and `a::b%40`. All 6,792 pairs matched.

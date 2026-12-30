@@ -32,3 +32,14 @@ user text, set the user to empty instead.
 
 [Runnable example](../examples/uri_user.mojo) ·
 [Boost.URL comparison](references.md#uri-authority-field-edits)
+
+## F302 · Encoded password
+
+`set_encoded_password(value)` preserves user text and replaces
+everything from its first raw colon up to the at sign. A password
+may itself contain colons. A missing user becomes empty and an
+empty password retains its colon. `remove_password()` removes only
+the colon and password, retaining the user and `@`, even when empty.
+All storage is ordinary URI text. The editor performs no redaction.
+
+[Runnable example](../examples/uri_password.mojo)

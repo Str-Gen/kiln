@@ -209,6 +209,27 @@ struct URIEditor[width: Int = 1](Copyable, Movable, Sized):
             self._start(), end, "", value, "@" if host == self._start() else ""
         )
 
+    def set_encoded_password(
+        mut self, value: ImmSpan[UInt8, _]
+    ) raises URLError:
+        """Set a possibly empty password, creating empty user text if needed.
+
+        Accept raw colons. O(a+k+1) time and space for authority and
+        input, plus a possible path copy when creating an authority.
+        """
+        _validate(value, 0, len(value), _Chars.userinfo)
+        var end, host = self._userinfo_ends()
+        if host == self._start():
+            self._field(end, end, ":", value, "@")
+        else:
+            self._field(end, host - 1, ":", value, "")
+
+    def remove_password(mut self):
+        """Remove a present password, keeping @. O(a+1) time and space."""
+        var end, host = self._userinfo_ends()
+        if host != self._start():
+            self._drop_field(end, host - 1)
+
     def remove_userinfo(mut self):
         """Drop user, password and @ if present. O(a+1) time and space."""
         var _, host = self._userinfo_ends()
