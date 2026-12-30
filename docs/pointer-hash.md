@@ -133,3 +133,19 @@ representative of each key and follow F377 costs, address stability
 and borrowing rules. The underlying map prepares a slot and finishes
 any growth before taking an owner from the optional. There is no
 fallible step between taking the owner and filling the slot.
+
+## F379 · Recover an object and its stored key
+
+`s.extract(key)` returns the removed OwnedPointer and
+`s.extract_entry(key)` returns a HashEntry with the actual cached
+key and owner. Both return None on a miss, including empty input.
+An equal lookup key may have a different representation. Neither
+operation projects again. End borrows before extracting. A returned
+object is independent of the set and may be edited and reinserted
+under a different key. The cached key in an extracted entry records
+the projection before removal and does not track later edits.
+
+One probe finds the resident slot, which becomes a tombstone
+without changing capacity. This preserves the search path for
+later collisions and the addresses of all objects. Expected O(1)
+work, worst O(1+C), and O(1) scratch with the F325 assumptions.

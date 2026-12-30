@@ -279,3 +279,19 @@ struct PointerHashSet[
             return False
         var key = Self.Policy.key(pending.value()[])
         return self._index.try_insert(key^, pending)
+
+    def extract_entry(
+        mut self, key: Self.Key
+    ) -> Optional[HashEntry[Self.Key, OwnedPointer[Self.Element]]]:
+        """Remove and return the cached key and owner without projecting.
+
+        Borrow key. A miss, including empty input, gives None.
+        Keep capacity. Expected O(1), worst O(1+capacity).
+        """
+        return self._index.extract_entry(key)
+
+    def extract(
+        mut self, key: Self.Key
+    ) -> Optional[OwnedPointer[Self.Element]]:
+        """Remove and return only the owner. Same rules as extract_entry."""
+        return self._index.extract(key)

@@ -13560,3 +13560,12 @@ until after the set check. Compare also its ID and allocation
 address at each failed insertion. All 16,384 traces agreed with
 this composition. Separately test a native retry after editing
 an immovable rejected object.
+
+For F379 insert every subset of ten distinct keys in ascending
+order using the F377 collision policy. Extract each key 0 through
+10 from a fresh set, using Boost find and release(iterator).
+Compare presence, address, ID, set size, remaining representatives
+and destruction totals after dropping the extracted owner and
+after dropping the set. All 11,264 traces agreed. Native tests
+add distinct but equal key representations and verify the removal
+of the original stored key, plus compile-time borrow invalidation.
