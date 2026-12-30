@@ -11137,3 +11137,13 @@ The native [model](../tests/continuous_interval_model.mojo) instead
 encodes every point and every intervening gap as distinct bits.
 A single set gap bit stands for infinitely many points. Compare
 ordered right-open cases against the pinned standard Interval.
+
+For F254 take a, b from −4 to 4, yielding 324 intervals. For
+each compare the 19-bit mask of point containment from −9 to 9
+and, for every other interval, subinterval containment using
+Boost contains. All 104,976 rows agreed. Compare the pinned
+Interval on ordered half-open inputs, with nonempty subintervals
+because its containment test compares endpoints even when empty.
+Native tests include scalar and SIMD tails at every length
+through two full vectors plus four, six dtypes, offset spans,
+a bounded copy, signed zero, infinities and NaN query points.

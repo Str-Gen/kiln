@@ -45,3 +45,33 @@ copied and duplicates both coordinates. The pinned
 `std.collections.interval.Interval` supports ordered [a,b)
 inputs with additional endpoint trait requirements. Its equality
 compares stored endpoints, including those of empty intervals.
+
+## F254 · Test membership and coverage
+
+[Example](../examples/interval_membership.mojo) · [Tests](../tests/test_interval_membership.mojo)
+
+`point in window` and `window.contains(point)` apply both endpoint
+tests. Each comparison is strict at an open end and permits equality
+at a closed end. `window.covers(part)` and `part in window` require
+both ends to enclose the corresponding ends of part. At equal
+coordinates, every endpoint included by part must also be included
+by window. Every window covers the empty set. These are O(1) tests
+plus coordinate comparisons. No argument is copied or retained.
+
+`IntervalPredicate(window)` takes an independent value snapshot of
+a numeric interval of ordinary integer or floating SIMD scalars.
+It implements [LanePredicate](sequence-rearrangement.md#stable-partition) and can select
+values in [bounded copies](bounded-selection.md). Construction,
+copying and storage cost O(1). Use non-NaN coordinates. Point
+queries including NaN return false for NaN lanes.
+
+- `matches[width](group)` returns one Boolean lane per input, at
+  O(width) work, independent of lane order.
+- `count[width](points)` borrows a read-only span for the call and
+  counts all the points inside, including repetitions. The default
+  width is one. Supply a power of two from 1 to 64. Empty input and
+  empty intervals yield zero. No padding or extra alignment required.
+  Each complete group contributes its mask population count and
+  remaining points use the scalar test. No group can contribute
+  more than its length. O(1+n) work, O(width) scratch and no
+  storage allocation.

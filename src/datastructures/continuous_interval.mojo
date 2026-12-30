@@ -1,4 +1,8 @@
 """Dense interval algebra. See docs/continuous-intervals.md."""
+from std.bit import pop_count
+from std.collections import ImmSpan
+from ._lane_mask import _lane_mask
+from .stable_partition import LanePredicate
 
 
 enum IntervalBounds(Equatable, ImplicitlyCopyable, Writable):
@@ -79,3 +83,102 @@ struct ContinuousInterval[T: Comparable & Movable & Deinitable](
             and self._low == other._low
             and self._high == other._high
         )
+
+    def contains(self, point: Self.T) -> Bool:
+        """Test the point against both boundaries without copying it."""
+        var after = (
+            point
+            >= self._low if self._bounds.includes_lower() else point
+            > self._low
+        )
+        var before = (
+            point
+            <= self._high if self._bounds.includes_upper() else point
+            < self._high
+        )
+        return after and before
+
+    def _starts_no_later(self, other: Self) -> Bool:
+        return self._low < other._low or (
+            self._low == other._low
+            and (
+                self._bounds.includes_lower()
+                or not other._bounds.includes_lower()
+            )
+        )
+
+    def _ends_no_earlier(self, other: Self) -> Bool:
+        return self._high > other._high or (
+            self._high == other._high
+            and (
+                self._bounds.includes_upper()
+                or not other._bounds.includes_upper()
+            )
+        )
+
+    def covers(self, other: Self) -> Bool:
+        """Test set inclusion by borrow. Every interval covers the empty set."""
+        return other.is_empty() or (
+            self._starts_no_later(other) and self._ends_no_earlier(other)
+        )
+
+    def __contains__(self, point: Self.T) -> Bool:
+        """Equivalent to contains(point)."""
+        return self.contains(point)
+
+    def __contains__(self, other: Self) -> Bool:
+        """Equivalent to covers(other)."""
+        return self.covers(other)
+
+
+struct IntervalPredicate[d: DType](Copyable, LanePredicate, Movable):
+    """O(1) numeric snapshot for membership, counting and stable selection."""
+
+    comptime dtype = Self.d
+    var _low: Scalar[Self.d]
+    var _high: Scalar[Self.d]
+    var _left: Bool
+    var _right: Bool
+
+    def __init__(out self, window: ContinuousInterval[Scalar[Self.d]]):
+        """Copy the coordinates and inclusion decisions. Exclude NaN endpoints.
+        """
+        self._low = window.lower()
+        self._high = window.upper()
+        self._left = window.bounds().includes_lower()
+        self._right = window.bounds().includes_upper()
+
+    @inline(.always)
+    def matches[width: Int](self, x: SIMD[Self.d, width]) -> SIMD[.bool, width]:
+        """Classify independent lanes in O(width) work. NaN points miss."""
+        var lower = x.ge(self._low) if self._left else x.gt(self._low)
+        var upper = x.le(self._high) if self._right else x.lt(self._high)
+        return lower & upper
+
+    def count[width: Int = 1](self, points: ImmSpan[Scalar[Self.d], _]) -> Int:
+        """Count matches in a borrowed span, zero for empty input.
+
+        Width is a power of two in 1..64. O(1+n) work, O(width)
+        scratch, no extra alignment or padding. Nothing is retained.
+        """
+        comptime assert width in (
+            1,
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+        ), "invalid interval width"
+        var total = 0
+        var i = 0
+        comptime if width > 1:
+            while len(points) - i >= width:
+                # SAFETY: all lanes are in the span at scalar alignment.
+                var group = points.unsafe_ptr().unsafe_load[width=width](i)
+                total += Int(pop_count(_lane_mask(self.matches[width](group))))
+                i += width
+        while i < len(points):
+            total += Int(self.matches[1](points[i]))
+            i += 1
+        return total
