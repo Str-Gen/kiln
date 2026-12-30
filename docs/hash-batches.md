@@ -88,3 +88,28 @@ takes expected O(S) amortized time with well-distributed hashes.
 A single merge may additionally rebuild the target. Use O(1) scratch
 outside those rebuilds. The source retains its deletion markers
 and future insertions may reuse or clean them.
+
+## F252 · Read bounded pages
+
+[Example](../examples/hash_entry_cursor.mojo) · [Tests](../tests/test_hash_entry_cursor.mojo)
+
+`table.entry_cursor()` borrows the map read-only. End the borrow
+before any mutation, move or drop. A cursor copy shares the borrow
+and advances independently. Use `remaining()` for the number of
+unread entries. Construction, copying and this query take O(1).
+
+`cursor.read(destination)` replaces the first
+`min(len(destination), remaining())` initialized rows of a mutable
+span of HashEntry and returns that count. Retain the output as
+independent copies, with the key and value types' copying semantics.
+Unused output slots are unchanged. Empty output and exhausted cursors
+make no progress. The order matches `entries()` on the same unmodified
+map. No order across different maps or layouts is promised.
+
+Each read scans from the first unexamined slot. Decrement the exact
+remaining count once per live slot, never for a deletion marker.
+Each live pair is therefore copied once over the traversal. An
+individual read costs O(1+slots examined), worst O(1+capacity),
+plus copying and replacement costs. Zero-capacity reads take O(1).
+Total work over p calls is O(p+capacity) plus element costs. Scratch
+is O(1) beyond the supplied buffer and any per-element allocations.

@@ -11078,3 +11078,40 @@ Use insert_or_assign to populate, then merge and compare size delta
 and every pair on both sides, ordered by key. All 3,200 states
 matched. Native checks repeat merge, reverse the direction, count
 copies and check alias rejection.
+
+For F252 reserve 1,025 rows, using both F249 hashes and all five
+widths. Insert or assign the full batch for b = 0 through 127,
+then erase as in F249. Compare read counts for every page and the
+sorted union of those pages with entire Boost iterator traversals
+broken into pages of 1, 3, 7, 32 or 128 rows. All 6,400 states
+matched. Native checks also require the same order as entries(),
+no duplicate keys, independent progress, preserved spare slots
+and rejection of simultaneous table mutation.
+
+### Hash batch timing procedure
+
+Use [hash_batches.mojo](../benchmarks/hash_batches.mojo) and a
+Boost unordered_flat_map of signed 64-bit keys and values.
+Populate n pairs (i, 3i+1) starting from zero, n in 7, 65, 257,
+1,027, 4,099 and 65,539. For modes 0–4 use the driver's exact
+64-bit mix with seed 20261230 and declare is_avalanching in Boost
+to skip extra mixing. Repeat through 1,027 with a constant all-ones
+digest (modes 10–14). Kiln widths are 1, 8, 16, 32, 64. Use Dict
+with its own hasher for the ordinary modes except merge.
+
+- Mode 0 includes creating, inserting into and dropping a fresh map.
+  Mode 1 repeats range insertion on an existing full key set. Use
+  Boost range insert and Dict.setdefault for both. Mode 2 repeats
+  the assignments on that same set with insert_or_assign or Dict
+  subscripting. Consume the length plus the value at key floor(n/2).
+- Mode 3 merges a full copy into an empty reserved target and back.
+  Consume the sum of the two transferred counts. No allocation or
+  capacity equivalence is assumed between implementations.
+- Mode 4 fills an existing 31-row buffer until exhaustion using
+  the cursor, a Boost iterator or Dict.items(). Sum the keys and
+  values in every filled prefix. The required result is n(2n−1).
+
+Use the [shared procedure](f-series/verification.md) with
+max(2, floor(4096/n)) repetitions per sample, two warmups and seven
+recorded samples per process. For allocation probes use n through
+257, one sample, no warmup and one then two repetitions.

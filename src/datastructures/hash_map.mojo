@@ -1,6 +1,6 @@
 """Owning linear probing with optional SIMD control bytes."""
 from std.bit import count_trailing_zeros, prev_power_of_two
-from std.collections import ImmSpan
+from std.collections import ImmSpan, MutSpan
 from std.memory import pack_bits
 from std.sys import Endian, prefetch, size_of
 
@@ -29,6 +29,45 @@ struct _Slot[
     def __init__(out self):
         self.entry = None
         self.used = Array[Bool, Int(not Self.grouped)](fill=False)
+
+
+@fieldwise_init
+struct _EntryCursor[
+    K: Copyable & Deinitable,
+    V: Copyable & Deinitable,
+    grouped: Bool,
+    o: ImmOrigin,
+](Copyable, Movable):
+    """Borrow the same map and advance independently on an O(1) copy."""
+
+    var _slots: ImmSpan[_Slot[Self.K, Self.V, Self.grouped], Self.o]
+    var _at: Int
+    var _left: Int
+
+    def remaining(self) -> Int:
+        """Return the number of unread entries in O(1)."""
+        return self._left
+
+    def read(
+        mut self, destination: MutSpan[HashEntry[Self.K, Self.V], _]
+    ) -> Int:
+        """Replace the fitting prefix with copies in snapshot order.
+
+        Return the count, zero on empty input or output. O(1+slots
+        examined) plus element costs. No cursor storage allocation.
+        """
+        var count = min(self._left, len(destination))
+        var written = 0
+        while written < count:
+            # There are exactly _left live entries in the unread
+            # suffix. The map borrow keeps every slot fixed.
+            ref slot = self._slots[self._at]
+            self._at += 1
+            if slot.entry:
+                destination[written] = slot.entry.value().copy()
+                written += 1
+                self._left -= 1
+        return count
 
 
 struct HashMap[
@@ -548,6 +587,18 @@ struct HashMap[
                 self._controls[0][i] = 0
         self._size = 0
         self._occupied = 0
+
+    def entry_cursor(
+        self,
+    ) -> _EntryCursor[Self.K, Self.V, Self._grouped, origin_of(self._slots[0])]:
+        """Borrow for bounded reads in O(1), including empty tables.
+
+        End all cursor uses before mutation, move or drop. Consume all
+        n entries in O(capacity+calls) plus copy and replacement costs.
+        """
+        return _EntryCursor[
+            Self.K, Self.V, Self._grouped, origin_of(self._slots[0])
+        ](ImmSpan(self._slots), 0, self._size)
 
     def entries(self) -> List[HashEntry[Self.K, Self.V]]:
         """Return an independent owned snapshot in unspecified order.
