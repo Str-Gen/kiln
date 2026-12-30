@@ -1,0 +1,29 @@
+# Calling functions with heterogeneous tuples
+
+The [earlier adapters](function-adapters.md) work with individual
+arguments. Here the argument list is a value whose fields can have
+different types. See the [Boost procedures](references.md#boosthof-and-fusion-tuple-calls).
+
+## F293 · Unpack borrowed fields
+
+`unpack(f, args)` calls f exactly once with the fields of args in
+order. For `Tuple[]()` it calls f with no arguments. The callback
+takes each field by immutable borrow and may capture local state,
+return a movable result or raise. Propagate its result or failure.
+The caller keeps the tuple and can reuse it in either case. A
+callback cannot retain a field reference beyond the borrow. No
+element copy, move, allocation or destruction is required by unpack.
+
+On this pin `Tuple.consume_elements` visits fields individually by
+transfer and the splat operator accepts a VariadicPack. Build that
+pack one reference at a time. At depth i the pack has precisely
+fields 0 through i−1, with the original types and origins. Appending
+field i maintains the invariant. The last specialization checks
+each type and forwards the complete pack. There is no library
+arity limit. Compiler resources bound practical arities.
+
+For k fields there are k+1 specializations. Before inlining, forming
+all intermediate packs can take O(1+k²) reference slots and work.
+The final call uses k arguments. With a fixed tuple type the adapter
+overhead is constant, independent of the sizes of referenced data.
+These bounds exclude the callback.

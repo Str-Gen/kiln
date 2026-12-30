@@ -11906,3 +11906,23 @@ uint32 values 17i + 3 at 64-byte base alignment. Use n = 7,
 - For allocation counts keep sizes through 4,099, skip warmup
   and use one sample. Use one repetition in all modes, then two
   in all modes, then double only reuse and the two prepared scans.
+
+## Boost.HOF and Fusion tuple calls
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [HOF](https://github.com/boostorg/hof/tree/462ccc63df6f7e9d82a1d95afa705e2c9bb91f51)
+at `462ccc63df6f7e9d82a1d95afa705e2c9bb91f51` and
+[Fusion](https://github.com/boostorg/fusion/tree/017a8399fd62e81cf11ecea8c4063d055088458e)
+at `017a8399fd62e81cf11ecea8c4063d055088458e`, all under the
+Boost Software License 1.0. See
+`include/boost/hof/{unpack,unpack_sequence,arg,pack,partial}.hpp`
+and `include/boost/fusion/functional/adapter/fused.hpp`.
+Use the [shared procedure](f-series/verification.md) and 65,536
+tuples. For i from 0 to 65,535, take a = i mod 31, b = 17i mod
+257 in a unique owner and c = i mod 2 as a Boolean. Compute
+65537a + 3b + c, converting the Boolean to zero or one.
+
+For F293 invoke hof::unpack with a const tuple and a callable
+borrowing all three fields. Compare the result and the value behind
+the retained owner with the native output. Check zero arguments,
+throwing callbacks and capture effects independently in Mojo.
