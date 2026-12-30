@@ -2,6 +2,7 @@
 
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from std.collections import ImmSpan
+from std.memory import ArcPointer
 from std.sys import size_of
 from datastructures.sequences import _script_capacity
 from datastructures import (
@@ -307,6 +308,182 @@ def test_edit_boundaries_and_ties() raises:
     assert_equal(len(trailing), len(huge))
     assert_equal(trailing[0].source, 0)
     assert_equal(trailing[len(trailing) - 1].target, len(huge) - 1)
+
+
+def _costs(
+    a: ImmSpan[Int, _], b: ImmSpan[Int, _], replace: Bool
+) -> List[List[Int]]:
+    var table = List[List[Int]]()
+    for i in range(len(a) + 1):
+        var row = List[Int]()
+        for j in range(len(b) + 1):
+            var best = i + j
+            if i and j:
+                best = 1 + min(table[i - 1][j], row[j - 1])
+                if a[i - 1] == b[j - 1]:
+                    best = min(best, table[i - 1][j - 1])
+                elif replace:
+                    best = min(best, 1 + table[i - 1][j - 1])
+            row.append(best)
+        table.append(row^)
+    return table^
+
+
+def _split(a: List[Int], b: List[Int], replace: Bool) -> Int:
+    # The documented rule: first best cut of b opposite the middle of a.
+    var mid = len(a) // 2
+    var before = _costs(a[:mid], b, replace)
+    var c = a.copy()
+    var d = b.copy()
+    c.reverse()
+    d.reverse()
+    var after = _costs(ImmSpan(c)[: len(a) - mid], d, replace)
+    var cut = 0
+    for j in range(len(b) + 1):
+        if (
+            before[mid][j] + after[len(a) - mid][len(b) - j]
+            < before[mid][cut] + after[len(a) - mid][len(b) - cut]
+        ):
+            cut = j
+    return cut
+
+
+def _model_pairs(
+    a: List[Int], b: List[Int], x: Int, y: Int, mut out_pairs: List[Int]
+):
+    if len(a) > 1 and len(b) > 1:
+        var mid = len(a) // 2
+        var cut = _split(a, b, False)
+        _model_pairs(List(a[:mid]), List(b[:cut]), x, y, out_pairs)
+        _model_pairs(List(a[mid:]), List(b[cut:]), x + mid, y + cut, out_pairs)
+        return
+    for i in range(len(a)):
+        for j in range(len(b)):
+            if a[i] == b[j]:
+                out_pairs.append(x + i)
+                out_pairs.append(y + j)
+                return
+
+
+def _model_keeps(
+    a: List[Int], b: List[Int], x: Int, y: Int, mut out_pairs: List[Int]
+):
+    # Keeps and replacements of the documented script.
+    if len(a) > 1 and len(b) > 1:
+        var mid = len(a) // 2
+        var cut = _split(a, b, True)
+        _model_keeps(List(a[:mid]), List(b[:cut]), x, y, out_pairs)
+        _model_keeps(List(a[mid:]), List(b[cut:]), x + mid, y + cut, out_pairs)
+        return
+    if len(a) and len(b):
+        var count = len(out_pairs)
+        _model_pairs(a, b, x, y, out_pairs)
+        if len(out_pairs) == count:
+            out_pairs.append(x)
+            out_pairs.append(y)
+
+
+def test_witnesses_follow_the_documented_cuts() raises:
+    var state = UInt64(66)
+    for round in range(500):
+        var letters = 1 + round % 4
+        var a = List[Int]()
+        var b = List[Int]()
+        for _ in range(round % 41):
+            state = state * 6364136223846793005 + 1442695040888963407
+            a.append(Int((state >> 33) % UInt64(letters)))
+            # Mostly similar inputs, so the bands stay narrow.
+            var change = Int(state >> 45) % (2 if round % 5 == 0 else 14)
+            if change != 0:
+                b.append(a[len(a) - 1])
+            if change == 1:
+                b.append(Int((state >> 55) % UInt64(letters)))
+        for turn in range(2):
+            var longer = a.copy() if len(a) >= len(b) else b.copy()
+            var shorter = b.copy() if len(a) >= len(b) else a.copy()
+            var swapped = len(a) < len(b)
+            var expected = List[Int]()
+            _model_pairs(longer, shorter, 0, 0, expected)
+            var pairs = List[Int]()
+            for p in longest_common_subsequence(a, b):
+                pairs.append(p[1] if swapped else p[0])
+                pairs.append(p[0] if swapped else p[1])
+            assert_equal(pairs, expected)
+            expected.clear()
+            _model_keeps(longer, shorter, 0, 0, expected)
+            pairs.clear()
+            var steps = edit_script(a, b)
+            for step in steps:
+                if step.kind in (EditKind.keep, EditKind.replace):
+                    pairs.append(step.target if swapped else step.source)
+                    pairs.append(step.source if swapped else step.target)
+            assert_equal(pairs, expected)
+            _replay(a, b, steps)
+            assert_equal(common_subsequence_length(a, b), _table_length(a, b))
+            var d = _edit_table(a, b)
+            for k in [0, 1, d - 1, d, d + 1, len(a) // 4, len(a) // 4 + 1]:
+                if k >= 0:
+                    assert_equal(
+                        levenshtein_within(a, b, k).or_else(-1),
+                        d if d <= k else -1,
+                    )
+            if turn == 0:
+                swap(a, b)
+
+
+def test_frontier_and_table_on_longer_inputs() raises:
+    # Around the switch from a frontier to a table, in both orders.
+    var state = UInt64(7)
+    for round in range(120):
+        var a = List[Int]()
+        var b = List[Int]()
+        var rate = 1 + round % 24
+        for _ in range(180 + round % 60):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var x = Int((state >> 33) % 6)
+            a.append(x)
+            if (state >> 45) % 48 >= UInt64(rate):
+                b.append(x)
+            elif (state >> 57) & 1:
+                b.append(9)
+        var d = _edit_table(a, b)
+        assert_equal(levenshtein_distance(a, b), d)
+        assert_equal(levenshtein_distance(b, a), d)
+        for k in [d - 1, d, d + 40]:
+            var found = levenshtein_within(a, b, max(k, 0)).or_else(-1)
+            assert_equal(found, d if d <= max(k, 0) else -1)
+        var length = _table_length(a, b)
+        _verify_common(a, b, length)
+        _verify_common(b, a, length)
+        _replay(a, b, edit_script(a, b))
+
+
+@fieldwise_init
+struct _Counted(Copyable, Equatable):
+    var value: Int
+    var calls: ArcPointer[Int]
+
+    def __eq__(self, other: Self) -> Bool:
+        self.calls[] += 1
+        return self.value == other.value
+
+
+def test_similar_inputs_need_few_comparisons() raises:
+    var calls = ArcPointer(0)
+    var a = List[_Counted]()
+    for i in range(20000):
+        a.append(_Counted(i % 17, calls.copy()))
+    var b = a.copy()
+    _ = b.pop(15000)
+    b.insert(300, _Counted(40, calls.copy()))
+    b[9000].value = 41
+    assert_equal(levenshtein_distance(a, b), 3)
+    assert_equal(common_subsequence_length(a, b), 19998)
+    assert_equal(levenshtein_within(a, b, 5).or_else(-1), 3)
+    assert_true(calls[] < 40 * len(a))
+    assert_equal(len(longest_common_subsequence(b, a)), 19998)
+    assert_equal(len(edit_script(a, b)), 20001)
+    assert_true(calls[] < 120 * len(a))
 
 
 def main() raises:

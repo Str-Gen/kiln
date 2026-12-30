@@ -88,25 +88,44 @@ keeping these axes throughout and transposing pairs back on output.
 Use the prefix recurrence from CLRS, fourth edition, §14.4. Equal
 last elements can end an optimum by exchanging the last match
 or extending a shorter optimum. Otherwise omit at least one last
-element and take the better prefix. Store one row on the shorter
-axis, retaining just the overwritten diagonal for the next update.
+element and take the better prefix. Equivalently minimize the number
+d = m+n−2L of unpaired elements for sizes m≥n.
+
+For the length follow [Myers](https://doi.org/10.1007/BF01840446).
+After c omissions keep, for each diagonal i−j, the furthest row
+reached. One more omission moves to a neighboring diagonal, then
+equal elements extend it for free. At most n omissions come from the
+second input, so a step has at most min(n,c)+1 diagonals. Each of
+those extends over at most n matches in all. That is
+O(1+n(1+d)) time and O(min(n,d)+1) scratch, close to linear for
+similar inputs and O(1+mn) at worst. A diagonal costs more than a
+table cell. Once a call has visited mn/32 of them it fills one table
+row by row instead, which keeps the same bound.
+
 For reconstruction use Hirschberg's split. Halve the first range
 and compute forward and reverse rows. An increasing witness
 separates at some cut on the second axis. Any two witnesses on
 opposite sides of that cut concatenate, so maximize the sum of
 their lengths. Choose the smallest maximizing cut. A singleton
-takes its first available match.
+takes its first available match. A path that visits diagonal k omits
+at least |k| elements before and |m−n−k| after. So only the diagonals
+from (m−n−d)/2 to (m−n+d)/2 can hold a best cut, and rows cover just
+those min(n,d)+1 columns. This changes no witness.
 
-For sizes m≥n, work is O(1+mn). At each depth the first ranges
-have length at most ⌈m/2ᵈ⌉ and the second ranges are disjoint.
-The sum of their areas over the recursion is O(mn). Release both
-rows before descent. Handle empty-side cuts in a loop, so each
-stack frame strictly shrinks the second range. Peak scratch is
-O(n), including at most two rows of n indices and O(min(n,1+log m))
-frames. The output adds L pairs. A length call uses just one row.
+At depth p the first ranges have length at most ⌈m/2ᵖ⌉ and the
+costs d of the parts add up to at most the whole. Equal parts pair
+off directly. So the widths at one depth sum to at most 2d, and to
+n plus the number of parts, and reconstruction takes
+O(1+m(1+min(n,d))) time. Release both rows before descent. Handle
+empty-side cuts in a loop, so each stack frame strictly shrinks the
+second range. Peak scratch is O(min(n,d)+log m), including frames.
+The output adds L pairs.
 The tests exhaust all 16,129 ordered binary word pairs through
 length six against full tables, check both projections, and cover
-tie choice, aliased slices and a 65,539 by 2 rectangle.
+tie choice, aliased slices and a 65,539 by 2 rectangle. Seeded inputs
+of up to 41 symbols follow the stated cuts exactly, using full tables.
+Longer ones cross the switch to a table, and a counter bounds the
+comparisons on 20,000 symbols with three edits.
 
 For n=7,32,129,1025 use the C65 four-symbol generator with variants
 v and 2+v. Random uses two words of length n. Near copies the first
@@ -114,6 +133,9 @@ with the middle symbol changed by 1+v modulo four. Skew uses seven
 symbols for the second operand. Disjoint adds four to each symbol
 of the second. For second length b time max(2,min(4096,⌊262144/(nb)⌋))
 calls. Independently validate lengths with a full suffix table.
+
+The timings in C66 to C68 predate these output-sensitive versions.
+They describe full rows, and a band for the cutoff.
 
 On each CPU the length call had the lower median across all 16
 groups. At 1,025 by 1,025 the two live split rows use 16,400
@@ -144,27 +166,31 @@ Let m≥n be the lengths. Each prefix distance D(i,j) is at least
 the edit-distance problem in CLRS, fourth edition, chapter 14,
 condition on the last edit. An equal pair takes its diagonal
 distance by the common-suffix property. Otherwise add one to
-the minimum of diagonal, above and left. Keep the overwritten
-diagonal in a register. The smaller prefix dimensions bound it
-by max(i,j)−1, so that addition fits. The full computation takes
-O(1+mn) time and n integers, leaving column zero implicit.
+the minimum of diagonal, above and left.
 
-A path costing at most k stays in |i−j|≤k everywhere. Reject
-m−n>k immediately and use the exact row for k≥m. Otherwise
-store only that band in two buffers, each of min(n,2k+1)
-integers. Compute 2k+1 only when k<⌊n/2⌋ and clip the right edge
-before adding. Outside cells and larger distances become k+1,
-which fits here. Each row moves the left edge by at most one,
-so its first diagonal is in the previous row or column zero.
-All edit costs are nonnegative. Every successful path must visit
-every row, so a row entirely above k proves failure. Worst-case
-time is O(1+m min(n,1+k)). No result is approximate.
+Costs never decrease along a diagonal. So follow
+[Ukkonen](https://doi.org/10.1016/S0019-9958(85)80046-2) and keep,
+for each diagonal i−j, the furthest row reached within c edits. One
+more edit comes from the diagonal itself or a neighbor, and equal
+elements extend it for free. With a limit k on the distance, skip a
+diagonal that is more than k−c away from m−n, since it cannot return
+in time. That leaves at most min(c,n)+1 diagonals or so, each with at
+most n matches. For distance d and lengths m≥n this takes O(1+n(1+d))
+time and O(min(n,d)+1) scratch, O(1+mn) time at worst. Use k=m
+without a cutoff. With one, reject m−n>k immediately and stop after
+k edits, for O(1+n(1+min(k,d))) time.
+
+As in C66 a call without a small cutoff changes to a table after
+mn/32 diagonals. The table keeps the band of C66 for cost k, in one
+buffer. Cells outside it count as unreachable. No result is
+approximate.
 
 Relax every edge of the full edit graph in topological order for
 the 16,129 C66 pairs. Compare the exact answer and all eight
 thresholds 0…7, including every just-insufficient cutoff. Also
 check Int limits, 65,539-element narrow bands with mismatches at
 both ends and the byte distance from kitten to sitting.
+The seeded C66 inputs check the cutoffs around each distance too.
 Use C66's fixtures and max(2,min(4096,⌊1048576/(nb)⌋)) calls
 for k=3 versus computing the whole row and applying the same
 cutoff. Check the answer and both sides of the cutoff against
@@ -216,10 +242,13 @@ a singleton, use the first match, saving a replacement. Without
 a match, replace at the first opportunity. For transposed inputs
 swap both coordinates and exchange inserts with removals. Each
 transformed step follows the reverse correspondence at equal cost.
+A part of cost zero consists of keeps.
 
-The rectangle argument in C66 gives O(1+m+mn) time including
-output. Two rows and the halving recursion need O(n+log(m+1))
-scratch, and the script reserves m+n records. Replay all 16,129
+Find the distance d first. The band and the halving argument of C66
+then give O(1+m(1+min(n,d))) time including output, O(1+m+mn) at
+worst. If the search for d gives up, split the whole range with full
+rows, which give the cost of both parts. Rows and the recursion need
+O(min(n,d)+log(m+1)) scratch, and the script reserves m+n records. Replay all 16,129
 C66 pairs, checking cursor progress, unchanged keeps, final
 contents and exact costs against C67 and the full edit graph.
 Also test the three-way tie for [1,2] to [2,1], repeated
