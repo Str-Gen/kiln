@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E360 and
-F001–F204. The next groups are [exact binomial inference](../prompts/e-persistent.md#wave-91--exact-binomial-inference)
+for supported subsets and gaps by module. Kiln implements E001–E364 and
+F001–F204. The next groups are [sparse triangular solves](../prompts/e-persistent.md#wave-92--sparse-triangular-solves)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -81,6 +81,7 @@ are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
 | [Hyperbolic intervals and arctangent](../prompts/e-persistent.md#wave-88--hyperbolic-intervals-and-arctangent) | E349–E352 [Outward sinh, cosh, tanh and atan using fixed-point reduction](e-series/review-wave88.md) | [Hyperbolic intervals and arctangent](interval-hyperbolic.md) |
 | [Affine image sampling](../prompts/e-persistent.md#wave-89--affine-image-sampling) | E353–E356 [Inverse affine maps, nearest and bilinear sampling and clipped output](e-series/review-wave89.md) | [Affine image sampling](image-sampling.md) |
 | [Wide products](../prompts/e-persistent.md#wave-90--wide-products) | E357–E360 [Checked multiply-add and rounded product division on 128-bit words](e-series/review-wave90.md) | [Wide products](wide-products.md) |
+| [Exact binomial inference](../prompts/e-persistent.md#wave-91--exact-binomial-inference) | E361–E364 [One-sided bounds, central coverage and directional or equal-tail tests](e-series/review-wave91.md) | [Exact binomial inference](binomial-inference.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

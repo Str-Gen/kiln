@@ -206,6 +206,10 @@ Check each numerical contract for floating-point options such as
 | [Compute two large row offsets](wide-products.md) | `example-unsigned-multiply-add` |
 | [Scale a signed word with ties to even](wide-products.md) | `example-signed-product-division` |
 | [Retain the adjustment on an unsigned ratio](wide-products.md) | `example-unsigned-product-division` |
+| [Bound the delivery rate from below](binomial-inference.md) | `example-binomial-lower-bound` |
+| [Bound a defect rate after zero defects](binomial-inference.md) | `example-binomial-upper-bound` |
+| [Find an exact central interval](binomial-inference.md) | `example-binomial-interval` |
+| [Test a batch of null probabilities](binomial-inference.md) | `example-binomial-test` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
