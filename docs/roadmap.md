@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E268 and
-F001–F204. The next groups are [checked numeric conversions](../prompts/e-persistent.md#wave-68--checked-numeric-conversions)
+for supported subsets and gaps by module. Kiln implements E001–E272 and
+F001–F204. The next groups are [signed array views](../prompts/e-persistent.md#wave-69--signed-array-views)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -58,6 +58,7 @@ are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
 | [Alternative expansions and quadrature](../prompts/e-numerics.md#wave-65--alternative-expansions-and-quadrature) | E257–E260 [Engel and Lüroth digits, nested cubature and box integration](e-series/review-wave65.md) | [Exact prefixes and budgets](alternative-quadrature.md) |
 | [Elliptic complements](../prompts/e-numerics.md#wave-66--elliptic-complements) | E261–E264 [Carlson RG, Legendre D, Jacobi zeta and Heuman’s lambda](e-series/review-wave66.md) | [Real arcs and endpoints](elliptic-complements.md) |
 | [Weighted tails](../prompts/e-persistent.md#wave-67--weighted-tails) | E265–E268 [Weighted cuts, whole and coherent means with variates](e-series/review-wave67.md) | [Exact mass and ties](weighted-tails.md) |
+| [Checked numeric conversions](../prompts/e-persistent.md#wave-68--checked-numeric-conversions) | E269–E272 [Checked floating destinations and SIMD diagnostics](e-series/review-wave68.md) | [Range and precision](float-conversion.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

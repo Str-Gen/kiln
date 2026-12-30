@@ -114,6 +114,10 @@ Check each numerical contract for floating-point options such as
 | [Average whole tail observations](weighted-tails.md) | `example-weighted-tail-mean` |
 | [Track associated tail columns](weighted-tails.md) | `example-weighted-tail-variates` |
 | [Interpolate at the exact requested mass](weighted-tails.md) | `example-coherent-tail` |
+| [Convert integers to floating point](float-conversion.md) | `example-integer-to-float` |
+| [Check floating-point narrowing](float-conversion.md) | `example-float-narrowing` |
+| [Choose exact or saturating casts](float-conversion.md) | `example-float-cast-mode` |
+| [Inspect active conversion lanes](float-conversion.md) | `example-float-cast-lanes` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

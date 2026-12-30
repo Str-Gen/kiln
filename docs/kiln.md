@@ -90,6 +90,7 @@ stems. The initializer remains the compatibility layer.
 | byte tokenization | literal_search, char_tokens, offset_tokens, trim_runs | [Lazy literal matches and gaps, separators, field schedules and run compression](tokenization.md) |
 | sequence queries | quantifiers, reverse_search, partition_queries, sorted_until, _lane_search | [Quantifiers, backward matches, partition lookup and prefix checks](sequence-queries.md) |
 | conversion | numeric_cast, integer_rounding, clamp_range, endian_batch, _wire_groups | [Checked conversion and clipping](numeric-conversion.md), [packed fields](endian.md) |
+| floating conversions | float_conversion | [Checked numeric conversions](float-conversion.md) |
 | graph metrics | degree_centrality, sloan_ordering, edge_coloring, mean_cycle | [Counts, ordering, colors and exact cycle witnesses](graph-metrics.md) |
 | polylines | polyline_transform, polyline_distance | [Vertex selection, subdivision and discrete distances](polyline-geometry.md) |
 | byte expressions | byte_regex, _regex_compile | [Compile, match, locate and replace byte patterns](byte-regex.md) |

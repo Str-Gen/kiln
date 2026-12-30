@@ -38,9 +38,24 @@ binary16, binary32 and binary64.
 | E271 | Compile-time exact and saturating conversions | Compare mathematical representability and endpoint clipping independently of the cast result. |
 | E272 | Active SIMD conversion masks and owned span output | Cover scalar equivalence, arbitrary inactive lanes, misalignment, short tails and first-error order. |
 
+## Wave 69 · Signed array views
+
+[Boost.MultiArray](https://github.com/boostorg/multi_array/tree/a31951fd81aaf02530f3819681b0b79250cde79f/include/boost/multi_array)
+supports nonzero bases, descending storage and signed slicing.
+Extend [TensorView](../docs/multi-array.md) with an origin-preserving
+wrapper. Keep the existing zero-based slice checks intact. Use
+absolute offsets in the original span to compare across transformations.
+
+| ID | Contract | Check |
+|---|---|---|
+| E273 | Per-axis signed bases, scalar and SIMD lookup | Verify aliases, shifted boundaries, extreme labels and padded permutations. |
+| E274 | Reverse an axis with unchanged labels | Enumerate direction masks and test involution, packing and empty axes. |
+| E275 | Select a subarray by start, count and signed step | Independently enumerate endpoints, unused extreme steps, negatives and unaligned tails. |
+| E276 | Nest slices and fix an axis to reduce rank | Compare explicit coordinate chains, rank-two matrix aliases and origin rejection. |
+
 ## Following priorities
 
-Continue E273–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E277–E328 in [table order](persistent.md#blue1--24-waves).
 Add detailed contracts here as gaps are checked. When four rows
 remain, append eight new four-operation waves, keeping the IDs
 unique and prioritizing recurring uses, prerequisites and strong

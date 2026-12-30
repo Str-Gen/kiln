@@ -75,7 +75,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
 | `integer` | Implemented | [GCD and checked LCM](e-series/integer-factors.md), [Bézout coefficients](e-series/bezout.md), [power bounds](e-series/integer-bounds.md), [field masks](e-series/bit-field-masks.md) | General integer type selection |
-| `numeric/conversion` | Implemented | [Checked integer casts, rounding policies and lane errors](numeric-conversion.md) | Floating destinations and user-defined numeric types |
+| `numeric/conversion` | Implemented | [Checked numeric conversions](float-conversion.md), [Checked integer casts, rounding policies and lane errors](numeric-conversion.md) | User-defined numeric types |
 | `rational`, `safe_numerics`, `logic` | Implemented | [Reduced fractions and checked integers](checked-values.md), [three-valued logic](packed-masks.md) | User-defined promotion policies |
 | `numeric/interval` | Implemented | [Closed intervals, outward rounding, division and Horner bounds](real-intervals.md) | Transcendental functions |
 | `units` | Implemented | [Static SI dimensions, derived quantities, scales and temperature](si-units.md) | Arbitrary systems of units |
