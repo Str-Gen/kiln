@@ -2910,6 +2910,9 @@ Native output normalization is inside timing. The reference
 pays for exact general polygon overlay on arbitrary-precision
 fractions. Both choices affect the measured differences.
 
+The native timings here predate the linear preparation and overlay.
+They describe the quadratic simplicity test and all-pairs clipping.
+
 The retained-lifetime replay matched on 157,608 lines and
 216 timing keys per host. For eight queries at n = 257 native
 medians with prepared operands were 158.938 µs on Intel and

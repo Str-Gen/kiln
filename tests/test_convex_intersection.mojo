@@ -9,6 +9,8 @@ from datastructures import (
     PointLocation,
     segment_intersection,
     doubled_signed_area,
+    ring_convexity,
+    ring_simplicity,
 )
 
 comptime P = IntPoint
@@ -152,6 +154,139 @@ def test_homogeneous_determinants_and_near_ties() raises:
     assert_true(_left(p, q, c))
     assert_true(not _left(p, c, q))
     assert_true(not _left(a, p, c))
+
+
+def _refusal(ring: List[P]) -> String:
+    try:
+        _ = ConvexPolygon(ring)
+    except e:
+        return String(e)
+    return ""
+
+
+def test_preparation_on_every_grid_walk() raises:
+    var accepted = 0
+    var count = 729
+    for n in range(3, 6):
+        for code in range(count):
+            var digits = code
+            var ring = List[P]()
+            for _ in range(n):
+                ring.append(P(digits % 3, digits // 3 % 3))
+                digits //= 9
+            var expected = String("")
+            if not ring_simplicity(ring).simple:
+                expected = "expected a simple polygon"
+            elif not ring_convexity(ring).convex:
+                expected = "expected a convex polygon"
+            assert_equal(_refusal(ring), expected)
+            if expected == "":
+                accepted += 1
+                assert_equal(len(ConvexPolygon(ring)), len(convex_hull(ring)))
+        count *= 9
+    assert_true(accepted > 1000)
+
+
+def test_turns_that_go_round_twice() raises:
+    var ring = convex_hull(
+        [P(0, 3), P(4, 0), P(8, 3), P(6, 8), P(2, 8), P(4, 9)]
+    )
+    var n = len(ring)
+    assert_equal(n, 6)
+    assert_equal(_refusal(ring), "")
+    var twice = List[P]()
+    for i in range(2 * n):
+        twice.append(ring[i % n].copy())
+    assert_equal(_refusal(twice), "expected a simple polygon")
+    # Every turn is to the left and no vertex repeats.
+    var star: List[P] = [P(0, 3), P(8, 3), P(2, 8), P(4, 0), P(6, 8)]
+    for _ in range(2):
+        assert_equal(_refusal(star), "expected a simple polygon")
+        star.reverse()
+
+
+struct _Random:
+    var state: UInt64
+
+    def __init__(out self, seed: UInt64):
+        self.state = seed
+
+    def below(mut self, n: Int) -> Int:
+        self.state = self.state * 6364136223846793005 + 1442695040888963407
+        return Int((self.state >> 33) % UInt64(n))
+
+
+def _shape(mut random: _Random, count: Int, side: Int) raises -> List[P]:
+    # Points near a parabola pair give many corners. Others give few.
+    var points = List[P]()
+    var x = random.below(3 * side)
+    var y = random.below(2 * side * side)
+    for _ in range(count):
+        var t = random.below(2 * side + 1) - side
+        var up = Bool(random.below(2))
+        var bend = side * side - t * t
+        points.append(P(x + t, y + (bend if up else -bend)))
+    return convex_hull(points)
+
+
+def _outside(polygon: List[Q], p: Q) -> Bool:
+    for i in range(len(polygon)):
+        if _left(polygon[(i + 1) % len(polygon)], polygon[i], p):
+            return True
+    return False
+
+
+def test_many_corners_against_all_contacts() raises:
+    var random = _Random(56)
+    var empty = 0
+    var solid = 0
+    for round in range(400):
+        var side = [2, 9, 40, 15000][round % 4]
+        var a = _shape(random, 3 + random.below(60), side)
+        var b = _shape(random, 3 + random.below(60), side)
+        if len(a) < 3 or len(b) < 3:
+            continue
+        var hits = List[Q]()
+        for pair in range(2):
+            var inner = a.copy() if pair else b.copy()
+            var outer: List[List[P]] = [b.copy() if pair else a.copy()]
+            for p in inner:
+                if point_in_polygon(p, outer) != PointLocation.outside:
+                    hits.append(Q(W(p.x), W(p.y)))
+        for i in range(len(a)):
+            for j in range(len(b)):
+                var h = segment_intersection(
+                    a[i], a[(i + 1) % len(a)], b[j], b[(j + 1) % len(b)]
+                )
+                if h.count:
+                    hits.append(Q(h.x, h.y, W(h.denominator)))
+        var first = ConvexPolygon(a)
+        var second = ConvexPolygon(b)
+        var got = first.intersection(second)
+        assert_true(got == second.intersection(first))
+        assert_equal(len(got) == 0, len(hits) == 0)
+        for i in range(len(got)):
+            assert_true(got[i] in hits)
+            if i:
+                assert_true(_before(got[0], got[i]))
+            if len(got) > 2:
+                assert_true(
+                    _left(
+                        got[i],
+                        got[(i + 1) % len(got)],
+                        got[(i + 2) % len(got)],
+                    )
+                )
+        for p in hits:
+            if len(got) > 2:
+                assert_true(not _outside(got, p))
+            else:
+                assert_true(not _before(p, got[0]))
+                assert_true(not _before(got[len(got) - 1], p))
+        empty += Int(len(got) == 0)
+        solid += Int(len(got) > 2)
+    assert_true(empty > 20)
+    assert_true(solid > 100)
 
 
 def main() raises:

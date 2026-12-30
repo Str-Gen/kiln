@@ -21,13 +21,18 @@ independent. No float, tolerance or rescaling enters the API.
 
 ## Argument and bounds
 
-Apply [D53](ring_simplicity.md) and [D54](ring_convexity.md)
-during construction. Flat vertices form straight continuations.
-Retain corners with nonzero turn in two passes so the allocation
-matches the exact number n of corners. Preparation takes O(r²+1)
-time for r input entries, O(1) scratch and O(n) owned space. A
-copy takes O(n) time and space. The pinned stdlib supplies List
-and stable merge sort but no convex polygon overlay.
+Read the turn at each vertex during construction. The ring is convex
+exactly when no edge is zero, none reverses, all nonzero turns have
+one sign and the edge directions go round once. Since each turn is
+below a half circle, count rounds by entries into the upper half
+plane. Flat vertices form straight continuations. Retain corners with
+nonzero turn, starting from the least (x,y), in two passes so the
+allocation matches the exact number n of corners. Preparation takes
+O(1+r) time for r accepted entries, O(1) scratch and O(n) owned
+space. A rejected ring runs the [D53](ring_simplicity.md) sweep to
+tell the two errors apart, in O(r log r) time and O(r) scratch. A
+copy takes O(n) time and space. The pinned stdlib supplies List but
+no convex polygon overlay.
 
 A counterclockwise convex polygon is the intersection of the
 closed left half-planes of its directed edges. Clip each edge
@@ -41,17 +46,24 @@ since any interior point of a positive-length interval is a
 proper convex combination. This covers containment, common
 edges and isolated contacts.
 
-Stable-sort the endpoints by exact x then y and perform both
-[B25](convex_hull.md) chain scans skipping duplicates. Remove
+Most half-planes cannot matter. Split each polygon into a lower and an
+upper chain by x, without vertical edges. Above any x the window lies
+between one edge of each chain. So a nonvertical edge needs only the
+window's x range and the window edges whose closed x ranges touch its
+own. A merge along each pair of chains finds those. It visits O(n+m)
+pairs because edges of one chain meet only at their ends. A polygon
+has at most two vertical edges, clipped against the whole window.
+
+Each chain yields its endpoints in (x,y) order. Merge these runs and
+perform both [B25](convex_hull.md) chain scans skipping duplicates. Remove
 non-left turns, drop the last point of each chain and concatenate.
 Handle zero or one distinct point separately. Thus collinear hits
 collapse to the minimum and maximum. Compact the output so a
 small contact does not keep a large sorting buffer alive.
 
-For n and m prepared corners the two clipping scans perform at
-most 2nm half-plane tests. At most k = 2(n+m) candidates enter
-the sort. Time is O(nm+k log(k+1)), with O(k) scratch and
-O(h) retained space for h output points. Each chain appends at
+For n and m prepared corners at most k = 2(n+m) candidates enter
+the constant number of merges. Time is O(n+m) in the worst case,
+with O(k) scratch and O(h) retained space for h output points. Each chain appends at
 most k points. Reject 2k beyond the signed byte limit divided by
 the size of RationalPoint before allocating. The sum n+m itself
 fits since each input List stores two machine words per point.
@@ -81,6 +93,9 @@ Compare the normalized B25 hull with both operand orders and check
 exact doubled areas on the scaled grid. Further probes exercise
 large coprime fractions, nearly indistinguishable points at the
 coordinate limit, reversed orientation, edge and point contacts,
-repeated queries after caller edits and malformed input.
+repeated queries after caller edits and malformed input. All grid walks
+of three to five points check acceptance and both errors against D53
+and D54. Seeded polygons of up to 60 corners compare with every
+contained vertex and pairwise contact.
 
 See [comparison](horizon.md#d56).

@@ -67,6 +67,17 @@ def _sweep_conflict(ring: ImmSpan[IntPoint, _]) raises -> Bool:
     return _sweep(edges, conflict)
 
 
+def _is_simple(ring: List[IntPoint]) raises -> Bool:
+    # The decision of ring_simplicity without its search for a witness.
+    var n = _ring_size(ring)
+    if n < 3:
+        return False
+    for i in range(n):
+        if _same_vertex(ring[i], ring[i + 1 if i + 1 < n else 0]):
+            return False
+    return not _sweep_conflict(Span(ring)[:n])
+
+
 @fieldwise_init
 struct _Box(ImplicitlyCopyable):
     var left: Int
