@@ -214,6 +214,10 @@ Check each numerical contract for floating-point options such as
 | [Back-substitute an upper triangle](csr-solve.md) | `example-csr-upper-solve` |
 | [Solve the transposed system](csr-solve.md) | `example-csr-transpose-solve` |
 | [Solve five columns at once](csr-solve.md) | `example-csr-batch-solve` |
+| [Smooth across a periodic seam](circular-transforms.md) | `example-circular-convolution` |
+| [Recover a periodic delay](circular-transforms.md) | `example-circular-correlation` |
+| [Match a finite template](circular-transforms.md) | `example-linear-correlation` |
+| [Separate DC and Nyquist energy](circular-transforms.md) | `example-energy-spectrum` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
