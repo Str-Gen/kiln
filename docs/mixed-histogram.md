@@ -177,8 +177,10 @@ the corresponding complete destination block. For `CountBins`,
 widths 2, 4, 8 and 16 merge independent lanes using only UInt64
 alignment. A wrapped sum is smaller than the first addend in
 exactly the overflowing lanes. Check all lanes before storing.
-Width one (default), tails, lost and other policies merge scalar
-cells. No vector crosses a block end.
+Width one (default), tails and other policies merge scalar
+cells. Discarded counts can use the same checked group sum
+as [projection](#e296--project-or-reorder-axes). No vector
+crosses a block end.
 
 For s source and t result cells the work is O(r+s) plus classifier
 copies, as t ≤ s. The result owns O(r+t) storage plus copies of
@@ -219,8 +221,16 @@ so every destination group sees its source cells in row-major
 order, even under a permutation. If the destination stride is
 one, the [slice kernel](#e295--window-a-dimension) can merge a
 contiguous row. Specify `width=1` (default), 2, 4, 8 or 16 after
-the dimensions. A zero or nonunit stride uses ordered scalar
-updates.
+the dimensions. For a stride above one use scalar updates.
+
+For zero destination stride, accumulate an entire row locally.
+Merge general policies sequentially into the previous row's
+result. With `CountBins`, accumulate full vectors lane by lane
+using checked addition. Merge the lane sums into the previous
+value, then process the scalar tail. All inputs are nonnegative.
+Every intermediate sum in any order is bounded above by the
+exact final sum. Overflow therefore occurs in either grouping
+exactly when the result is out of range.
 
 For r source axes, v visited cells and t result slots, the work
 is O(r+v+t) plus selected axis copies for fixed-cost cells.

@@ -186,5 +186,21 @@ def test_checked_collision() raises:
         _ = transposed.project[0]()
 
 
+def test_collapsed_overflow_and_long_prefixes() raises:
+    comptime for w in [1, 2, 4, 8, 16]:
+        for offset in [1, w, 2 * w, 2 * w + 2]:
+            var h = MixedHistogram(
+                MixedAxes((IntegerAxis(0, 2), IntegerAxis(0, 2 * w + 3)))
+            )
+            _ = h.fill((0, 0), UInt64.max - 1)
+            _ = h.fill((0, offset))
+            var col = h.project[0, width=w]()
+            assert_equal(col.at([0]), UInt64.max)
+            _ = h.fill((0, offset))
+            with assert_raises(error=HistogramError.count_overflow):
+                _ = h.project[0, width=w]()
+            assert_equal(h.at([0, offset]), UInt64(2))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

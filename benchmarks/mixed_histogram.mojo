@@ -91,14 +91,6 @@ def reductions(n: Int) raises:
         except:
             abort("construct")
 
-    def collapse(i: Int) {imm h} -> Int:
-        try:
-            var a = h.project[1, 0]()
-            keep(a)
-            return Int(a.at([1, 0]) + 3 * a.at([4, 24]))
-        except:
-            abort("collapse")
-
     def reorder(i: Int) {imm h, imm n} -> Int:
         try:
             var a = h.project[3, 1](inner=True)
@@ -108,9 +100,16 @@ def reductions(n: Int) raises:
             abort("reorder")
 
     measure("construct", n, "kiln", reps * 4, construct)
-    measure("collapse", n, "kiln", reps, collapse)
     measure("reorder", n, "kiln", reps, reorder)
     comptime for w in [1, 4, 8, 16]:
+
+        def collapse(i: Int) {imm h} -> Int:
+            try:
+                var a = h.project[1, 0, width=w]()
+                keep(a)
+                return Int(a.at([1, 0]) + 3 * a.at([4, 24]))
+            except:
+                abort("collapse")
 
         def project(i: Int) {imm h, imm n} -> Int:
             try:
@@ -130,6 +129,7 @@ def reductions(n: Int) raises:
             except:
                 abort("slice")
 
+        measure("collapse", n, String("w", w), reps, collapse)
         measure("project", n, String("w", w), reps, project)
         measure("slice", n, String("w", w), reps, window)
 

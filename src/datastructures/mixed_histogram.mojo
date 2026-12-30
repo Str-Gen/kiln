@@ -8,6 +8,37 @@ from .mixed_axes import MixedAxes
 from .multi_array import MultiArray
 
 
+def _fold_row[
+    P: HistogramAccumulator, width: Int
+](
+    initial: P.Cell, src: List[P.Cell], start: Int, n: Int
+) raises HistogramError -> P.Cell:
+    # Accumulate in a local cell, even for width one. The destination
+    # already contains the contribution of every previous row.
+    var result = initial
+    var i = 0
+    comptime if P == CountBins and width > 1:
+        if n >= width:
+            # Counts are nonnegative. The exact sum fits iff every
+            # partial sum fits, in any grouping. Check both levels.
+            var lanes = SIMD[DType.uint64, width](0)
+            var ptr = rebind[List[UInt64]](src).unsafe_ptr()
+            while i <= n - width:
+                # The caller supplies n elements starting at start.
+                var v = ptr.unsafe_load[width=width, alignment=8](start + i)
+                var total = lanes + v
+                if total.lt(lanes).reduce_or():
+                    raise HistogramError.count_overflow
+                lanes = total
+                i += width
+            comptime for j in range(width):
+                result = P.merge(result, rebind[P.Cell](lanes[j]))
+    while i < n:
+        result = P.merge(result, src[start + i])
+        i += 1
+    return result
+
+
 def _merge_row[
     P: HistogramAccumulator, width: Int
 ](
@@ -125,7 +156,7 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
 
     def _slot(self, bins: Self.Indices) -> Int:
         var slot = 0
-        for d in range(Self.rank):
+        comptime for d in range(Self.rank):
             var u = Int(self._flows[d].underflow)
             if bins[d] < -u or bins[d] >= self._cells._layout.shape[d] - u:
                 return -1
@@ -142,6 +173,7 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
             raise HistogramError.invalid_index
         return Self.P.result(self._cells._data[slot])
 
+    @inline(.always)
     def fill(
         mut self, point: Self.Point, amount: Self.P.Input
     ) raises HistogramError -> Bool:
@@ -186,6 +218,7 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
         if begin < 0 or begin >= end or end > self._schema._sizes[d]:
             raise HistogramError.invalid_window
         var axes = self._schema.copy()
+        axes._windowed = True
         axes._first[d] += begin
         var size = end - begin
         axes._sizes[d] = size
@@ -219,8 +252,9 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
                             stride,
                         )
                     else:
-                        for k in range(start, start + stride):
-                            lost = Self.P.merge(lost, self._cells._data[k])
+                        lost = _fold_row[Self.P, width](
+                            lost, self._cells._data, start, stride
+                        )
         return dst^, Self.P.result(lost)
 
     comptime _Axis[d: Int]: BinningAxis = Self.Axes[d]
@@ -257,6 +291,7 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
             ](self._schema._axes[dims[i]]).copy()
         )
         var axes = R.Schema(chosen^)
+        axes._windowed = self._schema._windowed
         var flags = R.Flows(fill=FlowBins(False, False))
         comptime for i in range(dims.length):
             axes._first[i] = self._schema._first[dims[i]]
@@ -300,6 +335,10 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
             if steps[last] == 1:
                 _merge_row[Self.P, width](
                     dst._cells._data, pos, self._cells._data, src, n
+                )
+            elif steps[last] == 0:
+                dst._cells._data[pos] = _fold_row[Self.P, width](
+                    dst._cells._data[pos], self._cells._data, src, n
                 )
             else:
                 for i in range(n):

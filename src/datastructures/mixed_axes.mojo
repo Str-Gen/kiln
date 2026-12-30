@@ -79,6 +79,7 @@ struct MixedAxes[*Axes: BinningAxis](Copyable, Movable):
     var _axes: Tuple[*Self.Axes]
     var _first: Self.Indices
     var _sizes: Self.Indices
+    var _windowed: Bool
 
     def __init__(out self, var axes: Tuple[*Self.Axes]):
         """Take the tuple and snapshot lengths in one query per axis."""
@@ -87,6 +88,7 @@ struct MixedAxes[*Axes: BinningAxis](Copyable, Movable):
         self._sizes = Self.Indices(fill=0)
         comptime for d in range(Self.rank):
             self._sizes[d] = len(axes[d])
+        self._windowed = False
         self._axes = axes^
 
     def source_axis[d: Int](self) -> Self.Axes[d]:
@@ -97,13 +99,18 @@ struct MixedAxes[*Axes: BinningAxis](Copyable, Movable):
         """Copy regular bin counts in O(rank)."""
         return self._sizes.copy()
 
+    @inline(.always)
     def indices(self, point: Self.Point) -> Self.Indices:
         """Classify once per axis and shift to the current bin windows."""
         var b = Self.Indices(fill=0)
         comptime for d in range(Self.rank):
-            var i = self._axes[d].index(
+            b[d] = self._axes[d].index(
                 rebind[Self.Axes[d].Coordinate](point[d])
             )
+        if not self._windowed:
+            return b^
+        comptime for d in range(Self.rank):
+            var i = b[d]
             if i < self._first[d]:
                 b[d] = -1 if Self.Axes[d].ordered else self._sizes[d]
             else:
