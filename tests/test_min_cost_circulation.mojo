@@ -191,5 +191,87 @@ def test_long_cycle_relaxation_in_both_edge_orders() raises:
         costs.reverse()
 
 
+def _certify(e: List[E], costs: List[Int64], d: List[Int64]) raises -> Bool:
+    # Feasibility plus the price inequalities prove optimality.
+    var n = len(d)
+    var plan = min_cost_circulation(n, e, costs, d)
+    if not plan.feasible:
+        assert_true(not feasible_circulation(n, e, d).feasible)
+        return False
+    var net = List[Wide](length=n, fill=0)
+    var total = Wide(0)
+    # The prices are distances from a free source, so one of them is zero
+    # and every other one is attained by a residual arc.
+    var tight = List[Bool](length=n, fill=False)
+    for v in range(n):
+        assert_true(plan.potentials[v] <= 0)
+        tight[v] = plan.potentials[v] == 0
+    for i in range(len(e)):
+        ref a = e[i]
+        var f = plan.edge_flows[i]
+        assert_true(a.lower <= f <= a.upper)
+        net[a.source] -= Wide(f)
+        net[a.destination] += Wide(f)
+        total += Wide(f) * Wide(costs[i])
+        var reduced = (
+            Wide(costs[i])
+            + plan.potentials[a.source]
+            - plan.potentials[a.destination]
+        )
+        if f < a.upper:
+            assert_true(reduced >= 0)
+            if reduced == 0:
+                tight[a.destination] = True
+        if f > a.lower:
+            assert_true(reduced <= 0)
+            if reduced == 0:
+                tight[a.source] = True
+    for v in range(n):
+        assert_true(net[v] == Wide(d[v]))
+        assert_true(tight[v])
+    assert_true(total == Wide(plan.total_cost))
+    return True
+
+
+def test_large_capacities_against_price_certificates() raises:
+    var seed = UInt64(7310)
+    var solved = 0
+    for trial in range(240):
+        var n = 2 + trial % 27
+        var shift = Int64([0, 4, 20, 40][trial % 4])
+        var e = List[E]()
+        var costs = List[Int64]()
+        var d = List[Int64](length=n, fill=0)
+        for i in range(n * (1 + trial % 5)):
+            seed = seed * 6364136223846793005 + 1442695040888963407
+            var word = Int(seed >> 33)
+            var u = i % n
+            var v = (word >> 4) % n
+            if trial % 3 == 0:
+                v = (u + 1 + word % 2) % n
+            var low = Int64((word >> 9) % 3) << shift
+            var high = low + (Int64((word >> 12) % 9) << shift)
+            high += Int64(word % 2)
+            e.append(E(u, v, low, high))
+            costs.append(Int64((word >> 16) % 41) - 20)
+            var f = high if word % 5 < 2 else low
+            d[u] -= f
+            d[v] += f
+        if trial % 11 == 10:
+            d[0] += Int64(1) << 50
+            d[n - 1] -= Int64(1) << 50
+        solved += Int(_certify(e, costs, d))
+    assert_true(solved > 200)
+    # One unit at a time could never finish these cycles.
+    var ring = List[E]()
+    var costs = List[Int64]()
+    for v in range(50):
+        ring.append(E(v, (v + 1) % 50, 0, (Int64(1) << 40) + Int64(v)))
+        costs.append(Int64(1 if v else -60))
+        ring.append(E((v + 1) % 50, v, 0, Int64(1) << Int64(v % 41)))
+        costs.append(Int64(0 if v % 2 else 1))
+    assert_true(_certify(ring, costs, List[Int64](length=50, fill=0)))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

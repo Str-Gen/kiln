@@ -2232,6 +2232,8 @@ families, with wide ranges including an Intel ring outlier.
 The star at that size was especially costly for both solvers.
 The AMD timing ranges overlap substantially there. These small
 instances cannot establish a bound on cancellation count.
+The timings describe cycle cancellation, since replaced by
+capacity scaling.
 
 | n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
 |---|---:|---:|---:|---:|
