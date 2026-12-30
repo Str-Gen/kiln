@@ -148,3 +148,50 @@ Run `pixi run test-rosenbrock-control` for the
 [feedback, rollback and convergence checks](../tests/test_rosenbrock_control.mojo)
 and `pixi run example-rosenbrock-control` for a
 [bounded advance to a final time](../examples/rosenbrock_control.mojo).
+
+## E316 · Owned dense output
+
+Construct `RosenbrockDenseStep(solver)` after a successful
+trial or acceptance. It copies the two endpoints and stores
+two coefficient vectors C and D. The snapshot survives a
+discard, a new attempt or destruction of the solver. It
+performs no callback and cannot commit the solver. Without
+a current estimate raise `StepError.no_interval()`. Reject
+nonfinite coefficients with `arithmetic_failure()`. Taking
+or copying the snapshot costs O(n) work and storage, moving
+it costs O(1).
+
+`len`, `start_time()` and `end_time()` give dimension and
+clocks in O(1). The first time can be larger on a backward
+step. Set h = end − start, u = (t − start)/h and
+v = (end − t)/h. Let a and b denote the endpoint states.
+C and D are the d2 and d3 rows of the
+[continuous extension](references.md#boostodeint-adaptive-rosenbrock-steps)
+applied to the first five solved increments.
+
+    P(t)  = v a + u b + u v C + u² v D
+    P′(t) = (b − a + (v − u) C + u (2v − u) D) / h
+
+Since v = 1 − u, the correction vanishes at both ends.
+Differentiating with du/dt = 1/h gives the second line.
+This is the slope of the interpolant. It can differ from
+evaluation of the right-hand side at a sample.
+
+Use `component(t,i)` and `component_derivative(t,i)` in
+O(1). Use `value[width](t)` and `derivative[width](t)`
+for a new list in O(n) work and storage. Choose width
+1 (default), 2, 4, 8 or 16. The scalar tail and SIMD
+lanes evaluate the same expression. Check indices before
+time, raising `index_out_of_bounds()` for i outside [0,n).
+Nonfinite times and extrapolation raise `outside_interval()`.
+Return the stored endpoint bits for values. Form interior
+values from the closer endpoint, falling back to a weighted
+sum if the difference overflows. For an overflowing slope
+numerator retry with all four terms scaled by 1/8. Raise
+`arithmetic_failure()` on a nonfinite result. No partial
+output escapes and the snapshot stays unchanged.
+
+Run `pixi run test-rosenbrock-dense` for the
+[interpolation checks](../tests/test_rosenbrock_dense.mojo)
+and `pixi run example-rosenbrock-dense` for the
+[state and slope example](../examples/rosenbrock_dense.mojo).

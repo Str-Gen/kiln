@@ -1511,6 +1511,7 @@ from .adaptive_integration import (
     integrate_times,
 )
 from .stiff_stepper import SeparableStepper, StiffStepper
+from .rosenbrock_dense import RosenbrockDenseStep
 from .quantile_markers import (
     PSquareQuantiles,
     WeightedPSquareQuantiles,

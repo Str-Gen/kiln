@@ -11806,3 +11806,19 @@ attempts agreed, including 4,210 rejections. All 248,537
 values passed with differences at most 7.16×10⁻⁹.
 Resolution limits, tolerance changes and extreme predictors
 are covered separately by native tests.
+
+For E316 take the first 4,096 E313 trials. Call the stepper's
+`prepare_dense_output` and `calc_state` directly to avoid
+changing the grid through controller feedback. Evaluate at
+k/8 through the step for k from 0 to 8. Independently
+differentiate the unique cubic through the Boost values at
+k = 0, 2, 6 and 8. Use the product rule on each Lagrange
+basis in C++ long double, then multiply by 8/h and convert
+to binary64. Require finite values and a tolerance of
+2×10⁻¹¹ absolute and relative for values, 2×10⁻⁹ absolute
+and 2×10⁻¹⁰ relative for slopes. Add the absolute term to
+the relative term times the larger magnitude. All 368,784
+pairs at width eight agreed. Maximum absolute differences
+were below 1.25×10⁻¹⁴ and 4.33×10⁻¹² respectively.
+Compiler probes reject width three for values and width 32
+for slopes.
