@@ -288,6 +288,7 @@ from .project_rows import (
     project_rows_into,
     project_three_into,
 )
+from .cartesian import cartesian_size, cartesian_pairs
 from .zip_columns import zip_columns, ColumnPadding, padded_columns
 from .zip_adapters import (
     padded_zip,

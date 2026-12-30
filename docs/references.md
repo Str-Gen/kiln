@@ -13963,3 +13963,27 @@ instead of append for 5. Rotate as in mode 1 before timing
 mode 6. Use Boost's safe member hooks and ascending comparisons.
 Reduce to n of 7 and 257 for allocation counts, one retained
 sample and one then two repetitions.
+
+## Cartesian views
+
+Use [Boost.Iterator](https://github.com/boostorg/iterator/tree/9340e6ebdf17e487faf990b9d2ec7abd6cbac180/include/boost/iterator)
+at `9340e6ebdf17e487faf990b9d2ec7abd6cbac180`,
+[Boost.Range](https://github.com/boostorg/range/tree/7481e429b023655a6e77799d5f2cf4788145d494/include/boost/range)
+at `7481e429b023655a6e77799d5f2cf4788145d494` and
+[Boost.Tuple](https://github.com/boostorg/tuple/tree/704830d883825357a83e49a2aed2a07e734a74bb/include/boost/tuple)
+at `704830d883825357a83e49a2aed2a07e734a74bb` from the
+[December HEAD checkout](#boostgraph-augmentation-and-clustering).
+All use the Boost Software License 1.0. Compose counting_iterator.hpp
+and transform_iterator.hpp over flat integer positions with
+iterator_range.hpp and tuple.hpp for borrowed cells. Dereference
+an advanced iterator to avoid returning a reference to a temporary
+through an indexed range proxy. No direct equivalent runtime
+Cartesian view was identified in Boost.Range or the pinned stdlib.
+Use nested loops over Span and compare addresses directly.
+
+For F397 take every pair of lengths zero to 32. Offset the first
+sequence of decimal index strings by one, the second sequence of
+three times the index by two. Compute the tuple at each flat
+position by quotient and remainder and compare all rows. All
+1,089 traces agreed. Native checks include signed strides, move-only
+owners and overflow arithmetic without fabricating invalid spans.
