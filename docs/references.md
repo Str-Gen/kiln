@@ -13284,3 +13284,8 @@ push compare length, count, last bit and the rolling checksum of
 numeric words from low to high, starting at zero and multiplying by
 65599 then adding each word modulo 2⁶⁴.
 All 33,540 post-push observations agreed.
+
+F366 drains every F365 result to empty. Compare the returned
+Boolean to the final bit read before Boost pop_back, then compare
+the new length, count and word checksum. All 50,310 removals
+agreed. Empty-pop rejection is a separate native check.

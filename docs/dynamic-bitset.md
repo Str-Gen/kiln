@@ -148,3 +148,14 @@ From empty, repeated pushes therefore take amortized O(1) time.
 An individual reallocation can require O(1+k) time and temporary
 words for k current words. Storage capacity can reflect a previous
 larger size after popping.
+
+## F366 · Remove the final bit
+
+`bits.pop_back()` removes and returns the Boolean at the former
+last position. Empty input raises Error without mutation. All
+earlier values and positions remain unchanged. No references
+escape. If the removed bit was the only one in its word, discard
+that word. Otherwise clear the bit so padding remains zero and a
+later push of false cannot expose stale data. Removal takes O(1)
+time and scratch. The backing list retains capacity for later
+growth. Use `resize(0)` to release it.

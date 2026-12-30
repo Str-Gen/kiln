@@ -400,6 +400,24 @@ struct DynamicBitSet(Copyable, Movable, Sized):
             self._words[self._size // 64] |= UInt64(1) << UInt64(shift)
         self._size += 1
 
+    def pop_back(mut self) raises -> Bool:
+        """Remove and return the final bit. Raise on empty without mutation.
+
+        O(1) time and scratch. Preserve earlier values and retain capacity.
+        """
+        if self._size == 0:
+            raise Error("cannot pop an empty bitset")
+        self._size -= 1
+        var shift = self._size % 64
+        if not shift:
+            # The only logical bit is bit zero. All padding was clear.
+            return Bool(self._words.pop())
+        var mask = UInt64(1) << UInt64(shift)
+        ref last = self._words[self._size // 64]
+        var result = Bool(last & mask)
+        last &= ~mask
+        return result
+
     def resize(mut self, size: Int, value: Bool = False) raises:
         """Preserve the common prefix and fill new bits with value.
 
