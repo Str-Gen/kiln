@@ -3,6 +3,27 @@
 from std.collections import ImmSpan, Span
 
 
+def compute_prefix_function[T: Equatable](pattern: ImmSpan[T, _]) -> List[Int]:
+    """Own the prefix function of CLRS 32.4 with zero-based positions.
+
+    Entry i is the length of the longest proper prefix of pattern[:i+1]
+    that is also its suffix. Empty gives []. Require stable equivalence.
+    O(m+1) worst-case comparisons and time, O(1) scratch beyond the result.
+    No element copies, mutation or retained borrows.
+    """
+    var prefix = List[Int](length=len(pattern), fill=0)
+    var matched = 0
+    for i in range(1, len(pattern)):
+        while pattern[matched] != pattern[i]:
+            if not matched:
+                break
+            matched = prefix[matched - 1]
+        else:
+            matched += 1
+        prefix[i] = matched
+    return prefix^
+
+
 struct KMPPattern[T: Copyable & Deinitable & Equatable](
     Copyable, Movable, Sized
 ):
@@ -27,15 +48,15 @@ struct KMPPattern[T: Copyable & Deinitable & Equatable](
         self._pattern = List[Self.T](capacity=len(pattern))
         for value in pattern:
             self._pattern.append(value.copy())
-        self._prefix = List[Int](length=len(pattern), fill=0)
-        var matched = 0
-        for i in range(1, len(pattern)):
-            matched = self._advance(matched, self._pattern[i])
-            self._prefix[i] = matched
+        self._prefix = compute_prefix_function(pattern)
 
     def __len__(self) -> Int:
         """Return pattern element count in O(1), including zero when empty."""
         return len(self._pattern)
+
+    def prefix_function(self) -> type_of(Span(self._prefix)):
+        """Borrow the table of compute_prefix_function in O(1)."""
+        return Span(self._prefix)
 
     def _advance(self, var matched: Int, value: Self.T) -> Int:
         while True:

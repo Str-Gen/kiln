@@ -1,5 +1,10 @@
 from std.testing import assert_equal, assert_false, assert_true, TestSuite
-from datastructures import KMPPattern, KMPStringPattern
+from std.collections import Span
+from datastructures import (
+    KMPPattern,
+    KMPStringPattern,
+    compute_prefix_function,
+)
 
 
 def naive_matches[
@@ -91,6 +96,32 @@ def test_long_fallback_chains() raises:
     assert_equal(compiled.find_all(corpus), [19000])
     var periodic = KMPStringPattern("ababaca")
     assert_equal(periodic.find_all("ababababacababaca"), [4, 10])
+
+
+def test_prefix_function_model() raises:
+    for m in range(11):
+        for bits in range(1 << m):
+            var pattern = binary_sequence(bits, m)
+            var table = compute_prefix_function(Span(pattern))
+            assert_equal(len(table), m)
+            for i in range(m):
+                var longest = 0
+                for k in range(1, i + 1):
+                    var equal = True
+                    for j in range(k):
+                        equal = equal and pattern[j] == pattern[i + 1 - k + j]
+                    if equal:
+                        longest = k
+                assert_equal(table[i], longest)
+            var compiled = KMPPattern[Int](pattern)
+            assert_equal(len(compiled.prefix_function()), m)
+            for i in range(m):
+                assert_equal(compiled.prefix_function()[i], table[i])
+    # The example pattern of CLRS 32.4.
+    assert_equal(
+        compute_prefix_function(StringSpan("ababaca").as_bytes()),
+        [0, 0, 1, 2, 3, 0, 1],
+    )
 
 
 def main() raises:

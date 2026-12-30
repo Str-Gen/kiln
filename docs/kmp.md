@@ -43,7 +43,9 @@ For pattern prefix ending at `i`, `_prefix[i]` is the length of the longest
 proper prefix also equal to its suffix. Preprocessing extends the preceding
 border, following strictly shorter borders until extension succeeds or length
 zero is reached. Every candidate skipped cannot be a border, so this computes
-the longest possible border inductively.
+the longest possible border inductively. `compute_prefix_function(span)`
+returns this table for any equatable elements, and
+`pattern.prefix_function()` lends the one already compiled.
 
 During search, `matched` is the length of a pattern prefix equal to the current
 corpus suffix. On mismatch, every possible shorter match is on the prefix-table
