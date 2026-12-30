@@ -12325,3 +12325,16 @@ a double-quoted attribute and in character data on x. Compare
 Boost `read_xml` against `unescape_xml` at widths 16 and 32. Fold
 each byte length then decoded UTF-8 bytes, text first, using
 h ← 65599h + field from zero modulo 2⁶⁴. All 6,859 rows matched.
+
+For F314 combine four choices from é, `&amp;`, `<a/>`,
+`<b z='&lt;'>δ</b>`, `<c x="1" y='2' />`, `<!--zz-->`,
+`<![CDATA[x<&]]>` and `<名>🙂</名>` inside `<r a='α'>…</r>`.
+Use PropertyTree's bundled RapidXML with non-destructive parsing,
+comments and closing-tag validation. Compare a preorder event
+stream with width-32 lexing. Fold opening name, attribute name
+and raw value, closing, raw text, CDATA or comment as event
+numbers 1 to 6 followed by each field's size and bytes as for
+F313. Count an empty-element terminator as a close and skip the
+separate end of a nonempty start tag. All 4,096 counts and hashes
+matched. Check byte offsets, BOMs, declarations, empty-element
+syntax and malformed-input cursor stability with native fixtures.

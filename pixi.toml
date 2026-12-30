@@ -320,6 +320,7 @@ test-f-series = { depends-on = [
     "test-adjacent-pairs",
     "test-flatten",
     "test-xml-entities",
+    "test-xml-tokens",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -635,6 +636,7 @@ example-f-series = { depends-on = [
     "example-adjacent-pairs",
     "example-flatten",
     "example-xml-entities",
+    "example-xml-tokens",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1262,6 +1264,8 @@ test-flatten = "mojo run -I src tests/test_flatten.mojo"
 example-flatten = "mojo run -I src examples/flatten.mojo"
 test-xml-entities = "mojo run -I src tests/test_xml_entities.mojo"
 example-xml-entities = "mojo run -I src examples/xml_entities.mojo"
+test-xml-tokens = "mojo run -I src tests/test_xml_tokens.mojo"
+example-xml-tokens = "mojo run -I src examples/xml_tokens.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

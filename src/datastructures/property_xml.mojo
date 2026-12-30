@@ -10,6 +10,10 @@ union XMLError(Equatable, ImplicitlyCopyable, Writable):
     case reference(Int)
     case character(Int)
     case markup(Int)
+    case syntax(Int)
+    case unterminated(Int)
+    case unsupported(Int)
+    case declaration(Int)
 
 
 def _xml_character(c: Int) -> Bool:
