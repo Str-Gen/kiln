@@ -294,6 +294,7 @@ test-f-series = { depends-on = [
     "test-signal-priority",
     "test-signal-once",
     "test-signal-depth",
+    "test-signal-retire",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -583,6 +584,7 @@ example-f-series = { depends-on = [
     "example-signal-priority",
     "example-signal-once",
     "example-signal-depth",
+    "example-signal-retire",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1158,6 +1160,8 @@ test-signal-once = "mojo run -I src tests/test_signal_once.mojo"
 example-signal-once = "mojo run -I src examples/signal_once.mojo"
 test-signal-depth = "mojo run -I src tests/test_signal_depth.mojo"
 example-signal-depth = "mojo run -I src examples/signal_depth.mojo"
+test-signal-retire = "mojo run -I src tests/test_signal_retire.mojo"
+example-signal-retire = "mojo run -I src examples/signal_retire.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

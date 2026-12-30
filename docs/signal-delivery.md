@@ -70,3 +70,31 @@ The outer cleanup still belongs to the old owner. Nested calls
 take fresh snapshots and finish before their caller continues.
 Tracking adds O(1) per call and O(d) total stack space at depth d,
 excluding callbacks and retained snapshot contents.
+
+## F288 · Disconnect after delivery
+
+`link.disconnect_after_delivery()` called outside an emission
+disconnects immediately. During delivery it schedules the removal
+of this identity at the end of its owner's outermost delivery.
+Calling it again has no added effect. A disconnected link stays
+disconnected. `link.pending_disconnect()` reports whether a live
+link has a scheduled removal. Copies see the same state.
+
+Until the outermost exit, the listener remains counted and eligible
+in the current and nested calls, subject to normal blocking and
+one-shot rules. A pending removal follows the identity through
+priority changes. Ordinary disconnect, scope exit, a one-shot call,
+owner destruction and disconnect_all still disable it immediately.
+Replacement connections have their own identities. Return, early
+stop and error all finish pending removals. A caught inner error
+alone does not complete the outer call.
+
+The first request appends just the shared status to the owner's
+queue. A flag prevents duplicate entries. The status has no pointer
+back to the owner, so the queue creates no ownership cycle. The
+outermost exit scans these statuses, decrementing the live count
+only for those still active. The query takes O(1). A request costs
+amortized O(1), with O(k) worst-case growth for k queued identities.
+The final scan takes O(k) time. Unrelated deliveries need no scan.
+Allocated queue storage can reach O(k) for the largest batch on a
+live signal. Collection of disconnected slots remains independent.

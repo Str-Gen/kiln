@@ -11,19 +11,32 @@ enum SignalDeliveryError(Equatable, ImplicitlyCopyable, Writable):
 
 
 @fieldwise_init
+struct _Status(Movable):
+    var active: Bool
+    var once: Bool
+    var pending: Bool
+    var blockers: Int
+    var group: Int
+
+
+@fieldwise_init
 struct _Owner(Movable):
     # A negative count closes every link on owner destruction.
     var count: Int
     var depth: Int
     var limit: Int
+    var pending: List[ArcPointer[_Status]]
 
-
-@fieldwise_init
-struct _Status(Movable):
-    var active: Bool
-    var once: Bool
-    var blockers: Int
-    var group: Int
+    def finish(mut self):
+        self.depth -= 1
+        if self.depth or not len(self.pending):
+            return
+        for status in self.pending:
+            # Immediate disconnect and one-shot callbacks may have won.
+            if status[].active:
+                status[].active = False
+                self.count -= 1
+        self.pending.clear()
 
 
 @fieldwise_init
@@ -31,7 +44,8 @@ struct Connection(Copyable, Equatable, Movable):
     """Copyable identity of a single signal registration.
 
     Retain only status and owner bookkeeping. No callback or
-    caller state is kept alive. All operations take O(1) time.
+    caller state is kept alive. Operations take O(1) time,
+    amortized for deferred disconnection.
     """
 
     var _status: ArcPointer[_Status]
@@ -52,6 +66,24 @@ struct Connection(Copyable, Equatable, Movable):
     def blocked(self) -> Bool:
         """Return whether delivery would skip this connection."""
         return not self.connected() or self._status[].blockers > 0
+
+    def pending_disconnect(self) -> Bool:
+        """Check for a live link scheduled to disconnect after delivery."""
+        return self.connected() and self._status[].pending
+
+    def disconnect_after_delivery(self):
+        """Disconnect at the end of the outermost call or now if idle.
+
+        The listener remains eligible through nested calls unless
+        disconnected immediately. Repeated requests are idempotent.
+        """
+        if not self.connected() or self._status[].pending:
+            return
+        if not self._owner[].depth:
+            self.disconnect()
+            return
+        self._status[].pending = True
+        self._owner[].pending.append(self._status.copy())
 
     def disconnect(self):
         """Disable delivery permanently. Repeated calls have no effect."""
@@ -177,14 +209,14 @@ struct Signal[
     def __init__(out self):
         """Start empty in O(1)."""
         self._slots = ArcPointer[Self._Slots](Self._Slots())
-        self._owner = ArcPointer(_Owner(0, 0, Int.max))
+        self._owner = ArcPointer(_Owner(0, 0, Int.max, []))
 
     def __init__(out self, *, max_depth: Int) raises SignalDeliveryError:
         """Limit synchronous deliveries on this owner to a positive depth."""
         if max_depth < 1:
             raise SignalDeliveryError.invalid_depth
         self._slots = ArcPointer[Self._Slots](Self._Slots())
-        self._owner = ArcPointer(_Owner(0, 0, max_depth))
+        self._owner = ArcPointer(_Owner(0, 0, max_depth, []))
 
     def depth(self) -> Int:
         """Count active deliveries in O(1), including nested calls."""
@@ -196,6 +228,7 @@ struct Signal[
 
     def __deinit__(deinit self):
         self._owner[].count = -1
+        self._owner[].pending = []
 
     def __len__(self) -> Int:
         """Count connected callbacks, including blocked ones, in O(1)."""
@@ -241,7 +274,7 @@ struct Signal[
             self._slots = ArcPointer[Self._Slots](self._slots[].copy())
         var lo = self._position(group, front)
         var link = Connection(
-            ArcPointer(_Status(True, once, 0, group)), self._owner.copy()
+            ArcPointer(_Status(True, once, False, 0, group)), self._owner.copy()
         )
         self._slots[].insert(lo, _Slot[Self.Callback](callback, link.copy()))
         self._owner[].count += 1
@@ -291,6 +324,7 @@ struct Signal[
         Return true on exhaustion, including empty input. Propagate
         errors without undoing earlier calls. O(n) scan and O(1)
         extra storage except callback work and changes to the signal.
+        Outermost exit also drains k pending removals in O(k) time.
         Raise depth_limit before calling any slot beyond the limit.
         """
         var owner = self._owner.copy()
@@ -300,7 +334,7 @@ struct Signal[
 
         # A callback may replace self. Balance the original owner.
         def finish() {owner}:
-            owner[].depth -= 1
+            owner[].finish()
 
         with on_scope_exit(finish):
             var snapshot = self._slots.copy()

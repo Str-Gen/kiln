@@ -12,7 +12,9 @@ The function can raise and must return an owned result. Put mutable
 context in the state parameter. Each registration gets its own
 identity, even for the same function. The optional `group` is an
 integer, default zero. Lower groups run first. Within a group,
-append by default or prepend with `front=True`.
+append by default or prepend with `front=True`. See [priority
+changes and one-shot delivery](signal-delivery.md) to reorder
+a live registration or consume it on the first eligible call.
 
 `emit(state, event)` returns the last delivered value as an
 `Optional`, empty if no callback ran.
@@ -53,7 +55,9 @@ and disconnection apply immediately to callbacks still waiting.
 A callback can safely disconnect itself and return its result.
 Clearing or replacing the signal during a call skips all pending
 registrations from the previous owner. Bound recursion in the
-caller. All uses of a signal, its connections and its guards must
+caller or use [max_depth](signal-delivery.md#f287--bound-nested-emission).
+[Deferred disconnect](signal-delivery.md#f288--disconnect-after-delivery)
+keeps a listener eligible until the outermost call finishes. All uses of a signal, its connections and its guards must
 stay on one thread.
 
 Let n count stored registrations including disconnected records.
@@ -64,7 +68,9 @@ retain both versions. `collect()` drops disconnected records in O(n)
 time and space and returns the number removed. Insertion also sweeps
 when at least half the records are disconnected and n ≥ 32.
 `disconnect_all()` takes O(n). Handle operations and `len` take
-constant time. Dormant handles retain status alone.
+constant time, amortized for deferred removals. Outermost return
+also costs O(k) for k queued removals. Dormant handles retain
+status and owner bookkeeping.
 
 [Design and measurements](f-series/review-wave30.md) ·
 [Boost.Signals2](references.md#boostsignals2)

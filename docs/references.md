@@ -11787,3 +11787,40 @@ depth below three, emit the event plus one recursively and
 append its last result to the trace before returning. All
 32,768 rows agreed. The depth limit, rejection and replacement
 of the owner are native contracts.
+
+For F288 on steps divisible by 13, listener 0 schedules listener
+1 + (i mod 16) for removal. A nested request selects the same
+identity. In Boost remember that connection and disconnect on
+outermost return in the harness. All 32,768 rows agreed. The
+deferred removal queue itself, invalidation and error paths have
+independent native tests.
+
+### Signal delivery timing procedure
+
+Run [signal_delivery.mojo](../benchmarks/signal_delivery.mojo)
+under the [shared procedure](f-series/verification.md) for n =
+1, 17, 257 and 1,027. Use max(1, floor(2048/n)) repetitions.
+Place n listeners in groups i mod 7 in registration order.
+Accumulate the same rolling trace from zero. Each listener records
+31(event + 1) + group and returns the trace. Where specified,
+add a relay at priority −1 which records 41 + event then, for
+positive events, emits event − 1 before returning the trace.
+
+- Mode 0 creates and destroys the signal, relay and n listeners.
+  Return n plus one if the relay is connected before destruction.
+- Prepare the relay, n listeners and one extra ordinary listener
+  at priority 7 once for modes 1 to 3. Reset the trace before
+  each repetition. Emit zero for mode 1 and two for mode 2.
+  Mode 3 moves the extra listener to priority −2, emits zero,
+  moves it back and emits zero again. Boost disconnects and
+  reconnects on each change. These implementations have different
+  identity guarantees. Consume the last result of the final call.
+- Modes 4 and 5 include creation and destruction of a fresh
+  signal and n listeners, with no relay or extra listener.
+  Emit zero once, consuming the last result. In mode 4 disconnect
+  each listener before its body. In mode 5 request disconnection
+  from each listener during delivery. For Boost collect the
+  connections in a vector and disconnect them after the call.
+- To count allocations keep n through 257, use one sample and
+  skip warmup. Compare one repetition of each mode with two of
+  each and then double just modes 1 through 3.
