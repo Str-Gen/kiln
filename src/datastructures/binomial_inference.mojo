@@ -67,3 +67,17 @@ struct BinomialObservation(ImplicitlyCopyable):
             return ibetac_inv(Float64(k + 1), Float64(self._trials - k), alpha)
         except:
             raise DistributionError.convergence_failure
+
+    def confidence_interval(
+        self, confidence: Float64 = 0.95
+    ) raises DistributionError -> Tuple[Float64, Float64]:
+        """Return the central Clopper-Pearson limits for confidence in [0,1].
+
+        Use half the excluded probability in each tail. Confidence zero
+        still uses the two median equations. No trials or confidence one
+        gives (0, 1). Uses two bounded inversions at most, constant space
+        and the same errors as lower_bound. No mutation.
+        """
+        _probability(confidence)
+        var alpha = (1 - confidence) * 0.5
+        return self.lower_bound(alpha), self.upper_bound(alpha)

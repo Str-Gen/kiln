@@ -12695,3 +12695,13 @@ For E362 use the E361 grid, precision and
 tolerances with `find_upper_bound_on_p`.
 All 8,896 upper limits passed. The worst
 relative error was 7.24e−15.
+
+For E363 take each area in E361 as a confidence
+level C instead. Compute (1−C)/2 in binary64
+before promoting that tail area. Compare both
+Boost limits and require ordered endpoints.
+All 17,792 limits passed with the same tolerance,
+worst relative error 7.24e−15. Separately enumerate
+coverage for n from one through 16, levels .5, .8,
+.95 and .99 and 65 evenly spaced probabilities
+including zero and one. Allow 1e−14 at a boundary.

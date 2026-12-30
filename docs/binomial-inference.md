@@ -46,3 +46,24 @@ argument. It decreases from one to zero as p
 increases. Invert the complement directly to
 preserve small alpha. For k = 0 the solution is
 1 − alpha^(1/n).
+
+## Central interval
+
+`confidence_interval(confidence=0.95)` returns
+the lower and upper limits at tail area
+(1−confidence)/2. It uses two bounded inversions
+at most. Confidence one and zero trials both
+give [0,1]. At confidence zero the limits still
+solve the two median equations and can differ
+because the distribution is discrete.
+
+For fixed p, the outcomes whose lower limit
+exceeds p form an upper set starting at some
+success count j, if any. Their probability is
+Pₚ(X ≥ j), at most the allocated tail area by
+monotonicity in p. The analogous lower set
+where the upper limit is below p has the same
+bound. Adding these two probabilities proves
+coverage of at least the requested level for
+the mathematical procedure. Binary64 rounding
+can affect comparisons at a boundary.
