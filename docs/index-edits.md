@@ -63,3 +63,29 @@ is a private stdlib trait. Recheck that import and the
 [compile rejection](../tests/compile_fail/multi_prefix_type.mojo)
 on compiler upgrades. Ordinary scalar keys need no tuple constraint
 for other operations.
+
+## F263 · Modify an independent copy
+
+[Example](../examples/index_modify.mojo) · [Tests](../tests/test_index_modify.mojo)
+
+For a Copyable record, `store.modify(id, change)` looks up the
+original primary key. An absent key (including an empty store)
+returns False without copying or calling change. For a hit, copy
+the record once and give change a mutable borrow of that candidate.
+Change can edit both keys and the payload. On a primary conflict
+return False. On success return True and retain the original
+ticket. Propagate callback and capacity errors.
+
+As with replace, failure leaves the live rows and both views
+unchanged. All fallible validation precedes the first index change.
+The copy must be independent for every mutation made by change.
+Mutations through shared pointers and external callback effects
+are outside this guarantee. Do not retain the callback borrow
+or reenter the store. Finish all previous borrows before this call.
+
+In addition to copying one record and running change once, allow
+expected amortized O(log(n+2)) work and a constant number of
+temporary records and keys. Include the cost of deep copies.
+As for [replace](multi-index.md), allow O(n+1) temporary table
+space on growth, with a linear probe in the worst case under
+collisions and quadratic worst-case rehash work.

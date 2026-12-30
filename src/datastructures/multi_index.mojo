@@ -266,6 +266,27 @@ struct MultiIndex[
         """
         guard case .some(position) = self._primary.get(key) else:
             return False
+        return self._replace_at(position, key, record^)
+
+    def modify(
+        mut self, key: Self.T.Primary, change: Some[def(mut Self.T) raises]
+    ) raises -> Bool where conforms_to(Self.T, Copyable):
+        """Edit an independent copy once and retain the original ticket.
+
+        Missing (no callback) or conflicting keys return False. Callback
+        and capacity errors propagate. Failure preserves the store.
+        End all borrows first. No shared mutations or reentrant access.
+        Expected amortized O(log(n+2)) plus one copy and change on a hit.
+        """
+        guard case .some(position) = self._primary.get(key) else:
+            return False
+        var candidate = self._rows[position].record.copy()
+        change(candidate)
+        return self._replace_at(position, key, candidate^)
+
+    def _replace_at(
+        mut self, position: Int, key: Self.T.Primary, var record: Self.T
+    ) raises -> Bool:
         var new_key = record.primary_key()
         if new_key != key:
             # Install first so a checked growth failure preserves the old key.

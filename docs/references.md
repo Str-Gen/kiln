@@ -11304,3 +11304,12 @@ IDs in each one-field prefix (group −1 through 5) and two-field
 prefix (group as before, day −1 through 3). Query Boost with
 shorter tuples via equal_range. All 22,680 results matched.
 Check the empty prefix and full tuple separately in native tests.
+
+For F263 insert IDs 0 through 78 with stamps and tickets equal
+to ID. Follow [test_index_modify](../tests/test_index_modify.mojo)
+for 1,024 attempts. In Boost copy a found row to a local candidate
+and preserve its ticket. Discard aborted candidates before calling
+replace. Compare status (−1 on abort, 0 on miss or conflict, 1
+on success), size and all ordered (id, stamp) pairs. All 1,024
+results matched. Native checks count copies, test independent
+List fields and compare both views against the rebuilt model.
