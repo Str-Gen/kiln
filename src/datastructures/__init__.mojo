@@ -711,6 +711,7 @@ from .records import RecordCursor, RecordWriter
 from .uuid import UUID, UUIDError, UUIDVariant
 from .calendar import ISOWeekDate, GregorianDate, CalendarError
 from .si_quantity import SI, SIQuantity, QuantityValue, ScaledUnit, UnitError
+from .dimension_system import DimensionBase, DimensionSystem, Dimension
 from .temperature import AbsoluteTemperature
 from .tick_duration import TickDuration, DurationError
 from .civil_time import CivilTimestamp, TimeOfDay, TimeError

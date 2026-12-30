@@ -11543,3 +11543,36 @@ Kiln consistently chooses the first signaling operand and
 gives input diagnostics priority. Test this rule separately
 with distinct diagnostics at each position. Keep these cases
 out of shared arithmetic timings.
+
+## Boost.Units custom dimensions
+
+Use the [Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Units](https://github.com/boostorg/units/tree/f39b667d7803a6428d869c0087d92128b1212685/include/boost/units)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use the [exact matrix build procedure](#boostqvm-exact-integer-matrices).
+The [earlier SI checks](#boostunits) cover the fixed SI family.
+
+For E305 read `base_dimension.hpp`, `base_unit.hpp`,
+`derived_dimension.hpp`, `make_system.hpp`, `unit.hpp`,
+`dim.hpp`, `detail/dimension_impl.hpp` and
+`detail/dimension_list.hpp`. Define frame, tick and channel
+base dimensions with IDs 501 through 503. Give their base
+units IDs 511 through 513. Use that order in `make_system`.
+Compare the three base vectors and scalar, then every triple
+of exponents in [−1024,−1,0,1,1024] in lexicographic order.
+Read the three powers by walking the unit's dimension list
+by `tag_type`, requiring denominator one and supplying zero
+for missing terms. Compare the scalar flag by type identity.
+
+Construct `derived_dimension` with the nonzero terms only,
+using `dimensionless_type` when none remain. All 516 fields
+agreed. Explicitly listing the three zero exponents in Boost
+yields a distinct type, confirmed by a separate static
+assertion. The initial dense adapter therefore differed on
+the scalar flag of that one row. Kiln's canonical vector
+always has one exponent per base.
+
+Compiler probes reject an empty system, empty symbol,
+duplicate base, nonmember lookup, short or long power vector,
+powers −1025 and 1025, an out-of-range symbol position and
+an unconstrained integer in place of a base.

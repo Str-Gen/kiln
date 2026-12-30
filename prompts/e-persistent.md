@@ -159,9 +159,24 @@ an extended type with the same finite precision and scales.
 | E303 | Total order and partial numeric comparison | Compare cohorts, zeros, payloads and special values against an explicit sequence. |
 | E304 | Propagation through arithmetic | Verify invalid combinations, quieting priority, cancellation and signs at both finite limits. |
 
+## Wave 77 · Custom dimensions
+
+[Boost.Units](https://github.com/boostorg/units/tree/f39b667d7803a6428d869c0087d92128b1212685/include/boost/units)
+supports application-defined base dimensions and unit systems.
+Keep [SI quantities](../docs/si-units.md) for the seven fixed
+dimensions. Use nominal base types and exact rational scales
+for independent user-defined systems.
+
+| ID | Contract | Check |
+|---|---|---|
+| E305 | Dimension bases and typed exponent vectors | Reordered schemas, identity, repeated axes and nonmember probes. |
+| E306 | Products, quotients and integer powers of dimensions | Compile equivalent expressions to one type. Reject incompatible bases and exponent overflow. |
+| E307 | Positive scale conversions | Reduce exact ratios. Check cancellation, representability and dimension mismatch. |
+| E308 | Arithmetic on mixed units | Express sums at a common scale, carry scales through products and compare against independent rational arithmetic. |
+
 ## Following priorities
 
-Continue E305–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E309–E328 in [table order](persistent.md#blue1--24-waves).
 Add detailed contracts here as gaps are checked. When four rows
 remain, append eight new four-operation waves, keeping the IDs
 unique and prioritizing recurring uses, prerequisites and strong
