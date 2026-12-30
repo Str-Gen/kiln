@@ -369,3 +369,27 @@ struct ArchiveOptional[Item: ArchiveCodec](ArchiveCodec):
         if tag != 1:
             raise ArchiveError.invalid_tag
         return Self.Value(reader.get[Self.Item]())
+
+
+struct ArchivePair[First: ArchiveCodec, Second: ArchiveCodec](ArchiveCodec):
+    """Two owned fields, in order without a count or padding.
+
+    The minimum size and work are additive. Use put/get to commit both
+    fields together, including the item budgets of any nested sequences.
+    """
+
+    comptime Value = Tuple[Self.First.Value, Self.Second.Value]
+    comptime min_size = Self.First.min_size + Self.Second.min_size
+
+    @staticmethod
+    def write(mut writer: ArchiveWriter, value: Self.Value) raises ArchiveError:
+        """Borrow both fields and append their encodings in tuple order."""
+        writer.put[Self.First](value[0])
+        writer.put[Self.Second](value[1])
+
+    @staticmethod
+    def read(mut reader: ArchiveReader[_]) raises ArchiveError -> Self.Value:
+        """Own both fields. An incomplete second field drops the first."""
+        var first = reader.get[Self.First]()
+        var second = reader.get[Self.Second]()
+        return (first^, second^)

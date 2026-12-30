@@ -14349,3 +14349,23 @@ repetitions. Sum counts or, for flags, n followed in base 257
 by output positions 0, floor(n/2) and n−1. Use unsigned 64-bit
 sums. For allocations use one sample including setup at n = 65
 and 4099 with one and then two repetitions.
+
+### Composite archive controls
+
+Use [Boost.Serialization](https://github.com/boostorg/serialization/tree/6134eca78b7512466f670699cbf10dfd05bfca4b)
+`6134eca78b7512466f670699cbf10dfd05bfca4b` under Boost HEAD
+`b814cc4b177ee46477139c5a2f4e9af5c80b4e43`, Boost Software
+License 1.0, headers in `include/boost/serialization/`. Use
+serialization visits with a custom field sink for Kiln bytes.
+Boost binary archive metadata and object tracking are outside
+the comparison. Test the transactional reader, item budget and
+partial cleanup with independent native fixtures. The pinned
+stdlib offers Tuple and scalar byte conversions. It has no
+matching archive policy in the inspected tree.
+
+- F421 calls serialize in `utility.hpp` on a pair of signed 16-bit
+  and unsigned 32-bit fields. Use i = 0, 7, … below 65,536
+  and 2654435761i modulo 2^32, taking i's raw 16-bit pattern.
+  Emit each visited field by shifting in big then little endian
+  respectively. Check all 9,363 wire images and verify native
+  reads recover the input.

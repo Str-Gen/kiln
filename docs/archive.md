@@ -68,3 +68,20 @@ decoded values and a stack proportional to the codec nesting depth.
 Bulk operations use the existing [record kernels](records.md).
 Pointer tracking, object identity, schema discovery and implicit
 version upgrades are outside this format.
+
+## F421 · Pairs
+
+`ArchivePair[A, B]` encodes a native two-element Tuple in
+left-to-right order, with exactly the wire bytes of A then B.
+Types may differ or coincide. There is no tag, padding or item
+count. The minimum size is the sum of the two minima. Use the
+transactional `put` and `get` above. A write borrows both fields.
+A read returns owned fields, including move-only values. A
+failure drops completed fields, rolls back the byte cursor or
+output length and restores the item budget. Empty input is
+truncated. Only counts nested in a field use the item budget.
+
+Time is the sum of the two codec costs plus constant work and
+any growable output cost. In addition to codec scratch and
+returned storage, decoding can hold one pending value per field.
+No references to the original input are retained by the pair.

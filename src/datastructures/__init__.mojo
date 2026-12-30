@@ -1166,6 +1166,7 @@ from .archive import (
     ArchiveSequence,
     ArchiveIntegers,
     ArchiveOptional,
+    ArchivePair,
 )
 from .handoff import (
     HandoffError,
