@@ -26,6 +26,8 @@ external state must not change while a key is stored.
 | `tree.insert(key)` | Consumes key; True if added, False if equivalent key exists; retains original on duplicates | O(h) search plus amortized O(1) append; O(n) individual buffer growth |
 | `tree.remove(key)` | True if removed; False if absent | O(h) |
 | `tree.minimum()`, `maximum()` | Owned copy; raises Error when empty | O(h) |
+| `successor(key)`, `predecessor(key)` | Owned copy of the nearest strictly greater or smaller key, or None; key need not be stored | O(h) |
+| `search(key)`, `delete(key)` | Textbook names for `in` and `remove` | Same as those |
 | `tree.to_list()` | Independent ascending snapshot; empty List for empty tree | O(n) |
 | `tree.copy()` | Independent copy with the same topology | O(n) |
 | `tree.clear()` | Destroy all keys and release storage | O(n) |
