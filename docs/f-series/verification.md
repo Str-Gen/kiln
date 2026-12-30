@@ -48,11 +48,14 @@ refer to the F branch. Combining two branches requires separate checks.
 
 ## Timings and storage
 
-All measurements here use one application thread on Linux CPU 3,
+The default uses one application thread on Linux CPU 3,
 either an AMD Ryzen Threadripper PRO 9955WX core with AVX2 and
 AVX-512 or an Intel Core Ultra 7 255H performance core with AVX2.
-Run timings in isolation, separately from validation. Use the same
-source revision, inputs and warmup schedule on each machine.
+The parallel sorting drivers in [wave 75](review-wave75.md)
+and [wave 91](review-wave91.md) use CPUs 0 through 3 with
+explicit worker budgets. Run timings in isolation, separately
+from validation. Use the same source revision, inputs and warmup
+schedule on each machine.
 
 ```sh
 mkdir -p build

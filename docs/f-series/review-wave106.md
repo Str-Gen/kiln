@@ -43,32 +43,34 @@ probe separate from routine tests. Local sources and logs are
 in `experiments/F423/tests/cap*.mojo` and
 `profiling/blue0/dec29/423-cap*.log`.
 
-## AMD archive measurements
+## Archive measurements
 
 The [composite procedure](../references.md#composite-archive-timing-procedure)
-gave matching checksums for all 40 cells. Values are Kiln /
-Boost medians ± MAD in µs for 16,387 values and ns for one.
+gave matching checksums for all 40 cells per CPU. Values are
+Kiln / Boost medians ± MAD in µs for 16,387 values and ns for one.
 Modes 0–3 write pairs, triples, alternatives and dictionaries.
 Mode 4 reads the dictionary.
 
-| Mode and size | AMD |
-|---|---|
-| 0 16387 | 69.4±0.13 / 34.7±0.065 |
-| 1 16387 | 81.8±0.23 / 37.4±0.045 |
-| 2 16387 | 35.4±0.52 / 14.7±0.015 |
-| 3 16387 | 76.2±0.61 / 53±0.4 |
-| 4 16387 | 304±1.1 / 228±2.2 |
-| 0 1 | 31.5±0.17 / 24.4±0.32 |
-| 4 1 | 56.6±0.27 / 11.4±0.18 |
+| Mode and size | AMD | Intel |
+|---|---|---|
+| 0 16387 | 69.4±0.13 / 34.7±0.065 | 61.5±0.33 / 21.4±0.018 |
+| 1 16387 | 81.8±0.23 / 37.4±0.045 | 68±0.12 / 24.6±0.063 |
+| 2 16387 | 35.4±0.52 / 14.7±0.015 | 27.6±0.067 / 9.97±0.033 |
+| 3 16387 | 76.2±0.61 / 53±0.4 | 65.6±0.76 / 40.2±0.34 |
+| 4 16387 | 304±1.1 / 228±2.2 | 397±9.6 / 301±2.5 |
+| 0 1 | 31.5±0.17 / 24.4±0.32 | 65±12 / 46±0.53 |
+| 4 1 | 56.6±0.27 / 11.4±0.18 | 52.7±0.53 / 9.3±0.0032 |
 
-The C++ visitor was faster in every displayed case. The map
-read includes a hinted ordered insertion on sorted keys in the
+The C++ visitor was faster on both CPUs in the displayed cases.
+The map read includes a hinted ordered insertion on sorted keys in the
 control, while Kiln checks duplicates in a hash table. These
-measurements include fresh output storage and destruction. The
-two reduced native runs used 976 and 1,127 aligned allocations
+measurements include fresh output storage and destruction. On each
+CPU the reduced runs used 976 and 1,127 aligned allocations
 including setup. The difference covers all five modes together.
 
 | Host and binary | Build s | Build KiB | Text bytes | Runtime KiB |
 |---|---:|---:|---:|---:|
 | AMD Mojo | 3.01 | 341092 | 82081 | 15616 |
 | AMD Boost | 1.06 | 293864 | 38208 | 12032 |
+| Intel Mojo | 5.50 | 373484 | 82980 | 22120 |
+| Intel Boost | 2.12 | 374296 | 43379 | 13788 |

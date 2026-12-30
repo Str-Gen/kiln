@@ -3,7 +3,7 @@
 The [review index](../roadmap.md#blue0-after-horizon) covers the
 56 complete waves and the first three operations in wave 108.
 The starting revision was `b6f412c`. The last revision changing
-test or build inputs was `1c654486fb9349a0c93d51582ab4c671e96a627c`.
+library or build inputs was `1c654486fb9349a0c93d51582ab4c671e96a627c`.
 This record concerns the blue0 branch alone. Combined integration
 requires a separate review.
 
@@ -20,9 +20,11 @@ following totals.
 | AMD source suite | `1c65448` | 927 test runners, 3,776 reported cases, 925 examples |
 | AMD format and package | `1c65448` | 2,959 files unchanged, 1,635 unique exports imported from both source and package |
 | AMD optimized drivers | `1c65448` | 324 built |
+| AMD all 227 new pairs | `1c65448` | 748 cases under AddressSanitizer and again on generic x86-64, 908 ARM objects, 117 expected compile failures |
 | AMD recent changes | `1c65448` | F417–F431 tested and run as examples against the package, 207 portability and diagnostic checks |
 | Intel source suite | `c0c05a3` | Through F416, 912 test runners, 3,740 reported cases, 910 examples |
 | Intel format and package | `c0c05a3` | 2,916 files unchanged, 1,624 unique exports, ten export and package checks |
+| Intel affected clients | `1c65448` | 51 test runners with 161 cases, 53 examples, 32 package and export checks |
 
 The totals count cases reported by native test suites. Three
 standalone runners also have to succeed. Every top-level test and
@@ -30,6 +32,15 @@ example entry point must be reachable exactly once in its Pixi
 dependency graph. The wave runner expands those two graphs and
 uses one compiler thread per leaf. For a serial replay run the
 two aggregate commands in the linked procedure.
+
+For the last Intel pass we identified the changes since
+`c0c05a3` and followed imports through 17 library modules,
+including the URI and Graphviz clients of modified helpers.
+The 104 selected source tasks included every new pair. Both
+machines produced the same input file hashes and the same
+8,857,587-byte package with SHA-256
+`160988dfcc45a5e76e95fd066ed95217d3933c5acc9f2e81dedc2f2d9d4b0204`.
+This second Intel run covers affected clients only.
 
 ### Cross-component package check
 
@@ -72,6 +83,14 @@ seven runs are retained to explain the following differences.
 | [Help text](review-wave94.md) | Boost reserves one column. Matching usable widths gave 4,608 identical results. |
 | [Property trees](review-wave96.md) | Kiln preserves ties. Breaking Boost ties by original position gave 7,840 identical permutations. |
 | [Counted regex](review-wave97.md) | Two runs test different Boost modes. POSIX matched all whole spans with one subgroup tie difference. Ordinary mode agreed after suppressing adjacent empty hits after nonempty matches. |
+
+All 58 new benchmark drivers have standalone results with
+matching revisions and checksums on AMD and Intel. Their
+[measurement protocol](verification.md#timings-and-storage)
+and individual review tables distinguish reported costs from
+complexity bounds. For example, the revised [IPv6 loop](review-wave105.md)
+reduced large width-four counts on both CPUs, while the
+[archive visitors](review-wave106.md) favored Boost.
 
 The initial [signal benchmark](review-wave72.md) also exposed an
 owner lifetime error in the driver. Its timings were discarded.
