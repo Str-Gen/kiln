@@ -13029,3 +13029,30 @@ For zero-based index i add intervals numbered i and (73i+43) mod 324,
 then remove (211i+31) mod 324. Compare the ordered components for
 each pair of sets with the result of Boost operator ampersand.
 All 104,976 pairwise set intersections agreed.
+
+F352 uses the F351 sets. For each, compare membership at every
+integer from −9 through 9 and coverage of all 324 fixture intervals
+with Boost.ICL contains. Native tests cover widths through 64,
+larger sets, unaligned tails, signed zero, infinities and NaN points.
+All 111,132 point and interval decisions agreed.
+
+### Continuous set timing procedure
+
+Run [continuous_sets.mojo](../benchmarks/continuous_sets.mojo) and
+the [ICL control](#joining-continuous-interval-sets) with
+[shared settings](f-series/verification.md). Use Float64 intervals
+with endpoints 4i and 4i+3, cycling open, right-open, left-open,
+closed from i=0. For n of 7, 65, 257 and 4,099, time ascending
+construction (mode 0), copying then subtracting the open interval
+from n to 3n (mode 1), and intersecting with an otherwise identical
+set shifted up by two (mode 2). Consume the component count and
+destroy the result. Use max(2,512 div n) repetitions.
+
+For membership prebuild k of 1, 4, 8, 9, 65 and 1,024 components
+(mode 10+k). Use n of 7, 65, 4,099 and 65,539 points at offset one
+with value (7919i) mod (4k+1) for physical index i. Consume the hit
+count from widths 1, 4, 8, 16 and Boost.ICL scalar lookup. For
+more than eight components all native specializations use binary
+search. Use max(2,8192 div n) repetitions. For native allocation
+probes use sizes 65 and 257 for every mode, one sample and one
+then two repetitions.

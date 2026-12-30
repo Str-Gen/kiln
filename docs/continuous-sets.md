@@ -63,3 +63,26 @@ In particular, at a tied upper coordinate, any next component
 starting at that coordinate must exclude it. Consecutive emitted
 pieces inherit an uncovered point or gap from at least one source.
 They are already canonical and need no further joins.
+
+## F352 · Membership
+
+`s.contains(p)` and `p in s` test a point. `s.covers(x)` and
+`x in s` test an entire interval. Every set covers the empty
+interval. The empty set contains no points. Queries borrow the
+set and operand without copying. Use O(1+log(1+n)) time and O(1)
+space. Binary search finds the last lower coordinate at most the
+point or the interval start. Only that component can contain it.
+If an open lower end excludes the queried point, any previous
+component must also miss it. A nonempty interval spanning a gap
+cannot be contained.
+
+For numeric points use `count_interval_members[width](s, points)`
+to count matches with multiplicity. NaN points miss. Either input
+empty returns zero. The default width one performs scalar searches.
+With power-of-two widths from 2 through 64, at least one full group
+and up to eight components, sum the counts from independent
+[interval predicates](continuous-intervals.md). Disjointness prevents
+double counting. Use scalar-aligned full groups and scalar tails.
+This path takes O(1+q) time with at most eight passes over q points.
+Larger sets or shorter inputs use scalar searches in O(1+q(1+log(1+n)))
+time. No input escapes. Use O(width) temporary space.

@@ -1,6 +1,7 @@
 """Canonical unions in a dense total order. See docs/continuous-sets.md."""
 
-from .continuous_interval import ContinuousInterval
+from std.collections import ImmSpan
+from .continuous_interval import ContinuousInterval, IntervalPredicate
 
 
 def _gap[
@@ -151,3 +152,61 @@ struct ContinuousIntervalSet[T: Comparable & Copyable & Deinitable](
             if b.upper() <= a.upper():
                 j += 1
         return out^
+
+    def _after(self, p: Self.T) -> Int:
+        var lo = 0
+        var hi = len(self)
+        while lo < hi:
+            var mid = lo + (hi - lo) // 2
+            if p < self._items[mid].lower():
+                hi = mid
+            else:
+                lo = mid + 1
+        return lo
+
+    def contains(self, point: Self.T) -> Bool:
+        """Test a borrowed point in O(1+log(1+n)) time. Empty sets miss."""
+        var i = self._after(point)
+        return i > 0 and self._items[i - 1].contains(point)
+
+    def covers(self, part: Self.Interval) -> Bool:
+        """Test a borrowed interval in O(1+log(1+n)) time. Empty is covered."""
+        if not part:
+            return True
+        var i = self._after(part.lower())
+        return i > 0 and self._items[i - 1].covers(part)
+
+    def __contains__(self, point: Self.T) -> Bool:
+        """Same contract as contains(point)."""
+        return self.contains(point)
+
+    def __contains__(self, part: Self.Interval) -> Bool:
+        """Same contract as covers(part)."""
+        return self.covers(part)
+
+
+def count_interval_members[
+    d: DType,
+    //,
+    width: Int = 1,
+](s: ContinuousIntervalSet[Scalar[d]], points: ImmSpan[Scalar[d], _]) -> Int:
+    """Count members among q borrowed points. Empty inputs give zero.
+
+    NaN points miss. Use O(width) scratch and O(1+q(1+log(1+n)))
+    time. For up to eight components scan complete groups and
+    scalar tails independently when width exceeds one and fits.
+    """
+    comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid interval width"
+    if not len(s):
+        return 0
+    var total = 0
+    comptime if width > 1:
+        if len(s) <= 8 and len(points) >= width:
+            # The components cannot share a point. Adding each
+            # independent count never exceeds the input length.
+            for part in s._items:
+                total += IntervalPredicate(part).count[width](points)
+            return total
+    for p in points:
+        total += Int(s.contains(p))
+    return total
