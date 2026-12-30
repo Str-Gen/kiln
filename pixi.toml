@@ -314,6 +314,7 @@ test-f-series = { depends-on = [
     "test-json-add",
     "test-json-copy",
     "test-json-move",
+    "test-json-apply",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -623,6 +624,7 @@ example-f-series = { depends-on = [
     "example-json-add",
     "example-json-copy",
     "example-json-move",
+    "example-json-apply",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1238,6 +1240,8 @@ test-json-copy = "mojo run -I src tests/test_json_copy.mojo"
 example-json-copy = "mojo run -I src examples/json_copy.mojo"
 test-json-move = "mojo run -I src tests/test_json_move.mojo"
 example-json-move = "mojo run -I src examples/json_move.mojo"
+test-json-apply = "mojo run -I src tests/test_json_apply.mojo"
+example-json-apply = "mojo run -I src examples/json_apply.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

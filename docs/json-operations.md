@@ -85,3 +85,35 @@ case. Space including the intermediate and result is O(1+n+p+s).
 All traversal is iterative.
 
 [Example](../examples/json_move.mojo) · [Tests](../tests/test_json_move.mojo)
+
+## F308 · Atomic batches
+
+`JSONEdit` owns its path strings and any value document. Use
+`.add(path, value)`, `.replace(path, value)`, `.remove(path)`,
+`.copy_from(source, path)` or `.move_from(source, path)`. Copying
+a command costs O(1+stored bytes and nodes) time and space. Moving
+one costs O(1). The typed variants cannot omit a required value or
+source. Paths are checked when the command runs.
+
+`json_apply(doc, edits)` borrows a span of commands. Each step reads
+the previous step's result under F305–F307 or the strict existing
+[replace and erase](json-edits.md) rules. Removing the root fails.
+A successful empty batch returns a detached copy. A nonempty one
+returns the last snapshot. No operation changes the source or
+consumes the commands. Only the complete result escapes.
+
+On the first failure, discard the private intermediate document
+and raise `JSONBatchError`. Its `index` is zero-based relative to
+the supplied span. Its `reason` is a `JSONTransferError` with the
+source, target or descendant error. Single-path commands always
+report a target error. Later commands are never examined.
+
+Inductively each private snapshot equals the valid prefix applied
+so far. Retaining at most the current step's input, intermediate
+and output bounds temporary space by the largest single step.
+Total time is the sum of step costs through the first failure or
+completion, with O(1) dispatch per step. Budget for growth when
+copying a document into itself repeatedly. For the empty case
+copying takes O(n+1) time and space for an input of size n.
+
+[Example](../examples/json_apply.mojo) · [Tests](../tests/test_json_apply.mojo)

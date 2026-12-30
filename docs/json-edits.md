@@ -1,5 +1,8 @@
 # Editing an immutable JSON document
 
+See [ordered edit batches](json-operations.md) for combined add, copy,
+move and transactional application.
+
 Each operation borrows [JSONDocument](json.md) inputs and a plain
 [JSON Pointer](json.md) and returns a fresh, independent document.
 Reacquire preorder IDs on the new document. IDs, outstanding reads

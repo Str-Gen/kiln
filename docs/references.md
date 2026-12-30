@@ -12193,3 +12193,43 @@ numeric boundary becomes n−1. For identical indices the erase
 and insertion restore the original element. All 13,552 outputs
 matched. Check invalid descendants, root moves, shifted parent
 paths and object member order in the native suite.
+
+For F308 and each F233 input of length n, try k = 0 through n.
+Use a private working copy for the Boost control. Append
+`{"v":[true,-7]}` to `/a~1b`, copy that new element to `/new~0`,
+move element k to `/tail/-`, replace `/new~0/v/1` with n, remove
+`/tail/0`, then remove `/new~0` using stable_erase. Repeat replacing
+each of the six steps in turn with an assignment through
+`at_pointer("/missing")`. On error discard the working copy.
+Compare failure position (−1 on success) and final or unchanged
+serialized bytes. All 15,015 cases matched.
+
+### JSON batch timing procedure
+
+Run [json_batch.mojo](../benchmarks/json_batch.mojo) under the
+[shared procedure](f-series/verification.md) with the F233 source
+build. Use n = 3, 17, 257 and 4099. Prepare an object with array
+`rows` of one-letter strings, letter i = `a` plus i modulo 23,
+followed by `head` with value `z`. Prepare values `x` and `y`.
+Time max(2, floor(1024/n)) repetitions, observing every resulting
+document with a compiler barrier. Start the checksum with the
+array length and append the first byte of head, the first element
+and last element in base 257. Sum across repetitions.
+
+| Mode | Work |
+|---|---|
+| 0 | Duplicate the original document |
+| 1 | Add x at `/rows/-` |
+| 2 | Copy `/rows/0` to `/rows/-` |
+| 3 | Move `/rows/0` to `/rows/-` |
+| 4 | Add x at `/rows/-`, copy `/rows/0` to `/saved`, move `/rows/0` to `/rows/-`, replace `/rows/0` with y, remove `/saved` |
+| 5 | Move `/rows/0` to `/head` |
+| 6 | Construct and drop the five owned commands, consuming the count |
+
+Use a prepared plan for mode 4. In modes 0 through 5 the Boost
+control copies the document once and applies the equivalent
+operations directly, resolving pointers including the array
+parent for dash. Return a complete independent result. Mode 6
+has no direct Boost counterpart. Count aligned allocation calls
+with sizes 3, 17 and 257, one sample, no warmup and the same
+untimed checks. Use one then two repetitions.
