@@ -418,6 +418,13 @@ from .ordered_multiset import OrderedMultiSet
 
 from .graph import AdjacencyListGraph, CSRGraph, DirectedGraph
 from .graph_output import GraphOutputEdge
+from .graphml_input import (
+    GraphMLReadError,
+    GraphMLKeys,
+    GraphMLDeclaration,
+    GraphMLType,
+    GraphMLValue,
+)
 from .graphml import (
     GraphMLKey,
     GraphMLSchema,

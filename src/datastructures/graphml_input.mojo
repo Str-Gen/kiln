@@ -1,0 +1,245 @@
+"""Read the keys, topology and properties of one flat GraphML document."""
+from std.math import isfinite
+from .decimal import parse_decimal
+from .graphml import GraphMLScope
+from .integer_text import parse_integer
+from .property_tree import PropertyTree
+from .xml_tokens import _skip
+
+
+union GraphMLReadError(Equatable, ImplicitlyCopyable, Writable):
+    """GraphML subset error. Declaration and record numbers are zero-based."""
+
+    case envelope()
+    case key(Int)
+    case duplicate_key(Int)
+    case value()
+    case index()
+
+
+union GraphMLValue(Copyable, Equatable, Movable, Writable):
+    """One owned typed value. Text copies take O(1+bytes), other copies O(1)."""
+
+    case text(String)
+    case boolean(Bool)
+    case int32(Int32)
+    case int64(Int64)
+    case float32(Float32)
+    case float64(Float64)
+
+
+def _signed[d: DType](s: StringSpan) raises GraphMLReadError -> Scalar[d]:
+    try:
+        var (value, k) = parse_integer[d](s.as_bytes())
+        if k == s.byte_length():
+            return value
+    except:
+        pass
+    raise GraphMLReadError.value()
+
+
+enum GraphMLType(Equatable, ImplicitlyCopyable, Writable):
+    """Supported scalar types for graph, node and edge properties."""
+
+    case text
+    case boolean
+    case int32
+    case int64
+    case float32
+    case float64
+
+    def parse(self, text: StringSpan) raises GraphMLReadError -> GraphMLValue:
+        """Consume a whole field, preserving text and rejecting empty numbers.
+
+        Borrow for the call. Accept finite decimals and signed integers.
+        Float32 narrows a Float64. See docs/read-graphml.md for grammar.
+        O(1+bytes) time and storage.
+        """
+        if self == Self.text:
+            return GraphMLValue.text(String(text))
+        if self == Self.boolean:
+            if text == "true" or text == "1":
+                return GraphMLValue.boolean(True)
+            if text == "false" or text == "0":
+                return GraphMLValue.boolean(False)
+            raise GraphMLReadError.value()
+        var start = Int(text.startswith("+"))
+        var s = text[byte=start:]
+        if start and s.startswith("-"):
+            raise GraphMLReadError.value()
+        if self == Self.int32:
+            return GraphMLValue.int32(_signed[DType.int32](s))
+        if self == Self.int64:
+            return GraphMLValue.int64(_signed[DType.int64](s))
+        try:
+            var (d, n) = parse_decimal(s.as_bytes())
+            if n == s.byte_length():
+                if self == Self.float64:
+                    return GraphMLValue.float64(d)
+                var x = Float32(d)
+                if isfinite(x) and (d == 0 or x != 0):
+                    return GraphMLValue.float32(x)
+        except:
+            pass
+        raise GraphMLReadError.value()
+
+
+@fieldwise_init
+struct GraphMLDeclaration(Copyable, Movable):
+    """A detached declaration. Absent scope applies to all supported records.
+
+    Copies own their strings and cost O(1+stored bytes) time and space.
+    """
+
+    var id: String
+    var name: String
+    var scope: Optional[GraphMLScope]
+    var dtype: GraphMLType
+    var default_value: Optional[GraphMLValue]
+
+    def accepts(self, scope: GraphMLScope) -> Bool:
+        """Test the declared domain in O(1)."""
+        return not self.scope or self.scope.value() == scope
+
+
+def _root(tree: PropertyTree) raises GraphMLReadError -> Int:
+    var root = tree._find(0, "graphml")
+    if root < 0:
+        raise GraphMLReadError.envelope()
+    return root
+
+
+def _attr(tree: PropertyTree, i: Int, name: StringSpan) -> Optional[String]:
+    # Only the first child may contain attributes. Avoid a scan of all
+    # descendants on records without attributes.
+    ref children = tree._node(i).children
+    if children and tree._node(children[0]).key == "<xmlattr>":
+        ref at = tree._node(children[0]).children
+        for j in at:
+            if tree._node(j).key == name:
+                return tree._node(j).value.copy()
+    return None
+
+
+def _required(
+    tree: PropertyTree, i: Int, name: StringSpan
+) raises GraphMLReadError -> String:
+    var field = _attr(tree, i, name)
+    if not field or not field.value():
+        raise GraphMLReadError.value()
+    return field.take()
+
+
+def _space_only(s: StringSpan) -> Bool:
+    return _skip(s.as_bytes(), 0) == s.byte_length()
+
+
+def _ignore(tree: PropertyTree, i: Int) -> Bool:
+    ref node = tree._node(i)
+    return (
+        node.key == "<xmlattr>"
+        or node.key == "<xmlcomment>"
+        or (node.key == "<xmltext>" and _space_only(node.value))
+    )
+
+
+def _leaf(tree: PropertyTree, i: Int) raises GraphMLReadError -> String:
+    var out = String()
+    for j in tree._node(i).children:
+        ref child = tree._node(j)
+        if child.key == "<xmltext>":
+            out.write(child.value)
+        elif not _ignore(tree, j):
+            raise GraphMLReadError.value()
+    return out^
+
+
+def _type(s: StringSpan) raises GraphMLReadError -> GraphMLType:
+    if s == "string":
+        return GraphMLType.text
+    if s == "boolean":
+        return GraphMLType.boolean
+    if s == "int":
+        return GraphMLType.int32
+    if s == "long":
+        return GraphMLType.int64
+    if s == "float":
+        return GraphMLType.float32
+    if s == "double":
+        return GraphMLType.float64
+    raise GraphMLReadError.value()
+
+
+def _key(
+    tree: PropertyTree, i: Int
+) raises GraphMLReadError -> GraphMLDeclaration:
+    var id = _required(tree, i, "id")
+    var name = _required(tree, i, "attr.name")
+    var dtype = _type(_required(tree, i, "attr.type"))
+    var domain = _attr(tree, i, "for")
+    var scope: Optional[GraphMLScope] = None
+    if domain and domain.value() != "all":
+        if domain.value() == "graph":
+            scope = GraphMLScope.graph
+        elif domain.value() == "node":
+            scope = GraphMLScope.node
+        elif domain.value() == "edge":
+            scope = GraphMLScope.edge
+        else:
+            raise GraphMLReadError.value()
+    var fallback: Optional[GraphMLValue] = None
+    for j in tree._node(i).children:
+        if _ignore(tree, j):
+            continue
+        if fallback or tree._node(j).key != "default":
+            raise GraphMLReadError.value()
+        fallback = dtype.parse(_leaf(tree, j))
+    return {id^, name^, scope, dtype, fallback^}
+
+
+struct GraphMLKeys(Copyable, Movable, Sized):
+    """An ordered, owned key index. Deep copies preserve declaration order."""
+
+    var _items: List[GraphMLDeclaration]
+    var _index: Dict[String, Int]
+
+    def __init__(out self, tree: PropertyTree) raises GraphMLReadError:
+        """Index all key elements of a read_property_xml result.
+
+        No graph required. Missing keys give an empty index. Require
+        unique IDs, valid names, domains, types and optional defaults.
+        Expected O(1+bytes) time and space, quadratic time on collisions.
+        """
+        var items = List[GraphMLDeclaration]()
+        var index = Dict[String, Int]()
+        for i in tree._node(_root(tree)).children:
+            if tree._node(i).key != "key":
+                continue
+            var k = len(items)
+            var key: GraphMLDeclaration
+            try:
+                key = _key(tree, i)
+            except:
+                raise GraphMLReadError.key(k)
+            if key.id in index:
+                raise GraphMLReadError.duplicate_key(k)
+            index[key.id.copy()] = k
+            items.append(key^)
+        self._items = items^
+        self._index = index^
+
+    def __len__(self) -> Int:
+        """Count declarations in O(1)."""
+        return len(self._items)
+
+    def index(self, id: StringSpan) -> Optional[Int]:
+        """Resolve an exact id or return None. Expected O(1+id bytes)."""
+        return self._index.get(String(id))
+
+    def __getitem__(
+        self, i: Int
+    ) raises GraphMLReadError -> ref[self._items[0]] GraphMLDeclaration:
+        """Borrow declaration i until this snapshot moves or dies. O(1)."""
+        if i < 0 or i >= len(self):
+            raise GraphMLReadError.index()
+        return self._items[i]

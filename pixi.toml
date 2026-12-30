@@ -323,6 +323,7 @@ test-f-series = { depends-on = [
     "test-xml-tokens",
     "test-property-xml",
     "test-write-property-xml",
+    "test-graphml-declarations",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -641,6 +642,7 @@ example-f-series = { depends-on = [
     "example-xml-tokens",
     "example-property-xml",
     "example-write-property-xml",
+    "example-graphml-declarations",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1274,6 +1276,8 @@ test-property-xml = "mojo run -I src tests/test_property_xml.mojo"
 example-property-xml = "mojo run -I src examples/property_xml.mojo"
 test-write-property-xml = "mojo run -I src tests/test_write_property_xml.mojo"
 example-write-property-xml = "mojo run -I src examples/write_property_xml.mojo"
+test-graphml-declarations = "mojo run -I src tests/test_graphml_declarations.mojo"
+example-graphml-declarations = "mojo run -I src examples/graphml_declarations.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

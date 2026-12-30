@@ -12382,3 +12382,29 @@ There is no matching standalone PropertyTree decoder or
 allocation-free pull lexer. Compare modes 0–2 with the scalar
 implementation. Allocation probes retain n = 1 and 17, one
 sample with one then two repetitions and no warmup.
+
+## Reading GraphML
+
+Use [Boost.Graph](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd)
+at `fca983ec9ddb07bfc89c8da391757e09ca95bdfd` under the
+[same Boost Software License 1.0, revisions and build protocol](#boostgraph-augmentation-and-clustering).
+Compile `src/graphml.cpp` from that exact tree with
+`include/boost/graph/{graphml,detail/rapidxml}.hpp`. Use a
+`mutate_graph` receiver recording vertex and edge identities and
+graph, node and edge property events. This exposes the reader's
+string values and types before conversion by dynamic property maps.
+The pinned standard library has Dict for ID indexing and List
+for the stable order, with no identified GraphML input. Test
+strict validation independently. Boost may merge duplicate IDs
+and synthesize vertices for missing endpoints. Use only a single
+graph with declared endpoints in comparisons.
+
+For F317 create a directed graph with a single vertex and a
+self-loop. Give it one key d on graph, node or edge, with type
+boolean, int, long, float, double or string. For i from zero
+through 64 use name `x&amp;` followed by i and a default of i
+modulo two for boolean or decimal i otherwise. Compare domain,
+decoded name, type and integer-valued default with the one
+callback on each document. All 1,170 records matched. The
+native suite separately checks indexed access against Dict
+and declarations emitted by the Mojo schema.
