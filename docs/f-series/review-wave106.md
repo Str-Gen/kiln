@@ -24,6 +24,25 @@ runners with 3,757 reported cases, 918 examples, ten package
 and export jobs and 141 portability checks. All 322 optimized
 drivers built.
 
+## Checking the one-byte tag limit
+
+A separate AMD package client at F431 used a move-only
+`Item[i]` containing a UInt8 and a matching `Codec[i]` with a
+one-byte minimum and an unsigned byte payload. Instantiate
+`ArchiveVariant` with these codecs in increasing order for
+i = 0…255. Concatenate two bytes per alternative, i and i XOR
+173. Read each record, verify the first and last active types,
+write it back and compare the entire 512-byte buffer. The reader
+finished with no bytes left. A 257th distinct codec triggered
+the intended arity diagnostic.
+
+The 256-alternative build took 134.86 s and 711,584 KiB peak
+RSS at `-j 1 -O3 -I build` while the host was running validation.
+This is a compile-cost observation under load. Keep the large
+probe separate from routine tests. Local sources and logs are
+in `experiments/F423/tests/cap*.mojo` and
+`profiling/blue0/dec29/423-cap*.log`.
+
 ## AMD archive measurements
 
 The [composite procedure](../references.md#composite-archive-timing-procedure)

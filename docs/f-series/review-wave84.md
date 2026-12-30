@@ -8,8 +8,9 @@ The lexer scans borrowed input and emits owned tokens. The parser
 uses an explicit stack and restores attribute values through a log
 of changes. A node takes its defaults when it first appears. Later
 mentions can update explicit attributes without resetting the rest.
-The reader flattens nested lexical scopes. It omits ports, HTML
-labels, subgraph membership and subgraph endpoints.
+The reader flattens nested lexical scopes. The original subset
+omits ports, HTML labels, subgraph membership and subgraph
+endpoints. [Wave 107](review-wave107.md) adds opt-in port support.
 
 Boost agreed on 4,096 token sequences, 4,096 nested default traces,
 4,374 chains and 8,192 ordinary graphs. Strict graphs have separate

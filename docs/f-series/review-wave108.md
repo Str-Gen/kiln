@@ -21,6 +21,12 @@ the pinned path helpers where semantics match, direct addresses
 and all seven widths. The POSIX path suite passed after extracting
 the common dot search.
 
+At `1c65448` the full AMD build checked 1,635 exports, 927 test
+leaves with 3,776 reported cases and 925 examples. All 32 package
+and export jobs, 207 portability checks and 324 optimized driver
+builds passed. This run checked the last fifteen pairs against
+the package, including the revised IPv6 loop.
+
 ## AMD view measurements
 
 At `1c65448` the [leaf procedure](../references.md#windows-leaf-timing-procedure)

@@ -125,8 +125,10 @@ introduced by `subgraph` and an optional unique name. They scope
 defaults lexically. Every node and edge belongs to one shared topology.
 Closing a block restores the parent defaults. The flattened result
 discards membership and local graph attributes. Reject repeated named
-blocks, subgraphs as endpoints, ports, HTML IDs and comma-separated
-node lists. No layout or escape expansion follows lexical decoding.
+blocks, subgraphs as endpoints, HTML IDs and comma-separated node
+lists. The default also rejects ports. Pass [`ports=True`](#f427--port-qualified-edge-chains)
+to retain them on edges. No layout or escape expansion follows lexical
+decoding.
 
 After a complete statement the topology represents all prior nodes
 and edges in encounter order. The current maps apply exactly those
