@@ -44,3 +44,29 @@ group preserves the flag. An empty delivery still returns no result.
 One-shot delivery costs O(1) additional time per eligible slot and
 constant extra space. The same collection rules apply to the
 disconnected record as after an explicit disconnect.
+
+## F287 · Bound nested emission
+
+`Signal[State, Event, Result](max_depth=d)` requires d ≥ 1 and
+raises SignalDeliveryError.invalid_depth otherwise. The existing
+no-argument form keeps its nonthrowing initialization and defaults
+to Int.max. Set a limit low enough for the application's stack
+when callbacks can recurse. Construction takes O(1).
+
+`depth()` counts active deliveries on this owner in O(1). It is
+zero outside delivery, one during an outer call and increases
+by one for each nested call. Emit counts once even though it uses
+visit. A visit stays active while consuming each result. A new
+delivery that would exceed the limit raises depth_limit before
+taking a snapshot or invoking any listener. This also applies
+when no eligible listeners remain. The caller can catch the
+error and finish the outer delivery normally.
+
+Each successful admission holds a reference to its original
+owner and balances one increment on every return or error.
+Moving a signal preserves the count. Replacing the receiver
+inside a callback gives the replacement its own count and limit.
+The outer cleanup still belongs to the old owner. Nested calls
+take fresh snapshots and finish before their caller continues.
+Tracking adds O(1) per call and O(d) total stack space at depth d,
+excluding callbacks and retained snapshot contents.

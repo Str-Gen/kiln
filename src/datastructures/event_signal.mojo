@@ -1,11 +1,25 @@
 """Single-threaded event delivery with connection-aware snapshots."""
 from std.memory import ArcPointer
+from .scope import on_scope_exit
+
+
+enum SignalDeliveryError(Equatable, ImplicitlyCopyable, Writable):
+    """Invalid maximum depth or rejected nested delivery."""
+
+    case invalid_depth
+    case depth_limit
+
+
+@fieldwise_init
+struct _Owner(Movable):
+    # A negative count closes every link on owner destruction.
+    var count: Int
+    var depth: Int
+    var limit: Int
 
 
 @fieldwise_init
 struct _Status(Movable):
-    # A negative counter closes every link on owner destruction.
-    var count: ArcPointer[Int]
     var active: Bool
     var once: Bool
     var blockers: Int
@@ -16,11 +30,12 @@ struct _Status(Movable):
 struct Connection(Copyable, Equatable, Movable):
     """Copyable identity of a single signal registration.
 
-    Retain only the status and the owner's count. No callback or
+    Retain only status and owner bookkeeping. No callback or
     caller state is kept alive. All operations take O(1) time.
     """
 
     var _status: ArcPointer[_Status]
+    var _owner: ArcPointer[_Owner]
 
     def __eq__(self, other: Self) -> Bool:
         """Compare identities even after disconnection."""
@@ -28,7 +43,7 @@ struct Connection(Copyable, Equatable, Movable):
 
     def connected(self) -> Bool:
         """Check registration and owner lifetime, including blocked slots."""
-        return self._status[].active and self._status[].count[] >= 0
+        return self._status[].active and self._owner[].count >= 0
 
     def group(self) -> Int:
         """Return the last assigned group, including after disconnection."""
@@ -42,7 +57,7 @@ struct Connection(Copyable, Equatable, Movable):
         """Disable delivery permanently. Repeated calls have no effect."""
         if self.connected():
             self._status[].active = False
-            self._status[].count[] -= 1
+            self._owner[].count -= 1
 
 
 struct ScopedConnection(Movable):
@@ -157,23 +172,34 @@ struct Signal[
     ) thin raises -> Self.Result
     comptime _Slots = List[_Slot[Self.Callback]]
     var _slots: ArcPointer[Self._Slots]
-    var _count: ArcPointer[Int]
+    var _owner: ArcPointer[_Owner]
 
     def __init__(out self):
         """Start empty in O(1)."""
         self._slots = ArcPointer[Self._Slots](Self._Slots())
-        self._count = ArcPointer[Int](0)
+        self._owner = ArcPointer(_Owner(0, 0, Int.max))
+
+    def __init__(out self, *, max_depth: Int) raises SignalDeliveryError:
+        """Limit synchronous deliveries on this owner to a positive depth."""
+        if max_depth < 1:
+            raise SignalDeliveryError.invalid_depth
+        self._slots = ArcPointer[Self._Slots](Self._Slots())
+        self._owner = ArcPointer(_Owner(0, 0, max_depth))
+
+    def depth(self) -> Int:
+        """Count active deliveries in O(1), including nested calls."""
+        return self._owner[].depth
 
     def __init__(out self, *, deinit move: Self):
         self._slots = move._slots^
-        self._count = move._count^
+        self._owner = move._owner^
 
     def __deinit__(deinit self):
-        self._count[] = -1
+        self._owner[].count = -1
 
     def __len__(self) -> Int:
         """Count connected callbacks, including blocked ones, in O(1)."""
-        return self._count[]
+        return self._owner[].count
 
     def collect(mut self) -> Int:
         """Remove disconnected records, returning their count in O(n)."""
@@ -215,12 +241,10 @@ struct Signal[
             self._slots = ArcPointer[Self._Slots](self._slots[].copy())
         var lo = self._position(group, front)
         var link = Connection(
-            ArcPointer[_Status](
-                _Status(self._count.copy(), True, once, 0, group)
-            )
+            ArcPointer(_Status(True, once, 0, group)), self._owner.copy()
         )
         self._slots[].insert(lo, _Slot[Self.Callback](callback, link.copy()))
-        self._count[] += 1
+        self._owner[].count += 1
         return link^
 
     def _position(self, group: Int, front: Bool) -> Int:
@@ -243,7 +267,7 @@ struct Signal[
         Preserve identity, blocking and current snapshots. Return false
         without effect if the connection is inactive or belongs elsewhere.
         """
-        if not link.connected() or not (link._status[].count is self._count):
+        if not link.connected() or not (link._owner is self._owner):
             return False
         for i in range(len(self._slots[])):
             if self._slots[][i].link == link:
@@ -267,14 +291,25 @@ struct Signal[
         Return true on exhaustion, including empty input. Propagate
         errors without undoing earlier calls. O(n) scan and O(1)
         extra storage except callback work and changes to the signal.
+        Raise depth_limit before calling any slot beyond the limit.
         """
-        var snapshot = self._slots.copy()
-        for slot in snapshot[]:
-            if not slot.link.blocked():
-                if slot.link._status[].once:
-                    slot.link.disconnect()
-                if not consume(slot.call(self, state, event, slot.link)):
-                    return False
+        var owner = self._owner.copy()
+        if owner[].depth >= owner[].limit:
+            raise SignalDeliveryError.depth_limit
+        owner[].depth += 1
+
+        # A callback may replace self. Balance the original owner.
+        def finish() {owner}:
+            owner[].depth -= 1
+
+        with on_scope_exit(finish):
+            var snapshot = self._slots.copy()
+            for slot in snapshot[]:
+                if not slot.link.blocked():
+                    if slot.link._status[].once:
+                        slot.link.disconnect()
+                    if not consume(slot.call(self, state, event, slot.link)):
+                        return False
         return True
 
     def emit(

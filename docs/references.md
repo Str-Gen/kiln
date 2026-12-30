@@ -11779,3 +11779,11 @@ For another step whose chosen link has already disconnected,
 insert an ordinary listener. In Boost disconnect the extended
 connection before logging or otherwise processing a one-shot call.
 All 32,768 rows agreed, including eligibility and live counts.
+
+For F287 extend the F286 trace with current depth after each
+logged connection status. Count active signal calls in the
+Boost driver. On steps divisible by seven, when ID 0 runs at
+depth below three, emit the event plus one recursively and
+append its last result to the trace before returning. All
+32,768 rows agreed. The depth limit, rejection and replacement
+of the owner are native contracts.

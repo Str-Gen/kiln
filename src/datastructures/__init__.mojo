@@ -967,7 +967,13 @@ from .longest_repeated import RepeatedSubstring, longest_repeated
 from .slot_arena import SlotArena, SlotKey
 from .block_pool import ChunkPool, ObjectPool, PoolError, PoolKey
 from .flyweight import Flyweight, FlyweightFactory
-from .event_signal import Signal, Connection, ScopedConnection, ConnectionBlock
+from .event_signal import (
+    Signal,
+    Connection,
+    ScopedConnection,
+    ConnectionBlock,
+    SignalDeliveryError,
+)
 from .posix_path import PosixPath, PosixPathError
 from .byte_parser import (
     ByteParser,
