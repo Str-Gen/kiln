@@ -67,3 +67,36 @@ cleared record reads as absent. Restoration uses initial descent
 until the next departure records history again. Clearing during an
 active configuration does not cancel reentry from the current leaf.
 No callbacks run, no queued events change and rules stay in force.
+
+## F284 · Enter with the triggering event
+
+Implement `StateActions.enter_transition(mut self, entry: StateEntry,
+event: Self.Event) raises` to initialize each state on a transition.
+This replaces the ordinary enter call for that state. Its default
+implementation calls `enter(entry.state)`. Start still uses enter,
+including when restoring history, because no event caused it.
+
+After the transition action succeeds, call enter_transition once
+per entered state from outermost to innermost. The event is the
+same immutable borrow as for the guard and transition, including
+during replay. Do not retain it or reenter the machine. The
+StateEntry can be copied and retained. Its fields describe the
+transition being attempted.
+
+| Field | Meaning |
+|---|---|
+| state, depth | Current entering state and distance from its root |
+| rule, source, target | Registration ID and declared rule endpoints |
+| previous, leaf | Active leaf before dispatch and resolved destination leaf |
+| history | Requested restoration mode, absent for ordinary entry |
+
+A history request is visible even if no record exists. All fields
+except state and depth stay constant across one path. A callback
+error stops that path. As for transition failure, no new leaf,
+history or queue change is committed for that event. A failed
+direct input is consumed. A replay failure puts its event back
+at the front. Effects already recorded by the actions survive.
+
+Forming the record takes O(1) per entry without copying an event.
+The iterative ancestry buffer stores O(1 + maximum depth) IDs.
+Callbacks add their own time, storage and error behavior.

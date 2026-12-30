@@ -1046,6 +1046,7 @@ from .scope import (
 )
 from .state_machine import (
     StateActions,
+    StateEntry,
     StateHistory,
     StateMachine,
     StateError,

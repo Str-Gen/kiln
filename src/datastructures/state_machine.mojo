@@ -48,6 +48,25 @@ struct DispatchReport(ImplicitlyCopyable):
     var ready: Int
 
 
+@fieldwise_init
+struct StateEntry(ImplicitlyCopyable):
+    """One nested entry in a pending external transition.
+
+    Source and target are the rule endpoints. Previous and leaf are
+    the old and resolved leaves. History is the requested policy.
+    State identifies the current entry. A root has depth zero.
+    """
+
+    var state: Int
+    var depth: Int
+    var rule: Int
+    var source: Int
+    var target: Int
+    var previous: Int
+    var leaf: Int
+    var history: Optional[StateHistory]
+
+
 trait StateActions(Deinitable, Movable):
     """Event contract and synchronous callbacks. Only signal is required.
 
@@ -68,6 +87,14 @@ trait StateActions(Deinitable, Movable):
     def enter(mut self, state: Int) raises:
         """Called from outer to inner states."""
         pass
+
+    def enter_transition(mut self, entry: StateEntry, event: Self.Event) raises:
+        """Enter with the triggering event. By default call enter.
+
+        The event is borrowed for this call. Start always uses enter.
+        A failure aborts remaining entries and prevents commitment.
+        """
+        self.enter(entry.state)
 
     def leave(mut self, state: Int) raises:
         """Called from inner to outer states."""
@@ -363,13 +390,34 @@ struct StateMachine[Actions: StateActions](Movable):
             return self._nodes[left].parent
         return left
 
-    def _enter(mut self, var leaf: Int, boundary: Int) raises:
+    def _prepare_entry(mut self, var leaf: Int, boundary: Int):
         self._path.clear()
         while leaf != boundary:
             self._path.append(leaf)
             leaf = self._nodes[leaf].parent
+
+    def _enter_transition(
+        mut self,
+        source: Int,
+        rule: _Rule,
+        leaf: Int,
+        boundary: Int,
+        event: Self.Event,
+    ) raises:
+        self._prepare_entry(leaf, boundary)
         for i in range(len(self._path) - 1, -1, -1):
-            self.actions.enter(self._path[i])
+            var state = self._path[i]
+            var entry = StateEntry(
+                state,
+                self._nodes[state].depth,
+                rule.id,
+                source,
+                rule.target,
+                self._leaf,
+                leaf,
+                rule.history,
+            )
+            self.actions.enter_transition(entry, event)
 
     def _leave(mut self, boundary: Int) raises:
         var state = self._leaf
@@ -390,7 +438,9 @@ struct StateMachine[Actions: StateActions](Movable):
             raise StateError.already_started
         self._check(state)
         var leaf = self._resolve(state, history)
-        self._enter(leaf, -1)
+        self._prepare_entry(leaf, -1)
+        for i in range(len(self._path) - 1, -1, -1):
+            self.actions.enter(self._path[i])
         self._leaf = leaf
         self._frozen = True
 
@@ -457,7 +507,7 @@ struct StateMachine[Actions: StateActions](Movable):
                 var leaf = self._resolve(rule.target, rule.history)
                 self._leave(boundary)
                 self.actions.transition(rule.id, event)
-                self._enter(leaf, boundary)
+                self._enter_transition(source, rule, leaf, boundary, event)
                 self._commit(leaf, boundary)
                 return _Decision(DispatchStatus.transitioned, -1)
             source = self._nodes[source].parent

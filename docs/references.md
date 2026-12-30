@@ -11712,3 +11712,37 @@ on Run in region zero. Skip these commands in any other state.
 All 32,769 rows agreed. Independent native cases clear both
 records, the intermediate state, all states and active history,
 including configurations with pending events.
+
+For F284 pass 10(i+1) plus the command as the event at index i.
+Recover the command by taking the remainder modulo ten in Mojo.
+Use an event type per command in Boost and a common payload base
+with this integer. In each constructor use triggering_event and
+dynamic_cast to recover that base. On entry during dispatch append
+the payload to the trace after the entry code. Leave startup and
+exit codes unchanged. All 32,769 rows agreed. Check additional
+metadata, default forwarding, failed replays and move-only events
+in native tests. An origin probe rejects retention of an event's
+String bytes in the actions object.
+
+### State history timing procedure
+
+Run [state_history.mojo](../benchmarks/state_history.mojo) under
+the [shared procedure](f-series/verification.md) with the F284
+chart and rolling callback trace.
+
+- For mode 0 construct, configure, start, stop and destroy one
+  machine. Consume the callback trace and use 4,096 repetitions.
+  Boost's transitions are static. Only Kiln builds dynamic tables.
+- For modes 1 to 3 configure and start once before timing.
+  Prepare n commands for n = 8, 65, 257, 4,099 and 65,539.
+  Restart the generator for each length and mode. Fill the
+  first n−2 places using the F282 rule for mode 1, the F283 rule
+  for mode 2 or the repeating commands 0, 2, 5 for mode 3.
+  Finish with commands 2 and 3. This returns the chart to Idle
+  and a departure must write history before its next use.
+  Reset the rolling trace, execute all n commands and consume
+  the resulting trace plus leaf ID modulo 2⁶⁴. Use max(1,
+  floor(16384/n)) repetitions. Stop after timing.
+- For allocation counts keep lengths through 257, one sample
+  and no warmup. Use one repetition in all modes, then double
+  only the dispatch repetitions, then double only mode 0.

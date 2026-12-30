@@ -35,8 +35,10 @@ the call. Only `allow` returns a value, a Boolean.
 
 A transition leaves states from the leaf up to the common ancestor
 of source and target. Exclude that ancestor unless it is the source
-or target itself. Call `transition(rule,event)`, then enter from the
-outside in. Self-transitions leave and reenter. With `history=True`
+or target itself. Call `transition(rule,event)`, then enter from the outside in.
+Each entry uses `enter_transition(entry,event)`, which forwards to
+`enter(entry.state)` by default. See [entry metadata](state-history.md#f284--enter-with-the-triggering-event).
+Self-transitions leave and reenter. With `history=True`
 on start or connect, use the destination's most recently active
 **direct child**, falling back to the initial one. Descend from there
 along initial children. Reentry can restore the child being exited.

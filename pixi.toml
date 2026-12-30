@@ -290,6 +290,7 @@ test-f-series = { depends-on = [
     "test-state-snapshot",
     "test-state-restore",
     "test-state-reset",
+    "test-state-entry",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -575,6 +576,7 @@ example-f-series = { depends-on = [
     "example-state-snapshot",
     "example-state-restore",
     "example-state-reset",
+    "example-state-entry",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1142,6 +1144,8 @@ test-state-restore = "mojo run -I src tests/test_state_restore.mojo"
 example-state-restore = "mojo run -I src examples/state_restore.mojo"
 test-state-reset = "mojo run -I src tests/test_state_reset.mojo"
 example-state-reset = "mojo run -I src examples/state_reset.mojo"
+test-state-entry = "mojo run -I src tests/test_state_entry.mojo"
+example-state-entry = "mojo run -I src examples/state_entry.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
