@@ -161,6 +161,10 @@ Check each numerical contract for floating-point options such as
 | [Keep a rejected owner](pointer-hash.md#f326--checked-insertion-and-exchange) | `example-pointer-hash-insert` |
 | [Extract a stored key and owner](pointer-hash.md#f327--extraction) | `example-pointer-hash-extract` |
 | [Transfer nonconflicting owners](pointer-hash.md#f328--transfer-and-merge) | `example-pointer-hash-transfer` |
+| [Name positional arguments](program-options.md#f329--named-positional-arguments) | `example-option-positions` |
+| [Distinguish omitted and implicit values](program-options.md#f330--implicit-command-line-values) | `example-option-implicit` |
+| [Choose the command-line syntax](program-options.md#f331--compile-time-option-styles) | `example-option-style` |
+| [Deliver converted option values](program-options.md#f332--typed-notifications) | `example-option-notify` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

@@ -126,7 +126,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `program_options` | Implemented | [Command-line options, settings and typed values](program-options.md) | Notifications and custom option styles |
+| `program_options` | Implemented | [Command-line options, settings and typed values](program-options.md), [styles and typed callbacks](program-options.md#f329--named-positional-arguments) | Environment mapping and help text |
 | `iostreams` | Implemented | [Byte devices, newline filters, counters and tees](byte-streams.md), [incremental line filters](line-filters.md) | File devices and compression |
 | `chrono` | Implemented | [Exact conversions between integer tick periods](civil-time.md) | Host clocks and process time |
 | `signals2` | Implemented | [Ordered callbacks, scoped links, blocking and results](event-signal.md), [priorities, one-shot and nested delivery](signal-delivery.md) | Thread-safe calls and stored capturing callbacks |

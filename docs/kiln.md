@@ -130,6 +130,7 @@ stems. The initializer remains the compatibility layer.
 | F317–F320 GraphML input | `GraphMLKeys`, `GraphMLNodes`, `GraphMLTopology`, `read_graphml` | [Typed keys, node indexing, edge resolution and GraphML reading](read-graphml.md) |
 | F321–F324 borrowed treaps | `IntrusiveTreap`, `TreapNode` | [Intrusive treap hooks, priority insertion, ranges and unlink](intrusive-treap.md) |
 | F325–F328 unordered pointer owners | `PointerHashMap`, `HashMap` | [Hash-indexed owners, checked insertion, extraction and transfer](pointer-hash.md) |
+| F329–F332 program options | `OptionSchema`, `OptionStyle`, `OptionValues.notify`, `on_option` | [Positionals, implicit values, styles and typed notifications](program-options.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

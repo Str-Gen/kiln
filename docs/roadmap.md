@@ -148,6 +148,7 @@ See the last row for the latest reviewed F-series group.
 | F317–F320 | [Typed keys, node indexing, edge resolution and GraphML reading](read-graphml.md) | [Wave 80](f-series/review-wave80.md) |
 | F321–F324 | [Intrusive treap hooks, priority insertion, ranges and unlink](intrusive-treap.md) | [Wave 81](f-series/review-wave81.md) |
 | F325–F328 | [Hash-indexed owners, checked insertion, extraction and transfer](pointer-hash.md) | [Wave 82](f-series/review-wave82.md) |
+| F329–F332 | [Positionals, implicit values, styles and typed notifications](program-options.md) | [Wave 83](f-series/review-wave83.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
