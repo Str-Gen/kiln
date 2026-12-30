@@ -12426,3 +12426,37 @@ vertex count and all ordered endpoint pairs as observed by
 rows matched. Independently enumerate triples in the native
 suite with explicit booleans and check the resulting adjacency
 rows, including the convention of one arc for undirected loops.
+
+For F320 enumerate the 1,024 subsets of ten explicit int fields
+in each orientation. Use graph, then four nodes n3 to n0, then
+five edges for bit ordering. Emit the edges before the nodes,
+with endpoints n((i+1) mod 4) and n((3i) mod 4) for edge i.
+Declare keys after the graph. Use field j's value 10j+1 if
+present, otherwise defaults 13 on the graph, −2 on vertices and
+3 on edges. Apply receiver writes in callback order so explicit
+data replaces defaults. Compare explicit counts, ten effective
+values and five endpoint pairs. All 2,048 documents agreed.
+
+### GraphML input timing procedure
+
+Use [read_graphml.mojo](../benchmarks/read_graphml.mojo), the
+[measurement protocol](f-series/verification.md) and the compiled
+Boost.Graph source above. Prepare a directed graph with n = 1,
+17, 257 and 2,049. Place all n edges before the n nodes n0
+through n(n−1). Edge i runs from i to (7i+3) modulo n. Use no
+data (0), one node string key with `A&amp;B` on even vertices
+(1) or the same field padded by 125 z characters on either side
+(2). Parse at widths 1, 16 and 64. Use max(2, ⌊512/n⌋) repetitions.
+Fold vertex, edge and explicit field counts, then first and last
+destination with the F313 recurrence, retaining the full result.
+
+The Boost control includes string stream construction and retains
+endpoint and property events, with a counter for vertex creation.
+It does not retain the reverse name index or the XML structure.
+The Mojo snapshot keeps both node name directions and the
+declarations. Both discard the parse tree. These compare complete
+reader paths with the same observations and different retained
+metadata. Modes 3–5 time just the Mojo key and topology indices on
+the prepared XML tree. Substitute declaration count for field
+count. Reduced allocation checks keep n = 1 and 17, no warmup,
+one measured sample and one then two repetitions.

@@ -5,6 +5,8 @@ from .graphml import GraphMLScope
 from .graph import AdjacencyListGraph
 from .integer_text import parse_integer
 from .property_tree import PropertyTree
+from .property_xml import XMLError
+from .xml_reader import read_property_xml
 from .xml_tokens import _skip
 
 
@@ -19,6 +21,10 @@ union GraphMLReadError(Equatable, ImplicitlyCopyable, Writable):
     case endpoint(Int)
     case direction(Int)
     case duplicate_edge(Int)
+    case xml(XMLError)
+    case unsupported()
+    case lookup()
+    case data(GraphMLScope, Int, Int)
     case key(Int)
     case duplicate_key(Int)
     case value()
@@ -422,3 +428,163 @@ struct GraphMLTopology(Copyable, Movable, Sized):
             if not self._directed and link.source != link.target:
                 result.add_edge(link.target, link.source)
         return result^
+
+
+comptime _Properties = Dict[Tuple[Int, Int], GraphMLValue]
+
+
+def _record(scope: GraphMLScope, i: Int, vertices: Int) -> Int:
+    # Each record corresponds to at least one node of the same XML tree.
+    if scope == GraphMLScope.graph:
+        return -1
+    return i if scope == GraphMLScope.node else vertices + i
+
+
+def _fields(
+    tree: PropertyTree,
+    at: Int,
+    keys: GraphMLKeys,
+    scope: GraphMLScope,
+    i: Int,
+    vertices: Int,
+    mut table: _Properties,
+) raises GraphMLReadError:
+    var r = _record(scope, i, vertices)
+    var field = 0
+    for j in tree._node(at).children:
+        if _ignore(tree, j):
+            continue
+        ref name = tree._node(j).key
+        if scope == GraphMLScope.graph and (name == "node" or name == "edge"):
+            continue
+        if name != "data":
+            raise GraphMLReadError.unsupported()
+        try:
+            var id = _required(tree, j, "key")
+            var key = keys._index.get(id, -1)
+            if (
+                key < 0
+                or not keys._items[key].accepts(scope)
+                or (r, key) in table
+            ):
+                raise GraphMLReadError.value()
+            var value = keys._items[key].dtype.parse(_leaf(tree, j))
+            table[(r, key)] = value^
+        except:
+            raise GraphMLReadError.data(scope, i, field)
+        field += 1
+
+
+struct GraphMLDocument(Copyable, Movable):
+    """An owned graph, declaration index and sparse explicit properties.
+
+    Read with read_graphml. A deep copy costs expected linear time and
+    space in the stored records and bytes. See docs/read-graphml.md.
+    """
+
+    var _keys: GraphMLKeys
+    var _topology: GraphMLTopology
+    var _id: Optional[String]
+    var _values: _Properties
+
+    def __init__(out self, *, _tree: PropertyTree) raises GraphMLReadError:
+        var keys = GraphMLKeys(_tree)
+        var topology = GraphMLTopology(_tree)
+        var g = _graph(_tree)
+        for i in _tree._node(_root(_tree)).children:
+            if i != g and _tree._node(i).key != "key" and not _ignore(_tree, i):
+                raise GraphMLReadError.unsupported()
+        var id = _attr(_tree, g, "id")
+        if id and not id.value():
+            raise GraphMLReadError.graph()
+        var table = _Properties()
+        var n = len(topology.nodes())
+        _fields(_tree, g, keys, GraphMLScope.graph, 0, n, table)
+        var v = 0
+        var e = 0
+        for i in _tree._node(g).children:
+            ref name = _tree._node(i).key
+            if name == "node":
+                _fields(_tree, i, keys, GraphMLScope.node, v, n, table)
+                v += 1
+            elif name == "edge":
+                _fields(_tree, i, keys, GraphMLScope.edge, e, n, table)
+                e += 1
+        self._keys = keys^
+        self._topology = topology^
+        self._id = id^
+        self._values = table^
+
+    def keys(self) -> ref[self._keys] GraphMLKeys:
+        """Borrow all declarations until move or destruction. O(1)."""
+        return self._keys
+
+    def topology(self) -> ref[self._topology] GraphMLTopology:
+        """Borrow the ordered graph until move or destruction. O(1)."""
+        return self._topology
+
+    def graph_id(self) -> Optional[String]:
+        """Copy the optional graph ID in O(1+ID bytes) time and storage."""
+        return self._id.copy()
+
+    def property_count(self) -> Int:
+        """Count explicit values in O(1), excluding all defaults."""
+        return len(self._values)
+
+    def value(
+        self,
+        scope: GraphMLScope,
+        record: Int,
+        id: StringSpan,
+        *,
+        use_default: Bool = True,
+    ) raises GraphMLReadError -> Optional[GraphMLValue]:
+        """Copy a property, declared default or None. Graph record is zero.
+
+        Check record, key and scope first. Expected O(1+ID and result
+        bytes) time and space. Collisions can scan all keys and fields.
+        """
+        var n = len(self._topology.nodes())
+        var count = 1
+        if scope == GraphMLScope.node:
+            count = n
+        elif scope == GraphMLScope.edge:
+            count = len(self._topology)
+        if record < 0 or record >= count:
+            raise GraphMLReadError.index()
+        var k = self._keys._index.get(String(id), -1)
+        if k < 0 or not self._keys._items[k].accepts(scope):
+            raise GraphMLReadError.lookup()
+        var v = self._values.get((_record(scope, record, n), k))
+        if v or not use_default:
+            return v^
+        return self._keys._items[k].default_value.copy()
+
+
+def read_graphml[
+    width: Int = 1
+](
+    source: StringSpan,
+    *,
+    max_bytes: Int = 1048576,
+    max_nodes: Int = 65536,
+    max_depth: Int = 256,
+) raises GraphMLReadError -> GraphMLDocument:
+    """Read one flat graph from borrowed UTF-8. Return an independent snapshot.
+
+    Require a graphml envelope and exactly one graph, possibly empty.
+    Reject empty input. XML limits match read_property_xml. Expected
+    O(1+bytes) time and space, quadratic time under hash collisions.
+    No outside resources are read. See docs/read-graphml.md.
+    """
+    var tree: PropertyTree
+    try:
+        tree = read_property_xml[width](
+            source,
+            max_bytes=max_bytes,
+            max_nodes=max_nodes,
+            max_depth=max_depth,
+        )
+    except err:
+        raise GraphMLReadError.xml(err)
+    return GraphMLDocument(_tree=tree)

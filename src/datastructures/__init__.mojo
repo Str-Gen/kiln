@@ -424,6 +424,8 @@ from .graphml_input import (
     GraphMLNodes,
     GraphMLTopology,
     GraphMLLink,
+    GraphMLDocument,
+    read_graphml,
     GraphMLDeclaration,
     GraphMLType,
     GraphMLValue,

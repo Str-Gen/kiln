@@ -102,3 +102,46 @@ Require the resulting counts to fit [graph storage](graph-storage.md).
 See CLRS, fourth edition §20.1 for adjacency lists.
 
 [Example](../examples/graphml_topology.mojo) · [Tests](../tests/test_graphml_topology.mojo)
+
+## F320 · Read a complete typed graph
+
+`read_graphml[width=1](source)` borrows UTF-8 for this call and
+returns an independent GraphMLDocument. Input and error offsets,
+nonnegative `max_bytes`, `max_nodes`, `max_depth` and their defaults
+match [read_property_xml](property-xml.md#f315--read-one-document).
+The node limit counts XML nodes, including attributes. XML
+failures, including empty input, become `GraphMLReadError.xml(reason)`.
+
+Read keys before topology and both before property data. Require
+exactly one graph. Apart from declarations, accept graphml containing
+key and graph elements, graph containing data, node and edge, and
+node or edge containing data. Ignore comments and XML space between
+elements and unused attributes, including schema URLs and ordering
+hints. Reject other structural content with `unsupported()`. Data
+contains only text and comments. Resolve each key by id, enforce its
+scope, require a valid value and reject repeated data on one record.
+`data(scope, record, field)` locates an invalid field by its scope,
+zero-based record number and zero-based data position in that record.
+A missing graph ID is allowed, an explicitly empty one fails.
+
+The snapshot's `keys()` and `topology()` lend the corresponding
+indices until a move or destruction. `property_count()` counts
+explicit data fields. These are O(1). `graph_id()` copies an optional
+String in O(1+ID bytes) time and space. Use
+`value(scope, record, id, use_default=True)` with graph record zero
+or the node or edge ordinal. Reject an invalid record with `index()`,
+then an unknown or out-of-scope key with `lookup()`. Return a detached
+optional GraphMLValue. Prefer explicit data, including an empty
+string, then a declared default if enabled, else None. Expected time
+and space are O(1+ID bytes+returned bytes). Hash collisions can cost
+linear time in all stored keys and fields.
+
+The property table uses a disjoint record number for each domain
+and the declaration index. Parsing visits nodes and edges in exactly
+their index order. Each data field therefore maps to its own record
+even when all edges precede all nodes. No defaults are expanded into
+per-record copies. For b input bytes allow O(1+b) expected time and
+space including the temporary tree. Copies have the same bounds.
+Hash collisions can make time O(1+b²). No partial snapshot escapes.
+
+[Example](../examples/read_graphml.mojo) · [Tests](../tests/test_read_graphml.mojo)
