@@ -12254,3 +12254,11 @@ one of an array with element i = (37i + 9) modulo 113. Take widths
 window with `boost::adaptors::slice`. Accumulate its length then
 each value from a running zero with h ← 65599h + field modulo
 2⁶⁴. Compare window count and final h. All 21,845 cases matched.
+
+F310 uses the F309 widths and input lengths. Partition each
+span at multiples of the width with and without the short last
+chunk. Add each chunk's zero-based ordinal to all its members
+through the Boost slice and the Mojo mutable span. Fold the
+chunk lengths and updated members as above, then the entire
+258-element backing array including untouched sentinels. All
+8,738 counts and checksums matched.

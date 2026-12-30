@@ -31,3 +31,22 @@ only the view. Reading every cell of each window costs O(width)
 per window, including repeated reads of overlaps.
 
 [Example](../examples/sliding_windows.mojo) · [Tests](../tests/test_sliding_windows.mojo)
+
+## F310 · Disjoint chunks
+
+`chunks(data, width)` lends consecutive nonoverlapping spans of
+the source, including a final short span. `chunks[drop_remainder=True]`
+omits it at compile time. Empty input yields no chunks. Require a
+positive width or receive `ViewError.invalid_width`. A mutable span
+allows writes through each chunk. A read-only span stays read-only.
+Copying a view copies the borrow, so the same index in two copies
+aliases the same chunk. It never grants independent ownership.
+
+The first floor(n/width) chunks are full. If the remainder is
+nonzero, include it exactly once under the default policy. Bound
+the final length by the unused input before adding it to the start.
+This handles even `Int.max` widths without overflowing. The F309
+bounds on view operations and index errors apply. A full pass over
+all returned elements costs O(n+1) time with O(1) scratch.
+
+[Example](../examples/chunks.mojo) · [Tests](../tests/test_chunks.mojo)
