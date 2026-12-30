@@ -9,7 +9,8 @@ Use `parse_integer[DType.int32, 8](field, 16)` on bytes such as
 the enclosing grammar. Use `format_integer[8, True](value, destination, 16)`
 to write `-7F0A` into the first five positions of a mutable byte span.
 No terminator is added. Both operations accept signed and unsigned 8-,
-16-, 32- and 64-bit integers. The default radix is ten. Pass the radix
+16-, 32- and 64-bit integers. Parsing also accepts 128-bit words.
+The default radix is ten. Pass the radix
 as an ordinary argument, from 2 through 36 inclusive.
 
 ## Reading
@@ -147,3 +148,35 @@ exercise both sides of 2⁶⁴ and 2¹²⁷, values near the maximum,
 random words, and the neighbors of all representable powers of
 each radix. Check the [Boost.Charconv comparison](references.md#boostcharconv-128-bit-integers)
 for matching semantics.
+
+## E299 · Wide integer prefixes
+
+Use [`parse_integer[.uint128,16]`](../examples/parse_128.mojo) or
+`parse_integer[.int128]` on a borrowed byte span. Return the owned
+scalar and the number of bytes consumed. The [grammar](#reading),
+widths, error precedence and linear scan bounds above also apply
+to 128-bit targets. The pinned `atol` returns a machine Int and
+parses whole fields. The [tests](../tests/test_parse_128.mojo)
+compare valid whole fields in its range and check BigInt values
+through the full 128-bit range.
+
+Let M = 2¹²⁸−1. For a group of one or eight valid digits use
+f = b or b⁸, and 0 ≤ d < f for the value of the group. The compiler
+precomputes floor(M/f) for each group size and base. Appending d
+to prefix v is out of range if any of these conditions holds.
+
+1. v exceeds floor(M/f), so even vf exceeds M.
+2. With the product in range, the wrapped sum vf+d is smaller
+   than d. Exactly one carry out of the word occurred.
+3. The in-range sum exceeds the sign-dependent magnitude limit.
+
+Keep the overflow flag set for the rest of the prefix. This
+remains correct even when subsequent arithmetic uses truncated
+bits. A delimiter ends the reported byte count. Complete vector
+groups can skip arithmetic after overflow. Use unsigned
+subtraction for the signed minimum. The existing narrower types
+still use a 64-bit accumulator with exact 128-bit intermediates.
+
+Run `pixi run test-parse-128` and `pixi run example-parse-128`.
+The [reference comparison](references.md#boostcharconv-128-bit-integers)
+records a compiler-mode difference for signed overflow.

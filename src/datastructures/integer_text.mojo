@@ -79,6 +79,40 @@ def _digit_table() -> Array[UInt8, 256]:
     return result^
 
 
+def _cutoffs() -> Array[Tuple[UInt128, UInt128], 37]:
+    # Maximum prefix whose product with b or b^8 fits before addition.
+    var table = Array[Tuple[UInt128, UInt128], 37](
+        fill=(UInt128(0), UInt128(0))
+    )
+    for base in range(2, 37):
+        var r = UInt128(base)
+        var r4 = r * r * r * r
+        table[base] = (UInt128.max // r, UInt128.max // (r4 * r4))
+    return table^
+
+
+@inline(.always)
+def _append_digits[
+    word: DType, //
+](
+    mut value: Scalar[word],
+    mut overflow: Bool,
+    factor: UInt64,
+    digits: UInt64,
+    limit: Scalar[word],
+    cutoff: UInt128,
+):
+    # For 64-bit prefixes even value*36^8+digits is below 2^106.
+    # A full 128-bit prefix needs two additional wrap checks.
+    var next = UInt128(value) * UInt128(factor) + UInt128(digits)
+    comptime if word == DType.uint128:
+        # Products above cutoff are already too large. Once a product
+        # fits, an unsigned addition wraps iff its result is below digits.
+        overflow = overflow or UInt128(value) > cutoff or next < UInt128(digits)
+    overflow = overflow or next > UInt128(limit)
+    value = Scalar[word](next)
+
+
 def parse_integer[
     dtype: DType, width: Int = 1
 ](
@@ -92,21 +126,31 @@ def parse_integer[
     Accept both letter cases in bases 2..36. Only signed targets admit
     a leading minus. No whitespace, plus, separators or base prefixes.
     Require at least one digit. On overflow report the entire consumed
-    length, including any minus sign. Require an 8 to 64 bit integer type.
+    length, including any minus sign. Accept integer widths from 8 to 128 bits.
     Borrow without mutation. O(1 + digits) time at fixed width and O(1)
     scratch. A complete SIMD block may inspect bytes past the delimiter
     within the span, without consuming them.
     """
-    _validate[dtype, width](base)
+    comptime wide = dtype in (DType.int128, DType.uint128)
+    comptime Word = Scalar[DType.uint128 if wide else DType.uint64]
+    var cutoff = UInt128(0)
+    var cutoff8 = UInt128(0)
+    comptime if wide:
+        _check_radix[width](base)
+        comptime cuts = _cutoffs()
+        ref thresholds = global_constant[cuts]()
+        cutoff = thresholds[base][0]
+        cutoff8 = thresholds[base][1]
+    else:
+        _validate[dtype, width](base)
     var negative = False
     comptime if dtype.is_signed():
         negative = len(data) > 0 and data[0] == 45
     var i = Int(negative)
-    var limit = UInt64(Scalar[dtype].max) + UInt64(negative)
+    var limit = Word(Scalar[dtype].max) + Word(negative)
     var radix = UInt64(base)
-    var value = UInt64(0)
+    var value = Word(0)
     var overflow = False
-    comptime Wide = SIMD[DType.uint128, 1]
     comptime if width in (8, 16, 32):
         if len(data) - i >= 8:
             var b2 = radix * radix
@@ -126,12 +170,14 @@ def parse_integer[
                     if not overflow:
                         var blocks = _eights[step](digits, radix)
                         comptime for lane in range(step // 8):
-                            # value*base^8+part is below 2^64 * 36^8 < 2^106.
-                            var following = Wide(value) * Wide(b8) + Wide(
-                                blocks[lane]
+                            _append_digits(
+                                value,
+                                overflow,
+                                b8,
+                                blocks[lane],
+                                limit,
+                                cutoff8,
                             )
-                            overflow = overflow or following > Wide(limit)
-                            value = UInt64(following)
                     i += step
     comptime table = _digit_table()
     ref entries = global_constant[table]()
@@ -139,16 +185,14 @@ def parse_integer[
         var digit = UInt64(entries[Int(data[i])])
         if digit >= radix:
             break
-        var following = Wide(value) * Wide(radix) + Wide(digit)
-        overflow = overflow or following > Wide(limit)
-        value = UInt64(following)
+        _append_digits(value, overflow, radix, digit, limit, cutoff)
         i += 1
     if i == Int(negative):
         raise IntegerTextError.invalid_syntax()
     if overflow:
         raise IntegerTextError.out_of_range(i)
     # Subtract unsigned so the most negative signed value is representable.
-    return Scalar[dtype](UInt64(0) - value if negative else value), i
+    return Scalar[dtype](Word(0) - value if negative else value), i
 
 
 def _count(value: UInt64, radix: UInt64) -> Int:

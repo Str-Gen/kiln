@@ -11414,3 +11414,28 @@ For E298 reset the generator and use `boost::uint128_type`
 with the same bits. Compare both cases at all four widths.
 All 71,750 unsigned strings and the repeated 71,750 signed
 strings agreed.
+
+For E299 repeat each generator from its initial state, signed
+then unsigned. Uppercase the spelling when i is divisible by
+three. Insert (17i mod 65) zeros after any minus. Append a zero
+when i mod 5 equals one and another 97 zeros if i is divisible
+by 13. Append `?tail`. Immediately after i = 0 in each base add
+the 15 literal fields from F006 in the same order. Compare
+`from_chars` with all four native widths, recording success,
+syntax or range, consumed bytes and, on success, the high and
+low words interpreted as unsigned. Independently scan the
+digit prefix, parse with BigInt, apply the exact signed or
+unsigned bounds and export the magnitude of the result modulo
+2¹²⁸. All 72,800 native results agreed with the independent
+model, including 54,677 successes, 624 syntax failures and
+17,499 range errors.
+
+GCC 13.3 with `-std=gnu++17` also agreed on all 72,800.
+In the initial strict `-std=c++17` build, 605 signed nondecimal
+range errors returned success in Boost. All other records
+agreed. In `detail/from_chars_integer_impl.hpp`, when
+`__GLIBCXX_TYPE_INT_N_0` is absent, a nondecimal signed 128-bit
+conversion doubles the quotient threshold. For example, with
+base two and i = 1, the signed minimum followed by an extra
+zero represents −2¹²⁸. The strict build consumed all 147 bytes
+and returned zero. Use the GNU mode for shared overflow timings.
