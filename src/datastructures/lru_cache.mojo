@@ -74,6 +74,16 @@ struct LRUCache[
             return self._take_at(i)
         return None
 
+    def pop_lru(mut self) -> Optional[Self.Entry]:
+        """Transfer the least recent entry, or None unchanged when empty.
+
+        End peek borrows first. Preserve the limit. Expected amortized
+        O(1), worst O(P+1) for peak population P.
+        """
+        if len(self) == 0:
+            return None
+        return self._take_at(self._order._head)
+
     def put(
         mut self, var key: Self.K, var value: Self.V
     ) raises -> Optional[Self.Entry]:
@@ -83,9 +93,7 @@ struct LRUCache[
             return Self.Entry(key^, value^)
         self._order._assign_recent(key^, value^)
         if len(self) > self._limit:
-            var i = self._order._head
-            var old_key, old_value = self._order._take_at(i).into_pair()
-            return Self.Entry(old_key^, old_value^)
+            return self._take_at(self._order._head)
         return None
 
     def keys(self) -> List[Self.K]:

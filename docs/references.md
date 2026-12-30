@@ -14126,3 +14126,6 @@ in order with all fields, including original charges.
   cache. Read and erase the hashed hit if present. Compare 4,420
   traces. Native tests force equal and colliding keys and use a
   separate linear order, Dict and move-only destructor counters.
+- F406 uses p = 0…4 for each cache and length. Read and
+  pop the sequenced head n times then once on empty. Compare
+  all 21,450 steps, including the complete remaining order.

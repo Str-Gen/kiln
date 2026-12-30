@@ -22,3 +22,14 @@ the linked order supplies its two neighbors, and the same slot
 joins the free list. Expected amortized O(1), worst O(P+1)
 including adversarial probing and free-list growth. Use O(1)
 scratch aside from the retained storage and its growth.
+
+## F406 · Evict the oldest entry
+
+`cache.pop_lru()` transfers the least recent live entry,
+returning None unchanged on empty. A zero-weight head is
+still an entry. Preserve the limit and the relative order of
+all other keys. End borrows first. The head index selects
+the slot directly. The same unlinking, charge, ownership,
+space and time bounds as keyed removal apply. In particular
+this operation changes no remaining value and performs no
+key copy beyond the independent directory's original copy.

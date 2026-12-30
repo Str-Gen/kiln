@@ -97,6 +97,16 @@ struct WeightedLRUCache[
             return self._take_at(i)
         return None
 
+    def pop_lru(mut self) -> Optional[Self.Entry]:
+        """Transfer the least recent entry, or None unchanged when empty.
+
+        End peek borrows first. Preserve the limit. Expected amortized
+        O(1), worst O(P+1) for peak population P.
+        """
+        if len(self) == 0:
+            return None
+        return self._take_at(self._order._head)
+
     def put(
         mut self, var key: Self.K, var value: Self.V, weight: UInt64
     ) raises -> List[Self.Entry]:
@@ -114,14 +124,11 @@ struct WeightedLRUCache[
 
         # Remaining charges exclude the tail. Compare before adding so
         # even a transient sum above UInt64.max is never formed.
+        self._total = remaining
         var victims = List[Self.Entry]()
-        while remaining > self._budget - weight:
-            var first = self._order._head
-            var k, charged = self._order._take_at(first).into_pair()
-            var w = charged.weight
-            remaining -= w
-            victims.append(Self.Entry(k^, charged^.take(), w))
-        self._total = remaining + weight
+        while self._total > self._budget - weight:
+            victims.append(self._take_at(self._order._head))
+        self._total += weight
         return victims^
 
     def keys(self) -> List[Self.K]:

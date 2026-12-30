@@ -412,6 +412,7 @@ test-f-series = { depends-on = [
     "test-bimap-swap",
     "test-bimap-merge",
     "test-cache-remove",
+    "test-cache-pop-lru",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -819,6 +820,7 @@ example-f-series = { depends-on = [
     "example-bimap-swap",
     "example-bimap-merge",
     "example-cache-remove",
+    "example-cache-pop-lru",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1630,6 +1632,8 @@ test-bimap-merge = "mojo run -I src tests/test_bimap_merge.mojo"
 example-bimap-merge = "mojo run -I src examples/bimap_merge.mojo"
 test-cache-remove = "mojo run -I src tests/test_cache_remove.mojo"
 example-cache-remove = "mojo run -I src examples/cache_remove.mojo"
+test-cache-pop-lru = "mojo run -I src tests/test_cache_pop_lru.mojo"
+example-cache-pop-lru = "mojo run -I src examples/cache_pop_lru.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
