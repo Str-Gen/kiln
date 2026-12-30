@@ -82,9 +82,9 @@ def on_scope_exit[
     """Run a non-raising action once on normal or exceptional exit.
 
     Use active=False to wait for arm(). Use with for lexical lifetime.
-    Otherwise an armed guard runs on
-    destruction, which may occur at last use. Disarm through the guard
-    or its borrowed control. O(1) plus the action and its captured state.
+    Otherwise an armed guard runs on destruction at last use.
+    Disarm through the guard or its borrowed control. O(1) plus the
+    action and its captured state.
     """
     return _ScopeGuard[F, _ALWAYS](action^, active)
 
@@ -111,6 +111,64 @@ def on_scope_fail[
     and its captured state.
     """
     return _ScopeGuard[F, _FAIL](action^, active)
+
+
+@fieldwise_init
+struct _Conditional[F: def(), C: def() -> Bool](Movable, def()):
+    var _action: Self.F
+    var _condition: Self.C
+
+    def __call__(self):
+        if self._condition():
+            self._action()
+
+
+def on_scope_exit[
+    F: def(), C: def() -> Bool
+](var action: F, *, var condition: C, active: Bool = True) -> _ScopeGuard[
+    _Conditional[F, C], _ALWAYS
+]:
+    """Filter normal or exceptional exits and armed drops.
+
+    Own both callbacks. On a matching armed exit, test condition once
+    before running action. Skip it on false. Both must be non-raising.
+    O(1) time and storage excluding the callbacks and their effects.
+    """
+    return _ScopeGuard[_Conditional[F, C], _ALWAYS](
+        _Conditional(action^, condition^), active
+    )
+
+
+def on_scope_success[
+    F: def(), C: def() -> Bool
+](var action: F, *, var condition: C, active: Bool = True) -> _ScopeGuard[
+    _Conditional[F, C], _SUCCESS
+]:
+    """Filter normal exits, including early returns.
+
+    Own both callbacks. On a matching armed exit, test condition once
+    before running action. Skip it on false. Both must be non-raising.
+    O(1) time and storage excluding the callbacks and their effects.
+    """
+    return _ScopeGuard[_Conditional[F, C], _SUCCESS](
+        _Conditional(action^, condition^), active
+    )
+
+
+def on_scope_fail[
+    F: def(), C: def() -> Bool
+](var action: F, *, var condition: C, active: Bool = True) -> _ScopeGuard[
+    _Conditional[F, C], _FAIL
+]:
+    """Filter escaping errors, preserving the original error.
+
+    Own both callbacks. On a matching armed exit, test condition once
+    before running action. Skip it on false. Both must be non-raising.
+    O(1) time and storage excluding the callbacks and their effects.
+    """
+    return _ScopeGuard[_Conditional[F, C], _FAIL](
+        _Conditional(action^, condition^), active
+    )
 
 
 enum ResourceError(Equatable, ImplicitlyCopyable, Writable):

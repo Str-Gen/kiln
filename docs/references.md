@@ -13146,3 +13146,12 @@ every initial three-bit active mask. For each guard independently
 leave it unchanged, disarm it or arm it. On both normal and error
 returns append digits 1, 2, 3 respectively when each action fires,
 then 4 on catching an error. All 432 ordered traces agreed.
+
+F359 uses the F358 nesting and action digits. Try all masks for
+initial activity and for the three predicates returning true.
+Record predicate evaluations as 5, 6, 7 respectively. Compose
+Boost scope_exit conditions with check_exception for the success
+and failure cases so that the exit kind is checked first.
+Supplying the user predicate alone to Boost scope_success would
+replace its failure detector. Kiln retains the exit kind.
+All 128 ordered predicate, action and catch traces agreed.

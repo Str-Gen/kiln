@@ -94,3 +94,27 @@ one flag. The flag survives a move. An inactive guard performs no
 action on block exit or destruction. Call `arm()` to enable it,
 for example after acquisition succeeds. Entering a block leaves
 the flag unchanged. This option adds O(1) work and no storage.
+
+## F359 · Conditional cleanup
+
+Supply a keyword-only `condition` to any guard factory to narrow
+when an action runs. It must take no arguments, return Bool and
+never raise. An armed guard checks the exit kind first. Only if it
+matches does the guard call the condition, once, immediately before
+the action. A false result skips the action. The flag is cleared
+even when the condition is false. Use `arm()` for another attempt.
+A guard dropped outside a block only tests its condition if it
+is an armed exit guard. Calls to `active()` never test a condition.
+
+The guard takes ownership of both callables. Captures must remain
+valid through the last invocation or destruction of the guard.
+Moving it transfers both callables and its flag. Exceptions leaving
+a block always propagate. No work occurs on construction beyond
+storing the callbacks and flag. Time and space are O(1) excluding
+the callables and their effects. Without a condition all matching
+exits run the armed action as before.
+
+The two captures must respect Mojo's aliasing rules. For example,
+the compiler rejects two mutable captures of the same local log
+passed to a single guard. Use distinct counters or put shared
+state in an owning handle such as the example's `ArcPointer`.
