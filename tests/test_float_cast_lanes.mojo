@@ -171,5 +171,20 @@ def test_first_error_index_in_each_position() raises:
             assert_equal(x[3 + i], -65505.0)
 
 
+def test_all_half_rounding_boundaries_in_vectors() raises:
+    for word in range(0x7BFF):
+        var a = bitcast[.float16](UInt16(word)).cast[.float64]()
+        var b = bitcast[.float16](UInt16(word + 1)).cast[.float64]()
+        var m = (a + b) / 2
+        var left = nextafter(m, a)
+        var right = nextafter(m, b)
+        var v = SIMD[.float64, 8](left, m, right, a, -left, -m, -right, -b)
+        var y = float_cast_lanes[.float16](v)
+        for i in range(8):
+            var x = checked_float_cast[.float16](v[i])
+            assert_equal(bitcast[.uint16](y.values[i]), bitcast[.uint16](x))
+            assert_equal(y.inexact[i], i % 4 != 3)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

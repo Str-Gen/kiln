@@ -1,8 +1,9 @@
 """Finite-range casts to the three IEEE binary floating formats."""
 
 from std.bit import count_leading_zeros, count_trailing_zeros
-from std.math import isfinite
 from std.collections import ImmSpan
+from std.math import isfinite
+from std.memory import bitcast
 from std.sys import bit_width_of, size_of
 from ._lane_mask import _lane_mask
 from .numeric_cast import NumericConversionError
@@ -162,6 +163,20 @@ struct FloatCastLanes[dtype: DType, width: Int, mode: FloatCastMode = .nearest](
 
 
 @inline(.always)
+def _to_half[w: Int](x: SIMD[.float64, w]) -> SIMD[.float16, w]:
+    # All inputs are finite and in half range. Keep 23 fraction bits,
+    # jamming every discarded one into the last retained bit. Every
+    # binary16 midpoint is an even binary32, so this preserves the
+    # side of every midpoint, including the zero/subnormal boundary.
+    comptime U = SIMD[.uint64, w]
+    var odd = U(1 << 29)
+    var low = odd - 1
+    var u = bitcast[.uint64](x)
+    var shortened = (u & ~low) | (u & low).ne(0).select(odd, U(0))
+    return bitcast[.float64](shortened).cast[.float32]().cast[.float16]()
+
+
+@inline(.always)
 def float_cast_lanes[
     source: DType,
     width: SIMDLength,
@@ -193,7 +208,11 @@ def float_cast_lanes[
     var above = live & hi
     var valid = live & ~(lo | hi)
     var clean = valid.select(values, SIMD[source, width](0))
-    var y = clean.cast[target]()
+    var y: T
+    comptime if source == DType.float64 and target == DType.float16 and width > 1:
+        y = _to_half[width](clean.cast[.float64]()).cast[target]()
+    else:
+        y = clean.cast[target]()
     var loss = _lost_precision[source, target, width](clean, y)
     comptime if mode == FloatCastMode.exact:
         y = loss.select(T(0), y)
@@ -225,10 +244,38 @@ def checked_float_cast_many[
     var n = len(values)
     if n > Int.max // size_of[T]():
         raise NumericConversionError.size_overflow()
-    var result = List[T](length=n, fill=0)
+    if not n:
+        return List[T]()
+    comptime if width > 1:
+        if n < width:
+            return checked_float_cast_many[target, 1, mode](values)
     var src = values.unsafe_ptr()
+    comptime magnitude = bit_width_of[source]() - Int(source.is_signed())
+    comptime if source.is_integral() and magnitude < DType.max_exponent[
+        target
+    ]() and (
+        mode != FloatCastMode.exact
+        or magnitude <= DType.mantissa_width[target]() + 1
+    ):
+        # SAFETY: the entire integer domain fits, and when required
+        # every input is exact. No operation can throw after allocation.
+        var outp = List[T](unsafe_uninit_length=n)
+        var dst = outp.unsafe_ptr()
+        var i = 0
+        comptime for w in [width, 1]:
+            while n - i >= w:
+                var x = src.unsafe_load[width=w](i)
+                dst.unsafe_store[width=w](i, x.cast[target]())
+                i += w
+        return outp^
+    # Reject an invalid first group without allocating an output.
+    # SAFETY: n >= width here. Only element alignment is required.
+    var first = float_cast_lanes[target, mode](src.unsafe_load[width=width](0))
+    first._check(0)
+    var result = List[T](length=n, fill=0)
     var dst = result.unsafe_ptr()
-    var i = 0
+    dst.unsafe_store[width=width](0, first.values)
+    var i = width
     comptime for w in [width, 1]:
         while n - i >= w:
             # SAFETY: both spans remain alive and contain w elements

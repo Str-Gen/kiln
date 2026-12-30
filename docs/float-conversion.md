@@ -100,3 +100,26 @@ rejected input. On a failure locate the least set bit of the
 rejection mask ordered by lane, then add the prefix length. This
 is the first failing index by the loop invariant method in CLRS,
 *Introduction to Algorithms*, fourth edition, section 2.1.
+
+## Specializations
+
+A batch of integers known at compile time to fit the target, with
+no possible precision error under the selected policy, needs no
+validation pass. Initialize the result once with direct vector
+casts. Other batches validate their first group before allocating.
+A short input uses the width-one path. These choices preserve
+the same earliest failure and empty-span behavior.
+
+For binary64 to binary16 keep width one as the direct scalar
+conversion. Wider groups use a binary32 intermediate with a sticky
+low bit. Keep 23 of the 52 fraction bits and set the lowest
+retained bit if any of the discarded 29 bits is one. In the
+binary16 rounding range, every binary16 midpoint is exactly
+representable as a binary32 value with a zero low bit. Truncation
+plus this sticky bit therefore preserves an exact midpoint and
+keeps every other value on its original side of each midpoint.
+The smallest positive midpoint is 2⁻²⁵. Still smaller values
+cannot cross it, even when the binary32 intermediate underflows.
+The sign bit survives. The last conversion rounds to nearest even.
+Compare recovered values to the original binary64 input when
+computing the inexact flag.
