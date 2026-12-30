@@ -158,6 +158,37 @@ struct _WindowsParts[width: Int, o: ImmOrigin](
         return self._text[byte=start:end]
 
 
+def _append_separator(mut data: String):
+    var b = data.as_bytes()
+    if len(b) and not _separator(b[len(b) - 1]) and b[len(b) - 1] != 58:
+        data += "\\"
+
+
+def _ends_in_parent(b: ImmSpan[UInt8, _]) -> Bool:
+    var n = len(b)
+    return (
+        n >= 2
+        and b[n - 1] == 46
+        and b[n - 2] == 46
+        and (n == 2 or _separator(b[n - 3]) or b[n - 3] == 58)
+    )
+
+
+def _cancel(mut data: String, protected: Int) -> Bool:
+    # Each scanned name is removed, unless it is just two dots.
+    var b = data.as_bytes()
+    var end = len(b)
+    if end > protected and _separator(b[end - 1]):
+        end -= 1
+    var i = end
+    while i > protected and not _separator(b[i - 1]):
+        i -= 1
+    if i == end or (end - i == 2 and b[i] == 46 and b[i + 1] == 46):
+        return False
+    data.resize(i)
+    return True
+
+
 struct WindowsPath(Copyable, Equatable, Movable, Writable):
     """Own exact UTF-8 spelling and cache two byte offsets into it.
 
@@ -269,3 +300,35 @@ struct WindowsPath(Copyable, Equatable, Movable, Writable):
         if insert:
             return Self(_owned=String(self._text, "\\", relative))
         return Self(_owned=String(self._text, relative))
+
+    def lexically_normal[width: Int = 1](self) -> Self:
+        """Resolve dots and mixed separators into a detached path.
+
+        Never step above a root directory. Empty input stays empty.
+        Linear time and result capacity, O(1) auxiliary space. A
+        cancelled name can leave its preceding separator in place.
+        """
+        var data = String(capacity_bytes=self._text.byte_length())
+        data += self.root_name()
+        var rooted = self.has_root_directory()
+        if rooted:
+            data += "\\"
+        var protected = data.byte_length()
+        var skip = Int(self._root.name > 0) + Int(rooted)
+        var trailing = False
+        for name in self.parts[width]():
+            if skip:
+                skip -= 1
+                continue
+            trailing = not name or name == "."
+            if trailing:
+                continue
+            if name == ".." and (_cancel(data, protected) or rooted):
+                continue
+            _append_separator(data)
+            data += name
+        if not data and self._text:
+            data += "."
+        elif trailing and not _ends_in_parent(data.as_bytes()):
+            _append_separator(data)
+        return Self(_owned=data^)

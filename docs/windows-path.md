@@ -74,3 +74,27 @@ Insert a backslash after a nonempty prefix unless it already ends
 in a separator or colon. For a completely empty suffix append a
 backslash only after a filename. Preserve other separators and dots.
 Like Boost, these rules can complete a partial network root.
+
+## F344 · Lexical normalization
+
+`path.lexically_normal[width]()` returns a new path. Keep the
+original root name, replace a root directory by a backslash and
+collapse subsequent separator runs to backslashes. Discard dots.
+Cancel a parent against the preceding ordinary name. Keep unmatched
+parents only without a root directory. A trailing dot or separator
+can leave a directory separator after an ordinary name. A colon
+suppresses an inserted backslash as in joining. Nonempty relative
+paths that reduce to nothing become a dot. Keep empty input empty.
+
+Follow Boost.Filesystem v4 even when cancellation retains a separator
+just after a surviving parent. For example, one pass over `../a/..`
+produces two dots followed by a backslash. A second pass drops that
+separator. Do not rely on idempotence or use this as a check for
+filesystem containment.
+
+The output string acts as a stack whose protected prefix is the
+root. Truncate only at filename boundaries. A backward scan either
+finds a two-byte parent or removes every byte it visits through the
+previous name. Each emitted byte can be removed at most once.
+For n input bytes use O(1+n) time and output capacity with O(1)
+auxiliary storage, including the component scan. Widths match parts.

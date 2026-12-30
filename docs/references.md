@@ -12902,3 +12902,26 @@ F343 uses the 27 starts and first 17 tails as left operands with
 rooted drives and complete network shares. Compare all 9,180
 concatenations to the native spelling from Boost's path slash
 operator. Test left-operand borrows and invalid NUL separately.
+
+F344 compares the original spelling and lexically_normal output.
+Add eight tails with explicit cancellation, trailing dots, repeated
+parents or redundant separators to the original 17 on both axes.
+Compare all 16,875 rows, including imperfect roots and the residual
+separator following a surviving parent.
+
+## Windows path timing procedure
+
+Use the [Windows lexical harness](#windows-lexical-paths) with
+[the common settings](f-series/verification.md) and
+[windows_path.mojo](../benchmarks/windows_path.mojo). Construct a
+drive-rooted path outside the timed interval with n copies of
+`a/../b\./` (dense) or 131 letters q followed by slash (sparse),
+then the name tail. Test n of 1, 17, 257 and 4,099. Modes 0 and 1
+iterate dense and sparse paths, folding each component length in
+base 257. Modes 2 and 3 build, consume and drop a normalized path,
+returning its length. Both keep the input observable each time.
+Use widths 1, 16, 32 and 64 and Boost v4 iterator or lexically_normal
+on wide paths. ASCII yields matching lengths despite different
+element widths and ownership. Each sample uses max(2, 4096 div n)
+operations. For native allocation counts keep n of 17 and 257,
+one sample at one then two repetitions.
