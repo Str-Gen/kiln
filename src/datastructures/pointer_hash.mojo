@@ -123,3 +123,20 @@ struct PointerHashMap[
             raise PointerContainerError.missing_key
         swap(self._owners._slots[index].entry.value().value, owner)
         return owner^
+
+    def extract_entry(
+        mut self, key: Self.K
+    ) -> Optional[HashEntry[Self.K, OwnedPointer[Self.T]]]:
+        """Remove and return the resident key and owner, None on a miss.
+
+        Borrow key for lookup. Empty input misses. Keep capacity.
+        Expected O(1), worst O(1 + capacity). Never move a payload.
+        """
+        return self._owners.extract_entry(key)
+
+    def extract(mut self, key: Self.K) -> Optional[OwnedPointer[Self.T]]:
+        """Remove and return only the owner. Same rules as extract_entry."""
+        var held = self.extract_entry(key)
+        if not held:
+            return None
+        return held.take().into_value()

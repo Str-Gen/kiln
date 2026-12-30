@@ -52,3 +52,17 @@ the incoming owner. Replacement has lookup bounds. Both insertions
 take expected amortized O(1), with the probe or growth bounds above
 for one call and constant additional space outside rehash. A duplicate
 does not trigger growth. No stored payload is relocated.
+
+## F327 · Extraction
+
+`extract(key)` borrows the lookup key and returns the owner on a hit.
+`extract_entry(key)` also preserves the original stored key, even
+when the lookup key is a different equivalent representative. Both
+return None for a missing key, including on an empty table. The
+result owns the allocation independently of the table. Dropping
+it releases that allocation unless ownership was moved onward.
+
+Both paths use `HashMap.extract_entry`. A successful probe takes the
+entry and leaves a tombstone so all later collisions remain reachable.
+Neither operation shrinks or rehashes. Each costs one lookup and O(1)
+scratch, plus element costs. End earlier borrows before extraction.

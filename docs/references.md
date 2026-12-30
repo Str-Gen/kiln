@@ -12550,3 +12550,10 @@ the caller side. Direct Boost insertion would destroy it. Compare
 key, outcome, retained owner, lookup, live size and drop count after
 each operation. Native tests include all widths, distinct equivalent
 keys and supplying an empty optional.
+
+For F327 toggle the same 257 keys in the F326 LCG sequence for
+8192 operations. When present release the Boost iterator, recording
+the stored key before release. Otherwise check the miss and install
+a new allocation. Match address, extracted key and payload, remaining
+count and cumulative destruction. Use distinct labels for equivalent
+keys in native tests.

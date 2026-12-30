@@ -59,7 +59,8 @@ def collide(key: Int) -> UInt64:
 Let n be live entries, d tombstones, and C physical slots. A fresh container
 has C=0; otherwise C is a power of two at least eight. `HashEntry[K,V]` is a
 movable owned record with writable `key` and `value` fields. Its copyability
-follows the value type.
+follows the value type. Consuming `entry^.into_value()` drops the key and
+returns the owned value in O(1) plus user move and destruction costs.
 
 | Operation | Ownership, behavior, empty cases | Time under constant-cost elements |
 |---|---|---|
@@ -71,6 +72,7 @@ follows the value type.
 | `get(key)` | Borrows query; map returns `Optional[V]` value copy; set returns `Optional[K]` retained-key copy; None if missing/empty | Expected O(1), worst O(n+d+1), plus copying |
 | `map.borrow_value(key)` | Borrow stored mapped value, preserving receiver mutability; raise `Error` if missing/empty | Expected O(1), worst O(n+d+1) |
 | `contains(key)` / `key in container` | Borrow query; no mutation; missing/empty False | Expected O(1), worst O(n+d+1) |
+| Map `extract_entry(key)` | Borrow query and return the original owned pair on a hit, None on a miss or empty input. Preserve capacity and mark a deletion. End all borrows first. | Expected O(1), worst O(n+d+1), plus moves |
 | `remove(key)` | Borrow query; destroy entry if present; True iff removed, missing/empty False | Expected O(1), worst O(n+d+1), plus destruction |
 | [`map.retain(keep)`](blue1/hash_retain.md) | Remove rejected entries and compact even if all pass | Expected O(C+1), worst O(C+k²+1) for k survivors |
 | `clear()` | Destroy every entry, clear tombstones, retain C; empty allowed | O(C+1) |

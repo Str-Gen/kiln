@@ -18,6 +18,13 @@ struct HashEntry[K: Copyable & Deinitable, V: Movable & Deinitable](
     var key: Self.K
     var value: Self.V
 
+    def into_value(deinit self) -> Self.V:
+        """Consume this entry, drop its key and move the value in O(1).
+
+        Costs exclude user-defined moves and destruction.
+        """
+        return self.value^
+
 
 comptime _Grouped[width: Int] = width > 1 and Endian.native() == Endian.little
 
@@ -578,6 +585,20 @@ struct HashMap[
         if found:
             _ = self._take_at(index)
         return found
+
+    def extract_entry(
+        mut self, key: Self.K
+    ) -> Optional[HashEntry[Self.K, Self.V]]:
+        """Detach a stored key and value, returning None on an empty or missed lookup.
+
+        Borrow key for this call. Preserve the stored representative,
+        leave a tombstone on success and never rehash. End all prior
+        borrows first. Expected O(1), worst O(n+d+1), plus move costs.
+        """
+        var found, index = self._probe(key)
+        if not found:
+            return None
+        return self._take_at(index)
 
     def _take_at(mut self, index: Int) -> HashEntry[Self.K, Self.V]:
         # Caller holds an index from the last successful probe. An
