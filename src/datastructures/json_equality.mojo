@@ -2,7 +2,7 @@
 
 from std.collections import ImmSpan
 from .json_edit import _past
-from .json_tree import JSONAccessError, JSONDocument, JSONKind
+from .json_tree import JSONAccessError, JSONDocument, JSONKind, _Node
 
 
 struct _DecimalParts(ImplicitlyCopyable):
@@ -108,6 +108,26 @@ def json_equal(
     right._check(right_node)
     _unique(left, left_node)
     _unique(right, right_node)
+    return _equal_unique(left, right, left_node, right_node)
+
+
+def _same_leaf(a: _Node, b: _Node) -> Bool:
+    return a.text == b.text or (
+        a.kind == JSONKind.number
+        and _same_number(a.text.as_bytes(), b.text.as_bytes())
+    )
+
+
+def _equal_unique(
+    left: JSONDocument, right: JSONDocument, left_node: Int, right_node: Int
+) -> Bool:
+    # Both roots exist and duplicate names have already been excluded.
+    ref xroot = left._nodes[left_node]
+    ref yroot = right._nodes[right_node]
+    if xroot.kind != yroot.kind:
+        return False
+    if xroot.branch < 0:
+        return _same_leaf(xroot, yroot)
     var pending = List[Tuple[Int, Int]]()
     pending.append((left_node, right_node))
     while pending:
@@ -117,11 +137,8 @@ def json_equal(
         if a.kind != b.kind:
             return False
         if a.branch < 0:
-            if a.text != b.text:
-                if a.kind != JSONKind.number or not _same_number(
-                    a.text.as_bytes(), b.text.as_bytes()
-                ):
-                    return False
+            if not _same_leaf(a, b):
+                return False
             continue
         ref x = left._branches[a.branch].children
         ref y = right._branches[b.branch].children

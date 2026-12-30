@@ -798,7 +798,12 @@ from .json_patch import (
     json_decode_patch,
     json_encode_patch,
 )
-from .json_merge import JSONMergeError, json_merge_patch, json_merge_all
+from .json_merge import (
+    JSONMergeError,
+    json_merge_patch,
+    json_merge_all,
+    json_merge_diff,
+)
 from .json_equality import json_equal
 from .json_batch import JSONBatchError, JSONEdit, json_apply, json_test
 from .json_edit import (

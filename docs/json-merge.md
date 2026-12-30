@@ -74,3 +74,36 @@ O(1+N+I), with a conservative O(1+(N+I)²) bound on collisions.
 Peak extra storage is linear in the largest input or intermediate
 document, including scratch and the returned result. The function
 keeps only the current and next snapshots while editing.
+
+## F392 · Generate a merge patch
+
+`json_merge_diff(source, target)` borrows two documents and returns
+an independently owned patch. Applying that patch to the source
+produces a value [equal to the target](json-patch.md#f337--structural-equality).
+Object order and equivalent decimal spellings can differ. The
+inputs and all their borrows remain intact. Reject duplicate
+decoded keys anywhere, checking the source before the target.
+Raise `JSONMergeError.ambiguous_source()` or `ambiguous_target()`.
+
+A nonobject target is its own patch, including null and an empty
+array. For an object, emit deletions first in source order, then
+changed or new members in target order. Omit equal members.
+Creating an empty object or converting a scalar to an empty object
+requires an explicit empty object. Unchanged objects at the root
+yield an empty object patch. The patch need not minimize bytes.
+
+A null member can only survive from a matching null member at
+the same position by name. Adding or changing a member to null
+would require a value that the merge operation interprets as
+deletion. Raise `JSONMergeError.unrepresentable_null(node)` at
+the first such target node in preorder. Nulls inside arrays cause
+no error because arrays are replaced whole.
+
+Match each object child to its source position, compare scalars
+and arrays once and count edits bottom up. A zero count can be
+omitted exactly when the corresponding object already existed.
+Emit the retained changes in preorder using an explicit stack.
+Arrays are disjoint comparisons, so nested objects do not repeat
+subtree equality checks. Expected O(1+N) work and O(1+N) storage
+for both input sizes together, O(1+N²) work under hash collisions,
+including name bytes and the output. Allocation follows stdlib.

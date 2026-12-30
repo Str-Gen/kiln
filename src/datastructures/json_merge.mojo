@@ -3,8 +3,14 @@
 from std.collections import ImmSpan
 from .json import JSONError
 from .json_edit import _Builder, _past
-from .json_equality import _unique
-from .json_tree import JSONDocument, JSONKind, JSONAccessError, JSONNumbers
+from .json_equality import _unique, _equal_unique
+from .json_tree import (
+    JSONDocument,
+    JSONKind,
+    JSONAccessError,
+    JSONNumbers,
+    _Node,
+)
 
 
 def _object(doc: JSONDocument, i: Int) -> Bool:
@@ -67,11 +73,13 @@ def json_merge_patch(
 
 
 union JSONMergeError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid JSON or duplicate names in the source or a numbered patch."""
+    """JSON syntax, ambiguous inputs or an unrepresentable target node."""
 
     case json(JSONError)
     case ambiguous_source()
     case ambiguous_patch(Int)
+    case ambiguous_target()
+    case unrepresentable_null(Int)
 
 
 def _validate_source(source: JSONDocument) raises JSONMergeError:
@@ -143,3 +151,91 @@ def json_merge_all(
     for i in range(max(0, reset) + 1, len(patches)):
         result = _merge(result, patches[i])
     return result^
+
+
+def _changes(
+    source: JSONDocument,
+    target: JSONDocument,
+    mut old: List[Int],
+    mut counts: List[Int],
+) raises JSONMergeError:
+    # Negative count means omit the member. For objects nonnegative
+    # counts also give the final number of direct changes.
+    var objects = List[Int]()
+    old[0] = 0
+    var j = 0
+    while j < len(target):
+        var i = old[j]
+        ref node = target._nodes[j]
+        if node.kind == JSONKind.object:
+            objects.append(j)
+            if _object(source, i):
+                for child in target._branches[node.branch].children:
+                    old[child] = source._lookup(i, target._nodes[child].name)
+            j += 1
+            continue
+        # The root is an object. A nonobject here is always a member,
+        # and a replacement array is opaque, including any inner nulls.
+        if i >= 0 and _equal_unique(source, target, i, j):
+            j = _past(target, j)
+            continue
+        if node.kind == JSONKind.null_value:
+            raise JSONMergeError.unrepresentable_null(j)
+        counts[j] = 0
+        j = _past(target, j)
+
+    while objects:
+        var k = objects.pop()
+        var i = old[k]
+        var total = 0
+        var exists = _object(source, i)
+        if exists:
+            for child in source._branches[source._nodes[i].branch].children:
+                total += Int(target._lookup(k, source._nodes[child].name) < 0)
+        for child in target._branches[target._nodes[k].branch].children:
+            total += Int(counts[child] >= 0)
+        if total or not exists or k == 0:
+            counts[k] = total
+
+
+def json_merge_diff(
+    source: JSONDocument, target: JSONDocument
+) raises JSONMergeError -> JSONDocument:
+    """Return a detached merge patch between borrowed roots.
+
+    Reject duplicate names or the first new null member in target
+    preorder. Empty object patches preserve existing objects. Arrays
+    replace whole. Expected linear time and linear storage in both
+    input sizes. See docs/json-merge.md for equality and ordering.
+    """
+    _validate_source(source)
+    try:
+        _unique(target, 0)
+    except:
+        raise JSONMergeError.ambiguous_target()
+    if not _object(target, 0):
+        return target.copy()
+    var old = List[Int](length=len(target), fill=-1)
+    var counts = List[Int](length=len(target), fill=-1)
+    _changes(source, target, old, counts)
+    var result = _Builder(1 + counts[0])
+    var pending: List[Int] = [0]
+    var removal = _Node(JSONKind.null_value, String(), String(), -1)
+    while pending:
+        var j = pending.pop()
+        if not _object(target, j):
+            result.copy_range(target, j, _past(target, j))
+            continue
+        ref node = target._nodes[j]
+        result.append(node, node.name, counts[j])
+        var i = old[j]
+        if _object(source, i):
+            for child in source._branches[source._nodes[i].branch].children:
+                ref name = source._nodes[child].name
+                if target._lookup(j, name) < 0:
+                    result.append(removal, name, 0)
+        ref members = target._branches[node.branch].children
+        for k in range(len(members) - 1, -1, -1):
+            if counts[members[k]] >= 0:
+                pending.append(members[k])
+    return result^.finish()
