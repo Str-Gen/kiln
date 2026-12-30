@@ -552,3 +552,17 @@ bounded storage and independent states.
 | E390 | Harmonic mean via scaled reciprocal sums. | Rational sums, subnormal samples and nearly constant streams. |
 | E391 | Nonnegative weights on geometric means. | Integer replication, weight rescaling and zero mass. |
 | E392 | Nonnegative weights on harmonic means. | Exact weighted sums and overwide weight-to-sample ratios. |
+
+## Wave 99 · Grayscale morphology
+
+Use [C123 extrema](../docs/image-analysis.md#c123--rectangular-erosion-and-dilation)
+and [Boost.GIL](../docs/references.md#boostgil-grayscale-morphology).
+The dilation paired with erosion uses a reflected window,
+including for even sizes.
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E393 | Rectangular opening. | Direct extrema, anti-extensivity and idempotence. |
+| E394 | Rectangular closing. | Extensivity, idempotence, holes and even anchors. |
+| E395 | Morphological gradient. | Clipped range, constant fields and subtraction tails. |
+| E396 | White top hat. | Recover the source from opening plus residual. |

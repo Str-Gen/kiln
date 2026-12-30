@@ -13083,3 +13083,22 @@ For E392 use E391's weights on 1/x and invert the
 result. Test extreme ratios with algebraic identities
 outside the shared range. Both weighted panels
 compare 24,576 values including all batch widths.
+
+## Boost.GIL grayscale morphology
+
+Use [Boost.GIL 9f4045a3cd8925cb66079cb38ef56584927ad1e2](https://github.com/boostorg/gil/tree/9f4045a3cd8925cb66079cb38ef56584927ad1e2/include/boost/gil/image_processing)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Follow the E381 build procedure. Include
+`boost/gil.hpp`, then `image_processing/kernel.hpp`
+and `image_processing/morphology.hpp`. Make a packed
+gray8 image for each width 1, 2, 7, 17, 33 and 65 and
+height 1, 3, 7 and 11. Pixel i is
+(71i+13i²+23) mod 256 in row order. Use centered
+all-ones square kernels of side 1, 3, 5 and 9,
+passing the total coefficient count to the iterator
+constructor of `detail::kernel_2d<int>`. E393 compares
+all 11,000 bytes of `opening`. Independent native
+rectangular models include even footprints, reversed
+rows and padded spans. The pinned standard library
+supplies list storage, borrowed spans and SIMD arithmetic.

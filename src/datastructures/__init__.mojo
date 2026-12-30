@@ -131,6 +131,7 @@ from .image_analysis import (
     NoSeeds,
     gray_erosion,
     gray_dilation,
+    gray_opening,
     ImageError,
     otsu_threshold,
     otsu_from_histogram,

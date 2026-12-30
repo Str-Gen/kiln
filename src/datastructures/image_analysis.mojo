@@ -209,7 +209,7 @@ def binary_threshold[
 
 
 def _extreme_line[
-    maximum: Bool
+    maximum: Bool, reflected: Bool = False
 ](
     src: ImmSpan[UInt8, _],
     dst: MutSpan[UInt8, _],
@@ -220,7 +220,7 @@ def _extreme_line[
 ):
     # Reuse the same n index slots across lines. Both clipped boundaries
     # move only forward. Each input enters the active queue at most once.
-    var before = width // 2
+    var before = width - 1 - width // 2 if reflected else width // 2
     var after = width - 1 - before
     var head = 0
     var end = 0
@@ -248,7 +248,7 @@ def _extreme_line[
 
 
 def _rect_extreme[
-    maximum: Bool
+    maximum: Bool, reflected: Bool = False
 ](image: GrayView[_], width: Int, height: Int) raises ImageError -> List[UInt8]:
     if width <= 0 or height <= 0:
         raise ImageError.invalid_window()
@@ -262,11 +262,13 @@ def _rect_extreme[
     var temp = List[UInt8](length=w * h, fill=0)
     var result = List[UInt8](length=w * h, fill=0)
     for y in range(h):
-        _extreme_line[maximum](
+        _extreme_line[maximum, reflected](
             image._row(y), temp[y * w : (y + 1) * w], w, 1, width, indices
         )
     for x in range(w):
-        _extreme_line[maximum](temp[x:], result[x:], h, w, height, indices)
+        _extreme_line[maximum, reflected](
+            temp[x:], result[x:], h, w, height, indices
+        )
     return result^
 
 
@@ -292,6 +294,31 @@ def gray_dilation(
     index scratch. O(N+1) total work and space independent of kernel size.
     """
     return _rect_extreme[True](image, width, height)
+
+
+def _composite[
+    closing: Bool
+](image: GrayView[_], width: Int, height: Int) raises ImageError -> List[UInt8]:
+    var first = _rect_extreme[closing, closing](image, width, height)
+    if not len(first):
+        return first^
+    # The first pass produced exactly width(image)*height(image) bytes.
+    try:
+        var packed = GrayView(ImmSpan(first), image.width(), image.height())
+        return _rect_extreme[not closing, not closing](packed, width, height)
+    except:
+        raise ImageError.output_too_large()
+
+
+def gray_opening(
+    image: GrayView[_], width: Int, height: Int
+) raises ImageError -> List[UInt8]:
+    """Erode then dilate with reflected support. See docs/gray-morphology.md.
+
+    Borrow a view, require positive dimensions for the window and own
+    packed bytes. Empty gives empty. O(N+1) time and space for N pixels.
+    """
+    return _composite[False](image, width, height)
 
 
 enum NoSeeds(Equatable, ImplicitlyCopyable, Writable):
