@@ -359,3 +359,18 @@ and add another eight rows by wave 94.
 | 96 | E381–384 | Spherical Mercator forward and inverse, stereographic forward and inverse | Equator, poles, antipodal exclusion, central meridians, round trips and independent geometric formulas. |
 | 97 | E385–388 | Haar analysis, synthesis, multilevel decomposition, thresholded reconstruction | Explicit sum and difference trees, odd endpoints, impulse response, exact energy on dyadic examples. |
 | 98 | E389–392 | Geometric mean, harmonic mean, weighted geometric mean, weighted harmonic mean for positive streams | Exact rational reciprocals, logarithmic symmetry, replicated samples and mixed magnitudes. |
+
+## Wave 87 · Image derivatives
+
+Build on signed-stride grayscale views. Use increasing
+x to the right and increasing y downwards. Prefer
+exact integer gradients and reproducible window sums,
+then evaluate floating responses. Compare zero
+extension with the corresponding Boost.GIL filters.
+
+| ID | Contract | Check |
+|---|---|---|
+| E345 | Owned Sobel gradient planes with three border modes. | Direct weights, separable convolution, ramps and reversed rows. |
+| E346 | Horizontal, mixed and vertical second derivatives. | Reapply signed kernels, quadratic and saddle patches. |
+| E347 | Determinant of a box-averaged image Hessian. | Explicit neighborhoods, complete windows and singular cases. |
+| E348 | Harris response of a box-averaged structure tensor. | Edges, corners, signs and exact integer tensor sums. |

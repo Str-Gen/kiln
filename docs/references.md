@@ -12367,3 +12367,35 @@ All 131,078 values and end positions agreed with
 Boost.Charconv and with exact integer conversion.
 Separate compilation probes reject binary16 output,
 integer parsing targets and width three.
+
+## Boost.GIL image derivatives
+
+Use [Boost.GIL](https://github.com/boostorg/gil/tree/9f4045a3cd8925cb66079cb38ef56584927ad1e2/include/boost/gil)
+from Boost `b814cc4b177ee46477139c5a2f4e9af5c80b4e43`
+under BSL-1.0, with `detail/math.hpp` and
+`image_processing/{kernel,convolve,numeric,hessian,harris}.hpp`.
+Use the locked native and pinned C++ builds as for
+the intensity maps. The pinned standard library
+supplies arrays, spans and SIMD. Kiln's existing
+`separable_convolution` also provides a direct check
+of the signed gradient planes.
+
+For E345 visit widths 1, 2, 3, 7, 9, 16, 17, 31, 34,
+65 and 129, then heights 1, 2, 3, 7, 16, 33 and 64.
+At each shape use six patterns in order. Use 127,
+(5x+3y) mod 256, 255 on the bottom right quadrant
+including x ≥ ⌊width/2⌋ and y ≥ ⌊height/2⌋ with zero
+elsewhere, then 255((x+y) mod 2), then two random
+images. Start unsigned state at 20261230 and apply the
+E341 recurrence once for every pixel of all patterns
+in row order. Use its top byte for random intensities.
+Kiln uses seven padding bytes per row and offset three,
+reversing physical storage on odd zero-based patterns.
+
+Use a Boost `gray8_image_t` and convolve with
+`generate_dx_sobel()` and `generate_dy_sobel()`
+via `detail::convolve_2d` into signed 16-bit planes.
+Match zero extension and the unnormalized coefficients.
+All 474,768 signed fields matched at Kiln widths 1, 2,
+4, 8 and 16. Test clamping and reflection separately
+against direct integer weights and separable convolution.
