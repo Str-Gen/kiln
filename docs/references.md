@@ -11460,3 +11460,11 @@ lowercase a between two spaces. Compare the node block of
 write_graphml. All 4,104 lines matched. Check numeric boundaries,
 duplicate and omitted fields, CR escaping and schema isolation
 separately in [native tests](../tests/test_graphml_nodes.mojo).
+
+For F271 use a directed graph on 32 vertices. Insert each ordered
+pair twice, grouped by source then target. Associate a node string
+key label and an edge long long key value. Set value to i−57 for
+zero-based edge ID i. Compare the entire edge block including both
+references to n-prefixed nodes. All 2,048 records matched (6,144
+lines). Native tests additionally vary the order, write Int.max
+as an ID and require an unchanged writer on invalid input.

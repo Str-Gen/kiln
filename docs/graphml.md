@@ -79,3 +79,24 @@ and O(1+output bytes) for writing, excluding the destination's
 own costs. Buffer growth can copy earlier fields. Storage is
 O(1+K+largest encoded record) across reuses. The serializer
 never builds a tree of XML nodes.
+
+## F271 · Write edge records
+
+[Example](../examples/graphml_edges.mojo) · [Tests](../tests/test_graphml_edges.mojo)
+
+`write_graphml_edge(out, n, edge, data)` appends one edge record
+for a graph with n vertices. Use a
+[GraphOutputEdge](graphviz.md#f268--property-writers) with source,
+target and edge_id, in that order. The ID becomes e followed by
+its decimal digits. The two vertex references use the same n
+prefix and decimal numbering as node records. Self-loops are
+valid. Parallel edges differ by ID. Omit data for a bare record.
+
+Check n, both endpoints, the edge ID and the scope of any supplied
+data before writing. Reject endpoints outside [0,n), including all
+edges when n is zero. Reject negative counts or IDs. These checks
+are local. Standalone callers must provide matching node and key
+declarations and unique edge IDs in the enclosing document.
+Borrow all inputs only for this call. Use constant scratch and
+O(1+output bytes) work for fixed-width machine integers, plus
+destination costs. Formatting never consumes or clears the data.

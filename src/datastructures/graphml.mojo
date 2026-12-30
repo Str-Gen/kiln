@@ -1,5 +1,6 @@
 """Typed GraphML output. See docs/graphml.md."""
 from std.memory import ArcPointer
+from .graph_output import GraphOutputEdge
 from std.math import isfinite
 
 
@@ -242,3 +243,58 @@ def write_graphml_node(
     if data._scope != GraphMLScope.node:
         raise Error("GraphML node data required")
     _node(writer, vertex, data._body)
+
+
+def _check_edge(vertices: Int, edge: GraphOutputEdge) raises:
+    if (
+        vertices < 0
+        or edge.edge_id < 0
+        or edge.source < 0
+        or edge.source >= vertices
+        or edge.target < 0
+        or edge.target >= vertices
+    ):
+        raise Error("invalid GraphML edge or vertex ID")
+
+
+def _edge(mut writer: Some[Writer], edge: GraphOutputEdge, body: StringSpan):
+    writer.write(
+        '    <edge id="e',
+        edge.edge_id,
+        '" source="n',
+        edge.source,
+        '" target="n',
+        edge.target,
+        '">\n',
+        body,
+        "    </edge>\n",
+    )
+
+
+def write_graphml_edge(
+    mut writer: Some[Writer], vertices: Int, edge: GraphOutputEdge
+) raises:
+    """Append a bare edge in O(1). Reject negative IDs and missing endpoints.
+
+    An empty graph has no valid endpoint. Fail before writing anything.
+    """
+    _check_edge(vertices, edge)
+    _edge(writer, edge, "")
+
+
+def write_graphml_edge(
+    mut writer: Some[Writer],
+    vertices: Int,
+    edge: GraphOutputEdge,
+    data: GraphMLData,
+) raises:
+    """Append one edge, borrowing fields only for this call.
+
+    Reject wrong scope, negative IDs or absent endpoints before writing.
+    No endpoint is valid in an empty graph. O(1+output bytes) time and
+    O(1) scratch. The caller ensures ID uniqueness across records.
+    """
+    if data._scope != GraphMLScope.edge:
+        raise Error("GraphML edge data required")
+    _check_edge(vertices, edge)
+    _edge(writer, edge, data._body)
