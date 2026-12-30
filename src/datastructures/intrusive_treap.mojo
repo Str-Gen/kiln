@@ -110,3 +110,40 @@ struct IntrusiveTreap[
     def root(self) -> Optional[Int]:
         """Return the top-priority slot or None when empty in O(1)."""
         return _position(self._tree.root)
+
+    @inline(.always)
+    def _refresh(mut self, i: Int):
+        var link = self._tree.nodes[i]._hook
+        self._tree.nodes[i]._hook.measure = (
+            1 + self._tree.measure(link.left) + self._tree.measure(link.right)
+        )
+
+    @inline(.always)
+    def _rotate[left: Bool](mut self, i: Int):
+        var pivot = self._tree.rotate[left](i)
+        self._refresh(i)
+        self._refresh(pivot)
+
+    def insert(mut self, i: Int) raises HookError:
+        """Link i after equivalent keys. Promote only on strict priority.
+
+        The first member becomes the root. Reject linked slots with
+        already_linked. Invalidate ranges. O(1 + height) comparisons
+        and time for constant-cost comparisons, O(1) scratch. Height
+        can be linear. See docs/intrusive-treap.md for expected costs.
+        """
+        var parent = self._tree.insert_leaf(i)
+        while parent != _END and Self.earlier(
+            self._tree.nodes[i].priority, self._tree.nodes[parent].priority
+        ):
+            if self._tree.nodes[parent]._hook.right == i:
+                self._rotate[True](parent)
+            else:
+                self._rotate[False](parent)
+            parent = self._tree.nodes[i]._hook.parent
+
+        # The promoted subtree now has its final size. All remaining
+        # ancestors have exactly one new descendant.
+        while parent != _END:
+            self._tree.nodes[parent]._hook.measure += 1
+            parent = self._tree.nodes[parent]._hook.parent

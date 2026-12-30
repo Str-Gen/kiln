@@ -95,33 +95,6 @@ struct IntrusiveAVL[
         """Return the number of levels in O(1), zero when empty."""
         return self._tree.measure(self._tree.root)
 
-    @inline(.always)
-    def _child[right: Bool](self, i: Int) -> Int:
-        comptime if right:
-            return self._tree.nodes[i]._hook.right
-        else:
-            return self._tree.nodes[i]._hook.left
-
-    @inline(.always)
-    def _attach[right: Bool](mut self, parent: Int, child: Int):
-        comptime if right:
-            self._tree.nodes[parent]._hook.right = child
-        else:
-            self._tree.nodes[parent]._hook.left = child
-        if child != _END:
-            self._tree.nodes[child]._hook.parent = parent
-
-    def _replace(mut self, previous: Int, new: Int):
-        var parent = self._tree.nodes[previous]._hook.parent
-        if parent == _END:
-            self._tree.root = new
-            if new != _END:
-                self._tree.nodes[new]._hook.parent = _END
-        elif self._tree.nodes[parent]._hook.left == previous:
-            self._attach[False](parent, new)
-        else:
-            self._attach[True](parent, new)
-
     def _refresh(mut self, i: Int):
         var left = self._tree.measure(self._tree.nodes[i]._hook.left)
         var right = self._tree.measure(self._tree.nodes[i]._hook.right)
@@ -133,13 +106,7 @@ struct IntrusiveAVL[
         ) - self._tree.measure(self._tree.nodes[i]._hook.right)
 
     def _rotate[left: Bool](mut self, i: Int) -> Int:
-        # A left rotation promotes the right child. The inside subtree
-        # changes parent but stays between the same two records in order.
-        var pivot = self._child[left](i)
-        var inside = self._child[not left](pivot)
-        self._replace(i, pivot)
-        self._attach[left](i, inside)
-        self._attach[not left](pivot, i)
+        var pivot = self._tree.rotate[left](i)
         self._refresh(i)
         self._refresh(pivot)
         return pivot
@@ -178,31 +145,13 @@ struct IntrusiveAVL[
         Worst-case O(log(n+2)) comparisons and time for n linked slots
         with constant-time comparisons. Use O(1) scratch.
         """
-        if self.linked(i):
-            raise HookError.already_linked
-        var parent = _END
-        var here = self._tree.root
-        var left = False
-        while here != _END:
-            parent = here
-            left = Self.less(
-                self._tree.nodes[i].key, self._tree.nodes[here].key
-            )
-            here = self._child[False](here) if left else self._child[True](here)
-        self._tree.nodes[i]._hook = _Hook(parent, _END, _END, 1)
-        if parent == _END:
-            self._tree.root = i
-        elif left:
-            self._tree.nodes[parent]._hook.left = i
-        else:
-            self._tree.nodes[parent]._hook.right = i
-        self._tree.size += 1
+        var parent = self._tree.insert_leaf(i)
         self._repair(parent)
 
     def _extreme[last: Bool](self, start: Int) -> Int:
         var i = start
         while i != _END:
-            var child = self._child[last](i)
+            var child = self._tree.child[last](i)
             if child == _END:
                 break
             i = child
@@ -217,12 +166,12 @@ struct IntrusiveAVL[
         return _position(self._extreme[True](self._tree.root))
 
     def _step[forward: Bool](self, start: Int) -> Int:
-        var child = self._child[forward](start)
+        var child = self._tree.child[forward](start)
         if child != _END:
             return self._extreme[not forward](child)
         var i = start
         var parent = self._tree.nodes[i]._hook.parent
-        while parent != _END and i == self._child[forward](parent):
+        while parent != _END and i == self._tree.child[forward](parent):
             i = parent
             parent = self._tree.nodes[i]._hook.parent
         return parent
@@ -305,9 +254,9 @@ struct IntrusiveAVL[
         var successor = self._step[True](i)
         var repair = link.parent
         if link.left == _END:
-            self._replace(i, link.right)
+            self._tree.replace(i, link.right)
         elif link.right == _END:
-            self._replace(i, link.left)
+            self._tree.replace(i, link.left)
         else:
             # Transplant the actual successor. Moving its key would change
             # which record a caller's slot identifies.
@@ -317,10 +266,10 @@ struct IntrusiveAVL[
             else:
                 repair = parent
                 var child = self._tree.nodes[successor]._hook.right
-                self._replace(successor, child)
-                self._attach[True](successor, link.right)
-            self._replace(i, successor)
-            self._attach[False](successor, link.left)
+                self._tree.replace(successor, child)
+                self._tree.attach[True](successor, link.right)
+            self._tree.replace(i, successor)
+            self._tree.attach[False](successor, link.left)
             # Its new position had this height before the edit. If the
             # old right subtree keeps its height repair stops below us.
             self._tree.nodes[successor]._hook.measure = link.measure

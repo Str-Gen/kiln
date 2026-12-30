@@ -24,3 +24,28 @@ O(1 + capacity) time and constant scratch, also for an empty span.
 Dropping releases every claim without moving or destroying records.
 The caller can then inspect `bound()` and `linked()` or reuse the slots.
 See [Boost overlap and controls](references.md#intrusive-treap).
+
+## F322 · Priority insertion
+
+`insert(i)` links a detached slot after all equivalent keys. A linked
+slot raises `HookError.already_linked` before any edit. An empty tree
+accepts its first member as the root. The optional compile-time
+`less` and `earlier` functions order keys and priorities independently,
+both ascending by default. Priorities are caller-supplied. With equal
+priorities an existing parent stays ahead of its new child.
+
+The ordinary binary search uses the upper bound. Rotate the new leaf
+over each parent that it outranks. Only its edge to that parent can
+violate heap order. Each rotation preserves in-order identity and
+changes just two subtree counts. Recompute the lower count first and
+increment the ancestors above the last promotion. The root count is
+the number of linked records.
+
+As in the rotation and order-statistic arguments in CLRS, 3rd edition,
+§§13.2 and 14.1, the search and repairs cost O(1 + h) time with constant
+comparisons, h the previous height. No recursion or allocation is
+needed. The worst case is linear even on distinct keys. Independent
+uniformly permuted priorities give the random binary search tree
+distribution, hence expected logarithmic search and update costs for
+fixed edit sequences independent of priorities. No such assumption is
+made for supplied ties, sorted priorities or adversarial choices.

@@ -12477,3 +12477,9 @@ For F321 enumerate all suffixes of record arrays of length 0 through
 pointer identity and destruction counts before and after releasing
 storage. Build both traces as in the [verification procedure](f-series/verification.md).
 Use the native tests for rejected overlap, invalid indices and moves.
+
+F322 uses every five-slot insertion permutation for distinct or
+repeated keys and three priority patterns (increasing, tied or mixed).
+Compare root, membership, length and in-order slot identities after
+each insertion. Use independent native checks for cached counts,
+bidirectional links, comparator reversal and duplicate rejection.

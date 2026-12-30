@@ -64,3 +64,61 @@ struct _Tree[
     @inline(.always)
     def measure(self, i: Int) -> Int:
         return 0 if i == _END else self.nodes[i]._link().measure
+
+    @inline(.always)
+    def child[right: Bool](self, i: Int) -> Int:
+        comptime if right:
+            return self.nodes[i]._link().right
+        else:
+            return self.nodes[i]._link().left
+
+    @inline(.always)
+    def attach[right: Bool](mut self, parent: Int, child: Int):
+        comptime if right:
+            self.nodes[parent]._link().right = child
+        else:
+            self.nodes[parent]._link().left = child
+        if child != _END:
+            self.nodes[child]._link().parent = parent
+
+    def replace(mut self, previous: Int, new: Int):
+        var parent = self.nodes[previous]._link().parent
+        if parent == _END:
+            self.root = new
+            if new != _END:
+                self.nodes[new]._link().parent = _END
+        elif self.nodes[parent]._link().left == previous:
+            self.attach[False](parent, new)
+        else:
+            self.attach[True](parent, new)
+
+    def rotate[left: Bool](mut self, i: Int) -> Int:
+        # A left rotation promotes the right child. The inside subtree
+        # changes parent but stays between the same two records in order.
+        var pivot = self.child[left](i)
+        var inside = self.child[not left](pivot)
+        self.replace(i, pivot)
+        self.attach[left](i, inside)
+        self.attach[not left](pivot, i)
+        return pivot
+
+    def insert_leaf(mut self, i: Int) raises HookError -> Int:
+        self.check(i)
+        if self.nodes[i]._link().measure != 0:
+            raise HookError.already_linked
+        var parent = _END
+        var here = self.root
+        var left = False
+        while here != _END:
+            parent = here
+            left = Self.less(self.nodes[i]._key(), self.nodes[here]._key())
+            here = self.child[False](here) if left else self.child[True](here)
+        self.nodes[i]._link() = _Hook(parent, _END, _END, 1)
+        if parent == _END:
+            self.root = i
+        elif left:
+            self.nodes[parent]._link().left = i
+        else:
+            self.nodes[parent]._link().right = i
+        self.size += 1
+        return parent

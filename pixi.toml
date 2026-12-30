@@ -328,6 +328,7 @@ test-f-series = { depends-on = [
     "test-graphml-topology",
     "test-read-graphml",
     "test-intrusive-treap-hooks",
+    "test-intrusive-treap-insert",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -651,6 +652,7 @@ example-f-series = { depends-on = [
     "example-graphml-topology",
     "example-read-graphml",
     "example-intrusive-treap-hooks",
+    "example-intrusive-treap-insert",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1294,6 +1296,8 @@ test-read-graphml = "mojo run -I src tests/test_read_graphml.mojo"
 example-read-graphml = "mojo run -I src examples/read_graphml.mojo"
 test-intrusive-treap-hooks = "mojo run -I src tests/test_intrusive_treap_hooks.mojo"
 example-intrusive-treap-hooks = "mojo run -I src examples/intrusive_treap_hooks.mojo"
+test-intrusive-treap-insert = "mojo run -I src tests/test_intrusive_treap_insert.mojo"
+example-intrusive-treap-insert = "mojo run -I src examples/intrusive_treap_insert.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
