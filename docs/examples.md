@@ -185,6 +185,10 @@ Check each numerical contract for floating-point options such as
 | [Cut out an open interval](continuous-sets.md#f350--removal-and-splitting) | `example-continuous-remove` |
 | [Intersect disjoint ranges](continuous-sets.md#f351--whole-set-intersection) | `example-continuous-intersection` |
 | [Count covered points](continuous-sets.md#f352--membership) | `example-continuous-membership` |
+| [Keep a slice of move-only fields](tuple-sequences.md#f353--contiguous-subsequences) | `example-tuple-slice` |
+| [Inspect two tuples through one view](tuple-sequences.md#f354--join-two-borrowed-tuples) | `example-tuple-join` |
+| [Find changed fields](tuple-sequences.md#f355--traverse-pairs-of-fields) | `example-tuple-pairs` |
+| [Change the state type at each step](tuple-sequences.md#f356--fold-heterogeneous-fields-from-the-left) | `example-tuple-fold` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

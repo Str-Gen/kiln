@@ -153,7 +153,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `fusion` | Implemented | [Tuple permutations and fused invocation](tuple-calls.md) | Heterogeneous sequence views |
+| `fusion` | Implemented | [Tuple permutations and fused invocation](tuple-calls.md), [slices, joint views, paired visits and folds](tuple-sequences.md) | Associative sequences and lazy transforms |
 | `callable_traits`, `concept_check`, `describe`, `foreach`, `hana`, `metaparse`, `move`, `mp11`, `mpl`, `parameter`, `pfr`, `preprocessor`, `static_assert`, `tti`, `type_index`, `type_traits`, `typeof`, `vmd` | Absent | — | — |
 
 ## Language support and testing
