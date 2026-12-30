@@ -131,3 +131,33 @@ checks its own logical length before computing a physical index.
 Construction, indexing, length, copying and pulling use O(1) time
 and space plus element costs. A complete iteration uses O(1+n) time
 at maximum length n and O(1) auxiliary space.
+
+## F346 · Multiway zip
+
+`zip_columns(columns, policy=ZipPolicy.shortest)` borrows a span of
+lists with a common element type, including move-only elements.
+The column count is known at run time. Zero columns yield no rows.
+The default stops at the shortest column. With `ZipPolicy.equal`,
+reject unequal lengths with `ViewError.length_mismatch` before
+accessing cells. Use O(1+c) construction time and O(1) space
+for c columns.
+
+`rows[i]` selects a row and `row[j]` borrows the original cell
+at column j, position i. Both reject negative or out-of-range
+indices with `ViewError.index_out_of_bounds`. The chosen height
+is at most every initial column length. Rows borrow the outer list
+descriptors and preserve the span's mutability. Copies alias the
+same columns. Keep the outer storage stationary. Finish using any
+cell borrows before changing a column's length.
+
+The height is fixed at construction, including for the equal policy.
+If the owner changes an inner list before the next cell access, the
+row sees its current contents. A missing cell after a shrink raises
+the same bounds error. Growth cannot add more rows to this view.
+Check each column's current length before indexing into it.
+
+Length, row access, cell access, iteration steps and copies cost
+O(1) time and space. Cursors have exact bounds and remain exhausted.
+Borrowed iteration keeps the view live. Consuming iteration moves
+the view into the cursor. Visiting all cells takes O(1+rc) time
+and O(1) space for r rows.

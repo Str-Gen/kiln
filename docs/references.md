@@ -12945,3 +12945,14 @@ the length for each choice of n, m, k from 0 through 16. Use
 values 19i, 5−i and i², fills −13, 97 and −8. No direct padded
 triple adapter was identified.
 The comparison covers 4,913 shapes and 60,112 output triples.
+
+F346 compares a dynamic zip of four columns with Boost.Range combine
+over four prefixes clipped to the shortest length. Compare heights,
+all tuples and writes through them. Boost and the pinned stdlib
+choose arity at compile time. Test varying arities, zero columns,
+move-only writes and equal-length rejection in native fixtures.
+For all 6,561 length vectors from 0 through 8 in each column use
+values 100j+i at column j, position i. Use iterator_range_core.hpp
+to clip runs. Replace each first-column cell with the corresponding
+row sum. Compare every modified row and the complete first column.
+Native tests also change a column's length between cell borrows.
