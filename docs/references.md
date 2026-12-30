@@ -10599,3 +10599,24 @@ first. Force indices 1 and 6 to zero and ensure positive total by
 setting the last entry to one if needed. Probe zero, the predecessor
 of one and each rounded rational cut with its two neighbors,
 clipped to the same endpoints. All 59,392 phase indices agreed.
+
+### Boost.Math digit expansions
+
+Use the [December Boost tree](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+For the [Engel header](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/engel_expansion.hpp)
+compare `boost::math::tools::engel_expansion<double>::digits()`
+with Kiln on i/1024 for 1 ≤ i ≤ 4095. All lengths and digits
+agreed. Boost uses a growing floating tolerance and a fixed-width
+default digit type. Kiln requires positivity and stops only at a
+zero remainder or the requested term cap.
+
+For an exact model use [cpp_int and cpp_rational](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp).
+Include the same inputs and a positive binary64 for each exponent
+field e = 0,…,2046. Starting at 20261230 apply
+s ← 6364136223846793005 s + 1442695040888963407 modulo 2⁶⁴
+before taking the low 52 bits for each field. For a/b use
+d = (b+a−1) div a and a ← ad−b. Independently accumulate the
+prefix forward by p ← pd+1 and q ← qd from 0/1. With 37 terms
+at most, all 6,142 completion flags, lengths, digit sequences and
+reduced prefixes agreed exactly.
