@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E344 and
-F001–F204. The next groups are [image derivatives](../prompts/e-persistent.md#wave-87--image-derivatives)
+for supported subsets and gaps by module. Kiln implements E001–E348 and
+F001–F204. The next groups are [hyperbolic intervals and arctangent](../prompts/e-persistent.md#wave-88--hyperbolic-intervals-and-arctangent)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -77,6 +77,7 @@ are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
 | [Growing histograms](../prompts/e-persistent.md#wave-84--growing-histograms) | E333–E336 [Extensible axes, signed shifts and atomic batch growth](e-series/review-wave84.md) | [Growing bins](growing-histograms.md) |
 | [Noncentral samplers](../prompts/e-persistent.md#wave-85--noncentral-samplers) | E337–E340 [Shifted normal ratios and Poisson mixtures](e-series/review-wave85.md) | [Noncentral draws](noncentral-samplers.md) |
 | [Hexadecimal floating point](../prompts/e-persistent.md#wave-86--hexadecimal-floating-point) | E341–E344 [Exact binary32 and binary64 strings, bounded writes and ties-even parsing](e-series/review-wave86.md) | [Hexadecimal floats](hex-float.md) |
+| [Image derivatives](../prompts/e-persistent.md#wave-87--image-derivatives) | E345–E348 [Signed Sobel planes, second differences and exact box sums for Hessian and Harris responses](e-series/review-wave87.md) | [Image derivatives](image-derivatives.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

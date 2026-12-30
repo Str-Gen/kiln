@@ -51,7 +51,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
 | `geometry`, `polygon` | Implemented | [Spherical paths](spherical-paths.md), [Orthogonal polygon overlays](orthogonal-overlay.md), [RTree](r-tree.md) with [bulk packing](blue1/packed_r_tree.md), [hulls](blue1/convex_hull.md), [convex intersections](blue1/convex_intersection.md), rectangle union [area](blue1/rectangle_union.md), [perimeter](blue1/rectangle_perimeter.md) and [polyline operations](polyline-geometry.md) | Geographic strategies, general polygon overlays |
-| `gil` | Implemented | [Histogram matching and adaptive equalization](intensity.md), [Grayscale rasters](raster.md), [RGB and RGBA views, conversion and planes](color.md) and [image analysis](image-analysis.md) | Image file codecs |
+| `gil` | Implemented | [Image derivatives](image-derivatives.md), [Histogram matching and adaptive equalization](intensity.md), [Grayscale rasters](raster.md), [RGB and RGBA views, conversion and planes](color.md) and [image analysis](image-analysis.md) | Image file codecs |
 
 ## Statistics, random numbers and mathematics
 

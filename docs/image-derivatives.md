@@ -162,3 +162,31 @@ Run `pixi run test-harris-response` for the
 [direct tensor oracle](../tests/test_harris_response.mojo)
 and `pixi run example-harris-response` for
 [a corner and an edge](../examples/harris_response.mojo).
+
+### Specializations and initialization
+
+The two Sobel passes initialize each allocated
+plane once by writing every complete row. No
+prefill is needed. The Sobel loops own each
+requested output and cannot raise during a pass.
+At radius zero, process whole packed planes in
+SIMD groups without a column buffer or any neighbor
+reads. A group can cross a row boundary in this
+case. At radius one use three adjacent loads of
+the vertical sums per entry. Every complete output
+group of w pixels needs w+2 available columns.
+
+For wider windows, compute the first value of
+each row and group subsequent transitions into
+SIMD vectors of entering minus leaving columns.
+Inclusive prefix sums of these differences plus
+the preceding whole-window sum recover all new
+windows. Each doubling stage combines consecutive
+differences, which telescope to the difference
+of two complete window sums. Thus even intermediate
+sums stay within twice the entry-sum bound.
+The final lane advances the scalar carry, followed
+by scalar tail transitions. The fixed width cap
+keeps work linear in the number of pixels.
+See the [measurements](e-series/review-wave87.md)
+for the cost of the different paths.

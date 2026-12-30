@@ -190,6 +190,10 @@ Check each numerical contract for floating-point options such as
 | [Inspect a stored tenth](hex-float.md) | `example-hex-float64` |
 | [Write a bounded hexadecimal field](hex-float.md) | `example-format-hex-float` |
 | [Parse two precisions](hex-float.md) | `example-parse-hex-float` |
+| [Read signed Sobel planes](image-derivatives.md) | `example-sobel-gradient` |
+| [Recover quadratic curvature](image-derivatives.md) | `example-sobel-hessian` |
+| [Measure saddle curvature](image-derivatives.md) | `example-hessian-response` |
+| [Compare an edge with a corner](image-derivatives.md) | `example-harris-response` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
