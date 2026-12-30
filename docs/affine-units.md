@@ -70,7 +70,7 @@ a canonical fraction, even for zero.
 Larger coefficients use separate exact scale and
 shift operations with cross-cancellation. A failed
 intermediate can still cancel. Recompute the entire
-expression with [wide rational arithmetic](../big-rational.md)
+expression with [wide rational arithmetic](big-rational.md)
 when a component overflows. Raise `RationalError.overflow`
 only if the final reduced numerator or positive
 denominator cannot be stored.
