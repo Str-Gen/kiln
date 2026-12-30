@@ -324,6 +324,17 @@ def _group_powers() -> Array[Tuple[UInt64, Int], 37]:
     return table^
 
 
+def _write_group[
+    width: Int, upper: Bool
+](value: UInt64, radix: UInt64, dst: MutSpan[UInt8, _]):
+    # Short leaders and hexadecimal words can still use eight lanes.
+    comptime if width > 8:
+        if len(dst) < width:
+            _write[8, upper](value, radix, dst)
+            return
+    _write[width, upper](value, radix, dst)
+
+
 def _write_wide[
     dtype: DType, //, width: Int, upper: Bool
 ](
@@ -349,6 +360,13 @@ def _write_wide[
     # to leave a top word below 2^64. Extract low groups first.
     var low = Array[UInt64, 2](fill=0)
     var count = 0
+    # In these bases a whole number of digits fills 64 bits.
+    # Split directly since the implied group radix 2^64 cannot fit.
+    if value > UInt128(UInt64.max) and (base == 2 or base == 4 or base == 16):
+        k = 64 // Int(count_trailing_zeros(radix))
+        low[0] = UInt64(value)
+        value >>= 64
+        count = 1
     while value > UInt128(UInt64.max):
         var next: UInt128
         if radix & (radix - 1) == 0:
@@ -367,11 +385,13 @@ def _write_wide[
     if negative:
         dst[0] = 45
     var start = Int(negative)
-    _write[width, upper](UInt64(value), radix, dst[start : start + leading])
+    _write_group[width, upper](
+        UInt64(value), radix, dst[start : start + leading]
+    )
     start += leading
     while count > 0:
         count -= 1
-        _write[width, upper](low[count], radix, dst[start : start + k])
+        _write_group[width, upper](low[count], radix, dst[start : start + k])
         start += k
     return length
 

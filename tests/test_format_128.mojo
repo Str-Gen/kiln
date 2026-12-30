@@ -70,6 +70,21 @@ def test_round_trips_and_ownership() raises:
                 assert_equal(expected, integer_string[8](x, base))
 
 
+def test_full_word_digits_and_short_leaders() raises:
+    for base in [2, 4, 16]:
+        for shift in range(64, 128):
+            var x = (UInt128(1) << UInt128(shift)) + 15
+            var expected = as_big(x).to_string(base)
+            comptime for w in [1, 8, 16, 32]:
+                var data = Array[UInt8, 132](fill=91)
+                var n = format_integer[w](x, Span(data)[1:], base)
+                assert_equal(
+                    String(unsafe_from_utf8=Span(data)[1 : 1 + n]), expected
+                )
+                assert_equal(data[0], UInt8(91))
+                assert_equal(data[n + 1], UInt8(91))
+
+
 def test_invalid_base_precedes_capacity() raises:
     var sentinel = Array[UInt8, 3](fill=42)
     for base in [Int.min, -2, 0, 1, 37, Int.max]:
