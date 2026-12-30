@@ -48,6 +48,10 @@ struct HashSet[
         """Membership operator; same contract as contains."""
         return self.contains(key)
 
+    def search(self, key: Self.K) -> Bool:
+        """Test membership. Textbook name for contains."""
+        return self.contains(key)
+
     def get(self, key: Self.K) -> Optional[Self.K]:
         """Return a copy of the retained key, or None if missing/empty.
 
@@ -66,6 +70,10 @@ struct HashSet[
         Borrow input; keep tombstone. Expected O(1), worst O(n+d+1).
         """
         return self._map.remove(key)
+
+    def delete(mut self, key: Self.K) -> Bool:
+        """Destroy a key if present. Textbook name for remove."""
+        return self.remove(key)
 
     def clear(mut self):
         """Destroy all keys/tombstones; retain capacity, O(C+1)."""

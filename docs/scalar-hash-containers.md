@@ -74,6 +74,7 @@ returns the owned value in O(1) plus user move and destruction costs.
 | `contains(key)` / `key in container` | Borrow query; no mutation; missing/empty False | Expected O(1), worst O(n+d+1) |
 | Map `extract_entry(key)` | Borrow query and return the original owned pair on a hit, None on a miss or empty input. Preserve capacity and mark a deletion. End all borrows first. | Expected O(1), worst O(n+d+1), plus moves |
 | `remove(key)` | Borrow query; destroy entry if present; True iff removed, missing/empty False | Expected O(1), worst O(n+d+1), plus destruction |
+| `search(key)`, `delete(key)` | Textbook names: map `search` is `get`, set `search` is `contains`, `delete` is `remove` | As those operations |
 | [`map.retain(keep)`](blue1/hash_retain.md) | Remove rejected entries and compact even if all pass | Expected O(C+1), worst O(C+k²+1) for k survivors |
 | `clear()` | Destroy every entry, clear tombstones, retain C; empty allowed | O(C+1) |
 | `reserve(count)` | Ensure capacity for count **total** live entries; never shrink | O(1) if satisfied, otherwise rehash bound |

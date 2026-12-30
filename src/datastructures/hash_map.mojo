@@ -291,6 +291,12 @@ struct HashMap[
             return None
         return self._get_hashed(key, Self.hash_key(key))
 
+    def search(
+        self, key: Self.K
+    ) -> Optional[Self.V] where conforms_to(Self.V, Copyable):
+        """Copy the mapped value, or None. Textbook name for get."""
+        return self.get(key)
+
     def _prefetch_home(self, digest: UInt64):
         var cap = self.capacity()
         if cap:
@@ -597,6 +603,10 @@ struct HashMap[
         if found:
             _ = self._take_at(index)
         return found
+
+    def delete(mut self, key: Self.K) -> Bool:
+        """Destroy an entry if present. Textbook name for remove."""
+        return self.remove(key)
 
     def extract_entry(
         mut self, key: Self.K
