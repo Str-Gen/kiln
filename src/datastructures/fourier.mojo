@@ -12,6 +12,7 @@ enum FFTError(Equatable, ImplicitlyCopyable, Writable):
     case length
     case nonfinite_input
     case overflow
+    case spectrum
 
 
 def _check_length(n: Int) raises FFTError:
@@ -110,14 +111,13 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
             self._roots.transform[True](self._data)
             self._rotate()
 
-    def _execute[inverse: Bool](mut self, peak: Float64) raises FFTError:
-        # For the inverse the load has already conjugated the samples.
-        var scale = _input_scale(peak)
+    def _scale(mut self, scale: Float64):
         if scale != 1:
             for j in range(self._n):
                 self._data.real[j] *= scale
                 self._data.imag[j] *= scale
-        self._transform()
+
+    def _finish[inverse: Bool](mut self, scale: Float64) raises FFTError:
         if inverse or scale != 1:
             var undo = 1 / scale
             comptime if inverse:
@@ -142,7 +142,10 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
             self._data.real[j] = z.re
             self._data.imag[j] = -z.im if inverse else z.im
             peak = max(peak, abs(z.re), abs(z.im))
-        self._execute[inverse](peak)
+        var scale = _input_scale(peak)
+        self._scale(scale)
+        self._transform()
+        self._finish[inverse](scale)
 
     def _store(self, outbuf: MutSpan[C, _]):
         for j in range(self._n):
@@ -209,3 +212,187 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
         """
         self._compute[True](x)
         self._store(x)
+
+
+struct RealFFTPlan[width: Int = 4](Movable, Sized):
+    """Reusable real transforms with an explicit original length.
+
+    Own the workspace. Each transform borrows it exclusively and
+    retains no inputs. See docs/fourier-transforms.md.
+    """
+
+    var _n: Int
+    var _fft: FFTPlan[Self.width]
+    var _turn: List[C]
+
+    def __init__(out self, n: Int) raises FFTError:
+        """Plan 1..2^53 real samples at width 1, 2, 4 (default) or 8.
+
+        Raise length outside the interval. Require sufficient memory.
+        O(n log(1+n)) time and O(n) space.
+        """
+        _check_length(n)
+        self._n = n
+        var even = n % 2 == 0
+        self._fft = FFTPlan[Self.width](n // 2 if even else n)
+        self._turn = List[C]()
+        if even:
+            self._turn.reserve(n // 4 + 1)
+            for k in range(n // 4 + 1):
+                var c, s = _chirp_root(2 * k, n)
+                self._turn.append(C(-s, -c))
+
+    def __len__(self) -> Int:
+        """Original number of real samples, in O(1)."""
+        return self._n
+
+    def bins(self) -> Int:
+        """Number of stored complex frequencies, floor(n/2)+1, in O(1)."""
+        return self._n // 2 + 1
+
+    def _fold[inverse: Bool](mut self):
+        # Even length only. Slot zero holds DC and Nyquist together.
+        var h = self._n // 2
+        var a = self._fft._data.real[0]
+        var b = self._fft._data.imag[0]
+        var f = Float64(0.5 if inverse else 1.0)
+        self._fft._data.real[0] = (a + b) * f
+        self._fft._data.imag[0] = (a - b) * f
+        for k in range(1, h // 2 + 1):
+            # Read both old bins before writing either half of the pair.
+            var x = C(self._fft._data.real[k], self._fft._data.imag[k])
+            var y = C(self._fft._data.real[h - k], -self._fft._data.imag[h - k])
+            var phase = self._turn[k]
+            comptime if inverse:
+                phase = phase.conj()
+            var e = x + y
+            var t = phase * (x - y)
+            var lo = (e + t) * Float64(0.5)
+            var hi = (e - t) * Float64(0.5)
+            self._fft._data.real[k] = lo.re
+            self._fft._data.imag[k] = lo.im
+            self._fft._data.real[h - k] = hi.re
+            self._fft._data.imag[h - k] = -hi.im
+
+    def _forward(mut self, x: ImmSpan[Float64, _]) raises FFTError:
+        if len(x) != self._n:
+            raise FFTError.length
+        var peak: Float64 = 0
+        for a in x:
+            if not isfinite(a):
+                raise FFTError.nonfinite_input
+            peak = max(peak, abs(a))
+        if self._n % 2:
+            for j in range(self._n):
+                self._fft._data.real[j] = x[j]
+                self._fft._data.imag[j] = 0
+        else:
+            for j in range(self._n // 2):
+                self._fft._data.real[j] = x[2 * j]
+                self._fft._data.imag[j] = x[2 * j + 1]
+        var scale = _input_scale(peak)
+        self._fft._scale(scale)
+        self._fft._transform()
+        if self._n % 2 == 0:
+            self._fold[False]()
+        self._fft._finish[False](scale)
+
+    def _spectrum(self, dst: MutSpan[C, _]):
+        dst[0] = C(self._fft._data.real[0])
+        var stop = self.bins()
+        if self._n % 2 == 0:
+            stop -= 1
+            dst[stop] = C(self._fft._data.imag[0])
+        for k in range(1, stop):
+            dst[k] = C(self._fft._data.real[k], self._fft._data.imag[k])
+
+    def _inverse(mut self, x: ImmSpan[C, _]) raises FFTError:
+        if len(x) != self.bins():
+            raise FFTError.length
+        var h = self._n // 2
+        var peak: Float64 = 0
+        for z in x:
+            if not (isfinite(z.re) and isfinite(z.im)):
+                raise FFTError.nonfinite_input
+            peak = max(peak, abs(z.re), abs(z.im))
+        if x[0].im != 0 or (self._n % 2 == 0 and x[h].im != 0):
+            raise FFTError.spectrum
+        var scale = _input_scale(peak)
+        if self._n % 2:
+            # Load the conjugated full spectrum.
+            self._fft._data.real[0] = x[0].re
+            self._fft._data.imag[0] = 0
+            for j in range(1, h + 1):
+                self._fft._data.real[j] = x[j].re
+                self._fft._data.imag[j] = -x[j].im
+                self._fft._data.real[self._n - j] = x[j].re
+                self._fft._data.imag[self._n - j] = x[j].im
+            self._fft._scale(scale)
+        else:
+            self._fft._data.real[0] = x[0].re
+            self._fft._data.imag[0] = x[h].re
+            for j in range(1, h):
+                self._fft._data.real[j] = x[j].re
+                self._fft._data.imag[j] = x[j].im
+            self._fft._scale(scale)
+            self._fold[True]()
+            for j in range(h):
+                self._fft._data.imag[j] = -self._fft._data.imag[j]
+        self._fft._transform()
+        self._fft._finish[True](scale)
+
+    def _samples(self, dst: MutSpan[Float64, _]):
+        if self._n % 2:
+            for j in range(self._n):
+                dst[j] = self._fft._data.real[j]
+        else:
+            for j in range(self._n // 2):
+                dst[2 * j] = self._fft._data.real[j]
+                dst[2 * j + 1] = self._fft._data.imag[j]
+
+    def forward(mut self, x: ImmSpan[Float64, _]) raises FFTError -> List[C]:
+        """Borrow n finite values. Return bins 0..floor(n/2) in a new list.
+
+        O(n log(1+n)) work and O(n) output. Raise length, nonfinite_input
+        or overflow. No normalization.
+        """
+        self._forward(x)
+        var y = List[C](length=self.bins(), fill=C(0))
+        self._spectrum(y)
+        return y^
+
+    def forward_into(
+        mut self, x: ImmSpan[Float64, _], dst: MutSpan[C, _]
+    ) raises FFTError:
+        """As forward, atomically writing bins() disjoint output slots.
+
+        O(1) extra space beyond the plan. Wrong sizes raise length.
+        """
+        if len(dst) != self.bins():
+            raise FFTError.length
+        self._forward(x)
+        self._spectrum(dst)
+
+    def inverse(mut self, x: ImmSpan[C, _]) raises FFTError -> List[Float64]:
+        """Borrow bins() finite values. Return n real samples, normalized.
+
+        Require real DC and (even n only) Nyquist, else raise spectrum.
+        Also raise length, nonfinite_input or overflow. O(n log(1+n))
+        work and O(n) owned output.
+        """
+        self._inverse(x)
+        var y = List[Float64](length=self._n, fill=0)
+        self._samples(y)
+        return y^
+
+    def inverse_into(
+        mut self, x: ImmSpan[C, _], dst: MutSpan[Float64, _]
+    ) raises FFTError:
+        """As inverse, atomically writing n disjoint output slots.
+
+        O(1) extra space beyond the plan. Wrong sizes raise length.
+        """
+        if len(dst) != self._n:
+            raise FFTError.length
+        self._inverse(x)
+        self._samples(dst)

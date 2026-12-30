@@ -99,3 +99,56 @@ See [inverse tests](../tests/test_inverse_fft.mojo)
 and [DC removal](../examples/inverse_fft.mojo), runnable
 with `pixi run test-inverse-fft` and
 `pixi run example-inverse-fft`.
+
+## E331 · Real half spectra
+
+Construct `RealFFTPlan[w](n)` with the same length and
+width rules. A spectrum consists of `plan.bins()` complex
+numbers, floor(n/2)+1. Preserve `len(plan)` as well. A
+half spectrum alone cannot distinguish even and odd n.
+
+* `forward(x)` borrows n finite real samples and returns
+  a new list of complex bins 0 through floor(n/2).
+  `forward_into(x, dst)` writes into a disjoint mutable
+  complex span of exactly that size.
+* `inverse(x)` borrows those bins and returns a new
+  list of n normalized real samples. Use
+  `inverse_into(x, dst)` for a disjoint output of n
+  real samples. Require a zero imaginary part at DC and
+  also at the Nyquist bin n/2 when n is even. Either
+  sign of zero is valid. A violation raises
+  `FFTError.spectrum` after size and finiteness checks.
+* The same size, nonfinite and overflow errors as for
+  complex transforms apply. Each call writes only on
+  success and takes O(n log(1+n)) time. Construction
+  has the same upper time bound and needs O(n) storage.
+  No additional workspace beyond the plan and output
+  is required to transform data.
+
+For real sequences, the negative-frequency terms are
+complex conjugates of their positive-frequency partners.
+For odd n, compute the full transform and retain the
+first half. Mirror the stored bins for the inverse.
+
+For even n = 2h, pair consecutive samples into one
+complex number and transform h pairs. The resulting
+Z[k] is E[k] + iO[k] for the even and odd subsequences.
+Let a = Z[k], b = conj(Z[h−k]), with indices modulo h.
+Then a+b = 2E[k] and a−b = 2iO[k]. For W = exp(−2πik/n)
+use the butterfly
+
+```text
+X[k]            = ((a+b) + (−iW)(a−b))/2
+conj(X[h−k])    = ((a+b) − (−iW)(a−b))/2
+```
+
+The inverse uses the conjugate of −iW and a normalized
+h-point inverse transform. Read each pair before replacing
+it. At the self-paired midpoint both writes agree. The
+real DC and Nyquist bins occupy the two components of
+slot zero, the sum and difference of the two subsequence
+totals. This accounts for all n real degrees of freedom.
+
+Run `pixi run test-real-fft` for [both parities and
+arbitrary spectra](../tests/test_real_fft.mojo) and
+`pixi run example-real-fft` for [Nyquist filtering](../examples/real_fft.mojo).

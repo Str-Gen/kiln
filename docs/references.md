@@ -12098,3 +12098,15 @@ For E330 use the same inputs as spectra and call
 magnitude sum by n before taking the maximum with one.
 All 442,392 complex outputs agreed within 3.31×10⁻¹⁶
 on this scale at the same tolerance.
+
+For E331 apply `real_fft<std::complex<long double>>::transform`
+to the real parts at the same lengths and seeds. Check
+the stored bins with the E329 bound. Separately take the
+E329 values as the low half of a spectrum, set DC and
+even-length Nyquist imaginary parts to zero and reconstruct
+the omitted conjugates. Boost supplies only a forward
+real transform here. Apply the E330 complex inverse and
+compare its real parts with the native real inverse using
+the E330 bound on the reconstructed spectrum. Across
+four widths all 222,516 bins and 442,392 inverse samples
+agreed within 3.30×10⁻¹⁶ on the respective scales.

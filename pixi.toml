@@ -1158,6 +1158,7 @@ example-e-series = { depends-on = [
     "example-return-level",
     "example-fft-plan",
     "example-inverse-fft",
+    "example-real-fft",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1490,6 +1491,7 @@ test-e-series = { depends-on = [
     "test-return-level",
     "test-fft-plan",
     "test-inverse-fft",
+    "test-real-fft",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1687,6 +1689,8 @@ example-fft-plan = "mojo run --fp-mode contract=off -I src examples/fft_plan.moj
 test-fft-plan = "mojo run --fp-mode contract=off -I src tests/test_fft_plan.mojo"
 example-inverse-fft = "mojo run --fp-mode contract=off -I src examples/inverse_fft.mojo"
 test-inverse-fft = "mojo run --fp-mode contract=off -I src tests/test_inverse_fft.mojo"
+example-real-fft = "mojo run --fp-mode contract=off -I src examples/real_fft.mojo"
+test-real-fft = "mojo run --fp-mode contract=off -I src tests/test_real_fft.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"
