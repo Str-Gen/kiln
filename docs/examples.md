@@ -693,7 +693,8 @@ native driver with `pixi run benchmark-dynamic-bitset-build`.
 difference, and symmetric difference. `IntervalMap[T,P]` combines overlapping
 values, splits on assignment/erasure, and joins equal neighbors; its default
 policy sums integer contributions and removes zero-valued segments. Both use
-sorted scalar storage with O(log(s+1)) point lookup and O(s+1) range mutation.
+a balanced tree with O(log(s+1)) point lookup and O(log(s+1) + k) mutation of a
+range that meets k segments.
 See [interval algebra](interval-algebra.md) and run
 `pixi run example-interval-algebra`.
 

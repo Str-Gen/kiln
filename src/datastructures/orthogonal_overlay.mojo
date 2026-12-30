@@ -5,7 +5,7 @@ from std.sys import size_of
 from ._compressed_fenwick import _unique_coordinates
 from .bounds import upper_bound
 from .convex_hull import IntPoint
-from .interval_set import IntervalSet
+from .interval_set import IntervalRange, IntervalSet
 from .point_in_polygon import PointLocation
 from .rectangle_union import IntRect, _Event, _earlier, _update
 
@@ -366,13 +366,13 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
         Accept all Int coordinates. O(log(2+r)+k) work and O(1+k)
         space for k returned half-open ranges.
         """
-        var ranges = IntervalSet[Int]()
+        var ranges = List[IntervalRange[Int]]()
         var index = self._find(x)
         if index >= 0:
             var s = self._strips[index]
             for j in range(s.start, s.stop, 2):
-                ranges._append(self._edges[j], self._edges[j + 1])
-        return ranges^
+                ranges.append(IntervalRange(self._edges[j], self._edges[j + 1]))
+        return IntervalSet[Int]._from_ascending(ranges)
 
     def locate(self, point: IntPoint) -> PointLocation:
         """Classify any lattice point in O(log(2+r)). Empty gives outside."""

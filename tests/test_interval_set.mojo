@@ -6,6 +6,7 @@ from std.testing import (
     TestSuite,
 )
 from datastructures import IntervalSet
+from test_ordered_collections import audit
 
 
 def check_model(intervals: IntervalSet[Int], model: List[Bool]) raises:
@@ -165,6 +166,81 @@ def test_continuous_owned_and_extreme_endpoints() raises:
     extremes.remove(-1, 1)
     assert_equal(extremes.ranges()[0].low, MIN)
     assert_equal(extremes.ranges()[1].high, MAX)
+
+
+def check_cells(intervals: IntervalSet[Int], model: List[Bool]) raises:
+    audit(intervals._ranges._tree)
+    assert_true(intervals.validate())
+    var ranges = intervals.ranges()
+    var count = 0
+    var i = 0
+    while i < len(model):
+        if not model[i]:
+            i += 1
+            continue
+        var start = i
+        while i < len(model) and model[i]:
+            i += 1
+        assert_equal(ranges[count].low, start)
+        assert_equal(ranges[count].high, i)
+        count += 1
+    assert_equal(count, len(ranges))
+    assert_equal(count, len(intervals))
+
+
+def test_edits_across_many_ranges() raises:
+    # Refragment often, then edit spans that join, drop or cut from none to
+    # a hundred and more ranges.
+    comptime N = 300
+    var intervals = IntervalSet[Int]()
+    var model = List[Bool](length=N, fill=False)
+    var state = UInt64(99)
+    for step in range(3000):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var low = Int((state >> 32) % N)
+        var width = 1 << Int((state >> 20) % 9)
+        var high = min(N, low + Int((state >> 40) % UInt64(width + 1)))
+        if step % 40 == 0:
+            for i in range(N):
+                model[i] = i % 2 == 0
+                if model[i]:
+                    intervals.add(i, i + 1)
+                else:
+                    intervals.remove(i, i + 1)
+        elif (state >> 12) % 2:
+            intervals.add(low, high)
+            for i in range(low, high):
+                model[i] = True
+        else:
+            intervals.remove(low, high)
+            for i in range(low, high):
+                model[i] = False
+        check_cells(intervals, model)
+        var some = False
+        var every = True
+        for i in range(low, high):
+            some = some or model[i]
+            every = every and model[i]
+        assert_equal(intervals.overlaps(low, high), some)
+        assert_equal(intervals.covers(low, high), every)
+        if step % 10 == 1:
+            var other = IntervalSet[Int]()
+            other.add(low, high)
+            other.add(N // 2, N // 2 + 40)
+            var both = intervals.intersection(other)
+            var only = intervals.difference(other)
+            var any = intervals.union(other)
+            var inside = model.copy()
+            var outside = model.copy()
+            var joined = model.copy()
+            for i in range(N):
+                var member = low <= i < high or N // 2 <= i < N // 2 + 40
+                inside[i] = model[i] and member
+                outside[i] = model[i] and not member
+                joined[i] = model[i] or member
+            check_cells(both, inside)
+            check_cells(only, outside)
+            check_cells(any, joined)
 
 
 def main() raises:

@@ -1,6 +1,6 @@
 """Joining, identity-absorbing interval maps; see docs/interval-algebra.md."""
 from ._interval_segments import IntervalValuePolicy, _SegmentTree
-from .interval_set import IntervalSet, _check_interval
+from .interval_set import IntervalRange, IntervalSet, _check_interval
 
 
 struct IntIntervalSum(IntervalValuePolicy):
@@ -115,13 +115,13 @@ struct IntervalMap[
     def domain(self) -> IntervalSet[Self.T]:
         """O(s+1) owned union of nonidentity support; joins all touching runs.
         """
-        var result = IntervalSet[Self.T]()
+        var ranges = List[IntervalRange[Self.T]](capacity=len(self))
         var link = self._segments.first()
         while link:
             ref item = self._segments.at(link)
-            result._append(item.low, item.high)
+            ranges.append(IntervalRange(item.low.copy(), item.high.copy()))
             link = self._segments.next(link)
-        return result^
+        return IntervalSet[Self.T]._from_ascending(ranges)
 
     def clipped(self, low: Self.T, high: Self.T) raises -> Self:
         """Owned restriction to [low,high); source remains unchanged.

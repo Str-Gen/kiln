@@ -44,8 +44,8 @@ such an unchecked record.
 |---|---|---|
 | `IntervalSet[T]()` | Empty coverage | O(1) |
 | `len(set)` | Stored range count, **not** number of covered points | O(1) |
-| `add(low,high)` | Union one range; empty no-op; join overlapping/touching ranges | O(s+1) |
-| `remove(low,high)` | Erase coverage; empty no-op; may split a range | O(s+1) |
+| `add(low,high)` | Union one range; empty no-op; join overlapping/touching ranges | O(log(s+1) + k) |
+| `remove(low,high)` | Erase coverage; empty no-op; may split a range | O(log(s+1) + k) |
 | `contains(point)`, `point in set` | Point membership; empty set False | O(log(s+1)) |
 | `covers(low,high)` | All of range covered; empty range True | O(log(s+1)) |
 | `overlaps(low,high)` | Nonempty intersection; empty range False | O(log(s+1)) |
@@ -115,16 +115,15 @@ and arbitrary codomain inverse/section policies are not part of this API.
 
 ## Representation, invariants and bounds
 
-`IntervalMap` keeps its segments in a red-black tree ordered by low endpoint.
-`IntervalSet` owns a sorted List of ranges. Let s,t be operand segment counts and
+Both containers keep their segments in a red-black tree ordered by low endpoint.
+A set stores the value True on each range. Let s,t be operand segment counts and
 k the number of stored segments that meet or touch an edited or clipped range.
 Bounds above assume constant-cost endpoint comparisons/copies, values, policy
 operations and allocator bookkeeping. Variable-size values add actual
 copy/combine/destruction work and payload memory. Container storage is O(s+1).
-A map edit uses O(k+1) temporary space, a set edit O(s+1), and binary operations
-use O(s+t+1) result/temporary space. Clear releases all nodes and capacity.
+An edit uses O(k+1) temporary space and binary operations use O(s+t+1) result/temporary space. Clear releases all nodes.
 
-A map edit finds the first affected segment by descending the tree, walks the k
+An edit finds the first affected segment by descending the tree, walks the k
 affected segments and builds their replacement, at most 2k+3 pieces. It reuses
 the old nodes in place. Up to four missing or surplus nodes are inserted or
 removed one at a time. A larger difference is handled by cutting the tree at the
@@ -133,12 +132,11 @@ bound, not an amortized one.
 
 Set ranges are sorted, nonempty and separated by strict gaps. Map segments are
 sorted, nonempty, nonoverlapping and nonidentity, with no equal-valued touching
-neighbors. Binary or tree search locates the last start not greater than a point, then
+neighbors. Tree search locates the last start not greater than a point, then
 checks the excluded high endpoint: this proves logarithmic point lookup.
 
-Set insertion merges sorted input with the new range; append extends the last
-range whenever overlap or touching is detected. Erasure emits only the pieces
-outside the requested interval. Union merges two sorted streams; intersection
+Set insertion assigns True over the new range, so it joins every range it meets
+or touches. Erasure emits only the pieces outside the requested interval. Union merges two sorted streams; intersection
 advances an exhausted range; difference scans right-hand ranges while carrying
 a cursor through each left-hand range. Each pointer advances monotonically;
 a long right-hand range may be revisited once per left-hand range, so total

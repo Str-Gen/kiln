@@ -422,9 +422,9 @@ indices; retained capacity may reflect historical size. See the
 union, intersection, difference and symmetric difference. `IntervalMap[T,P]`
 splits on updates, combines overlapping values and joins equal neighbors,
 absorbing identity-valued segments. It also supports assignment, erasure,
-clipping and pointwise whole-map combination. The scalar flat baseline has
-O(log(s+1)) point lookup, O(s+1) single-range mutation and O(s+t+1) binary
-combination. See [contracts, invariants and tests](interval-algebra.md).
+clipping and pointwise whole-map combination. Red-black storage gives
+O(log(s+1)) point lookup, O(log(s+1) + k) mutation of a range meeting k segments
+and O(s+t+1) binary combination. See [contracts, invariants and tests](interval-algebra.md).
 Boost.ICL joining interval_set/interval_map supplies the pinned semantic
 comparison. The stdlib interval tree preserves a different contract.
 [Continuous intervals](continuous-intervals.md) support all four
