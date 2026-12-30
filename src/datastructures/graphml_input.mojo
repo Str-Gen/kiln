@@ -2,6 +2,7 @@
 from std.math import isfinite
 from .decimal import parse_decimal
 from .graphml import GraphMLScope
+from .graph import AdjacencyListGraph
 from .integer_text import parse_integer
 from .property_tree import PropertyTree
 from .xml_tokens import _skip
@@ -14,6 +15,10 @@ union GraphMLReadError(Equatable, ImplicitlyCopyable, Writable):
     case graph()
     case node(Int)
     case duplicate_node(Int)
+    case edge(Int)
+    case endpoint(Int)
+    case direction(Int)
+    case duplicate_edge(Int)
     case key(Int)
     case duplicate_key(Int)
     case value()
@@ -304,3 +309,116 @@ struct GraphMLNodes(Copyable, Movable, Sized):
         if vertex < 0 or vertex >= len(self):
             raise GraphMLReadError.index()
         return self._names[vertex]
+
+
+@fieldwise_init
+struct GraphMLLink(Copyable, Movable):
+    """Dense endpoints in input order. Copies own the optional ID in O(1+bytes).
+    """
+
+    var source: Int
+    var target: Int
+    var id: Optional[String]
+
+
+def _endpoint(
+    tree: PropertyTree, i: Int, k: Int, nodes: GraphMLNodes, name: StringSpan
+) raises GraphMLReadError -> Int:
+    var id = _attr(tree, i, name)
+    if not id or not id.value():
+        raise GraphMLReadError.edge(k)
+    var vertex = nodes._index.get(id.value(), -1)
+    if vertex < 0:
+        raise GraphMLReadError.endpoint(k)
+    return vertex
+
+
+struct GraphMLTopology(Copyable, Movable, Sized):
+    """An owned flat graph snapshot. Deep copies preserve both input orders."""
+
+    var _nodes: GraphMLNodes
+    var _directed: Bool
+    var _links: List[GraphMLLink]
+    var _index: Dict[String, Int]
+
+    def __init__(out self, tree: PropertyTree) raises GraphMLReadError:
+        """Resolve edges of the single graph of a read_property_xml result.
+
+        Accept no edges, loops and repeated endpoints. Check all names
+        against the complete node index. Require uniform direction and
+        unique supplied edge IDs. Expected O(1+bytes) time and space,
+        quadratic time on collisions. See docs/read-graphml.md.
+        """
+        var nodes = GraphMLNodes(tree)
+        var g = _graph(tree)
+        var orientation = _attr(tree, g, "edgedefault")
+        if not orientation or (
+            orientation.value() != "directed"
+            and orientation.value() != "undirected"
+        ):
+            raise GraphMLReadError.graph()
+        var directed = orientation.value() == "directed"
+        var links = List[GraphMLLink]()
+        var index = Dict[String, Int]()
+        for i in tree._node(g).children:
+            if tree._node(i).key != "edge":
+                continue
+            var k = len(links)
+            var a = _endpoint(tree, i, k, nodes, "source")
+            var b = _endpoint(tree, i, k, nodes, "target")
+            var flag = _attr(tree, i, "directed")
+            if flag:
+                var agrees = flag.value() == "1" or flag.value() == "true"
+                if not directed:
+                    agrees = flag.value() == "0" or flag.value() == "false"
+                if not agrees:
+                    raise GraphMLReadError.direction(k)
+            var id = _attr(tree, i, "id")
+            if id:
+                if not id.value():
+                    raise GraphMLReadError.edge(k)
+                if id.value() in index:
+                    raise GraphMLReadError.duplicate_edge(k)
+                index[id.value().copy()] = k
+            links.append(GraphMLLink(a, b, id^))
+        self._nodes = nodes^
+        self._directed = directed
+        self._links = links^
+        self._index = index^
+
+    def __len__(self) -> Int:
+        """Count input edges, including each undirected edge once, in O(1)."""
+        return len(self._links)
+
+    def directed(self) -> Bool:
+        """Return the common orientation in O(1), even for an empty graph."""
+        return self._directed
+
+    def nodes(self) -> ref[self._nodes] GraphMLNodes:
+        """Borrow the node index until owner move or destruction. O(1)."""
+        return self._nodes
+
+    def edge_index(self, id: StringSpan) -> Optional[Int]:
+        """Resolve a named edge or return None. Expected O(1+ID bytes)."""
+        return self._index.get(String(id))
+
+    def __getitem__(
+        self, i: Int
+    ) raises GraphMLReadError -> ref[self._links[0]] GraphMLLink:
+        """Borrow edge i until owner move or destruction. O(1). Check bounds."""
+        if i < 0 or i >= len(self):
+            raise GraphMLReadError.index()
+        return self._links[i]
+
+    def adjacency(self) raises -> AdjacencyListGraph:
+        """Build independent rows in O(1+V+E) time and space, preserving order.
+
+        Add the reverse of every undirected non-loop. Require representable
+        vertex and arc counts. Include empty rows for isolates.
+        """
+        var result = AdjacencyListGraph(len(self._nodes))
+        for link in self._links:
+            result.add_edge(link.source, link.target)
+            if not self._directed and link.source != link.target:
+                result.add_edge(link.target, link.source)
+        return result^

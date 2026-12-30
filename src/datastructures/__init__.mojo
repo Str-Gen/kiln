@@ -422,6 +422,8 @@ from .graphml_input import (
     GraphMLReadError,
     GraphMLKeys,
     GraphMLNodes,
+    GraphMLTopology,
+    GraphMLLink,
     GraphMLDeclaration,
     GraphMLType,
     GraphMLValue,

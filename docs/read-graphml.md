@@ -68,3 +68,37 @@ assigning the next position. A deep copy has independent storage.
 Construction and copies have the same bounds as F317.
 
 [Example](../examples/graphml_nodes_in.mojo) · [Tests](../tests/test_graphml_nodes_in.mojo)
+
+## F319 · Resolve edges after numbering vertices
+
+`GraphMLTopology(tree)` builds a GraphMLNodes table, then resolves
+direct edge children in XML order. Forward references therefore
+work. Both endpoints must be explicitly declared. An edge ID is
+optional, nonempty when present and unique among edges. Keep loops,
+parallel edges and the endpoint order, including for undirected
+graphs. Require graph edgedefault of directed or undirected.
+A directed override on an edge must be a boolean agreeing with
+that default. Ignore property data at this stage.
+
+A missing or invalid default raises `graph()`. Errors `edge(i)`,
+`endpoint(i)`, `duplicate_edge(i)` and `direction(i)` identify
+respectively malformed attributes, undeclared endpoints, repeated
+IDs or conflicting or malformed directed flags at zero-based edge i.
+No partial topology escapes. Empty graphs are valid.
+
+Use `nodes()` for a borrowed vertex index, `directed()` for direction,
+`len(topology)` for the edge count and `topology[i]` for a borrowed
+GraphMLLink with source, target and optional id. These cost O(1).
+Out-of-range indices raise `index()`. Borrows end before the owner
+moves or dies. `edge_index(id)` looks up a named edge with the costs
+of F318. Deep copies and construction have F317's bounds.
+
+`adjacency()` returns an independent AdjacencyListGraph in
+O(1+V+E) time and space. Use one directed arc per edge. For
+undirected graphs also emit its reverse unless it is a loop.
+Each source row receives exactly its incident outgoing arcs in
+input order by construction. Preserve duplicates and isolates.
+Require the resulting counts to fit [graph storage](graph-storage.md).
+See CLRS, fourth edition §20.1 for adjacency lists.
+
+[Example](../examples/graphml_topology.mojo) · [Tests](../tests/test_graphml_topology.mojo)

@@ -12416,3 +12416,13 @@ Boost callback exposes the assigned vertex and that property.
 Compare vertex count and fold the vertex number then the
 bytes of the name in order with the F313 recurrence. All
 1,028 records matched.
+
+For F319 take both default orientations with all four-edge
+sequences on three vertices in order z, β and a. Emit a node
+after each of the first three edges. Endpoints may refer ahead.
+Use a distinct edge ID e followed by its ordinal. Compare the
+vertex count and all ordered endpoint pairs as observed by
+`do_add_edge`, prior to any adjacency conversion. All 13,122
+rows matched. Independently enumerate triples in the native
+suite with explicit booleans and check the resulting adjacency
+rows, including the convention of one arc for undirected loops.
