@@ -33,3 +33,16 @@ functions vanish at p = 0, so the tail equals
 the regularized beta integral. It increases
 strictly on (0,1). Its inverse is unique, with
 zero and one for the respective endpoint areas.
+
+## One-sided upper bound
+
+`upper_bound(alpha)` has the same tail-area
+convention, validation and work bound. With
+no failures it returns one, including when n = 0.
+Otherwise solve Pₚ(X ≤ k) = alpha. This tail
+equals the complement of the beta integral with
+shapes k+1 and n−k by the same telescoping
+argument. It decreases from one to zero as p
+increases. Invert the complement directly to
+preserve small alpha. For k = 0 the solution is
+1 − alpha^(1/n).

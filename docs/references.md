@@ -12690,3 +12690,8 @@ most 5e−12 times the rounded reference plus
 2e−323, and exact endpoint results at area zero
 or one. All 8,896 lower limits passed. The worst
 relative error was 4.87e−14.
+
+For E362 use the E361 grid, precision and
+tolerances with `find_upper_bound_on_p`.
+All 8,896 upper limits passed. The worst
+relative error was 7.24e−15.

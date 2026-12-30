@@ -3,7 +3,7 @@
 from std.math import isfinite
 from .continuous_distribution import DistributionError
 from .distributions import BinomialDistribution
-from .incomplete_beta import ibeta_inv
+from .incomplete_beta import ibeta_inv, ibetac_inv
 
 
 def _probability(p: Float64) raises DistributionError:
@@ -49,5 +49,21 @@ struct BinomialObservation(ImplicitlyCopyable):
             return 0
         try:
             return ibeta_inv(Float64(k), Float64(self._trials - k + 1), alpha)
+        except:
+            raise DistributionError.convergence_failure
+
+    def upper_bound(self, alpha: Float64) raises DistributionError -> Float64:
+        """One-sided Clopper-Pearson upper limit at tail area alpha in [0,1].
+
+        Return one for all successes, including no trials. Otherwise
+        solve P(X <= successes) = alpha. Same probability, convergence,
+        storage and work bounds as lower_bound. No mutation.
+        """
+        _probability(alpha)
+        var k = self._successes
+        if k == self._trials:
+            return 1
+        try:
+            return ibetac_inv(Float64(k + 1), Float64(self._trials - k), alpha)
         except:
             raise DistributionError.convergence_failure
