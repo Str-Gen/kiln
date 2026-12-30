@@ -12813,3 +12813,43 @@ with member k storing k, copy the new object to /b, move element k
 to /c, replace /b/k with −7 and remove /a/0. Try the intact plan
 and six variants omitting the path at each respective position.
 All 14,560 comparisons agreed on index and resulting bytes.
+
+For F340 compare compact wire bytes with Boost.JSON serialization
+of equivalent operation arrays constructed in the same member order.
+Generate valid escaped pointers and all six operation kinds. Compare
+exact bytes only where the serializers share escaping and number
+spelling. Native tests sweep output capacities and reapply decoded
+plans, including nonstandard exponent sizes and escaped control bytes.
+For each pad length from 0 through 256 append one of a, ~1, ~0,
+tab, double quote, backslash, α or LF to a slash and that many k
+characters. At this pointer test the array [pad,true,null], copy
+from it to /b, move from /c to it and remove it last. After the test
+add an object with member k equal to the suffix at /a/-. Before the
+removal replace /b/k with that suffix. Compare serialization only.
+All 2,056 plans agreed byte for byte.
+
+### JSON Patch timing procedure
+
+Run [json_patch.mojo](../benchmarks/json_patch.mojo) and the
+[F337 Boost.JSON control](#json-patch-comparisons) using the
+[shared procedure](f-series/verification.md). For n = 1, 17, 257,
+4,099, prepare an array of n objects with v=i and t=true in that
+order. Mode 0 compares the array with a copy reversing only member
+order. Mode 1 applies n successful guards at /i/v, returning a
+detached copy. Compare with Boost pointer tests and one final copy.
+Consume the equality result and final array length respectively.
+Mode 2 parses the prebuilt compact guard plan into detached commands.
+In Boost read op, check path syntax and copy the path and value
+into a vector of guards. Starting with the command count fold the
+path lengths by multiplying by 257 and adding modulo 2⁶⁴.
+
+For modes 3 and 4 prebuild n removals. Each path is a slash, 26
+copies of a five-character block and the decimal index. Use five
+letters a for mode 3, replacing each fifth letter by a double quote
+for mode 4. Check pointer syntax and serialize. Consume the byte
+length and keep the result live. Boost constructs an array of
+objects from the prepared paths before serializing within the
+timed interval. The native encoder emits from the plan directly.
+Use native widths 1, 16, 32, 64. Each sample averages max(2,512 div n)
+runs. The reduced allocation probe uses n=17 and one sample with
+one then two repetitions.

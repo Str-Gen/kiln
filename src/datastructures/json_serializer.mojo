@@ -1,6 +1,8 @@
 """Resumable JSON byte output. See docs/json.md."""
 
-from std.collections import Array, MutSpan
+from std.bit import count_trailing_zeros
+from std.collections import Array, ImmSpan, MutSpan
+from ._lane_mask import _lane_mask
 from .json_tree import JSONDocument, JSONKind
 
 
@@ -32,6 +34,59 @@ def _escape_byte(
         return 92
     pending = 1
     return 92
+
+
+@fieldwise_init
+struct _JSONOutput[E: ImplicitlyCopyable & Writable & Deinitable](Movable):
+    var bytes: List[UInt8]
+    var limit: Int
+    var overflow: Self.E
+
+    def put(mut self, c: UInt8) raises Self.E:
+        if len(self.bytes) >= self.limit:
+            raise self.overflow
+        self.bytes.append(c)
+
+    def quote[width: Int](mut self, text: StringSpan) raises Self.E:
+        self.put(34)
+        var pending = 0
+        var escape = Array[UInt8, 5](fill=0)
+        var raw = text.as_bytes()
+        var i = 0
+        while i < len(raw):
+            comptime if width > 1:
+                var start = i
+                while i <= len(raw) - width:
+                    # SAFETY: this full group fits inside the borrowed
+                    # string. Continuation bytes never need escaping.
+                    var c = raw.unsafe_ptr().unsafe_load[width=width](i)
+                    var mask = _lane_mask(c.lt(32) | c.eq(34) | c.eq(92))
+                    if mask:
+                        i += Int(count_trailing_zeros(mask))
+                        break
+                    i += width
+                if i > start:
+                    if i - start > self.limit - len(self.bytes):
+                        raise self.overflow
+                    self.bytes.extend(raw[start:i])
+                    if i == len(raw):
+                        break
+            self.put(_escape_byte(raw[i], escape, pending))
+            i += 1
+            while pending:
+                pending -= 1
+                self.put(escape[pending])
+        self.put(34)
+
+    def literal(mut self, text: StringSpan) raises Self.E:
+        if text.byte_length() > self.limit - len(self.bytes):
+            raise self.overflow
+        self.bytes.extend(text.as_bytes())
+
+    def finish(deinit self) -> String:
+        # SAFETY: callers append only complete JSON. Non-ASCII runs
+        # are valid UTF-8 and escapes replace only ASCII bytes.
+        return String(unsafe_from_utf8=ImmSpan(self.bytes))
 
 
 enum _Part(Equatable, ImplicitlyCopyable):

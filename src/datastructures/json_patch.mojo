@@ -1,5 +1,7 @@
 """JSON Patch wire format. See docs/json-patch.md."""
 
+from std.collections import ImmSpan
+from .json_serializer import JSONSerializer, _JSONOutput
 from .json import JSONError
 from .json_batch import JSONEdit
 from .json_edit import _detached, _Graft
@@ -21,6 +23,8 @@ union JSONPatchError(Equatable, ImplicitlyCopyable, Writable):
     """JSON syntax or the first malformed command, numbered from zero."""
 
     case json(JSONError)
+    case invalid_limit()
+    case output_limit()
     case expected_array()
     case operation(Int)
     case unknown_operation(Int)
@@ -134,3 +138,81 @@ def json_decode_patch(
     except err:
         raise _E.json(err)
     return json_decode_patch(doc)
+
+
+comptime _Sink = _JSONOutput[JSONPatchError]
+
+
+def _begin[
+    width: Int
+](mut out: _Sink, i: Int, word: StringSpan, path: String) raises _E:
+    _check_path(i, _F.path, path)
+    out.literal('{"op":"')
+    out.literal(word)
+    out.literal('","path":')
+    out.quote[width](path)
+
+
+def _with_value[
+    width: Int
+](
+    mut out: _Sink, i: Int, word: StringSpan, path: String, value: JSONDocument
+) raises _E:
+    _begin[width](out, i, word, path)
+    _check_value(i, value, 0)
+    out.literal(',"value":')
+    if value._nodes[0].kind == JSONKind.string:
+        out.quote[width](value._nodes[0].text)
+        return
+    var serializer = JSONSerializer(value)
+    while not serializer.done():
+        out.put(serializer._next())
+
+
+def _transfer[
+    width: Int
+](
+    mut out: _Sink, i: Int, word: StringSpan, path: String, source: String
+) raises _E:
+    _begin[width](out, i, word, path)
+    _check_path(i, _F.source, source)
+    out.literal(',"from":')
+    out.quote[width](source)
+
+
+def json_encode_patch[
+    width: Int = 1
+](
+    edits: ImmSpan[JSONEdit, _], *, max_bytes: Int = Int.max
+) raises JSONPatchError -> String:
+    """Encode borrowed commands as compact JSON. Empty plans yield [].
+
+    Validate pointer syntax and reject ambiguous values or a negative
+    limit. Never return partial output. Use powers of two through 64.
+    Linear work in input plus output, O(depth+width) scratch beyond
+    output storage. See docs/json-patch.md.
+    """
+    comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid patch width"
+    if max_bytes < 0:
+        raise _E.invalid_limit()
+    var out = _Sink(List[UInt8](), max_bytes, _E.output_limit())
+    out.put(91)
+    for i in range(len(edits)):
+        if i:
+            out.put(44)
+        match edits[i]:
+            case .add(path, value):
+                _with_value[width](out, i, "add", path, value)
+            case .replace(path, value):
+                _with_value[width](out, i, "replace", path, value)
+            case .test(path, value):
+                _with_value[width](out, i, "test", path, value)
+            case .remove(path):
+                _begin[width](out, i, "remove", path)
+            case .move_from(source, path):
+                _transfer[width](out, i, "move", path, source)
+            case .copy_from(source, path):
+                _transfer[width](out, i, "copy", path, source)
+        out.put(125)
+    out.put(93)
+    return out^.finish()

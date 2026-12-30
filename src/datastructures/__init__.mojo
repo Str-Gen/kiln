@@ -774,7 +774,12 @@ from .url import (
     percent_decode,
     percent_encode,
 )
-from .json_patch import JSONPatchField, JSONPatchError, json_decode_patch
+from .json_patch import (
+    JSONPatchField,
+    JSONPatchError,
+    json_decode_patch,
+    json_encode_patch,
+)
 from .json_equality import json_equal
 from .json_batch import JSONBatchError, JSONEdit, json_apply, json_test
 from .json_edit import (

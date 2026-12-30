@@ -93,3 +93,29 @@ without reparsing. For n bytes plus nodes and m maximum object arity,
 expect O(1+n) time, O((1+n)(1+m)) with collisions, and O(1+n) space
 including the result and any parsed input. The first failing operation
 stops conversion once JSON syntax is valid.
+
+## F340 · Encoding a patch
+
+`json_encode_patch[width](edits, max_bytes=Int.max)` borrows a
+span of commands and returns compact UTF-8. Emit objects in command
+order. Within each object write `op`, `path`, then `from` or `value`
+if required. Preserve nested value member order and numeric spellings.
+An empty list yields `[]`. Extension members ignored by the decoder
+are outside the plan. To read a deeply nested result, use a depth
+limit large enough for the values plus the two enclosing containers.
+
+Reject negative limits. Charge all punctuation and escape bytes.
+Check paths, sources and embedded values under the decoder's rules.
+Report errors in traversal order. An output limit may be reached
+before a later malformed field is inspected. No bytes escape until
+the full encoding succeeds. A valid plan need not apply to a
+particular target, since lookup belongs to execution.
+
+Width 1 selects scalar escaping. Use powers of two through 64 for
+unaligned path and string scans. The property tree writer uses the
+same bounded quoting code. The byte limit is checked before each
+run and each scalar escape byte. Only full groups are loaded, with
+scalar tails. Non-ASCII UTF-8 bytes pass through unchanged. Complete
+nested values use the resumable serializer. With n total nodes and
+input bytes and b output bytes, allow O(1+n+b) time and O(1+d+width)
+scratch plus O(1+b) output storage for maximum value depth d.

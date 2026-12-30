@@ -1,9 +1,6 @@
 """A text projection of parsed JSON, with explicit container hints."""
-from std.bit import count_trailing_zeros
-from ._lane_mask import _lane_mask
-from std.collections import Array, ImmSpan
 from .json_tree import JSONDocument, JSONKind
-from .json_serializer import _escape_byte
+from .json_serializer import _JSONOutput
 from .property_tree import PropertyKind, PropertyError, PropertyTree
 
 
@@ -87,48 +84,6 @@ struct _Frame(ImplicitlyCopyable):
     var next: Int
 
 
-@fieldwise_init
-struct _Output(Movable):
-    var bytes: List[UInt8]
-    var limit: Int
-
-    def put(mut self, c: UInt8) raises PropertyError:
-        if len(self.bytes) >= self.limit:
-            raise PropertyError.output_limit
-        self.bytes.append(c)
-
-    def quote[width: Int](mut self, text: StringSpan) raises PropertyError:
-        self.put(34)
-        var pending = 0
-        var escape = Array[UInt8, 5](fill=0)
-        var raw = text.as_bytes()
-        var i = 0
-        while i < len(raw):
-            comptime if width > 1:
-                var start = i
-                while i <= len(raw) - width:
-                    # SAFETY: this full group fits inside the borrowed
-                    # string. Continuation bytes never need escaping.
-                    var c = raw.unsafe_ptr().unsafe_load[width=width](i)
-                    var mask = _lane_mask(c.lt(32) | c.eq(34) | c.eq(92))
-                    if mask:
-                        i += Int(count_trailing_zeros(mask))
-                        break
-                    i += width
-                if i > start:
-                    if i - start > self.limit - len(self.bytes):
-                        raise PropertyError.output_limit
-                    self.bytes.extend(raw[start:i])
-                    if i == len(raw):
-                        break
-            self.put(_escape_byte(raw[i], escape, pending))
-            i += 1
-            while pending:
-                pending -= 1
-                self.put(escape[pending])
-        self.put(34)
-
-
 def write_property_json[
     width: Int = 1
 ](
@@ -155,7 +110,9 @@ def write_property_json[
     ), "invalid property escape width"
     if max_depth < 0 or max_bytes < 0:
         raise PropertyError.invalid_limit
-    var outbuf = _Output(List[UInt8](), max_bytes)
+    var outbuf = _JSONOutput[PropertyError](
+        List[UInt8](), max_bytes, PropertyError.output_limit
+    )
     var stack = List[_Frame]()
     var at = 0
     while True:
@@ -184,6 +141,4 @@ def write_property_json[
                 outbuf.put(58)
             break
         if not stack:
-            # SAFETY: all non-ASCII bytes originate in valid strings.
-            # Escapes replace only complete ASCII code units.
-            return String(unsafe_from_utf8=ImmSpan(outbuf.bytes))
+            return outbuf^.finish()
