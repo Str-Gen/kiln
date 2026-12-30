@@ -13810,3 +13810,29 @@ with Boost icase and POSIX single-line iteration. All 910 lists of
 ranges agreed. On each CPU compare optimized and original binaries
 in four alternating pairs, dropping the first pair before computing
 the 21-sample medians. Keep the same inputs and checksums as above.
+
+## JSON Merge Patch
+
+Use [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396), section 2
+and Appendix A. Use [Boost.JSON and Charconv](#boostjson-document-edits)
+with those exact revisions, files, Boost Software License 1.0 and
+isolated build settings. Boost.JSON at
+`053d6ae58d5d593fa4fb9ab3194bb08b88d6a09a` has no identified
+Merge Patch API. Compose `boost/json/{object,value,parse,serialize}.hpp`
+only in the external control. Pinned Mojo has no document merge
+function. Exercise List order and indexed lookups directly, with
+separately parsed expectations and an independent flat model.
+
+For F389 build a corpus starting with null, zero, false, the
+string x, an empty array, [null], an empty object, {"a":null},
+{"a":1} and {"q":[1],"z":null}. In that order of values, and
+with outer keys a, ~/ and the empty name as the outer loop, add
+all two-member objects whose first key has one of those values
+and whose second key b has null, one or {"c":0}. Use all 10,000
+ordered pairs. Copy the first value, recursively replace nonobject
+patches, initialize missing objects with emplace_object, and
+use stable_erase and keyed subscript for null and non-null
+members respectively. Compare compact bytes including order.
+All 10,000 agreed. The native tests also check 4,096 flat pair
+combinations, decoded duplicate rejection, all fifteen Appendix A
+examples and 12,000 nested updates.
