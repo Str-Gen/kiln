@@ -10980,3 +10980,15 @@ insertion. At zero capacity pop directly into the result. Compare
 the source, destination and returned vector in logical order.
 All 8,640 rows agreed. Native checks compare address identity,
 move counts and destruction after validation failures and transfers.
+
+For F247 compare both Boost ring types, value and pointer, for
+capacities 1 to 16, every positive length n through capacity and
+every head offset below capacity. Advance an empty ring by repeated
+push_back and pop_front, then fill with the integers 0 through n−1.
+Apply shifts 0, 1, −1, 2, −3, n, −n, n+2, −n−2, INT64_MIN,
+INT64_MAX, INT64_MIN+1 and 19 in sequence. Convert each signed
+shift k to `rotate(begin() + (n - (k % n)) % n)` in C++. All
+19,448 pairs of logical orders matched. Empty rotation, signed
+extremes, exact nontrivial move counts and destructor counts are
+also checked natively. Use the pinned Deque only for nonempty
+inputs with shifts reduced to at most one turn before rotating.

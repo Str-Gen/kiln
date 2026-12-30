@@ -72,3 +72,27 @@ conditional expression with a compile-time condition released the
 payload prematurely under AddressSanitizer. The same issue reproduced
 with just `Optional[OwnedPointer[Int]]` from the standard library.
 The transfer implementation uses explicit compile-time branches.
+
+## F247 · Rotate either ring
+
+[Example](../examples/ring_rotation.mojo) · [Tests](../tests/test_ring_rotation.mojo)
+
+`rotate(steps=1)` on either circular buffer rotates right for positive
+steps and left for negative steps, like the pinned Deque. The argument
+may be any Int, including its minimum. Empty rings, singletons and
+whole turns are unchanged. Finish using previous borrows first.
+Capacity, allocation and live count never change. In the pointer ring
+all payload addresses are preserved.
+
+Reduce the distance modulo the live length n without negating the
+original argument. Let r be the resulting right displacement.
+A full ring has no gap, so choosing the old index n−r as the new
+head implements the whole permutation in O(1). A nonfull ring moves
+the shorter run through the gap. Each step transfers an end element
+into one unused adjacent slot on the other side. The live interval
+is again contiguous modulo capacity, the source slot becomes free
+and no element is destroyed. This uses exactly min(r,n−r) slot
+transfers, O(1+min(r,n−r)) time and O(1) scratch with constant-cost
+moves. This is optimal for the contiguous circular layout since the
+two runs need different physical displacements modulo capacity when
+n is below capacity.

@@ -110,3 +110,11 @@ struct PointerCircularBuffer[T: Deinitable](Movable, Sized):
             if old:
                 result.adopt(old.take())
         return result^
+
+    def rotate(mut self, steps: Int = 1):
+        """Rotate right for positive steps and left for negative steps.
+
+        Empty rings are unchanged. O(1) if full, otherwise O(1+d)
+        for shorter displacement d. O(1) scratch. No payload moves.
+        """
+        self._items.rotate(steps)

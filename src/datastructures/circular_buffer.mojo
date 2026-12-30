@@ -294,3 +294,46 @@ struct CircularBuffer[T: Movable & Deinitable](
         self._head = 0
         while len(tmp):
             _ = self.append(tmp.pop())
+
+    def rotate(mut self, steps: Int = 1):
+        """Rotate right for positive steps and left for negative steps.
+
+        Empty and singleton rings are unchanged. End borrows first.
+        Full rings take O(1). Otherwise move the shorter run in O(1+d)
+        time for length d. O(1) scratch with no allocation or destruction.
+        """
+        if self._len < 2:
+            return
+        var right = steps % self._len
+        if not right:
+            return
+        var left = self._len - right
+        if self._len == self.capacity():
+            self._head = self._physical(left)
+            return
+        if left <= right:
+            for _ in range(left):
+                self._shift[False]()
+        else:
+            for _ in range(right):
+                self._shift[True]()
+
+    def _shift[right: Bool](mut self):
+        # SAFETY: 0 < len < capacity. Transfer an initialized end into
+        # the gap just beyond the other end. The old source becomes
+        # the next gap and the new head describes exactly len live slots.
+        var src = self._head
+        var dst: Int
+        comptime if right:
+            src = self._physical(self._len - 1)
+            dst = self._physical(self.capacity() - 1)
+            self._head = dst
+        else:
+            dst = self._physical(self._len)
+            self._advance()
+        var base = self._storage.unsafe_ptr()
+        # The offsets differ by len modulo capacity, so the two
+        # locations are distinct. The disjoint borrow ends in this call.
+        base.unsafe_offset(dst).unsafe_origin_cast[
+            MutUntrackedOrigin
+        ]().unsafe_write_move_from(base.unsafe_offset(src))
