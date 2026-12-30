@@ -62,7 +62,8 @@ The [next 48](../prompts/f-extensions.md) are implemented through F168.
 The [adapter queue](../prompts/f-adapters.md) continues through F208.
 The [next adapters](../prompts/nuccore.md#wave-53) and subsequent
 waves follow the [frozen build procedure](f-series/verification.md).
-See the last row for the latest reviewed F-series group.
+The [verification record](f-series/checks-f205-f431.md) covers F205–F431
+and the [continuation queue](../prompts/f-persistent.md) reaches F460.
 
 | IDs | Scope | Validation |
 |---|---|---|

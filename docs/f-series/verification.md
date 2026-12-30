@@ -1,7 +1,9 @@
 # Verification from F205
 
 The [roadmap](../roadmap.md#blue0-after-horizon) links the individual
-reviews. Each row there names an independent group of four changes.
+reviews. A full wave contains four operations. See the
+[F205–F431 verification record](checks-f205-f431.md) for the
+latest partial wave, checks across components and resume point.
 The [earlier combined checks](../combined-checks.md) cover a different
 source snapshot.
 
