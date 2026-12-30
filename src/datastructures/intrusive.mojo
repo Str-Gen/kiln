@@ -666,6 +666,14 @@ struct IntrusiveQueue[T: Movable & Deinitable, o: MutOrigin](Movable, Sized):
             self._head.last = _END
         return i
 
+    def enqueue(mut self, i: Int) raises HookError:
+        """Append a detached record. Textbook name for push_back."""
+        self.push_back(i)
+
+    def dequeue(mut self) -> Optional[Int]:
+        """Detach the head and return its index. Textbook name for pop_front."""
+        return self.pop_front()
+
     def erase_after(mut self, i: Int) raises HookError -> Optional[Int]:
         """Detach and return the next index or None after the tail."""
         var next_pos = self.after(i)

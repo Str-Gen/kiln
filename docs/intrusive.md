@@ -74,7 +74,8 @@ each take O(n+1) time without allocating. Use `len`, `first`,
 `last`, `after(i)` and `value(i)` to inspect it. `push_front(i)` and
 `push_back(i)` add a detached record. `pop_front()` and
 `erase_after(i)` return the removed index or `None` when no such
-element exists. `erase_after` requires a linked predecessor.
+element exists. `enqueue(i)` and `dequeue()` are the textbook names
+for `push_back` and `pop_front`. `erase_after` requires a linked predecessor.
 Each operation costs O(1). `clear()` detaches all queued records
 in O(len+1) time.
 

@@ -110,5 +110,21 @@ def test_queue_agrees_with_deque() raises:
     assert_false(queue.last())
 
 
+def test_enqueue_and_dequeue() raises:
+    var records = List[QueueNode[Int]]()
+    for i in range(5):
+        records.append(QueueNode(i))
+    var q = IntrusiveQueue(Span(records))
+    assert_false(q.dequeue())
+    for round in range(4):
+        for i in range(5):
+            q.enqueue((i * 2 + round) % 5)
+        with assert_raises[HookError]():
+            q.enqueue(0)
+        for i in range(5):
+            assert_equal(q.dequeue().value(), (i * 2 + round) % 5)
+        assert_equal(len(q), 0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
