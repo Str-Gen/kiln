@@ -10616,3 +10616,22 @@ warmups and seven timed samples in each of three processes.
   All 33,540 rows matched. Compare pinned `enumerate` on successful
   inputs. Native tests cover retry, move-only inputs and outputs,
   last label Int.max and source invalidation.
+
+## Boost.Regex capture groups
+
+Use [Regex](https://github.com/boostorg/regex/tree/a640597d6e118bf76ca2067b629fa1336f58409a/include/boost/regex/v5)
+at `a640597d6e118bf76ca2067b629fa1336f58409a` with the
+[same superproject, Boost license and isolated builds](#boostgraph-augmentation-and-clustering).
+Use C locale, byte ranges, normal syntax and single-line anchors.
+Keep backreferences in the pattern outside the comparison.
+
+- F229 compares [mark_count and subexpression](https://github.com/boostorg/regex/blob/a640597d6e118bf76ca2067b629fa1336f58409a/include/boost/regex/v5/basic_regex.hpp)
+  with `save_subexpression_location` enabled. The
+  [parser](https://github.com/boostorg/regex/blob/a640597d6e118bf76ca2067b629fa1336f58409a/include/boost/regex/v5/basic_regex_parser.hpp)
+  saves zero-based entries ending at the closing parenthesis.
+  Add one to the number and stop offset. For depth 0…8 and mask
+  0…255, enclose `[()]` and eight fragments together in that many
+  parentheses. Fragment i is `(a(b))?` if bit i is set and `\(x\)`
+  otherwise. All 29,952 count and span rows matched. Use pinned
+  String.count only on patterns with no escaped or bracketed
+  parentheses. Native tests check parent IDs independently.

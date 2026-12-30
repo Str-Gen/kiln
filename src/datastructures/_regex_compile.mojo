@@ -2,6 +2,7 @@
 from std.collections import BitSet, ImmSpan
 from std.sys import size_of
 from ._ascii_digits import _digits
+from .byte_split import ByteRange
 
 
 union RegexError(Equatable, ImplicitlyCopyable, Writable):
@@ -17,6 +18,16 @@ union RegexError(Equatable, ImplicitlyCopyable, Writable):
     case unsupported(Int)
     case too_large()
     case invalid_limit()
+    case invalid_capture(Int)
+
+
+@fieldwise_init
+struct RegexGroup(ImplicitlyCopyable):
+    """Pattern byte range including parentheses, plus enclosing group or zero.
+    """
+
+    var pattern: ByteRange
+    var parent: Int
 
 
 comptime _ACCEPT = -1
@@ -45,10 +56,12 @@ struct _Fragment(ImplicitlyCopyable):
 
 struct _Frame(ImplicitlyCopyable):
     var opened: Int
+    var number: Int
     var choices: _Fragment
     var sequence: _Fragment
 
-    def __init__(out self, opened: Int):
+    def __init__(out self, opened: Int, number: Int = 0):
+        self.number = number
         self.opened = opened
         self.choices = _Fragment(-1, -1, -1, -1)
         self.sequence = self.choices
@@ -217,7 +230,11 @@ struct _Program(Copyable, Movable):
         self.required = -1
 
     def __init__(
-        out self, p: ImmSpan[UInt8, _], *, reverse: Bool
+        out self,
+        p: ImmSpan[UInt8, _],
+        mut groups: List[RegexGroup],
+        *,
+        reverse: Bool,
     ) raises RegexError:
         # States, class tables and group depth are each bounded by m+1.
         if len(p) >= Int.max // size_of[_Frame]():
@@ -233,7 +250,10 @@ struct _Program(Copyable, Movable):
             var c = p[i]
             if c == 40:
                 stack.append(frame)
-                frame = _Frame(i)
+                # Number only syntactic groups in the forward pass.
+                if not reverse:
+                    groups.append(RegexGroup(ByteRange(i, i), frame.number))
+                frame = _Frame(i, len(groups))
                 i += 1
                 continue
             if c == 124:
@@ -250,6 +270,8 @@ struct _Program(Copyable, Movable):
                 if frame.sequence.entry < 0:
                     raise RegexError.empty_branch(i)
                 term = self._choice(frame)
+                if not reverse:
+                    groups[frame.number - 1].pattern.stop = i + 1
                 frame = stack.pop()
                 i += 1
             else:

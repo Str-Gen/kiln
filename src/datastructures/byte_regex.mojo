@@ -7,6 +7,7 @@ from .literal_search import literal_matches
 from ._regex_compile import (
     _Program,
     RegexError,
+    RegexGroup,
     _FORK,
     _BEGIN,
     _END,
@@ -153,6 +154,7 @@ struct ByteRegex(Copyable, Movable):
     its input only for the call. All offsets are byte positions.
     """
 
+    var _groups: List[RegexGroup]
     var _forward: _Program
     var _reverse: _Program
     var _literal: Optional[ArcPointer[BoyerMoorePattern]]
@@ -160,7 +162,8 @@ struct ByteRegex(Copyable, Movable):
     def __init__(out self, pattern: ImmSpan[UInt8, _]) raises RegexError:
         """Compile m pattern bytes in O(m+1) time and space for a fixed alphabet.
         """
-        self._forward = _Program(pattern, reverse=False)
+        var groups = List[RegexGroup]()
+        self._forward = _Program(pattern, groups, reverse=False)
         self._literal = None
         if _plain(self._forward):
             var literal = List[UInt8](capacity=len(self._forward.states) - 1)
@@ -170,11 +173,23 @@ struct ByteRegex(Copyable, Movable):
             self._forward = _Program()
             self._reverse = _Program()
         else:
-            self._reverse = _Program(pattern, reverse=True)
+            self._reverse = _Program(pattern, groups, reverse=True)
+        self._groups = groups^
 
     def __init__(out self, pattern: StringSpan) raises RegexError:
         """Compile UTF-8 bytes with the same rules as a raw pattern."""
         self = Self(pattern.as_bytes())
+
+    def group_count(self) -> Int:
+        """Return the number of capture groups in O(1), zero for no groups."""
+        return len(self._groups)
+
+    def group_info(self, number: Int) raises RegexError -> RegexGroup:
+        """Copy the group metadata in O(1). Require 1 <= number <= group_count.
+        """
+        if number <= 0 or number > len(self._groups):
+            raise RegexError.invalid_capture(number)
+        return self._groups[number - 1]
 
     def full_match(self, data: ImmSpan[UInt8, _]) -> Bool:
         """Match all n bytes in O((n+1)(m+1)) time and O(m+1) space."""

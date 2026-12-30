@@ -26,7 +26,7 @@ and input for one call. Only offsets and owned output escape.
 | `.` | One arbitrary byte, including LF or NUL |
 | `^` and `$` | Beginning and end of the entire input span |
 | `[abc]`, `[a-z]`, `[^a-z]` | A set, an inclusive byte range, a complemented set |
-| `(ab)` | A group with no captures |
+| `(ab)` | A [numbered group](regex-captures.md) |
 | `*`, `+`, `?` | Zero or more, one or more, zero or one |
 | `ab` | Concatenation |
 | `a\|b` | Alternatives with equal priority |
@@ -46,7 +46,7 @@ very beginning. A dot in a class is literal.
 The empty pattern matches at every boundary. Groups and alternatives
 must contain a term. Quantify a single atom or a group. Directly
 quantifying an anchor or stacking quantifiers is invalid. The grammar
-omits counted and lazy repetitions, captures, backreferences,
+omits counted and lazy repetitions, pattern backreferences,
 lookaround, inline flags, locale processing and POSIX named classes.
 
 ## Searching and replacing

@@ -235,6 +235,7 @@ test-f-series = { depends-on = [
     "test-zip-three",
     "test-shared-traversal",
     "test-project-indexed",
+    "test-regex-groups",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -465,6 +466,7 @@ example-f-series = { depends-on = [
     "example-zip-three",
     "example-shared-traversal",
     "example-project-indexed",
+    "example-regex-groups",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -922,6 +924,8 @@ test-shared-traversal = "mojo run -I src tests/test_shared_traversal.mojo"
 example-shared-traversal = "mojo run -I src examples/shared_traversal.mojo"
 test-project-indexed = "mojo run -I src tests/test_project_indexed.mojo"
 example-project-indexed = "mojo run -I src examples/project_indexed.mojo"
+test-regex-groups = "mojo run -I src tests/test_regex_groups.mojo"
+example-regex-groups = "mojo run -I src examples/regex_groups.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
