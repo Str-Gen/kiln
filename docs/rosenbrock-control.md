@@ -52,3 +52,44 @@ Run `pixi run test-rosenbrock-trial` and
 `pixi run example-rosenbrock-trial` for the
 [checks](../tests/test_rosenbrock_trial.mojo) and
 [example](../examples/rosenbrock_trial.mojo).
+
+## E314 · Scaled corrections
+
+For a pending or accepted estimate use the following methods
+with `(absolute_tolerance, relative_tolerance)`. Both must
+be finite and nonnegative. At least one must be positive
+and the relative tolerance must be at most one. Raise
+`StepError.invalid_tolerance()` before checking for
+`no_trial()`. These methods preserve the solver.
+
+Let qᵢ be the magnitude of the sixth solved increment
+divided by atol + rtol max(|oldᵢ|, |newᵢ|). A zero
+correction always contributes zero. A nonzero correction at
+a rounded zero scale contributes infinity. Halve numerator
+and both denominator terms before division if the sum of
+the terms overflows. Both endpoints are stored regardless
+of which is currently accepted.
+
+* `scaled_errors` returns the qᵢ in an independent list.
+* `error_ratio` returns their maximum.
+* `rms_error` returns the square root of the mean of their
+  squares. Any infinite component gives infinity.
+
+Compute ratios in full SIMD groups then handle the tail
+with the scalar rule. Accumulate in component order. After
+each nonzero term keep a maximum p and a sum S of squares
+normalized by p. A new maximum x changes S to
+1 + S(p/x)² and replaces p with x. Otherwise add (x/p)².
+Thus S stays between one and n for any nonzero input,
+up to rounding. All-zero input keeps p = S = 0. Return
+p sqrt(min(1,S/n)), dividing before rescaling to avoid
+overflow even if the Euclidean norm exceeds binary64 range.
+A tiny contribution can round away. These are local error
+indicators, with no global accuracy guarantee.
+
+The methods take O(n) work and O(width) scratch or less.
+Only the list allocates O(n) output. Use
+`pixi run test-rosenbrock-error` for the
+[ordered norm and extreme-scale tests](../tests/test_rosenbrock_error.mojo)
+and `pixi run example-rosenbrock-error` for the
+[comparison of the two norms](../examples/rosenbrock_error.mojo).

@@ -1,6 +1,6 @@
 """Separable Hamiltonian and dense stiff ODE steps."""
 from std.collections import Array, ImmSpan
-from std.math import nan, inf, isfinite
+from std.math import nan, inf, isfinite, sqrt
 from std.sys import size_of
 from .dense_matrix import MatrixView, LUFactorization
 from .time_stepping import (
@@ -369,6 +369,84 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
                 ),
             )
         return result
+
+    @inline(.always)
+    def _ratios[
+        w: Int
+    ](self, i: Int, atol: Float64, rtol: Float64) -> SIMD[DType.float64, w]:
+        # SAFETY: all callers have checked the estimate and a complete
+        # group. The old and new states and correction have length n.
+        var e = self._stages[5].unsafe_ptr().unsafe_load[width=w](i)
+        var a = self._state.unsafe_ptr().unsafe_load[width=w](i)
+        var b = self._candidate.unsafe_ptr().unsafe_load[width=w](i)
+        comptime if w == 1:
+            return SIMD[DType.float64, w](
+                _scaled_error(e[0], a[0], b[0], atol, rtol)
+            )
+        else:
+            comptime V = SIMD[DType.float64, w]
+            var relative = max(abs(a), abs(b)) * V(rtol)
+            var scale = relative + V(atol)
+            var regular = isfinite(scale)
+            var numerator = regular.select(abs(e), abs(e) * 0.5)
+            var divisor = regular.select(scale, relative * 0.5 + V(atol * 0.5))
+            # Preserve zero corrections at zero scale.
+            return numerator / e.eq(0).select(V(1), divisor)
+
+    def scaled_errors(
+        self, absolute_tolerance: Float64, relative_tolerance: Float64
+    ) raises StepError -> List[Float64]:
+        """Own all component magnitudes scaled as in error_ratio.
+
+        Validate the tolerances before requiring a pending or accepted
+        estimate. O(n) work and output. Leave the solver unchanged.
+        """
+        _check_tolerances(absolute_tolerance, relative_tolerance)
+        _ = self.estimate()
+        var values = List[Float64](length=len(self), fill=0)
+        var i = 0
+        comptime for w in [Self.width, 1]:
+            while len(self) - i >= w:
+                var lanes = self._ratios[w](
+                    i, absolute_tolerance, relative_tolerance
+                )
+                # SAFETY: the next w elements fit in the owned result.
+                values.unsafe_ptr().unsafe_store[width=w](i, lanes)
+                i += w
+        return values^
+
+    def rms_error(
+        self, absolute_tolerance: Float64, relative_tolerance: Float64
+    ) raises StepError -> Float64:
+        """Root mean square of scaled_errors, or infinity if any is infinite.
+
+        Accumulate normalized squares in component order. Same validity
+        checks as scaled_errors. O(n) work, O(width) scratch and no
+        allocation. Preserve the trial and estimate.
+        """
+        _check_tolerances(absolute_tolerance, relative_tolerance)
+        _ = self.estimate()
+        var peak = Float64(0)
+        var squares = Float64(0)
+        var i = 0
+        comptime for w in [Self.width, 1]:
+            while len(self) - i >= w:
+                var lanes = self._ratios[w](
+                    i, absolute_tolerance, relative_tolerance
+                )
+                for j in range(w):
+                    var x = lanes[j]
+                    if not isfinite(x):
+                        return x
+                    if x > peak:
+                        var factor = peak / x
+                        squares = 1 + (squares * factor) * factor
+                        peak = x
+                    elif x != 0:
+                        var term = x / peak
+                        squares = term.fma(term, squares)
+                i += w
+        return peak * sqrt(min(Float64(1), squares / Float64(len(self))))
 
     def implicit_euler(
         mut self,

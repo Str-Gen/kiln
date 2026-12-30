@@ -11775,3 +11775,17 @@ values passed. Peak absolute difference was 2.20×10⁻¹³ or less.
 Compiler probes reject width three, interchanged callbacks,
 a stage view live across discard and returning such a view
 from a local stepper with the initial input's origin.
+
+For E314 repeat the E313 trials. Cycle atol through 10⁻⁵,
+10⁻⁴ and 10⁻³ in order. Set rtol = 10 atol. Call
+`rosenbrock4_controller<R>::error` on the endpoints and
+correction. Print each component separately using the same
+scale. Require exact lengths, finite values and differences
+at most 5×10⁻⁸ plus 5×10⁻¹⁰ times the larger magnitude.
+All 180,229 values agreed within 2.85×10⁻¹². The Boost
+routine squares the raw correction before dividing twice.
+Use independent extreme cases in Mojo to exercise norms
+where these squares overflow or underflow. Compare moderate
+inputs directly with the pinned standard library's `hypot`
+recurrence and use exact integer sums of squares and
+prescribed sixth corrections for the large values.
