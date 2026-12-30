@@ -11576,3 +11576,16 @@ Compiler probes reject an empty system, empty symbol,
 duplicate base, nonmember lookup, short or long power vector,
 powers −1025 and 1025, an out-of-range symbol position and
 an unconstrained integer in place of a base.
+
+For E306 use `unit.hpp` and `pow.hpp` in the same system.
+For p in [−5,−1,0,2,7] and q in [−3,0,1] construct units A
+with dimension (p,q,−p) and B with (1−p,q,p+q). Compare
+the vectors and scalar flags for A×B, A/B, A⁻³, B⁵,
+the seventh root of A⁷ and A/A. Use `decltype` of unit
+arithmetic and `power_typeof_helper` and `root_typeof_helper`
+with `static_rational`. Require integral components. All 360
+fields agreed. Compiler probes reject mixed systems, assigning
+a different dimension, positive and negative exponent overflow,
+an excessive power, zero root order and an inexact root.
+Repeat the root probe using only the computed type and check
+overflow of two successive powers.

@@ -85,6 +85,18 @@ struct Dimension[System: _Basis, *exponents: Int](ImplicitlyCopyable, Writable):
         """Require one power in [-1024,1024] per base at compile time."""
         Self._validate()
 
+    @implicit
+    def __init__[*other: Int](out self, rhs: Dimension[Self.System, *other]):
+        """Accept only identical powers, including symbolic spellings."""
+        Self._validate()
+        comptime assert (
+            other.length == Self.rank
+        ), "one power per dimension base"
+        comptime for i in range(Self.rank):
+            comptime assert (
+                Self.exponents[i] == other[i]
+            ), "incompatible dimensions"
+
     @staticmethod
     def _validate():
         Self.System.validate()
@@ -132,3 +144,62 @@ struct Dimension[System: _Basis, *exponents: Int](ImplicitlyCopyable, Writable):
                 started = True
         if not started:
             writer.write("1")
+
+    # Validate in the type computation too. type_of() can request the
+    # dimension without instantiating the operator body.
+    @staticmethod
+    def _checked_sum[i: Int, sign: Int, *other: Int]() -> Int:
+        Self._validate()
+        Dimension[Self.System, *other]._validate()
+        comptime result = Self.exponents[i] + sign * other[i]
+        comptime assert (
+            -1024 <= result <= 1024
+        ), "dimension exponent out of range"
+        return result
+
+    comptime _sum[i: Int, sign: Int, *other: Int] = Self._checked_sum[
+        i, sign, *other
+    ]()
+    comptime _combine[sign: Int, *other: Int] = Dimension[
+        Self.System,
+        *ParameterList.Tabulate[Self.rank, Self._sum[_, sign, *other]](),
+    ]
+
+    def __mul__[
+        *other: Int
+    ](self, rhs: Dimension[Self.System, *other]) -> Self._combine[1, *other]:
+        """Add powers of corresponding bases. Require the same system."""
+        return Self._combine[1, *other]()
+
+    def __truediv__[
+        *other: Int
+    ](self, rhs: Dimension[Self.System, *other]) -> Self._combine[-1, *other]:
+        """Subtract powers of corresponding bases. Require the same system."""
+        return Self._combine[-1, *other]()
+
+    @staticmethod
+    def _checked_scale[i: Int, n: Int, d: Int]() -> Int:
+        Self._validate()
+        comptime assert -1024 <= n <= 1024, "dimension power out of range"
+        comptime assert 1 <= d <= 1024, "dimension root out of range"
+        comptime assert (
+            Self.exponents[i] % max(d, 1) == 0
+        ), "inexact dimension root"
+        comptime result = Self.exponents[i] * n // max(d, 1)
+        comptime assert (
+            -1024 <= result <= 1024
+        ), "dimension exponent out of range"
+        return result
+
+    comptime _scaled[i: Int, n: Int, d: Int] = Self._checked_scale[i, n, d]()
+    comptime _transform[n: Int, d: Int] = Dimension[
+        Self.System, *ParameterList.Tabulate[Self.rank, Self._scaled[_, n, d]]()
+    ]
+
+    def power[n: Int](self) -> Self._transform[n, 1]:
+        """Multiply all powers by n in [-1024,1024]. Zero gives a scalar."""
+        return Self._transform[n, 1]()
+
+    def root[n: Int](self) -> Self._transform[1, n]:
+        """Divide every power exactly. Require an order in [1,1024]."""
+        return Self._transform[1, n]()

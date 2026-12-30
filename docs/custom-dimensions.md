@@ -59,3 +59,45 @@ SI dimensions, binary64 measurements and temperature API.
 Run `pixi run test-dimension-system` and
 `pixi run example-dimension-system` for the
 [typed checks](../tests/test_dimension_system.mojo).
+
+## E306 · Dimension algebra
+
+Multiplication combines exponents by addition. Division
+subtracts the right-hand exponents. Both operands must belong
+to the same ordered system. Derived dimensions have exactly
+the same type as an explicit vector of their exponents.
+
+```mojo
+var seconds = Video.Base[Second]()
+var frames = Video.Base[Frame]()
+var rate: Rate = frames / seconds
+var back: Video.Base[Frame] = rate * seconds
+var area = frames.power[2]()
+var count: Video.Base[Frame] = area.root[2]()
+```
+
+`power[n]()` multiplies each component by the same integer in
+[−1024,1024]. A zeroth power always gives the scalar dimension.
+`root[n]()` divides each component by an integer in [1,1024].
+Each division must be exact, even for negative powers. Every
+result component must still be in [−1024,1024]. The compiler
+checks the return type itself so a type alias formed with
+`type_of` cannot hide an inexact root. Equivalent symbolic
+expressions may initialize each other only after the compiler
+establishes component equality.
+
+The type of each base represents an independent generator.
+The exponent of that generator in a product is the sum of its
+two multiplicities, with division contributing the opposite
+multiplicity. Thus corresponding exponents cancel exactly,
+and the result is independent of grouping whenever all
+intermediate dimensions are representable. Each transformation
+computes r constant components in addition to validating the
+system. A product of two exponent parameters has magnitude
+at most 1024². These operations produce fresh fieldless values,
+take O(1) runtime work and space and borrow no storage.
+
+Run `pixi run test-dimension-algebra` and
+`pixi run example-dimension-algebra` for the
+[checks](../tests/test_dimension_algebra.mojo) and
+[example](../examples/dimension_algebra.mojo).
