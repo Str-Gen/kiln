@@ -12559,3 +12559,22 @@ negative sentinel for missing. All 319,662 matched,
 including 99,246 missing. Native tests include
 all supported fringes, exact integer tents and
 dyadic comparisons with C120.
+
+For E356 reuse the E355 source setup. For each
+shape try the following destination-to-source
+matrices in E353 coefficient order.
+
+* Identity, horizontal reflection about (w−1)/2
+  and coordinate exchange.
+* Translations (½,−½) and (−1,0).
+* (¾,⅛,−¼,5/4,3/2,−⅞).
+* A constant map to (½,½).
+* Translations (−3,4) and (3,−4).
+
+For each map call `resample_pixels` into a
+double-channel destination prefilled with 73.
+Use output widths w, w+9 and 33 at height h+3,
+first nearest then bilinear. Add ½ and truncate
+each nonnegative result. The eighth-grid inputs
+make all blends and final rounding exact. All
+374,544 bytes agreed with Kiln at all five widths.

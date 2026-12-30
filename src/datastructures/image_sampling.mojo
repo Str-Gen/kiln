@@ -1,8 +1,8 @@
 """Affine coordinates and sampling of strided grayscale views."""
 
-from std.math import cos, fma, isfinite, sin
+from std.math import cos, fma, isfinite, sin, iota
 from .big_rational import BigRational
-from .raster import GrayView, RasterError
+from .raster import GrayView, RasterError, _raster_count
 
 
 struct ImageAffine(Equatable, ImplicitlyCopyable):
@@ -239,3 +239,61 @@ struct BilinearGray(GraySampler):
             return 255
         var i = Int(value)
         return UInt8(i + Int(value - Float64(i) >= 0.5))
+
+
+@inline(.always)
+def _sample_group[
+    S: GraySampler, w: Int
+](
+    image: GrayView[_],
+    transform: ImageAffine,
+    x: Int,
+    y: Int,
+    mut dst: List[UInt8],
+    base: Int,
+) raises RasterError:
+    var p, q = transform.map_lanes[w](
+        iota[.float64, w](Float64(x)), SIMD[.float64, w](Float64(y))
+    )
+    for j in range(w):
+        var value = S.sample(image, p[j], q[j])
+        if value:
+            dst[base + x + j] = S.byte(value.value())
+
+
+def resample_gray[
+    S: GraySampler = BilinearGray, lanes: Int = 8
+](
+    image: GrayView[_],
+    dst_to_src: ImageAffine,
+    width: Int,
+    height: Int,
+    *,
+    background: UInt8 = 0,
+) raises RasterError -> List[UInt8]:
+    """Map destination centers to source coordinates and sample in row order.
+
+    Require nonnegative extents and a representable byte count. For a
+    nonempty result each extent must be <= 2^53. Missing points and
+    empty sources give background. Empty outputs need no mapping. Fail
+    on a nonfinite transformed coordinate. Read the source unchanged.
+    Return fresh packed bytes. O(1+width*height) time and result space,
+    O(lanes) extra storage. Choose 1, 2, 4, 8 or 16 lanes.
+    """
+    comptime assert lanes in (1, 2, 4, 8, 16), "invalid image resampling width"
+    var count = _raster_count(width, height, 1)
+    if not count:
+        return List[UInt8]()
+    if max(width, height) > (1 << 53):
+        raise RasterError.output_too_large()
+    var dst = List[UInt8](length=count, fill=background)
+    if not image.width() or not image.height():
+        return dst^
+    var end = width - width % lanes
+    for y in range(height):
+        var base = y * width
+        for x in range(0, end, lanes):
+            _sample_group[S, lanes](image, dst_to_src, x, y, dst, base)
+        for x in range(end, width):
+            _sample_group[S, 1](image, dst_to_src, x, y, dst, base)
+    return dst^

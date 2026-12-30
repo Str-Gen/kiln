@@ -120,3 +120,44 @@ Run `pixi run test-bilinear-gray` for the
 [integer tent and resize comparisons](../tests/test_bilinear_gray.mojo)
 and `pixi run example-bilinear-gray` for
 [a fractional intensity](../examples/bilinear_gray.mojo).
+
+## E356 · Mapped output
+
+`resample_gray[S=BilinearGray, lanes=8](image, dst_to_src, width, height, background=0)`
+creates a packed row-major `List[UInt8]`. For each
+integer destination pixel center (x,y) evaluate
+`dst_to_src.map(x,y)` and sample there with S.
+Pass the inverse of a source-to-destination map
+when starting from that direction. There is no
+implicit half-pixel translation. A singular
+destination-to-source map can repeat a row, column
+or single value. Missing samples yield the given
+background. Empty sources fill the entire output
+with background without evaluating coordinates.
+
+Require nonnegative output dimensions, a byte
+count fitting Int, and each nonempty output extent
+at most 2^53. The last condition makes every
+integer center exactly representable. Report
+`RasterError.invalid_shape()` or
+`RasterError.output_too_large()` respectively.
+An empty output needs no coordinate mapping.
+A nonfinite mapped coordinate raises
+`RasterError.arithmetic_failure()`. No partial
+result escapes. Keep the source unchanged and
+independent of the returned bytes.
+
+Supply any `GraySampler` with the stated constant
+cost and read-only contract. Select 1, 2, 4, 8
+or 16 lanes. Form groups of consecutive x values
+and a repeated y, then apply both nested fused
+operations to each coordinate. Evaluate samples
+in lane order and use a scalar tail. Every output
+center belongs to exactly one group or tail.
+Work and result storage are O(1+width×height).
+Auxiliary space is O(lanes).
+
+Run `pixi run test-resample-gray` for the
+[direct sampler comparisons and custom policy](../tests/test_resample_gray.mojo)
+and `pixi run example-resample-gray` for
+[a clockwise turn](../examples/resample_gray.mojo).
