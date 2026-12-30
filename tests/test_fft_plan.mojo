@@ -1,7 +1,7 @@
 """Public Fourier plans at composite, prime and dyadic lengths."""
 
 from std.complex import ComplexFloat64 as C
-from std.math import abs, inf, nan, ldexp
+from std.math import abs, inf, nan, ldexp, cos, sin, pi
 from std.memory import bitcast
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from datastructures import FFTPlan, FFTError as Failure
@@ -114,6 +114,25 @@ def test_validation_and_atomic_outputs() raises:
     assert_equal(big, previous)
     p.forward_into(old, target)
     assert_equal(target, p.forward(old))
+
+
+def test_spectrum_order_across_padded_lengths() raises:
+    for n in [255, 257, 500, 1000, 1024, 1025, 4093, 8192]:
+        var x = samples(n)
+        var scalar = FFTPlan[1](n)
+        var expected = scalar.forward(x)
+        comptime for w in [2, 4, 8]:
+            var p = FFTPlan[w](n)
+            var y = p.forward(x)
+            for i in range(n):
+                close(y[i], expected[i], Float64(n))
+            var impulse = List[C](length=n, fill=C(0))
+            impulse[n - 1] = C(1)
+            p.forward_inplace(impulse)
+            # Shifting by n-1 increases the phase by one turn over n bins.
+            for k in range(n):
+                var t = 2 * Float64(pi) * Float64(k) / Float64(n)
+                close(impulse[k], C(cos(t), sin(t)))
 
 
 def main() raises:

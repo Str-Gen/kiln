@@ -83,7 +83,7 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
             phase += 2 * j + 1
             if phase >= 2 * n:
                 phase -= 2 * n
-        self._roots.transform[False](self._kernel)
+        self._roots.convolution[False](self._kernel)
 
     def __len__(self) -> Int:
         """Return the input and output length in O(1)."""
@@ -102,16 +102,17 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
         # The first n slots hold this input. Nothing from prior uses
         # survives the zero fill or participates in a later operation.
         var padded = len(self._data.real)
-        if padded != self._n:
-            self._rotate()
-            for j in range(self._n, padded):
-                self._data.real[j] = 0
-                self._data.imag[j] = 0
-        self._roots.transform[False](self._data)
-        if padded != self._n:
-            self._data.multiply[Self.width](self._kernel)
-            self._roots.transform[True](self._data)
-            self._rotate()
+        if padded == self._n:
+            self._roots.transform[False](self._data)
+            return
+        self._rotate()
+        for j in range(self._n, padded):
+            self._data.real[j] = 0
+            self._data.imag[j] = 0
+        self._roots.convolution[False](self._data)
+        self._data.multiply[Self.width](self._kernel)
+        self._roots.convolution[True](self._data)
+        self._rotate()
 
     def _scale(mut self, scale: Float64):
         if scale != 1:
@@ -492,13 +493,13 @@ struct ConvolutionPlan[width: Int = 4](Movable):
         var eb = Int(frexp(y)[1])
         _embed(self._data.real, a, ea)
         _embed(self._data.imag, b, eb)
-        self._roots.transform[False](self._data)
+        self._roots.convolution[False](self._data)
         var m = len(self._data.real)
         if m >= Self.width:
             self._square[Self.width]()
         else:
             self._square[1]()
-        self._roots.transform[True](self._data)
+        self._roots.convolution[True](self._data)
         var shift = ea + eb - 1 - Int(log2_floor(UInt64(m)))
         if -1022 <= shift <= 1023:
             var undo = ldexp(Float64(1), Int32(shift))

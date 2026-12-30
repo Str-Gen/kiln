@@ -100,7 +100,9 @@ struct _Twiddles[width: Int](Movable):
                 self._roots.real[k] = self._roots.real[2 * k]
                 self._roots.imag[k] = self._roots.imag[2 * k]
 
-    def _stage[w: Int, inverse: Bool](self, mut data: _ComplexBuffer, h: Int):
+    def _stage[
+        w: Int, inverse: Bool, split: Bool = False
+    ](self, mut data: _ComplexBuffer, h: Int):
         var x = data.real.unsafe_ptr()
         var y = data.imag.unsafe_ptr()
         var c = self._roots.real.unsafe_ptr()
@@ -119,17 +121,44 @@ struct _Twiddles[width: Int](Movable):
                 var si = s.unsafe_load[width=w](h + j)
                 comptime if not inverse:
                     si = -si
-                var r = co.fma(a, -si * b)
-                var t = co.fma(b, si * a)
-                x.unsafe_store[width=w](left, u + r)
-                y.unsafe_store[width=w](left, v + t)
-                x.unsafe_store[width=w](right, u - r)
-                y.unsafe_store[width=w](right, v - t)
+                comptime if split:
+                    var r = u - a
+                    var t = v - b
+                    x.unsafe_store[width=w](left, u + a)
+                    y.unsafe_store[width=w](left, v + b)
+                    x.unsafe_store[width=w](right, co.fma(r, -si * t))
+                    y.unsafe_store[width=w](right, co.fma(t, si * r))
+                else:
+                    var r = co.fma(a, -si * b)
+                    var t = co.fma(b, si * a)
+                    x.unsafe_store[width=w](left, u + r)
+                    y.unsafe_store[width=w](left, v + t)
+                    x.unsafe_store[width=w](right, u - r)
+                    y.unsafe_store[width=w](right, v - t)
 
     def transform[inverse: Bool](self, mut data: _ComplexBuffer):
         # Both directions are unnormalized. Each stage doubles the
         # transformed prefix length of every bit-reversed block.
         data.reverse_bits()
+        self._combine[inverse](data)
+
+    def convolution[inverse: Bool](self, mut data: _ComplexBuffer):
+        # A product is pointwise. Leave both forward spectra in the
+        # same bit-reversed order and combine directly on the way back.
+        comptime if Self.width == 1:
+            self.transform[inverse](data)
+        elif inverse:
+            self._combine[True](data)
+        else:
+            var h = len(data.real) // 2
+            while h:
+                if h >= Self.width:
+                    self._stage[Self.width, False, True](data, h)
+                else:
+                    self._stage[1, False, True](data, h)
+                h //= 2
+
+    def _combine[inverse: Bool](self, mut data: _ComplexBuffer):
         var h = 1
         while h < len(data.real):
             if h >= Self.width:

@@ -52,6 +52,17 @@ kernel's spectrum with a 1/m factor to cancel the gain
 of the positive-sign transform. Clear all padding on
 each call, including after an error.
 
+For the internal convolutions, widths above one use
+decimation in frequency on the way in. Descending stages
+produce sums and root-weighted differences, separating
+even from odd frequencies at each split. The resulting
+frequency indices are bit-reversed. Pointwise products
+commute with this common permutation. The ascending
+inverse stages expect exactly that order, so neither
+transform needs a separate permutation. Width one keeps
+the ordinary input reversal in each transform. Public
+frequency bins always appear in natural order.
+
 Radix-two plans take O(n) work to construct. Other plans
 take O(n log(1+n)) for the kernel transform. Both require
 O(n) storage since m < 4n. Each call uses O(n log(1+n))
