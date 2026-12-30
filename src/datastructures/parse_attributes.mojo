@@ -171,3 +171,97 @@ def byte_capture[
     O(1) setup beyond moves. Parsing adds the decoder and value costs.
     """
     return _Capture[P, D](parser^, decoder^)
+
+
+comptime _Stored[
+    P: AttributeParser
+]: Movable & Deinitable & Defaultable = Optional[P]
+
+
+@fieldwise_init
+struct _Sequence[*Ps: AttributeParser](AttributeParser):
+    comptime _Type[P: AttributeParser]: Movable & Deinitable = P.Attribute
+    comptime _Slot[
+        P: AttributeParser
+    ]: Movable & Deinitable & Defaultable = Optional[P.Attribute]
+    comptime Attribute = Tuple[*Self.Ps.Map[Self._Type]()]
+    comptime _Slots = Tuple[*Self.Ps.Map[Self._Slot]()]
+    var parsers: Tuple[*Self.Ps]
+
+    def read(
+        self, data: ImmSpan[UInt8, _], start: Int
+    ) raises ByteParserError -> AttributeResult[Self.Attribute]:
+        var slots = Self._Slots()
+        var pos = start
+        # The first i slots own exactly the successfully matched prefix.
+        comptime for i in range(Self.Ps.length):
+            var item = parse_attribute_next(pos, self.parsers[i], data)
+            if not item:
+                return AttributeResult[Self.Attribute].miss(item.result)
+            rebind[Optional[Self.Ps[i].Attribute]](slots[i]) = Optional[
+                Self.Ps[i].Attribute
+            ](item.value.take())
+
+        def take[i: Int]() {mut slots} -> Self.Attribute.Ts[i]:
+            ref slot = rebind[Optional[Self.Attribute.Ts[i]]](slots[i])
+            return slot.take()
+
+        var values = Self.Attribute(init_with=take)
+        return AttributeResult[Self.Attribute].match(pos, values^)
+
+
+def attribute_sequence[
+    *Ps: AttributeParser
+](var *parsers: *Ps) -> _Sequence[*Ps]:
+    """Own the rules and collect a tuple on complete success in input order.
+
+    Zero children give an empty tuple at the start. Drop the matched
+    prefix on failure. O(k) setup and parsing overhead for k children,
+    plus attempted work and storage, move and drop costs of the fields.
+    """
+    var slots = Tuple[*Ps.Map[_Stored]()]()
+
+    def store[i: Int](var rule: Ps[i]) {mut slots}:
+        rebind[Optional[Ps[i]]](slots[i]) = Optional[Ps[i]](rule^)
+
+    parsers^.consume_elements(store)
+
+    def take[i: Int]() {mut slots} -> Ps[i]:
+        ref slot = rebind[Optional[Ps[i]]](slots[i])
+        return slot.take()
+
+    return _Sequence[*Ps](Tuple[*Ps](init_with=take))
+
+
+@fieldwise_init
+struct _First[A: AttributeParser, B: AttributeParser](AttributeParser):
+    comptime Attribute = Self.A.Attribute
+    var a: Self.A
+    var b: Self.B
+
+    def read(
+        self, data: ImmSpan[UInt8, _], start: Int
+    ) raises ByteParserError -> AttributeResult[Self.Attribute]:
+        comptime assert (
+            Self.A.Attribute == Self.B.Attribute
+        ), "different attribute types"
+        var left = parse_attribute(self.a, data, start)
+        if left:
+            return left^
+        var right = parse_attribute(self.b, data, start)
+        if right or right.result.offset > left.result.offset:
+            return rebind_var[AttributeResult[Self.Attribute]](right^)
+        return left^
+
+
+def attribute_first[
+    A: AttributeParser, B: AttributeParser
+](var left: A, var right: B) -> _First[A, B]:
+    """Own two rules with the same attribute type. Take the first success.
+
+    Empty successes count. Try right only after mismatch at left and
+    prefer farther failures, ties left. Constant overhead plus moves,
+    drops and the costs of attempted rules.
+    """
+    comptime assert A.Attribute == B.Attribute, "different attribute types"
+    return _First[A, B](left^, right^)

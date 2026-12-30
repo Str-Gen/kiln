@@ -11619,3 +11619,12 @@ a NUL and 12. Start after the prefix. All 9,100 decisions and
 successful cursor and range positions matched Kiln at width 32.
 Also compare the recognition-only width-one parser to every
 supported capture width in the default suite.
+
+For F278 compare a pair of raw captures for literal a then literal bc,
+or on failure literal ab then one byte from xy. Use separate on
+each sequence to retain the tuple boundary. At offset one after
+an underscore enumerate all inputs of lengths zero through six
+on abcxy using low-first base-five digits. Compare success, both
+half-open capture ranges and final position. All 19,531 cases
+agreed. Separately test ties, move-only fields, zero, one and five
+children, throwing decoders and nested tuple types in Mojo.

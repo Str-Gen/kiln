@@ -47,3 +47,30 @@ no partial attribute with the caller.
 Composition owns the child and decoder. Capture adds constant work
 and space beyond the attempted parser, projection, attribute storage
 and their move and drop costs. Calls are statically dispatched.
+
+## F278 · Tuples and branch rollback
+
+`attribute_sequence(a, b, ...)` owns zero or more AttributeParsers.
+Attempt each parser once, in order, at the end of its predecessor.
+Success returns a Tuple containing one value per rule. It preserves
+repeated types and nested tuple boundaries. An empty sequence
+succeeds at the start with an empty tuple. An empty child match
+is allowed since this rule has a finite number of children.
+On the first mismatch return just that child's failure. An error
+propagates. Neither case publishes earlier values.
+
+A compile-time map of the parser types gives the attribute types
+and a parallel tuple of Optional slots. Exactly the successful
+prefix is initialized at any failure. A successful sequence moves
+those slots into the output tuple in index order. No attribute
+needs to be copyable or default constructible. Setup and match
+overhead are O(k) for k children, plus their moves and attempted
+work. Scratch holds at most k attributes and the index cursor.
+
+`attribute_first(a, b)` takes two rules with the same attribute type.
+It owns both. Return the first success, including an empty one.
+Only after a mismatch try b at the original position. When both
+fail, return the farther failure, with ties left. Errors propagate
+immediately. A later entire-input check never retries a branch.
+Cost is O(1) beyond moves, drop costs and attempted rules. Neither
+combinator retains the input or reverses decoder side effects.

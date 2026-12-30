@@ -284,6 +284,7 @@ test-f-series = { depends-on = [
     "test-info-escapes",
     "test-write-property-info",
     "test-parse-attribute",
+    "test-attribute-sequence",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -563,6 +564,7 @@ example-f-series = { depends-on = [
     "example-info-escapes",
     "example-write-property-info",
     "example-parse-attribute",
+    "example-attribute-sequence",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1118,6 +1120,8 @@ test-write-property-info = "mojo run -I src tests/test_write_property_info.mojo"
 example-write-property-info = "mojo run -I src examples/write_property_info.mojo"
 test-parse-attribute = "mojo run -I src tests/test_parse_attribute.mojo"
 example-parse-attribute = "mojo run -I src examples/parse_attribute.mojo"
+test-attribute-sequence = "mojo run -I src tests/test_attribute_sequence.mojo"
+example-attribute-sequence = "mojo run -I src examples/attribute_sequence.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
