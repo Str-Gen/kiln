@@ -141,6 +141,10 @@ Check each numerical contract for floating-point options such as
 | [Duplicate an existing subtree](json-operations.md#f306--copy-a-subtree) | `example-json-copy` |
 | [Move to a post-removal index](json-operations.md#f307--move-a-subtree) | `example-json-move` |
 | [Apply a reusable JSON plan](json-operations.md#f308--atomic-batches) | `example-json-apply` |
+| [Borrow overlapping windows](span-groups.md#f309--sliding-windows) | `example-sliding-windows` |
+| [Split into disjoint chunks](span-groups.md#f310--disjoint-chunks) | `example-chunks` |
+| [Borrow adjacent pairs](span-groups.md#f311--adjacent-pairs) | `example-adjacent-pairs` |
+| [Traverse ragged rows](span-groups.md#f312--flatten-one-level) | `example-flatten` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

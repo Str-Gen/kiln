@@ -125,6 +125,7 @@ stems. The initializer remains the compatibility layer.
 | F297–F300 Sample sorting | `sample_sort` | [Sampled splitters, scalar and SIMD histograms, stable distribution and parallel sorting](sample-sort.md) |
 | F301–F304 URI authority fields | `uri_editor` | [Encoded user, password, literal host and port edits](uri-fields.md) |
 | F305–F308 JSON operations | `json_edit`, `json_batch` | [Pointer add, subtree copy, move and atomic batches](json-operations.md) |
+| F309–F312 borrowed span groups | `sliding_windows`, `chunks`, `adjacent_pairs`, `flatten` | [Sliding windows, chunks, adjacent pairs and flattening](span-groups.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |
