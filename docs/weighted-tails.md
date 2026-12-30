@@ -99,3 +99,26 @@ round directly on the destination grid. Thus both sums can exceed
 binary64 and the numerator can cancel to a single low bit.
 Equal endpoint values imply a constant sorted prefix, allowing an
 early return.
+
+## Associated variates
+
+[Paired columns](../examples/weighted_tail_variates.mojo) · [Stable permutation tests](../tests/test_weighted_tail_variates.mojo)
+
+`WeightedTailStats[d]` retains d additional binary64 columns.
+The default d = 0 keeps the scalar API. For d > 0 supply
+`variates=` on every update as a fixed-size `Array[Float64, d]`.
+All columns must be finite even on zero-weight and discarded rows.
+Each selected row owns a copy, including across heap moves and
+snapshots. At fixed d all stream bounds above apply. Counting d,
+multiply the space, copy, validation and row movement bounds by
+1+d. Scalar lookups still use one key per row.
+
+`summary.variate_means(p)` returns a new array of whole-row means,
+each computed on the same prefix as `whole_mean`. With
+`relative=True` divide each column's exact weighted sum by the
+exact weighted sum of the sample values. Round the quotient once.
+An exactly zero sample sum raises `zero_tail_mean` in relative
+mode. An infinite rounded ratio raises `arithmetic_overflow`.
+Absolute means remain available in either case. Cut errors take
+precedence. Queries take O(dk+log(r+1)) time for k included rows,
+O(d) output and O(1) bounded arithmetic scratch.

@@ -26,6 +26,7 @@ enum StatisticsError(Equatable, ImplicitlyCopyable, Writable):
     case invalid_weight
     case invalid_window
     case invalid_probability
+    case zero_tail_mean
 
 
 trait _MergeableStats(Copyable, Deinitable, Movable):

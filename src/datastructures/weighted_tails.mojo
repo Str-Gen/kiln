@@ -36,13 +36,14 @@ struct WeightedTailCut(ImplicitlyCopyable):
 
 
 @fieldwise_init
-struct _Row(ImplicitlyCopyable):
+struct _Row[d: Int](Copyable, Movable):
     var key: Float64
     var weight: Float64
     var index: Int
+    var columns: Array[Float64, Self.d]
 
 
-def _nearer(a: _Row, b: _Row) -> Bool:
+def _nearer[d: Int](a: _Row[d], b: _Row[d]) -> Bool:
     return a.key < b.key or (a.key == b.key and a.index < b.index)
 
 
@@ -53,21 +54,24 @@ def _signed_total[n: Int](mut bins: Array[Int128, n]) -> BigInt:
     return total^
 
 
-struct WeightedTailStats(Copyable, Movable, Sized):
+struct WeightedTailStats[columns: Int = 0](Copyable, Movable, Sized):
     """Retain a bounded number of weighted observations in a max heap.
 
     Choose lower values by default, upper with upper=True. Positive
     weights contribute to the exact total even after eviction. Earlier
-    arrivals win ties. Copies take O(1+r) time and space for r retained rows.
-    The stream uses O(capacity) storage. See docs/weighted-tails.md.
+    arrivals win ties. Attach a fixed nonnegative number of columns to
+    every row, zero by default. For fixed width, copies take O(1+r)
+    time and space for r retained rows. The stream uses O(capacity)
+    storage. See docs/weighted-tails.md for width-dependent costs.
     """
 
+    comptime _Record = _Row[Self.columns]
     var _capacity: Int
     var _upper: Bool
     var _count: Int
     var _unit: Int
     var _mass: _Digits
-    var _heap: List[_Row]
+    var _heap: List[Self._Record]
 
     def __init__(
         out self, capacity: Int, *, upper: Bool = False
@@ -75,14 +79,18 @@ struct WeightedTailStats(Copyable, Movable, Sized):
         """Create an empty stream in O(1). Require positive capacity
         whose row storage fits in an Int byte count.
         """
-        if capacity < 1 or capacity > Int.max // size_of[_Row]():
+        comptime assert Self.columns >= 0, "negative weighted tail column count"
+        comptime assert (
+            Self.columns <= (Int.max - size_of[_Row[0]]()) // size_of[Float64]()
+        ), "row exceeds addressable size"
+        if capacity < 1 or capacity > Int.max // size_of[Self._Record]():
             raise StatisticsError.invalid_window
         self._capacity = capacity
         self._upper = upper
         self._count = 0
         self._unit = Int.max
         self._mass = _Digits(fill=0)
-        self._heap = List[_Row]()
+        self._heap = List[Self._Record]()
 
     def __len__(self) -> Int:
         """Return the retained row count in O(1), initially zero."""
@@ -107,58 +115,88 @@ struct WeightedTailStats(Copyable, Movable, Sized):
 
     def update(
         mut self, value: Float64, weight: Float64 = 1
-    ) raises StatisticsError:
+    ) raises StatisticsError where Self.columns == 0:
         """Accept a finite observation with finite nonnegative weight.
 
         Ignore valid zero weights. Reject an unrepresentable count.
         No mutation on error. O(1) for discarded observations, amortized
         O(log(r+2)) for retained rows including occasional O(r) growth.
         """
+        self._insert(value, weight, Array[Float64, Self.columns](fill=0))
+
+    def update(
+        mut self,
+        value: Float64,
+        weight: Float64 = 1,
+        *,
+        variates: Array[Float64, Self.columns],
+    ) raises StatisticsError where Self.columns > 0:
+        """Validate and copy one weighted sample and all its finite columns.
+
+        As in the scalar update, skip valid zero weights and preserve
+        the stream on error. O(d) for discarded rows, amortized
+        O(d log(r+2)) for retained rows with d columns.
+        """
+        self._insert(value, weight, variates)
+
+    def _insert(
+        mut self,
+        value: Float64,
+        weight: Float64,
+        variates: Array[Float64, Self.columns],
+    ) raises StatisticsError:
         if not isfinite(value):
             raise StatisticsError.nonfinite_input
         _check_weight(weight)
+        for column in variates:
+            if not isfinite(column):
+                raise StatisticsError.nonfinite_input
         if not weight:
             return
         if self._count == Int.max:
             raise StatisticsError.count_overflow
-        var item = _Row(-value if self._upper else value, weight, self._count)
+        var item = Self._Record(
+            -value if self._upper else value,
+            weight,
+            self._count,
+            variates.copy(),
+        )
         var f = _Factor(weight)
         self._unit = min(self._unit, _unit_of(f))
         _ = _accumulate(self._mass, f)
         self._count += 1
         var i = len(self._heap)
         if i < self._capacity:
-            self._heap.append(item)
+            self._heap.append(item^)
             while i > 0:
                 var parent = (i - 1) // 2
-                if not _nearer(self._heap[parent], item):
+                if not _nearer(self._heap[parent], self._heap[i]):
                     break
-                self._heap[i] = self._heap[parent]
+                self._heap.swap_elements(parent, i)
                 i = parent
-            self._heap[i] = item
         elif _nearer(item, self._heap[0]):
-            self._heap[0] = item
-            _sift_down(MutSpan(self._heap), 0, _nearer)
+            self._heap[0] = item^
+            _sift_down(MutSpan(self._heap), 0, _nearer[Self.columns])
 
-    def snapshot(self) -> WeightedTailSummary:
+    def snapshot(self) -> WeightedTailSummary[Self.columns]:
         """Copy and order r rows and build cuts in O(1+r log(r+1)) time.
 
         The independent O(1+r) result survives updates and reset.
         """
-        return WeightedTailSummary(self)
+        return WeightedTailSummary[Self.columns](self)
 
 
-struct WeightedTailSummary(Copyable, Movable, Sized):
+struct WeightedTailSummary[columns: Int = 0](Copyable, Movable, Sized):
     """Own sorted weighted samples and exact binary64 query boundaries."""
 
     var _count: Int
     var _upper: Bool
     var _weight: Float64
     var _mass: BigInt
-    var _rows: List[_Row]
+    var _rows: List[_Row[Self.columns]]
     var _cuts: List[Float64]
 
-    def __init__(out self, source: WeightedTailStats):
+    def __init__(out self, source: WeightedTailStats[Self.columns]):
         """Own an independent copy. Same bounds as source.snapshot()."""
         self._count = source._count
         self._upper = source._upper
@@ -168,7 +206,7 @@ struct WeightedTailSummary(Copyable, Movable, Sized):
         if not self._rows:
             self._mass = BigInt()
             return
-        _heap_sort(MutSpan(self._rows), _nearer)
+        _heap_sort(MutSpan(self._rows), _nearer[Self.columns])
         var digits = source._mass.copy()
         self._mass = _signed_total(digits)
         var scaled = BigInt(
@@ -248,3 +286,43 @@ struct WeightedTailSummary(Copyable, Movable, Sized):
             return x if x else 0
         var mass, dot = self._prefix(end + 1)
         return _ratio_to_float64(dot, mass, -1074)
+
+    def _column(self, stop: Int, column: Int) -> BigInt:
+        var dot = _Bins(fill=0)
+        for i in range(stop):
+            ref row = self._rows[i]
+            _add_product(
+                dot, _Factor(row.columns[column]), _Factor(row.weight), 1
+            )
+        return _signed_total(dot)
+
+    def variate_means(
+        self, p: Float64, *, relative: Bool = False
+    ) raises StatisticsError -> Array[Float64, Self.columns] where (
+        Self.columns > 0
+    ):
+        """Own the whole-row means of all d associated columns at cut(p).
+
+        Relative means use the exact weighted sample sum as denominator.
+        A zero denominator raises zero_tail_mean, an unrepresentable
+        ratio raises arithmetic_overflow. Same cut errors. No mutation.
+        O(d*rank+log(r+1)) time, O(d) result, O(1) bounded scratch.
+        """
+        var stop = self._position(p) + 1
+        var mass, score = self._prefix(stop)
+        if relative and not score:
+            raise StatisticsError.zero_tail_mean
+        var negative = score._negative
+        score._negative = False
+        var result = Array[Float64, Self.columns](fill=0)
+        for j in range(Self.columns):
+            var dot = self._column(stop, j)
+            if relative:
+                if negative and dot:
+                    dot._negative = not dot._negative
+                result[j] = _ratio_to_float64(dot, score)
+                if not isfinite(result[j]):
+                    raise StatisticsError.arithmetic_overflow
+            else:
+                result[j] = _ratio_to_float64(dot, mass, -1074)
+        return result^

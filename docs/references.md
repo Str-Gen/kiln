@@ -10863,3 +10863,23 @@ times the denominator, select the even encoding on a tie, then
 restore the sign. This checks rounding independently of long division.
 All 59,392 query results across the two panels agreed bitwise or
 raised the expected missing-prefix error.
+
+For associated variates enable
+`BOOST_NUMERIC_FUNCTIONAL_STD_VECTOR_SUPPORT` before including the
+framework. Include `variates/covariate.hpp` and
+`weighted_tail_variate_means.hpp`. Request absolute and relative
+weighted tail variate means for a `std::vector<double>` attached
+as `covariate1`. Only query covered prefixes. The missing-prefix
+branch for floating output in the linked header can repeat without
+advancing the index or leaving its loop.
+
+Use columns (7i−16, 3x−5, (i mod 9)−5) in the quarter-weight
+panel. All 16,576 eligible absolute triples matched Boost exactly.
+The relative triples agreed within two binary64 steps against a
+four-step allowance. Boost multiplies a rounded mean by the
+weight sum to recover the denominator. The exact model divides
+the column dots by the sample dot directly. Two tied queries had
+zero denominators. In the exponent panel use (w, −x, (i mod 9)−5)
+and the same midpoint search, with 2¹⁰²⁴ for the neighbor above the
+largest finite number. All bits and errors in the two panels
+matched the integer models, including 1,627 relative overflows.
