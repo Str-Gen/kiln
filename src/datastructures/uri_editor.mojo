@@ -1,6 +1,6 @@
 """Owned URI component editing. See docs/uri-editor.md."""
 from std.collections import ImmSpan
-from .uri import URIView, _scheme_char
+from .uri import URIView, _scheme_char, _authority
 from .url import URLError, _alpha
 from .url_edit import _checked_size, _check_width, _ascii
 
@@ -126,3 +126,33 @@ struct URIEditor[width: Int = 1](Copyable, Movable, Sized):
                 self._query.byte_length() + self._fragment.byte_length(),
             )
         self._scheme = String()
+
+    def set_encoded_authority(
+        mut self, value: ImmSpan[UInt8, _]
+    ) raises URLError:
+        """Set a validated authority, excluding //, even when empty.
+
+        O(k+1) time and space for k bytes plus O(p+1) if the p-byte
+        path needs a slash. Reject errors before changing either part.
+        """
+        _ = _authority(value, 0, len(value))
+        var prefix = not self._path.startswith("/") and Bool(self._path)
+        var fixed = len(self) - self._authority.byte_length()
+        _ = _size(fixed, _checked_size(len(value), 3 if prefix else 2))
+        var next = String("//") + _ascii(value)
+        if prefix:
+            var adjusted = String("/") + self._path
+            self._path = adjusted^
+        self._authority = next^
+
+    def remove_authority(mut self):
+        """Remove a present authority without changing a path into one.
+
+        O(1), plus O(p+1) time and space to protect a leading double
+        slash on a path of length p. Absent authority is a no-op.
+        """
+        if self._authority:
+            if self._path.startswith("//"):
+                var adjusted = String("/.") + self._path
+                self._path = adjusted^
+            self._authority = String()

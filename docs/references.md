@@ -10812,3 +10812,18 @@ The first input is empty. A separate spelling probe found that
 Boost removes the initial `./` when setting a scheme on `./ab` or
 `./first:colon`, retaining it on `./a`. Kiln retains the original
 dot segment in all three cases.
+
+F238–F240 use the F237 bases plus `?#`, `//old//d///e?&=#x`,
+`//old///`, `./p:q` and `../x`. Test each edit from a fresh base.
+F238 calls `set_encoded_authority`, then `remove_authority` after
+recording success and the first buffer. Compare the second buffer
+too. Use the Cartesian product below, with `""` denoting empty.
+Add ten invalid cases. All 3,750 rows matched.
+
+```text
+""    @    u@    u:p@    %40%2F:a%3A@    a%25b@
+""    Example    %2f    127.0.0.1    [::1]    [2001:db8::2]    [vF.a:b]    x%3Fy%23z
+""    :    :0    :080    :999999999999999999999
+
+a@@b    a:8!    %g0    u:%@h    u@[::z]    [:]    ab/    a?z    a#q    "a b"
+```

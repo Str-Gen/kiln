@@ -39,3 +39,23 @@ first segment as `%3A`, leaving later colons and existing escapes
 untouched. This also handles a path beginning with a colon. An
 authority or leading slash already prevents ambiguity. Worst-case
 time and extra space are O(p+1) for p path bytes.
+
+## F238 · Authority
+
+[Example](../examples/uri_authority.mojo) · [Tests](../tests/test_uri_authority.mojo)
+
+`set_encoded_authority(value)` accepts the bytes between `//`
+and the path, without the slashes. Validate the entire encoded
+userinfo, host and port with the [URIView grammar](url.md).
+Reject an unescaped path, query or fragment delimiter. Preserve
+any present empty userinfo or port, and distinguish an empty
+authority from no authority. Prepend a slash to a nonempty rootless
+path because a path following an authority cannot start with a
+segment. Empty and already absolute paths remain as written.
+
+`remove_authority()` has no effect when absent. After removal, a
+path starting with two slashes would be read as a new authority.
+Prefix that path with `/.` to keep it a path. No other bytes change.
+The removed delimiter provides the two bytes of length allowance.
+Setting takes O(k+1) time and space for k input bytes, removal O(1),
+plus O(p+1) time and space if the p-byte path needs a prefix.
