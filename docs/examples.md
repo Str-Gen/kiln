@@ -234,11 +234,18 @@ Check each numerical contract for floating-point options such as
 | [Reconstruct edited Haar bands](haar.md) | `example-haar-synthesis` |
 | [Borrow a multilevel approximation](haar.md) | `example-haar-pyramid` |
 | [Filter small changes](haar.md) | `example-haar-threshold` |
+| [Average multiplicative growth](positive-means.md) | `example-geometric-mean` |
+| [Average equal-distance speeds](positive-means.md) | `example-harmonic-mean` |
+| [Annualize unequal durations](positive-means.md) | `example-weighted-geometric-mean` |
+| [Average unequal-distance speeds](positive-means.md) | `example-weighted-harmonic-mean` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
 | [Measure relative and epsilon differences](float-steps.md) | `example-relative-difference` |
 | [Assemble a compressed vector](sparse-vector.md) | `example-sparse-vector` |
+| [Subtract sparse vectors with different supports](sparse-vector.md) | `example-sparse-scaled-add` |
+| [Keep the residual of a sparse dot product](sparse-vector.md) | `example-sparse-dot` |
+| [Form a wide sparse outer product](sparse-vector.md) | `example-sparse-outer` |
 | [Draw counts](count-sampling.md) | `example-poisson-sampler` |
 | [Draw a positive amount](gamma-sampling.md) | `example-gamma-sampler` |
 | [Simulate a lifetime](tail-sampling.md) | `example-weibull-sampler` |
