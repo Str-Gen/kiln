@@ -236,3 +236,36 @@ struct WindowsPath(Copyable, Equatable, Movable, Writable):
         """
         comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid path width"
         return {StringSpan(self._text), self._root, -2, _Hits[width]()}
+
+    def __init__(out self, *, var _owned: String):
+        # Internal path from checked components only. Concatenation
+        # can turn an incomplete network name into a complete one.
+        self._root = _root(_owned)
+        self._text = _owned^
+
+    def join(self, suffix: StringSpan) raises WindowsPathError -> Self:
+        """Return a detached path in O(1+combined bytes) time and space.
+
+        Reject NUL. Keep the left root name for a root-relative suffix.
+        Replace on a different name or absolute suffix. An empty
+        suffix adds a backslash only after a filename.
+        """
+        _check(suffix)
+        var r = _root(suffix)
+        var rooted = r.after > r.name
+        if r.name and (rooted or suffix[byte = : r.name] != self.root_name()):
+            return Self(_owned=String(suffix))
+        if rooted:
+            return Self(_owned=String(self.root_name(), suffix))
+
+        var left = self._text.as_bytes()
+        var insert = False
+        if len(left) and not _separator(left[len(left) - 1]):
+            if suffix:
+                insert = left[len(left) - 1] != 58
+            else:
+                insert = len(left) > self._root.name
+        var relative = suffix[byte = r.name :]
+        if insert:
+            return Self(_owned=String(self._text, "\\", relative))
+        return Self(_owned=String(self._text, relative))

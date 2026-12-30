@@ -12896,3 +12896,9 @@ output. Boost iterates the directory as a generic slash. Replace
 that one element with its source spelling from root_directory()
 for comparison to the native borrowed span. Include empty final
 components. Check all seven widths and owner invalidation in Mojo.
+
+F343 uses the 27 starts and first 17 tails as left operands with
+20 right operands including empty strings, drive-relative suffixes,
+rooted drives and complete network shares. Compare all 9,180
+concatenations to the native spelling from Boost's path slash
+operator. Test left-operand borrows and invalid NUL separately.

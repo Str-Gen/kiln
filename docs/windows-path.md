@@ -57,3 +57,20 @@ group is scanned scalarly. Advancing past a separator run cannot hide
 an intervening filename. Each byte belongs to a bounded number of
 scans, for O(1+n) time over a complete traversal. A single advance
 can visit a long name or separator run.
+
+## F343 · Joining paths
+
+`path.join(suffix)` rejects any NUL in the suffix before writing
+and returns a new independent path. Both operands remain usable,
+including an input span from the left operand. For lengths n and m
+allow O(1+n+m) time and space. Recache root boundaries from the new
+text because joining an incomplete network name can extend its root.
+
+An absolute suffix or a different nonempty root name replaces the
+whole path. Compare roots by exact spelling even for drive letters.
+A root directory without a name retains just the left root name.
+Otherwise append the relative suffix, skipping a repeated name.
+Insert a backslash after a nonempty prefix unless it already ends
+in a separator or colon. For a completely empty suffix append a
+backslash only after a filename. Preserve other separators and dots.
+Like Boost, these rules can complete a partial network root.
