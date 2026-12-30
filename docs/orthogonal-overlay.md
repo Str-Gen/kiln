@@ -173,3 +173,23 @@ Run `pixi run test-orthogonal-difference` and
 `pixi run example-orthogonal-difference` for the
 [partition checks](../tests/test_orthogonal_difference.mojo)
 and [courtyard subtraction](../examples/orthogonal_difference.mojo).
+
+## E320 · Symmetric difference
+
+`a.symmetric_difference(b)` owns cells where the coverage
+bits differ. Use the same parity merge as the ring sweep,
+now on each shared slab. Equal operands cancel. Empty is
+an identity. Both inputs are borrowed and may alias.
+Complexity and storage errors match union.
+
+`a.symmetric_difference_area(b)` returns the sum of the
+two areas minus twice the shared area. This removes both
+copies of every shared cell. Even the intermediate sum
+fits in Int because it is at most 8×10¹⁸. Empty sets cause
+no special cases. Use O((1+r)(1+s)) worst-case work and
+O(1) scratch with no allocation or mutation.
+
+Run `pixi run test-orthogonal-xor` for the
+[parity and checkerboard checks](../tests/test_orthogonal_xor.mojo)
+and `pixi run example-orthogonal-xor` for a
+[room comparison](../examples/orthogonal_xor.mojo).

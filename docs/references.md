@@ -11878,3 +11878,11 @@ and each area with the allocation-free difference measure.
 All 6,144 records, 122,880 fields, agreed. Verify unit
 cells independently by half-open stdlib membership and
 sections by `IntervalSet.difference`.
+
+For E320 repeat E317 with `C = A ^ B`. Report C and
+`area(C)` in separate records, checking the latter
+against the native area-only operation. All 4,096 records,
+59,392 fields, agreed. Compare half-open interval membership
+by parity, check symmetric difference of sections against
+`IntervalSet`, and verify that double application restores
+the original region.

@@ -495,3 +495,18 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
         if self._area >= other._area:
             return self == other
         return self.difference_area(other) == 0
+
+    def symmetric_difference(self, other: Self) raises OrthogonalError -> Self:
+        """Own cells in exactly one set. Empty is identity, aliases cancel.
+
+        No mutation. Same slab visits, bounds and storage checks as union.
+        """
+        return self._overlay[_Parity](other)
+
+    def symmetric_difference_area(self, other: Self) -> Int:
+        """Measure the cells where coverage differs. Two empty sets give zero.
+
+        No allocation or mutation. O((1+r)(1+s)) worst-case work and
+        O(1) scratch. Both the sum and twice the overlap fit in Int.
+        """
+        return self._area + other._area - 2 * self.intersection_area(other)
