@@ -3,7 +3,7 @@ from .random_engines import RandomWordEngine
 from .random_sampler import RandomSampler
 from .continuous_distribution import DistributionError
 from .count_sampling import PoissonSampler
-from .gamma_sampling import ChiSquaredSampler, FisherFSampler
+from .gamma_sampling import ChiSquaredSampler, FisherFSampler, BetaSampler
 
 
 def _mix_count(
@@ -91,3 +91,36 @@ struct NoncentralFSampler(ImplicitlyCopyable, RandomSampler):
         """Return the natural log ratio, allowing infinite logs."""
         var j = self._count.sample(engine)
         return self._central._ratio[True](engine, j)
+
+
+struct NoncentralBetaSampler(ImplicitlyCopyable, RandomSampler):
+    """Beta shares with a noncentral first component.
+
+    Expected O(1) work and constant storage. Consume the borrowed engine
+    in Poisson, left gamma, right gamma order. At zero noncentrality
+    this reproduces the central beta stream.
+    """
+
+    comptime Output = Float64
+    var _central: BetaSampler
+    var _count: PoissonSampler
+
+    def __init__(
+        out self, alpha: Float64, beta: Float64, noncentrality: Float64 = 0
+    ) raises DistributionError:
+        """Check positive finite shapes, then squared shift in [0,2^41]."""
+        self._central = BetaSampler(alpha, beta)
+        self._count = _mix_count(noncentrality)
+
+    def sample_pair[
+        E: RandomWordEngine
+    ](self, mut engine: E) raises DistributionError -> Tuple[Float64, Float64]:
+        """Draw both shares in [0,1], evaluating the smaller one directly."""
+        var j = self._count.sample(engine)
+        return self._central._split(engine, j)
+
+    def sample[
+        E: RandomWordEngine
+    ](self, mut engine: E) raises DistributionError -> Float64:
+        """Return the paired draw's first share, allowing rounded endpoints."""
+        return self.sample_pair(engine)[0]

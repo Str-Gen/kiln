@@ -143,7 +143,14 @@ struct BetaSampler(ImplicitlyCopyable, RandomSampler):
         E: RandomWordEngine
     ](self, mut engine: E) raises DistributionError -> Tuple[Float64, Float64]:
         """Draw both shares from one split. Evaluate the smaller directly."""
-        var a = self._left.draw(engine)
+        return self._split(engine, 0)
+
+    def _split[
+        E: RandomWordEngine
+    ](self, mut engine: E, count: Int) raises DistributionError -> Tuple[
+        Float64, Float64
+    ]:
+        var a = self._left.shifted(count).draw(engine)
         var b = self._right.draw(engine)
         var right_larger: Bool
         var ratio: Float64

@@ -78,3 +78,29 @@ Run `pixi run test-noncentral-f-sampler` for
 [normalization and range checks](../tests/test_noncentral_f_sampler.mojo)
 and `pixi run example-noncentral-f-sampler` to
 [estimate a rejection probability](../examples/noncentral_f_sampler.mojo).
+
+## E339 · Noncentral beta
+
+`NoncentralBetaSampler(alpha, beta, noncentrality=0)`
+checks the two finite positive shapes in order
+(`invalid_shape`), then λ as in E337. Draw J, X and Y
+as in E338 with a = alpha and b = beta. Conditional
+on J the fraction X/(X+Y) has the beta law with
+shapes a+J and b. Its mixture is the noncentral beta
+with noncentral first component. Even the smallest
+positive subnormal is accepted as a shape.
+
+`sample_pair` returns the fraction and Y/(X+Y).
+For r = min(X,Y)/max(X,Y), the larger share is
+1/(1+r) and the smaller is r times that result.
+The central split computes r by log differences
+when a power correction is involved. Both values
+lie in [0,1] and round separately. A tiny share
+may survive even when its partner rounds to one.
+`sample` returns the first value with identical word
+consumption. A zero rate reproduces `BetaSampler`.
+
+Run `pixi run test-noncentral-beta-sampler` for
+[component checks and F identities](../tests/test_noncentral_beta_sampler.mojo)
+and `pixi run example-noncentral-beta-sampler` for
+[a signal split](../examples/noncentral_beta_sampler.mojo).

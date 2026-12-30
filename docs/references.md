@@ -12241,3 +12241,13 @@ order. Use (df1, df2, λ) = (0.5, 7, 0), (0.5, 1, 0.25),
 256. Both passed all 120 checks. The maximum absolute
 CDF errors were under 0.002916 and 0.003053 respectively
 for Kiln and the Boost composition.
+
+E339 uses `non_central_beta.hpp`. No dedicated
+noncentral beta sampler was found in the pinned
+Boost.Random tree. For each E338 tuple use shapes
+df1/2, df2/2 and the same λ. Form X/(X+Y) with
+the same two Boost.Random draws. Check x = 0.001,
+0.01, 0.05, 0.1 through 0.9 in tenths, 0.95, 0.99
+and 0.999. All 120 checks passed for both. The
+maximum absolute CDF errors were below 0.003138
+for Kiln and 0.002359 for the Boost composition.
