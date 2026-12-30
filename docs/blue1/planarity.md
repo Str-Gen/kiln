@@ -64,26 +64,52 @@ instead of reporting a verdict.
 
 ## Extracting a subdivision
 
-For a negative decision, strip leaves and isolated components and
-suppress maximal degree-two paths in the simple graph. Keep one
-path between each pair of distinct branch vertices. Reversing
-these operations only attaches trees, adds parallel edges or loops,
-subdivides edges or adds separate cycles. Thus the reduced graph
-is still nonplanar. For B remaining branch vertices, retain at
-most 3B−5 edges. Euler's bound guarantees any prefix that long
-already certifies nonplanarity.
+For a negative decision, keep at most 3V−5 simple edges, which Euler's
+bound shows to be enough. The rest runs in [a separate private module](../../src/datastructures/_kuratowski.mojo)
+in three linear steps.
 
-Maintain a nonplanar union of a prefix and a list of essential
-edges. Probe removing a suffix of the prefix. Keep the deletion
-if the remaining graph is nonplanar, then try twice as many.
-If deletion would restore planarity, halve the batch. At one edge
-such a failure proves the edge necessary in every remaining
-nonplanar subgraph. Move it to the essential list. At termination
-the remaining graph is edge-minimal nonplanar. By Kuratowski's
-theorem it consists of a subdivision of K₅ or K₃,₃ and possibly
-isolates. Expand its edge-disjoint paths back to the original IDs.
-This minimizes by inclusion. It does not minimize the edge count
-across all possible witnesses.
+**Find a critical subtree.** Number the DFS forest in preorder and add
+return edges by descending upper endpoint v, following the edge addition
+method of Boyer and Myrvold, *On the Cutting Edge: Simplified O(n)
+Planarity by Edge Addition* (2004). Only the outer cycle of each
+biconnected part is stored, because the left-right solver supplies any
+embedding needed later. The first v with an edge that does not fit names
+a child c. Let H be the graph induced by the subtree of c, and let r be
+all proper ancestors of v contracted to one vertex. Then H with v, r
+and the edge vr is nonplanar. The steps below v succeeded, so it becomes
+planar once v and r are contracted to a single vertex s.
+
+**Reduce it to a few paths.** Embed H+s and delete s. All neighbors of s
+then lie on one face of H, whose boundary contains one outer cycle for
+each biconnected part. Mark every vertex of H by its edges to v and to
+r. For a part B, a vertex of its cycle also takes the marks of everything
+attached to it outside B. At least one of these cases holds:
+
+* Some vertex x has three branches in H−x that each reach v and r.
+  Contracting the branches gives K₃,₃ with sides {x, v, r} and the
+  three branches.
+* Some cycle has four distinct vertices marked v, r, v, r in cyclic
+  order. With v, r and vr they give K₃,₃.
+* Some cycle has three vertices marked both v and r. With v, r and vr
+  they give K₅.
+
+Otherwise every cycle splits into an arc for v and an arc for r, meeting
+at the vertices marked both. At most two branches with both marks meet
+at any vertex, so these branches form a chain. The arcs of consecutive
+parts line up, the remaining branches fit beside them, and v and r can
+be placed on the two sides. That would embed the nonplanar graph.
+
+Keep the cycle, or the paths inside the three branches, one path for
+each mark used, and the tree path from v to the highest ancestor used.
+Every path follows tree edges, except that a branch through the parent
+of x is searched without x so that its two paths meet before x.
+
+**Finish.** Strip leaves and suppress degree-two vertices. The kept graph
+has at most six independent cycles, hence at most 15 suppressed paths.
+Test each path once and drop it if the rest stays nonplanar. What remains
+is edge-minimal and nonplanar, so it is a subdivision of K₅ or K₃,₃ by
+Kuratowski's theorem. It is minimal by inclusion, not by edge count. The
+result is deterministic for a given input order.
 
 ## Checks and bounds
 
@@ -114,14 +140,17 @@ conflict records and both darts of every edge. Follow List
 allocation behavior. No input borrow escapes. All paths are
 iterative. The branches and data-dependent links use scalar code.
 
-Planar inputs take O(1+V+E) worst-case time. Each standalone checker
-also takes linear time and scratch. Negative extraction takes
-O(1+V+E+B²) worst-case time. Each probe costs O(B), successful
-deletions and singleton decisions reduce the prefix, and successive
-halvings are bounded in total by the preceding doublings. This
-trades additional decision calls for a simple original-edge
-certificate. Large nonplanar graphs with many branch vertices
-can be substantially more expensive than the initial decision.
+All inputs take O(1+V+E) worst-case time and space, and so does each
+standalone checker. The planar case uses the left-right passes above.
+For a negative result, edge addition looks for the root of an outer cycle
+in both directions at once. Of every two vertices it visits, one is
+covered when the edge goes in, apart from a constant number for each
+return edge or merged part. The step that fails visits each vertex a
+constant number of times. Covered vertices and vertices with no use left
+are unlinked from their cycle for good, so later walks never see them
+again. Children are ordered once by bucketed lowpoints. The embedding of
+H+s, the boundary walk, the marks and the paths are single linear passes.
+The final probes run on graphs of constant size.
 
 ## Validation
 
@@ -138,4 +167,10 @@ bit matrix. Check both obstructions with 0, 1, 9 and 4,096 inserted
 vertices per edge and pendant noise. Delete one essential edge
 and require a valid embedding. Also cover a 65,537-cycle, malformed
 darts, a positive-genus rotation, invalid inputs and extraneous
-obstruction IDs. See the [external replay](horizon.md#d47).
+obstruction IDs. Compare edge addition with the left-right verdict on
+20,000 graphs with seven or eight vertices, 4,000 subdivisions of K₅ and
+K₃,₃ with planar clutter, loops, parallel edges and extra components,
+10,000 chains of planar parts closed by up to four edges, and Möbius
+ladders with up to 16,384 vertices. Check there that at most 15 paths
+reach the final step. The [external replay](horizon.md#d47) timings
+describe the earlier quadratic extraction.

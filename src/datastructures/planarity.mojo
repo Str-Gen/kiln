@@ -5,7 +5,8 @@ from .undirected_components import (
     _incidence,
     connected_components,
 )
-from ._left_right import _Orientation, _Rotation, _Sides, _rows, _simple_planar
+from ._kuratowski import _kuratowski
+from ._left_right import _Orientation, _Rotation, _Sides, _rows
 
 
 @fieldwise_init
@@ -193,113 +194,20 @@ struct _Bundles(Movable):
         return rotation^
 
 
-def _kernel(
-    n: Int, bundles: _Bundles
-) raises -> Tuple[Int, List[UndirectedEdge], List[List[Int]]]:
-    # Strip leaf edges, then represent each maximal degree-two path
-    # by one edge. Loops, duplicate paths and pure cycles are harmless.
-    var adj = _incidence(n, bundles.simple)
-    var live = List[Bool](length=len(bundles.simple), fill=True)
-    var degree = List[Int](capacity=n)
-    var todo = List[Int](capacity=n)
-    for u in range(n):
-        degree.append(len(adj[u]))
-        if degree[u] == 1:
-            todo.append(u)
-    while len(todo):
-        var u = todo.pop()
-        for i in adj[u]:
-            if live[i]:
-                live[i] = False
-                var v = bundles.simple[i]._other(u)
-                degree[u] -= 1
-                degree[v] -= 1
-                if degree[v] == 1:
-                    todo.append(v)
-    var branch = List[Int](length=n, fill=-1)
-    var size = 0
-    for u in range(n):
-        if degree[u] > 2:
-            branch[u] = size
-            size += 1
-    var mark = List[Int](length=n, fill=-1)
-    var arcs = List[UndirectedEdge](capacity=len(live))
-    var paths = List[List[Int]](capacity=len(live))
-    for u in range(n):
-        if branch[u] < 0:
-            continue
-        for first in adj[u]:
-            if not live[first]:
-                continue
-            var path = List[Int]()
-            var v = u
-            var e = first
-            while True:
-                live[e] = False
-                path.append(bundles.ids[e][0])
-                v = bundles.simple[e]._other(v)
-                if branch[v] >= 0:
-                    break
-                e = -1
-                for candidate in adj[v]:
-                    if live[candidate]:
-                        e = candidate
-                        break
-                if e < 0:
-                    raise Error("incomplete subdivision path")
-            if v != u and mark[v] != u:
-                mark[v] = u
-                arcs.append(UndirectedEdge(branch[u], branch[v]))
-                paths.append(path^)
-    return (size, arcs^, paths^)
-
-
-def _obstruction(n: Int, bundles: _Bundles) raises -> List[Int]:
-    var kernel = _kernel(n, bundles)
-    var b = kernel[0]
-    if b < 5:
-        raise Error("nonplanar kernel too small")
-    # Keep a nonplanar union of a prefix and proved necessary edges.
-    # Density lets us discard a long suffix before the first probe.
-    var stop = min(len(kernel[1]), 3 * b - 5)
-    var essential = List[Int](capacity=stop)
-    var trial = List[UndirectedEdge](capacity=stop)
-    var step = 1
-    while stop:
-        var cut = min(step, stop)
-        trial.clear()
-        for i in range(stop - cut):
-            trial.append(kernel[1][i].copy())
-        for i in essential:
-            trial.append(kernel[1][i].copy())
-        if not _simple_planar(b, trial):
-            stop -= cut
-            step = 2 * cut
-        elif cut == 1:
-            stop -= 1
-            essential.append(stop)
-            step = 1
-        else:
-            step = cut // 2
-    var witness = List[Int]()
-    for i in essential:
-        for edge in kernel[2][i]:
-            witness.append(edge)
-    return witness^
-
-
 def planarity(n: Int, edges: List[UndirectedEdge]) raises -> PlanarityResult:
     """Certify a borrowed undirected multigraph, including loops and repeats.
 
     Empty is planar. Reject invalid graph sizes or endpoints. Own all
-    output. O(1+V+E) time on planar inputs and space on all inputs.
-    Negative certificates take O(1+V+E+B²) worst-case time with B
-    branching vertices after leaf removal in the simple graph.
+    output. O(1+V+E) worst-case time and space, also when extracting a
+    Kuratowski subdivision from a nonplanar input.
     """
     var bundles = _Bundles(n, edges)
+    # Euler's bound rejects any prefix this dense, so drop the rest.
+    if n >= 3 and len(bundles.simple) > 3 * n - 5:
+        bundles.simple.shrink(3 * n - 5)
     var m = len(bundles.simple)
+    var g = _Orientation(n, bundles.simple)
     if n < 3 or m <= 3 * n - 6:
-        var g = _Orientation(n, bundles.simple)
         var sides = _Sides(m)
         if sides.consistent(g):
             sides.resolve()
@@ -308,7 +216,9 @@ def planarity(n: Int, edges: List[UndirectedEdge]) raises -> PlanarityResult:
             if not is_planar_rotation(n, edges, rotation):
                 raise Error("invalid planarity rotation")
             return PlanarityResult(True, rotation^, [])
-    var ids = _obstruction(n, bundles)
+    var ids = _kuratowski(n, bundles.simple, g)
+    for i in range(len(ids)):
+        ids[i] = bundles.ids[ids[i]][0]
     if not is_kuratowski_subdivision(n, edges, ids):
         raise Error("invalid nonplanarity witness")
     return PlanarityResult(False, [], ids^)

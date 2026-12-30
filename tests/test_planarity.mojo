@@ -14,7 +14,16 @@ from datastructures import (
     is_kuratowski_subdivision,
 )
 
+from datastructures._kuratowski import (
+    _SearchTree,
+    _bounded_obstruction,
+    _critical_child,
+    _kernel,
+)
+from datastructures._left_right import _Orientation, _simple_planar
+
 comptime E = UndirectedEdge
+comptime SAMPLES = 20000
 
 
 def _check_order(n: Int, edges: List[E], rows: List[List[Int]]) raises:
@@ -279,6 +288,182 @@ def test_random_sparse_multigraphs_and_relabelings() raises:
         else:
             _suppress(n, reverse, other.obstruction)
     assert_true(positive > 300 and negative > 300)
+
+
+def _next(mut s: UInt64) -> Int:
+    s = s * 6364136223846793005 + 1442695040888963407
+    return Int(s >> 33)
+
+
+def _simplified(n: Int, edges: List[E]) -> List[E]:
+    var seen = Set[Int]()
+    var simple = List[E]()
+    for e in edges:
+        var key = min(e.u, e.v) * n + max(e.u, e.v)
+        if e.u != e.v and key not in seen:
+            seen.add(key)
+            simple.append(e.copy())
+    return simple^
+
+
+def _compare_solvers(n: Int, edges: List[E]) raises -> Bool:
+    # Edge addition and the left-right test must agree on the verdict. Its
+    # partial obstruction must reduce to at most fifteen paths.
+    var simple = _simplified(n, edges)
+    var expected = _simple_planar(n, simple)
+    var g = _Orientation(n, simple)
+    assert_equal(Bool(_critical_child(_SearchTree(g), g)), not expected)
+    if not expected:
+        var kernel = _kernel(n, simple, _bounded_obstruction(simple, g))
+        assert_false(_simple_planar(kernel[0], kernel[1]))
+        assert_true(len(kernel[1]) <= 15)
+    _check(n, edges, expected)
+    return expected
+
+
+def _shuffled(n: Int, edges: List[E], mut s: UInt64) -> List[E]:
+    var names = [i for i in range(n)]
+    for i in range(n - 1, 0, -1):
+        names.swap_elements(i, _next(s) % (i + 1))
+    var result = List[E]()
+    for e in edges:
+        if _next(s) % 2:
+            result.append(E(names[e.u], names[e.v]))
+        else:
+            result.append(E(names[e.v], names[e.u]))
+    for i in range(len(result) - 1, 0, -1):
+        result.swap_elements(i, _next(s) % (i + 1))
+    return result^
+
+
+def test_verdicts_on_seven_and_eight_vertices() raises:
+    var s = UInt64(4703)
+    var counts = [0, 0]
+    for sample in range(SAMPLES):
+        var n = 7 + sample % 2
+        var edges = List[E]()
+        var weight = 4 + (sample // 2) % 5
+        for u in range(n):
+            for v in range(u):
+                if _next(s) % 10 < weight:
+                    edges.append(E(u, v))
+        counts[Int(_compare_solvers(n, edges))] += 1
+    assert_true(min(counts[0], counts[1]) > SAMPLES // 20)
+
+
+def _add_triangulation(
+    mut n: Int, mut edges: List[E], size: Int, mut s: UInt64
+):
+    # Glue a stacked triangulation to an existing vertex.
+    var faces: List[Tuple[Int, Int, Int]] = [(_next(s) % n, n, n + 1)]
+    edges.append(E(faces[0][0], n))
+    edges.append(E(n, n + 1))
+    edges.append(E(n + 1, faces[0][0]))
+    n += 2
+    for _ in range(size):
+        var a, b, c = faces.pop(_next(s) % len(faces))
+        for corner in [a, b, c]:
+            edges.append(E(corner, n))
+        faces.append((a, b, n))
+        faces.append((b, c, n))
+        faces.append((c, a, n))
+        n += 1
+
+
+def _add_clutter(mut n: Int, mut edges: List[E], mut s: UInt64):
+    # Everything here keeps planarity.
+    for _ in range(_next(s) % 5):
+        _add_triangulation(n, edges, _next(s) % 9, s)
+    for _ in range(_next(s) % 9):
+        edges.append(E(_next(s) % n, n))
+        n += 1
+    for _ in range(_next(s) % 9):
+        # Replace an edge by a path, or add an ear or a parallel edge to it.
+        var i = _next(s) % len(edges)
+        var e = edges[i].copy()
+        var kind = _next(s) % 3
+        if kind == 0:
+            edges.append(E(e.v, e.u))
+            continue
+        edges.append(E(e.u, n))
+        edges.append(E(n, e.v))
+        if kind == 1:
+            _ = edges.pop(i)
+        n += 1
+    for _ in range(_next(s) % 3):
+        var v = _next(s) % n
+        edges.append(E(v, v))
+    if _next(s) % 2:
+        # A planar component of its own, and isolated vertices.
+        var m = 1
+        var other = List[E]()
+        _add_triangulation(m, other, 5, s)
+        for e in other:
+            edges.append(E(e.u + n, e.v + n))
+        n += m + _next(s) % 3
+
+
+def test_forbidden_subdivisions_in_planar_clutter() raises:
+    var s = UInt64(4704)
+    for sample in range(SAMPLES // 5):
+        var size = 5 + sample % 2
+        var n = size
+        var edges = List[E]()
+        var stretch = 1 + (sample // 2) % 6
+        for i in range(size):
+            for j in range(i):
+                if size == 6 and (j >= 3 or i < 3):
+                    continue
+                var v = j
+                for _ in range(_next(s) % stretch):
+                    edges.append(E(v, n))
+                    v = n
+                    n += 1
+                edges.append(E(v, i))
+        _add_clutter(n, edges, s)
+        assert_false(_compare_solvers(n, _shuffled(n, edges, s)))
+
+
+def test_chains_of_blocks_closed_by_few_edges() raises:
+    # Planar parts joined at cut vertices, then one to four extra edges.
+    # The cut vertices lie between the ends of the extra edges.
+    var s = UInt64(4705)
+    var counts = [0, 0]
+    for sample in range(SAMPLES // 2):
+        var n = 1
+        var edges = List[E]()
+        for _ in range(1 + _next(s) % 5):
+            _add_triangulation(n, edges, _next(s) % 4, s)
+        if sample % 2:
+            # Sparse parts leave more freedom, and more critical shapes.
+            for _ in range(len(edges) // 3):
+                _ = edges.pop(_next(s) % len(edges))
+        for _ in range(1 + _next(s) % 4):
+            edges.append(E(_next(s) % n, _next(s) % n))
+        # Two components in one graph.
+        if sample % 7 == 0:
+            for i in range(len(edges)):
+                edges.append(E(edges[i].u + n, edges[i].v + n))
+            n *= 2
+        counts[Int(_compare_solvers(n, _shuffled(n, edges, s)))] += 1
+    assert_true(min(counts[0], counts[1]) > SAMPLES // 40)
+
+
+def test_moebius_ladders() raises:
+    var s = UInt64(4706)
+    for half in [3, 4, 5, 6, 7, 16, 33, 100, 8192]:
+        var n = 2 * half
+        var edges = List[E]()
+        for i in range(n):
+            edges.append(E(i, (i + 1) % n))
+        for i in range(half):
+            edges.append(E(i, i + half))
+        assert_false(_compare_solvers(n, edges))
+        assert_false(_compare_solvers(n, _shuffled(n, edges, s)))
+        # Untwist the rails to obtain a planar prism.
+        edges[half - 1] = E(half - 1, 0)
+        edges[n - 1] = E(n - 1, half)
+        assert_true(_compare_solvers(n, _shuffled(n, edges, s)))
 
 
 def main() raises:
