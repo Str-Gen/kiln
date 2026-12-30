@@ -99,6 +99,14 @@ struct LinkedDeque[T: Movable & Deinitable](Movable, Sized):
         self._head = key._slot
         return key^
 
+    def enqueue(mut self, var value: Self.T) -> SlotKey:
+        """Own a value at the back. Textbook queue name for append."""
+        return self.append(value^)
+
+    def dequeue(mut self) raises -> Self.T:
+        """Move out the first value. Textbook queue name for popleft."""
+        return self.popleft()
+
     def _move(mut self, key: SlotKey, anchor: SlotKey, after: Bool) raises:
         var i = self._arena._index(key)
         var j = self._arena._index(anchor)

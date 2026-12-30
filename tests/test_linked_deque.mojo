@@ -156,5 +156,24 @@ def test_no_payload_moves_during_relink() raises:
         assert_equal(n, 1)
 
 
+def test_enqueue_and_dequeue() raises:
+    var q = LinkedDeque[Int]()
+    with assert_raises():
+        _ = q.dequeue()
+    var state = UInt64(12)
+    var added = 0
+    var removed = 0
+    for _ in range(2000):
+        state = state * 6364136223846793005 + 1442695040888963407
+        if len(q) < 30 and (state >> 63 or added == removed):
+            var key = q.enqueue(added)
+            assert_equal(q[key], added)
+            added += 1
+        else:
+            assert_equal(q.dequeue(), removed)
+            removed += 1
+        assert_equal(len(q), added - removed)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -6,7 +6,8 @@
 edition chapter 10 with indices into a [generational arena](slot_arena.md).
 `appendleft` and `append` move in a value and return a stable
 SlotKey. `popleft` and `pop` transfer a value out and raise on
-empty. `remove(key)` unlinks any live entry by key. Only that
+empty. `enqueue` and `dequeue` are the textbook queue names for
+`append` and `popleft`. `remove(key)` unlinks any live entry by key. Only that
 entry's keys become stale. `contains` checks liveness. Subscript
 borrows a value. End borrows before structural edits, moves or
 destruction. Moving the owner preserves the keys.
