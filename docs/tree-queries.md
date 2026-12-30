@@ -14,7 +14,8 @@ conversion from an undirected graph must separately reject loops, duplicate
 edges and cycles rather than silently discarding them.
 
 All structures own snapshots, support independent deep copies, and expose no
-mutable references. Inputs and returned owning values are independent. Topology
+mutable references. Only `HeavyLightDecomposition.forest()` returns a read-only
+borrow. Inputs and other returned values are independent. Topology
 is fixed for the lifetime of an index; reconstruct to change parents. Allocation
 failure follows stdlib List behavior. Underscore fields must not be modified.
 Invalid vertex IDs always raise, including every vertex query on an empty forest.
@@ -24,8 +25,10 @@ Invalid vertex IDs always raise, including every vertex query on an empty forest
 - `BinaryLiftingLCA`: `ancestor(v,k)` returns an optional kth ancestor; k=0
   returns v, negative k raises, and beyond-root distances return None.
   `lca(u,v)` returns None across components and v for `(v,v)`.
-- `HeavyLightDecomposition`: `position`, `subtree_range`, an independent
-  `forest()` snapshot, and `path_ranges(u,v)`. Each owned `PathRange` has a
+- `HeavyLightDecomposition`: `position`, `subtree_range`, `lca(u,v)` with
+  the same results as `BinaryLiftingLCA`, `forest()`, which borrows the
+  topology until the decomposition moves or ends (`.copy()` gives an
+  independent snapshot), and `path_ranges(u,v)`. Each owned `PathRange` has a
   nonempty half-open `[start,end)` interval and `reverse` flag. Consume ranges
   in list order, descending within reversed ranges, to recover exactly the
   vertex path from u to v, endpoints included, with the LCA included once.
@@ -73,7 +76,8 @@ ancestor cannot be selected on only one side.
 |---|---|---|
 | Forest/HLD build and copy | O(n+1) | O(n+1) |
 | Forest accessors, HLD position/subtree range | O(1) | O(1) |
-| HLD forest snapshot | O(n+1) | O(n+1) output |
+| HLD forest borrow | O(1) | O(1) |
+| HLD LCA | O(log(n+1)) | O(1) |
 | LCA build/copy | O(n log(n+1)+1) | O(n log(n+1)+1) |
 | LCA / kth ancestor | O(log(n+1)) | O(1) |
 | HLD path ranges | O(log(n+1)) | O(log(n+1)) output |

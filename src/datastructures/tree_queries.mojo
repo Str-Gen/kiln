@@ -224,7 +224,7 @@ struct PathRange(Copyable, Movable):
 
 
 struct HeavyLightDecomposition(Copyable, Movable):
-    """Static O(n+1) owning decomposition; access topology through forest()."""
+    """Static O(n+1) owning decomposition; borrow topology through forest()."""
 
     var _forest: RootedForest
 
@@ -236,9 +236,13 @@ struct HeavyLightDecomposition(Copyable, Movable):
         """Validate and copy a parent forest in O(n+1); empty input is valid."""
         self._forest = RootedForest(parents)
 
-    def forest(self) -> RootedForest:
-        """Return independent topology copy in O(n+1); never invalidated."""
-        return self._forest.copy()
+    def forest(self) -> ref[self._forest] RootedForest:
+        """Borrow the topology read-only in O(1).
+
+        End the borrow before moving or destroying the decomposition. Use
+        .copy() for an independent snapshot.
+        """
+        return self._forest
 
     def subtree_range(self, vertex: Int) raises -> Tuple[Int, Int]:
         """Read half-open subtree range in O(1); invalid vertex raises."""
@@ -247,6 +251,27 @@ struct HeavyLightDecomposition(Copyable, Movable):
     def position(self, vertex: Int) raises -> Int:
         """Read vertex's preorder position in O(1); invalid vertex raises."""
         return self._forest.position(vertex)
+
+    def lca(self, first: Int, second: Int) raises -> Optional[Int]:
+        """Read lowest common ancestor in O(log(n+1)); self-pairs return self.
+
+        Invalid IDs raise; distinct components return None. No mutation.
+        """
+        self._forest._check(first)
+        self._forest._check(second)
+        if self._forest._root[first] != self._forest._root[second]:
+            return None
+        var u = first
+        var v = second
+        # Leave the chain with the deeper head. A root path has O(log n).
+        while self._forest._head[u] != self._forest._head[v]:
+            var hu = self._forest._head[u]
+            var hv = self._forest._head[v]
+            if self._forest._depth[hu] >= self._forest._depth[hv]:
+                u = self._forest._parents[hu]
+            else:
+                v = self._forest._parents[hv]
+        return u if self._forest._depth[u] <= self._forest._depth[v] else v
 
     def path_ranges(self, first: Int, second: Int) raises -> List[PathRange]:
         """Owned ordered ranges from first to second, including both endpoints.

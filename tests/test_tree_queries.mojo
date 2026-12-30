@@ -99,6 +99,7 @@ def check_forest(parents: List[Int]) raises:
                 var path = model_path(parents, u, v)
                 if len(path) == 0:
                     assert_false(lca.lca(u, v))
+                    assert_false(hld.lca(u, v))
                     with assert_raises():
                         _ = hld.path_ranges(u, v)
                     with assert_raises():
@@ -115,6 +116,7 @@ def check_forest(parents: List[Int]) raises:
                     if forest.depth(node) < forest.depth(ancestor):
                         ancestor = node
                 assert_equal(lca.lca(u, v).value(), ancestor)
+                assert_equal(hld.lca(u, v).value(), ancestor)
                 assert_equal(sums.query_path(u, v), total)
                 assert_equal(minimum.query_path(u, v), smallest)
                 assert_equal(strings.query_path(u, v), text_value)
@@ -205,6 +207,10 @@ def test_invalid_and_copy() raises:
         with assert_raises():
             _ = lca.lca(v, 0)
         with assert_raises():
+            _ = hld.lca(v, 0)
+        with assert_raises():
+            _ = hld.lca(0, v)
+        with assert_raises():
             _ = lca.ancestor(v, 0)
         with assert_raises():
             _ = forest.vertex_at(v)
@@ -229,6 +235,9 @@ def test_deep_iterative_chain() raises:
     var tree = HeavyLightTree[IntSum](parents, values)
     assert_equal(lca.lca(123, 49999).value(), 123)
     assert_equal(lca.ancestor(49999, 49999).value(), 0)
+    var hld = HeavyLightDecomposition(parents)
+    assert_equal(hld.lca(123, 49999).value(), 123)
+    assert_equal(hld.forest().depth(49999), 49999)
     assert_equal(tree.query_path(49999, 0), 50000)
     assert_equal(tree.query_subtree(123), 50000 - 123)
 
@@ -238,7 +247,7 @@ def test_sliced_forest_inputs_are_snapshotted() raises:
     var values = [99, 5, 6, 7, 99]
     var hld = HeavyLightDecomposition(parents[1:4])
     var tree = HeavyLightTree[IntSum](parents[1:4], values[1:4])
-    var snapshot = hld.forest()
+    var snapshot = hld.forest().copy()
     parents[1] = 77
     values[2] = 88
     assert_equal(snapshot.parent(2), 0)
