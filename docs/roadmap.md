@@ -133,6 +133,7 @@ See the last row for the latest reviewed F-series group.
 | F257–F260 | [Transferable handles and ownership checks](pairing-handles.md) | [Wave 65](f-series/review-wave65.md) |
 | F261–F264 | [Tuple prefixes, transactional modification and rollback](index-edits.md) | [Wave 66](f-series/review-wave66.md) |
 | F265–F268 | [DOT nodes, edges, labels and properties](graphviz.md) | [Wave 67](f-series/review-wave67.md) |
+| F269–F272 | [GraphML keys, nodes, edges and documents](graphml.md) | [Wave 68](f-series/review-wave68.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
@@ -430,7 +431,8 @@ integer vertex IDs, loops, and parallel edges. They provide nonallocating
 read-only neighbor views, amortized O(1) insertion, and O(V+E) storage and
 order-preserving conversion. See [graph storage](graph-storage.md) for API,
 allocation bounds, CLRS fourth edition §20.1 invariants, and the passing pinned
-Boost.Graph comparison. [Graphviz output](graphviz.md) preserves isolated
+Boost.Graph comparison. [Graphviz](graphviz.md) and [GraphML](graphml.md)
+output preserve isolated
 vertices, parallel edges and the order within each row. BFS, iterative DFS and topological ordering are now
 implemented through a shared `DirectedGraph` interface; see their
 [contracts and validation](graph-algorithms.md). Dijkstra and Kruskal now accept

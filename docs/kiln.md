@@ -115,6 +115,7 @@ stems. The initializer remains the compatibility layer.
 | F257–F260 Pairing handles | `addressable_pairing_heap` | [Transferable handles and ownership checks](pairing-handles.md) |
 | F261–F264 Composite lookups and edits | `multi_index` | [Tuple prefixes, transactional modification and rollback](index-edits.md) |
 | F265–F268 Graphviz | `graphviz`, `graph_output` | [DOT nodes, edges, labels and properties](graphviz.md) |
+| F269–F272 GraphML | `graphml`, `graph_output` | [GraphML keys, nodes, edges and documents](graphml.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

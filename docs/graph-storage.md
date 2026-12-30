@@ -14,7 +14,8 @@ own insertion order, including through conversion; there is no public global
 edge-order API. Weights, removal, vertex insertion, undirected wrappers and SIMD
 are outside this storage implementation. Both types support the native
 [graph traversal algorithms](graph-algorithms.md) through `DirectedGraph`.
-Both support [Graphviz output](graphviz.md) with the same deterministic
+Both support [Graphviz](graphviz.md) and [GraphML](graphml.md) output
+with the same deterministic
 edge IDs in vertex order, then neighbor order.
 
 ## API and complexity

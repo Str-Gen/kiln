@@ -101,6 +101,10 @@ Check each numerical contract for floating-point options such as
 | [Write a DOT multigraph](graphviz.md#f266--edges-and-full-documents) | `example-graphviz-edges` |
 | [Escape literal labels](graphviz.md#f267--literal-labels) | `example-graphviz-label` |
 | [Label parallel edges](graphviz.md#f268--property-writers) | `example-graphviz-properties` |
+| [Declare typed graph properties](graphml.md#f269--declare-typed-keys) | `example-graphml-keys` |
+| [Write XML node data](graphml.md#f270--write-node-records) | `example-graphml-nodes` |
+| [Reference GraphML endpoints](graphml.md#f271--write-edge-records) | `example-graphml-edges` |
+| [Serialize a complete GraphML document](graphml.md#f272--write-a-document) | `example-graphml-document` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
