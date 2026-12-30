@@ -397,6 +397,7 @@ test-f-series = { depends-on = [
     "test-regex-counts",
     "test-json-merge-patch",
     "test-json-merge-text",
+    "test-json-merge-all",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -789,6 +790,7 @@ example-f-series = { depends-on = [
     "example-regex-counts",
     "example-json-merge-patch",
     "example-json-merge-text",
+    "example-json-merge-all",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1570,6 +1572,8 @@ test-json-merge-patch = "mojo run -I src tests/test_json_merge_patch.mojo"
 example-json-merge-patch = "mojo run -I src examples/json_merge_patch.mojo"
 test-json-merge-text = "mojo run -I src tests/test_json_merge_text.mojo"
 example-json-merge-text = "mojo run -I src examples/json_merge_text.mojo"
+test-json-merge-all = "mojo run -I src tests/test_json_merge_all.mojo"
+example-json-merge-all = "mojo run -I src examples/json_merge_all.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

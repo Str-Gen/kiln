@@ -13845,3 +13845,12 @@ locations separately with the pinned Kiln document parser on
 every proper prefix of a nested UTF-8 input. Native tests also
 exercise decoded duplicates, finite mode, unaligned spans and
 source ambiguity.
+
+All 12,800 F390 text outputs agreed. For F391 use the 100 F389
+documents as an indexed list. For all source indices i and
+first indices k, apply patches k, (17i+7k) mod 100 and (13k+23)
+mod 100. In the Boost control edit the copied source three times
+without skipping any step. Compare compact bytes with one native
+plan call. All 10,000 agreed. Also compare 4,096 native sequences
+with individual edits and verify validation of discarded prefixes,
+source aliasing, empty plans and 20,000 changes to a single key.

@@ -67,10 +67,11 @@ def json_merge_patch(
 
 
 union JSONMergeError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid patch JSON or duplicate keys in the source document."""
+    """Invalid JSON or duplicate names in the source or a numbered patch."""
 
     case json(JSONError)
     case ambiguous_source()
+    case ambiguous_patch(Int)
 
 
 def _validate_source(source: JSONDocument) raises JSONMergeError:
@@ -111,3 +112,34 @@ def json_merge_patch(
 ) raises JSONMergeError -> JSONDocument:
     """Borrow nonblank text with the byte overload's bounds and errors."""
     return json_merge_patch(source, text.as_bytes(), max_depth, numbers=numbers)
+
+
+def json_merge_all(
+    source: JSONDocument, patches: ImmSpan[JSONDocument, _]
+) raises JSONMergeError -> JSONDocument:
+    """Apply borrowed patches in order and return an independent result.
+
+    Reject source duplicates first, then the earliest ambiguous patch.
+    An empty plan copies the validated input. Expected linear work in
+    inputs and executed intermediate sizes. Keep at most two snapshots.
+    """
+    _validate_source(source)
+    var reset = -1
+    for i in range(len(patches)):
+        try:
+            _unique(patches[i], 0)
+        except:
+            raise JSONMergeError.ambiguous_patch(i)
+        if not _object(patches[i], 0):
+            reset = i
+    if not len(patches):
+        return source.copy()
+    # The last root replacement overwrites every preceding change.
+    var result: JSONDocument
+    if reset >= 0:
+        result = patches[reset].copy()
+    else:
+        result = _merge(source, patches[0])
+    for i in range(max(0, reset) + 1, len(patches)):
+        result = _merge(result, patches[i])
+    return result^

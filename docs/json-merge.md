@@ -49,3 +49,28 @@ After parsing, an ambiguous source raises
 and retains no references to either input. No partial edits are
 visible on failure. Use the same merge rules and bounds as F389
 with the supplied byte length included in N.
+
+## F391 · Apply a sequence of merge patches
+
+`json_merge_all(source, patches)` borrows a document and a span of
+documents. Return a detached snapshot equivalent to applying each
+patch in order. With no patches, return a copy of the validated
+source. All existing borrows and IDs stay valid in their original
+documents. Check decoded names in the source first, then in every
+patch in order. Report `JSONMergeError.ambiguous_source()` or
+`JSONMergeError.ambiguous_patch(index)` using the first failing
+zero-based position in the span. Never return partial results.
+
+A nonobject patch replaces the root. Start the actual work at
+the last such patch, if present, after validating even the skipped
+prefix. A null member in a later object patch is still a deletion.
+In particular, deleting then recreating a member can change both
+its position and its children. Merging all the patches into one
+object first would lose this effect.
+
+For total input size N (nodes and string bytes) and I the sum
+of intermediate sizes in the executed suffix, expected time is
+O(1+N+I), with a conservative O(1+(N+I)²) bound on collisions.
+Peak extra storage is linear in the largest input or intermediate
+document, including scratch and the returned result. The function
+keeps only the current and next snapshots while editing.
