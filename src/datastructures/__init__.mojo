@@ -409,7 +409,7 @@ from .ordered_map import OrderedMap, MapEntry
 from .ordered_multiset import OrderedMultiSet
 
 from .graph import AdjacencyListGraph, CSRGraph, DirectedGraph
-from .graphviz import write_graphviz_nodes
+from .graphviz import write_graphviz_nodes, write_graphviz_edges, write_graphviz
 from .strongly_connected_components import (
     SCCResult,
     strongly_connected_components,

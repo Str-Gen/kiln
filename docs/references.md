@@ -11369,3 +11369,11 @@ footer. The 262 graphs matched byte for byte, including 133,931
 node statements. Native tests check prefix preservation, negative
 sizes, a separate byte count across every decimal width present
 and pinned String formatting.
+
+For F266 follow [test_graphviz_edges](../tests/test_graphviz_edges.mojo).
+Use the same permuted insertion order and multiplicities for all
+512 three-vertex directed masks. For the 1,024 five-vertex simple
+graphs, use undirectedS and insert the single representative with
+the lower ID first, in increasing endpoint order, as emitted by
+the native simple graph after collapsing reversed duplicates.
+All 1,536 documents (18,176 lines) matched exactly.
