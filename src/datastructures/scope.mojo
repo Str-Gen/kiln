@@ -34,9 +34,9 @@ struct _ScopeGuard[F: def(), mode: Int](Movable):
     var _action: Self.F
     var _armed: Bool
 
-    def __init__(out self, var action: Self.F):
+    def __init__(out self, var action: Self.F, active: Bool):
         self._action = action^
-        self._armed = True
+        self._armed = active
 
     def __init__(out self, *, deinit move: Self):
         self._action = move._action^
@@ -76,32 +76,41 @@ struct _ScopeGuard[F: def(), mode: Int](Movable):
         return False
 
 
-def on_scope_exit[F: def()](var action: F) -> _ScopeGuard[F, _ALWAYS]:
+def on_scope_exit[
+    F: def()
+](var action: F, *, active: Bool = True) -> _ScopeGuard[F, _ALWAYS]:
     """Run a non-raising action once on normal or exceptional exit.
 
-    Use with for lexical lifetime. Otherwise an armed guard runs on
+    Use active=False to wait for arm(). Use with for lexical lifetime.
+    Otherwise an armed guard runs on
     destruction, which may occur at last use. Disarm through the guard
     or its borrowed control. O(1) plus the action and its captured state.
     """
-    return _ScopeGuard[F, _ALWAYS](action^)
+    return _ScopeGuard[F, _ALWAYS](action^, active)
 
 
-def on_scope_success[F: def()](var action: F) -> _ScopeGuard[F, _SUCCESS]:
+def on_scope_success[
+    F: def()
+](var action: F, *, active: Bool = True) -> _ScopeGuard[F, _SUCCESS]:
     """Run once when the with body finishes normally, including return.
 
-    The guard is movable. Disarm to cancel. Dropping an unused guard
-    does nothing. O(1) plus the action and its captured state.
+    Start inactive with active=False. Move to transfer, disarm to cancel.
+    Dropping an unused guard does nothing. O(1) plus the action
+    and its captured state.
     """
-    return _ScopeGuard[F, _SUCCESS](action^)
+    return _ScopeGuard[F, _SUCCESS](action^, active)
 
 
-def on_scope_fail[F: def()](var action: F) -> _ScopeGuard[F, _FAIL]:
+def on_scope_fail[
+    F: def()
+](var action: F, *, active: Bool = True) -> _ScopeGuard[F, _FAIL]:
     """Run once when an error leaves the with body and propagate that error.
 
-    The guard is movable. Disarm to cancel. Dropping an unused guard
-    does nothing. O(1) plus the action and its captured state.
+    Start inactive with active=False. Move to transfer, disarm to cancel.
+    Dropping an unused guard does nothing. O(1) plus the action
+    and its captured state.
     """
-    return _ScopeGuard[F, _FAIL](action^)
+    return _ScopeGuard[F, _FAIL](action^, active)
 
 
 enum ResourceError(Equatable, ImplicitlyCopyable, Writable):

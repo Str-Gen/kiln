@@ -13140,3 +13140,9 @@ and active after each step. Finish by normal return or an escaping
 error. Count calls and preserve the original error. Re-entry after a
 completed block is a native extension tested separately.
 All 13,122 flag histories, action counts and caught values agreed.
+
+F358 nests exit, success and failure guards in that order. Use
+every initial three-bit active mask. For each guard independently
+leave it unchanged, disarm it or arm it. On both normal and error
+returns append digits 1, 2, 3 respectively when each action fires,
+then 4 on catching an error. All 432 ordered traces agreed.

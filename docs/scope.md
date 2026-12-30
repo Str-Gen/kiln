@@ -84,3 +84,13 @@ reuse it. Merely entering it again leaves it inactive. The usual
 drop rules apply to a rearmed guard outside a block. All flag
 operations take O(1) time and space and work before the first
 entry as well as after any number of completed blocks.
+
+## F358 · Start inactive
+
+All three guard factories accept keyword-only `active`, defaulting
+to true. With `active=False` the guard still owns its action and
+captures. Construction does no work beyond storing the action and
+one flag. The flag survives a move. An inactive guard performs no
+action on block exit or destruction. Call `arm()` to enable it,
+for example after acquisition succeeds. Entering a block leaves
+the flag unchanged. This option adds O(1) work and no storage.
