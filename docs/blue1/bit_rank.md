@@ -12,7 +12,8 @@ raising if end lies outside [0,n]. Empty prefixes and the entire empty
 universe have count zero for either bit.
 
 For w = ceil(n/64), build in O(w+1) time with w owned UInt64 words
-plus ceil(w/8)+1 Int samples. No input word copy is required when
+plus ceil(w/8)+1 Int samples. The [select directories](bit_select.md)
+add under 0.26n + O(1) bits. `BitRank[selectable=False]` leaves them out. No input word copy is required when
 transferring ownership. Copying costs O(w+1) time and space. All
 queries have O(1) worst-case time and scratch, and allocate nothing.
 

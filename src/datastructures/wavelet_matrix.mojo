@@ -13,7 +13,7 @@ struct WaveletMatrix[bits: Int = 64](Copyable, Movable, Sized):
     O(bits*(1+ceil(n/64))) machine words. See docs/blue1/wavelet_matrix.md.
     """
 
-    var _levels: List[BitRank]
+    var _levels: List[BitRank[selectable=False]]
     var _size: Int
 
     def __init__(out self, values: List[UInt64]) raises:
@@ -36,7 +36,7 @@ struct WaveletMatrix[bits: Int = 64](Copyable, Movable, Sized):
             for x in values:
                 if x >> UInt64(Self.bits):
                     raise Error("wavelet value exceeds bit width")
-        var levels = List[BitRank](capacity=Self.bits)
+        var levels = List[BitRank[selectable=False]](capacity=Self.bits)
         var current = List[UInt64](capacity=n)
         current.extend(values)
         var scratch = List[UInt64](length=n, fill=0)
@@ -48,7 +48,7 @@ struct WaveletMatrix[bits: Int = 64](Copyable, Movable, Sized):
                 if current[i] & mask:
                     flags.set(i)
                     zeros -= 1
-            levels.append(BitRank(flags^))
+            levels.append(BitRank[selectable=False](flags^))
             if shift:
                 var a = 0
                 var b = zeros

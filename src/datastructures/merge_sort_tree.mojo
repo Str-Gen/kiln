@@ -26,7 +26,7 @@ struct MergeSortTree[T: Copyable & Deinitable & Comparable](
     # Level d splits blocks of 2^(D-d) positions, for D levels in total. A
     # block lists its positions in key order, starting at its first position.
     # A set bit marks a position in the right half.
-    var _levels: List[BitRank]
+    var _levels: List[BitRank[selectable=False]]
 
     def __init__(out self, values: List[Self.T]) raises:
         """Copy the live input positions. See the span overload."""
@@ -51,7 +51,7 @@ struct MergeSortTree[T: Copyable & Deinitable & Comparable](
         for position in order:
             self._keys.append(values[position].copy())
         var depth = Int(bit_width(UInt64(n - 1))) if n > 1 else 0
-        self._levels = List[BitRank](capacity=depth)
+        self._levels = List[BitRank[selectable=False]](capacity=depth)
         var scratch = List[Int](length=n, fill=0)
         for shift in range(depth - 1, -1, -1):
             var half = 1 << shift
@@ -69,7 +69,7 @@ struct MergeSortTree[T: Copyable & Deinitable & Comparable](
                     else:
                         scratch[left] = position
                         left += 1
-            self._levels.append(BitRank(flags^))
+            self._levels.append(BitRank[selectable=False](flags^))
             swap(order, scratch)
 
     def __len__(self) -> Int:

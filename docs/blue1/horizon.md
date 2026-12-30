@@ -706,7 +706,8 @@ including the sentinel. Reserve 2n+1 integers.
 
 Construction is excluded. The adapter directly indexes its vector
 of t+1 positions, while Mojo searches the existing directory with
-no extra per-value array. The Boost methods supply enumeration only.
+no extra per-value array. These timings predate the constant-time
+select directories. The Boost methods supply enumeration only.
 
 Both hosts matched 6,896,808 trace lines and 216 timing keys.
 The native query medians were higher in all six n=65537 cases.
