@@ -11215,3 +11215,13 @@ each pop. All 9,218 rows matched. Compare the pinned BinaryHeap
 separately on max priorities without handles. Native checks exercise
 ties, moves, release of deep and wide trees, owner reuse and
 compile-time rejection of self-meld and invalid borrows.
+
+For F258 use the [pairing model](../tests/pairing_model.mojo) to
+distribute 257 rows between A and B. Merge B into A. Replay the
+4,096 edits in [test_pairing_update](../tests/test_pairing_update.mojo)
+including edits of the top and the swap following each reverse meld.
+Use Boost update(handle, pair). Compare the previous pair read
+through the handle, then size and top after each update. Drain as
+for F257. All 4,353 rows agreed. The native scan visits every active
+ID after every operation. Additional checks count move-only drops
+on equal-priority, foreign and expired replacements.

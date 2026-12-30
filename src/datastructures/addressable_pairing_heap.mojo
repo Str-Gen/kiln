@@ -4,10 +4,12 @@ from std.memory.arc_pointer import WeakPointer
 
 
 enum PairingHeapError(Equatable, ImplicitlyCopyable, Writable):
-    """Empty queue or unrepresentable result size."""
+    """Empty queue, unrepresentable size, or invalid handle."""
 
     case empty
     case overflow
+    case expired
+    case foreign
 
 
 @fieldwise_init
@@ -185,6 +187,55 @@ struct AddressablePairingHeap[
             while reversed_pairs:
                 root = Self._link(Self._unshift(reversed_pairs), root^)
             self._include(root^)
+
+    def _resolve(self, key: Self.Handle) raises PairingHeapError -> Self.Link:
+        var link = key._node.try_upgrade()
+        if not link:
+            raise PairingHeapError.expired
+        if not self._owns(link.value()):
+            raise PairingHeapError.foreign
+        return link.take()
+
+    def _detach(mut self, node: Self.Link):
+        # The caller retains a strong link throughout the cut.
+        if self._root.value() is node:
+            self._root = None
+            return
+        var prev = node[].previous.try_upgrade()
+        ref owner = prev.value()[]
+        if node[].sibling:
+            node[].sibling.value()[].previous = node[].previous
+        node[].previous = WeakPointer[Self.Node]()
+        # Either owning slot can precede this node, never both.
+        if owner.child and owner.child.value() is node:
+            owner.child = None
+            swap(owner.child, node[].sibling)
+        else:
+            owner.sibling = None
+            swap(owner.sibling, node[].sibling)
+
+    def update(
+        mut self, key: Self.Handle, var replacement: Self.T
+    ) raises PairingHeapError -> Self.T:
+        """Consume the replacement and return the old value under the same key.
+
+        Reject expired or foreign handles before any change, dropping the
+        incoming value. O(1+log g) for g owner generations plus O(d) for
+        d children if priority decreases. No node allocation.
+        """
+        var node = self._resolve(key)
+        var demoted = Self.before(node[].value.value(), replacement)
+        var cut = demoted or (
+            not (self._root.value() is node)
+            and Self.before(replacement, node[].value.value())
+        )
+        swap(node[].value.value(), replacement)
+        if cut:
+            self._detach(node)
+            if demoted:
+                self._combine(node)
+            self._include(node^)
+        return replacement^
 
     def pop(mut self) raises PairingHeapError -> Self.T:
         """Transfer the top and expire its handles. Raise on empty.

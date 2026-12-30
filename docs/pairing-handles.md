@@ -69,3 +69,26 @@ referenced by handles. Releasing a node can also release a chain
 of up to O(1+log g) identities, once per identity. Dropping the
 heap takes O(1+n+u) work and O(1+log g) stack for identity release,
 independent of the pairing tree's height.
+
+## F258 · Update after meld
+
+[Example](../examples/pairing_update.mojo) · [Tests](../tests/test_pairing_update.mojo)
+
+`heap.update(handle, replacement^)` takes the new value and
+transfers the previous one back. The handle still identifies the
+same node. All other entries retain their handles. A failed
+lookup raises `PairingHeapError.expired` for a removed node or
+`PairingHeapError.foreign` for another live queue. Failure leaves
+the queue unchanged and drops the incoming value.
+
+Improve priority by cutting the subtree and linking it at the root.
+The children could not outrank the old value and still cannot
+outrank the new one. An improved root or an equivalent replacement
+needs no relinking. With reduced priority, detach the node, combine
+its children just as for pop, then reinsert the node alone.
+The reverse link locates the owning child or sibling slot directly.
+Splicing that slot to the successor repairs both directions.
+
+The lookup costs O(1+log g). Add O(1) link work on improvement or
+equivalence, or O(1+d) for d children on reduction, worst O(n).
+Scratch space is O(1). The operation allocates no new nodes.
