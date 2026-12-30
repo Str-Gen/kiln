@@ -200,10 +200,19 @@ groups together and retry exceptional groups individually.
 Large positive exponents use a quarter exponent and two
 squarings with separate binary scales. For a negative
 shape and a cutoff that can cancel the endpoint, separate
-the endpoint and its remaining gap for ξh < −0.5. Signed
-product bins retain the exact numerator of the endpoint
-and of β+ξy near the support boundary. The last division
-and transcendental functions still round. Magnitudes
+the endpoint and its remaining gap for ξh < −0.5. In
+coordinates increasing towards the tail, put a = −ξ and
+compute ((β + au) − β exp(ξh))/a with two fused operations
+when −400 ≤ ξh < −0.5, 10⁻¹⁰⁰ ≤ β ≤ 10¹⁰⁰ and both a
+and |u| are at most 10¹⁰⁰. The first product is bounded
+by 10²⁰⁰. The positive gap numerator exceeds 10⁻²⁷⁴
+and a exceeds 0.5/745 for finite periods or positive
+probabilities. These bounds permit ordinary vector
+arithmetic. Outside this range use signed product bins
+to retain the exact numerator of the endpoint and a
+separate scaled gap. The probability calculation likewise
+uses product bins for β+ξy near the boundary. The last
+division and transcendental functions still round. Magnitudes
 of ξh beyond 2,600 imply an infinite positive excess
 or a negligible gap since the ratio of two positive
 binary64 values is between 2⁻²⁰⁹⁸ and 2²⁰⁹⁸. Near a

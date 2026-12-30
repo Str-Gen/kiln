@@ -452,6 +452,27 @@ struct ParetoTail[upper: Bool = True](ImplicitlyCopyable):
         var gap = (_Wide(-self._scale) / mag) * _wide_decay(z)
         return Self._orient((edge + gap).value())
 
+    def _direct_edge(self) -> Bool:
+        # For -400 <= z < -0.5 these limits keep the product with the
+        # cutoff finite and the gap numerator above the normal minimum.
+        return (
+            1e-100 <= self._scale <= 1e100
+            and abs(self._threshold) <= 1e100
+            and -1e100 <= self._shape < 0
+        )
+
+    def _bounded[
+        w: Int
+    ](self, z: SIMD[DType.float64, w]) -> SIMD[DType.float64, w]:
+        comptime V = SIMD[DType.float64, w]
+        var mag = -self._shape
+        var edge = mag.fma(Self._orient(self._threshold), self._scale)
+        var y = exp(z).fma(V(-self._scale), V(edge)) / V(mag)
+        comptime if Self.upper:
+            return y
+        else:
+            return -y
+
     def _limit(self) -> Float64:
         if self._shape < 0:
             return self._edge(-inf[.float64]())
@@ -487,6 +508,8 @@ struct ParetoTail[upper: Bool = True](ImplicitlyCopyable):
                 (_Wide(Self._orient(self._threshold)) + excess).value()
             )
         if z < -0.5 and Self._orient(self._threshold) < 0:
+            if z >= -400 and self._direct_edge():
+                return self._bounded[1](z)
             return self._edge(z)
         return self._ordinary[1](h)
 
@@ -535,6 +558,8 @@ struct ParetoTail[upper: Bool = True](ImplicitlyCopyable):
         _special_width[width]()
         comptime V = SIMD[DType.float64, width]
         var first = 1 / self._rate
+        var shifted = Self._orient(self._threshold) < 0 and self._shape < 0
+        var direct = shifted and self._direct_edge()
         var levels = List[Float64](length=len(periods), fill=0)
         var i = 0
         while len(periods) - i >= width:
@@ -545,15 +570,21 @@ struct ParetoTail[upper: Bool = True](ImplicitlyCopyable):
             var h = log1p(t.fma(V(self._rate), V(-1)))
             var z = h * V(self._shape)
             var slow = ~isfinite(t) | z.gt(700)
-            if Self._orient(self._threshold) < 0:
-                slow |= z.lt(-0.5)
+            if shifted:
+                slow |= z.lt(-400.0 if direct else -0.5)
             if slow.reduce_or():
                 for j in range(width):
                     levels[i + j] = self.return_level(t[j])
             else:
-                var y = t.eq(first).select(
-                    V(self._threshold), self._ordinary[width](h)
-                )
+                var mask = z.lt(-0.5)
+                var y: V
+                if direct and mask.reduce_and():
+                    y = self._bounded[width](z)
+                else:
+                    y = self._ordinary[width](h)
+                    if direct and mask.reduce_or():
+                        y = mask.select(self._bounded[width](z), y)
+                y = t.eq(first).select(V(self._threshold), y)
                 levels.unsafe_ptr().unsafe_store(i, y)
             i += width
         while i < len(periods):

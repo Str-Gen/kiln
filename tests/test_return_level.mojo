@@ -132,5 +132,32 @@ def test_batch_tails_and_rollback() raises:
                 invalid[j] = times[j]
 
 
+def test_bounded_levels_near_cancellation() raises:
+    var periods: List[Float64] = [
+        2,
+        2.1,
+        3,
+        7,
+        70,
+        1e15,
+        1e40,
+        1e70,
+        1e120,
+        1e250,
+        1e300,
+        10,
+    ]
+    for shape in [-0.5, -1.0, -2.0]:
+        var a = ParetoTail(-10, 0.5, shape, Float64(-10 * shape))
+        comptime for w in [1, 2, 4, 8]:
+            var ys = a.return_levels[w](periods)
+            for i in range(len(ys)):
+                var want = Float64(-10) * exp(
+                    Float64(shape) * log(periods[i] / 2)
+                )
+                near(ys[i], want, 3e-13)
+                near(a.return_level(periods[i]), want, 3e-13)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
