@@ -4,7 +4,8 @@ DeVector[T] is a contiguous double-ended sequence. Empty construction,
 len, capacity and checked indexing take constant time. Finish using any
 element borrow before mutation, transfer or destruction. append and
 appendleft take ownership, even on failure. pop and popleft transfer
-ownership in O(1), raising unchanged on empty. reserve(c) ensures at
+ownership in O(1), raising unchanged on empty. enqueue and dequeue are
+the textbook queue names for append and popleft. reserve(c) ensures at
 least c total slots, with no promise about their split. Negative or
 unrepresentable requests raise.
 

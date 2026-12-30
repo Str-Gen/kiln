@@ -59,3 +59,11 @@ struct DeVector[T: Movable & Deinitable](Movable, Sized):
 
     def popleft(mut self) raises -> Self.T:
         return self._buffer.popleft()
+
+    def enqueue(mut self, var value: Self.T) raises:
+        """Consume at the back. Textbook queue name for append."""
+        self.append(value^)
+
+    def dequeue(mut self) raises -> Self.T:
+        """Transfer the first value. Textbook queue name for popleft."""
+        return self.popleft()
