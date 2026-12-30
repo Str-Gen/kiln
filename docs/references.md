@@ -11068,3 +11068,13 @@ and on duplicates set the value to `(19*old + incoming) % 100003`.
 All 9,000 states matched. Native checks compare last-value assignment
 against Dict.update and cross-check duplicate callbacks against a
 separate indexed array and a full trace of arguments.
+
+For F251 compare merge over all 25 source and destination pairs of
+widths 1, 8, 16, 32, 64. Use the constant hash in source (reserve
+1,025) and the multiplicative hash in target. Per pair run 128
+batches using the insertion, pre-merge source erases and post-merge
+target erases in [test_hash_merge](../tests/test_hash_merge.mojo).
+Use insert_or_assign to populate, then merge and compare size delta
+and every pair on both sides, ordered by key. All 3,200 states
+matched. Native checks repeat merge, reverse the direction, count
+copies and check alias rejection.

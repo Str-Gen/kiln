@@ -62,3 +62,29 @@ combine. After each row the table equals a sequential left fold of
 the processed prefix. No associativity or commutativity is required.
 A SIMD probe only locates a key. Callbacks run exactly once per hit
 in input order, even when other rows trigger a rebuild.
+
+## F251 · Merge without copying
+
+[Example](../examples/hash_merge.mojo) · [Tests](../tests/test_hash_merge.mojo)
+
+`target.merge(source)` requires distinct mutable maps with the same
+key and value types. Hash functions and probe widths may differ.
+Return the number of source entries moved into the target. Conflicts
+retain both original entries in their respective maps. An empty
+source returns zero in O(1), even when it has a large reservation.
+Apply the F249 representability check before either map changes.
+
+For each live source slot, hash its key using the target policy.
+Find a valid target vacancy before taking the source entry. On a
+miss transfer the whole pair and leave a deletion marker behind.
+The source stays at its original capacity. Its slot scan can never
+skip or revisit an entry since no survivor changes position. The
+target may grow or clean its own markers. No payload is copied.
+End all borrows into either table before merging.
+
+For source capacity S with m live entries, add O(S) work for the
+source scan to the insertion bounds in F249. Thus a nonempty merge
+takes expected O(S) amortized time with well-distributed hashes.
+A single merge may additionally rebuild the target. Use O(1) scratch
+outside those rebuilds. The source retains its deletion markers
+and future insertions may reuse or clean them.

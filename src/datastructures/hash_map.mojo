@@ -381,6 +381,33 @@ struct HashMap[
                 self._insert_at(index, digest, row.copy())
         return self._size - before
 
+    def merge[
+        source_hash: def(Self.K) thin -> UInt64, source_width: Int
+    ](
+        mut self, mut source: HashMap[Self.K, Self.V, source_hash, source_width]
+    ) raises -> Int:
+        """Move absent entries from a distinct map. Return the number moved.
+
+        Preserve both entries on conflicts. Source capacity is unchanged.
+        End all borrows first. Check worst-case growth before mutation.
+        Empty source takes O(1). Otherwise add one scan of source capacity
+        to insert_range bounds, with no row copies.
+        """
+        if not len(source):
+            return 0
+        self._check_batch(len(source))
+        var before = self._size
+        for i in range(source.capacity()):
+            if source._slots[i].entry:
+                ref key = source._slots[i].entry.value().key
+                var digest = Self.hash_key(key)
+                var found, index = self._prepare(key, digest)
+                if not found:
+                    # Only this source slot changes. Subsequent probes
+                    # still see the deletion marker and all survivors.
+                    self._insert_at(index, digest, source._take_at(i))
+        return self._size - before
+
     def setdefault(
         mut self, var key: Self.K, var default: Self.V
     ) raises -> ref[self._slots[0].entry.value().value] Self.V:
