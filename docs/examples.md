@@ -109,6 +109,10 @@ Check each numerical contract for floating-point options such as
 | [Read nested settings](property-info.md#f274--read-a-nested-document) | `example-property-info` |
 | [Decode escaped fragments](property-info.md#f275--escape-and-decode-fragments) | `example-info-escapes` |
 | [Write duplicate settings](property-info.md#f276--write-a-document) | `example-write-property-info` |
+| [Decode a digit run](parse-attributes.md#f277--capture-and-decode) | `example-parse-attribute` |
+| [Return a heterogeneous tuple](parse-attributes.md#f278--tuples-and-branch-rollback) | `example-attribute-sequence` |
+| [Parse an optional sign](parse-attributes.md#f279--optional-fields) | `example-attribute-optional` |
+| [Extract repeated records](parse-attributes.md#f280--repeated-attributes) | `example-attribute-repeat` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

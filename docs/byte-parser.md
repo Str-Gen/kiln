@@ -7,6 +7,10 @@ All positions count bytes from the beginning of that input. Embedded
 zero bytes are ordinary data and positions can be inside a UTF-8
 character. No whitespace is skipped.
 
+For typed values, see [parser attributes](parse-attributes.md).
+Capture ranges, decode records and combine them in tuples,
+optionals and lists using the same byte positions.
+
 A `ByteParse` converts to true on success and its `offset` is the
 first byte after the match. On failure, `offset` locates the unmet
 requirement and `expected` gives the `ParseExpectation` category.
@@ -64,8 +68,9 @@ space and linear build time. Matching a set or range takes constant
 time. Literal matching takes O(1 + matching prefix length) time.
 Composition costs the sum over attempted rules. Alternatives can
 read the same input. A repeat makes at most one more attempt than
-there are matched bytes, subject to its maximum. The built-in
-rules allocate no match storage. Stack use follows grammar depth.
+there are matched bytes, subject to its maximum. The recognition
+rules listed above allocate no match storage. Stack use follows
+grammar depth. Attributed children can allocate for their values.
 
 `ByteLiteral[width]` and `byte_repeat[width]` accept 1, 8, 16, 32
 or 64. Width 1 selects scalar scans. The default derives from the

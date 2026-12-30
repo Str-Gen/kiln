@@ -93,7 +93,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `regex` | Implemented | [Byte expressions, matching, search and replacement](byte-regex.md) and [capture groups and replacement references](regex-captures.md) | Pattern backreferences |
 | `locale` | Related | [UTF validation and transcoding](stream-text.md) | Locale-specific collation and casing |
 | `convert`, `lexical_cast` | Implemented | [Whole-field conversions, policies and columns](field-conversion.md) | Locales and arbitrary stream extraction |
-| `parser` | Implemented | [Byte grammar composition, matching, splitting and replacement](byte-parser.md) | Attributes and recursive rules |
+| `parser` | Implemented | [Byte grammar composition, matching, splitting and replacement](byte-parser.md), [typed attributes](parse-attributes.md) | Recursive rules |
 | `format` | Implemented | [Prepared positional patterns and integer fields](positional-format.md) | Locale and stream state |
 | `nowide` | Implemented | [Bounded UTF-8, UTF-16 and UTF-32 conversions](stream-text.md#f189f192--unicode-recovery) and [quoted paths](text-fields.md) | Console and filesystem integration |
 | `conversion`, `spirit`, `xpressive` | Absent | — | — |

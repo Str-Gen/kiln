@@ -117,6 +117,7 @@ stems. The initializer remains the compatibility layer.
 | F265–F268 Graphviz | `graphviz`, `graph_output` | [DOT nodes, edges, labels and properties](graphviz.md) |
 | F269–F272 GraphML | `graphml`, `graph_output` | [GraphML keys, nodes, edges and documents](graphml.md) |
 | F273–F276 INFO | `property_info` | [Bounded INFO reading, escaping and writing](property-info.md) |
+| F277–F280 Parser attributes | `parse_attributes` | [Typed captures, tuples, optionals and repetitions](parse-attributes.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |
