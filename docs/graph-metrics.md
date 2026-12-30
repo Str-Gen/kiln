@@ -64,23 +64,27 @@ higher neighbors in stored order. Labels are zero based. An edgeless
 graph has `color_count == 0`. Otherwise the count is between maximum
 degree Δ and Δ+1 inclusive. Minimum color count is not guaranteed.
 
-A common missing color handles the easy case. Otherwise build a maximal
-fan around the lower endpoint, starting with the uncolored edge. Each
-next edge's color is absent at the previous leaf. Choose colors c and d
-missing at the center and last leaf. Swap c and d on the alternating
-path from the center. The first leaf now missing d ends a valid fan
-prefix. If the swap affected an edge with color d in the fan, either
-its preceding leaf still lacks d or the swap reached that leaf and
-made c available there. Rotate the prefix and assign d. This extends
-the proper partial coloring by one edge.
+A common missing color handles the easy case. Otherwise build a Misra-Gries
+fan around the lower endpoint, starting with the uncolored edge. Keep one
+missing color per vertex. The next fan edge has the color missing at the
+previous leaf. Let c be missing at the center and d at the last leaf. If
+d is missing at the center too, rotate the whole fan and assign d.
+Otherwise d repeats, so it is missing at two leaves. Swap c and d on the
+alternating path from the center. The path cannot end at both leaves. If
+the earlier one still lacks d, it ends a valid fan prefix. If the swap
+reached it, c became available there and the whole fan stays valid. Rotate
+and assign d. This extends the proper partial coloring by one edge.
 
 The colors present at each center only grow while processing its row.
-The algorithm keeps its first available label across edges. Within
-one fan, charge every unsuccessful candidate scan to the incident edge
-of the same color at that leaf. Fan leaves are distinct. Their degrees
-sum to at most 2E, as do the degrees along the simple alternating path.
-Each extension costs O(1+E) in the worst case, giving O(1+V+E²) total
-time and O(1+V+E) storage with incidence lists and reusable scratch.
+The algorithm keeps its first available label across edges. A fan has
+at most Δ edges and one step per edge, since the center's edges are indexed
+by color. Only the leaf of the new edge needs a scan for a new missing
+color. Every other affected vertex exchanges one color for another. An
+alternating path first scans the rows of its vertices. If that takes more
+entries than there are edges of colors c and d, index those two classes by
+vertex instead and follow the path directly. A color class has at most V/2
+edges, so each extension costs O(1+V) in the worst case. The total is
+O(1+V+VE) time and O(1+V+E) storage, without a vertex by color table.
 
 ## Extremal mean cycles
 
