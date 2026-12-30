@@ -13,6 +13,7 @@ union PlanningError(Equatable, ImplicitlyCopyable, Writable):
     case cost_overflow()
     case negative_dimension(Int)
     case incompatible_chain(Int)
+    # Kept for compatibility. No planner in this module raises it now.
     case table_too_large()
     case invalid_grid()
 
@@ -206,28 +207,11 @@ def _chain_cost(left: Int, right: Int, a: Int, b: Int, c: Int) -> Int:
     return base + a * b * c
 
 
-def matrix_chain(
+def _table_chain(
     shapes: ImmSpan[MatrixShape, _]
 ) raises PlanningError -> MatrixChainPlan:
-    """Choose a parenthesization for conventional dense matrix products.
-
-    Check nonnegative dimensions and compatibility in original order.
-    Empty and single chains use zero operations. Choose the first split
-    of minimum cost for each range. Reject an unrepresentable table size
-    or optimum. No multiplication of data, input mutation, partial result
-    on failure or retained reference. O(1+n³) time, O(n²) scratch and
-    O(n) output.
-    """
+    # Interval programming over at least two compatible matrices.
     var n = len(shapes)
-    for i in range(n):
-        if shapes[i].rows < 0 or shapes[i].cols < 0:
-            raise PlanningError.negative_dimension(i)
-        if i and shapes[i - 1].cols != shapes[i].rows:
-            raise PlanningError.incompatible_chain(i)
-    if n < 2:
-        return MatrixChainPlan(0, List[ChainProduct]())
-    if n > Int.max // size_of[Int]() // n:
-        raise PlanningError.table_too_large()
     var best = List[Int](length=n * n, fill=-1)
     var cut = List[Int](length=n * n, fill=0)
     for i in range(n):
@@ -263,6 +247,324 @@ def matrix_chain(
             stack.append((k, j))
     products.reverse()
     return MatrixChainPlan(best[n - 1], products^)
+
+
+comptime _ChainSum = SIMD[DType.int128, 1]
+comptime _ChainWide = SIMD[DType.int256, 1]
+
+
+@fieldwise_init
+struct _ChainArc(ImplicitlyCopyable):
+    # A diagonal from position first to last whose inner vertices all exceed
+    # both ends. Keeping it pays once the smallest vertex outside its region
+    # weighs more than cost/weight.
+    var first: Int
+    var last: Int
+    var product: _ChainSum
+    var weight: _ChainSum
+    var cost: _ChainSum
+    # The next kept diagonal inwards at each end.
+    var from_first: Int
+    var to_last: Int
+    # A diagonal joined to a later one lives and dies with it.
+    var kept: Bool
+    var joined: Int
+    # Links of a leftist heap with the largest cost/weight on top.
+    var left: Int
+    var right: Int
+    var rank: Int
+
+    def at_least(self, other: Self) -> Bool:
+        return _ChainWide(self.cost) * _ChainWide(other.weight) >= _ChainWide(
+            other.cost
+        ) * _ChainWide(self.weight)
+
+
+def _meld(mut arcs: List[_ChainArc], a: Int, b: Int) -> Int:
+    # Recursion follows two right spines, of logarithmic length.
+    if a < 0 or b < 0:
+        return max(a, b)
+    var top = a
+    var other = b
+    if not arcs[a].at_least(arcs[b]):
+        top = b
+        other = a
+    var child = _meld(arcs, arcs[top].right, other)
+    var left = arcs[top].left
+    if left < 0 or arcs[left].rank < arcs[child].rank:
+        arcs[top].left = child
+        child = left
+    else:
+        arcs[top].left = left
+    arcs[top].right = child
+    arcs[top].rank = 1 + (arcs[child].rank if child >= 0 else 0)
+    return top
+
+
+struct _ChainPolygon:
+    # Vertices are the dimensions, rotated to put the first smallest one at
+    # position 0 and again at the end. Triangles are products.
+    var weights: List[Int]
+    var shift: Int
+    var sides: List[_ChainSum]
+    var arcs: List[_ChainArc]
+    # Outermost kept diagonal starting or ending at each position.
+    var starting: List[Int]
+    var ending: List[Int]
+
+    def __init__(out self, dims: ImmSpan[Int, _]) raises PlanningError:
+        var n = len(dims)
+        self.shift = 0
+        for i in range(n):
+            if dims[i] < dims[self.shift]:
+                self.shift = i
+        self.weights = List[Int](capacity=n + 1)
+        self.sides = List[_ChainSum](capacity=n + 1)
+        for i in range(n + 1):
+            self.weights.append(dims[(self.shift + i) % n])
+        self.sides.append(0)
+        self.arcs = List[_ChainArc]()
+        self.starting = List[Int](length=n + 1, fill=-1)
+        self.ending = List[Int](length=n + 1, fill=-1)
+        for i in range(n):
+            var total = self.sides[i] + self.product(i, i + 1)
+            # With four or more sides each triangle has at most two, and
+            # costs at least their mean. Thus no optimum is below half the
+            # total. This also keeps every later value within 128 bits.
+            if total > 2 * _ChainSum(Int.max):
+                raise PlanningError.cost_overflow()
+            self.sides.append(total)
+
+    def product(self, i: Int, j: Int) -> _ChainSum:
+        return _ChainSum(self.weights[i]) * _ChainSum(self.weights[j])
+
+    def inside(self, first: Int, last: Int) -> _ChainSum:
+        return self.sides[last] - self.sides[first] - self.product(first, last)
+
+    def pop(mut self, heap: Int) -> Int:
+        var arc = self.arcs[heap]
+        self.starting[arc.first] = arc.from_first
+        self.ending[arc.last] = arc.to_last
+        return _meld(self.arcs, arc.left, arc.right)
+
+    def drop(mut self, var heap: Int, limit: Int, mut weight: _ChainSum) -> Int:
+        # A fan from a vertex of this weight now costs no more.
+        while (
+            heap >= 0
+            and self.arcs[heap].cost
+            >= _ChainSum(limit) * self.arcs[heap].weight
+        ):
+            weight += self.arcs[heap].weight
+            self.arcs[heap].kept = False
+            heap = self.pop(heap)
+        return heap
+
+    def add(
+        mut self, first: Int, last: Int, var heap: Int, inner: _ChainSum
+    ) -> Int:
+        # The heap holds the kept diagonals below, whose maximal members
+        # enclose inner in total.
+        var product = self.product(first, last)
+        var weight = self.inside(first, last) - inner
+        var at_first = self.weights[first] <= self.weights[last]
+        var low = self.weights[first if at_first else last]
+        heap = self.drop(heap, low, weight)
+        # The region is a fan from its smaller end. Its first edge there is
+        # a side or a kept diagonal, and is not multiplied.
+        var edge: _ChainSum
+        if at_first:
+            var k = self.starting[first]
+            edge = self.product(
+                first, self.arcs[k].last if k >= 0 else first + 1
+            )
+        else:
+            var k = self.ending[last]
+            edge = self.product(
+                self.arcs[k].first if k >= 0 else last - 1, last
+            )
+        var id = len(self.arcs)
+        var arc = _ChainArc(
+            first,
+            last,
+            product,
+            weight,
+            _ChainSum(low) * (weight + product - edge),
+            -1,
+            -1,
+            True,
+            -1,
+            -1,
+            -1,
+            1,
+        )
+        while heap >= 0 and self.arcs[heap].at_least(arc):
+            # The one below pays while this diagonal is kept, and never
+            # otherwise.
+            arc.weight += self.arcs[heap].weight
+            arc.cost += self.arcs[heap].cost
+            self.arcs[heap].joined = id
+            heap = self.pop(heap)
+        # Everything left on the heap ranks below this diagonal.
+        arc.left = heap
+        arc.from_first = self.starting[first]
+        arc.to_last = self.ending[last]
+        self.arcs.append(arc)
+        self.starting[first] = id
+        self.ending[last] = id
+        return id
+
+    def partition(mut self):
+        # One sweep finds all candidate diagonals, inner ones first.
+        var n = len(self.weights) - 1
+        var stack: List[Int] = [0]
+        # Disjoint finished diagonals from left to right. Each tops a heap of
+        # the kept ones in its region.
+        var done = List[Int]()
+        for last in range(1, n):
+            while self.weights[stack[len(stack) - 1]] > self.weights[last]:
+                _ = stack.pop()
+                var first = stack[len(stack) - 1]
+                if not first:
+                    continue
+                var heap = -1
+                var inner = _ChainSum(0)
+                while (
+                    len(done) and self.arcs[done[len(done) - 1]].first >= first
+                ):
+                    var child = done.pop()
+                    inner += self.inside(
+                        self.arcs[child].first, self.arcs[child].last
+                    )
+                    heap = _meld(self.arcs, heap, child)
+                done.append(self.add(first, last, heap, inner))
+            stack.append(last)
+        var heap = -1
+        for child in done:
+            heap = _meld(self.arcs, heap, child)
+        var ignored = _ChainSum(0)
+        _ = self.drop(heap, self.weights[0], ignored)
+        for i in range(len(self.arcs) - 1, -1, -1):
+            if self.arcs[i].joined >= 0:
+                self.arcs[i].kept = self.arcs[self.arcs[i].joined].kept
+
+    def fan(
+        self,
+        ring: ImmSpan[Int, _],
+        mut products: List[ChainProduct],
+        mut cost: _ChainSum,
+    ):
+        # Split a region into triangles at its first smallest vertex.
+        var n = len(ring)
+        var apex = 0
+        for i in range(n):
+            if self.weights[ring[i]] < self.weights[ring[apex]]:
+                apex = i
+        for step in range(1, n - 1):
+            var i = ring[(apex + step) % n]
+            var j = ring[(apex + step + 1) % n]
+            cost += self.product(i, j) * _ChainSum(self.weights[ring[apex]])
+            products.append(self.triangle(ring[apex], i, j))
+
+    def triangle(self, a: Int, b: Int, c: Int) -> ChainProduct:
+        # Return positions to the original boundaries, then order them.
+        var n = len(self.weights) - 1
+        var x = (a + self.shift) % n
+        var y = (b + self.shift) % n
+        var z = (c + self.shift) % n
+        var low = min(x, y, z)
+        var high = max(x, y, z)
+        return ChainProduct(low, (x ^ y ^ z) ^ (low ^ high), high)
+
+    def plan(self) raises PlanningError -> MatrixChainPlan:
+        var n = len(self.weights) - 1
+        var products = List[ChainProduct](capacity=n - 2)
+        var cost = _ChainSum(0)
+        # Close each kept region from inside out, then cut it off.
+        var following = List[Int](length=n, fill_with=lambda i: i + 1)
+        var ring = List[Int]()
+        for arc in self.arcs:
+            if arc.kept:
+                ring.clear()
+                var at = arc.first
+                while at < arc.last:
+                    ring.append(at)
+                    at = following[at]
+                ring.append(at)
+                self.fan(ring, products, cost)
+                following[arc.first] = arc.last
+        ring.clear()
+        var at = 0
+        while at < n:
+            ring.append(at)
+            at = following[at]
+        self.fan(ring, products, cost)
+        if cost > _ChainSum(Int.max):
+            raise PlanningError.cost_overflow()
+
+        # Left subproducts stop earlier. Right ones start later.
+        def before(a: ChainProduct, b: ChainProduct) -> Bool:
+            return a.stop < b.stop or (a.stop == b.stop and a.first > b.first)
+
+        sort[stable=True](products, before)
+        return MatrixChainPlan(Int(cost), products^)
+
+
+def _polygon_chain(
+    dims: ImmSpan[Int, _]
+) raises PlanningError -> MatrixChainPlan:
+    # Hu and Shing's partition of a polygon with at least four sides, whose
+    # vertices are nonnegative dimensions.
+    var n = len(dims)
+    for apex in range(n):
+        if not dims[apex]:
+            # Every product through a zero dimension is free. Grow the
+            # operands ending there, then those starting there.
+            var products = List[ChainProduct](capacity=n - 2)
+            for i in range(apex - 2, -1, -1):
+                products.append(ChainProduct(i, i + 1, apex))
+            for i in range(apex + 2, n):
+                products.append(ChainProduct(apex, i - 1, i))
+            if 0 < apex < n - 1:
+                products.append(ChainProduct(0, apex, n - 1))
+            return MatrixChainPlan(0, products^)
+    var polygon = _ChainPolygon(dims)
+    polygon.partition()
+    return polygon.plan()
+
+
+# Longer chains leave the cubic table. Up to 64 products keep the documented
+# choice of splits.
+comptime _TableChain = 65
+
+
+def matrix_chain(
+    shapes: ImmSpan[MatrixShape, _]
+) raises PlanningError -> MatrixChainPlan:
+    """Choose a parenthesization for conventional dense matrix products.
+
+    Check nonnegative dimensions and compatibility in original order.
+    Empty and single chains use zero operations. Up to 65 matrices, choose
+    the first split of minimum cost for each range. Longer chains get a
+    deterministic plan of minimum cost with no promised choice among ties.
+    Reject an unrepresentable optimum. No multiplication of data, input
+    mutation, partial result on failure or retained reference.
+    O(1+n log(n+1)) worst-case time, O(1+n) scratch and output.
+    """
+    var n = len(shapes)
+    for i in range(n):
+        if shapes[i].rows < 0 or shapes[i].cols < 0:
+            raise PlanningError.negative_dimension(i)
+        if i and shapes[i - 1].cols != shapes[i].rows:
+            raise PlanningError.incompatible_chain(i)
+    if n < 2:
+        return MatrixChainPlan(0, List[ChainProduct]())
+    if n <= _TableChain:
+        return _table_chain(shapes)
+    var dims = List[Int](capacity=n + 1)
+    dims.append(shapes[0].rows)
+    for shape in shapes:
+        dims.append(shape.cols)
+    return _polygon_chain(dims)
 
 
 @fieldwise_init

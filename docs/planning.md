@@ -127,32 +127,76 @@ cost computation. Zero is a legal dimension. The shapes describe
 mathematical products. This operation neither allocates the
 matrices nor promises that they fit in memory.
 
-Use matrix-chain multiplication from CLRS, fourth edition, §14.2.
-Let D be the dimensions, so operand i is Dᵢ×Dᵢ₊₁. For the half-open
+Up to 65 matrices, use matrix-chain multiplication from CLRS, fourth
+edition, §14.2. Let D be the dimensions, so operand i is Dᵢ×Dᵢ₊₁. For the half-open
 chain [i,j) with final split k, the two subproducts have outer
 dimensions Dᵢ,Dⱼ and shared dimension Dₖ. Their conventional
 multiplication adds DᵢDₖDⱼ scalar multiplications. Replacing either
 subplan with a cheaper one preserves these dimensions and reduces
 the cost. Start with zero on single matrices and minimize over
 all splits in increasing length, preferring the smallest k on
-ties. Empty and single chains require no products.
+ties. Empty and single chains require no products. This work is
+bounded by a constant because the length is.
 
-Use −1 internally for an unrepresentable cost. Subcosts and all
+### Longer chains
+
+Above 65 matrices, partition a polygon as in Hu and Shing, *Computation
+of Matrix Chain Products*, [part II](https://doi.org/10.1137/0213017),
+SIAM J. Comput. 13(2), 228–251, 1984. Schwartz and Weiss
+[repaired a proof](https://doi.org/10.1137/18M1195401) of that work in
+2019. The plan is deterministic and has minimum cost, but which of
+several optimal plans is returned is not promised.
+
+The n+1 dimensions are the vertices of a polygon. A plan is a
+triangulation, and a triangle costs the product of its vertices. Rotate
+the first smallest vertex to the front. One stack sweep finds the
+fewer than n diagonals whose inner vertices all exceed both ends. They
+are nested or disjoint. Some optimal triangulation consists of a subset
+of them and a fan from the smallest vertex of each remaining region.
+
+Visit the diagonals from inside out. For a region below a diagonal let
+w be its perimeter products minus the product of the diagonal, and c the
+cost of its fan. The region is worth cutting off exactly while the
+smallest vertex outside weighs more than c/w. A leftist heap holds the
+kept diagonals below by that ratio. Drop those at or above the smaller end
+of the new diagonal and give their w back to the region. Join those whose
+ratio is at least the new one, since they are kept or dropped together.
+Finally drop those at or above the smallest vertex of all.
+
+Cut the kept regions off from inside out and fan each. Every vertex is
+cut off once, giving n−1 triangles. A triangle on boundaries i<k<j is the
+product [i,j) split at k. Sorting by increasing j and then decreasing i
+is postorder, since a left operand stops earlier and a right one starts
+later. Each diagonal enters and leaves a heap at most once and is melded
+at most once more, so everything takes O(n log n) time and O(n) space.
+Only melding recurses, to logarithmic depth.
+
+Any zero dimension makes the optimum zero. Then multiply everything
+towards the first zero. Otherwise each polygon side lies in one triangle,
+and each triangle has at most two sides, so the optimum is at least half
+the sum of side products. Report `cost_overflow()` when that sum exceeds
+2·Int.max. Below it a smaller end is at most 2³², every w at most 2⁶⁴ and
+every c at most 2⁹⁶. Ratios are compared exactly by 256-bit products and
+the final cost is summed in 128 bits, so the error means exactly that the
+optimum does not fit.
+
+### Shared bounds
+
+In the table use −1 internally for an unrepresentable cost. Subcosts and all
 increments are nonnegative, so discarding an overflowing alternative
 cannot hide a representable optimum. Test available headroom
 before adding. A zero factor contributes zero even if multiplying
 the other factors would overflow. Otherwise compare with successive
 integer quotients of the remaining headroom before multiplying.
 Report `cost_overflow()` only for an unrepresentable optimum.
-Guard each table size against Int overflow (`table_too_large()`).
-The two n² Int arrays occupy 16n² bytes on the test hosts.
+The two n² Int arrays occupy at most 67,600 bytes on the test hosts.
+No chain length raises `table_too_large()` any more.
 
 Collect the chosen splits iteratively in root, right, left order.
 Reversing the list gives executable postorder. Each `ChainProduct`
 combines adjacent live ranges [first,split) and [split,stop). The
 n−1 records for a nonempty chain encode the full parenthesization.
-Time is O(1+n³), since every triple of ordered boundaries is visited
-once. Scratch is O(n²), including the O(n) traversal stack.
+Worst-case time is O(1+n log(n+1)) and space O(1+n) over all lengths.
 
 Tests enumerate all parenthesizations for the 508 dimension
 vectors over {1,3} with 1…7 operands. Replay every product on live
@@ -163,6 +207,14 @@ boundary subsets](references.md#c71--matrix-chain-costs) agreed
 with replayed costs on 9,837 dimension vectors including zeros.
 That comparison is pending on AMD.
 
+Compare the polygon partition with an independent cubic recurrence in
+128-bit arithmetic and replay every product. Take all vectors of 4…7
+dimensions over {0,1,2,3,5}, {1,2,3,4,7} and {6,7,8,9,10}, all of ten over
+{2,3,4}, 6,000 seeded vectors up to 40 dimensions with ties, zigzags and
+slow walks, and chains of 64…151 matrices including equal, monotone,
+unimodal and alternating ones. Also check optima on both sides of Int.max
+and 100,000 matrices with linearly nested diagonals.
+
 Time 2,7,32,129 matrices for max(2,min(4096,⌊1048576/n³⌋))
 calls. A separate memoized top-down model checks costs outside
 timing. For variants v=0,1 take the high six bits plus one from
@@ -170,9 +222,9 @@ C69's generator for each successive dimension, or set every
 dimension to 16+v, or alternate 64+v and 1.
 
 All 12 groups per CPU passed cost and replay checks. At n=129
-the planner evaluates 357,760 possible splits and the checker
-replays only the 128 chosen products. The cost and split
-tables use 266,256 bytes in total.
+the planner evaluated 357,760 possible splits and the checker
+replayed only the 128 chosen products. The timings at 129 describe the
+table that the polygon partition has replaced for this length.
 
 | Fixture | AMD plan | AMD check | Intel plan | Intel check |
 |---|---:|---:|---:|---:|
