@@ -11248,3 +11248,38 @@ multi-index eᵢ+eⱼ. Feed native batches from a contiguous span
 of triples starting after one guard scalar. All 106,652 fields
 matched exactly at the dyadic scale. A compile probe rejected
 batch width 16.
+
+## Boost.Interval elementary functions
+
+For [elementary enclosures](interval-elementary.md) use the
+[Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Interval](https://github.com/boostorg/interval/tree/45c33f547d458f3177131010203db93724faedfb/include/boost/numeric/interval)
+`transc.hpp`, `rounded_transc.hpp`, `rounding.hpp`, `hw_rounding.hpp`
+and `constants.hpp`. The independent high-precision check uses
+[Boost.Multiprecision cpp_bin_float.hpp](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp).
+These sources use the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+
+Use the [exact matrix panel procedure](#boostqvm-exact-integer-matrices)
+on AMD with additional GCC flags `-frounding-math -fno-fast-math`.
+Select `interval<double, policies<save_state<rounded_transc_std<double>>,
+checking_base<double>>>`. Emit input and result bit patterns, ignoring
+the sign of zero in comparisons. Separately compute a high-precision
+point result, convert it to binary64 and compare the converted value
+back at high precision. Take the neighbor in the direction of the
+difference to obtain a bracketing pair. Require the Kiln bounds to
+contain the pair. Report additional width and Boost.Interval coverage
+separately. This finite-precision cross-check complements the proof.
+The hardware rounding policy depends on system math behavior.
+
+Use a common point panel. Take k/16 for k = −12,800…12,800. For
+each exponent field 0…2,046 use both signs with fraction field 1.
+Then take 4,096 words of the [tail recurrence](#boostaccumulators-weighted-tails)
+seeded with 20261230. Reinterpret the updated words as binary64,
+keeping finite inputs, for 33,790 points in total.
+
+For E289 use `cpp_bin_float_100` for exp, with analytic brackets
+for |x| < 2⁻⁵⁵, x ≤ −1075 and x ≥ 1024 as in the
+[exponential proof](interval-elementary.md#e289--natural-exponential).
+Kiln matched all 33,790 pairs. Boost.Interval matched 32,779 and
+missed coverage of 371 pairs. For example, both of its bounds at
+−705.25 were the lower neighbor of the high-precision result.
