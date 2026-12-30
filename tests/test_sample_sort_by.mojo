@@ -22,6 +22,10 @@ def _check[mode: Int](n: Int, pattern: Int) raises:
             key = (n - i) // 3
         elif pattern == 4 and i % 23:
             key = 0
+        elif pattern >= 5 and i % (n // 64) == n // 128:
+            # At the 64 sample midpoints, force a repeated low, middle
+            # or high cut. Leave all five ranks among the other keys.
+            key = 5 * i + (pattern - 5)
         source.append(SampleTag(key, i))
     var expected = List[SampleTag](capacity=n)
     for i in range(n):
@@ -52,6 +56,12 @@ def test_reference() raises:
     _check[0](262151, 0)
     _check[1](131075, 1)
     _check[2](196613, 4)
+
+
+def test_repeated_cuts() raises:
+    for pattern in range(5, 10):
+        _check[2](4096, pattern)
+    _check[2](262144, 7)
 
 
 def test_projected_and_failures() raises:

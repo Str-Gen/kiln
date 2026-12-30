@@ -607,15 +607,37 @@ def _ordered_destinations[
         var p = _worker_count(n, workers)
         var b = max(8, 2 * p)
         var plan = OrderedSplitters[Order](keys, b)
-        for i in range(n):
-            destinations.append(plan.bucket(keys[i]))
+        # Mark the start of each repeated equivalence class. At most
+        # 64 buckets, so even the final bucket has a valid bit index.
+        var cuts = plan.cuts()
+        var repeated = UInt64(0)
+        for j in range(b - 2):
+            if not Order.less(cuts[j], cuts[j + 1]) and (
+                j == 0 or Order.less(cuts[j - 1], cuts[j])
+            ):
+                repeated |= UInt64(1) << UInt64(j)
+        if repeated == 0:
+            for i in range(n):
+                destinations.append(plan.bucket(keys[i]))
+        else:
+            for i in range(n):
+                var bucket = plan.bucket(keys[i])
+                # Lower bound already excludes cut < key. The next
+                # bucket would be empty, so give it just these ties.
+                if (repeated >> UInt64(bucket)) & 1 and not Order.less(
+                    keys[i], cuts[bucket]
+                ):
+                    bucket += 1
+                destinations.append(bucket)
         var offsets = _bucket_destinations(destinations, b)
         for i in range(n):
             indices[destinations[i]] = i
         var ptr = indices.unsafe_ptr()
 
-        def finish(block: Int) {b, p, offsets, ptr, before}:
+        def finish(block: Int) {b, p, offsets, ptr, before, repeated}:
             for j in range(block, b, p):
+                if j and (repeated >> UInt64(j - 1)) & 1:
+                    continue
                 var start = offsets[j]
                 var size = offsets[j + 1] - start
                 if size > 1:

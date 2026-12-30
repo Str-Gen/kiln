@@ -223,11 +223,20 @@ moves user records. Workers sort disjoint ranges of indices.
 An adjacent inversion check returns early for ordered keys.
 For n below 4,096 sort indices directly. Otherwise choose
 max(8, 2p) buckets for p workers and stably group source indices
-by the number of cuts strictly before their keys. Keys from
-earlier buckets precede keys from later buckets. Equivalent keys
-stay in the same bucket and retain input order through stable
-sorting within it. Invert this gather permutation, then apply
-it to records on the caller after joining all workers.
+by the number of cuts strictly before their keys. An exception
+inside the sort handles skew. For a run of equivalent cuts starting
+at j, bucket j+1 is normally empty. Place keys equivalent to the
+cut there, leaving only strictly earlier keys in bucket j. Lower
+bound already establishes that the cut does not precede the key,
+so only the reverse comparison is needed. A 64-bit mask marks
+these run starts. No further sorting is needed in j+1.
+
+Keys from earlier buckets precede keys from later buckets.
+Equivalent keys stay together and retain input order through stable
+distribution and any stable sort within a bucket. Invert this
+gather permutation and apply it to records on the caller after
+joining all workers. The public bucket and scatter operations
+retain their original lower-bound rules.
 
 Use O(1+n log(n+1)) worst-case work and O(1+n) auxiliary storage,
 including all index arrays, any projected keys and local sort
