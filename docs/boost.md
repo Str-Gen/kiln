@@ -146,14 +146,15 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `hof` | Implemented | [Composition, written-order flow, flipping and partial application](function-adapters.md) | Variadic adapters and overload sets |
+| `hof` | Implemented | [Composition, written-order flow, flipping and partial application](function-adapters.md), [variadic unpacking and prefix binding](tuple-calls.md) | Overload sets |
 | `bind`, `function`, `function_types`, `functional`, `lambda`, `lambda2`, `local_function`, `openmethod`, `phoenix`, `proto`, `type_erasure`, `yap` | Absent | — | — |
 
 ## Generic programming
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `callable_traits`, `concept_check`, `describe`, `foreach`, `fusion`, `hana`, `metaparse`, `move`, `mp11`, `mpl`, `parameter`, `pfr`, `preprocessor`, `static_assert`, `tti`, `type_index`, `type_traits`, `typeof`, `vmd` | Absent | — | — |
+| `fusion` | Implemented | [Tuple permutations and fused invocation](tuple-calls.md) | Heterogeneous sequence views |
+| `callable_traits`, `concept_check`, `describe`, `foreach`, `hana`, `metaparse`, `move`, `mp11`, `mpl`, `parameter`, `pfr`, `preprocessor`, `static_assert`, `tti`, `type_index`, `type_traits`, `typeof`, `vmd` | Absent | — | — |
 
 ## Language support and testing
 

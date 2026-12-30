@@ -139,6 +139,7 @@ See the last row for the latest reviewed F-series group.
 | F281–F284 | [Saved paths, selective reset and event-aware entry](state-history.md) | [Wave 71](f-series/review-wave71.md) |
 | F285–F288 | [Priority changes, one-shot listeners, bounded recursion and deferred removal](signal-delivery.md) | [Wave 72](f-series/review-wave72.md) |
 | F289–F292 | [Typed windows, checked layouts, aligned scratch and reuse](aligned-scratch.md) | [Wave 73](f-series/review-wave73.md) |
+| F293–F296 | [Borrowed unpacking, move-only permutations, prefix binding and fused calls](tuple-calls.md) | [Wave 74](f-series/review-wave74.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

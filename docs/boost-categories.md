@@ -20,7 +20,7 @@ API to qualify. The same module can appear in several rows.
 | `Containers` | 18/24 | `bimap`, `bloom`, `circular_buffer`, `container`, `gil`, `graph`, `icl`, `intrusive`, `json`, `multi_array`, `multi_index`, `poly_collection`, `property_map`, `property_tree`, `ptr_container`, `static_string`, `unordered`, `url` |
 | `Coroutines` | 0/1 | — |
 | `Correctness` | 1/7 | `safe_numerics` |
-| `Data` | 13/22 | `bimap`, `container`, `geometry`, `heap`, `histogram`, `icl`, `json`, `multi_index`, `polygon`, `property_tree`, `ptr_container`, `url`, `uuid` |
+| `Data` | 14/22 | `bimap`, `container`, `fusion`, `geometry`, `heap`, `histogram`, `icl`, `json`, `multi_index`, `polygon`, `property_tree`, `ptr_container`, `url`, `uuid` |
 | `Data structures` | 1/1 | `dynamic_bitset` |
 | `Domain` | 5/5 | `chrono`, `crc`, `date_time`, `units`, `uuid` |
 | `Emulation` | 1/14 | `scope` |
@@ -33,7 +33,7 @@ API to qualify. The same module can appear in several rows.
 | `Iterators` | 4/6 | `gil`, `graph`, `iterator`, `tokenizer` |
 | `Math` | 20/21 | `accumulators`, `decimal`, `endian`, `geometry`, `histogram`, `int128`, `integer`, `math`, `multi_array`, `multiprecision`, `numeric/conversion`, `numeric/interval`, `numeric/odeint`, `numeric/ublas`, `polygon`, `qvm`, `random`, `ratio`, `rational`, `safe_numerics` |
 | `Memory` | 2/3 | `align`, `pool` |
-| `Metaprogramming` | 1/15 | `hof` |
+| `Metaprogramming` | 2/15 | `fusion`, `hof` |
 | `Miscellaneous` | 8/15 | `charconv`, `convert`, `endian`, `lexical_cast`, `logic`, `numeric/conversion`, `program_options`, `timer` |
 | `Parsing` | 1/2 | `parser` |
 | `Patterns` | 3/5 | `flyweight`, `scope`, `signals2` |
@@ -62,8 +62,8 @@ The 158 metadata files contain 175 records and 30 distinct category names.
 Of those modules, 71 have more than one tag. The
 [Headers build target](https://github.com/boostorg/headers/tree/95930ca8f5d144fe345a2ad7a2a7728b8c3e5cd5)
 has no category file. It still counts in the README. Adding these rows
-would yield 118 of 255 module and category pairs, including repeated
-modules. The distinct module count is **73/159**.
+would yield 120 of 255 module and category pairs, including repeated
+modules. The distinct module count is **74/159**.
 
 A second reading at the
 [December 27 reference revision](https://github.com/boostorg/boost/tree/6934358351116f9308d3893b63a2f1512dd74613)

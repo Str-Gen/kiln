@@ -1,5 +1,7 @@
 # Function composition and binding
 
+For heterogeneous arguments, see [tuple calls](tuple-calls.md).
+
 These four adapters own their callbacks. Each result is itself a
 callable, with input and result types inferred from the stages.
 The number of calls follows demand. Creating an adapter runs no

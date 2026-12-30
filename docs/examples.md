@@ -125,6 +125,10 @@ Check each numerical contract for floating-point options such as
 | [Lay out a padded record](aligned-scratch.md#f290--compute-a-checked-layout) | `example-checked-layout` |
 | [Initialize a prefix of aligned storage](aligned-scratch.md#f291--manage-a-live-prefix) | `example-aligned-scratch` |
 | [Retain bounded scratch capacity](aligned-scratch.md#f292--grow-and-reuse-scratch-storage) | `example-scratch-reuse` |
+| [Call with borrowed fields](tuple-calls.md#f293--unpack-borrowed-fields) | `example-tuple-unpack` |
+| [Permute a heterogeneous tuple](tuple-calls.md#f294--permute-owned-arguments) | `example-tuple-permutation` |
+| [Bind a tuple of arguments](tuple-calls.md#f295--bind-a-tuple-prefix) | `example-tuple-partial` |
+| [Adapt a function to one tuple](tuple-calls.md#f296--fuse-the-call-signature) | `example-tuple-fused` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

@@ -31,10 +31,10 @@ counts each module once. Follow a family for APIs and gaps, or see
 | [System and application support](docs/boost.md#system-and-application-support) | 7/13 |
 | [Memory and value types](docs/boost.md#memory-and-value-types) | 1/7 |
 | [Functions and expressions](docs/boost.md#functions-and-expressions) | 1/13 |
-| [Generic programming](docs/boost.md#generic-programming) | 0/19 |
+| [Generic programming](docs/boost.md#generic-programming) | 1/19 |
 | [Language support and testing](docs/boost.md#language-support-and-testing) | 2/20 |
 | [Accelerators and bindings](docs/boost.md#accelerators-and-bindings) | 0/3 |
-| **Total** | **73/159** |
+| **Total** | **74/159** |
 
 ## Quick start
 
