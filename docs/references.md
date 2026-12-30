@@ -13028,3 +13028,11 @@ of the E385 matrix, restoring the odd endpoint. Native
 tests include arbitrary coefficients and independent
 impulse responses. Both panels compare 186,260 values
 with the same width and error requirements.
+
+For E387 apply E385 recursively to the leading
+ceil(n/2) samples, stopping when fewer than two
+remain. Compare the entire packed result against
+`HaarPyramid[width](x).coefficients()`. All 186,260
+values matched within budget. Separately test every
+legal partial depth on selected lengths, band origins,
+invalid depths and reconstruction.

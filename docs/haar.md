@@ -52,3 +52,43 @@ can include edited coefficients. Reconstruction can
 overflow even if all coefficients fit.
 
 [Edited detail](../examples/haar_synthesis.mojo) · [Tests](../tests/test_haar_synthesis.mojo)
+
+## E387 · Multilevel decomposition
+
+`HaarPyramid[width](samples, levels=-1)` owns an
+independent packed transform. Use −1 to continue until
+at most one low remains. A specific depth must be
+between zero and this maximum inclusive. Reject any
+other value with `HaarError.level`. Empty and singleton
+have maximum depth zero. Even the identity at depth
+zero checks all samples for finiteness. Propagate E385
+errors from each level in increasing order.
+
+With input length n, the active prefix at depth k
+has size nₖ = ceil(n/2ᵏ), zero for empty input. Each
+step replaces only the preceding prefix with the
+next low and detail bands. Outside that prefix all
+earlier details remain unchanged. Consequently the
+packed order is the deepest approximation followed by
+details from coarsest to finest. For n > 0 use
+1 + ((n−1) >> k) to find nₖ without rounding overflow.
+
+* `len(p)` and `p.levels()` give n and the depth.
+* `p.coefficients()` and `p.approximation()` borrow
+  all coefficients and the final low band respectively.
+* `p.detail(k)` borrows [nₖ,nₖ₋₁) for 1 ≤ k ≤ depth.
+  Any other index raises `HaarError.level`.
+
+These queries take O(1). The immutable spans require
+the original pyramid to remain alive and unchanged.
+Copying the pyramid duplicates the storage. The
+`reconstruct()` method returns a new list by applying
+E386 to each prefix in reverse order. It preserves
+the pyramid and spans, including on overflow. Empty
+gives empty. The geometric sum of prefix lengths is
+less than 2n plus the depth. Analysis, reconstruction
+and copy each take O(n+1) time and space. Orthogonality
+follows by composition, with each step an identity on
+the untouched suffix.
+
+[Level example](../examples/haar_pyramid.mojo) · [Tests](../tests/test_haar_pyramid.mojo)

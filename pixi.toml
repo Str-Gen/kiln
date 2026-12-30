@@ -1214,6 +1214,7 @@ example-e-series = { depends-on = [
     "example-inverse-stereographic",
     "example-haar-analysis",
     "example-haar-synthesis",
+    "example-haar-pyramid",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1602,6 +1603,7 @@ test-e-series = { depends-on = [
     "test-inverse-stereographic",
     "test-haar-analysis",
     "test-haar-synthesis",
+    "test-haar-pyramid",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1911,6 +1913,8 @@ example-haar-analysis = "mojo run --fp-mode contract=off -I src examples/haar_an
 test-haar-analysis = "mojo run --fp-mode contract=off -I src tests/test_haar_analysis.mojo"
 example-haar-synthesis = "mojo run --fp-mode contract=off -I src examples/haar_synthesis.mojo"
 test-haar-synthesis = "mojo run --fp-mode contract=off -I src tests/test_haar_synthesis.mojo"
+example-haar-pyramid = "mojo run --fp-mode contract=off -I src examples/haar_pyramid.mojo"
+test-haar-pyramid = "mojo run --fp-mode contract=off -I src tests/test_haar_pyramid.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

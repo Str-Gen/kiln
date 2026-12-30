@@ -9,6 +9,7 @@ enum HaarError(Equatable, ImplicitlyCopyable, Writable):
 
     case nonfinite
     case overflow
+    case level
 
 
 comptime _H = Float64(0.707106781186547524400844362104849)
@@ -142,3 +143,95 @@ def haar_synthesis[
     var result = List[Float64](length=len(bands), fill=0)
     _synthesize[width](bands, MutSpan(result))
     return result^
+
+
+def _prefix(n: Int, level: Int) -> Int:
+    return 0 if n == 0 else 1 + ((n - 1) >> level)
+
+
+struct HaarPyramid[width: Int = 4](Copyable, Movable, Sized):
+    """Own a sequence of nested low-band transforms. Copies are independent."""
+
+    var _data: List[Float64]
+    var _levels: Int
+
+    def __init__(
+        out self, samples: ImmSpan[Float64, _], levels: Int = -1
+    ) raises HaarError:
+        """Analyze a borrowed signal in O(n+1) time and space.
+
+        Choose -1 for all levels or 0 through ceil(log2(n)) for n>1.
+        Empty and singleton permit depth zero. Reject other depths and
+        apply haar_analysis checks at each stage, including finite input
+        at depth zero.
+        """
+        comptime assert Self.width in (1, 2, 4, 8, 16), "invalid Haar width"
+        var n = len(samples)
+        var depth = 0
+        var live = n
+        while live > 1:
+            live -= live // 2
+            depth += 1
+        if levels < -1 or levels > depth:
+            raise HaarError.level
+        var count = depth if levels == -1 else levels
+        var data = List[Float64](length=n, fill=0)
+        if count == 0:
+            for i in range(n):
+                data[i] = _carry(samples[i])
+        else:
+            _analyze[Self.width](samples, MutSpan(data))
+            if count > 1:
+                var scratch = List[Float64](length=_prefix(n, 1), fill=0)
+                for k in range(1, count):
+                    var size = _prefix(n, k)
+                    _analyze[Self.width](data[:size], MutSpan(scratch)[:size])
+                    MutSpan(data)[:size].copy_from(scratch[:size])
+        self._data = data^
+        self._levels = count
+
+    def __len__(self) -> Int:
+        """Return the input and coefficient count in O(1)."""
+        return len(self._data)
+
+    def levels(self) -> Int:
+        """Return the number of transformed bands in O(1)."""
+        return self._levels
+
+    def coefficients(self) -> ImmSpan[Float64, origin_of(self._data[0])]:
+        """Borrow all coefficients in O(1) while the owner stays alive."""
+        return ImmSpan(self._data)
+
+    def approximation(self) -> ImmSpan[Float64, origin_of(self._data[0])]:
+        """Borrow the residual low band in O(1), empty for empty input."""
+        return self.coefficients()[: _prefix(len(self), self._levels)]
+
+    def detail(
+        self, level: Int
+    ) raises HaarError -> ImmSpan[Float64, origin_of(self._data[0])]:
+        """Borrow detail 1 (finest) through levels(), else raise level. O(1)."""
+        if level < 1 or level > self._levels:
+            raise HaarError.level
+        return self.coefficients()[
+            _prefix(len(self), level) : _prefix(len(self), level - 1)
+        ]
+
+    def _restore(
+        self, var data: List[Float64]
+    ) raises HaarError -> List[Float64]:
+        if self._levels == 0:
+            return data^
+        var scratch = List[Float64](length=len(data), fill=0)
+        for k in range(self._levels - 1, -1, -1):
+            var size = _prefix(len(data), k)
+            _synthesize[Self.width](data[:size], MutSpan(scratch)[:size])
+            if k > 0:
+                MutSpan(data)[:size].copy_from(scratch[:size])
+        return scratch^
+
+    def reconstruct(self) raises HaarError -> List[Float64]:
+        """Own n reconstructed samples in O(n+1) time and space.
+
+        Preserve all borrows. Empty gives empty. Propagate any overflow.
+        """
+        return self._restore(self._data.copy())
