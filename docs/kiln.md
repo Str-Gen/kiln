@@ -155,6 +155,7 @@ stems. The initializer remains the compatibility layer.
 | F417–F420 Numeric IP prefixes | `IPv4Network`, `IPv6Network` | [Canonical networks, exact text and bounded batch membership](ip-network.md) |
 | F421–F424 Composite archives | `ArchivePair`, `ArchiveTuple`, `ArchiveVariant`, `ArchiveTable` | [Field order, wire tags, item budgets and rollback](archive.md) |
 | F425–F428 Graphviz ports | `DOTPort`, `DOTEndpoint`, `read_dot_endpoint`, `write_dot_document` | [Port-qualified endpoints, strict updates and flattened output](read-graphviz.md) |
+| F429–F431 Windows filename views | `WindowsPath` | [Borrowed filename, parent, stem and extension](windows-path.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

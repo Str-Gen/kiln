@@ -261,6 +261,9 @@ Check each numerical contract for floating-point options such as
 | [Parse a quoted port](read-graphviz.md#f426--endpoint-descriptors) | `example-dot-endpoint` |
 | [Resolve ports on edge chains](read-graphviz.md#f427--port-qualified-edge-chains) | `example-dot-port-chains` |
 | [Write a flattened DOT document](read-graphviz.md#f428--emit-a-flattened-document) | `example-write-dot-document` |
+| [Borrow a Windows filename](windows-path.md#f429--filename) | `example-windows-filename` |
+| [Find the Windows parent path](windows-path.md#f430--parent-path) | `example-windows-parent` |
+| [Split a Windows extension](windows-path.md#f431--stem-and-extension) | `example-windows-extension` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

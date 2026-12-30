@@ -173,6 +173,7 @@ See the last row for the latest reviewed F-series group.
 | F417–F420 | [Canonical networks, exact text and bounded batch membership](ip-network.md) | [Wave 105](f-series/review-wave105.md) |
 | F421–F424 | [Field order, wire tags, item budgets and rollback](archive.md) | [Wave 106](f-series/review-wave106.md) |
 | F425–F428 | [Port-qualified endpoints, strict updates and flattened output](read-graphviz.md) | [Wave 107](f-series/review-wave107.md) |
+| F429–F431 | [Borrowed filename, parent, stem and extension](windows-path.md) | [Wave 108 (partial)](f-series/review-wave108.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
