@@ -9,12 +9,15 @@ from ._regex_compile import (
     RegexError,
     RegexGroup,
     _FORK,
+    _CHOICE,
+    _TAG,
     _BEGIN,
     _END,
     _ANY,
     _ACCEPT,
 )
 from .byte_split import ByteRange
+from ._regex_capture import RegexMatch, _capture
 from ._lane_search import _Equals, _find_lane
 
 
@@ -71,7 +74,10 @@ def _scan[
                     seen[pc] = i
                     var step = program.states[pc]
                     var code = step.code
-                    if code == _FORK:
+                    if code == _TAG:
+                        pc = step.next
+                        continue
+                    if code == _FORK or code == _CHOICE:
                         stack.append(step.other)
                         pc = step.next
                         continue
@@ -112,7 +118,7 @@ def _scan[
 def _plain(program: _Program) -> Bool:
     for i in range(1, len(program.states)):
         var c = program.states[i].code
-        if c < 0 or c >= 256:
+        if c != _TAG and (c < 0 or c >= 256):
             return False
     return len(program.states) > 1
 
@@ -168,9 +174,11 @@ struct ByteRegex(Copyable, Movable):
         if _plain(self._forward):
             var literal = List[UInt8](capacity=len(self._forward.states) - 1)
             for i in range(1, len(self._forward.states)):
-                literal.append(UInt8(self._forward.states[i].code))
+                if self._forward.states[i].code != _TAG:
+                    literal.append(UInt8(self._forward.states[i].code))
             self._literal = ArcPointer(BoyerMoorePattern(literal))
-            self._forward = _Program()
+            if not len(groups):
+                self._forward = _Program()
             self._reverse = _Program()
         else:
             self._reverse = _Program(pattern, groups, reverse=True)
@@ -190,6 +198,23 @@ struct ByteRegex(Copyable, Movable):
         if number <= 0 or number > len(self._groups):
             raise RegexError.invalid_capture(number)
         return self._groups[number - 1]
+
+    def capture_full(self, data: ImmSpan[UInt8, _]) -> Optional[RegexMatch]:
+        """Capture a whole input, even empty. None if it does not match.
+
+        Own all offsets. For s states, g groups and peak w consuming
+        paths, O((n+1)(s+1+gw)) time and O(s+1+gw) auxiliary space.
+        """
+        var hit = ByteRange(0, len(data))
+        if not self.group_count():
+            if self.full_match(data):
+                return RegexMatch(hit, [])
+            return None
+        return _capture(self._forward, self.group_count(), data, hit)
+
+    def capture_full(self, data: StringSpan) -> Optional[RegexMatch]:
+        """Capture the whole UTF-8 byte sequence under the byte-span rules."""
+        return self.capture_full(data.as_bytes())
 
     def full_match(self, data: ImmSpan[UInt8, _]) -> Bool:
         """Match all n bytes in O((n+1)(m+1)) time and O(m+1) space."""

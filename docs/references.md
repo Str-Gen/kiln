@@ -10635,3 +10635,25 @@ Keep backreferences in the pattern outside the comparison.
   otherwise. All 29,952 count and span rows matched. Use pinned
   String.count only on patterns with no escaped or bracketed
   parentheses. Native tests check parent IDs independently.
+- F230 uses [regex_match.hpp](https://github.com/boostorg/regex/blob/a640597d6e118bf76ca2067b629fa1336f58409a/include/boost/regex/v5/regex_match.hpp)
+  and [match_results.hpp](https://github.com/boostorg/regex/blob/a640597d6e118bf76ca2067b629fa1336f58409a/include/boost/regex/v5/match_results.hpp).
+  Require a complete match. Use normal ordered alternatives and greedy
+  quantifiers within the fixed span. For each of the patterns below
+  enumerate lengths 0…7 and all ternary words over a,b,c in
+  least-significant-trit-first order. Compare success, whole and
+  numbered ranges, using −1,−1 for absent. All 59,040 rows matched.
+
+```text
+(a|aa)(a?)    (aa|a)(a)     (a*)(a*)     (a*)(a)
+((a)b|a)c     ((a)|(b))+    ((a)?b)*     (a?)(b?)
+(a*)(a|b)*    ((a|ba)b?)+   (a|aa)*      ((ab)|(ba))*
+((a+)|(b+))+  (a*)(b*)(c?)  (([ab])b?)*  (a?)(b|a)*
+((a*)b)?      (^)(.*)($)
+```
+
+The [capture policy](regex-captures.md#f230--captured-spans)
+differs from POSIX subexpression maximization for ambiguous
+partitions. For instance, Boost `match_posix` gives the first
+group in `(a|aa)(a?)` both bytes of `aa`. Boost's ordinary mode
+can also report a final empty iteration for `(a*)*` on `aaa`.
+That nullable loop is checked independently in the native suite.

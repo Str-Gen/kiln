@@ -35,6 +35,8 @@ comptime _FORK = -2
 comptime _BEGIN = -3
 comptime _END = -4
 comptime _ANY = -5
+comptime _CHOICE = -6
+comptime _TAG = -7
 
 
 @fieldwise_init
@@ -206,19 +208,33 @@ struct _Program(Copyable, Movable):
         if a.entry < 0:
             return b
         var n = len(self.states)
-        self.states.append(_State(_FORK, a.entry, b.entry))
+        self.states.append(_State(_CHOICE, a.entry, b.entry))
         self.states[a.tail].next = b.head
         return _Fragment(
             n, a.head, b.tail, a.required if a.required == b.required else -1
         )
 
-    def _repeat(mut self, a: _Fragment, op: UInt8) -> _Fragment:
+    def _group(mut self, a: _Fragment, number: Int) -> _Fragment:
+        # Positive opens, negative closes. Both are epsilon transitions.
+        var n = len(self.states)
+        self.states.append(_State(_TAG, a.entry, number))
+        self.states.append(_State(_TAG, -1, -number))
+        self._link(a, n + 1)
+        return _Fragment(n, n + 1, n + 1, a.required)
+
+    def _repeat(mut self, a: _Fragment, op: UInt8, grouped: Bool) -> _Fragment:
         var n = len(self.states)
         self.states.append(_State(_FORK, -1, a.entry))
         if op == 63:
             self.states[a.tail].next = n
             return _Fragment(n, a.head, n, -1)
         self._link(a, n)
+        if grouped and op == 42:
+            # Separate entry and loop decisions let a nullable body
+            # participate once at entry without revisiting a state.
+            self.states.append(_State(_FORK, -1, a.entry))
+            self.states[n].next = n + 1
+            return _Fragment(n + 1, n, n + 1, -1)
         return _Fragment(
             a.entry if op == 43 else n, n, n, a.required if op == 43 else -1
         )
@@ -236,7 +252,8 @@ struct _Program(Copyable, Movable):
         *,
         reverse: Bool,
     ) raises RegexError:
-        # States, class tables and group depth are each bounded by m+1.
+        # At most 2m+1 states, m classes and m frames. A grouped star
+        # can use two forks. The largest of these byte bounds is frames.
         if len(p) >= Int.max // size_of[_Frame]():
             raise RegexError.too_large()
         self = Self()
@@ -272,6 +289,7 @@ struct _Program(Copyable, Movable):
                 term = self._choice(frame)
                 if not reverse:
                     groups[frame.number - 1].pattern.stop = i + 1
+                    term = self._group(term, frame.number)
                 frame = stack.pop()
                 i += 1
             else:
@@ -279,7 +297,7 @@ struct _Program(Copyable, Movable):
             if i < len(p) and _quantifier(p[i]):
                 if c == 94 or c == 36:
                     raise RegexError.quantifier(i)
-                term = self._repeat(term, p[i])
+                term = self._repeat(term, p[i], c == 41 and not reverse)
                 i += 1
             # A literal required by either side of concatenation is
             # necessary for a match. Union only keeps a common byte.

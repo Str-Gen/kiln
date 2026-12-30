@@ -24,3 +24,40 @@ opened and closed once, so compiling m bytes still takes O(m+1)
 time and space. Both queries take O(1) time and space. The g
 records take O(g+1) persistent space even if literal search can
 discard the compiled automata.
+
+## F230 · Captured spans
+
+[Example](../examples/regex_capture.mojo) · [Tests](../tests/test_regex_capture.mojo)
+
+`capture_full(data)` accepts a byte span or string span. Return an
+owned `RegexMatch` only if the pattern matches the complete input,
+including an empty input for nullable patterns. Its `whole()` and
+`group(0)` name that range. `group_count()` excludes zero. For
+1 ≤ k ≤ g, `group(k)` returns a present range for a participating
+group, including a zero-length match. It returns None for a group
+never visited. A negative or larger index raises
+`RegexError.invalid_capture(k)`. Access is O(1). Copying the
+independent result takes O(g+1) time and space.
+
+For a fixed whole span, consider alternatives in written order and
+try the body of a quantifier before exiting it. Select the first
+successful path with these priorities. A repeated capture retains
+its last participating iteration. A nested group skipped on a later
+iteration retains its previous value. At a single byte boundary a
+path cannot revisit an instruction. A star has separate entry and
+loop decisions, allowing one initial empty iteration but preventing
+another empty iteration from overwriting a consuming capture. For
+example, `(a|aa)(a?)` on `aa` gives one byte to each group, and
+`(a*)*` on `aaa` keeps the three-byte capture.
+
+The forward Thompson program records open and close tags. At each
+position ordered threads traverse zero-byte transitions depth first.
+A branch saves a rollback point for tag updates. Restore it before
+the alternate branch. Earlier arrival at an instruction dominates
+all later arrivals there because tag values never affect future
+transitions. Only consuming transitions need to carry a snapshot
+to the next position. Two reusable banks hold the current and next
+threads. For s instructions, g groups and peak w consuming paths
+at one position, a length-n match takes O((n+1)(s+1+gw)) time and
+O(s+1+gw) auxiliary space. Here w ≤ s. The stack and rollback logs
+are bounded by s. There is no recursive backtracking.
