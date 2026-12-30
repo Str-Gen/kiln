@@ -13076,3 +13076,10 @@ four empty slices. Use ordinary values in the external control.
 Native tests compare field types to stdlib TypeList.Slice and
 check destruction of omitted and returned move-only fields.
 All 655,360 slices agreed on length and contents.
+
+F354 splits the triple into a two-field prefix and one-field
+suffix. Compare length and every field with Fusion join and
+for_each. Join in both orders, double the prefix, prepend an
+empty tuple to the suffix, append one to the prefix and join
+two empty tuples. All 393,216 records matched. Also compare
+with consuming Tuple.concat on fresh copies in native tests.

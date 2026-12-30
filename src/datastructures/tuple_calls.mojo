@@ -198,3 +198,39 @@ def fused[
     the same bounds, lifetime, result and error behavior as unpack.
     """
     return {f^}
+
+
+@fieldwise_init
+struct _Joint[A: __TupleLike, B: __TupleLike, oa: ImmOrigin, ob: ImmOrigin](
+    Copyable, Movable, Sized
+):
+    """Two borrowed tuples, indexed as one."""
+
+    var _left: Pointer[Self.A, Self.oa]
+    var _right: Pointer[Self.B, Self.ob]
+    comptime Fields = TypeList._Concat[
+        Self.A.__element_types, Self.B.__element_types
+    ]()
+
+    def __len__(self) -> Int __accesses(none Self.oa, none Self.ob):
+        """Return the combined arity in O(1)."""
+        return Self.Fields.length
+
+    def __getitem_param__[i: Int](self) -> ref[Self.oa, Self.ob] Self.Fields[i]:
+        """Borrow field i in O(1) for a constant 0 <= i < len(self)."""
+        comptime assert 0 <= i < Self.Fields.length
+        comptime if i < _Arity[Self.A]:
+            return rebind[Self.Fields[i]](self._left[][i])
+        else:
+            return rebind[Self.Fields[i]](self._right[][i - _Arity[Self.A]])
+
+
+def tuple_join[
+    oa: ImmOrigin, ob: ImmOrigin, A: __TupleLike, B: __TupleLike
+](ref[oa] left: A, ref[ob] right: B) -> _Joint[A, B, oa, ob]:
+    """Borrow two possibly empty tuples in left-to-right order.
+
+    O(1) time and storage. Keep both owners alive and unchanged through
+    the final use of the view or its fields. Neither operand is consumed.
+    """
+    return {Pointer(to=left), Pointer(to=right)}

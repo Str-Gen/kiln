@@ -19,3 +19,21 @@ field to an optional slot, take each selected slot once and drop
 any unselected values when the slots go out of scope. Use O(1+n)
 time and inline temporary slots for n fields. The adapter does
 not allocate on the heap. Drop order is unspecified.
+
+## F354 · Join two borrowed tuples
+
+`tuple_join(left, right)` returns a read-only view over both owners.
+For arities p and q, `len(view)` is p+q. Access `view[i]` with a
+compile-time index in [0,p+q). A position below p names the same
+field in left. A later position names field i−p in right. Both
+empty and identical operands are allowed. Each reference keeps
+the original field type, including nested tuples and move-only
+payloads. Use the standard library's consuming `Tuple.concat`
+when an independent owner is needed.
+
+Both owners must outlive the view and all references read from it.
+Finish using these borrows before moving or replacing either owner.
+Joining, copying the view, reading its length and accessing a field
+each take constant time and space. The view stores two pointers.
+Compile-time type concatenation and index selection perform no
+field copies, transfers, allocation or run-time branching.

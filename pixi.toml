@@ -360,6 +360,7 @@ test-f-series = { depends-on = [
     "test-continuous-intersection",
     "test-continuous-membership",
     "test-tuple-slice",
+    "test-tuple-join",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -715,6 +716,7 @@ example-f-series = { depends-on = [
     "example-continuous-intersection",
     "example-continuous-membership",
     "example-tuple-slice",
+    "example-tuple-join",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1422,6 +1424,8 @@ test-continuous-membership = "mojo run -I src tests/test_continuous_membership.m
 example-continuous-membership = "mojo run -I src examples/continuous_membership.mojo"
 test-tuple-slice = "mojo run -I src tests/test_tuple_slice.mojo"
 example-tuple-slice = "mojo run -I src examples/tuple_slice.mojo"
+test-tuple-join = "mojo run -I src tests/test_tuple_join.mojo"
+example-tuple-join = "mojo run -I src examples/tuple_join.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

@@ -1161,7 +1161,14 @@ from .borrowed import JoinedView, sliced_view, map_keys, map_values
 from .indirected import indirected
 from .shared_traversal import SharedTraversal
 from .function_adapters import compose, flow, flip, partial
-from .tuple_calls import TuplePermutation, TupleSlice, bind_front, fused, unpack
+from .tuple_calls import (
+    TuplePermutation,
+    TupleSlice,
+    bind_front,
+    fused,
+    tuple_join,
+    unpack,
+)
 from .sequence_builder import BuilderError, SequenceBuilder
 from .variant_collection import VariantCollection, on_segment
 from .text_fields import (
