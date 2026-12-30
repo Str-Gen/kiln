@@ -13036,3 +13036,11 @@ remain. Compare the entire packed result against
 values matched within budget. Separately test every
 legal partial depth on selected lengths, band origins,
 invalid depths and reconstruction.
+
+For E388 start from E387. Set detail magnitudes at
+or below the binary64 cutoff 1.123 to zero. Repeat
+with larger magnitudes also reduced by that amount.
+After each edit apply the transposed filters to the
+nested prefixes in reverse order. All 372,520
+reconstructed values matched. Exact ties are covered
+separately using the value of a stored detail.

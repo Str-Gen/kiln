@@ -1,7 +1,7 @@
 """Packed Haar transforms. See docs/haar.md."""
 
 from std.collections import Array, ImmSpan, MutSpan
-from std.math import isfinite
+from std.math import isfinite, abs, copysign
 
 
 enum HaarError(Equatable, ImplicitlyCopyable, Writable):
@@ -10,6 +10,7 @@ enum HaarError(Equatable, ImplicitlyCopyable, Writable):
     case nonfinite
     case overflow
     case level
+    case threshold
 
 
 comptime _H = Float64(0.707106781186547524400844362104849)
@@ -235,3 +236,38 @@ struct HaarPyramid[width: Int = 4](Copyable, Movable, Sized):
         Preserve all borrows. Empty gives empty. Propagate any overflow.
         """
         return self._restore(self._data.copy())
+
+    def threshold[
+        soft: Bool = False
+    ](self, cutoff: Float64) raises HaarError -> List[Float64]:
+        """Reconstruct with all details of magnitude <= cutoff removed.
+
+        Soft mode also subtracts cutoff from every retained magnitude.
+        Require a finite nonnegative cutoff, including on empty input.
+        Own n samples, preserve the low band and all original borrows.
+        O(n+1) time and space. Empty gives empty. Propagate overflow.
+        """
+        if not isfinite(cutoff) or cutoff < 0:
+            raise HaarError.threshold
+        var data = self._data.copy()
+        var i = _prefix(len(self), self._levels)
+        comptime w = Self.width
+        comptime V = SIMD[.float64, w]
+        while len(data) - i >= w:
+            # Complete disjoint groups inside the copied detail suffix.
+            var x = data.unsafe_ptr().unsafe_load[width=w](i)
+            var magnitude = abs(x)
+            comptime if soft:
+                x = copysign(magnitude - V(cutoff), x)
+            data.unsafe_ptr().unsafe_store(
+                i, magnitude.gt(V(cutoff)).select(x, V(0))
+            )
+            i += w
+        while i < len(data):
+            var x = data[i]
+            if abs(x) <= cutoff:
+                data[i] = 0
+            elif soft:
+                data[i] = copysign(abs(x) - cutoff, x)
+            i += 1
+        return self._restore(data^)

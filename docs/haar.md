@@ -92,3 +92,27 @@ follows by composition, with each step an identity on
 the untouched suffix.
 
 [Level example](../examples/haar_pyramid.mojo) · [Tests](../tests/test_haar_pyramid.mojo)
+
+## E388 · Thresholded reconstruction
+
+`p.threshold(cutoff)` returns a new signal. Zero any
+detail with magnitude at most cutoff, across **all**
+levels. Keep larger details untouched. In soft mode
+`p.threshold[True](cutoff)` additionally reduces every
+retained magnitude by cutoff without changing sign.
+Both modes preserve the full approximation, the
+stored coefficients and all outstanding borrows.
+Require a finite, nonnegative cutoff, else raise
+`HaarError.threshold` even for empty input. A valid
+empty operation gives empty. Propagate reconstruction
+overflow. At depth zero the output copies the input.
+
+Process the contiguous detail suffix of a private
+copy exactly once, then synthesize the nested bands.
+Costs remain O(n+1) time and space. Orthogonality
+means the squared difference between the original
+and edited signal equals the sum of squared coefficient
+changes in exact arithmetic. Ties use the stored
+binary64 magnitudes.
+
+[Hard and soft filtering](../examples/haar_threshold.mojo) · [Tests](../tests/test_haar_threshold.mojo)
