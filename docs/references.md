@@ -10895,3 +10895,42 @@ Check the sample and each column, absolute and relative, with the
 same integer midpoint rule. All 59,392 queries agreed, including
 1,554 relative overflows. The native tests also duplicate integral
 weights into individual rows and compare against `TailSummary.mean`.
+
+## Boost.NumericConversion floating destinations
+
+For [checked floating casts](float-conversion.md) use the
+[Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use [Numeric Conversion](https://github.com/boostorg/numeric_conversion/tree/d1b479f7a4aa54d8ffb93d8dc4ee0c24670210d8/include/boost/numeric/conversion)
+`cast.hpp`, `converter.hpp`, `converter_policies.hpp` and
+`detail/converter.hpp`. The built-in integer-to-float checker
+assumes range coverage. Use direct `boost::numeric_cast` on
+integer types up to 64 bits for float and double, and a separate
+integer model for all pairs. Defer direct comparisons for binary16
+and extended integers where the built-in type assumptions differ.
+Build the external C++17 adapter with GCC 13.3 and
+`-O3 -DNDEBUG -ffp-contract=off` against the merged pinned headers.
+Compile Kiln with locked Mojo 1.3.0 and `-O3 --fp-mode contract=off`.
+
+For each signed and unsigned width 8, 16, 32, 64 and 128, and each
+destination, reset u to 20261230. Generate two consecutive words
+per q = 0…4095 using the [tail recurrence](#boostaccumulators-weighted-tails).
+Concatenate high then low, replacing these ranges before narrowing
+to the source type modulo its width in two's complement.
+
+| q | Replacement |
+|---|---|
+| 0…511 | q−256 |
+| 512…1023 | 2^floor((q−512)/4) + (q mod 4)−2 |
+| 1024…1279 | 65504 + q−1152 |
+| 1280…1535 | −65504 + q−1408 |
+| 1536…1791 | (2²⁴−1) × 2¹⁰⁴ + q−1664 |
+
+Compare to [Multiprecision](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_int.hpp)
+`checked_int256_t` magnitudes. Check the exact input range,
+then retain the high 11, 24 or 53 bits. Use `bit_test` on the
+guard bit and `lsb` to distinguish a tie from a larger residue.
+Increment on a tie with odd retained coefficient. Restore scale
+and sign, then compare the binary64 bits after widening. All
+122,880 cases agreed, including 102,884 successful conversions
+and 65,536 direct Boost calls.

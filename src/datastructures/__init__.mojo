@@ -232,6 +232,7 @@ from .degree_centrality import DegreeCentrality, degree_centrality
 from .sloan_ordering import SloanOrder, sloan_ordering
 from .edge_coloring import EdgeColoring, edge_coloring
 from .mean_cycle import MeanCycle, minimum_mean_cycle, maximum_mean_cycle
+from .float_conversion import checked_float_cast
 from .numeric_cast import (
     NumericConversionError,
     CastLanes,
