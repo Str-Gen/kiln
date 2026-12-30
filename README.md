@@ -55,7 +55,7 @@ def main() raises:
 
 Run a file with `pixi run mojo run -I src your_program.mojo`.
 For a precompiled package, run `pixi run build` and use `-I build`.
-The lockfile targets Linux x86-64. Run one test with its named task
+The lockfile targets Linux x86-64 and macOS on Apple silicon. Run one test with its named task
 in [pixi.toml](pixi.toml), or use `pixi run test` for the whole suite.
 
 See the [project map](docs/kiln.md), [development guide](AGENTS.md)
