@@ -96,5 +96,30 @@ def test_windows_policies_and_empty() raises:
     assert_equal(len(r), 0)
 
 
+def test_permuted_contiguous_suffix() raises:
+    var off = FlowBins(False, False)
+    for n in [1, 2, 3, 7, 8, 11, 15, 16, 17, 31, 32, 63, 64, 65, 257]:
+        for m in [1, 2, 5, 13]:
+            var h = MixedHistogram(
+                MixedAxes(
+                    (
+                        IntegerAxis(0, 7),
+                        IntegerAxis(0, m),
+                        IntegerAxis(0, 2),
+                        IntegerAxis(0, n),
+                    )
+                ),
+                [off, off, off, off],
+            )
+            for i in range(len(h)):
+                h._cells._data[i] = UInt64(i + 1)
+            var expect = h.project[1, 0, 2, 3]()
+            var p = h^.permute[1, 0, 2, 3]()
+            assert_equal(p._cells._data, expect._cells._data)
+            var q = p^.permute[1, 0, 2, 3]()
+            for i in range(len(q)):
+                assert_equal(q._cells._data[i], UInt64(i + 1))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

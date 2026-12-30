@@ -153,3 +153,30 @@ Merging costs O(r+s) time and space plus classifier
 comparison and copying. See [shards](../examples/mixed_merge.mojo),
 [merge failures](../tests/test_mixed_merge.mojo) and
 [ordered summaries](../tests/test_mixed_histogram.mojo).
+
+## Contiguous suffixes
+
+When the source and destination strides agree on
+the trailing axes, collapse that entire suffix into
+one block. Singleton axes contribute no offset.
+The remaining nontrivial target strides are multiples
+of the block length. Divide them by that length and
+run the E375 cycle algorithm over block numbers.
+For multi-cell blocks, exchange the starting block
+with each subsequent block in the cycle. This leaves
+the next carried block at the start, then the last
+exchange puts its final value there. Only one visited
+bit per block is needed. The pinned standard library's
+`std.utils.fast_div.FastDiv` provides the repeated
+unsigned quotients by the fixed positive axis sizes.
+The coordinates and their weighted offsets all fit in
+Int because the original nonempty layout fits.
+
+For E373 and E374 with a one-cell suffix, contiguous
+members of a group feed a single local accumulator.
+Advance to the next group by its actual member
+count. In particular a partial group never consumes
+the adjacent overflow bin. The checked count fold
+can sum several lanes at once because no nonnegative
+partial sum exceeds the full exact total. Other
+policies retain the original order of each merge.

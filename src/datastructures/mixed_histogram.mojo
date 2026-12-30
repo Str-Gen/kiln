@@ -1,6 +1,7 @@
 """Dense mixed-axis histograms. See docs/mixed-histogram.md."""
 
 from std.collections import Array
+from std.utils.fast_div import FastDiv
 from .binning_axis import BinningAxis
 from .histogram_nd import HistogramError, HistogramAccumulator, CountBins
 from .histogram_crop import ExcludedMass
@@ -73,31 +74,52 @@ def _permute_cells[
 ) raises:
     if len(cells) <= 1:
         return
-    var stride = 1
-    var ordered = True
+    # Axes with the same suffix strides form indivisible contiguous
+    # blocks. Singleton axes contribute no offset in either layout.
+    var block = 1
+    var rank_left = rank
     for d in range(rank - 1, -1, -1):
-        if shape[d] > 1 and steps[d] != stride:
-            ordered = False
-        stride *= shape[d]
-    if ordered:
+        if shape[d] > 1 and steps[d] != block:
+            break
+        block *= shape[d]
+        rank_left -= 1
+    if not rank_left:
         return
-    var seen = DynamicBitSet(len(cells))
-    for start in range(len(cells)):
+    var count = len(cells) // block
+    var seen = DynamicBitSet(count)
+    var target = Array[Int, rank](fill=0)
+    comptime Divisor = FastDiv[.uint64]
+    comptime U = Scalar[Divisor.uint_type]
+    var radix = Array[Divisor, rank](fill=Divisor(1))
+    for d in range(rank_left):
+        target[d] = steps[d] // block
+        radix[d] = Divisor(shape[d])
+    for start in range(count):
         if seen.test(start):
             continue
         var j = start
-        var held = cells[j]
+        var held = cells[start * block]
         while True:
             seen.set(j)
             var next_pos = 0
             var old = j
-            for d in range(rank - 1, 0, -1):
-                next_pos += (old % shape[d]) * steps[d]
-                old //= shape[d]
-            next_pos += old * steps[0]
-            var saved = cells[next_pos]
-            cells[next_pos] = held
-            held = saved
+            for d in range(rank_left - 1, 0, -1):
+                var q = Int(U(old) / radix[d])
+                next_pos += (old - q * shape[d]) * target[d]
+                old = q
+            next_pos += old * target[0]
+            if block == 1:
+                var saved = cells[next_pos]
+                cells[next_pos] = held
+                held = saved
+            elif next_pos != start:
+                # The start block plays the role of the single held cell.
+                for k in range(block):
+                    var a = start * block + k
+                    var b = next_pos * block + k
+                    var saved = cells[b]
+                    cells[b] = cells[a]
+                    cells[a] = saved
             j = next_pos
             if j == start:
                 break
@@ -378,12 +400,24 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
             # Each physical coordinate on d owns one contiguous suffix
             # per prefix. Traverse prefixes, then d, then the suffix.
             for row in range(len(self) // (extent * stride)):
-                for i in range(extent):
+                var i = 0
+                while i < extent:
                     var start = (row * extent + i) * stride
                     var j = i - low
                     var target = -1
                     if begin <= j < end:
                         target = (j - begin) // factor + low
+                        if stride == 1 and factor > 1:
+                            var n = min(factor, end - j)
+                            var slot = row * kept + target
+                            dst._cells._data[slot] = _fold_row[Self.P, width](
+                                dst._cells._data[slot],
+                                self._cells._data,
+                                start,
+                                n,
+                            )
+                            i += n
+                            continue
                     elif mode == ExcludedMass.to_flows:
                         if Self.Axes[d].ordered and j < begin:
                             target = low - 1
@@ -401,6 +435,7 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
                         lost = _fold_row[Self.P, width](
                             lost, self._cells._data, start, stride
                         )
+                    i += 1
         return dst^, Self.P.result(lost)
 
     comptime _Axis[d: Int]: BinningAxis = Self.Axes[d]
