@@ -368,6 +368,7 @@ test-f-series = { depends-on = [
     "test-scope-condition",
     "test-checked-resource",
     "test-ordered-splitters",
+    "test-ordered-buckets",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -731,6 +732,7 @@ example-f-series = { depends-on = [
     "example-scope-condition",
     "example-checked-resource",
     "example-ordered-splitters",
+    "example-ordered-buckets",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1454,6 +1456,8 @@ test-checked-resource = "mojo run -I src tests/test_checked_resource.mojo"
 example-checked-resource = "mojo run -I src examples/checked_resource.mojo"
 test-ordered-splitters = "mojo run -I src tests/test_ordered_splitters.mojo"
 example-ordered-splitters = "mojo run -I src examples/ordered_splitters.mojo"
+test-ordered-buckets = "mojo run -I src tests/test_ordered_buckets.mojo"
+example-ordered-buckets = "mojo run -I src examples/ordered_buckets.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

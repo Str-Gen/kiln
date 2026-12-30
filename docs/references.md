@@ -13207,3 +13207,9 @@ ascending key, descending key or ascending key modulo five. Compare
 the number of buckets and each selected tag in order, preserving
 the stable choice among equivalent values.
 All 15,480 plans agreed on bucket count and every cut tag.
+
+F362 uses the F361 fixture. Independently sort all tagged records
+with spinsort, advance one cursor across the cuts for each record
+in sorted order and assign the resulting bucket to its original
+position. Compare the full histogram and all input-order labels.
+All 15,480 plans agreed, including empty and repeated-cut buckets.

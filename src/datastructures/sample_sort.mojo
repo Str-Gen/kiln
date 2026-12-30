@@ -116,6 +116,33 @@ struct OrderedSplitters[Order: SampleOrder](Copyable, Movable):
         """Return one plus the number of cuts in O(1)."""
         return len(self._cuts) + 1
 
+    @inline(.always)
+    def bucket(self, value: Self.Key) -> Int:
+        """Count cuts strictly before value. Equivalent keys go left.
+
+        O(1+log b) time and O(1) scratch. No cuts gives zero. No changes
+        or retained references.
+        """
+        return _bound_index(self.cuts(), value, Self._before)
+
+    def counts(self, values: ImmSpan[Self.Key, _]) -> List[Int]:
+        """Borrow n keys and return b counts, all zero for empty input.
+
+        O(b+n(1+log b)) work and O(1) extra space beyond the output.
+        """
+        return _bucket_counts(self.cuts(), values, Self._before)
+
+
+def _bucket_counts[
+    T: AnyType
+](
+    cuts: ImmSpan[T, _], values: ImmSpan[T, _], less: Some[def(T, T) -> Bool]
+) -> List[Int]:
+    var result = List[Int](length=len(cuts) + 1, fill=0)
+    for value in values:
+        result[_bound_index(cuts, value, less)] += 1
+    return result^
+
 
 struct SampleSplitters[
     T: Comparable & Copyable & Deinitable, *, descending: Bool = False
@@ -179,10 +206,7 @@ struct SampleSplitters[
 
         O(b+n(1+log b)) work and O(1) extra space beyond the output.
         """
-        var result = List[Int](length=self.bucket_count(), fill=0)
-        for value in values:
-            result[self.bucket(value)] += 1
-        return result^
+        return _bucket_counts(self.cuts(), values, Self._before)
 
     def scatter(self, values: MutSpan[Self.T, _]) -> List[Int]:
         """Stably group values in place and return b+1 bucket boundaries.

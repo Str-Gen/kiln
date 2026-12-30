@@ -165,3 +165,18 @@ O(b) time and space. Empty input yields one bucket and no cuts.
 Moving a plan takes O(1) time. `bucket_count()` and `cuts()` are
 constant-time reads. Finish using the borrowed cuts before moving
 or dropping the plan. Neither constructor retains input borrows.
+
+## F362 · Look up a bucket by comparator
+
+`OrderedSplitters.bucket(value)` returns the number of cuts that
+strictly precede the value. A run of equivalent cuts places every
+equivalent key in the bucket to the left of the first cut of that
+run. A strict weak order makes the qualifying cuts a prefix.
+Binary search for the first cut outside that prefix in O(1+log b)
+time and O(1) scratch. With no cuts return zero.
+
+`plan.counts(values)` returns a new list of b counts, including
+zeros for empty buckets. Empty input yields all zeros. Use
+O(b+n(1+log b)) work and O(1) space beyond the result. Both
+operations borrow inputs without mutation or retaining references.
+Each comparison has the cost of the supplied order policy.
