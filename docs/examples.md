@@ -202,6 +202,10 @@ Check each numerical contract for floating-point options such as
 | [Inspect a half-pixel tie](image-sampling.md) | `example-nearest-gray` |
 | [Keep a fractional intensity](image-sampling.md) | `example-bilinear-gray` |
 | [Rotate a grayscale image](image-sampling.md) | `example-resample-gray` |
+| [Cancel an overwide signed product](wide-products.md) | `example-signed-multiply-add` |
+| [Compute two large row offsets](wide-products.md) | `example-unsigned-multiply-add` |
+| [Scale a signed word with ties to even](wide-products.md) | `example-signed-product-division` |
+| [Retain the adjustment on an unsigned ratio](wide-products.md) | `example-unsigned-product-division` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

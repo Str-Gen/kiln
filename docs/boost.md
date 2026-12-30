@@ -80,7 +80,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `numeric/interval` | Implemented | [Hyperbolic intervals and arctangent](interval-hyperbolic.md), [Interval elementary functions](interval-elementary.md), [Closed intervals, outward rounding, division and Horner bounds](real-intervals.md) | Arcsine, arccosine and inverse hyperbolic functions |
 | `units` | Implemented | [Custom dimensions](custom-dimensions.md), [Static SI dimensions, derived quantities, scales and temperature](si-units.md) | Affine custom units and fractional exponents |
 | `multiprecision` | Implemented | [Signed integers and exact roots](big-integer.md), [arbitrary-precision fractions](big-rational.md) | Arbitrary-precision floating point |
-| `int128` | Implemented | [Integer text](integer-text.md), [Saturation, rounded quotients, midpoint and byte conversion](integer-128.md) | Checked fused arithmetic on 128-bit words |
+| `int128` | Implemented | [Wide products](wide-products.md), [Integer text](integer-text.md), [Saturation, rounded quotients, midpoint and byte conversion](integer-128.md) | Checked conversion between signed and unsigned 128-bit groups |
 | `ratio` | Implemented | [Reduced constants, arithmetic, order and common ticks](static-ratio.md) | Named SI aliases |
 | `decimal` | Implemented | [Decimal special values](decimal-special.md), [Finite decimal64 arithmetic, fused products and adjacent values](decimal64.md) | Decimal32, decimal128 and interchange encodings |
 
