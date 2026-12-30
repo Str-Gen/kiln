@@ -130,6 +130,7 @@ See the last row for the latest reviewed F-series group.
 | F245–F248 | [Bounded owners, eviction, rotation and cloning](pointer-ring.md) | [Wave 62](f-series/review-wave62.md) |
 | F249–F252 | [Borrowed insertion, conflict policies, merge and pages](hash-batches.md) | [Wave 63](f-series/review-wave63.md) |
 | F253–F256 | [Endpoint policies, membership and set operations](continuous-intervals.md) | [Wave 64](f-series/review-wave64.md) |
+| F257–F260 | [Transferable handles and ownership checks](pairing-handles.md) | [Wave 65](f-series/review-wave65.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

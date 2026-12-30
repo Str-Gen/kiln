@@ -22,6 +22,9 @@ snapshot independence; the library cannot deep-copy user-managed shared state.
 Without cuts its trees remain binomial. For handles, priority improvements,
 cascading cuts and arbitrary erasure use the separate
 [AddressableFibonacciHeap](addressable-storage.md#addressable-priorities).
+[AddressablePairingHeap](pairing-handles.md) supports move-only values
+and handles that follow the entry across melds. It checks which heap
+owns an entry before update, projection or removal.
 `IndexedPriorityQueue` supplies dense-ID priority updates.
 
 ## Public operations

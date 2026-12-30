@@ -112,6 +112,7 @@ stems. The initializer remains the compatibility layer.
 | F245–F248 Owner rings | `pointer_ring` | [Bounded owners, eviction, rotation and cloning](pointer-ring.md) |
 | F249–F252 Hash batches | `hash_map` | [Borrowed insertion, conflict policies, merge and pages](hash-batches.md) |
 | F253–F256 Continuous intervals | `continuous_interval` | [Endpoint policies, membership and set operations](continuous-intervals.md) |
+| F257–F260 Pairing handles | `addressable_pairing_heap` | [Transferable handles and ownership checks](pairing-handles.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

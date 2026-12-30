@@ -89,6 +89,10 @@ Check each numerical contract for floating-point options such as
 | [Select measurements in a window](continuous-intervals.md#f254--test-membership-and-coverage) | `example-interval-membership` |
 | [Check for a common point](continuous-intervals.md#f255--intersect-two-intervals) | `example-interval-intersection` |
 | [Split an interval by removing a point](continuous-intervals.md#f256--subtract-an-interval) | `example-interval-difference` |
+| [Meld queues and transfer handles](pairing-handles.md#f257--meld-queues-with-live-handles) | `example-pairing-meld` |
+| [Change priority after a meld](pairing-handles.md#f258--update-after-meld) | `example-pairing-update` |
+| [Erase a specific tied entry](pairing-handles.md#f259--erase-by-handle) | `example-pairing-erase` |
+| [Read and expire handles](pairing-handles.md#f260--check-the-handle-lifetime) | `example-pairing-lifetime` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
