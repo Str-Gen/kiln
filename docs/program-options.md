@@ -285,3 +285,33 @@ of later delimiters and finishing the tail with a scalar scan.
 Only ASCII syntax bytes split literal runs, so the resulting
 slices preserve UTF-8 boundaries. Each syntax byte is processed
 at most once and each literal run is copied in order.
+
+## F376 · Describe registered options
+
+Supply a keyword-only `description` when adding a declaration.
+The schema owns a copy, empty by default. This does not change
+matching, precedence or validation. Include the description length
+in add and schema copy costs. Descriptions can be independent of
+the default and implicit values, which are never printed.
+
+`schema.help_text(width=80, column=0)` returns an owned String in
+declaration order without modifying the schema. Each label begins
+with two spaces. A one-letter alias appears before the bracketed
+long name. Use arg for values, [arg] when implicit and no parameter
+for flags. Labels stay intact even when wider than the requested
+width. A nonempty description starts at a zero-based column on the
+same line when the label ends earlier, otherwise on the next line.
+The default column is min(24, floor(width/2)). Require width at
+least two and 0 ≤ column < width. Bad layouts raise
+`OptionError.invalid_layout` even for an empty schema.
+
+Fold runs of ASCII space, tab, CR and LF within descriptions to
+one space and trim the ends. Wrap before a word that would exceed
+the description area. Split longer words at Unicode code point
+boundaries. Continuations start at the same column. A code point
+counts as one, independent of terminal rendering or graphemes.
+Output uses LF after every line, with no trailing padding. Empty
+schema gives an empty string. Require representable string sizes
+and enough memory for the indented result. For B bytes of labels
+and descriptions and R output bytes, use O(1+B+R) work and
+O(1+R) result space. Allocation failure follows stdlib String.

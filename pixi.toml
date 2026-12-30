@@ -382,6 +382,7 @@ test-f-series = { depends-on = [
     "test-environment-options",
     "test-mapped-environment",
     "test-split-command-line",
+    "test-option-help",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -759,6 +760,7 @@ example-f-series = { depends-on = [
     "example-environment-options",
     "example-mapped-environment",
     "example-split-command-line",
+    "example-option-help",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1510,6 +1512,8 @@ test-mapped-environment = "mojo run -I src tests/test_mapped_environment.mojo"
 example-mapped-environment = "mojo run -I src examples/mapped_environment.mojo"
 test-split-command-line = "mojo run -I src tests/test_split_command_line.mojo"
 example-split-command-line = "mojo run -I src examples/split_command_line.mojo"
+test-option-help = "mojo run -I src tests/test_option_help.mojo"
+example-option-help = "mojo run -I src examples/option_help.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

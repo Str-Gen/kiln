@@ -13486,3 +13486,44 @@ prepend k mod 67 copies of A. Compare rejection or word count,
 each byte length and all non-prefix bytes at width sixteen.
 All 299,593 toggle cases agreed. Separately test 4,096 escaped
 round trips and malformed input positions across all widths.
+
+For F376 use a quiet,q flag and host argument with descriptions
+of 1 through 128 copies of a, a path,p argument with A B and a
+verbose flag with Log. Print with column 24 and 5 through 40
+description columns. ProgramOptions reserves the last byte in
+options_description.cpp. An initial equal nominal width comparison
+differed on wrapped lines. Pass 25 plus the description width to
+Boost and 24 plus that width to Mojo for equal usable columns.
+Compare whole strings with LF represented by a vertical bar.
+All 4,608 adjusted outputs agreed. Check Unicode, space folding,
+narrow layouts and implicit values separately against native
+expectations. No claim of identical terminal or word wrapping
+outside this common subset.
+
+### Option source timing procedure
+
+Follow [the paired protocol](f-series/verification.md) with
+`benchmarks/option_sources.mojo` and the same static link and
+environment wrapper. No random seed. Prepare 7, 65, 257 and 4099
+items outside timing. Cycle APP_HOST, APP_TAG, OTHER and APP_TAG
+with decimal index followed by =abc as value. Declare composing
+host and tag. In mode 0 strip APP_ and lowercase. In mode 1 map
+APP_HOST to host and APP_TAG to tag, skipping other names. Use
+prebuilt pairs in Mojo and the synthetic environ in Boost. Call
+exact options_description::find on Boost results for validation.
+Include the cost of splitting the environment entry in Boost.
+
+Repeat `x' y'\ t ` for mode 2 or a single-quoted word of a–z,
+0–9 and A–Z followed by a space for mode 3, once per item.
+Use toggle splitting at powers of two from 1 through 64 against
+split_unix. Mode 4 prints string arguments named opt followed by
+decimal index, each described by Select a value. Include stream
+construction and string extraction for Boost. Use 80 usable
+columns and column 24 for descriptions.
+
+Seed with result count, or zero for help. For names and values
+in occurrence order, words in order, or the whole help string,
+multiply by 65,599 and add byte length, then repeat that step for
+each byte. Add results over max(1, floor(4096/n)) repetitions
+modulo 2^64. Probe native aligned allocations separately with
+one sample at 7 and 65 items and one then two repetitions.

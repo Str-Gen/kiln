@@ -1,6 +1,7 @@
 """Owned application options. See docs/program-options.md for grammar and precedence."""
 
 from std.collections import Array, ImmSpan
+from std.collections.string import Codepoint
 from .field_conversion import FieldConverter, FieldError
 from .stream_text import LineReader, LineRecord
 from ._lane_search import _Hits
@@ -28,6 +29,7 @@ enum OptionStyle(Equatable, ImplicitlyCopyable, Writable):
 union OptionError(Equatable, ImplicitlyCopyable, Writable):
     """Argument indices are zero based. Configuration lines start at one."""
 
+    case invalid_layout()
     case invalid_name()
     case invalid_short()
     case duplicate_name()
@@ -178,6 +180,8 @@ struct _Declaration(Copyable, Movable):
     var required: Bool
     var fallback: Optional[String]
     var implicit_value: Optional[String]
+    var short: UInt8
+    var description: String
 
     def record(self, mut output: OptionSource, var value: String, pos: Int):
         output._entries.append(
@@ -404,6 +408,59 @@ struct _Positional(ImplicitlyCopyable):
     var count: Int
 
 
+@inline(.always)
+def _blank(c: UInt8) -> Bool:
+    return c == 32 or c == 9 or c == 10 or c == 13
+
+
+def _pad(mut out: String, n: Int):
+    for _ in range(n):
+        out.write(" ")
+
+
+def _describe(
+    mut out: String, text: StringSpan, label: Int, indent: Int, width: Int
+):
+    var raw = text.as_bytes()
+    var i = 0
+    var col = 0
+    while i < len(raw):
+        if _blank(raw[i]):
+            i += 1
+            continue
+        var start = i
+        while i < len(raw) and not _blank(raw[i]):
+            i += 1
+        var word = text[byte=start:i]
+        var count = word.count_codepoints()
+        if not col:
+            # Delay padding until a real word appears.
+            if label >= indent:
+                out.write("\n")
+                _pad(out, indent)
+            else:
+                _pad(out, indent - label)
+            col = indent
+        elif count >= width - col:
+            out.write("\n")
+            _pad(out, indent)
+            col = indent
+        else:
+            out.write(" ")
+            col += 1
+        if count <= width - col:
+            out.write(word)
+            col += count
+        else:
+            for c in word.codepoints():
+                if col == width:
+                    out.write("\n")
+                    _pad(out, indent)
+                    col = indent
+                out.append(c)
+                col += 1
+
+
 struct OptionSchema(Copyable, Movable, Sized):
     """Declare options, parse independent sources and resolve by priority.
 
@@ -441,6 +498,7 @@ struct OptionSchema(Copyable, Movable, Sized):
         required: Bool = False,
         var default_value: Optional[String] = None,
         var implicit_value: Optional[String] = None,
+        description: StringSpan = "",
     ) raises OptionError:
         """Own one declaration after all checks, preserving prior rules on error.
 
@@ -448,7 +506,8 @@ struct OptionSchema(Copyable, Movable, Sized):
         A flag defaults to zero and rejects implicit values. Required
         values cannot have defaults. A bare option lacking a following
         value uses implicit_value, even if it is an empty string.
-        Expected amortized O(1 + name bytes), excluding the input value.
+        Copy the description. Expected amortized O(1 + name and
+        description bytes), excluding the input value.
         """
         if not _name(name):
             raise OptionError.invalid_name()
@@ -471,8 +530,46 @@ struct OptionSchema(Copyable, Movable, Sized):
             self._short[b[0]] = len(self)
         self._names[key.copy()] = len(self)
         self._rules.append(
-            _Declaration(key^, kind, required, default_value^, implicit_value^)
+            _Declaration(
+                key^,
+                kind,
+                required,
+                default_value^,
+                implicit_value^,
+                b[0] if b else UInt8(0),
+                String(description),
+            )
         )
+
+    def help_text(
+        self, *, width: Int = 80, column: Int = 0
+    ) raises OptionError -> String:
+        """Return owned help in declaration order. Empty schema gives "".
+
+        Require width >= 2 and 0 <= column < width. Zero chooses the
+        smaller of 24 and half the width. Wrap descriptions by code
+        point, keeping labels intact. O(1+B+R) time and O(1+R) space
+        for B input and R output bytes. See docs/program-options.md.
+        """
+        if width < 2 or column < 0 or column >= width:
+            raise OptionError.invalid_layout()
+        var indent = column if column else min(24, width // 2)
+        var out = String()
+        for rule in self._rules:
+            var start = out.byte_length()
+            if rule.short:
+                out.write("  -")
+                out.append(Codepoint(rule.short))
+                out.write(" [ --", rule.name, " ]")
+            else:
+                out.write("  --", rule.name)
+            if rule.kind != OptionKind.flag:
+                out.write(" [arg]" if rule.implicit_value else " arg")
+            # Labels are ASCII, so byte length equals the column count.
+            var length = out.byte_length() - start
+            _describe(out, rule.description, length, indent, width)
+            out.write("\n")
+        return out^
 
     def positional(
         mut self, name: StringSpan, count: Int = 1
