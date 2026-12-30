@@ -4,6 +4,7 @@ from std.collections import Array
 from .binning_axis import BinningAxis
 from .histogram_nd import HistogramError, HistogramAccumulator, CountBins
 from .histogram_crop import ExcludedMass
+from .rebinned_histogram import RebinRemainder
 from .mixed_axes import MixedAxes
 from .multi_array import MultiArray
 
@@ -239,6 +240,34 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
         )
         return result^
 
+    def rebin[
+        d: Int, width: Int = 1
+    ](
+        self,
+        factor: Int,
+        remainder: RebinRemainder = RebinRemainder.keep,
+        mode: ExcludedMass = ExcludedMass.to_flows,
+    ) raises HistogramError -> Tuple[Self, Self.P.Output]:
+        """Group consecutive regular bins and report discarded summaries.
+
+        Keep a partial final group, exclude it or require exact division.
+        Reject nonpositive factors or inexact required groups with
+        invalid_window. Route exclusions and old flows to enabled flows or
+        discard. Empty regular axes are allowed. As coarsen, O(rank+s)
+        work and space plus classifier copies. The input never changes.
+        """
+        comptime assert 0 <= d < Self.rank, "invalid rebin dimension"
+        if factor <= 0:
+            raise HistogramError.invalid_window
+        var n = self._schema._sizes[d]
+        var rest = n % factor
+        if rest:
+            if remainder == RebinRemainder.require_exact:
+                raise HistogramError.invalid_window
+            if remainder == RebinRemainder.to_overflow:
+                n -= rest
+        return self._reduce[d, width](0, n, factor, mode)
+
     def _reduce[
         d: Int, width: Int
     ](
@@ -250,8 +279,12 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
         if end < axes._sizes[d]:
             axes._stop[d] = axes._first[d] + end * step
         axes._first[d] += begin * step
-        var size = (end - begin) // factor
-        axes._group[d] = step * factor
+        var count = end - begin
+        var size = count // factor + Int(count % factor != 0)
+        # With at least two groups, the second group starts strictly
+        # inside the original window. Otherwise the factor can be Int.max.
+        var span = axes._stop[d] - axes._first[d]
+        axes._group[d] = step * factor if size > 1 else max(1, span)
         axes._sizes[d] = size
         var dst = Self(axes^, self._flows)
         var lost = Self.P.empty()

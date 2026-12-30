@@ -12850,3 +12850,11 @@ Compare with `coarsen[d,8](f)`. All 39,150 fields
 matched. Boost's integer and category constructors
 reject factors above one. Check these axis kinds
 by native coordinate models and chained fills.
+
+For E374 repeat E373 for factors up to the number
+of regular bins which leave a nonzero remainder.
+Compare to `rebin[d,8](f, RebinRemainder.to_overflow)`
+with default flows. All 28,650 fields matched. Test
+short final groups, exact-only rejection, zero
+result bins, disabled flows and discarded mass
+separately in Mojo.

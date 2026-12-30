@@ -44,3 +44,39 @@ space including the result, plus classifier copies,
 assuming constant-cost cells. See the [hour blocks
 example](../examples/mixed_coarsen.mojo) and [tuple
 and edge tests](../tests/test_mixed_coarsen.mojo).
+
+## E374 · Remainders and flows
+
+`h.rebin[d,w](factor, remainder, mode)` returns a new
+table and a snapshot of discarded mass. As in E373,
+require a positive factor. Choose a `RebinRemainder`.
+
+* `keep` (default) includes the last short group.
+* `require_exact` raises `invalid_window` for a short
+  group. Under the default flow mode the result then
+  agrees with `coarsen` on success.
+* `to_overflow` excludes the incomplete group. With
+  no complete groups this leaves zero regular bins.
+
+`ExcludedMass.to_flows` (default) directs excluded
+high bins and old overflow to overflow, and old
+underflow to underflow. Any missing destination goes
+to the discarded summary. `ExcludedMass.discard`
+discards all excluded cells including the old flows.
+Flags are preserved. Other axes retain all stored
+indices in either mode. A source with no regular bins
+can still have flow summaries.
+
+The clipped source endpoint is kept independently
+of group width. Thus filling a sliced final group
+never admits a formerly excluded high value. With
+at least two groups, the second starts within the
+original window, so the stride product fits in Int.
+For one group store just the window length and for
+zero groups store stride one. This also handles a
+factor of `Int.max`. Use the E373 cost and ordering
+rules. The discarded summary also merges in source
+order. A merge error in either output abandons both.
+
+See [the incomplete block](../examples/mixed_rebin.mojo)
+and [policy and overflow tests](../tests/test_mixed_rebin.mojo).
