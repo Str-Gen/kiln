@@ -196,6 +196,34 @@ struct SeparableStepper[width: Int = 1](Copyable, Movable, Sized):
         return self._compose(drift, kick, step, a, b)
 
 
+@fieldwise_init
+struct _Bands(ImplicitlyCopyable):
+    """Furthest nonzero diagonals in the packed, pivoted factors."""
+
+    var lower: Int
+    var upper: Int
+
+
+def _bands(matrix: List[Float64], n: Int) -> _Bands:
+    # Search inward from opposite corners. After each row, neither
+    # search needs to look inside the band already established.
+    var lower = 0
+    var upper = 0
+    for i in range(n):
+        var last = n - 1 - i
+        if last <= min(lower, upper):
+            break
+        var distance = last
+        while distance > lower and matrix[last * n + last - distance] == 0:
+            distance -= 1
+        lower = max(lower, distance)
+        distance = last
+        while distance > upper and matrix[i * n + i + distance] == 0:
+            distance -= 1
+        upper = max(upper, distance)
+    return _Bands(lower, upper)
+
+
 def _factor[
     w: Int
 ](
@@ -203,7 +231,7 @@ def _factor[
     mut permutation: List[Int],
     mut peaks: List[Float64],
     scale: Float64,
-) raises StepError:
+) raises StepError -> _Bands:
     # Transform the checked Jacobian into the packed LU in place.
     # The candidate is invalid until the first solve, so it can store
     # column peaks. The next trial always resets the callback outputs.
@@ -227,6 +255,7 @@ def _factor[
         _factor_lu(matrix, permutation, peaks, _default_lu_tolerance(n))
     except:
         raise StepError.linear_failure()
+    return _bands(matrix, n)
 
 
 def _solve(
@@ -234,12 +263,13 @@ def _solve(
     permutation: List[Int],
     rhs: List[Float64],
     mut x: List[Float64],
+    bands: _Bands,
 ) raises StepError:
     # Each stage grows once. Subsequent steps keep its capacity.
     x.clear()
     x.reserve(len(permutation))
     try:
-        _solve_lu_into(matrix, permutation, rhs, x)
+        _solve_lu_into(matrix, permutation, rhs, x, bands.lower, bands.upper)
     except:
         raise StepError.linear_failure()
 
@@ -562,12 +592,16 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         _evaluate[Self.width](system, 1, target, self._state, self._rhs)
         _reset(self._matrix, n * n)
         jacobian(target, self._state, self._matrix)
-        _factor[Self.width](self._matrix, self._permutation, self._candidate, h)
+        var bands = _factor[Self.width](
+            self._matrix, self._permutation, self._candidate, h
+        )
         for i in range(n):
             self._candidate[i] = self._state[i]
             self._rhs[i] *= h
         for k in range(1, max_iterations + 1):
-            _solve(self._matrix, self._permutation, self._rhs, self._partial)
+            _solve(
+                self._matrix, self._permutation, self._rhs, self._partial, bands
+            )
             for i in range(n):
                 self._candidate[i] += self._partial[i]
             _evaluate[Self.width](
@@ -608,6 +642,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
     ](
         mut self,
         system: Some[def(Float64, List[Float64], mut List[Float64])],
+        bands: _Bands,
         t: Float64,
         h: Float64,
         d: Float64,
@@ -620,7 +655,9 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
                 links = weights[j].fma(self._stages[j][i], links)
             var force = (h * d).fma(self._partial[i], self._rhs[i])
             self._rhs[i] = 0.25 * h.fma(force, links)
-        _solve(self._matrix, self._permutation, self._rhs, self._stages[k])
+        _solve(
+            self._matrix, self._permutation, self._rhs, self._stages[k], bands
+        )
 
     def rosenbrock4(
         mut self,
@@ -682,26 +719,28 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
             raise StepError.invalid_jacobian()
         # Multiply each system by h/4. Use I-hJ/4 for every row and
         # never form 4/h, which can overflow on a small finite step.
-        _factor[Self.width](
+        var bands = _factor[Self.width](
             self._matrix, self._permutation, self._candidate, h * 0.25
         )
         for i in range(n):
             self._rhs[i] = (h * 0.25) * (h * 0.25).fma(
                 self._partial[i], self._rhs[i]
             )
-        _solve(self._matrix, self._permutation, self._rhs, self._stages[0])
+        _solve(
+            self._matrix, self._permutation, self._rhs, self._stages[0], bands
+        )
 
         # Fourth-order Rosenbrock tableau. Each a row forms a state
         # from earlier corrections. Each c row couples the solves.
         var a2: Array[Float64, 1] = [1.544]
         var c2: Array[Float64, 1] = [-5.6688]
         self._trial_state(a2)
-        self._correct(system, self._time + h * 0.386, h, -0.1043, c2)
+        self._correct(system, bands, self._time + h * 0.386, h, -0.1043, c2)
 
         var a3: Array[Float64, 2] = [0.9466785280815826, 0.2557011698983284]
         var c3: Array[Float64, 2] = [-2.430093356833875, -0.2063599157091915]
         self._trial_state(a3)
-        self._correct(system, self._time + h * 0.21, h, 0.1035, c3)
+        self._correct(system, bands, self._time + h * 0.21, h, 0.1035, c3)
 
         var a4: Array[Float64, 3] = [
             3.314825187068521,
@@ -718,7 +757,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         # Its fourth increment is h * (-0.0362). The positive sign
         # in the reference default breaks order on forced systems.
         self._correct(
-            system, self._time + h * 0.63, h, -0.03620000000000023, c4
+            system, bands, self._time + h * 0.63, h, -0.03620000000000023, c4
         )
 
         var a5: Array[Float64, 4] = [
@@ -734,7 +773,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
             11.7089089320616,
         ]
         self._trial_state(a5)
-        self._correct(system, target, h, 0, c5)
+        self._correct(system, bands, target, h, 0, c5)
 
         for i in range(n):
             self._candidate[i] += self._stages[4][i]
@@ -745,7 +784,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
             16.31930543123136,
             -6.058818238834054,
         ]
-        self._correct(system, target, h, 0, c6)
+        self._correct(system, bands, target, h, 0, c6)
         for i in range(n):
             self._candidate[i] += self._stages[5][i]
         if not _all_finite[Self.width](self._candidate):

@@ -476,6 +476,7 @@ def _substitute(
     solution: MutSpan[Float64, _],
     upper: Bool,
     unit: Bool,
+    band: Int = Int.max,
 ) raises MatrixError __accesses(imm a.origin):
     # The first t entries in solve order contain the final solution.
     # This internal routine assumes validated coefficients and pivots.
@@ -483,7 +484,10 @@ def _substitute(
     for t in range(n):
         var i = n - 1 - t if upper else t
         var value = solution[i]
-        for p in range(t):
+        # Only skip leading products known to be zero. Replay even
+        # those when the starting accumulator might be negative zero.
+        var start = max(0, t - band) if value != 0 else 0
+        for p in range(start, t):
             var j = n - 1 - p if upper else p
             value = (-a._data[a._index(i, j)]).fma(solution[j], value)
         if not unit:
@@ -578,6 +582,8 @@ def _solve_lu_into(
     permutation: List[Int],
     rhs: ImmSpan[Float64, _],
     mut x: List[Float64],
+    lower: Int = Int.max,
+    upper: Int = Int.max,
 ) raises MatrixError:
     # Internally require valid packed factors, n inputs and an empty
     # output. Never expose a partial solution if either solve fails.
@@ -588,8 +594,8 @@ def _solve_lu_into(
             raise MatrixError.nonfinite_input()
         x.append(value)
     var packed = MatrixView(Span(factors), n, n)
-    _substitute(packed, Span(x), False, True)
-    _substitute(packed, Span(x), True, False)
+    _substitute(packed, Span(x), False, True, lower)
+    _substitute(packed, Span(x), True, False, upper)
 
 
 struct LUFactorization(Copyable, Movable, Sized):
