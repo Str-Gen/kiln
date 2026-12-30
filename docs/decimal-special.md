@@ -83,12 +83,19 @@ every representation of the same number. Zero is separate.
 `decimal_class_counts[width](values)` borrows an immutable span,
 returning six Int fields `zeros`, `subnormals`, `normals`,
 `infinities`, `quiet_nans` and `signaling_nans` in a
-`DecimalClassCounts`. Empty inputs give all zeros. The scalar
-default uses `classify()`. Widths 2, 4, 8 and 16 gather fields
-of full groups, evaluate five disjoint masks and subtract their
-counts from the prefix length to obtain the signaling count.
-Each partial sum is bounded by the span length. Process any
-remaining elements individually. This takes O(n) worst-case
+`DecimalClassCounts`. Empty inputs give all zeros. Compute the class once at
+construction and store it as a byte having value 0, 10, 20, 30,
+40 or 50 in field order. Sign reversal cannot change this byte.
+The public kind groups the first three classes as finite.
+
+For a tag t, add 2ᵗ into an unsigned 64-bit accumulator. Each of
+the six adjacent ten-bit fields counts one class. Bound each
+block by 1,023 total inputs so no carry can cross a field, even
+if all inputs belong to one class. Width one processes individual
+values this way. Widths 2, 4, 8 and 16 use one accumulator per
+lane and a horizontal sum before unpacking each block. Process
+an incomplete group in a scalar tail. The cumulative Int counts
+are bounded by the span length. This takes O(n) worst-case
 time and O(width) temporary space without heap allocation,
 alignment assumptions or retained references.
 

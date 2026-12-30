@@ -34,6 +34,15 @@ enum DecimalClass(Equatable, ImplicitlyCopyable, Writable):
 
 comptime _MIN_NORMAL = _MIN_Q + 15
 
+# The tag doubles as a shift into six disjoint 10-bit count fields.
+comptime _ZERO = 0
+comptime _SUBNORMAL = 10
+comptime _NORMAL = 20
+comptime _INFINITY = 30
+comptime _QUIET = 40
+comptime _SIGNALING = 50
+comptime _MASK = 1023
+
 
 enum DecimalSpecialError(Equatable, ImplicitlyCopyable, Writable):
     """Malformed decimal field or diagnostic outside the 15-digit range."""
@@ -63,7 +72,7 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
 
     var _magnitude: Int
     var _exponent: Int16
-    var _kind: DecimalKind
+    var _tag: UInt8
     var _negative: Bool
 
     def __init__(out self, value: Decimal64, *, negative_zero: Bool = False):
@@ -71,15 +80,20 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
         var c = value.coefficient()
         self._magnitude = abs(c)
         self._exponent = Int16(value.exponent())
-        self._kind = DecimalKind.finite
+        if c == 0:
+            self._tag = _ZERO
+        elif value.exponent() < _MIN_NORMAL and abs(c) < Int(
+            _pow10(_MIN_NORMAL - value.exponent())
+        ):
+            self._tag = _SUBNORMAL
+        else:
+            self._tag = _NORMAL
         self._negative = c < 0 or (c == 0 and negative_zero)
 
-    def __init__(
-        out self, *, _kind: DecimalKind, _payload: Int, _negative: Bool
-    ):
+    def __init__(out self, *, _tag: UInt8, _payload: Int, _negative: Bool):
         self._magnitude = _payload
         self._exponent = 0
-        self._kind = _kind
+        self._tag = _tag
         self._negative = _negative
 
     @staticmethod
@@ -93,7 +107,7 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
     @staticmethod
     def infinity(*, negative: Bool = False) -> Self:
         """Create an infinity of the requested sign."""
-        return Self(_kind=DecimalKind.infinity, _payload=0, _negative=negative)
+        return Self(_tag=_INFINITY, _payload=0, _negative=negative)
 
     @staticmethod
     def nan(
@@ -103,44 +117,44 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
         if payload < 0 or payload >= 1000000000000000:
             raise DecimalSpecialError.invalid_payload
         return Self(
-            _kind=DecimalKind.signaling_nan if signaling else DecimalKind.quiet_nan,
+            _tag=UInt8(_SIGNALING if signaling else _QUIET),
             _payload=payload,
             _negative=negative,
         )
 
     def kind(self) -> DecimalKind:
         """Get the stored kind without quieting a signaling NaN."""
-        return self._kind
+        if self.is_finite():
+            return DecimalKind.finite
+        if self.is_infinite():
+            return DecimalKind.infinity
+        if self._tag == _QUIET:
+            return DecimalKind.quiet_nan
+        return DecimalKind.signaling_nan
 
     def is_finite(self) -> Bool:
         """Return True for zero, subnormal and normal values."""
-        return self._kind == DecimalKind.finite
+        return self._tag <= _NORMAL
 
     def is_nan(self) -> Bool:
         """Return True for either kind of NaN, preserving any signal."""
-        return (
-            self._kind == DecimalKind.quiet_nan
-            or self._kind == DecimalKind.signaling_nan
-        )
+        return self._tag >= _QUIET
 
     def is_infinite(self) -> Bool:
         """Return True only for either signed infinity."""
-        return self._kind == DecimalKind.infinity
+        return self._tag == _INFINITY
 
     def classify(self) -> DecimalClass:
         """Classify by magnitude, including cohorts of the smallest normal."""
-        if self.is_finite():
-            if self._magnitude == 0:
-                return DecimalClass.zero
-            var q = Int(self._exponent)
-            if q < _MIN_NORMAL and self._magnitude < Int(
-                _pow10(_MIN_NORMAL - q)
-            ):
-                return DecimalClass.subnormal
+        if self._tag == _NORMAL:
             return DecimalClass.normal
-        if self.is_infinite():
+        if self._tag == _ZERO:
+            return DecimalClass.zero
+        if self._tag == _SUBNORMAL:
+            return DecimalClass.subnormal
+        if self._tag == _INFINITY:
             return DecimalClass.infinity
-        if self._kind == DecimalKind.quiet_nan:
+        if self._tag == _QUIET:
             return DecimalClass.quiet_nan
         return DecimalClass.signaling_nan
 
@@ -164,14 +178,14 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
 
     def as_finite(self) -> Optional[Decimal64]:
         """Copy a finite value, dropping a zero sign. Return None otherwise."""
-        if self._kind == DecimalKind.finite:
+        if self.is_finite():
             return self._finite()
         return None
 
     def same_representation(self, other: Self) -> Bool:
         """Require equal kind, sign, coefficient or payload and quantum."""
         return (
-            self._kind == other._kind
+            self._tag == other._tag
             and self._negative == other._negative
             and self._magnitude == other._magnitude
             and self._exponent == other._exponent
@@ -216,11 +230,8 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
         if self.is_nan() or other.is_nan():
             if self.is_nan() != other.is_nan():
                 return direction if self.is_nan() else -direction
-            if self._kind != other._kind:
-                return (
-                    direction if self._kind
-                    == DecimalKind.quiet_nan else -direction
-                )
+            if self._tag != other._tag:
+                return direction if self._tag == _QUIET else -direction
             return direction * (
                 Int(self._magnitude > other._magnitude)
                 - Int(self._magnitude < other._magnitude)
@@ -242,20 +253,20 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
 
     @staticmethod
     def _invalid() -> Self:
-        return Self(_kind=DecimalKind.quiet_nan, _payload=0, _negative=False)
+        return Self(_tag=_QUIET, _payload=0, _negative=False)
 
     @staticmethod
     def _propagate(*args: Self) -> Self:
         # Prefer the first signal, otherwise the first quiet diagnostic.
         for x in args:
-            if x._kind == DecimalKind.signaling_nan:
+            if x._tag == _SIGNALING:
                 return Self(
-                    _kind=DecimalKind.quiet_nan,
+                    _tag=_QUIET,
                     _payload=x._magnitude,
                     _negative=x._negative,
                 )
         for x in args:
-            if x._kind == DecimalKind.quiet_nan:
+            if x._tag == _QUIET:
                 return x
         return Self._invalid()
 
@@ -436,17 +447,17 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
 
     def write_to(self, mut writer: Some[Writer]):
         """Append a round-trippable spelling, omitting a zero NaN payload."""
-        if self._kind == DecimalKind.finite:
+        if self.is_finite():
             if self._negative and not self._magnitude:
                 writer.write("-")
             writer.write(self._finite())
             return
         if self._negative:
             writer.write("-")
-        if self._kind == DecimalKind.infinity:
+        if self._tag == _INFINITY:
             writer.write("Infinity")
             return
-        if self._kind == DecimalKind.signaling_nan:
+        if self._tag == _SIGNALING:
             writer.write("s")
         writer.write("NaN")
         if self._magnitude:
@@ -464,19 +475,13 @@ struct DecimalClassCounts(ImplicitlyCopyable):
     var quiet_nans: Int
     var signaling_nans: Int
 
-    def _add(mut self, c: DecimalClass):
-        if c == DecimalClass.normal:
-            self.normals += 1
-        elif c == DecimalClass.zero:
-            self.zeros += 1
-        elif c == DecimalClass.subnormal:
-            self.subnormals += 1
-        elif c == DecimalClass.infinity:
-            self.infinities += 1
-        elif c == DecimalClass.quiet_nan:
-            self.quiet_nans += 1
-        else:
-            self.signaling_nans += 1
+    def _unpack(mut self, packed: UInt64):
+        self.zeros += Int((packed >> _ZERO) & _MASK)
+        self.subnormals += Int((packed >> _SUBNORMAL) & _MASK)
+        self.normals += Int((packed >> _NORMAL) & _MASK)
+        self.infinities += Int((packed >> _INFINITY) & _MASK)
+        self.quiet_nans += Int((packed >> _QUIET) & _MASK)
+        self.signaling_nans += Int((packed >> _SIGNALING) & _MASK)
 
 
 def decimal_class_counts[
@@ -490,49 +495,23 @@ def decimal_class_counts[
     comptime assert width in (1, 2, 4, 8, 16), "invalid decimal class width"
     var counts = DecimalClassCounts(0, 0, 0, 0, 0, 0)
     var i = 0
-    comptime if width > 1:
-        comptime V = SIMD[.int, width]
-        comptime M = SIMD[.bool, width]
-        var zero = V(0)
-        var normal = V(0)
-        var subnormal = V(0)
-        var infinity = V(0)
-        var quiet = V(0)
-        while len(values) - i >= width:
-            var mag = V(0)
-            var threshold = V(0)
-            var finite = M(fill=False)
-            var inf = M(fill=False)
-            var qnan = M(fill=False)
+    comptime V = SIMD[.uint64, width]
+    # At most 1023 terms in a block, including across lanes. No count
+    # reaches an adjacent field before the horizontal reduction.
+    while len(values) - i >= width:
+        var groups = min(_MASK // width, (len(values) - i) // width)
+        var acc = V(0)
+        for _ in range(groups):
+            var tags = V(0)
             comptime for lane in range(width):
-                var x = values[i + lane]
-                mag[lane] = x._magnitude
-                threshold[lane] = Int(
-                    _pow10(max(0, _MIN_NORMAL - Int(x._exponent)))
-                )
-                finite[lane] = x.is_finite()
-                inf[lane] = x.is_infinite()
-                qnan[lane] = x._kind == DecimalKind.quiet_nan
-            zero += (finite & mag.eq(0)).cast[.int]()
-            normal += (finite & mag.ge(threshold)).cast[.int]()
-            subnormal += (finite & mag.gt(0) & mag.lt(threshold)).cast[.int]()
-            infinity += inf.cast[.int]()
-            quiet += qnan.cast[.int]()
+                tags[lane] = UInt64(values[i + lane]._tag)
+            acc += V(1) << tags
             i += width
-        counts.zeros = Int(zero.reduce_add())
-        counts.normals = Int(normal.reduce_add())
-        counts.subnormals = Int(subnormal.reduce_add())
-        counts.infinities = Int(infinity.reduce_add())
-        counts.quiet_nans = Int(quiet.reduce_add())
-        counts.signaling_nans = (
-            i
-            - counts.zeros
-            - counts.normals
-            - counts.subnormals
-            - counts.infinities
-            - counts.quiet_nans
-        )
-    while i < len(values):
-        counts._add(values[i].classify())
-        i += 1
+        counts._unpack(acc.reduce_add())
+    comptime if width > 1:
+        var tail = UInt64(0)
+        while i < len(values):
+            tail += UInt64(1) << UInt64(values[i]._tag)
+            i += 1
+        counts._unpack(tail)
     return counts

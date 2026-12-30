@@ -121,5 +121,22 @@ def test_class_counts() raises:
     _check(s)
 
 
+def test_single_class_run_boundaries() raises:
+    for x in [
+        D.zero(),
+        D(Decimal64(1, -398)),
+        D(Decimal64(-1)),
+        D.infinity(),
+        D.nan(888),
+        D.nan(1, signaling=True),
+    ]:
+        var data = List[D](capacity=4098)
+        for i in range(4098):
+            data.append(-x if i & 1 else x)
+        var span = ImmSpan(data)
+        for n in [1007, 1008, 1009, 1022, 1023, 1024, 1025, 2046, 2048, 4097]:
+            _check(span[1 : 1 + n])
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
