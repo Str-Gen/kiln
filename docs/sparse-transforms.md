@@ -77,3 +77,42 @@ Run `pixi run test-csr-scale-rows` for the
 [dense and diagonal-product checks](../tests/test_csr_scale_rows.mojo)
 and `pixi run example-csr-scale-rows` for
 [weighted observations](../examples/csr_scale_rows.mojo).
+
+## E311 · Column scaling
+
+`csr_scale_columns[width](a, factors)` forms A diag(factors).
+Use one factor per column. The input types, widths, validation
+order, failure behavior, empty shapes and result ownership
+match [row scaling](#e310--row-scaling). A missing or zero
+factor clears its column. The same product and ordered
+compaction code handles underflow and overflow.
+
+For a dense span, validate all n factors and visit each
+stored entry once. A sorted group of w distinct columns
+is consecutive exactly when the endpoint difference is w−1.
+Use a contiguous load in that case, otherwise gather. Total
+work is O(1+m+n+nnz) for m rows.
+
+For a sparse factor vector with s entries, intersect each
+row's sorted columns with the sorted support. Skip a smaller
+head and all its successors below the other head by exponential
+search and binary refinement. These entries cannot match a
+later position in the other list. At a match, multiply a
+full group if all indices agree, otherwise multiply a single
+pair. Both cursors advance monotonically.
+
+A skip of t elements costs O(log(1+t)), also O(t). The
+skips within each matrix row therefore cost O(row nnz).
+Each skip in the factor vector costs O(log(2+s)) and
+either ends the row or reaches an index at least as large
+as the current column. The next step consumes at least
+one matrix entry. Thus total work is O(1+m+nnz log(2+s)).
+An empty factor support gives an all-zero result in O(1+m).
+Both overloads use O(width) scratch and O(1+m+z) result
+space for z nonzeros. Sparse weights require no allocation
+proportional to the logical column count.
+
+Run `pixi run test-csr-scale-columns` for the
+[tests](../tests/test_csr_scale_columns.mojo) and
+`pixi run example-csr-scale-columns` for the
+[billion-column example](../examples/csr_scale_columns.mojo).

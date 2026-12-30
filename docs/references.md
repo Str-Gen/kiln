@@ -11716,3 +11716,13 @@ Compiler probes reject width three and integer factors.
 Use `bitcast[.float64](UInt64(1))` for the least subnormal
 in native tests. The pinned `ldexp(Float64(1), -1074)` gave
 a large negative value in the initial fixture.
+
+For E311 repeat the E310 panel with D indexed by column
+and the right product `sparse_prod<M>(A,D)`. All 106,206
+records agreed, again including 204 empty-shape headers.
+Cross-check the product via transposed row scaling. Native
+tests include sparse supports separated by thousands of
+entries, matching SIMD groups with partial underflow,
+unreferenced nonfinite factors and aliasing with matrix
+storage. Compiler probes reject width three and integer
+factors.
