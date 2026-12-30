@@ -2,7 +2,7 @@
 from std.collections import Array, ImmSpan
 from std.math import nan, inf, isfinite, sqrt
 from std.sys import size_of
-from .dense_matrix import MatrixView, LUFactorization
+from .dense_matrix import _factor_lu, _default_lu_tolerance, _solve_lu_into
 from .time_stepping import (
     StepError,
     ControlledStep,
@@ -199,25 +199,47 @@ struct SeparableStepper[width: Int = 1](Copyable, Movable, Sized):
 def _factor[
     w: Int
 ](
-    mut matrix: List[Float64], n: Int, scale: Float64
-) raises StepError -> LUFactorization:
+    mut matrix: List[Float64],
+    mut permutation: List[Int],
+    mut peaks: List[Float64],
+    scale: Float64,
+) raises StepError:
+    # Transform the checked Jacobian into the packed LU in place.
+    # The candidate is invalid until the first solve, so it can store
+    # column peaks. The next trial always resets the callback outputs.
+    var n = len(permutation)
     if len(matrix) != n * n or not _all_finite[w](matrix):
         raise StepError.invalid_jacobian()
-    for i in range(n * n):
-        matrix[i] *= -scale
     for i in range(n):
-        matrix[i * n + i] += 1
+        permutation[i] = i
+        peaks[i] = 0
+    for i in range(n):
+        var start = i * n
+        for j in range(n):
+            matrix[start + j] *= -scale
+        matrix[start + i] += 1
+        for j in range(n):
+            var entry = matrix[start + j]
+            if not isfinite(entry):
+                raise StepError.linear_failure()
+            peaks[j] = max(peaks[j], abs(entry))
     try:
-        return LUFactorization(MatrixView(Span(matrix), n, n))
+        _factor_lu(matrix, permutation, peaks, _default_lu_tolerance(n))
     except:
         raise StepError.linear_failure()
 
 
 def _solve(
-    factor: LUFactorization, rhs: List[Float64]
-) raises StepError -> List[Float64]:
+    matrix: List[Float64],
+    permutation: List[Int],
+    rhs: List[Float64],
+    mut x: List[Float64],
+) raises StepError:
+    # Each stage grows once. Subsequent steps keep its capacity.
+    x.clear()
+    x.reserve(len(permutation))
     try:
-        return factor.solve(rhs)
+        _solve_lu_into(matrix, permutation, rhs, x)
     except:
         raise StepError.linear_failure()
 
@@ -311,6 +333,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
     var _time: Float64
     var _candidate: List[Float64]
     var _matrix: List[Float64]
+    var _permutation: List[Int]
     var _partial: List[Float64]
     var _rhs: List[Float64]
     var _stages: Self.Rates
@@ -334,6 +357,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         self._state = _initial(state)
         self._candidate = List[Float64](length=n, fill=0)
         self._matrix = List[Float64](length=n * n, fill=0)
+        self._permutation = List[Int](length=n, fill=0)
         self._partial = List[Float64](length=n, fill=0)
         self._rhs = List[Float64](length=n, fill=0)
         self._stages = Self.Rates(fill=List[Float64]())
@@ -538,14 +562,14 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         _evaluate[Self.width](system, 1, target, self._state, self._rhs)
         _reset(self._matrix, n * n)
         jacobian(target, self._state, self._matrix)
-        var lu = _factor[Self.width](self._matrix, n, h)
+        _factor[Self.width](self._matrix, self._permutation, self._candidate, h)
         for i in range(n):
             self._candidate[i] = self._state[i]
             self._rhs[i] *= h
         for k in range(1, max_iterations + 1):
-            var delta = _solve(lu, self._rhs)
+            _solve(self._matrix, self._permutation, self._rhs, self._partial)
             for i in range(n):
-                self._candidate[i] += delta[i]
+                self._candidate[i] += self._partial[i]
             _evaluate[Self.width](
                 system, k + 1, target, self._candidate, self._rhs
             )
@@ -584,7 +608,6 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
     ](
         mut self,
         system: Some[def(Float64, List[Float64], mut List[Float64])],
-        lu: LUFactorization,
         t: Float64,
         h: Float64,
         d: Float64,
@@ -597,7 +620,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
                 links = weights[j].fma(self._stages[j][i], links)
             var force = (h * d).fma(self._partial[i], self._rhs[i])
             self._rhs[i] = 0.25 * h.fma(force, links)
-        self._stages[k] = _solve(lu, self._rhs)
+        _solve(self._matrix, self._permutation, self._rhs, self._stages[k])
 
     def rosenbrock4(
         mut self,
@@ -659,24 +682,26 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
             raise StepError.invalid_jacobian()
         # Multiply each system by h/4. Use I-hJ/4 for every row and
         # never form 4/h, which can overflow on a small finite step.
-        var lu = _factor[Self.width](self._matrix, n, h * 0.25)
+        _factor[Self.width](
+            self._matrix, self._permutation, self._candidate, h * 0.25
+        )
         for i in range(n):
             self._rhs[i] = (h * 0.25) * (h * 0.25).fma(
                 self._partial[i], self._rhs[i]
             )
-        self._stages[0] = _solve(lu, self._rhs)
+        _solve(self._matrix, self._permutation, self._rhs, self._stages[0])
 
         # Fourth-order Rosenbrock tableau. Each a row forms a state
         # from earlier corrections. Each c row couples the solves.
         var a2: Array[Float64, 1] = [1.544]
         var c2: Array[Float64, 1] = [-5.6688]
         self._trial_state(a2)
-        self._correct(system, lu, self._time + h * 0.386, h, -0.1043, c2)
+        self._correct(system, self._time + h * 0.386, h, -0.1043, c2)
 
         var a3: Array[Float64, 2] = [0.9466785280815826, 0.2557011698983284]
         var c3: Array[Float64, 2] = [-2.430093356833875, -0.2063599157091915]
         self._trial_state(a3)
-        self._correct(system, lu, self._time + h * 0.21, h, 0.1035, c3)
+        self._correct(system, self._time + h * 0.21, h, 0.1035, c3)
 
         var a4: Array[Float64, 3] = [
             3.314825187068521,
@@ -693,7 +718,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         # Its fourth increment is h * (-0.0362). The positive sign
         # in the reference default breaks order on forced systems.
         self._correct(
-            system, lu, self._time + h * 0.63, h, -0.03620000000000023, c4
+            system, self._time + h * 0.63, h, -0.03620000000000023, c4
         )
 
         var a5: Array[Float64, 4] = [
@@ -709,7 +734,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
             11.7089089320616,
         ]
         self._trial_state(a5)
-        self._correct(system, lu, target, h, 0, c5)
+        self._correct(system, target, h, 0, c5)
 
         for i in range(n):
             self._candidate[i] += self._stages[4][i]
@@ -720,7 +745,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
             16.31930543123136,
             -6.058818238834054,
         ]
-        self._correct(system, lu, target, h, 0, c6)
+        self._correct(system, target, h, 0, c6)
         for i in range(n):
             self._candidate[i] += self._stages[5][i]
         if not _all_finite[Self.width](self._candidate):

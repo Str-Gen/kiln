@@ -568,6 +568,30 @@ def _factor_lu(
                 data[i * n + j] = value
 
 
+@inline(.always)
+def _default_lu_tolerance(n: Int) -> Float64:
+    return 1.7763568394002505e-15 * Float64(n)
+
+
+def _solve_lu_into(
+    factors: List[Float64],
+    permutation: List[Int],
+    rhs: ImmSpan[Float64, _],
+    mut x: List[Float64],
+) raises MatrixError:
+    # Internally require valid packed factors, n inputs and an empty
+    # output. Never expose a partial solution if either solve fails.
+    var n = len(permutation)
+    for index in permutation:
+        var value = rhs[index]
+        if not isfinite(value):
+            raise MatrixError.nonfinite_input()
+        x.append(value)
+    var packed = MatrixView(Span(factors), n, n)
+    _substitute(packed, Span(x), False, True)
+    _substitute(packed, Span(x), True, False)
+
+
 struct LUFactorization(Copyable, Movable, Sized):
     """Owned partial-pivot LU of a finite square Float64 matrix.
 
@@ -601,9 +625,7 @@ struct LUFactorization(Copyable, Movable, Sized):
         if n != a.cols():
             raise MatrixError.invalid_shape()
         var size = _storage_size(n, n)
-        var tolerance = pivot_tolerance.or_else(
-            1.7763568394002505e-15 * Float64(n)
-        )
+        var tolerance = pivot_tolerance.or_else(_default_lu_tolerance(n))
         if not isfinite(tolerance) or tolerance < 0 or tolerance >= 1:
             raise MatrixError.invalid_tolerance()
         var data = List[Float64](capacity=size)
@@ -664,14 +686,7 @@ struct LUFactorization(Copyable, Movable, Sized):
         if len(rhs) != n:
             raise MatrixError.incompatible_shapes()
         var x = List[Float64](capacity=n)
-        for index in self._permutation:
-            var value = rhs[index]
-            if not isfinite(value):
-                raise MatrixError.nonfinite_input()
-            x.append(value)
-        var packed = MatrixView(Span(self._lu), n, n)
-        _substitute(packed, Span(x), False, True)
-        _substitute(packed, Span(x), True, False)
+        _solve_lu_into(self._lu, self._permutation, rhs, x)
         return x^
 
     def solve_many[

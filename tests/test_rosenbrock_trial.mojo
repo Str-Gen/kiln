@@ -170,5 +170,52 @@ def test_all_widths_and_implicit_replacement() raises:
     assert_equal(solver.time(), 0.125)
 
 
+def test_repeated_pivots_and_reused_workspaces() raises:
+    def system(t: Float64, x: List[Float64], mut dx: List[Float64]):
+        dx[0] = x[1]
+        dx[1] = 8 * x[0] + x[1]
+
+    def matrix(t: Float64, x: List[Float64], mut j: List[Float64]):
+        j[0] = 0
+        j[1] = 1
+        j[2] = 8
+        j[3] = 1
+
+    def coupled(
+        t: Float64,
+        x: List[Float64],
+        mut j: List[Float64],
+        mut ft: List[Float64],
+    ):
+        matrix(t, x, j)
+        ft[0] = 0
+        ft[1] = 0
+
+    var x: List[Float64] = [1, 2]
+    var a = StiffStepper[4](0, x)
+    for _ in range(8):
+        _ = a.rosenbrock_trial(system, coupled, 1)
+        # Row two pivots first. The exact solve has
+        # g0 - g1/4 = 1/2 and -2*g0 + 3*g1/4 = 5/2.
+        assert_equal(a.stage(1)[0], Float64(4))
+        assert_equal(a.stage(1)[1], Float64(14))
+        a.discard()
+        _ = a.rosenbrock_trial(decay, jac, 0.125)
+        var clean = StiffStepper(0, x)
+        _ = clean.rosenbrock4(decay, jac, 0.125)
+        for i in range(2):
+            assert_equal(a.trial_state()[i], clean.state()[i])
+    # The same pivot in backward Euler solves M z = [1,2].
+    _ = a.implicit_euler(system, matrix, 0.25)
+    assert_equal(a.state()[0], Float64(5))
+    assert_equal(a.state()[1], Float64(16))
+    _ = a.rosenbrock_trial(system, coupled, 1)
+    var copy = a.copy()
+    a.discard()
+    copy.accept()
+    assert_equal(a.state()[0], Float64(5))
+    assert_equal(copy.time(), Float64(1.25))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
