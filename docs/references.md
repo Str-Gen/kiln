@@ -13121,3 +13121,22 @@ widths. Accumulate record scores into a trace from zero as 65599
 times the trace plus the score modulo 2⁶⁴. Use max(1,16384 div n)
 repetitions. Probe native aligned allocations separately for 17
 and 257 records with one sample and one then two repetitions.
+
+## Rearming and checked resource comparisons
+
+Use [Boost.Scope](https://github.com/boostorg/scope/tree/57db3d715e86a29a7f7ae83f16d4ae39a91b00cc)
+at `57db3d715e86a29a7f7ae83f16d4ae39a91b00cc` under the
+Boost Software License 1.0, with the [pinned superproject](f-series/verification.md).
+See `include/boost/scope/{scope_exit,scope_success,scope_fail,exception_checker,unique_resource}.hpp`.
+Use the [original action semantics](#boostscope-actions-and-resources).
+On the pinned standard library compare explicit destruction with
+`std.traits.deinitable.deinit` and check error exits with the testing
+context managers. Neither supplies a rearmable action policy.
+
+F357 starts an exit guard active, moves it and applies eight ternary
+commands from the least significant digit of 0 through 6,560. Zero
+leaves it alone, one disarms and two arms. Compare with Boost set_active
+and active after each step. Finish by normal return or an escaping
+error. Count calls and preserve the original error. Re-entry after a
+completed block is a native extension tested separately.
+All 13,122 flag histories, action counts and caught values agreed.

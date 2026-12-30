@@ -33,13 +33,15 @@ An error caught inside a block counts as normal completion if the
 block then returns normally. An escaping error keeps its original
 type and value. Nested actions run from the innermost block out.
 
-All three factories return movable, one-shot guards. Moving a guard
+All three factories return movable guards, armed once by default.
+Moving a guard
 transfers the obligation. Use `with on_scope_exit(cleanup) as control:`
 to receive a `ScopeControl` borrowing the guard. Use `control.active()`
 to inspect it and `control.disarm()` to cancel it. A named guard
 also supports these operations outside the block. Disarming twice
 has the same effect as disarming once. Entering a completed guard
-again does nothing. A borrowed control cannot outlive its owner.
+again does nothing unless explicitly rearmed. A borrowed control
+cannot outlive its owner.
 An unused exit guard can drop at last use, earlier than the end of
 the surrounding lexical scope.
 
@@ -66,3 +68,19 @@ End all borrows before reset, release, transfer or destruction.
 These operations and context entry and exit cost O(1) time and
 space beyond the stored state, user callbacks and resource operations.
 No destructor can report an error through these interfaces.
+
+## F357 · Rearm an action
+
+Call `arm()` on a guard or its borrowed control to enable the next
+exit. Arming twice has the same effect as arming once. The last
+arm or disarm determines the state. Neither invokes the action.
+Copies of a control refer to the same flag, which must stay alive
+and in place while borrowed. The guard owns its action across
+exits. Moving a guard transfers its current state.
+
+Each block completion clears the flag before dispatch, including
+an exit of the wrong kind. Explicitly arm a completed guard to
+reuse it. Merely entering it again leaves it inactive. The usual
+drop rules apply to a rearmed guard outside a block. All flag
+operations take O(1) time and space and work before the first
+entry as well as after any number of completed blocks.

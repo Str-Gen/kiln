@@ -1,4 +1,4 @@
-"""One-shot context actions and move-only resource ownership."""
+"""Rearmable context actions and move-only resource ownership."""
 
 
 from std.memory import Pointer
@@ -15,6 +15,10 @@ struct ScopeControl[o: MutOrigin](ImplicitlyCopyable):
     def active(self) -> Bool:
         """Return whether the action is armed. O(1)."""
         return self._active[]
+
+    def arm(self):
+        """Enable this exit. Repeated calls have no further effect. O(1)."""
+        self._active[] = True
 
     def disarm(self):
         """Suppress the action. Repeating this has no effect. O(1)."""
@@ -47,8 +51,12 @@ struct _ScopeGuard[F: def(), mode: Int](Movable):
         """Return whether the action is armed. O(1)."""
         return self._armed
 
+    def arm(mut self):
+        """Enable the next exit, including after a completed block. O(1)."""
+        self._armed = True
+
     def disarm(mut self):
-        """Prevent later invocation in O(1)."""
+        """Prevent invocation until explicitly armed again. O(1)."""
         self._armed = False
 
     def __enter__(mut self) -> ScopeControl[origin_of(self._armed)]:
