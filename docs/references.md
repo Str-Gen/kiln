@@ -12778,3 +12778,15 @@ the opposite orientation and the same diagonal
 policy. All 137,440 answers matched. Native
 tests also explicitly transpose the matrix
 and compare solves with non-dyadic right sides.
+
+For E368 take s = 0…511 and m = 1 + s mod 17.
+Use the same systems as E365–E367 with row-major
+`matrix<double>` right-hand sides. For column c,
+replace the planted solution index i by im+c.
+Generate the direct or transposed right-hand
+sides as appropriate. For all eight combinations
+of orientation, unit policy and transposition
+require all four widths to agree with the planted
+solution and with Boost.uBLAS. All 1,219,000 values
+matched. Test zero extents, partial final groups,
+invalid shapes and overflow separately in Mojo.

@@ -76,3 +76,25 @@ the explicit transpose. Any nonfinite intermediate
 persists through subsequent finite updates and
 is rejected when its row is solved. No transpose
 or extra vector is stored.
+
+## Several right-hand sides
+
+`view.solve_many[width, transpose](rhs, columns)`
+accepts a row-major n by columns span and returns
+a new list in that order. Width defaults to 1
+and also permits 2, 4 and 8. Transpose defaults
+to false. Reject negative columns with
+`invalid_shape()`, a length mismatch or product
+overflow with `incompatible_shapes()` and a result
+byte count that cannot fit with `storage_bounds()`.
+Validate finiteness before starting. The same
+arithmetic and nonmutation rules apply, including
+on errors. An empty extent gives an empty result.
+
+Columns have no dependencies on each other.
+Each full-width group carries out independent
+systems with the same per-column order as a
+single solve. The trailing partial row is solved
+without crossing into another row. For c columns,
+time is O(1+(n+nnz)c), including the output copy.
+Scratch besides the returned list is O(width).
