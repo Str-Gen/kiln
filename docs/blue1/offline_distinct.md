@@ -14,53 +14,53 @@ Check all bounds before ordering or scanning. Reject any request
 outside 0 ≤ start ≤ end ≤ n. Empty requests give zero without
 moving an endpoint. Empty batches return an empty List. An empty
 input permits only [0,0). Repeats preserve all answer positions.
-The result also reports `insertions` and `removals` as unsigned
-128-bit counts of positions entering and leaving the active
-window. Start at [0,0), visit only nonempty windows, and stop at
-the last one. No final cleanup moves enter the totals.
 
-## Ordering and proof
+The result also reports `insertions` and `removals` as unsigned
+128-bit counts. They measure how the nonempty requests overlap:
+the positions entering and leaving one window that visits them in
+Mo's order, starting at [0,0) and stopping at the last one. The
+counts come from the requests alone and no window is moved.
+
+## Last occurrences
 
 Sort positional IDs by key with pinned stable sort (fixed
 insertion runs followed by bottom-up merging). In that order
 a strict increase starts a new class. Equivalent positions
 are contiguous by the ordering law. Assign each original
-position its dense class ID. The working frequencies count
-exactly the positions in [l,r) for each class. Crossing zero
-changes the distinct count by one. All other frequency changes
-leave it alone.
+position its dense class ID.
 
-Sort the indices of nonempty requests by floor(start/B), with
-B = ⌊√n⌋ computed by division and binary search when n > 0.
-Within an even block order by increasing end and within an
-odd block by decreasing end. Break ties by smaller start,
-preserving duplicate order. This is Mo's algorithm. For each
-[a,b), expand to encompass both windows, then shrink to the
-new endpoints. Thus even a move between disjoint windows never
-removes an absent position. Store the count at the original
-request index. The endpoint differences give exact add and
-remove counts because each endpoint moves monotonically
-within a step. Each tally is at most 2nq and fits 128 bits
-on the target platforms. Validate Int buffer byte bounds up
-front. Sufficient memory is still required.
+Chain the nonempty requests by end. Scan the values once and
+keep a mark on the last occurrence of every class so far. A new
+occurrence moves its class's mark. After the first b values, a
+class occurs in [a,b) exactly if its mark is at or after a.
+A [Fenwick tree](../fenwick-tree.md) over the marks counts those
+before a. Subtract that from the number of classes seen so far,
+and store the answer at the original request index.
+
+For the two totals, sort the nonempty requests by floor(start/B),
+with B = ⌊√n⌋ computed by division and binary search. Within an
+even block order by increasing end and within an odd block by
+decreasing end. Break ties by smaller start, preserving duplicate
+order. Add the endpoint distances between neighbors. Each total
+is at most 2nq and fits 128 bits on the target platforms.
+Validate Int buffer byte bounds up front. Sufficient memory is
+still required.
 
 ## Worst-case bounds
 
 Let n be the number of values and q the number of requests.
 Sorting costs O(n log(n+1)+q log(q+1)) time for bounded-cost
-comparisons. The left endpoint travels O(n+qB) positions
-since its block never decreases. The right endpoint travels
-O(n) per occupied block, including the jump into that block.
-There are at most ⌈n/B⌉ blocks. Each move and each answer
-cost O(1). Total time is O(1+n log(n+1)+q log(q+1)+(n+q)√n).
-Space is O(1+n+q) including the sort buffers. For an empty
-batch or one with only empty windows, cost is O(1+q) time
-and space. Copying the result costs O(1+q).
+comparisons. The scan makes at most two updates per value and
+one query per request at O(log(n+1)) each. Total time is
+O(1+(n+q) log(n+q+1)). Space is O(1+n+q) including the sort
+buffers. For an empty batch or one with only empty windows,
+cost is O(1+q) time and space. Copying the result costs O(1+q).
 
 ## Review
 
 Compare every window of 3,280 ternary arrays of length 0
-through 7 against pinned Set. Check the exact itinerary of a
+through 7 against pinned Set. Check long periodic inputs against
+a formula. Check the exact itinerary of a
 four-block batch including duplicates, disjoint moves and an
 empty request. Reverse request order and check both totals.
 Alternate long, short and empty requests 4,097 times on a

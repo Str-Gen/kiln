@@ -13,4 +13,4 @@ def main() raises:
     ]
     var batch = offline_distinct(names, requests)
     print("counts in request order", batch.counts)
-    print("positions added and removed", batch.insertions, batch.removals)
+    print("window moves in Mo order", batch.insertions, batch.removals)

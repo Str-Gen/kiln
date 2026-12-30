@@ -1,16 +1,19 @@
-"""Offline distinct counts by Mo's algorithm. See docs/blue1/offline_distinct.md."""
+"""Offline distinct counts over last occurrences. See docs/blue1/offline_distinct.md."""
 
 from std.sys import size_of
+from .fenwick_tree import FenwickTree
 
 comptime _Moves = SIMD[DType.uint128, 1]
 
 
 @fieldwise_init
 struct DistinctCounts(Copyable, Movable):
-    """Own answers in request order and exact positional movement totals.
+    """Own answers in request order and two measures of the request batch.
 
-    Copy independently in O(q+1) time and space. Empty requests require
-    no moves. Exclude teardown after the last nonempty window.
+    The totals count the positions that would enter and leave one window
+    sliding over the nonempty requests in Mo's order. They describe how the
+    requests overlap, not work done here. Exclude teardown after the last
+    window. Copy independently in O(q+1) time and space.
     """
 
     var counts: List[Int]
@@ -43,46 +46,14 @@ def _classes[T: Comparable](values: List[T]) -> List[Int]:
     return ids^
 
 
-@fieldwise_init
-struct _Active(Movable):
-    var frequency: List[Int]
-    var distinct: Int
-
-    def add(mut self, key: Int):
-        self.distinct += Int(self.frequency[key] == 0)
-        self.frequency[key] += 1
-
-    def remove(mut self, key: Int):
-        self.frequency[key] -= 1
-        self.distinct -= Int(self.frequency[key] == 0)
-
-
-def offline_distinct[
-    T: Comparable
-](values: List[T], requests: List[Tuple[Int, Int]]) raises -> DistinctCounts:
-    """Count ordering classes on borrowed [start,end) windows.
-
-    Require a strict weak ordering and 0 <= start <= end <= n. Empty
-    windows give zero. Reject invalid bounds or unrepresentable buffers.
-    Worst-case O(1+n log(n+1)+q log(q+1)+(n+q)sqrt(n)) time,
-    O(1+n+q) space for n values, q requests and O(1) comparisons.
-    """
-    var n = len(values)
-    var q = len(requests)
-    if max(n, q) > Int.max // size_of[Int]():
-        raise Error("distinct count workspace exceeds storage")
-    var active = 0
-    for a, b in requests:
-        if a < 0 or b < a or b > n:
-            raise Error("invalid distinct count interval")
-        active += Int(a != b)
-    var result = DistinctCounts(List[Int](length=q, fill=0), 0, 0)
-    if not active:
-        return result^
-
+def _count_moves(
+    requests: List[Tuple[Int, Int]], n: Int, mut result: DistinctCounts
+):
+    # Visit starts by blocks of about sqrt(n), alternating the direction of
+    # ends, and add up endpoint distances without moving through positions.
     var width = _block_length(n)
-    var order = List[Int](capacity=active)
-    for i in range(q):
+    var order = List[Int]()
+    for i in range(len(requests)):
         if requests[i][0] != requests[i][1]:
             order.append(i)
 
@@ -97,26 +68,65 @@ def offline_distinct[
         return b > d if block % 2 else b < d
 
     sort[stable=True](order, before)
-    var ids = _classes(values)
-    var window = _Active(List[Int](length=n, fill=0), 0)
     var l = 0
     var r = 0
     for i in order:
         var a, b = requests[i]
         result.insertions += _Moves(max(0, l - a) + max(0, b - r))
         result.removals += _Moves(max(0, a - l) + max(0, r - b))
-        # Expand before shrinking so even disjoint intervals are safe.
-        while l > a:
-            l -= 1
-            window.add(ids[l])
-        while r < b:
-            window.add(ids[r])
-            r += 1
-        while l < a:
-            window.remove(ids[l])
-            l += 1
-        while r > b:
-            r -= 1
-            window.remove(ids[r])
-        result.counts[i] = window.distinct
+        l = a
+        r = b
+
+
+def offline_distinct[
+    T: Comparable
+](values: List[T], requests: List[Tuple[Int, Int]]) raises -> DistinctCounts:
+    """Count ordering classes on borrowed [start,end) windows.
+
+    Require a strict weak ordering and 0 <= start <= end <= n. Empty
+    windows give zero. Reject invalid bounds or unrepresentable buffers.
+    Worst-case O(1+(n+q) log(n+q+1)) time and O(1+n+q) space for n
+    values, q requests and O(1) comparisons.
+    """
+    var n = len(values)
+    var q = len(requests)
+    if max(n, q) > Int.max // size_of[Int]():
+        raise Error("distinct count workspace exceeds storage")
+    var active = 0
+    for a, b in requests:
+        if a < 0 or b < a or b > n:
+            raise Error("invalid distinct count interval")
+        active += Int(a != b)
+    var result = DistinctCounts(List[Int](length=q, fill=0), 0, 0)
+    if not active:
+        return result^
+
+    # Chain the nonempty requests that share an end.
+    var heads = List[Int](length=n + 1, fill=-1)
+    var links = List[Int](length=q, fill=-1)
+    for i in range(q):
+        var a, b = requests[i]
+        if a != b:
+            links[i] = heads[b]
+            heads[b] = i
+    # After reading end values, mark the last occurrence of every class. A
+    # class occurs in [start, end) exactly if its mark is at or after start.
+    var ids = _classes(values)
+    var last = List[Int](length=n, fill=-1)
+    var marks = FenwickTree(n)
+    var distinct = 0
+    for i in range(n):
+        ref previous = last[ids[i]]
+        if previous < 0:
+            distinct += 1
+        else:
+            marks.add(previous, -1)
+        marks.add(i, 1)
+        previous = i
+        var request = heads[i + 1]
+        while request >= 0:
+            var before = marks.prefix_sum(requests[request][0])
+            result.counts[request] = distinct - Int(before)
+            request = links[request]
+    _count_moves(requests, n, result)
     return result^

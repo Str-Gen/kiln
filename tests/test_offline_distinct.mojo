@@ -160,6 +160,25 @@ def test_ordering_extremes_and_random_batches() raises:
         _check(data, queries)
 
 
+def test_long_periodic_input_by_formula() raises:
+    # A window of a period-p sequence holds min(p, length) values. Nested,
+    # sliding and shared-end windows over many repeats.
+    var n = 60000
+    for period in [1, 2, 977, 60000]:
+        var data = List[Int](capacity=n)
+        for i in range(n):
+            data.append(-(i % period))
+        var queries = List[Window]()
+        for i in range(0, n, 3):
+            queries.append((i // 2, n - i // 2))
+            queries.append((i, min(n, i + 977)))
+            queries.append((i, n))
+        var result = offline_distinct(data, queries)
+        for i in range(len(queries)):
+            var a, b = queries[i]
+            assert_equal(result.counts[i], min(period, b - a))
+
+
 @fieldwise_init
 struct _Entry(Comparable, Movable):
     var number: Int

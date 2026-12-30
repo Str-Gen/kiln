@@ -3755,6 +3755,8 @@ figures exclude destroying the shared versions.
 protocol with seed 7201 and default sizes. Defer Boost comparison
 because no matching batch operation was identified. Time the entire
 call including classification, request ordering and window movement.
+These timings describe the earlier Mo traversal, since replaced by a
+Fenwick sweep over last occurrences.
 Emit 128 counts checked against fresh pinned Sets followed by the
 numbers of insertions and removals. For request j use x at j mod n
 or zero for n = 0.
