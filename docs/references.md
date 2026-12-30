@@ -11323,3 +11323,35 @@ bounds and the shifted integer extrema. Kiln matched all 40,960
 point and 23,428 interval brackets. Boost.Interval matched 54 and
 6,496 respectively, with 7,797 and 1,120 missing coverage. The
 discrepancies motivate checking comparable timing inputs individually.
+
+## Boost.Histogram mixed axes
+
+Use the [Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Histogram](https://github.com/boostorg/histogram/tree/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Read `axis/integer.hpp`, `axis/regular.hpp`, `axis/variable.hpp`,
+`axis/category.hpp`, `histogram.hpp`, `algorithm/reduce.hpp` and
+`algorithm/project.hpp`. Use the [exact matrix build procedure](#boostqvm-exact-integer-matrices).
+The [mixed histogram API](mixed-histogram.md) keeps upper edges
+exclusive. Boost regular axes without overflow can instead put an
+exact upper edge in the last bin. Use default flows for shared runs.
+
+Construct an integer axis [−3,5), eight regular bins on [−2,2),
+variable edges [−4,−2,0,0.25,3,7] and integer labels [17,−2,31,9].
+Use `make_histogram_with` and a UInt64 vector. For i = 0…65,536
+draw four successive high 32-bit words from the
+[tail recurrence](#boostaccumulators-weighted-tails) seeded with
+20261230. Apply the following operations in signed arithmetic.
+
+- Reduce the first modulo 14 and subtract six.
+- Reduce the second modulo 25, subtract twelve and divide by four.
+  Use NaN if 71 divides i.
+- Reduce the third modulo 57, subtract twenty and divide by four.
+  Override with −∞, +∞ or NaN if 73, 79 or 83 divides i,
+  respectively, with later overrides taking precedence.
+- Use the fourth modulo six to select from [17,−2,31,9,10,−7].
+
+For E293 compare the four logical indices from the Boost tuple
+of axes with `MixedAxes.indices`. All 262,148 fields agreed exactly.
+Separate compiler probes rejected rank zero, indexing past the
+last axis and an integer in a string coordinate.

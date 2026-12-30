@@ -115,9 +115,24 @@ and all finite binary64 exponents.
 | E291 | Sine in radians | Certify quadrant reduction, test huge arguments and extrema. |
 | E292 | Cosine in radians | Include endpoints near zero and half turns, symmetry and wrapped extrema. |
 
+## Wave 74 · Mixed histograms
+
+[Boost.Histogram](https://github.com/boostorg/histogram/tree/f9017f94684583eeef80eb230768c932a8a6e76c/include/boost/histogram)
+supports tuples of heterogeneous axes. Extend the [regular rank
+model](../docs/multidimensional-histograms.md) to mix native
+coordinates and reuse its accumulator policies. Use a tuple-key
+frequency model and check both retained and lost mass.
+
+| ID | Contract | Check |
+|---|---|---|
+| E293 | Typed mixed axis classification | Integer, regular, variable, category, repeated types and user-defined coordinates. |
+| E294 | Dense storage with independent flow bins | Exercise every flow combination, ignored coordinates and atomic count and weight failures. |
+| E295 | Slice a dimension by bin index | Check origins, unknown labels, both flow and discard modes, nested and empty windows. |
+| E296 | Project onto a compile-time selection | Check type order, all and inner coverage, permutations, collisions and overflow. |
+
 ## Following priorities
 
-Continue E293–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E297–E328 in [table order](persistent.md#blue1--24-waves).
 Add detailed contracts here as gaps are checked. When four rows
 remain, append eight new four-operation waves, keeping the IDs
 unique and prioritizing recurring uses, prerequisites and strong

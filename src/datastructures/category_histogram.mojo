@@ -3,6 +3,25 @@ from .histogram import _add_count
 from std.sys import size_of
 
 
+def _copy_labels[
+    K: Copyable & Deinitable & Equatable
+](labels: List[K]) raises -> List[K]:
+    for i in range(len(labels)):
+        for j in range(i):
+            if labels[i] == labels[j]:
+                raise Error("duplicate label")
+    return List[K](length=len(labels), fill_with=lambda i: labels[i].copy())
+
+
+def _label_index[
+    K: Copyable & Deinitable & Equatable
+](labels: List[K], x: K) -> Int:
+    for i in range(len(labels)):
+        if labels[i] == x:
+            return i
+    return len(labels)
+
+
 struct CategoryHistogram[K: Copyable & Deinitable & Equatable](
     Copyable, Movable, Sized
 ):
@@ -12,23 +31,14 @@ struct CategoryHistogram[K: Copyable & Deinitable & Equatable](
     def __init__(out self, labels: List[Self.K]) raises:
         if len(labels) >= Int.max // size_of[UInt64]():
             raise Error("too many labels")
-        for i in range(len(labels)):
-            for j in range(i):
-                if labels[i] == labels[j]:
-                    raise Error("duplicate label")
-        self._labels = List[Self.K](
-            length=len(labels), fill_with=lambda i: labels[i].copy()
-        )
+        self._labels = _copy_labels(labels)
         self._counts = List[UInt64](length=len(labels) + 1, fill=0)
 
     def __len__(self) -> Int:
         return len(self._labels)
 
     def index(self, x: Self.K) -> Int:
-        for i in range(len(self)):
-            if self._labels[i] == x:
-                return i
-        return len(self)
+        return _label_index(self._labels, x)
 
     def __getitem__(self, i: Int) raises -> UInt64:
         if i < 0 or i >= len(self):

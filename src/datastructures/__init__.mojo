@@ -397,6 +397,8 @@ from .sample_statistics import (
     population_skewness,
     population_excess_kurtosis,
 )
+from .binning_axis import BinningAxis
+from .mixed_axes import CategoryAxis, VariableAxis, MixedAxes
 from .histogram import RegularAxis, RegularHistogram
 from .histogram_nd import (
     Histogram,

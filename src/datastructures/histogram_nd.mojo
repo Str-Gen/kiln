@@ -3,6 +3,7 @@
 from std.collections import Array
 from std.math import isfinite, min, max
 
+from .binning_axis import BinningAxis
 from .histogram import RegularAxis
 from .multi_array import MultiArray
 from .weighted_histogram import WeightTotals, _Sum, _Weights
@@ -128,12 +129,15 @@ struct WeightedBins(HistogramAccumulator):
         return a.totals()
 
 
-struct HistogramAxis(ImplicitlyCopyable, Sized):
+struct HistogramAxis(BinningAxis, ImplicitlyCopyable):
     """Regular [low, high) bins with optional flow storage. O(1) per call.
 
     Keep the original classifier after grouping to preserve its decisions
     even when floating-point edges are not exactly representable.
     """
+
+    comptime Coordinate = Float64
+    comptime ordered = True
 
     var _base: RegularAxis
     var _first: Int

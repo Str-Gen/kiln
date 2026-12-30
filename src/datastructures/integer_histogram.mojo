@@ -1,14 +1,18 @@
 """Direct-address integer bins. See docs/blue1/integer_histogram.md."""
 
 from std.sys import size_of
+from .binning_axis import BinningAxis
 from .histogram import _add_count
 
 
-struct IntegerAxis(ImplicitlyCopyable, Sized):
+struct IntegerAxis(BinningAxis, ImplicitlyCopyable):
     """Fixed half-open Int domain with distinct underflow and overflow.
 
     All operations and copies take O(1) time and storage.
     """
+
+    comptime Coordinate = Int
+    comptime ordered = True
 
     var _low: Int
     var _high: Int
