@@ -153,10 +153,16 @@ def _parent(
     _validate(raw)
     if not raw:
         raise JSONPointerError.no_parent()
+    var i = _last_slash(raw)
+    return (_resolve(doc, raw[:i]), i + 1)
+
+
+def _last_slash(raw: ImmSpan[UInt8, _]) -> Int:
+    # Nonempty validated pointers always start with a slash.
     var i = len(raw) - 1
     while raw[i] != 47:
         i -= 1
-    return (_resolve(doc, raw[:i]), i + 1)
+    return i
 
 
 def _insert(
@@ -211,6 +217,17 @@ def json_insert_element(
     return _insert_element(doc, parent, raw[start:], start, _Graft(value))
 
 
+def _position(
+    token: ImmSpan[UInt8, _], start: Int, length: Int
+) raises JSONPointerError -> Int:
+    if len(token) == 1 and token[0] == 45:
+        return length
+    var i = _index(token, start)
+    if i > length:
+        raise JSONPointerError.index_out_of_range(start)
+    return i
+
+
 def _insert_element(
     doc: JSONDocument,
     parent: Int,
@@ -220,11 +237,7 @@ def _insert_element(
 ) raises JSONPointerError -> JSONDocument:
     ref target = doc._nodes[parent]
     ref children = doc._branches[target.branch].children
-    var i = len(children) if len(token) == 1 and token[0] == 45 else _index(
-        token, start
-    )
-    if i > len(children):
-        raise JSONPointerError.index_out_of_range(start)
+    var i = _position(token, start, len(children))
     var at = children[i] if i < len(children) else _past(doc, parent)
     return _insert(doc, parent, at, value, String())
 
@@ -322,6 +335,39 @@ def json_copy(
         raise JSONTransferError.target(err)
 
 
+def _relocate(
+    value: _Graft, parent: Int, raw: ImmSpan[UInt8, _], start: Int
+) raises JSONPointerError -> JSONDocument:
+    # Same array. Locate the surviving child which must follow value.
+    ref doc = value.doc[]
+    ref children = doc._branches[doc._nodes[parent].branch].children
+    var size = len(children) - 1
+    var pos = _position(raw[start:], start, size)
+    var at: Int
+    if pos == size:
+        at = _past(doc, parent)
+    elif children[pos] < value.first:
+        at = children[pos]
+    else:
+        at = children[pos + 1]
+    if at == value.past:
+        return doc.copy()
+    # Only the order changes. The four intervals partition the old
+    # preorder, and no direct child count or member name changes.
+    var builder = _Builder(len(doc))
+    if at < value.first:
+        builder.copy_range(doc, 0, at)
+        builder.copy_range(doc, value.first, value.past)
+        builder.copy_range(doc, at, value.first)
+        builder.copy_range(doc, value.past, len(doc))
+    else:
+        builder.copy_range(doc, 0, value.first)
+        builder.copy_range(doc, value.past, at)
+        builder.copy_range(doc, value.first, value.past)
+        builder.copy_range(doc, at, len(doc))
+    return builder^.finish()
+
+
 def json_move(
     doc: JSONDocument, source: StringSpan, path: StringSpan
 ) raises JSONTransferError -> JSONDocument:
@@ -356,8 +402,13 @@ def json_move(
     if not raw:
         return _detached(value)
     debug_assert(parent >= 0)
-    var rest = _erase(doc, parent, index, value.past)
     try:
+        if doc._nodes[parent].kind == JSONKind.array:
+            var split = _last_slash(raw)
+            var src = source.as_bytes()
+            if split == _last_slash(src) and src[:split] == raw[:split]:
+                return _relocate(value, parent, raw, split + 1)
+        var rest = _erase(doc, parent, index, value.past)
         return _add(rest, path, value)
     except err:
         raise JSONTransferError.target(err)

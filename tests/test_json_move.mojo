@@ -28,6 +28,49 @@ def test_all_index_pairs() raises:
         assert_equal(render(doc), text)
 
 
+def test_nested_relocation() raises:
+    var items: List[String] = [
+        "0",
+        "[]",
+        "false",
+        '{"x":1,"x":2}',
+        '["a",[],[{}]]',
+        "null",
+        "12.30e0",
+        "true",
+        '{"k":{}}',
+        '"z"',
+        "[[[-1]]]",
+        "{}",
+        "[0,1]",
+    ]
+    var head = String('{"first":0,"a/b":{"~":[')
+    var tail = String('],"sibling":[]}, "last":[1]}')
+    var doc = document(head + StringSpan(",").join(items) + tail)
+    var prefix = String("/a~1b/~0/")
+    for i in range(len(items)):
+        var src = prefix + String(i)
+        var shorter = items.copy()
+        _ = shorter.pop(i)
+        for j in range(len(items) + 1):
+            var path = prefix + (String("-") if j == len(items) else String(j))
+            var want = shorter.copy()
+            want.insert(min(j, len(shorter)), items[i].copy())
+            check(
+                json_move(doc, src, path),
+                head + StringSpan(",").join(want) + tail,
+            )
+    check(json_move(document("[[{}]]"), "/0", "/-"), "[[{}]]")
+    for suffix, problem in [
+        (String("00"), JSONPointerError.invalid_index(10)),
+        (String("13"), JSONPointerError.index_out_of_range(9)),
+        (String(""), JSONPointerError.invalid_index(9)),
+        (String("~1"), JSONPointerError.invalid_index(9)),
+    ]:
+        with assert_raises(error=JSONTransferError.target(problem)):
+            _ = json_move(doc, prefix + "1", prefix + suffix)
+
+
 def test_post_removal_and_roots() raises:
     var s = String('[{"x":1},{"x":2},{"x":3}]')
     var doc = document(s)

@@ -79,6 +79,14 @@ starts with the source bytes and a slash at the next byte. This
 distinguishes `/a` from `/ab` and `/a~1b` and counts empty tokens.
 No pointer is rewritten when an array shifts.
 
+Within one array the implementation can do this in one rebuild.
+For an original length n, accept a destination through n−1 after
+removal. That last position means append. For an earlier position
+j, the next child is the old child j if it preceded the removed
+node, and old child j+1 otherwise. Copy complete preorder intervals
+in the resulting order. All direct counts and names remain valid.
+Different parents still use an intermediate snapshot.
+
 For n input size, s output size, p path bytes and largest object
 size m, time is O(1+n+p+s) expected and O((m+1)(1+n+p+s)) worst
 case. Space including the intermediate and result is O(1+n+p+s).
