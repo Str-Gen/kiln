@@ -11439,3 +11439,12 @@ conversion doubles the quotient threshold. For example, with
 base two and i = 1, the signed minimum followed by an extra
 zero represents −2¹²⁸. The strict build consumed all 147 bytes
 and returned zero. Use the GNU mode for shared overflow timings.
+
+For E300 replay E297 and E298. Use `to_chars` to obtain the
+lowercase spelling and length n, then supply exactly n and
+n−1 bytes at offset 1+(i mod 32) in a 170-byte buffer. Require
+the same spelling and end pointer on the exact fit and
+`value_too_large` on the shorter buffer. Only Kiln promises
+that failure leaves the buffer intact. Check this and all guards
+against byte 160 at all four widths. The length, spelling and
+short-buffer status agreed for all 71,750 words.

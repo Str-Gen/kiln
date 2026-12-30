@@ -1,4 +1,4 @@
-"""Bounded integer text conversion for radices 2 through 36."""
+"""Integer text conversion for radices 2 through 36."""
 
 from std.builtin.globals import global_constant
 from std.bit import count_leading_zeros, count_trailing_zeros
@@ -21,12 +21,8 @@ union IntegerTextError(Equatable, ImplicitlyCopyable, Writable):
 
 def _validate[dtype: DType, width: Int](base: Int) raises IntegerTextError:
     comptime assert (
-        dtype.is_integral() and 8 <= bit_width_of[dtype]() <= 64
-    ), "integer text requires an 8 to 64 bit integer"
-    _check_radix[width](base)
-
-
-def _check_radix[width: Int](base: Int) raises IntegerTextError:
+        dtype.is_integral() and 8 <= bit_width_of[dtype]() <= 128
+    ), "integer text requires an 8 to 128 bit integer"
     comptime assert width in (
         1,
         8,
@@ -131,18 +127,16 @@ def parse_integer[
     scratch. A complete SIMD block may inspect bytes past the delimiter
     within the span, without consuming them.
     """
+    _validate[dtype, width](base)
     comptime wide = dtype in (DType.int128, DType.uint128)
     comptime Word = Scalar[DType.uint128 if wide else DType.uint64]
     var cutoff = UInt128(0)
     var cutoff8 = UInt128(0)
     comptime if wide:
-        _check_radix[width](base)
         comptime cuts = _cutoffs()
         ref thresholds = global_constant[cuts]()
         cutoff = thresholds[base][0]
         cutoff8 = thresholds[base][1]
-    else:
-        _validate[dtype, width](base)
     var negative = False
     comptime if dtype.is_signed():
         negative = len(data) > 0 and data[0] == 45
@@ -289,7 +283,7 @@ def format_integer[
 ) raises IntegerTextError -> Int:
     """Write minimal ASCII integer text into dst and return its byte length.
 
-    Accept 8 to 64 bit integers and bases 2..36. Use lowercase unless
+    Accept 8 to 128 bit integers and bases 2..36. Use lowercase unless
     upper is True. Write zero as one digit. Include a minus for negatives,
     without padding, prefix or terminator. Leave remaining bytes untouched.
     A short or empty span raises buffer_too_small(required). Any error
@@ -297,6 +291,8 @@ def format_integer[
     no retained reference. Width is the maximum SIMD group size.
     """
     _validate[dtype, width](base)
+    comptime if dtype in (DType.int128, DType.uint128):
+        return _write_wide[width, upper](value, dst, base)
     var negative = False
     var magnitude = UInt64(value)
     comptime if dtype.is_signed():
@@ -337,7 +333,6 @@ def _write_wide[
         DType.int128,
         DType.uint128,
     ), "expected a 128-bit integer"
-    _check_radix[width](base)
     var negative = False
     var value: UInt128
     comptime if dtype == DType.int128:
@@ -391,6 +386,7 @@ def integer_string[
     Reject invalid bases. O(d) time and owned bytes for d digits,
     O(1) scratch. Width 1, 8, 16 or 32 bounds the digit group.
     """
+    _validate[dtype, width](base)
     var storage = Array[UInt8, 129](uninitialized=True)
     var n = _write_wide[width, upper](value, Span(storage), base)
     # SAFETY: exactly this prefix was filled with ASCII digits and sign.

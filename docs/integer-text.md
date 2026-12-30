@@ -9,9 +9,8 @@ Use `parse_integer[DType.int32, 8](field, 16)` on bytes such as
 the enclosing grammar. Use `format_integer[8, True](value, destination, 16)`
 to write `-7F0A` into the first five positions of a mutable byte span.
 No terminator is added. Both operations accept signed and unsigned 8-,
-16-, 32- and 64-bit integers. Parsing also accepts 128-bit words.
-The default radix is ten. Pass the radix
-as an ordinary argument, from 2 through 36 inclusive.
+16-, 32-, 64- and 128-bit integers. The default radix is ten.
+Pass the radix as an ordinary argument, from 2 through 36 inclusive.
 
 ## Reading
 
@@ -59,8 +58,8 @@ Width 1 selects the scalar path. Widths 8, 16 and 32 classify full byte
 groups at once. Three pairwise stages combine digits into two-, four-
 and eight-digit quantities in positional order, accounting for machine
 byte order. The maxima 36²−1, 36⁴−1 and 36⁸−1 fit UInt16, UInt32 and
-UInt64 respectively. Append the eight-digit groups in order. Each
-append computes in UInt128 since even 2⁶⁴ × 36⁸ is below 2¹⁰⁶.
+UInt64 respectively. Append the eight-digit groups in order.
+For targets up to 64 bits, each append computes in UInt128 since even 2⁶⁴ × 36⁸ is below 2¹⁰⁶.
 Remember overflow before narrowing. A block that includes a terminator
 is retried with complete eights, then single bytes. Only complete groups
 are loaded, using byte alignment. A 256-byte scalar table is generated
@@ -180,3 +179,26 @@ still use a 64-bit accumulator with exact 128-bit intermediates.
 Run `pixi run test-parse-128` and `pixi run example-parse-128`.
 The [reference comparison](references.md#boostcharconv-128-bit-integers)
 records a compiler-mode difference for signed overflow.
+
+## E300 · Bounded wide output
+
+Pass an Int128 or UInt128 to `format_integer` with the same
+parameters, errors and borrowing rules as [writing](#writing).
+The [record example](../examples/format_128.mojo) leaves the
+next delimiter intact. The writer uses the same fixed-size word
+groups as [signed formatting](#e297--signed-128-bit-strings).
+Determine the required length from the sign, the number of
+digits in the leading word and k times the number of low groups.
+Validate radix and then the available byte count before writing
+even the sign. Return the number of bytes written. Only the
+successful prefix changes. No allocation, resizing, retained
+borrow or invalidation occurs.
+
+A capacity of 129 handles every signed word and radix, and 128
+suffices for unsigned words. A signed decimal field needs at
+most 40 positions. Time is O(d) for d output bytes with constant
+scratch. Run `pixi run test-format-128` and
+`pixi run example-format-128`. The [tests](../tests/test_format_128.mojo)
+sweep capacities 0 through 131 for both extreme magnitudes, all
+radices, widths and cases, including unaligned destinations,
+checking every byte on success and failure.
