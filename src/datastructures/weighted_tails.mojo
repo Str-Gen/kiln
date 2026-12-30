@@ -11,6 +11,7 @@ from ._exact_products import (
     _magnitude,
     _round_bins,
 )
+from ._tail_index import _Totals, _extend, _sum_exact
 from ._weight_grid import (
     _CumulativeWeights,
     _WeightBoundary,
@@ -205,12 +206,16 @@ struct WeightedTailStats[columns: Int = 0](Copyable, Movable, Sized):
             self._heap[0] = item^
             _sift_down(MutSpan(self._heap), 0, _nearer[Self.columns])
 
-    def snapshot(self) -> WeightedTailSummary[Self.columns]:
+    def snapshot(
+        self, *, index_means: Bool = False
+    ) -> WeightedTailSummary[Self.columns]:
         """Copy and order r rows and build cuts in O(1+r log(r+1)) time.
 
         The independent O(1+r) result survives updates and reset.
+        For repeated means index exact prefixes at an additional cost
+        of up to (columns+2)*r binary64 values and one linear scan.
         """
-        return WeightedTailSummary[Self.columns](self)
+        return WeightedTailSummary[Self.columns](self, index_means=index_means)
 
 
 struct WeightedTailSummary[columns: Int = 0](Copyable, Movable, Sized):
@@ -222,14 +227,21 @@ struct WeightedTailSummary[columns: Int = 0](Copyable, Movable, Sized):
     var _mass: BigInt
     var _rows: List[_Row[Self.columns]]
     var _cuts: List[Float64]
+    var _index: List[_Totals[Self.columns]]
 
-    def __init__(out self, source: WeightedTailStats[Self.columns]):
+    def __init__(
+        out self,
+        source: WeightedTailStats[Self.columns],
+        *,
+        index_means: Bool = False,
+    ):
         """Own an independent copy. Same bounds as source.snapshot()."""
         self._count = source._count
         self._upper = source._upper
         self._weight = source.total_weight()
         self._rows = source._heap.copy()
         self._cuts = List[Float64](capacity=len(self._rows))
+        self._index = List[_Totals[Self.columns]]()
         if not self._rows:
             self._mass = BigInt()
             return
@@ -253,6 +265,14 @@ struct WeightedTailSummary[columns: Int = 0](Copyable, Movable, Sized):
                 self._cuts.append(
                     grid.advance[_WeightBoundary.lower](row.weight)
                 )
+
+        if index_means and grid._small and isfinite(self._weight):
+            self._index = List[_Totals[Self.columns]](capacity=len(self._rows))
+            var prefix = _Totals[Self.columns]()
+            for row in self._rows:
+                if not prefix.advance(row.key, row.weight, row.columns):
+                    break
+                self._index.append(prefix.copy())
 
     def __len__(self) -> Int:
         """Return the number retained in O(1), zero for an empty stream."""
@@ -329,6 +349,27 @@ struct WeightedTailSummary[columns: Int = 0](Copyable, Movable, Sized):
         mass = target^
         return _LastWeight(shift, remaining^)
 
+    def _indexed[
+        coherent: Bool
+    ](self, end: Int, p: Float64) -> Tuple[Float64, Float64, Float64]:
+        # Return exact mass, score and final weight, or zero mass
+        # if a fractional boundary needs the full integer calculation.
+        comptime if not coherent:
+            ref row = self._index[end]
+            return row.mass, row.score, 0
+        else:
+            var mass = _extend(0, p, self._weight)
+            if self._upper:
+                mass = _sum_exact(self._weight, -mass)
+            var part = _sum_exact(
+                mass, -self._index[end - 1].mass
+            ) if end else mass
+            var start = self._index[end - 1].score if end else Float64(0)
+            var score = _extend(start, self._rows[end].key, part)
+            if not isfinite(part) or not isfinite(score):
+                return 0, 0, 0
+            return mass, score, part
+
     def _mean[
         coherent: Bool
     ](self, p: Float64) raises StatisticsError -> Float64:
@@ -336,6 +377,10 @@ struct WeightedTailSummary[columns: Int = 0](Copyable, Movable, Sized):
         if self._rows[0].key == self._rows[end].key:
             var x = self._rows[end].key
             return x if x else 0
+        if end < len(self._index):
+            var total, score, _ = self._indexed[coherent](end, p)
+            if total:
+                return score / total if score else 0
         var mass, dot = self._prefix(end + Int(not coherent))
         comptime if coherent:
             var last = self._portion(p, mass)
@@ -377,12 +422,48 @@ struct WeightedTailSummary[columns: Int = 0](Copyable, Movable, Sized):
         """
         return self._means[True](p, relative)
 
+    def _try_columns[
+        coherent: Bool
+    ](
+        self,
+        end: Int,
+        p: Float64,
+        relative: Bool,
+        mut result: Array[Float64, Self.columns],
+    ) raises StatisticsError -> Bool:
+        var mass, score, part = self._indexed[coherent](end, p)
+        if not mass:
+            return False
+        if relative and not score:
+            raise StatisticsError.zero_tail_mean
+        var denominator = score if relative else mass
+        for j in range(Self.columns):
+            var dot: Float64
+            comptime if coherent:
+                var start = self._index[end - 1].columns[j] if end else Float64(
+                    0
+                )
+                dot = _extend(start, self._rows[end].columns[j], part)
+                if not isfinite(dot):
+                    return False
+            else:
+                dot = self._index[end].columns[j]
+            result[j] = dot / denominator if dot else 0
+            if not isfinite(result[j]):
+                raise StatisticsError.arithmetic_overflow
+        return True
+
     def _means[
         coherent: Bool
     ](self, p: Float64, relative: Bool) raises StatisticsError -> Array[
         Float64, Self.columns
     ]:
         var end = self._position(p)
+        var result = Array[Float64, Self.columns](fill=0)
+        if end < len(self._index) and self._try_columns[coherent](
+            end, p, relative, result
+        ):
+            return result^
         var stop = end + Int(not coherent)
         var mass, score = self._prefix(stop)
         var last = _LastWeight(0, BigInt())
@@ -394,7 +475,6 @@ struct WeightedTailSummary[columns: Int = 0](Copyable, Movable, Sized):
             raise StatisticsError.zero_tail_mean
         var negative = score._negative
         score._negative = False
-        var result = Array[Float64, Self.columns](fill=0)
         for j in range(Self.columns):
             var dot = self._column(stop, j)
             comptime if coherent:

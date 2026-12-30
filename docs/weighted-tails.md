@@ -148,3 +148,27 @@ divide column and sample numerators for relative means. All
 intermediate work is exact. Even a target below the smallest
 subnormal has a nonzero denominator. At most 1,074 additional
 scale bits are required.
+
+## Indexing repeated means
+
+Pass `index_means=True` to `snapshot` for repeated means over a
+fixed stream. This requests an additional O((d+1)r) scan and up to
+(d+2) binary64 values per retained row. Keep the default off if
+only cuts or a few means are needed. Both settings have identical
+results, errors and worst-case bounds. For eligible prefixes the
+sample mean needs just the binary search and constant arithmetic.
+Associated means need an additional O(d) for the returned values.
+A failed exactness check falls back to the full calculation.
+
+Only build the index if the total is finite and fits in 53 bits
+after removal of the shared power of two. This guarantees exact
+partial masses. Store the leading run for which every dot product
+is also exact. A nonzero binary64 product has at most 106 bits of
+precision. Reject magnitudes below 10⁻²⁸⁰ so an inexact product
+cannot hide its low bits by underflow in the fused residual test.
+For an addition, subtract the larger-magnitude operand from the
+rounded sum and check that the other operand is recovered exactly
+(the FastTwoSum identity). Reject all nonfinite intermediates.
+Apply the same checks to fractional mass, complement, remainder
+and boundary contributions at query time. Successful queries
+therefore divide exact operands with just one final rounding.

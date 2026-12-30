@@ -139,5 +139,93 @@ def test_empty_and_probability_errors() raises:
             _ = q.coherent_variate_means(p, relative=True)
 
 
+def test_index_equivalence_and_lifetime() raises:
+    for high in [False, True]:
+        var a = WeightedTailStats[2](32, upper=high)
+        for i in range(32):
+            var x = Float64(i * 7 % 12 - 5)
+            a.update(
+                x, Float64(1 + i % 4) / 4, variates=[Float64(i - 4), 2 * x]
+            )
+        var plain = a.snapshot()
+        var indexed = a.snapshot(index_means=True)
+        var q = indexed.copy()
+        a.reset()
+        indexed = a.snapshot(index_means=True)
+        with assert_raises(error=Failure.insufficient_samples):
+            _ = indexed.whole_mean(0.25)
+        for i in range(1, 64):
+            var p = Float64(i) / 64
+            assert_equal(q.quantile(p), plain.quantile(p))
+            assert_equal(q.whole_mean(p), plain.whole_mean(p))
+            assert_equal(q.coherent_mean(p), plain.coherent_mean(p))
+            for relative in [False, True]:
+                assert_equal(
+                    q.variate_means(p, relative=relative),
+                    plain.variate_means(p, relative=relative),
+                )
+                assert_equal(
+                    q.coherent_variate_means(p, relative=relative),
+                    plain.coherent_variate_means(p, relative=relative),
+                )
+
+
+def test_index_falls_back_on_first_rounding() raises:
+    var tiny = bitcast[.float64](UInt64(1))
+    var peak = Float64.max_finite
+    for high in [False, True]:
+        for x in [
+            peak,
+            tiny,
+            Float64(1),
+            nextafter(Float64(1), 2),
+            Float64(1e130),
+        ]:
+            var a = WeightedTailStats[1](5, upper=high)
+            a.update(-x, 1, variates=[x])
+            a.update(x, 1, variates=[-x])
+            var whole = a.snapshot(index_means=True)
+            var plain = a.snapshot()
+            for p in [tiny, Float64(0.1), 0.25, nextafter(Float64(1), 0)]:
+                assert_equal(whole.coherent_mean(p), plain.coherent_mean(p))
+                assert_equal(
+                    whole.coherent_variate_means(p),
+                    plain.coherent_variate_means(p),
+                )
+            a.update(0, 0.5, variates=[tiny])
+            a.update(2, 0.75, variates=[1])
+            a.update(0.3, 1.5, variates=[3])
+            var q = a.snapshot(index_means=True)
+            var r = a.snapshot()
+            for i in range(1, 32):
+                var p = Float64(i) / 32
+                assert_equal(q.whole_mean(p), r.whole_mean(p))
+                assert_equal(q.coherent_mean(p), r.coherent_mean(p))
+                assert_equal(q.variate_means(p), r.variate_means(p))
+                assert_equal(
+                    q.coherent_variate_means(p), r.coherent_variate_means(p)
+                )
+
+
+def test_indexed_zeros_overflow_and_insufficient_mass() raises:
+    var a = WeightedTailStats[1](2)
+    a.update(-1, 1, variates=[-0.0])
+    a.update(1, 3, variates=[0])
+    var q = a.snapshot(index_means=True)
+    assert_equal(
+        bitcast[.uint64](q.variate_means(0.25, relative=True)[0]), UInt64(0)
+    )
+    with assert_raises(error=Failure.zero_tail_mean):
+        _ = q.coherent_variate_means(0.5, relative=True)
+    a.reset()
+    a.update(1e-100, 1, variates=[1e300])
+    with assert_raises(error=Failure.arithmetic_overflow):
+        _ = a.snapshot(index_means=True).variate_means(0.25, relative=True)
+    a.update(3, 2, variates=[0])
+    a.update(4, 5, variates=[0])
+    with assert_raises(error=Failure.insufficient_samples):
+        _ = a.snapshot(index_means=True).coherent_mean(0.5)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

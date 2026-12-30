@@ -68,56 +68,59 @@ def _run(n: Int) raises:
     measure("ingest-cut", n, "native", cold, first)
     var stream = _build(rows)
 
-    def freeze(i: Int) {imm stream} -> Int:
-        var q = stream.snapshot()
-        keep(q)
-        return len(q)
+    comptime for indexed in [False, True]:
+        comptime variant = "indexed" if indexed else "native"
 
-    measure("snapshot", n, "native", cold, freeze)
-    var fixed = stream.snapshot()
-    comptime for op in [
-        _Query.cut,
-        _Query.whole,
-        _Query.columns,
-        _Query.relative,
-        _Query.coherent,
-        _Query.partial_columns,
-    ]:
+        def freeze(i: Int) {imm stream} -> Int:
+            var q = stream.snapshot(index_means=indexed)
+            keep(q)
+            return len(q)
 
-        def run(i: Int) {imm fixed} -> Int:
-            try:
-                var p = _p(i)
-                comptime match op:
-                    case .cut:
-                        return _code(fixed.quantile(p))
-                    case .whole:
-                        return _code(fixed.whole_mean(p))
-                    case .coherent:
-                        return _code(fixed.coherent_mean(p))
-                    case .partial_columns:
-                        var v = fixed.coherent_variate_means(p)
-                        return _code(v[0]) + _code(v[1])
-                    case .columns | .relative:
-                        var v = fixed.variate_means(
-                            p, relative=op == _Query.relative
-                        )
-                        return _code(v[0]) + _code(v[1])
-            except:
-                abort("invalid query")
+        measure("snapshot", n, variant, cold, freeze)
+        var fixed = stream.snapshot(index_means=indexed)
+        comptime for op in [
+            _Query.cut,
+            _Query.whole,
+            _Query.columns,
+            _Query.relative,
+            _Query.coherent,
+            _Query.partial_columns,
+        ]:
 
-        comptime match op:
-            case .cut:
-                measure("cut", n, "native", 8192, run)
-            case .whole:
-                measure("whole", n, "native", calls, run)
-            case .columns:
-                measure("columns", n, "native", calls, run)
-            case .relative:
-                measure("relative", n, "native", calls, run)
-            case .coherent:
-                measure("coherent", n, "native", calls, run)
-            case .partial_columns:
-                measure("coherent-columns", n, "native", calls, run)
+            def run(i: Int) {imm fixed} -> Int:
+                try:
+                    var p = _p(i)
+                    comptime match op:
+                        case .cut:
+                            return _code(fixed.quantile(p))
+                        case .whole:
+                            return _code(fixed.whole_mean(p))
+                        case .coherent:
+                            return _code(fixed.coherent_mean(p))
+                        case .partial_columns:
+                            var v = fixed.coherent_variate_means(p)
+                            return _code(v[0]) + _code(v[1])
+                        case .columns | .relative:
+                            var v = fixed.variate_means(
+                                p, relative=op == _Query.relative
+                            )
+                            return _code(v[0]) + _code(v[1])
+                except:
+                    abort("invalid query")
+
+            comptime match op:
+                case .cut:
+                    measure("cut", n, variant, 8192, run)
+                case .whole:
+                    measure("whole", n, variant, calls, run)
+                case .columns:
+                    measure("columns", n, variant, calls, run)
+                case .relative:
+                    measure("relative", n, variant, calls, run)
+                case .coherent:
+                    measure("coherent", n, variant, calls, run)
+                case .partial_columns:
+                    measure("coherent-columns", n, variant, calls, run)
 
 
 def main() raises:
