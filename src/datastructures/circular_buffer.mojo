@@ -184,6 +184,9 @@ struct CircularBuffer[T: Movable & Deinitable](
         """O(1) transfer of the first value. Empty raises unchanged."""
         if not self._len:
             raise Error("empty circular buffer")
+        return self._popleft_nonempty()
+
+    def _popleft_nonempty(mut self) -> Self.T:
         var position = self._head
         self._advance()
         self._len -= 1

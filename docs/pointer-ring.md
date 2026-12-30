@@ -36,3 +36,39 @@ or left without an owner. Storage is O(1+capacity) plus the separately
 allocated objects. Operations above take O(1) except clear and drop,
 which take O(1+n). Add allocation and user destructor costs. Moving
 the ring transfers the slot allocation in constant time.
+
+## F246 · Transfer with eviction
+
+[Example](../examples/pointer_ring_transfer.mojo) · [Tests](../tests/test_pointer_ring_transfer.mojo)
+
+`target.transfer(source, count)` appends the first count owners of
+source to the right of target. `transferleft` prepends the last count
+instead. Both preserve the moved run's relative order. Require
+distinct mutable rings. Count outside `0...len(source)` raises
+`PointerContainerError.invalid_range` before either changes. Zero
+is valid. End all borrows into both rings before calling.
+
+Receive a [PointerVector](pointer-container.md) of displaced owners
+in eviction order, nearest the opposite end first. With transferleft
+this is right to left. At capacity zero every moved owner ends up
+in the result. A long transfer may evict owners that arrived earlier
+in the same call. Discarding the result destroys those objects.
+
+After k steps, the source has lost k objects and the destination has
+received them through ordinary end insertion. This is equivalent to
+concatenation followed by cropping at the far end. Exactly
+`max(0, count − free slots)` owners are returned. Reserve their
+slots once before changing either ring. The general case takes
+O(1+count) time and constant scratch besides the output. Moving
+the entire source into an empty ring of equal capacity takes O(1)
+by swapping storage. Neither case moves payloads or changes capacity.
+
+### Taking an optional owner on Mojo 1.3.0
+
+Store the result of an end insertion in a variable. If selecting
+between two insertions, assign that variable in explicit branches
+before `take()`. On the pinned build, taking the result of a
+conditional expression with a compile-time condition released the
+payload prematurely under AddressSanitizer. The same issue reproduced
+with just `Optional[OwnedPointer[Int]]` from the standard library.
+The transfer implementation uses explicit compile-time branches.

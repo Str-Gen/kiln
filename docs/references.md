@@ -10968,3 +10968,15 @@ complete logical order after each step. All 21,000 rows matched.
 Boost requires positive capacity for insertion. Native tests cover
 zero capacity independently, compare the pinned Deque for positive
 bounds and use OwnedPointer addresses and destruction counters.
+
+For F246 enumerate source and destination capacities 0 through
+7 independently, every initial length, both directions and each
+count from zero to the source length. Push consecutive integers
+starting at zero to the front of source, then destination. Before
+each insertion into a full destination pop the opposite end into
+a ptr_vector. Use ptr_circular_buffer.transfer at end from source
+begin for right insertion, or pop_back and push_front for left
+insertion. At zero capacity pop directly into the result. Compare
+the source, destination and returned vector in logical order.
+All 8,640 rows agreed. Native checks compare address identity,
+move counts and destruction after validation failures and transfers.

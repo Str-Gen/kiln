@@ -2,6 +2,7 @@
 
 from std.memory import OwnedPointer
 from .circular_buffer import CircularBuffer
+from .pointer_container import PointerContainerError, PointerVector
 
 
 struct PointerCircularBuffer[T: Deinitable](Movable, Sized):
@@ -54,3 +55,58 @@ struct PointerCircularBuffer[T: Deinitable](Movable, Sized):
     def clear(mut self):
         """Free all objects in O(n+1) plus destructors. Keep capacity."""
         self._items.clear()
+
+    def transfer(
+        mut self, mut source: Self, count: Int
+    ) raises PointerContainerError -> PointerVector[Self.T]:
+        """Append a source prefix, returning displaced owners leftmost first.
+
+        Require distinct rings and 0 <= count <= len(source), checked
+        before changes. O(1+count) time, constant for a whole source
+        into an empty ring of equal capacity. O(1) scratch beyond output.
+        """
+        return self._transfer[False](source, count)
+
+    def transferleft(
+        mut self, mut source: Self, count: Int
+    ) raises PointerContainerError -> PointerVector[Self.T]:
+        """Prepend a source suffix, returning displaced owners rightmost first.
+
+        Preserve relative order of the moved run. Same bounds and
+        preconditions as transfer. Zero moves nothing in either direction.
+        """
+        return self._transfer[True](source, count)
+
+    def _transfer[
+        left: Bool
+    ](
+        mut self, mut source: Self, count: Int
+    ) raises PointerContainerError -> PointerVector[Self.T]:
+        if count < 0 or count > len(source):
+            raise PointerContainerError.invalid_range
+        var result = PointerVector[Self.T]()
+        if not count:
+            return result^
+        if (
+            not len(self)
+            and count == len(source)
+            and self.capacity() == source.capacity()
+        ):
+            swap(self._items, source._items)
+            return result^
+        # The result cannot exceed count, hence fits in a list of the
+        # same element type as the source slots. No payload moves.
+        result._items.reserve(max(0, count - (self.capacity() - len(self))))
+        for _ in range(count):
+            # The checked source length guarantees a live owner at each step.
+            # Keep ownership explicit across branches. A conditional
+            # expression over these Optional owners can release a
+            # transferred value prematurely with the pinned compiler.
+            var old: Optional[OwnedPointer[Self.T]]
+            comptime if left:
+                old = self.appendleft(source._items._pop_nonempty())
+            else:
+                old = self.append(source._items._popleft_nonempty())
+            if old:
+                result.adopt(old.take())
+        return result^

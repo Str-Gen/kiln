@@ -29,13 +29,17 @@ def test_bounded_sequences() raises:
                         model.appendleft(i)
                     else:
                         model.append(i)
-                var old = ring.appendleft(owner^) if left else ring.append(
-                    owner^
-                )
+                var old: Optional[OwnedPointer[Int]]
+                if left:
+                    old = ring.appendleft(owner^)
+                else:
+                    old = ring.append(owner^)
                 assert_equal(Bool(old), displaced != -1)
                 if old:
-                    assert_equal(old.value()[], displaced)
-                    assert_equal(Int(old.value().ptr()), addresses[displaced])
+                    var item = old.take()
+                    assert_true(not old)
+                    assert_equal(item[], displaced)
+                    assert_equal(Int(item.ptr()), addresses[displaced])
             elif op == 15 and i % 17 == 0:
                 ring.clear()
                 model.clear()
