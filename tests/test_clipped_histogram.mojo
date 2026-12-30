@@ -151,5 +151,23 @@ def test_equalization_from_explicit_cumulative_counts() raises:
         assert_equal(data, saved)
 
 
+def test_cdf_rounding_near_every_integer() raises:
+    for n in [255, 256, 257, 1020, 2047, 4095, 4096, 4097, 65535, 65537]:
+        for shift in [-1, 0, 1]:
+            var data = List[UInt8](capacity=n)
+            for i in range(256):
+                var stop = n if i == 255 else min(
+                    n, max(0, i * n // 255 + shift)
+                )
+                while len(data) < stop:
+                    data.append(UInt8(i))
+            var levels = clipped_histogram_map(GrayView(Span(data), n, 1), 256)
+            for i in range(256):
+                var count = n if i == 255 else min(
+                    n, max(0, i * n // 255 + shift)
+                )
+                assert_equal(Int(levels[UInt8(i)]), count * 255 // n)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

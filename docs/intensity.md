@@ -165,3 +165,19 @@ every map and find neighboring centers independently by search.
 They cover all widths, one-pixel and partial tiles, constant
 images, reverse rows, Int.max tile dimensions and a 4,106×4,106
 image exceeding the UInt32 numerator bound.
+
+## Exact scaling within a tile
+
+The CDF and the final blend both require floor(wx/d). Use w = 255
+on a cumulative count and w = 1 on an interpolation numerator.
+For 1 ≤ d ≤ 2²⁴ form M = ceil(w × 2⁵⁶/d) once per map or segment.
+The quotient rounded down is exactly (xM) shifted right 56 bits.
+
+Indeed wx ≤ 255d. The upward error before flooring is less than
+x/2⁵⁶ for positive x, at most 255d/2⁵⁶ < 1/d. A nonintegral
+quotient is at least 1/d below the next integer and an integral
+one cannot cross it either. Zero is exact. The product xM is at
+most 255 × 2⁵⁶ + 255 × 2²⁴, which fits UInt64. Weighted sums in
+this path fit UInt32 before widening. Larger denominators use
+direct unsigned 128-bit division. Tests exercise CDF values on
+both sides of every integer output for several image lengths.

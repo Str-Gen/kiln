@@ -7,6 +7,8 @@ from .raster import GrayView
 from .image_analysis import ImageError, _Histogram, _Magnitude
 from .intensity import (
     IntensityMap,
+    _SCALE_LIMIT,
+    _byte_scale,
     _check_factor,
     _redistribute,
     _equalize_levels,
@@ -58,7 +60,7 @@ def _segment[
 ):
     var area = _Magnitude(band.gap) * _Magnitude(dy)
     var first = band.first
-    if area > _Magnitude(UInt32.max // 255):
+    if area > _Magnitude(_SCALE_LIMIT):
         # The area is at most four times the entire pixel count. Use
         # exact widened arithmetic even when 255 times that exceeds UInt64.
         var v = _Magnitude(down)
@@ -74,7 +76,7 @@ def _segment[
     var dx = UInt32(band.gap)
     var v = UInt32(down)
     var u = UInt32(dy) - v
-    var denom = UInt32(area)
+    var scale = _byte_scale[1](UInt64(area))
     var right = UInt32(band.initial)
     var step = UInt32(band.stride)
     comptime if width > 1:
@@ -90,9 +92,9 @@ def _segment[
             var a = tl._lookup(keys) * u + bl._lookup(keys) * v
             var b = tr._lookup(keys) * u + br._lookup(keys) * v
             var r = offsets + right
-            var scaled = a * (dx - r) + b * r
+            var scaled = (a * (dx - r) + b * r).cast[DType.uint64]() * scale
             dst.unsafe_ptr().unsafe_store[width=width](
-                first, (scaled // denom).cast[DType.uint8]()
+                first, (scaled >> 56).cast[DType.uint8]()
             )
             first += width
             right += step * UInt32(width)
@@ -100,7 +102,7 @@ def _segment[
         var key = row[x]
         var a = UInt32(tl[key]) * u + UInt32(bl[key]) * v
         var b = UInt32(tr[key]) * u + UInt32(br[key]) * v
-        dst[x] = UInt8((a * (dx - right) + b * right) // denom)
+        dst[x] = UInt8((UInt64(a * (dx - right) + b * right) * scale) >> 56)
         right += step
 
 

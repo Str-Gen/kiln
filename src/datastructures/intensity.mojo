@@ -211,6 +211,8 @@ def _check_factor(factor: Int) raises ImageError:
 
 
 def _redistribute(mut counts: _Histogram, n: Int, factor: Int):
+    if factor == 256:
+        return
     # ceil(n*factor/256) fits even if the intermediate product would not.
     var cap = (n // 256) * factor + ((n % 256) * factor + 255) // 256
     var excess = 0
@@ -262,13 +264,24 @@ def clipped_histogram(
     return result^
 
 
+comptime _SCALE_LIMIT = 1 << 24
+
+
+def _byte_scale[weight: Int](denom: UInt64) -> UInt64:
+    # ceil(weight*2^56/d). For x*weight <= 255*d and d <= 2^24,
+    # x/2^56 < 1/d. Rounding up cannot cross a quotient boundary.
+    # x*scale <= 255*2^56 + 255*2^24 < 2^64.
+    return ((UInt64(weight) << 56) - 1) // denom + 1
+
+
 def _equalize_levels(counts: _Histogram, n: Int) -> IntensityMap:
     var levels = IntensityMap()
     var total = 0
-    if n <= Int.max // 255:
+    if n <= _SCALE_LIMIT:
+        var scale = _byte_scale[255](UInt64(n))
         for i in range(256):
             total += counts[i]
-            levels._levels[i] = UInt32(total * 255 // n)
+            levels._levels[i] = UInt32((UInt64(total) * scale) >> 56)
     else:
         for i in range(256):
             total += counts[i]
