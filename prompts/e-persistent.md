@@ -174,10 +174,43 @@ for independent user-defined systems.
 | E307 | Positive scale conversions | Reduce exact ratios. Check cancellation, representability and dimension mismatch. |
 | E308 | Arithmetic on mixed units | Express sums at a common scale, carry scales through products and compare against independent rational arithmetic. |
 
+## Wave 78 · Sparse matrix transforms
+
+Use [canonical compressed rows](../docs/sparse-matrix.md)
+and [compressed vectors](../docs/sparse-vector.md) without
+materializing diagonal matrices. Keep
+[ordered FMA](../docs/sparse-products.md) for transposed
+products. The square Jacobi preconditioner requires nonzero
+pivots. General diagonals may contain holes or be empty.
+
+| ID | Contract | Check |
+|---|---|---|
+| E309 | Extract any signed diagonal of a rectangular CSR matrix into a sparse vector. | Compare with dense indexing, including extreme offsets and dimensions. |
+| E310 | Multiply rows by dense or sparse weights. | Compare with left multiplication by a diagonal matrix. Check empty rows and rounding to zero. |
+| E311 | Multiply columns by dense or sparse weights. | Compare with right multiplication and transposition. Include large column domains. |
+| E312 | Apply the transpose to one or more dense right-hand sides. | Compare with ascending-row accumulation and the materialized transpose, including signed strides and zero dimensions. |
+
 ## Following priorities
 
-Continue E309–E328 in [table order](persistent.md#blue1--24-waves).
-Add detailed contracts here as gaps are checked. When four rows
-remain, append eight new four-operation waves, keeping the IDs
-unique and prioritizing recurring uses, prerequisites and strong
-independent tests.
+Continue E313–E328 in [table order](persistent.md#blue1--24-waves).
+Expand each row here after checking its dependencies.
+
+## First extension · E329–E360
+
+Prioritize reusable transforms and counters, then build
+sampling, text and numerical kernels on verified primitives.
+These are candidate contracts. Check the actual Boost
+headers, pinned standard library and Kiln inventory again
+before starting each row. Replenish by eight more rows when
+four remain.
+
+| Wave | IDs | Four operations in order | Independent check |
+|---|---|---|---|
+| 83 | E329–332 | Reusable complex FFT plan, inverse transform, real half-spectrum pair, linear convolution | Direct sums for prime and composite lengths, impulse responses, round trips and Parseval's identity. |
+| 84 | E333–336 | Growing integer axis, regular axis, categorical axis, atomic batch growth | Ordered maps, old-bin relocation, lower and upper growth, conservation on failures. |
+| 85 | E337–340 | Sample noncentral chi-square, F, beta and Student laws | Replay component draws, recover central limits, compare sample quantiles to existing CDFs. |
+| 86 | E341–344 | Hexadecimal binary32 formatting, binary64 formatting, bounded writing, exact parsing | Bitwise round trips, halfway cases, signed zero, subnormals and short buffers. |
+| 87 | E345–348 | Image gradients, second derivatives, Hessian response, Harris response | Direct finite differences, affine and quadratic patches, corners and border conventions. |
+| 88 | E349–352 | Outward interval sinh, cosh, tanh, atan | Symmetry, interior extrema, limiting values and high-precision containment. |
+| 89 | E353–356 | Affine image mapping, nearest sampling, bilinear sampling, transformed resampling | Exact lattice points, inverse maps, independent four-corner formulas and clipped borders. |
+| 90 | E357–360 | Checked signed and unsigned 128-bit multiply-add, signed and unsigned rounded product division | Exact BigInt products, overwide cancellation, residual signs, minima and ties. |
