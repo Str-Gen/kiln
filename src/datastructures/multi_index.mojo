@@ -1,6 +1,7 @@
 """An owning record store with hashed and ordered views."""
 
 from std.builtin._enum import __TupleLike
+from std.builtin.variadics import TypeList
 from std.iter import StopIteration
 from std.sys import size_of
 from .hash_map import HashMap, _default_hash
@@ -205,7 +206,13 @@ struct MultiIndex[
         suffix. O(1+p log(n+1)+k) work for p fields and k hits, O(1)
         scratch. End all uses before mutation, move or drop.
         """
-        comptime if Fields.length == 0:
+        # Do not instantiate __getitem_param__ beyond the end of the tuple.
+        comptime Keys = TypeList[
+            Trait=AnyType, Self.T.Secondary.__element_types
+        ]
+        comptime if Fields.length > Keys.length:
+            comptime assert False, "prefix longer than secondary key"
+        elif Fields.length == 0:
             return self.ordered()
         else:
             return self._view(

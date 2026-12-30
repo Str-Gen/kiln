@@ -60,8 +60,11 @@ field comparison costs separately.
 On the pinned compiler, std.builtin._enum.__TupleLike supplies
 the indexing constraint on the associated secondary type. This
 is a private stdlib trait. Recheck that import and the
-[compile rejection](../tests/compile_fail/multi_prefix_type.mojo)
-on compiler upgrades. Ordinary scalar keys need no tuple constraint
+[field type](../tests/compile_fail/multi_prefix_type.mojo)
+and [length](../tests/compile_fail/multi_prefix_length.mojo)
+rejections on compiler upgrades. Check arity before instantiating
+any field access. An out-of-range specialization in this generic
+context crashed Mojo 1.3.0 during lowering. Ordinary scalar keys need no tuple constraint
 for other operations.
 
 ## F263 · Modify an independent copy
