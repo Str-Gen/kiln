@@ -12089,3 +12089,32 @@ For modes 0 and 1 use the following labels in the width column.
   Run one sample per variant and no warmup, with one and then
   two repetitions, then double only scatter. Include preparation
   and validation in these process-wide counts.
+
+## URI authority field edits
+
+Use the [same Boost.URL revision, source files, license and static
+link procedure](#boosturl-component-edits) as F238. Compare exact
+buffers after setting the named field on a fresh object and again
+after removal. Use only input spellings valid for both APIs.
+Kiln rejects raw field delimiters, including a raw colon in a user
+name. Boost may percent-encode such input. Test these rejections,
+byte offsets and atomicity independently. Pinned Mojo provides
+`String.find` with byte offsets and byte slices, with no URI editor.
+
+Take the empty reference, `?`, `#`, `?#`, `urn:x:y:z/w:x%3A`,
+`p?a:b#c`, `a:/b:c`, `./p:q`, `../x` and all concatenations of
+the following rows from top to bottom. This gives 849 bases.
+Use `""` for the empty string.
+
+```text
+""    z:
+//
+""    @    x@    u:@    :p@    u:a::b%40@    %40%2F:a%3A@
+""    EX%41mple    127.0.0.1    [::1]    [vF.a:b]
+""    :    :080    :999999999999999999999
+""    //r///s?@#?    /a:b%2F?#
+```
+
+F301 uses `set_encoded_user` and `remove_userinfo` with empty,
+`x`, `%40%3a`, `%00%2f`, `!$&'()*+,;=` and `a.B_c~d-`.
+All 5,094 pairs of buffers matched.

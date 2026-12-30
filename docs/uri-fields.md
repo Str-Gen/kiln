@@ -1,0 +1,34 @@
+# Editing URI authority fields
+
+Use [URIEditor](uri-editor.md) on an absolute or relative URI.
+Inputs are already encoded byte spans without delimiters. The editor
+copies the bytes, keeps percent spelling and case, and never holds
+the caller's storage. A failed edit leaves all fields intact. Error
+offsets refer to the supplied field. Earlier encoded snapshots remain
+independent.
+
+Setting a field creates a missing authority, inserting `//` and
+prefixing a nonempty rootless path with one slash. Removing a field
+never removes the authority. Use `remove_authority()` for that.
+A missing field's removal is a no-op.
+
+For an old authority of a bytes and a replacement of k bytes each
+setter takes O(a+k+1) worst-case time and temporary space plus
+O(p+1) if a path of p bytes needs the leading slash. Removals cost
+O(a+1) time and space. A valid authority contains at most one raw
+`@`. Its first preceding raw colon, if present, separates user from
+password. Escaped delimiters therefore never change field boundaries.
+The editor replaces one contiguous byte interval. Checked total lengths
+and field validation precede publication.
+
+## F301 · Encoded user
+
+`set_encoded_user(value)` accepts unreserved bytes, sub-delimiters
+and percent triplets. Encode a literal colon as `%3A` and an at
+sign as `%40`. Empty still creates userinfo. Replacing the user
+preserves the password and its delimiter. `remove_userinfo()` drops
+both fields and the terminating `@`. To retain a password with no
+user text, set the user to empty instead.
+
+[Runnable example](../examples/uri_user.mojo) ·
+[Boost.URL comparison](references.md#uri-authority-field-edits)
