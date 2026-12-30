@@ -223,9 +223,25 @@ Check the pinned stdlib's half-open intervals on shared cases.
 | E319 | Ordered difference and inclusion. | Independent cell subtraction, partitions, nested cuts and proper holes. |
 | E320 | Symmetric difference and discrepancy area. | Parity, cancellation, area identities and checkerboards. |
 
+## Wave 81 · Spherical paths
+
+Use longitude and latitude in degrees on a sphere. Treat
+the dateline as one meridian. Represent each pole once.
+Avoid losing the small difference from an antipode by
+working in the starting point's local frame. Compare with
+the pinned stdlib trigonometry and Boost.Geometry
+spherical-equatorial strategies on their common domain.
+
+| ID | Contract | Check |
+|---|---|---|
+| E321 | Checked coordinates, angular and scaled distance, borrowed batch with static lanes. | Cartesian chord formula, arcs of known length, dateline, poles, antipodes, malformed inputs and odd tails. |
+| E322 | Initial and terminal bearing in the direction of travel. | Tangent projections, reversal and singularity policy. |
+| E323 | Reusable shorter great-circle arc and fractional interpolation. | Rotation, endpoint preservation, constant speed, reversal and near-antipodal arcs. |
+| E324 | Signed cross-track distance to a directed great circle and shortest distance to its finite arc. | Normal projection, interior feet, both endpoints, degenerate arcs and poles. |
+
 ## Following priorities
 
-Continue E321–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E325–E328 in [table order](persistent.md#blue1--24-waves).
 Expand each row here after checking its dependencies.
 
 ## First extension · E329–E360

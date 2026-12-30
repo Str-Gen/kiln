@@ -11886,3 +11886,40 @@ against the native area-only operation. All 4,096 records,
 by parity, check symmetric difference of sections against
 `IntervalSet`, and verify that double application restores
 the original region.
+
+## Boost.Geometry spherical paths
+
+Use [Boost.Geometry f39de8c30322067d0ed2c99b52ab9a140ea53c66](https://github.com/boostorg/geometry/tree/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+under the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt).
+Use the superproject's matching dependency headers and
+check the compiler dependency file for accidental system
+Boost includes. See `geometries/point.hpp`, `core/cs.hpp`,
+`util/math.hpp`, `formulas/spherical.hpp` and
+`strategies/spherical/` under `include/boost/geometry`.
+Use GCC 13.3, `-std=c++17 -O3 -DNDEBUG -ffp-contract=off`
+for the external panels and the locked Mojo compiler
+with `-O3 --fp-mode contract=off`.
+
+For the comparison harness include `<cmath>` and bring
+`std::sin`, `std::cos` and `std::asin` into scope **before**
+including Geometry. Its unqualified calls then see the
+long double overloads. Use `model::point<long double,2,
+cs::spherical_equatorial<degree>>`. For integer k ≥ 0 let
+P(k) have longitude ((1423k+917) mod 2881 − 1440)/8 and
+latitude ((751k+317) mod 1441 − 720)/8. Canonicalize
+the dateline to −180 and polar longitudes to 0.
+Use pairs A = P(i), B = P(371i+137j+13) in increasing
+i from 0 to 511 and j from 0 to 128.
+
+For E321 apply `strategy::distance::haversine<long double>`
+from `distance_haversine.hpp` at radii 1 and 6371. Check
+the unit angle, scalar distance and all four batched
+widths, using 129 targets from each A. Require absolute
+error divided by the radius ≤ 4×10⁻¹⁴. Initial unqualified
+lookup without the using declarations exceeded this limit
+in zero-based rows 22115 and 23580. With the overloads
+above, all 396,288 values were within 5.8×10⁻¹⁶ after
+conversion of the reference to binary64. The independent
+Mojo Cartesian chord formula also agreed within 9×10⁻¹⁶
+radians for all 66,048 unit angles.

@@ -808,6 +808,7 @@ from .convex_hull import IntPoint, convex_hull
 from .point_in_polygon import PointLocation, point_in_polygon
 from .segment_intersection import SegmentHit, segment_intersection
 from .rectangle_union import IntRect, rectangle_union_area
+from .spherical_path import SphericalPoint, SphericalError
 from .orthogonal_overlay import OrthogonalError, OrthogonalPolygonSet
 from .global_min_cut import GlobalCut, global_min_cut
 from .general_matching import general_matching
