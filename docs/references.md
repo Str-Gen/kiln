@@ -13740,3 +13740,16 @@ All 54,610 traces agreed. Native checks exercise every individual
 byte, each absolute search start on short inputs and unaligned
 long searches at both sides of vector boundaries. The predicate
 uses the same ASCII word membership as the class escape.
+
+For F387 use F386 enumeration with bytes a, A, B and exclamation.
+Set icase in Boost and ignore_case in Mojo. Use these ten patterns.
+
+```text
+a      AB      (A+)(b*)     [^A]+       ([a-b]+)
+(?:b|a)(A)?    \x41+        (\bA+)\b    [aB](!+)    (A)(?:B|!)*
+```
+
+All 54,610 disjoint capture traces agreed. Native checks compare
+all 65,536 pairs of byte values with an independent folding table,
+verify ranges and complements, and compare lowercase ASCII literal
+search against the pinned string module across unaligned tails.

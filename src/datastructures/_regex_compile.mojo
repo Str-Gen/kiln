@@ -156,7 +156,9 @@ def _member(p: ImmSpan[UInt8, _], mut i: Int) raises RegexError -> Int:
     return Int(p[i - 1])
 
 
-def _class(p: ImmSpan[UInt8, _], mut i: Int) raises RegexError -> BitSet[256]:
+def _class(
+    p: ImmSpan[UInt8, _], mut i: Int, ignore_case: Bool
+) raises RegexError -> BitSet[256]:
     var start = i
     i += 1
     var negative = i < len(p) and p[i] == 94
@@ -181,6 +183,12 @@ def _class(p: ImmSpan[UInt8, _], mut i: Int) raises RegexError -> BitSet[256]:
     if i == len(p):
         raise RegexError.bad_class(start)
     i += 1
+    if ignore_case:
+        # Expand the positive membership before complementing it.
+        for x in range(65, 91):
+            if mask.test(x) or mask.test(x + 32):
+                mask.set(x)
+                mask.set(x + 32)
     if negative:
         mask.toggle_all()
     return mask^
@@ -197,12 +205,12 @@ struct _Program(Copyable, Movable):
     var required: Int
 
     def _atom(
-        mut self, p: ImmSpan[UInt8, _], mut i: Int
+        mut self, p: ImmSpan[UInt8, _], mut i: Int, ignore_case: Bool
     ) raises RegexError -> _Fragment:
         var c = Int(p[i])
         if c == 91:
             c = 256 + len(self.masks)
-            self.masks.append(_class(p, i))
+            self.masks.append(_class(p, i, ignore_case))
         elif c == 92 and i + 1 < len(p) and (p[i + 1] == 98 or p[i + 1] == 66):
             c = _BOUNDARY if p[i + 1] == 98 else _NONBOUNDARY
             i += 2
@@ -225,6 +233,12 @@ struct _Program(Copyable, Movable):
             elif c == 46:
                 c = _ANY
             i += 1
+        if ignore_case and 97 <= (c | 32) <= 122:
+            var letters = BitSet[256]()
+            letters.set(c)
+            letters.set(c ^ 32)
+            c = 256 + len(self.masks)
+            self.masks.append(letters^)
         var n = len(self.states)
         self.states.append(_State(c, -1, -1))
         return _Fragment(n, n, n, c if 0 <= c < 256 else -1)
@@ -285,6 +299,7 @@ struct _Program(Copyable, Movable):
         mut groups: List[RegexGroup],
         *,
         reverse: Bool,
+        ignore_case: Bool,
     ) raises RegexError:
         # At most 2m+1 states, m classes and m frames. A grouped star
         # can use two forks. The largest of these byte bounds is frames.
@@ -331,7 +346,7 @@ struct _Program(Copyable, Movable):
                 frame = stack.pop()
                 i += 1
             else:
-                term = self._atom(p, i)
+                term = self._atom(p, i, ignore_case)
             if i < len(p) and _quantifier(p[i]):
                 if c != 41 and _assertion(self.states[term.entry].code):
                     raise RegexError.quantifier(i)

@@ -245,11 +245,18 @@ struct ByteRegex(Copyable, Movable):
     var _reverse: _Program
     var _literal: Optional[ArcPointer[BoyerMoorePattern]]
 
-    def __init__(out self, pattern: ImmSpan[UInt8, _]) raises RegexError:
-        """Compile m pattern bytes in O(m+1) time and space for a fixed alphabet.
+    def __init__(
+        out self, pattern: ImmSpan[UInt8, _], *, ignore_case: Bool = False
+    ) raises RegexError:
+        """Compile m pattern bytes in O(m+1) time and space.
+
+        When ignore_case is true, fold ASCII letters in literals
+        and classes during compilation. Preserve original offsets.
         """
         var groups = List[RegexGroup]()
-        self._forward = _Program(pattern, groups, reverse=False)
+        self._forward = _Program(
+            pattern, groups, reverse=False, ignore_case=ignore_case
+        )
         self._literal = None
         if _plain(self._forward):
             var literal = List[UInt8](capacity=len(self._forward.states) - 1)
@@ -261,12 +268,16 @@ struct ByteRegex(Copyable, Movable):
                 self._forward = _Program()
             self._reverse = _Program()
         else:
-            self._reverse = _Program(pattern, groups, reverse=True)
+            self._reverse = _Program(
+                pattern, groups, reverse=True, ignore_case=ignore_case
+            )
         self._groups = groups^
 
-    def __init__(out self, pattern: StringSpan) raises RegexError:
+    def __init__(
+        out self, pattern: StringSpan, *, ignore_case: Bool = False
+    ) raises RegexError:
         """Compile UTF-8 bytes with the same rules as a raw pattern."""
-        self = Self(pattern.as_bytes())
+        self = Self(pattern.as_bytes(), ignore_case=ignore_case)
 
     def group_count(self) -> Int:
         """Return the number of capture groups in O(1), zero for no groups."""

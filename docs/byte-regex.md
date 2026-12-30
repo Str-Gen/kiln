@@ -143,3 +143,22 @@ still rejects these two escapes. For a literal backspace use
 absolute offset, including capture reconstruction. Each test
 costs constant time and space. Empty hits use the normal disjoint
 iteration rule, and failure leaves all borrowed inputs unchanged.
+
+## F387 · ASCII case-insensitive patterns
+
+`ByteRegex(pattern, ignore_case=True)` treats ASCII upper and
+lowercase letters as equal, including literal bytes introduced
+by hexadecimal escapes. The flag is keyword-only and false by
+default for both constructors. Bracket ranges are interpreted
+in the original byte order. Expand each positive class with the
+opposite case of every ASCII letter present **before** applying
+any complement. For instance `[^a-c]` excludes A through C too.
+Escape syntax itself remains case-sensitive. Non-ASCII bytes,
+whole-match ordering and word boundaries are unchanged.
+
+The compiler builds membership masks for the affected literals
+and classes in both programs. No lowercase copy of the input is
+needed. Captured ranges, replacement references and unmatched
+text refer to the original bytes. The fixed alphabet preserves
+compilation, ownership and query bounds. Empty patterns continue
+to match at every boundary.
