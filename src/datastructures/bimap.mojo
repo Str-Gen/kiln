@@ -35,6 +35,9 @@ struct _Pair[L: Movable & Deinitable, R: Movable & Deinitable](
     var left: Self.L
     var right: Self.R
 
+    def into_pair(deinit self) -> Tuple[Self.L, Self.R]:
+        return self.left^, self.right^
+
 
 struct _Chains(Copyable, Movable):
     # A head per bucket and one next link per dense position. Only links
@@ -235,7 +238,9 @@ struct BiMap[
         self._pairs[i].right = new^
         return True
 
-    def _erase(mut self, i: Int, left_code: UInt64, right_code: UInt64):
+    def _extract(
+        mut self, i: Int, left_code: UInt64, right_code: UInt64
+    ) -> Self._Row:
         # Unlink first, even when the last pair is adjacent in either chain.
         self._left.unlink(left_code, i)
         self._right.unlink(right_code, i)
@@ -244,17 +249,43 @@ struct BiMap[
         if i < n:
             self._left.relocate(Self.hash_left(last.left), n, i)
             self._right.relocate(Self.hash_right(last.right), n, i)
-            self._pairs[i] = last^
+            swap(self._pairs[i], last)
         var capacity = self._pairs.capacity()
         if capacity > 8 and n <= capacity // 4:
             self._resize(capacity // 2)
+        return last^
+
+    def extract_left(mut self, key: Self.L) -> Optional[Tuple[Self.L, Self.R]]:
+        """Transfer the stored pair by left key or return None on a miss.
+
+        End map borrows first. Empty maps miss. The result owns both
+        original representatives. Expected amortized O(1), worst O(n+1).
+        """
+        var i, code = self._find_left(key)
+        if i < 0:
+            return None
+        return self._extract(
+            i, code, Self.hash_right(self._pairs[i].right)
+        ).into_pair()
+
+    def extract_right(mut self, key: Self.R) -> Optional[Tuple[Self.L, Self.R]]:
+        """Transfer the stored pair by right key, still in left-right order.
+
+        Same misses, invalidation and bounds as extract_left.
+        """
+        var i, code = self._find_right(key)
+        if i < 0:
+            return None
+        return self._extract(
+            i, Self.hash_left(self._pairs[i].left), code
+        ).into_pair()
 
     def remove_left(mut self, key: Self.L) -> Bool:
         """Drop a pair by left key. Expected amortized O(1), False on miss."""
         var i, code = self._find_left(key)
         if i < 0:
             return False
-        self._erase(i, code, Self.hash_right(self._pairs[i].right))
+        _ = self._extract(i, code, Self.hash_right(self._pairs[i].right))
         return True
 
     def remove_right(mut self, key: Self.R) -> Bool:
@@ -262,7 +293,7 @@ struct BiMap[
         var i, code = self._find_right(key)
         if i < 0:
             return False
-        self._erase(i, Self.hash_left(self._pairs[i].left), code)
+        _ = self._extract(i, Self.hash_left(self._pairs[i].left), code)
         return True
 
     def clear(mut self):

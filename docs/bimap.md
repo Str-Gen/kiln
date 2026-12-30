@@ -60,7 +60,7 @@ including destruction, must not reenter the map.
 The design uses separate chaining (CLRS fourth edition, chapter 11) and
 the geometric dynamic table argument in §16.4. As in [MultiIndex](multi-index.md)
 a dense List owns the payloads and checked mutations update both views.
-HashMap uses copyable entries and linear probing. Storing both directions
+HashMap uses copyable keys and movable values with linear probing. Storing both directions
 as ordinary maps would duplicate both keys and require copying them.
 Here the same small chain implementation serves both sides, with only
 integer heads and links outside the pair storage.
@@ -182,3 +182,20 @@ hash removes one hash evaluation per inserted key outside resizes.
 The two point queries perform the same chain walks as before. Variation
 in the Intel series, especially at 12 pairs, and uncontrolled frequency
 make point timing differences unsuitable for a speed claim.
+
+## F401 · Extract a stored relation
+
+`map.extract_left(key)` and `map.extract_right(key)` borrow
+the probe and return an optional owned pair, always in (left,
+right) order. A miss, including in an empty map, returns None
+without change. On success both indices lose that relation.
+The result holds the actual stored representatives, including
+move-only fields. An equivalent probe never replaces either
+field. End all map borrows before mutation. The result is
+independent of later edits, moves or destruction of the map.
+
+Use the same unlink and last-row repair as removal. Exchange
+the displaced final row with the removed one so no field must
+be copied. Expected amortized O(1), worst-case O(n+1) including
+collisions and a possible resize, O(1) scratch except for O(n+1)
+during resizing, assuming constant key and move costs.

@@ -14044,3 +14044,19 @@ at the written count. Use n of 7, 65, 257 and 4,099, widths
 1, 4, 8, 16, 32 and 64 and max(2, floor(32768/count))
 repetitions. Reduce to n of 7 and 65 for debugger allocation
 counts, one sample and one then two repetitions.
+
+### BiMap edits
+
+Use [the two unordered sides](#boostbimap-two-unordered-sides) including
+the linked repository, headers, Bimap `87f5f8105191fdd334cdfd20c680933f00ab2e24`
+and MultiIndex `ba30d1e16e3623c4f17c6b4f089cadb68901fa35` from Boost HEAD
+`b814cc4b177ee46477139c5a2f4e9af5c80b4e43`, Boost Software License 1.0.
+Inspect the left and right map views and the pinned Dict and List.
+Use signed 64-bit keys and constant hash 17 on both sides. Unless
+specified, seed (i,500−i) for 0 ≤ i < n. Compare outcomes, sizes
+and both lookup directions over the full key universe after every edit.
+
+- F401 uses n = 0…64. Probe i on the left or 500−i on the right,
+  −1 ≤ i ≤ n, from a fresh map. Compose find, read both keys in
+  left-right order and erase on a hit. Compare all 4,420 traces.
+  Native tests separately check ownership and equivalent probes.
