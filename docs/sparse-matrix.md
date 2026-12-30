@@ -34,11 +34,13 @@ time and O(1) space. A missing entry reads as +0.
 
 ### Canonicalization
 
-Sort a copy by row then column if any adjacent pair is inverted.
-No flattened coordinate can overflow because the comparator uses
-the two indices separately. As in CLRS fourth edition §§2.3 and 8.2,
-merging runs brings equal keys together, and prefix sums give rank
-boundaries. Scan entire equal-key runs before compacting. After each
+Order a copy by row then column if any adjacent pair is inverted.
+No flattened coordinate can overflow because the two indices are
+used separately. As in CLRS fourth edition §§8.2 and 8.3, count the
+entries per row, take prefix sums and distribute them stably. Before
+that, distribute by column if the c columns are fewer than the
+comparisons a sort of each row would take, less an allowance of 4n.
+Otherwise sort each row by column after its distribution. Scan entire equal-key runs before compacting. After each
 run, the output prefix contains precisely the nonzero sums of the
 completed coordinates, once each, in increasing key order. Writes
 cannot reach the next run. Count retained items into offset i+1 for
@@ -56,14 +58,16 @@ retain the original C41 constants. The same 72 bins suffice because
 the number of terms is bounded by the addressable input length.
 The cost of initializing them can dominate short duplicate groups.
 
-For r rows and n triples, worst-case work is O(r+1+n log(n+1)),
-linear for ordered input, with O(n) scratch. Pinned stable sort uses
-fixed-size insertion runs and iterative merges. Each merge level
-moves O(n) items. The copy occupies 24n payload bytes, with up to
-24n more during sorting. Output lists are sized from z and retain
+For r rows, c columns and n triples with at most d in a row,
+worst-case work is O(r+1+n+min(c,n log(d+1))). This is linear in
+r, c and n for any order, and in r and n alone for ordered input.
+Scratch is O(r+1+n) plus the column table when it is used. The copy
+occupies 24n payload bytes, with up to 24n more for a distribution
+by column or the sort of one row. Output lists are sized from z and retain
 8(r+1)+16z payload bytes. The two peaks need not coincide. Exclude
 input, descriptors, allocator rounding and fixed stack space. An
-empty matrix still needs r+1 offsets. There is no column-sized table.
+empty matrix still needs r+1 offsets. A column table never exceeds
+the n log₂(2d) comparisons it saves, so c may be Int.max.
 
 ### Checks and measurement
 
@@ -89,6 +93,8 @@ trials with 259 overflows checked by integer arithmetic. Replaying all
 4,642 C41 records preserved their bits. The native construction median
 was lower in 19 of 20 groups on Intel and all 20 on AMD. The short
 skewed Intel fixture shows the cost of the general duplicate path.
+The native timings predate the counting distribution and describe
+one stable comparison sort.
 Ordered input benefits from skipping the sort, and uBLAS uses a
 different allocation and transfer strategy. For 32,767 scattered
 entries validation alone took 23,089 (992) ns and 20,701 (5) ns

@@ -1,6 +1,6 @@
 """Dense models for compressed and banded storage."""
 
-from std.testing import TestSuite, assert_equal, assert_raises
+from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from std.memory import bitcast
 from std.math import inf, nan, ldexp
 from std.collections import ImmSpan
@@ -81,6 +81,49 @@ def test_csr_dense_model_and_order() raises:
                 assert_equal(keys, direct)
                 entries.reverse()
                 _check(CSRMatrix(rows, cols, entries), rows, cols, dense)
+
+
+def test_csr_row_and_column_distributions() raises:
+    # Crowded rows with few columns distribute twice. Sparse rows or a
+    # wide domain order each row by comparison.
+    var state = UInt64(49)
+    for shape in [
+        (1, 40, 900),
+        (3, 700, 900),
+        (3, 9000, 900),
+        (200, 5, 900),
+        (4000, 4000, 900),
+        (2, Int.max, 300),
+        (1, 1, 50),
+        (17, 60, 1),
+    ]:
+        var (rows, cols, count) = shape
+        var entries = List[SparseEntry]()
+        var totals = Dict[Tuple[Int, Int], Float64]()
+        for i in range(count):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var row = Int(state >> 33) % rows
+            var col = Int(state >> 11) % cols
+            if i % 7 == 0 and i:
+                row = entries[i // 2].row
+                col = entries[i // 2].col
+            var value = Float64(Int((state >> 20) % 9) - 4)
+            entries.append(SparseEntry(row, col, value))
+            totals[(row, col)] = totals.get((row, col), 0) + value
+        for _ in range(2):
+            var a = CSRMatrix(rows, cols, entries)
+            var live = 0
+            for item in totals.items():
+                assert_equal(a[item.key[0], item.key[1]], item.value)
+                live += Int(item.value != 0)
+            assert_equal(a.nnz(), live)
+            assert_equal(a.row_offsets()[rows], live)
+            for i in range(rows):
+                for k in range(a.row_offsets()[i] + 1, a.row_offsets()[i + 1]):
+                    assert_true(
+                        a.column_indices()[k - 1] < a.column_indices()[k]
+                    )
+            entries.reverse()
 
 
 def test_csr_ownership_and_empty_axes() raises:

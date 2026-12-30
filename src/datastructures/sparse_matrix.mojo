@@ -1,5 +1,6 @@
 """Canonical sparse and structured matrices. See docs/sparse-matrix.md."""
 
+from std.bit import log2_floor
 from std.collections import ImmSpan
 from std.math import isfinite, ldexp
 from .bounds import lower_bound
@@ -18,6 +19,60 @@ struct SparseEntry(ImplicitlyCopyable):
 
 def _before(a: SparseEntry, b: SparseEntry) -> Bool:
     return a.row < b.row or (a.row == b.row and a.col < b.col)
+
+
+def _starts[
+    row: Bool
+](entries: ImmSpan[SparseEntry, _], size: Int) -> List[Int]:
+    # First slot of each row or column in a stable distribution.
+    var starts = List[Int](length=size + 1, fill=0)
+    for item in entries:
+        starts[(item.row if row else item.col) + 1] += 1
+    for i in range(size):
+        starts[i + 1] += starts[i]
+    return starts^
+
+
+def _distribute[
+    row: Bool
+](
+    entries: ImmSpan[SparseEntry, _],
+    mut starts: List[Int],
+    mut output: List[SparseEntry],
+):
+    # Leave each start at the end of its group.
+    for item in entries:
+        ref slot = starts[item.row if row else item.col]
+        output[slot] = item
+        slot += 1
+
+
+def _row_major(
+    entries: ImmSpan[SparseEntry, _], rows: Int, cols: Int
+) -> List[SparseEntry]:
+    # Distribute entries to their rows. Order columns within each row by
+    # comparison, or beforehand by another distribution if that is cheaper.
+    var n = len(entries)
+    var data = List[SparseEntry](length=n, fill=SparseEntry(0, 0, 0))
+    var row_ends = _starts[True](entries, rows)
+    var comparisons = 0
+    for i in range(rows):
+        var size = row_ends[i + 1] - row_ends[i]
+        if size > 1:
+            comparisons += size * (log2_floor(size - 1) + 1)
+    if comparisons - 4 * n > cols:
+        var by_column = data.copy()
+        var column_ends = _starts[False](entries, cols)
+        _distribute[False](entries, column_ends, by_column)
+        _distribute[True](by_column, row_ends, data)
+        return data^
+    _distribute[True](entries, row_ends, data)
+    var start = 0
+    for i in range(rows):
+        if row_ends[i] - start > 1:
+            sort[stable=True](Span(data)[start : row_ends[i]], _before)
+        start = row_ends[i]
+    return data^
 
 
 def _csr_shape(rows: Int, cols: Int) raises MatrixError:
@@ -180,16 +235,19 @@ struct CSRMatrix(Copyable, Movable):
 
         Sum each coordinate exactly, round once to nearest even, reject
         overflow and omit either signed zero. Empty input gives all zeros.
-        O(rows+1+n log(n+1)) worst case, linear for row-major order.
-        O(n) scratch and O(rows+1+nnz) retained storage.
+        O(rows+1+n+min(cols,n log(d+1))) worst case for at most d entries
+        in a row, so linear in n and the shape. No column term for
+        row-major order. O(rows+1+n) scratch, plus O(cols) only within
+        that bound, and O(rows+1+nnz) retained storage.
         """
         _csr_shape(rows, cols)
         var ordered = _check_entries(rows, cols, entries)
-        var data = List[SparseEntry](capacity=len(entries))
-        for item in entries:
-            data.append(item)
-        if not ordered:
-            sort[stable=True](data, _before)
+        var data: List[SparseEntry]
+        if ordered:
+            data = List[SparseEntry](capacity=len(entries))
+            data.extend(entries)
+        else:
+            data = _row_major(entries, rows, cols)
         var count = _compact(data)
         self._cols = cols
         self._offsets = List[Int](length=rows + 1, fill=0)
