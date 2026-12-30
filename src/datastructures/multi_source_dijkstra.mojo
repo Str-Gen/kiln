@@ -1,6 +1,10 @@
 """Source-labelled shortest paths. See docs/blue1/multi_source_dijkstra.md."""
 
-from .indexed_priority_queue import IndexedPriorityQueue
+from .dijkstra_queue import (
+    FibonacciDijkstraQueue,
+    VertexQueuePolicy,
+    _PolicyQueue,
+)
 from .weighted_graph_algorithms import (
     WeightedEdge,
     _check_weighted_input,
@@ -61,16 +65,21 @@ struct MultiSourcePaths(Copyable, Movable):
         return path^
 
 
-comptime _Queue = IndexedPriorityQueue[Tuple[Int64, Int]]
+struct MultiSourceDijkstra[Queue: VertexQueuePolicy = FibonacciDijkstraQueue](
+    Movable
+):
+    """Owned directed graph and reusable search buffers. O(V+E+1) space.
 
-
-struct MultiSourceDijkstra(Movable):
-    """Owned directed graph and reusable search buffers. O(V+E+1) space."""
+    The Fibonacci queue gives the best search bound. IndexedDijkstraQueue
+    selects a binary heap with the same results.
+    """
 
     var _edges: List[WeightedEdge]
     var _offsets: List[Int]
     var _indices: List[Int]
-    var _queue: _Queue
+    var _queue: _PolicyQueue[Tuple[Int64, Int], Self.Queue]
+    var _ranks: List[Int]
+    var _settled: List[Bool]
     var _overflowed: List[Bool]
     var _current: MultiSourcePaths
     var _scratch: MultiSourcePaths
@@ -82,8 +91,7 @@ struct MultiSourceDijkstra(Movable):
         edges are valid. Start with the result for no sources.
         """
         _check_weighted_input[nonnegative=True](n, Span(edges))
-        var queue = _Queue(n)
-        queue._heap.reserve(n)
+        var queue = _PolicyQueue[Tuple[Int64, Int], Self.Queue](n)
         var offsets, indices = _weighted_adjacency(n, Span(edges))
         self._edges = List[WeightedEdge](
             length=len(edges), fill_with=lambda i: edges[i].copy()
@@ -91,6 +99,8 @@ struct MultiSourceDijkstra(Movable):
         self._offsets = offsets^
         self._indices = indices^
         self._queue = queue^
+        self._ranks = List[Int](length=n, fill=-1)
+        self._settled = List[Bool](length=n, fill=False)
         self._overflowed = List[Bool](length=n, fill=False)
         self._current = MultiSourcePaths._empty(n)
         self._scratch = MultiSourcePaths._empty(n)
@@ -104,7 +114,9 @@ struct MultiSourceDijkstra(Movable):
 
         Reject invalid sources or shortest-distance overflow without
         changing the visible answer. Empty reaches nothing. Time
-        O(1+len(sources)+V+(V+E)log(V+1)). Reuse all working buffers.
+        O(1+len(sources)+E+V log(V+1)) with the default Fibonacci queue,
+        O(1+len(sources)+V+(V+E)log(V+1)) with IndexedDijkstraQueue.
+        Reuse all working buffers.
         """
         var n = len(self._overflowed)
         for s in sources:
@@ -116,35 +128,38 @@ struct MultiSourceDijkstra(Movable):
             result.owners[v] = -1
             result.parents[v] = -1
             result.parent_edges[v] = -1
+            self._settled[v] = False
             self._overflowed[v] = False
         for rank in range(len(sources)):
             var s = sources[rank]
             if result.distances[s] == -1:
                 result.distances[s] = 0
                 result.owners[s] = s
-                self._queue.insert(s, (Int64(0), rank))
+                self._ranks[s] = rank
+                self._queue.improve(s, (Int64(0), rank))
 
         while len(self._queue):
-            var u = self._queue.peek_min_ref().id
-            var entry = self._queue._remove_retaining_capacity(u)
+            var entry = self._queue.pop_min()
+            var u = entry.id
+            self._settled[u] = True
             var distance, rank = entry.priority
             for j in range(self._offsets[u], self._offsets[u + 1]):
                 var index = self._indices[j]
                 ref edge = self._edges[index]
                 var v = edge.destination
-                var known = result.distances[v] >= 0
-                if known and not self._queue.contains(v):
+                if self._settled[v]:
                     continue  # Already settled, even if a zero-cycle returns.
                 if distance > Int64.max - edge.weight:
                     self._overflowed[v] = True
                     continue
                 var label = (distance + edge.weight, rank)
-                if known:
-                    if label >= self._queue.priority_of_ref(v):
-                        continue
-                    self._queue.change_priority(v, label)
-                else:
-                    self._queue.insert(v, label)
+                if result.distances[v] >= 0 and label >= (
+                    result.distances[v],
+                    self._ranks[v],
+                ):
+                    continue
+                self._queue.improve(v, label)
+                self._ranks[v] = rank
                 result.distances[v] = label[0]
                 result.owners[v] = sources[rank]
                 result.parents[v] = u

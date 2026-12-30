@@ -41,11 +41,12 @@ Relax only to unsettled vertices. Every parent was finalized
 earlier, preventing parent cycles even on zero-cost circuits.
 
 The workspace uses the [existing CSR builder](../weighted-graph-algorithms.md)
-and [indexed heap](../indexed-priority-queue.md). A vertex with
+and a [Fibonacci queue](../addressable-storage.md#choosing-a-dijkstra-queue).
+`MultiSourceDijkstra[IndexedDijkstraQueue]` selects the
+[indexed heap](../indexed-priority-queue.md). A vertex with
 a tentative distance has exactly one queue entry until extraction.
-With no entry and a known distance it is settled. Reserve all V
-heap positions and retain capacity on private removal. Public
-queue removal still compacts. Use the pinned lexicographic Tuple
+Flags mark settled vertices, and each label keeps its source
+position. The queue retains its storage between searches. Use the pinned lexicographic Tuple
 order on labels and ascending vertex ID for the final tie.
 
 Check each addition before forming it. Flag an unrepresentable
@@ -58,16 +59,17 @@ harmless. Scan flags after draining the queue. Only a successful
 run swaps staging and current results.
 
 Preparation copies E edges once, builds E integer indices with
-V+1 offsets, and allocates the indexed heap and positions,
-V overflow flags and two sets of four V-element arrays. Check
+V+1 offsets, and allocates the queue positions, V source
+positions, V settled and V overflow flags and two sets of four V-element arrays. Check
 the weighted graph and priority entry bounds before allocation.
 Construction uses O(V+E+1) work and storage. Allocate the edge
 snapshot for E entries even when the caller reserves more space.
 For S supplied IDs, a
-search costs O(1+S+V+(V+E)log(V+1)) worst case. The reset touches
+search costs O(1+S+E+V log(V+1)) worst case, or
+O(1+S+V+(V+E)log(V+1)) with the indexed heap. The reset touches
 V entries, duplicates never require a second insertion, and
 each edge can cause at most one decrease or insertion. The
-successful search path requires no buffer growth. A result borrow
+queue grows to at most V entries over all searches. A result borrow
 is O(1), a copy O(V+1), and reconstruction O(1+path length)
 time and storage. List allocation still depends on available RAM.
 
@@ -83,4 +85,4 @@ Test 65,537 repetitions, destruction of input, snapshot edits,
 extreme sources, exact Int64.max, a discarded overflowing
 alternative and repeated success after late failure. The pinned
 stdlib offers a binary heap but no indexed source-labelled graph
-solver. See [measurements](horizon.md#d37).
+solver. See [measurements](horizon.md#d37). The timings predate the Fibonacci default and describe the indexed binary heap.
