@@ -2729,6 +2729,9 @@ assumes polygon validity and checks duplicates. The
 [linear dispatch](https://github.com/boostorg/geometry/blob/f39de8c30322067d0ed2c99b52ab9a140ea53c66/include/boost/geometry/algorithms/detail/is_simple/linear.hpp)
 tests spikes and self-intersections.
 
+The native timings below predate the O(n log n) sweep and describe the
+all-pairs scan it replaced.
+
 Use seed 5301. Start with (0,0), (n−1,0) followed by
 (i,1+xᵢ mod 128) for i descending from n−1 to zero. Repeat
 the first point at the end. Case 0 keeps this simple ring.
