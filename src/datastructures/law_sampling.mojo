@@ -2,6 +2,7 @@
 
 from std.collections import ImmSpan
 from std.math import isfinite
+from ._binary_scale import _Wide, _mul_div_magnitude
 from ._probability import _load_tail
 from .continuous_distribution import (
     ContinuousDistribution,
@@ -10,7 +11,7 @@ from .continuous_distribution import (
 )
 from .continuous_sampling import _open_unit
 from .gamma_sampling import _finite_draw
-from .location_distributions import LaplaceDistribution
+from .location_distributions import CauchyDistribution, LaplaceDistribution
 from .random_engines import RandomWordEngine
 from .random_sampler import RandomSampler
 
@@ -84,6 +85,70 @@ struct LaplaceSampler(ImplicitlyCopyable, RandomSampler):
         width: Int = 1
     ](self, u: ImmSpan[Float64, _]) raises DistributionError -> List[Float64]:
         """Borrow open coordinates and return a new list in input order.
+
+        Width 1, 2, 4 or 8. O(1+n) time and output, O(width) scratch.
+        Empty input gives an empty list. Report the first failing input.
+        """
+        return _open_quantiles[width](self._law, u)
+
+    def sample[
+        E: RandomWordEngine
+    ](self, mut engine: E) raises DistributionError -> Float64:
+        """Invert one 52-bit midpoint. Stream rejection can be unbounded."""
+        return self.from_unit(_open_unit(engine))
+
+
+struct CauchySampler(ImplicitlyCopyable, RandomSampler):
+    """Cauchy draws with finite median and positive finite scale.
+
+    Own the parameters. O(1) transformation work and storage, expected
+    O(1) independent engine words. Only the borrowed engine advances.
+    """
+
+    comptime Output = Float64
+    var _law: CauchyDistribution
+
+    def __init__(
+        out self, location: Float64 = 0, scale: Float64 = 1
+    ) raises DistributionError:
+        """Check finite location followed by finite positive scale."""
+        self._law = CauchyDistribution(location, scale)
+
+    def from_unit(self, u: Float64) raises DistributionError -> Float64:
+        """Invert an open unit coordinate using the nearer tail.
+
+        Raise invalid_probability for endpoints and result_too_large
+        for unrepresentable finite quantiles.
+        """
+        return _open_quantile(self._law, u)
+
+    def from_normals(
+        self, numerator: Float64, denominator: Float64
+    ) raises DistributionError -> Float64:
+        """Use the ratio of two independent standard normal variates.
+
+        Require finite inputs and nonzero denominator (invalid_scale).
+        Report result_too_large on overflow of the translated ratio.
+        """
+        if not (isfinite(numerator) and isfinite(denominator)):
+            raise DistributionError.nonfinite_argument
+        if denominator == 0:
+            raise DistributionError.invalid_scale
+        var a = self._law._place.at
+        var b = self._law._place.scale
+        var q = _mul_div_magnitude(abs(numerator), b, abs(denominator))
+        if isfinite(q):
+            return _finite_draw(
+                a - q if (numerator < 0) != (denominator < 0) else a + q
+            )
+        # A large offset of the opposite sign can recover a finite result.
+        var ratio = (_Wide(b) * _Wide(numerator)) / _Wide(denominator)
+        return _finite_draw((_Wide(a) + ratio).value())
+
+    def from_units[
+        width: Int = 1
+    ](self, u: ImmSpan[Float64, _]) raises DistributionError -> List[Float64]:
+        """Borrow open probabilities and return a fresh list in order.
 
         Width 1, 2, 4 or 8. O(1+n) time and output, O(width) scratch.
         Empty input gives an empty list. Report the first failing input.

@@ -59,3 +59,29 @@ The lower and upper tails each inherit half the exponential mass.
 A nonfinite magnitude gives `nonfinite_argument` and a negative one
 gives `invalid_shape`. This form also permits replay of a caller's
 existing sign and magnitude data.
+
+## E254 · Cauchy
+
+[Example](../examples/cauchy_sampler.mojo) · [Tests](../tests/test_cauchy_sampler.mojo) · [Law](location-distributions.md)
+
+`CauchySampler(location=0, scale=1)` checks finite median a then
+finite positive scale b. It uses constant storage and constant
+work per construction, copy or deterministic transformation.
+`sample` uses one open midpoint. `from_unit` and `from_units`
+use the shared open-coordinate rules. The inverse CDF is
+a + b tan(π(u−1/2)). The law kernel switches to the reciprocal
+tangent of the smaller tail for u outside the interquartile
+interval to avoid losing the distance to the tangent's pole.
+At the first and third quartiles the standard variate is exactly
+−1 and +1. A Cauchy law has neither a finite mean nor a variance.
+Tests check the median, quartiles and tails.
+
+`from_normals(numerator, denominator)` forms a + bX/Y from two
+independent standard normals. Their direction is uniform by
+rotational symmetry. Reducing the angle modulo π gives the tangent
+of a uniform angle on (−π/2,π/2), the same Cauchy law. Both inputs
+must be finite (`nonfinite_argument`), and either zero sign in Y
+gives `invalid_scale`. Round |bX/Y| directly via integer mantissas
+before adding the location. If that magnitude overflows, combine
+the separately scaled terms before checking for `result_too_large`.
+The final translation can lose relative precision near cancellation.

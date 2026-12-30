@@ -10535,3 +10535,20 @@ then [uniform_01](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9
 below 1/2 for the negative sign. All draws and the next word
 735454622 matched that replay. Kiln tests its midpoint consumption
 independently, including a non-power-of-two source.
+
+For [Cauchy](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/cauchy_distribution.hpp)
+use the same parameters and grid. Supply a custom engine with
+range [0,2⁵³−1] returning (2i+1)2³⁸ for the ith grid coordinate.
+Boost divides by 2⁵³. Compare the direct tangent in Boost to the
+smaller-tail approach in Kiln with a 3×10⁻¹¹ normalized budget.
+The maximum difference was below 1.33×10⁻¹². For the frequency check
+use the usual MT19937 engines. The largest absolute standardized
+deviations were below 1.40 for Kiln and 1.83 for Boost.
+
+For a matched stream, feed Boost the odd 53-bit integer made
+by concatenating the low 26 bits of two successive MT words and
+a final one bit. Compare to Kiln draws and a second Kiln engine
+replaying the midpoint integers. Multiply normalized error by
+min(u,1−u) to account for angular sensitivity near the poles.
+Use a 3×10⁻¹⁵ budget. The maximum was below 3.02×10⁻¹⁶. All
+131,072 midpoint integers and the following word 122753383 agreed.
