@@ -16,6 +16,8 @@ objects compiled on AMD. Arm execution remains unverified.
 Five negative compilation probes rejected invalid types and widths.
 The full locked AMD suite at `530cf7c` passed 3,250 cases, three
 standalone checks, 738 examples and eight package clients.
+The optimized revision at `6e9a4f2` passed the same coverage with
+3,251 cases after adding the midpoint test.
 
 The [reference panels](../references.md#boostnumericconversion-floating-destinations)
 compare integer and floating inputs to both Boost.NumericConversion
