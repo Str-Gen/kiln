@@ -12994,3 +12994,23 @@ Use max(2,8192 div n) repetitions. Rotate native scalar callback
 (width label 0), independent widths 1, 4, 8, 16, 32 and 64 by one
 place per sample. For native allocation probes take sizes 65 and
 4,099 and one sample at one then two repetitions.
+
+## Joining continuous interval sets
+
+Use [Boost.ICL](https://github.com/boostorg/icl/tree/7de3f55655984e22f843238f7bd795fea3a5e08d)
+at `7de3f55655984e22f843238f7bd795fea3a5e08d`, Boost Software
+License 1.0, with the [continuous domain and pinned superproject](#boosticl-continuous-interval-bounds).
+Read `include/boost/icl/interval_set.hpp`, `interval_base_set.hpp`,
+`continuous_interval.hpp`, `concept/interval.hpp` and
+`concept/interval_set.hpp`. Compile the comparison separately with
+[shared settings](f-series/verification.md). Use interval_set of
+double on even integer coordinates. The pinned stdlib Interval
+covers ordered half-open ranges. Its IntervalTree retains distinct
+records. Test shared point coverage directly and use endpoint
+and gap bits to model all boundary choices and canonical runs.
+
+F349 adds each pair of intervals from the F253 fixture with
+coordinates twice −4 through 4, including every bound policy and
+reversed intervals. Compare the number of segments, both endpoints
+and inclusion flags for all segments in order.
+All 104,976 pairwise unions agreed on the complete segmentation.

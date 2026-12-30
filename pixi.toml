@@ -355,6 +355,7 @@ test-f-series = { depends-on = [
     "test-zip-columns",
     "test-padded-columns",
     "test-project-rows",
+    "test-continuous-set",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -705,6 +706,7 @@ example-f-series = { depends-on = [
     "example-zip-columns",
     "example-padded-columns",
     "example-project-rows",
+    "example-continuous-set",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1402,6 +1404,8 @@ test-padded-columns = "mojo run -I src tests/test_padded_columns.mojo"
 example-padded-columns = "mojo run -I src examples/padded_columns.mojo"
 test-project-rows = "mojo run -I src tests/test_project_rows.mojo"
 example-project-rows = "mojo run -I src examples/project_rows.mojo"
+test-continuous-set = "mojo run -I src tests/test_continuous_set.mojo"
+example-continuous-set = "mojo run -I src examples/continuous_set.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

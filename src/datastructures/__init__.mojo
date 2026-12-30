@@ -502,6 +502,7 @@ from .continuous_interval import (
     IntervalBounds,
     IntervalPredicate,
 )
+from .continuous_set import ContinuousIntervalSet
 from .interval_set import IntervalSet, IntervalRange
 from .interval_map import (
     IntervalMap,
