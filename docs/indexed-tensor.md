@@ -146,3 +146,14 @@ Run `pixi run example-tensor-plane` and `pixi run test-tensor-plane`.
 The [tests](../tests/test_tensor_plane.mojo) trace mixed steps
 through up to four dimensions, compare every storage element
 after writes and exercise move-only cells.
+
+### Contiguous runs during packing
+
+Starting with an innermost step s of +1 or −1, a run of L
+elements can absorb the preceding axis when its stride equals
+sL. The next row then starts exactly one more step beyond the
+last element. A singleton axis introduces no displacement. This
+permits one reverse load sequence through a fully reversed dense
+view, including across short rows. Padding or an opposite row
+direction breaks the run. The bounds on every load and on the
+scalar tail are unchanged.

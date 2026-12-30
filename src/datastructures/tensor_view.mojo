@@ -175,9 +175,12 @@ def pack_tensor[
         last -= 1
     var run = layout.shape[last]
     var stride = layout.step[last]
-    if stride == 1:
+    if stride == 1 or stride == -1:
+        # A neighbor row continues the run only if the first cells
+        # are exactly one signed row length apart. Ignore singleton
+        # axes, which never advance the source address.
         while last > 0 and (
-            layout.shape[last - 1] == 1 or layout.step[last - 1] == run
+            layout.shape[last - 1] == 1 or layout.step[last - 1] == stride * run
         ):
             last -= 1
             run *= layout.shape[last]

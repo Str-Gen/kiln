@@ -105,5 +105,26 @@ def test_unused_strides_and_bad_axes() raises:
             _ = empty.stride(axis)
 
 
+def test_reversed_contiguous_runs_with_singletons() raises:
+    for pad in [0, 1]:
+        for n in range(1, 18):
+            var a = MultiArray[Int32, 4]([7, 1, 13, n], fill=-1, padding=pad)
+            for i in range(len(a.storage())):
+                a.storage()[i] = Int32(i)
+            var v = IndexedTensorView(a.view(), [0, 0, 0, 0])
+            var backwards = v.reversed(0).reversed(2).reversed(3)
+            var mixed = v.reversed(2).reversed(3)
+            var descending = List[Int32]()
+            var slabs = List[Int32]()
+            for i in range(7):
+                for j in range(13):
+                    for k in range(n):
+                        descending.append(a[6 - i, 0, 12 - j, n - 1 - k])
+                        slabs.append(a[i, 0, 12 - j, n - 1 - k])
+            comptime for w in [1, 2, 4, 8, 16]:
+                assert_equal(pack_tensor[w](backwards.zero_based()), descending)
+                assert_equal(pack_tensor[w](mixed.zero_based()), slabs)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
