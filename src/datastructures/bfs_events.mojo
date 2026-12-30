@@ -38,18 +38,25 @@ struct BFSEvent(ImplicitlyCopyable):
 def bfs_events[
     G: DirectedGraph
 ](
-    graph: G, source: Int, visit: Some[def(BFSEvent) raises -> Bool]
+    graph: G,
+    source: Int,
+    visit: Some[def(BFSEvent) raises -> Bool],
+    *,
+    depth_limit: Int = Int.max,
 ) raises -> Bool:
     """Deliver independent events until completion (True) or a stop (False).
 
     Borrow a stable graph. Invalid size or source, including empty, raises
-    before callbacks. Graph and visitor errors propagate immediately with
+    before callbacks, as does a negative depth limit. Skip boundary rows.
+    Graph and visitor errors propagate immediately with
     prior effects intact. O(V+E+1) worst time plus calls, O(V+1) scratch.
     """
     comptime K = BFSEventKind
     var n = graph.vertex_count()
     if n < 0 or n > _MAX_VERTICES or source < 0 or source >= n:
         raise Error("invalid BFS size or source")
+    if depth_limit < 0:
+        raise Error("negative BFS depth limit")
     for v in range(n):
         if not visit(BFSEvent(K.initialize, v, -1, -1, -1)):
             return False
@@ -67,7 +74,8 @@ def bfs_events[
         var depth = state[u] - 1
         if not visit(BFSEvent(K.examine_vertex, u, -1, -1, depth)):
             return False
-        for i in range(graph.out_degree(u)):
+        var degree = 0 if depth == depth_limit else graph.out_degree(u)
+        for i in range(degree):
             var v = graph.neighbor_at(u, i)
             if not visit(BFSEvent(K.examine_edge, u, v, i, depth)):
                 return False
@@ -92,10 +100,13 @@ def bfs_events[
 
 def collect_bfs_events[
     G: DirectedGraph
-](graph: G, source: Int) raises -> List[BFSEvent]:
+](graph: G, source: Int, *, depth_limit: Int = Int.max) raises -> List[
+    BFSEvent
+]:
     """Collect ordered vertex and edge events without retaining graph borrows.
 
-    Invalid size or source (including empty), oversized output and graph
+    Skip outgoing rows at depth_limit. Negative limits, invalid size or
+    source (including empty), oversized output and graph
     errors raise. O(V+E+1) worst-case time and output, O(V+1) scratch.
     """
     var events = List[BFSEvent]()
@@ -107,5 +118,5 @@ def collect_bfs_events[
         events.append(e)
         return True
 
-    _ = bfs_events(graph, source, collect)
+    _ = bfs_events(graph, source, collect, depth_limit=depth_limit)
     return events^

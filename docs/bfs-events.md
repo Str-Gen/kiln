@@ -45,3 +45,17 @@ edge access, callbacks or synthetic finish events follow a stop
 or error. Each record is independent and can be saved. No output
 buffer is required. Worst-case O(V+E+1) time plus callbacks and
 O(V+1) scratch, including for a short circuit after initialization.
+
+## F411 · Bound the depth
+
+Both event functions accept a keyword `depth_limit` in edges,
+default Int.max. Reject a negative limit before initialization.
+At a distance equal to the limit deliver normal discover, examine
+and finish events, without reading the vertex's out-degree or
+neighbors. Limit zero visits only the source after initialization.
+No depth arithmetic uses the limit as an array size or increments
+the limit. Each shortest path through the boundary has all earlier
+vertices strictly inside it. Consequently suppressing boundary
+rows preserves discovery distances and order at or below the
+limit. Bounds use the edges in the expanded rows only. Source
+checks, ownership and immediate termination are unchanged.

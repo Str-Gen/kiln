@@ -14191,3 +14191,9 @@ adjacency list and CSR representations.
   outside the traversal. Compare completion and the full delivered
   prefix over 21,312 runs. Native tests inject visitor errors at
   every position and a graph error on the second neighbor.
+- F411 uses all F409 graphs, roots and depth limits 0…3.
+  Compute reference distances by unlimited Boost traversal.
+  In a separate copy clear outgoing rows of vertices at or
+  beyond the limit. Compare a second ordinary Boost traversal
+  to the limited native traversal over 12,288 traces. Synthetic
+  graphs separately reject any read of a boundary row.
