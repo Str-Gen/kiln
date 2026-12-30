@@ -31,6 +31,8 @@ the ordering precondition. Integer sizes assume representable live node counts.
 | `select(k)` | Independent owned copy of kth-smallest key; Error for k < 0 or k >= n, including empty | O(log(n+1)) |
 | `rank(key)` | Borrows key; number of stored keys strictly smaller; works for absent keys, zero when empty | O(log(n+1)) |
 | `minimum()`, `maximum()` | Owned copy; Error when empty | O(log(n+1)) |
+| `successor(key)`, `predecessor(key)` | Owned copy of the nearest strictly greater or smaller key, or None; key need not be stored | O(log(n+1)) |
+| `search(key)`, `delete(key)` | Textbook names for `in` and `remove` | Same as those |
 | `to_list()` | Independent ascending snapshot; empty list when empty | O(n) time and output storage; O(1) auxiliary space |
 | `copy()` | Independently copies nodes, keys, topology, colors; recomputes sizes; empty copy supported | O(n) time/storage; O(log(n+1)) stack |
 | `tree^` | Consumes source and transfers ownership, including empty trees | O(1) |

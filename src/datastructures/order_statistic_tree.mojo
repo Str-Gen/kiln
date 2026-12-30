@@ -216,6 +216,10 @@ struct OrderStatisticTree[T: Copyable & Deinitable & Comparable](
         """Test ordering-equivalent membership in O(log(n+1)) time."""
         return Bool(self._find(key))
 
+    def search(self, key: Self.T) -> Bool:
+        """Textbook name for `__contains__`: same result and cost."""
+        return key in self
+
     def insert(mut self, var key: Self.T) -> Bool:
         """Consume key; True if new, False if equivalent key already exists.
 
@@ -293,6 +297,10 @@ struct OrderStatisticTree[T: Copyable & Deinitable & Comparable](
         self._size -= 1
         return True
 
+    def delete(mut self, key: Self.T) -> Bool:
+        """Textbook name for `remove`: same result and cost."""
+        return self.remove(key)
+
     def _delete_fix(mut self, var current: _Link, var parent: _Link):
         # Missing children are black leaves. Carry their parent separately;
         # there is no shared mutable sentinel and no null dereference.
@@ -341,6 +349,51 @@ struct OrderStatisticTree[T: Copyable & Deinitable & Comparable](
         while self._child(current, True):
             current = self._child(current, True)
         return self._node(current)[].key.copy()
+
+    def successor(self, key: Self.T) -> Optional[Self.T]:
+        """Copy the least key greater than `key`, or None; O(log(n+1)).
+
+        `key` need not be stored. No mutation; O(1) auxiliary space.
+        """
+        var found = self._first_after(key)
+        if not found:
+            return None
+        return self._node(found)[].key.copy()
+
+    def predecessor(self, key: Self.T) -> Optional[Self.T]:
+        """Copy the greatest key less than `key`, or None; O(log(n+1)).
+
+        `key` need not be stored. No mutation; O(1) auxiliary space.
+        """
+        var found = self._last_before(key)
+        if not found:
+            return None
+        return self._node(found)[].key.copy()
+
+    def _first_after(self, key: Self.T) -> _Link:
+        var current = self._root
+        var result: _Link = None
+        while current:
+            var node = self._node(current)
+            if key < node[].key:
+                result = current
+                current = node[].left
+            else:
+                current = node[].right
+        return result
+
+    def _last_before(self, key: Self.T) -> _Link:
+        # Greatest key strictly less than the query, or null.
+        var current = self._root
+        var result: _Link = None
+        while current:
+            var node = self._node(current)
+            if node[].key < key:
+                result = current
+                current = node[].right
+            else:
+                current = node[].left
+        return result
 
     def to_list(self) -> List[Self.T]:
         """Copy ascending keys in O(n) time/output space, O(1) extra space."""
