@@ -11972,3 +11972,27 @@ repetitions per sample.
 - Count allocations for sizes through 257 with a single sample
   and no warmup. Compare one repetition with two, then double
   all modes except fresh owner creation.
+
+## Boost.Sort sampling
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Sort](https://github.com/boostorg/sort/tree/efabef7d89b81f6ce6bf84c143942d672b49dea1)
+at `efabef7d89b81f6ce6bf84c143942d672b49dea1`, Boost Software
+License 1.0. Read `include/boost/sort/sample_sort/sample_sort.hpp`
+and `include/boost/sort/spinsort/spinsort.hpp`. The public sample_sort
+returns stable order. Its chunk milestones, interval counts and
+moves are private. Compare those contracts with independent
+controls built using Boost.Sort. The exact internal splitters
+differ. Follow the [shared procedure](f-series/verification.md).
+
+For F297 through F299 use lengths 0 through 256, each with modes
+0 through 3. Start x at 20261230 for each input and advance with
+the [statechart recurrence](#booststatechart-hierarchical-dispatch).
+Mode 0 uses bits 33 through 63 modulo 10007. Mode 1 reduces the
+same bits modulo 7. Mode 2 sets every key to 3. Mode 3 uses
+floor((n−i)/3) for zero-based position i. Use 1, 2, 3, 8, 17
+and 257 requested buckets, oversampling factors 1, 3 and 8,
+and both ascending and descending order. For F297 take the
+[specified midpoint samples](sample-sort.md#f297--choose-reproducible-splitters).
+Use boost::sort::spinsort on that sample. Emit the bucket
+count followed by each selected quantile.
