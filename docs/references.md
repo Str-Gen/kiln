@@ -11199,3 +11199,28 @@ truncating cast to fall one unit below an exact integer only.
 All 50,304 native bytes agreed with exact evaluation. GIL agreed
 on 50,002 and was one lower at 302 integral values. Even tile
 sizes, partial edges and integer clipping use the native model.
+
+## Boost.Math mixed partials
+
+For [mixed jets](mixed-jet.md) use the
+[Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Math autodiff.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/differentiation/autodiff.hpp)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Build on AMD with the [exact matrix panel flags](#boostqvm-exact-integer-matrices).
+The pinned Mojo standard library has SIMD elementary functions
+and fixed arrays. It has no matching automatic differentiation API.
+
+For each of widths 1, 2, 4 and 8 take q = 0…2047, x = ((q mod
+64)−32)/16 and y = (floor(q/64)−16)/8. Use
+`make_ftuple<double,2,2>(x,y)` and extract `derivative(i,j)` in
+order (0,0), (1,0), (0,1), (2,0), (1,1), (0,2). Emit the same
+fields per native lane in ascending point order. For dyadic
+polynomials multiply by 2²⁰ and require exact integers before
+comparing. Otherwise use round-trip precision and absolute error
+at most 2e−11 × (1+|reference|) for each field.
+
+For E285 compare x+x−y, xy+x−y and −(x+y). Seed the xy term in
+Mojo with gradient (y,x) and packed curvature (0,1,0).
+Boost differentiates the product directly. All 147,456 fields
+agreed exactly. Negative compilation probes rejected dimensions
+zero and 17 and SIMD width 16.

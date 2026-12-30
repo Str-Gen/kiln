@@ -1270,6 +1270,7 @@ from .series_sum import (
 )
 from .cohen_acceleration import cohen_acceleration, cohen_acceleration_columns
 from ._differentiation import DifferentiationError
+from .mixed_jet import MixedJet
 from .taylor_jet import TaylorJet, JetFunction, jet_derivatives
 from .gradient_tape import GradientTape, UnaryDerivative
 from ._real_samples import SIMDRealFunction as SIMDIntegrand

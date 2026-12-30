@@ -86,9 +86,23 @@ scalar and vector widths and specify rounding independently.
 | E283 | Equalize a clipped histogram | Redistribute all clipped mass without exceeding the integer cap. Compare explicit counts and unclipped output. |
 | E284 | Blend neighboring tile maps | Evaluate at pixel centers with incomplete edge tiles. Check constants and single-tile parity. |
 
+## Wave 72 · Mixed partial derivatives
+
+Use [Boost.Math forward differentiation](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/differentiation/autodiff.hpp).
+Kiln's TaylorJet tracks a single direction and GradientTape gives
+first derivatives. Add a fixed-dimensional second-order forward
+jet with a symmetric Hessian and independent SIMD lanes.
+
+| ID | Contract | Check |
+|---|---|---|
+| E285 | Coordinate and arbitrary mixed seeds, linear expressions | Unit partials, symmetric packing, finite lanes and index rejection. |
+| E286 | Product and quotient rules | Dyadic polynomials, cancellation, zeros and singular denominators. |
+| E287 | Composition with a twice differentiable primitive | Compare with elementary functions, Taylor restrictions and a custom policy. |
+| E288 | Extract the Hessian of a scalar expression at one or more points | Analytic polynomials, symmetry, unaligned rows and every tail. |
+
 ## Following priorities
 
-Continue E285–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E289–E328 in [table order](persistent.md#blue1--24-waves).
 Add detailed contracts here as gaps are checked. When four rows
 remain, append eight new four-operation waves, keeping the IDs
 unique and prioritizing recurring uses, prerequisites and strong
