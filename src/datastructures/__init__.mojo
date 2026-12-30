@@ -729,6 +729,7 @@ from .byte_stream import (
     tee_bytes,
 )
 from .base64_stream import (
+    ByteTransform,
     Base64Alphabet,
     Base64Encoder,
     Base64Decoder,

@@ -66,3 +66,35 @@ differ, using hyphen and underscore in place of plus and slash.
 Each decoder rejects the other two symbols at their byte offset.
 Padding remains required on incomplete groups. All progress,
 empty input, ownership, error and complexity rules are unchanged.
+
+## F416 · Optional padding and canonical tails
+
+`Base64Encoder[padded=False]()` omits all final equals signs.
+`Base64Decoder[allow_unpadded=True]()` accepts either complete
+padding or none for either alphabet. Defaults stay padded.
+At finish accept two or three bare symbols only if the discarded
+four or two bits respectively are zero. Otherwise noncanonical
+points at the last symbol with zero progress in finish. One
+symbol or a partial padding run always raises incomplete. Feed
+can never infer an unpadded final group from a short chunk.
+Repeated finish with fresh windows drains the decoded bytes.
+The same prefix, empty-input, lifetime and time bounds apply.
+
+Both streams implement `ByteTransform`. A generic consumer can
+use the same bounded feed and drain loop while preserving the
+concrete stream's associated Failure type. Implementations must
+not retain spans, must never report progress outside a window and
+must make progress or fail on nonempty input with positive output
+space. Once finishing, a positive output window must produce
+bytes, report closure or fail. Time and space bounds depend on
+the implementation. Empty windows follow the prefix rules above.
+
+Use the optional compile-time `width` of either stream for
+complete groups. One is scalar and the default. Values 2, 4,
+8 and 16 transform that many three-byte groups at a time.
+Only load and store when the entire group fits. The decoder
+validates all input lanes before committing a block and replays
+a block containing padding or an invalid byte through the scalar
+state machine. A partial input, short output, pending result or
+counter near overflow uses the same scalar rules. These choices
+preserve progress and diagnostics at every width.

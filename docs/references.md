@@ -14260,3 +14260,29 @@ retry, end of input, invalidation and errors.
   Compare encoded text and every decoded byte. This controls the
   alphabet by composition. The native suite separately rejects
   mixtures and compares against a translation of std.base64.
+- F416 checks both alphabets without padding for all 4,128
+  message and alphabet pairs. Remove final equals signs after
+  Beast encoding and restore them before Beast decoding. Check
+  every result twice, with short scalar windows and again at
+  width 16 with input chunks of 161 + s bytes and output capacity
+  193. Independently sweep invalid lanes and incomplete tails.
+
+### Base64 timing procedure
+
+Run `benchmarks/base64_stream.mojo` and the Beast control per
+[the common measurement protocol](f-series/verification.md).
+Use n = 1, 23, 49, 1025, 65539 bytes with i from zero and
+byte (179i + floor(i/5) + 11) mod 256. Shift both source and
+destination one byte. Reuse disjoint buffers. Prepare the input
+outside timing and compare every byte before sampling. Modes 0
+and 1 encode and decode padded standard text. Modes 2 and 3
+encode and decode unpadded URL-safe text. Include stream setup,
+one feed and one finish for each width 1, 2, 4, 8, 16. The Beast
+control performs one whole-message conversion. Include translation
+and trimming on URL encode, or translation and padding restoration
+into preallocated scratch on URL decode. Only valid inputs overlap.
+
+Use max(2, floor(8192/n)) repetitions per sample. Fold the output
+length then bytes at zero, half-length rounded down and the last
+position in base 257. Sum modulo 2^64. For allocation checks include
+setup at n = 23 and 1025, one sample and then one extra repetition.
