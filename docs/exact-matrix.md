@@ -157,3 +157,28 @@ size four compare rounded answers with the independent
 below 10⁻¹⁴. Further cases cover machine endpoints, determinant
 −1 under severe cancellation, negative determinants with large
 common factors, singularity, source errors and ownership.
+
+## Choosing the arithmetic
+
+A shared arithmetic trait specializes the subset and reverse
+recurrences for Int and BigInt. The choice never changes the
+public result type. For a retained dimension n, compute at compile
+time the largest power of two B satisfying n! Bⁿ ≤ Int.max. Divide
+the available budget by each factor of n! and then by 2ⁿ per
+doubling. On 64-bit targets the exponents for n = 1…8 are
+62, 30, 20, 14, 11, 8, 7 and 5.
+
+Use the word specialization only when every retained machine
+input lies in [−B,B]. Compare unsigned values before conversion
+and check signed bounds without taking an absolute value. Every
+prefix or suffix uses distinct rows. Their product in a cofactor
+omits the differentiated row. Every sum, including an incomplete
+one, contains at most n! products of at most n factors. Hence
+all terms, sign changes and partial sums fit the signed word.
+Widen only the final results. Otherwise promote the saved inputs
+to BigInt before any determinant arithmetic. BigInt sources always
+use that path. No fallback rereads the source.
+
+Tests compare all dimensions on either side of both signed
+cutoffs, including the cutoffs themselves and Int.min and Int.max,
+with identical matrices represented directly by BigInts.

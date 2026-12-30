@@ -20,57 +20,167 @@ def _check_exact[M: MatrixRead]():
     ), "exact matrix requires Int, Int64, UInt64 or BigInt"
 
 
-def _entry[M: MatrixRead](matrix: M, i: Int, j: Int) raises -> BigInt:
-    comptime if M.Element == BigInt:
-        return rebind_var[BigInt](matrix.read(i, j))
-    elif M.Element == UInt64:
-        return BigInt.from_unsigned(rebind[UInt64](matrix.read(i, j)))
-    elif M.Element == Int64:
-        return BigInt(Int(rebind[Int64](matrix.read(i, j))))
-    elif M.Element == Int:
-        return BigInt(rebind[Int](matrix.read(i, j)))
-    else:
-        # Keep unsupported input diagnostics on the public constraint.
-        _check_exact[M]()
+trait _ExactRing:
+    comptime Value: Boolable & Copyable & Deinitable
+
+    @staticmethod
+    def zero() -> Self.Value:
+        ...
+
+    @staticmethod
+    def one() -> Self.Value:
+        ...
+
+    @staticmethod
+    def add_product(
+        mut total: Self.Value, a: Self.Value, b: Self.Value, negative: Bool
+    ):
+        ...
+
+
+struct _WordRing(_ExactRing):
+    comptime Value = Int
+
+    @staticmethod
+    def zero() -> Int:
+        return 0
+
+    @staticmethod
+    def one() -> Int:
+        return 1
+
+    @staticmethod
+    def add_product(mut total: Int, a: Int, b: Int, negative: Bool):
+        var product = a * b
+        total += -product if negative else product
+
+
+struct _BigRing(_ExactRing):
+    comptime Value = BigInt
+
+    @staticmethod
+    def zero() -> BigInt:
         return BigInt()
+
+    @staticmethod
+    def one() -> BigInt:
+        return BigInt(1)
+
+    @staticmethod
+    def add_product(mut total: BigInt, a: BigInt, b: BigInt, negative: Bool):
+        if Bool(a) and Bool(b):
+            var term = a * b
+            total = total - term if negative else total + term
+
+
+def _word_bound(n: Int) -> Int:
+    # Largest power of two B with n! B^n <= Int.max. Each prefix,
+    # suffix and partial derivative groups at most n! products.
+    var budget = Int.max
+    for i in range(2, n + 1):
+        budget //= i
+    var b = 1
+    while budget >= (1 << n):
+        budget >>= n
+        b *= 2
+    return b
 
 
 def _read_square[
     M: MatrixRead, //, n: Int
-](matrix: M, row: Int = 0, col: Int = 0) raises -> Array[BigInt, n * n]:
+](matrix: M, row: Int = 0, col: Int = 0) raises -> Array[M.Element, n * n]:
     comptime assert n == M.rows or n == M.rows - 1
 
-    def get(k: Int) raises {imm matrix, row, col} -> BigInt:
+    def get(k: Int) raises {imm matrix, row, col} -> M.Element:
         var i = k // n
         var j = k % n
         comptime if n < M.rows:
             i += Int(i >= row)
             j += Int(j >= col)
-        return _entry(matrix, i, j)
+        return matrix.read(i, j)
 
-    return Array[BigInt, n * n](fill_with=get)
+    return Array[M.Element, n * n](fill_with=get)
 
 
-def _prefixes[n: Int](data: Array[BigInt, n * n]) -> Array[BigInt, 1 << n]:
+def _try_words[
+    T: Copyable & Deinitable, count: Int, //, n: Int
+](data: Array[T, count], mut words: Array[Int, count]) -> Bool:
+    comptime if T == BigInt:
+        return False
+    else:
+        comptime limit = _word_bound(n)
+        for k in range(count):
+            comptime if T == UInt64:
+                var u = rebind[UInt64](data[k])
+                if u > UInt64(limit):
+                    return False
+                words[k] = Int(u)
+            elif T == Int64 or T == Int:
+                comptime if T == Int64:
+                    words[k] = Int(rebind[Int64](data[k]))
+                else:
+                    words[k] = rebind[Int](data[k])
+                if words[k] < -limit or words[k] > limit:
+                    return False
+        return True
+
+
+def _promote[
+    T: Copyable & Deinitable, count: Int
+](var data: Array[T, count]) -> Array[BigInt, count]:
+    comptime if T == BigInt:
+        return rebind_var[Array[BigInt, count]](data^)
+    else:
+
+        def convert(i: Int) {imm data} -> BigInt:
+            comptime if T == UInt64:
+                return BigInt.from_unsigned(rebind[UInt64](data[i]))
+            elif T == Int64:
+                return BigInt(Int(rebind[Int64](data[i])))
+            elif T == Int:
+                return BigInt(rebind[Int](data[i]))
+            else:
+                # The public input constraint rejects this specialization.
+                return BigInt()
+
+        return Array[BigInt, count](fill_with=convert)
+
+
+def _prefixes[
+    n: Int, R: _ExactRing
+](data: Array[R.Value, n * n]) -> Array[R.Value, 1 << n]:
     # D[S] uses the first |S| rows and the selected columns in order.
     # Expanding the last row gives smaller masks, already computed.
-    var d = Array[BigInt, 1 << n](fill=BigInt())
-    d[0] = BigInt(1)
+    var d = Array[R.Value, 1 << n](fill=R.zero())
+    d[0] = R.one()
     for mask in range(1, 1 << n):
         var row = Int(pop_count(UInt64(mask))) - 1
         var negative = Bool(row & 1)
         var pending = mask
-        var sum = BigInt()
+        var sum = R.zero()
         while pending:
             var col = Int(count_trailing_zeros(UInt64(pending)))
             var prev = mask ^ (1 << col)
-            if Bool(data[row * n + col]) and Bool(d[prev]):
-                var term = data[row * n + col] * d[prev]
-                sum = sum - term if negative else sum + term
+            R.add_product(sum, data[row * n + col], d[prev], negative)
             negative = not negative
             pending &= pending - 1
         d[mask] = sum^
     return d^
+
+
+def _det[
+    T: Copyable & Deinitable, count: Int, //, n: Int
+](var data: Array[T, count]) -> BigInt:
+    comptime assert count == n * n
+    var words = Array[Int, count](fill=0)
+    if _try_words[n](data, words):
+        var d = _prefixes[n, _WordRing](rebind[Array[Int, n * n]](words))
+        return BigInt(d[(1 << n) - 1])
+    var large = _promote(data^)
+    var d = _prefixes[n, _BigRing](rebind[Array[BigInt, n * n]](large))
+    var result = BigInt()
+    swap(result, d[(1 << n) - 1])
+    return result^
 
 
 def exact_determinant[M: MatrixRead](matrix: M) raises -> BigInt:
@@ -82,9 +192,7 @@ def exact_determinant[M: MatrixRead](matrix: M) raises -> BigInt:
     O(n*n+2^n) integer storage. See docs/exact-matrix.md for bit costs.
     """
     _check_exact[M]()
-    var data = _read_square[M.rows](matrix)
-    var d = _prefixes[M.rows](data)
-    return d[(1 << M.rows) - 1].copy()
+    return _det[M.rows](_read_square[M.rows](matrix))
 
 
 def exact_minor[M: MatrixRead](matrix: M, row: Int, col: Int) raises -> BigInt:
@@ -102,9 +210,7 @@ def exact_minor[M: MatrixRead](matrix: M, row: Int, col: Int) raises -> BigInt:
         return BigInt(1)
     else:
         comptime k = M.rows - 1
-        var data = _read_square[k](matrix, row, col)
-        var d = _prefixes[k](data)
-        return d[(1 << k) - 1].copy()
+        return _det[k](_read_square[k](matrix, row, col))
 
 
 def exact_cofactor[
@@ -121,28 +227,22 @@ def exact_cofactor[
     return d^
 
 
-def _add_term(mut total: BigInt, left: BigInt, right: BigInt, negative: Bool):
-    if right:
-        var term = left * right
-        total = total - term if negative else total + term
-
-
 def _cofactors[
-    n: Int, transpose: Bool
-](data: Array[BigInt, n * n], prefix: Array[BigInt, 1 << n]) -> Array[
-    Array[BigInt, n], n
+    n: Int, R: _ExactRing, transpose: Bool
+](data: Array[R.Value, n * n], prefix: Array[R.Value, 1 << n]) -> Array[
+    Array[R.Value, n], n
 ]:
     # The derivative with respect to a cell is its signed cofactor.
     # Propagate each D[mask] coefficient to its predecessors and cells.
-    var result = Array[Array[BigInt, n], n](
-        fill=Array[BigInt, n](fill=BigInt())
+    var result = Array[Array[R.Value, n], n](
+        fill=Array[R.Value, n](fill=R.zero())
     )
-    var tail = Array[BigInt, 1 << n](fill=BigInt())
-    tail[(1 << n) - 1] = BigInt(1)
+    var tail = Array[R.Value, 1 << n](fill=R.zero())
+    tail[(1 << n) - 1] = R.one()
     for mask in range((1 << n) - 1, 0, -1):
         if not tail[mask]:
             continue
-        var weight = BigInt()
+        var weight = R.zero()
         swap(weight, tail[mask])
         var row = Int(pop_count(UInt64(mask))) - 1
         var negative = Bool(row & 1)
@@ -152,14 +252,45 @@ def _cofactors[
             var prev = mask ^ (1 << col)
             # Even a zero cell can have a nonzero cofactor.
             comptime if transpose:
-                _add_term(result[col][row], weight, prefix[prev], negative)
+                R.add_product(result[col][row], weight, prefix[prev], negative)
             else:
-                _add_term(result[row][col], weight, prefix[prev], negative)
+                R.add_product(result[row][col], weight, prefix[prev], negative)
             if prev:
-                _add_term(tail[prev], weight, data[row * n + col], negative)
+                R.add_product(tail[prev], weight, data[row * n + col], negative)
             negative = not negative
             pending &= pending - 1
     return result^
+
+
+def _table[
+    M: MatrixRead, //, transpose: Bool, invertible: Bool = False
+](matrix: M) raises -> Tuple[Array[Array[BigInt, M.rows], M.rows], BigInt]:
+    _check_exact[M]()
+    comptime n = M.rows
+    comptime last = (1 << n) - 1
+    var data = _read_square[n](matrix)
+    var words = Array[Int, n * n](fill=0)
+    if _try_words[n](data, words):
+        var d = _prefixes[n, _WordRing](words)
+        if invertible and not d[last]:
+            raise Error("singular integer matrix")
+        var table = _cofactors[n, _WordRing, transpose](words, d)
+
+        def widen(i: Int) {imm table} -> Array[BigInt, n]:
+            return Array[BigInt, n](
+                fill_with=lambda (j: Int) {imm table, i}: BigInt(table[i][j])
+            )
+
+        var result = Array[Array[BigInt, n], n](fill_with=widen)
+        return result^, BigInt(d[last])
+    var large = _promote(data^)
+    var d = _prefixes[n, _BigRing](large)
+    if invertible and not d[last]:
+        raise Error("singular integer matrix")
+    var table = _cofactors[n, _BigRing, transpose](large, d)
+    var det = BigInt()
+    swap(det, d[last])
+    return table^, det^
 
 
 def exact_cofactors[
@@ -171,10 +302,8 @@ def exact_cofactors[
     once in row order without mutation. Size one returns [[1]].
     O(n*2^n) integer operations and O(n*n+2^n) stored integers.
     """
-    _check_exact[M]()
-    var data = _read_square[M.rows](matrix)
-    var d = _prefixes[M.rows](data)
-    return _cofactors[M.rows, False](data, d)
+    var result, _ = _table[False](matrix)
+    return result^
 
 
 def exact_adjugate_and_determinant[
@@ -187,13 +316,7 @@ def exact_adjugate_and_determinant[
     At size one return [[1]] and the sole cell. O(n*2^n) integer
     operations and O(n*n+2^n) stored integers.
     """
-    _check_exact[M]()
-    var data = _read_square[M.rows](matrix)
-    var d = _prefixes[M.rows](data)
-    var adj = _cofactors[M.rows, True](data, d)
-    var det = BigInt()
-    swap(det, d[(1 << M.rows) - 1])
-    return adj^, det^
+    return _table[True](matrix)
 
 
 def exact_adjugate[
@@ -214,14 +337,8 @@ def exact_inverse[
     gives the reciprocal. No input mutation. O(n*2^n) integer operations,
     n*n rational reductions and O(n*n+2^n) stored integers.
     """
-    _check_exact[M]()
     comptime n = M.rows
-    var data = _read_square[n](matrix)
-    var d = _prefixes[n](data)
-    if not d[(1 << n) - 1]:
-        raise Error("singular integer matrix")
-    var adj = _cofactors[n, True](data, d)
-    ref det = d[(1 << n) - 1]
+    var adj, det = _table[True, True](matrix)
 
     def row(i: Int) raises {mut adj, imm det} -> Array[BigRational, n]:
         def cell(j: Int) raises {i, mut adj, imm det} -> BigRational:

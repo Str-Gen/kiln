@@ -87,5 +87,38 @@ def test_one_snapshot_for_both_results() raises:
         _ = exact_adjugate(a)
 
 
+def test_fast_path_bounds_against_bigint_inputs() raises:
+    var exponents: Array[Int, 8] = [62, 30, 20, 14, 11, 8, 7, 5]
+    comptime for n in range(1, 9):
+        var limit = 1 << exponents[n - 1]
+        var a = Array[Array[Int, n], n](fill=Array[Int, n](fill=0))
+        var big = Array[Array[BigInt, n], n](
+            fill=Array[BigInt, n](fill=BigInt())
+        )
+        for v in [
+            limit - 1,
+            limit,
+            limit + 1,
+            -limit,
+            -limit - 1,
+            Int.min,
+            Int.max,
+        ]:
+            for i in range(n):
+                for j in range(n):
+                    var x = v if i == j else (-2 if i < j else 3)
+                    a[i][j] = x
+                    big[i][j] = BigInt(x)
+            var adj, d = exact_adjugate_and_determinant(ArrayMatrixView(a))
+            var ref_adj, ref_d = exact_adjugate_and_determinant(
+                ArrayMatrixView(big)
+            )
+            assert_equal(d, ref_d)
+            assert_equal(exact_determinant(ArrayMatrixView(a)), ref_d)
+            for i in range(n):
+                for j in range(n):
+                    assert_equal(adj[i][j], ref_adj[i][j])
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
