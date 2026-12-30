@@ -110,3 +110,29 @@ generations the work is O(1+d+log g), including possible
 release of ownership records. The link algorithm needs constant
 scratch and no new allocation. Releasing identities may use
 O(1+log g) stack.
+
+## F260 · Check the handle lifetime
+
+[Example](../examples/pairing_lifetime.mojo) · [Tests](../tests/test_pairing_lifetime.mojo)
+
+- `key.expired()` reports in O(1) whether the entry has been
+  removed, cleared or destroyed. Once true it stays true. A meld
+  or priority update alone cannot expire a handle. Use
+  `heap.contains(key)` to check a particular heap as well.
+- `heap.read(key, project)` validates the handle and calls a
+  nonthrowing projection once with a read-only borrow of the value.
+  Return its owned result, even for a move-only payload. The
+  projection must neither retain the borrow nor change the queue.
+  A stale or foreign key raises the same typed error as update
+  without invoking project. O(1+log g) time plus the projection,
+  with constant scratch outside project.
+- `heap.clear()` drops every live value and expires its handles
+  using the same iterative traversal as heap destruction. The heap
+  stays usable. O(1+n+u) work and O(1+log g) release stack, O(1)
+  for empty input. It leaves other queues and transferred entries
+  alone.
+
+A weak reference upgrades only while the original allocation has
+a strong owner. Successful upgrade precedes the root identity
+check. This separates expiration from ownership and prevents a
+freed slot or a newly reused donor from validating a stale key.

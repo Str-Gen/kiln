@@ -11234,3 +11234,41 @@ pair, size and the new top when present. Skip all intentional
 invalid calls in Boost. All 4,112 rows matched. Native checks also
 compare the active model after every erase and remove 257 move-only
 values by original handle with just two distinct priorities.
+
+For F260 use 257 cycles s from zero. Insert (13s mod 65) rows in
+B with local ID i, priority (17i+s) mod 13. Merge B into empty A
+and push (s,−1) in B. For each original handle in order compare the
+projected priority and ID in A and the new priority in B against
+the corresponding Boost dereferences. Clear A, compare both sizes
+and any top pairs, then clear B. All 7,157 rows matched. On the
+native side also require expiration after clear. Only native tests
+use expired keys, check typed errors and observe whether a rejected
+projection ran.
+
+### Pairing handle timing procedure
+
+Run [pairing_handles.mojo](../benchmarks/pairing_handles.mojo)
+under the [shared procedure](f-series/verification.md) with max
+priority and signed 64-bit entries. Use n = 7, 65, 257, 4,099 and
+65,539, priorities (17i+3) mod 97 from i = 0. No randomness.
+Use max(1, floor(4096/n)) repetitions except where specified.
+
+- Modes 0 and 6 start fresh. Push all n values in order. In mode
+  0 consume size plus top then drop. In mode 6 drain the heap
+  and sum all values. Also compare the pinned BinaryHeap here.
+- For other modes push even indices in A and odd indices in B.
+  Save handles in insertion order. Merge B into A before timing.
+  In mode 1 merge all entries into B and back 4,096 times per
+  sample, summing the top after each direction.
+- Repeat modes 2, 4 and 5 each 1,024 times per sample. In mode 2
+  push 1,000 into B, merge B into A, then pop and consume the top
+  in A. Mode 4 updates the last saved handle to 1,000 and back,
+  consuming both old values. Run mode 5 after all other samples
+  since it erases the last entry and pushes its value again.
+  Retain the new handle and consume the erased value plus the top.
+- Mode 3 reads all original handles and sums values. Use Boost
+  dereference on known live handles. Only Kiln checks for stale
+  or foreign nodes. No invalid dereference is timed.
+
+For allocation checks keep sizes through 257, one sample, no warmup,
+all modes and force one then two repetitions for each.

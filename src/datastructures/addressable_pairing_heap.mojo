@@ -36,6 +36,10 @@ struct PairingHandle[T: Movable & Deinitable](Copyable, Movable):
 
     var _node: WeakPointer[_Node[Self.T]]
 
+    def expired(self) -> Bool:
+        """Return whether the original entry is gone in O(1), in any heap."""
+        return self._node.strong_count() == 0
+
 
 struct AddressablePairingHeap[
     T: Movable & Deinitable, before: def(T, T) thin -> Bool
@@ -195,6 +199,32 @@ struct AddressablePairingHeap[
         if not self._owns(link.value()):
             raise PairingHeapError.foreign
         return link.take()
+
+    def read[
+        U: Movable
+    ](
+        self, key: Self.Handle, project: Some[def(Self.T) -> U]
+    ) raises PairingHeapError -> U:
+        """Return an owned projection after validating membership.
+
+        Never retain the value borrow. Reject expired or foreign handles
+        before the one projection call. O(1+log g) plus projection work.
+        """
+        var node = self._resolve(key)
+        return project(node[].value.value())
+
+    def clear(mut self):
+        """Expire all handles and release all entries. Empty is a no-op.
+
+        O(1+n+u) work for n entries and u retained identities. O(1+log g)
+        stack for identity release, independent of the tree height.
+        """
+        if self._size:
+            var root = Optional[Self.Link]()
+            swap(self._root, root)
+            self._size = 0
+            Self._discard(root^)
+            self._owner = ArcPointer(_Owner(0, None))
 
     def _detach(mut self, node: Self.Link):
         # The caller retains a strong link throughout the cut.
