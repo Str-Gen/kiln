@@ -231,25 +231,24 @@ def _full_product(x: UInt128, y: UInt128) -> Tuple[UInt128, UInt128]:
     return high, (mid << 64) | UInt128(UInt64(low))
 
 
-def _signed_sum(
-    x: Int128, y: Int128, z: Int128
-) raises WideIntegerError -> Int128:
-    var high, p = _full_product(_magnitude(x), _magnitude(y))
-    # Even cancellation by the largest opposite offset cannot
-    # bring a magnitude of 2^128 into the signed domain.
-    if high:
-        raise WideIntegerError.overflow
-    var negative = (x < 0) != (y < 0)
-    var c = _magnitude(z)
-    if negative == (z < 0):
-        if p > UInt128(Int128.max) + UInt128(negative) - c:
-            raise WideIntegerError.overflow
-        return _signed(p + c, negative)
-    if p < c:
-        return _signed(c - p, not negative)
-    if p - c > UInt128(Int128.max) + UInt128(negative):
-        raise WideIntegerError.overflow
-    return _signed(p - c, negative)
+def _sum_lane[
+    d: DType, //
+](x: Scalar[d], y: Scalar[d], z: Scalar[d]) -> Tuple[Scalar[d], UInt128]:
+    var a = bitcast[.uint128](x)
+    var b = bitcast[.uint128](y)
+    var high, low = _full_product(a, b)
+    var total = low + bitcast[.uint128](z)
+    var result = bitcast[d](total)
+    var carry = UInt128(total < low)
+    comptime if d == DType.int128:
+        # Sign-extend both factors to 256 bits. In the high word
+        # subtract the opposite factor for each negative input.
+        high -= (UInt128(0) - (a >> 127)) & b
+        high -= (UInt128(0) - (b >> 127)) & a
+        high += carry - (bitcast[.uint128](z) >> 127)
+        return result, high + (total >> 127)
+    else:
+        return result, high | carry
 
 
 def checked_multiply_add[
@@ -264,16 +263,19 @@ def checked_multiply_add[
     """
     _check[d]()
     var result = SIMD[d, w](0)
-    for i in range(Int(w)):
-        comptime if d == DType.int128:
-            result[i] = Scalar[d](
-                _signed_sum(Int128(x[i]), Int128(y[i]), Int128(z[i]))
-            )
-        else:
-            var high, low = _full_product(UInt128(x[i]), UInt128(y[i]))
-            if high or low > UInt128.max - UInt128(z[i]):
-                raise WideIntegerError.overflow
-            result[i] = Scalar[d](low) + z[i]
+    var excess = UInt128(0)
+    comptime if Int(w) <= 8:
+        comptime for i in range(Int(w)):
+            var value, extra = _sum_lane(x[i], y[i], z[i])
+            result[i] = value
+            excess |= extra
+    else:
+        for i in range(Int(w)):
+            var value, extra = _sum_lane(x[i], y[i], z[i])
+            result[i] = value
+            excess |= extra
+    if excess:
+        raise WideIntegerError.overflow
     return result
 
 

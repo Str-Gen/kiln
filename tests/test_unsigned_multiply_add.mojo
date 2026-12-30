@@ -38,7 +38,7 @@ def test_partial_products() raises:
 
 
 def test_atomic_groups() raises:
-    comptime for k in range(4):
+    comptime for k in range(5):
         check_lanes[.uint128, 1 << k]()
 
 

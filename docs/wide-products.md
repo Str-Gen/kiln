@@ -13,7 +13,7 @@ uses width one. Values are independent and no
 input is mutated. Time is O(w) for w lanes with
 constant scratch in addition to the result.
 
-The unsigned product of the magnitudes has four
+The unsigned product of the raw words has four
 base-2^64 digits. Add the upper digit of the low
 partial product to the lower digits of both cross
 terms, then pass that sum's carry to the two
@@ -21,18 +21,21 @@ upper digits. The middle sum needs at most 66
 bits. All contributions to the high word are
 nonnegative and the full product is below 2^256.
 
-For signed inputs any nonzero high word forces
-overflow. A positive product could at best be
-reduced to 2^127. A negative one could at best
-be increased to −2^127−1. Otherwise equal signs
-require room for the offset within the signed
-limit for that sign. Opposite signs give the
-difference of the magnitudes and the sign of the
-larger. The difference fits whenever the offset
-dominates. In the remaining case compare the
-difference with the appropriate limit. Form the
-signed result by reinterpreting the low bits so
-the signed minimum requires no signed negation.
+For signed inputs, write each operand as its
+unsigned bits minus its sign bit times B = 2^128.
+Multiplying the two expressions modulo B² shows
+that each negative factor subtracts the opposite
+raw factor from the high word. Add the offset to
+the low word and add its carry minus the offset
+sign bit to the high word. Every possible signed
+product plus offset fits 256 signed bits. Thus
+a result fits the requested word exactly when its
+high word sign-extends the low one. Adding the
+low word's sign bit to the high word tests this
+condition by equality to zero modulo B. OR the
+excess words across the whole group before
+raising. Unroll groups up to width eight, then
+use a loop to limit generated code size.
 
 The same API accepts UInt128 groups. The upper
 word must be zero and the lower word at most
