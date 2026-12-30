@@ -101,15 +101,17 @@ Empty trees allocate no node or diagnostic storage. Key-owned heap payloads
 are additional. t must be practical for the address space and representable
 capacity arithmetic; arbitrary huge compile-time degrees are not supported.
 
-Each node uses a linear key scan. The following are worst-case operation counts,
+Each node uses a binary key search, about log2(2t) comparisons. Over H levels
+that is O(log(n+1)) comparisons for every t. Key shifts inside a node still cost
+O(t). The following are worst-case operation counts,
 not elapsed-time claims or averages:
 
 | Operation | Node accesses | Comparisons / key and link work | Allocation/reclamation |
 |---|---|---|---|
 | Construct, len, move | O(1) | O(1) | None |
-| Membership | O(H) | O(t H) comparisons, no shifts/copies | None |
-| Insert | O(H), including duplicate precheck | O(t H) comparisons and moves/shifts | At most H+1 new nodes; none for duplicates |
-| Remove | O(H), including existence precheck and sibling/extreme accesses | O(t H) comparisons/moves; O(H) key copies | No new nodes or List buffer growth; O(H) node frees; key copies may allocate |
+| Membership | O(H) | O(log(n+1)) comparisons, no shifts/copies | None |
+| Insert | O(H), including duplicate precheck | O(log(n+1)) comparisons, O(t H) moves/shifts | At most H+1 new nodes; none for duplicates |
+| Remove | O(H), including existence precheck and sibling/extreme accesses | O(log(n+1)) comparisons, O(t H) moves; O(H) key copies | No new nodes or List buffer growth; O(H) node frees; key copies may allocate |
 | Minimum/maximum | O(H) | No key comparisons, one key copy | Key-copy allocation only |
 | to_list | O(N) | Exactly n key copies, O(n+N) traversal work | One output buffer of n slots, plus key-copy allocations |
 | copy | O(N) | n key copies, O(n+N) traversal/link work | N nodes, their reserved buffers, and key-copy allocations |

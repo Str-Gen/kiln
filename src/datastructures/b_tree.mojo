@@ -20,7 +20,8 @@ struct BTree[T: Copyable & Deinitable & Comparable, t: Int](
     """Owning unique set under stable strict weak `<`; t >= 2.
 
     All returned keys are independent copies. No public references/iterators.
-    Updates cost O(t(1+log_t(n+1))) key work; see docs/b-tree.md for allocation costs.
+    Search takes O(log(n+1)) comparisons for every t. Updates add
+    O(t(1+log_t(n+1))) key moves; see docs/b-tree.md for allocation costs.
     """
 
     var _root: _Link
@@ -83,14 +84,20 @@ struct BTree[T: Copyable & Deinitable & Comparable, t: Int](
         return self._size
 
     def _index(self, link: _Link, key: Self.T) -> Int:
+        # Binary search for the first key in the node not less than `key`.
         var node = self._node(link)
-        var i = 0
-        while i < len(node[].keys) and node[].keys[i] < key:
-            i += 1
-        return i
+        var low = 0
+        var high = len(node[].keys)
+        while low < high:
+            var middle = (low + high) // 2
+            if node[].keys[middle] < key:
+                low = middle + 1
+            else:
+                high = middle
+        return low
 
     def __contains__(self, key: Self.T) -> Bool:
-        """Borrow key; O(t H) comparisons, O(H) nodes; False when empty."""
+        """Borrow key; O(log(n+1)) comparisons, O(H) nodes; False when empty."""
         var current = self._root
         while current:
             var node = self._node(current)
@@ -122,7 +129,8 @@ struct BTree[T: Copyable & Deinitable & Comparable, t: Int](
     def insert(mut self, var key: Self.T) -> Bool:
         """Consume key; duplicate preserves stored key and returns False.
 
-        O(H) nodes, O(t H) comparisons/moves, at most H+1 new nodes.
+        O(log(n+1)) comparisons, O(H) nodes, O(t H) moves, at most H+1 new
+        nodes.
         """
         if key in self:
             return False
@@ -221,7 +229,9 @@ struct BTree[T: Copyable & Deinitable & Comparable, t: Int](
         self._delete(node[].children[i], key)
 
     def remove(mut self, key: Self.T) -> Bool:
-        """Borrow key; False and no mutation if absent. O(t H) key work.
+        """Borrow key; False and no mutation if absent.
+
+        O(log(n+1)) comparisons to find it, then O(t H) key moves.
 
         No node allocation or rebuilding; O(H) visited nodes and reclaimed nodes.
         """

@@ -1,4 +1,5 @@
 from std.testing import assert_equal, assert_true, assert_false, assert_raises
+from std.memory import ArcPointer
 from datastructures import BTree
 from datastructures.b_tree import _Link as Link
 
@@ -261,7 +262,37 @@ def boundaries() raises:
         operation(destination, model, 1, key)
 
 
+@fieldwise_init
+struct Counted(Comparable, Copyable, Movable):
+    var rank: Int
+    var comparisons: ArcPointer[Int]
+
+    def __lt__(self, other: Self) -> Bool:
+        self.comparisons[] += 1
+        return self.rank < other.rank
+
+    def __eq__(self, other: Self) -> Bool:
+        return self.rank == other.rank
+
+
+def comparison_bound[t: Int]() raises:
+    # A linear scan would need about t comparisons in a single wide node.
+    var comparisons = ArcPointer(0)
+    var tree = BTree[Counted, t]()
+    for i in range(2000):
+        _ = tree.insert(Counted((i * 7919 % 2000) * 2, comparisons))
+    for rank in range(-1, 4001):
+        comparisons[] = 0
+        var found = Counted(rank, comparisons) in tree
+        assert_equal(found, 0 <= rank < 4000 and rank % 2 == 0)
+        # Twice log2(2000) plus the equality probe of every level.
+        assert_true(comparisons[] <= 34)
+
+
 def main() raises:
+    comparison_bound[2]()
+    comparison_bound[16]()
+    comparison_bound[1024]()
     exercise[2]()
     exercise[3]()
     exercise[4]()
