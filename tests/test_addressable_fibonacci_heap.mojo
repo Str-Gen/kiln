@@ -219,5 +219,21 @@ def test_reject_broken_links() raises:
         h.validate()
 
 
+def test_textbook_names() raises:
+    var h = Heap()
+    var a = h.insert(7)
+    var b = h.insert(9)
+    var c = h.insert(5)
+    h.decrease_key(b, 3)
+    assert_equal(h.minimum(), 3)
+    with assert_raises():
+        h.decrease_key(a, 8)
+    assert_equal(h.delete(c), 5)
+    assert_equal(h.extract_min(), 3)
+    assert_equal(h.extract_min(), 7)
+    with assert_raises():
+        _ = h.extract_min()
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

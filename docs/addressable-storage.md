@@ -100,6 +100,9 @@ for copies and merging.
 | `pop()`, `erase(key)` | Transfer the best or specified value and expire its key. Empty pop or invalid key raises. | O(log(n+1)) |
 | `validate()` | Check links, ranks, root minimum, occupancy and free slots. Corruption raises. | O(s+1) |
 
+`insert`, `minimum`, `extract_min`, `decrease_key` and `delete` are the
+textbook names for `push`, `peek`, `pop`, `increase` and `erase`.
+
 An unsuccessful replacement consumes its argument and leaves the heap
 unchanged. A successful one destroys the old value. A move of the owner
 preserves the keys. Retained storage is O(s+1) for s allocated slots.

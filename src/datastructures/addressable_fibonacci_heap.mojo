@@ -96,6 +96,16 @@ struct AddressableFibonacciHeap[
         self._root(key._slot)
         return key^
 
+    def insert(mut self, var value: Self.T) -> SlotKey:
+        """Add a value and return its key, as push does. Amortized O(1)."""
+        return self.push(value^)
+
+    def minimum(
+        self,
+    ) raises -> ref[self._arena._slots[0].value.value().value] Self.T:
+        """Borrow the value ordered first in O(1), as peek does."""
+        return self.peek()
+
     def _unlink(mut self, i: Int):
         var p = self._node(i).parent
         var left = self._node(i).prev
@@ -135,6 +145,10 @@ struct AddressableFibonacciHeap[
         if Self.before(self._node(i).value, value):
             raise Error("Fibonacci priority would worsen")
         self._improve(i, value^)
+
+    def decrease_key(mut self, key: SlotKey, var value: Self.T) raises:
+        """Move a value toward the minimum, as increase does. O(1) amortized."""
+        self.increase(key, value^)
 
     def _improve(mut self, i: Int, var value: Self.T):
         # The caller has verified the slot and direction of the update.
@@ -206,6 +220,15 @@ struct AddressableFibonacciHeap[
         """Remove a live value. Bad keys raise. O(log(n+1)) amortized, O(n) worst.
         """
         return self._remove(self._arena._index(key))
+
+    def extract_min(mut self) raises -> Self.T:
+        """Remove the value ordered first, as pop does. O(log(n+1)) amortized.
+        """
+        return self.pop()
+
+    def delete(mut self, key: SlotKey) raises -> Self.T:
+        """Remove a live value, as erase does. O(log(n+1)) amortized."""
+        return self.erase(key)
 
     def _check(self, i: Int) raises:
         if (
