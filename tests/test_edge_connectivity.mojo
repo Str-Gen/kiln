@@ -2,8 +2,10 @@ from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from datastructures import (
     UndirectedEdge,
     edge_connectivity,
+    CapacityEdge,
     WeightedEdge,
     global_min_cut,
+    max_flow,
 )
 
 comptime E = UndirectedEdge
@@ -146,6 +148,70 @@ def test_sparse_cuts_against_dense_contractions() raises:
             if sparse.side[edges[i].u] != sparse.side[edges[i].v]:
                 indices.append(i)
         assert_equal(sparse.edge_indices, indices)
+
+
+def _check_against_flows(n: Int, edges: List[E]) raises:
+    # Unit-capacity flows share no code with contraction. Every cut
+    # separates vertex zero from some sink.
+    var arcs = List[CapacityEdge]()
+    for e in edges:
+        arcs.append(CapacityEdge(e.u, e.v, 1))
+        arcs.append(CapacityEdge(e.v, e.u, 1))
+    var best = Int64.max
+    for sink in range(1, n):
+        best = min(best, max_flow(n, arcs, 0, sink).value)
+    var cut = edge_connectivity(n, edges)
+    assert_equal(Int64(len(cut)), best)
+    assert_equal(len(cut.side), n)
+    assert_true(cut.side[0] and False in cut.side)
+    var crossing = List[Int]()
+    for i in range(len(edges)):
+        if cut.side[edges[i].u] != cut.side[edges[i].v]:
+            crossing.append(i)
+    assert_equal(cut.edge_indices, crossing)
+
+
+def test_against_unit_flows() raises:
+    var seed = UInt64(7302)
+    for it in range(150):
+        var n = 4 + it % 29
+        var edges = List[E]()
+        var kind = it % 3
+        for i in range(n * (3 + it % 4)):
+            seed = seed * 6364136223846793005 + 1442695040888963407
+            var word = Int(seed >> 33)
+            var u = i % n
+            var v = (word >> 4) % n
+            if i < 2 * n:
+                # A doubled cycle avoids degree and bridge shortcuts.
+                v = (u + 1) % n
+            elif kind == 1:
+                # Mostly edges inside two halves.
+                if word % 8:
+                    v = v // 2 * 2 + u % 2
+                    v = v if v < n else u
+            elif kind == 2 and word % 3:
+                # Heavy multiplicities on a few pairs.
+                v = (u + 2) % n
+            edges.append(E(u, v))
+        _check_against_flows(n, edges)
+
+
+def test_doubled_cycle_of_cliques() raises:
+    # Degree five everywhere, but four links detach any run of cliques.
+    var edges = List[E]()
+    var groups = 60
+    for g in range(groups):
+        for i in range(6):
+            for j in range(i):
+                edges.append(E(6 * g + i, 6 * g + j))
+        for i in range(2):
+            edges.append(E(6 * g + i, 6 * ((g + 1) % groups) + i + 2))
+    var cut = edge_connectivity(6 * groups, edges)
+    assert_equal(len(cut), 4)
+    for g in range(groups):
+        for i in range(6):
+            assert_equal(cut.side[6 * g + i], cut.side[6 * g])
 
 
 def main() raises:

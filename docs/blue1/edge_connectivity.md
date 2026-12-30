@@ -32,25 +32,17 @@ to find a bridge, if one exists, and traverse with that edge
 omitted to obtain the partition. In the absence of bridges
 connectivity is at least two.
 
-For unresolved cases, replace every nonloop edge by two opposite
-unit-capacity arcs. Exactly one points outward in a crossing
-pair. Thus directed cut capacity equals the number of crossing
-original edges. Fix the minimum-degree vertex as source and
-try all other vertices as sinks with [D41](push_relabel.md).
-Every nontrivial partition separates the source from some sink.
-By the max-flow min-cut theorem (CLRS fourth edition §24.2),
-the smallest such cut is a global minimum. Stop at two when
-the bridge test proves this optimal. Orient the result toward
-vertex zero and collect every crossing edge ID once.
+For unresolved cases, give every nonloop edge unit weight and
+run the contraction core of [B29](global_min_cut.md). Parallel
+copies add up, so the weight of a cut equals the number of
+crossing original edges. Its minimum over all nontrivial
+partitions is the edge connectivity. Keep the degree cut if it is
+equally small. Orient the result toward vertex zero and collect
+every crossing edge ID once.
 
-Storage is O(V+E+1), including paired adjacency and one flow
-instance at a time. Check incidence bounds and any expanded
-flow edge count before its allocation. Copies take O(1+V+cut size).
-The degree, component and bridge cases take O(V+E+1) time.
-Otherwise use at most V−1 flows for O(1+V+E+V³E) worst-case time.
-[B29](global_min_cut.md) offers O(E+V³) time with quadratic
-storage for weighted graphs. This scalar method keeps linear
-storage and supplies original edge IDs.
+Storage is O(V+E+1). Copies take O(1+V+cut size). The degree,
+component and bridge cases take O(V+E+1) time. Otherwise at most
+V−1 maximum-adjacency scans take O(VE+V² log V) worst-case time.
 
 ## Review
 
@@ -58,7 +50,8 @@ Enumerate all edge deletion masks on 729 four-vertex multigraphs
 and all 1,024 simple five-vertex graphs. Verify disconnection,
 restoration by each witness edge and exact crossing identities.
 Compare 192 larger seeded cases (4301) against B29 using unit
-weights. Also join two 7-cliques by 1 through 5 parallel edges,
+weights, and 150 cases (7302) on up to 32 vertices with unit
+maximum flows, which share no code with contraction. Also join two 7-cliques by 1 through 5 parallel edges,
 test 16,384 parallel copies on two vertices, loops, reversed edge
 order and a cycle of 32,768 vertices before and after a break.
 There is no matching pinned stdlib solver. See

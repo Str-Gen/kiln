@@ -2182,7 +2182,8 @@ medians on both CPUs. The third, with no bridges and a larger
 minimum degree, needed repeated flows and had much higher
 medians. Check the spread on AMD for the second family. The
 linear-space guarantee does not bound the number of flows by
-a constant.
+a constant. These timings predate the replacement of repeated
+flows by contraction.
 
 | n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
 |---|---:|---:|---:|---:|

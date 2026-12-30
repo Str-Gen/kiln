@@ -2,8 +2,8 @@
 
 from .undirected_components import UndirectedEdge, _incidence
 from .graph_blocks import graph_blocks
-from .maximum_flow import CapacityEdge, _MAX_FLOW_EDGES
-from .push_relabel import push_relabel_max_flow
+from .global_min_cut import _Weight, _minimum_cut
+from .weighted_graph_algorithms import WeightedEdge
 
 
 @fieldwise_init
@@ -55,8 +55,9 @@ def edge_connectivity(n: Int, edges: List[UndirectedEdge]) raises -> EdgeCut:
     """Borrow undirected edges and return a minimum global cut.
 
     Loops never cross. Disconnected graphs and n<2 give zero. Invalid
-    sizes and endpoints raise. Worst-case O(1+V+E+V^3 E) time and
-    O(V+E+1) space with at most V-1 push–relabel computations.
+    sizes and endpoints raise. Worst-case O(1+VE+V^2 log V) time and
+    O(V+E+1) space, by maximum-adjacency contraction of the multigraph.
+    Degree, component and bridge cases finish in O(V+E+1).
     """
     var rows = _incidence(n, edges)
     if n < 2:
@@ -103,20 +104,12 @@ def edge_connectivity(n: Int, edges: List[UndirectedEdge]) raises -> EdgeCut:
     if best == 2:
         return _cut(edges, side^)
 
-    if pairs > _MAX_FLOW_EDGES // 2:
-        raise Error("edge connectivity network exceeds storage")
-    var arcs = List[CapacityEdge](capacity=2 * pairs)
+    # Unit weights make cut weight the number of crossing edges.
+    var weighted = List[WeightedEdge](capacity=pairs)
     for e in edges:
         if e.u != e.v:
-            arcs.append(CapacityEdge(e.u, e.v, 1))
-            arcs.append(CapacityEdge(e.v, e.u, 1))
-    for target in range(n):
-        if target == root:
-            continue
-        var f = push_relabel_max_flow(n, arcs, root, target)
-        if f.value < Int64(best):
-            best = Int(f.value)
-            side = f.source_side.copy()
-            if best == 2:
-                break  # Bridge search already rules out a smaller cut.
+            weighted.append(WeightedEdge(e.u, e.v, 1))
+    var weight, lightest = _minimum_cut(n, weighted)
+    if weight < _Weight(best):
+        side = lightest^
     return _cut(edges, side^)
