@@ -1,6 +1,6 @@
 """Apply transposed compressed rows without a second sparse matrix."""
 
-from std.collections import ImmSpan
+from std.collections import Array, ImmSpan
 from std.math import isfinite
 from .dense_matrix import MatrixView, MatrixError
 from .csr_dense import DenseRows, _matrix_rows, _validate
@@ -75,6 +75,33 @@ def csr_transpose_matvec[
     return result^
 
 
+@inline(.always)
+def _update_tile[
+    width: Int, groups: Int
+](
+    a: CSRMatrix,
+    b: Some[DenseRows],
+    i: Int,
+    j: Int,
+    p: Int,
+    mut result: List[Float64],
+):
+    comptime V = SIMD[.float64, width]
+    var tile = Array[V, groups](fill=V(0))
+    comptime for g in range(groups):
+        tile[g] = b.row_block[width](i, j + g * width)
+    var dst = result.unsafe_ptr()
+    for k in range(a._offsets[i], a._offsets[i + 1]):
+        var start = a._columns[k] * p + j
+        var x = V(a._values[k])
+        comptime for g in range(groups):
+            # SAFETY: a valid column picks a result row. The caller
+            # bounds j + groups*width by p, so all blocks fit.
+            var pos = start + g * width
+            var y = dst.unsafe_load[width=width](pos)
+            dst.unsafe_store[width=width](pos, x.fma(tile[g], y))
+
+
 def csr_transpose_dense[
     width: Int = 1
 ](a: CSRMatrix, b: Some[DenseRows]) raises MatrixError -> List[Float64]:
@@ -98,21 +125,15 @@ def csr_transpose_dense[
     var result = List[Float64](length=size, fill=0)
     if not size or not a.nnz():
         return result^
-    var dst = result.unsafe_ptr()
     for i in range(m):
-        for k in range(a._offsets[i], a._offsets[i + 1]):
-            var start = a._columns[k] * p
-            var j = 0
-            comptime for w in [width, 1]:
-                var x = SIMD[.float64, w](a._values[k])
-                while p - j >= w:
-                    # SAFETY: the column picks a valid output row of
-                    # length p. Both blocks are within that row width.
-                    var y = dst.unsafe_load[width=w](start + j)
-                    dst.unsafe_store[width=w](
-                        start + j, x.fma(b.row_block[w](i, j), y)
-                    )
-                    j += w
+        if a._offsets[i] == a._offsets[i + 1]:
+            continue
+        var j = 0
+        comptime for w in [width, 1]:
+            comptime for g in [4, 2, 1]:
+                while p - j >= w * g:
+                    _update_tile[w, g](a, b, i, j, p, result)
+                    j += w * g
     _check_result[width](result)
     return result^
 

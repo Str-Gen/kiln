@@ -4,7 +4,7 @@ from std.bit import count_trailing_zeros
 from std.collections import ImmSpan
 from std.math import isfinite
 from ._lane_mask import _lane_mask
-from .bounds import _gallop_index, _ascending
+from .bounds import _gallop_index, _ascending, lower_bound
 from .csr_matmul import _check_product_width, _emit
 from .dense_matrix import MatrixError
 from .sparse_matrix import CSRMatrix
@@ -32,10 +32,32 @@ def csr_diagonal(
     if a._offsets[row] == a._offsets[row + length]:
         return result^
     for i in range(length):
-        var value = a[row + i, col + i]
-        if value != 0:
-            result._indices.append(i)
-            result._values.append(value)
+        var start = a._offsets[row + i]
+        var end = a._offsets[row + i + 1]
+        if start == end:
+            continue
+        var j = col + i
+        var first = a._columns[start]
+        var last = a._columns[end - 1]
+        if j < first or j > last:
+            continue
+        var pos = start
+        if last - first == end - start - 1:
+            # Consecutive columns give the answer directly.
+            pos += j - first
+        elif first != j:
+            # Try the first stride as a hint for regularly sampled rows.
+            # Only trust the candidate after checking its actual index.
+            var step = a._columns[start + 1] - first
+            var candidate = (j - first) // step
+            if candidate < end - start and a._columns[start + candidate] == j:
+                pos += candidate
+            else:
+                pos += lower_bound(a.column_indices()[start:end], j)
+                if a._columns[pos] != j:
+                    continue
+        result._indices.append(i)
+        result._values.append(a._values[pos])
     return result^
 
 
