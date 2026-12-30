@@ -11425,3 +11425,28 @@ and three times the last byte.
   the scalar spelling before timing.
 - For allocation counts keep sizes through 257, one sample and
   no warmup. Force one then two repetitions per case.
+
+## Boost.Graph GraphML output
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and its modules [Graph](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd)
+at `fca983ec9ddb07bfc89c8da391757e09ca95bdfd` and
+[PropertyMap](https://github.com/boostorg/property_map/tree/e50f16089854fe0a987f8b10d65c19e69021ff78)
+at `e50f16089854fe0a987f8b10d65c19e69021ff78`, Boost Software
+License 1.0. See `include/boost/graph/{adjacency_list,graphml}.hpp`
+and `include/boost/property_map/dynamic_property_map.hpp`.
+Use the [shared procedure](f-series/verification.md), vecS for
+both containers, directedS unless specified, vertex_index and
+ordered_vertices=true. Use dynamic_properties in lexicographic
+name order to match registration order. Boost writes some name
+bytes directly. Restrict its inputs to simple names and test
+XML escaping of names in the native suite.
+
+For F269 generate an empty graph for each key count from zero
+through 65. For declaration i use k followed by decimal 100+i,
+cycling through graph bool, node int, edge long long, node float,
+edge double and node std::string. Bind associative property maps
+with the matching descriptor types. Compare the key block alone.
+All 2,145 declarations and 66 counts matched. Native tests also
+check invalid XML characters, whitespace references, unescaped
+Unicode, duplicate fields and a schema move.
