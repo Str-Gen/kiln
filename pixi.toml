@@ -1155,6 +1155,7 @@ example-e-series = { depends-on = [
     "example-threshold-tail",
     "example-mean-excess",
     "example-tail-fit",
+    "example-return-level",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1484,6 +1485,7 @@ test-e-series = { depends-on = [
     "test-threshold-tail",
     "test-mean-excess",
     "test-tail-fit",
+    "test-return-level",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1675,6 +1677,8 @@ example-mean-excess = "mojo run --fp-mode contract=off -I src examples/mean_exce
 test-mean-excess = "mojo run --fp-mode contract=off -I src tests/test_mean_excess.mojo"
 example-tail-fit = "mojo run --fp-mode contract=off -I src examples/tail_fit.mojo"
 test-tail-fit = "mojo run --fp-mode contract=off -I src tests/test_tail_fit.mojo"
+example-return-level = "mojo run --fp-mode contract=off -I src examples/return_level.mojo"
+test-return-level = "mojo run --fp-mode contract=off -I src tests/test_return_level.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

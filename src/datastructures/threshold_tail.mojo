@@ -2,8 +2,17 @@
 
 from std.bit import count_trailing_zeros
 from std.collections import ImmSpan
-from std.math import abs, isfinite
-from ._exact_products import _Bins, _Factor, _add_product, _magnitude
+from std.math import abs, isfinite, exp, expm1, inf, isnan, log, log1p
+from ._binary_scale import _Wide
+from ._special import _wide_exp, _special_width
+from .positive_distributions import _log_ratio
+from ._exact_products import (
+    _Bins,
+    _Factor,
+    _add_product,
+    _magnitude,
+    _scaled_products,
+)
 from ._weight_grid import _integer_weight
 from .summation_condition import _Digits, _accumulate, _integer
 from ._lane_mask import _lane_mask
@@ -273,6 +282,29 @@ struct ThresholdTail[upper: Bool = True](Copyable, Movable, Sized):
         )
 
 
+def _wide_decay(t: Float64) -> _Wide:
+    # Called only for |t| <= 2600. Keep the final exponent separate
+    # until after multiplication by the possibly very small scale.
+    var root = _Wide(exp(t * 0.25))
+    var half = root * root
+    return half * half
+
+
+def _remainder(scale: Float64, shape: Float64, x: Float64, u: Float64) -> _Wide:
+    # scale + shape*(x-u) can nearly cancel at a bounded endpoint.
+    # Preserve the subtraction error as well as both product residuals.
+    var bins = _Bins(fill=0)
+    _add_product(bins, _Factor(scale), _Factor(1), 1)
+    _add_product(bins, _Factor(shape), _Factor(x), 1)
+    _add_product(bins, _Factor(shape), _Factor(u), -1)
+    var (m, e) = _scaled_products(bins)
+    return _Wide(m, e)
+
+
+def _log_wide(x: _Wide) -> Float64:
+    return log(x.fraction) + Float64(x.exponent) * 0.69314718055994530942
+
+
 struct ParetoTail[upper: Bool = True](ImplicitlyCopyable):
     """Generalized Pareto excess model with a separate peak probability.
 
@@ -325,3 +357,171 @@ struct ParetoTail[upper: Bool = True](ImplicitlyCopyable):
     def scale(self) -> Float64:
         """Positive conditional scale in the observation units."""
         return self._scale
+
+    @staticmethod
+    def _orient(x: Float64) -> Float64:
+        comptime if Self.upper:
+            return x
+        else:
+            return -x
+
+    def _edge(self, z: Float64) -> Float64:
+        # Negative shape only. Work in the rising (possibly mirrored)
+        # coordinate. Keep a small gap visible even if expm1 rounds to -1.
+        var u = Self._orient(self._threshold)
+        var mag = _Wide(-self._shape)
+        var edge = _remainder(self._scale, -self._shape, u, 0) / mag
+        if z < -2600:
+            return Self._orient(edge.value())
+        var gap = (_Wide(-self._scale) / mag) * _wide_decay(z)
+        return Self._orient((edge + gap).value())
+
+    def _limit(self) -> Float64:
+        if self._shape < 0:
+            return self._edge(-inf[.float64]())
+        return Self._orient(inf[.float64]())
+
+    def _ordinary[
+        w: Int
+    ](self, h: SIMD[DType.float64, w]) -> SIMD[DType.float64, w]:
+        # h is log(rate / probability). Use a short series for
+        # expm1(z)/z when z is tiny or even rounds to zero.
+        comptime V = SIMD[DType.float64, w]
+        var f = h
+        if self._shape:
+            var z = h * V(self._shape)
+            f = (
+                abs(z)
+                .lt(1e-8)
+                .select(h * (1 + 0.5 * z), expm1(z) / V(self._shape))
+            )
+        comptime if not Self.upper:
+            f = -f
+        return f.fma(V(self._scale), V(self._threshold))
+
+    def _level(self, h: Float64) -> Float64:
+        var z = self._shape * h
+        if z > 700:
+            if z > 2600:
+                return Self._orient(inf[.float64]())
+            var excess = (
+                _wide_decay(z) * _Wide(self._scale) / _Wide(self._shape)
+            )
+            return Self._orient(
+                (_Wide(Self._orient(self._threshold)) + excess).value()
+            )
+        if z < -0.5 and Self._orient(self._threshold) < 0:
+            return self._edge(z)
+        return self._ordinary[1](h)
+
+    def tail_quantile(
+        self, probability: Float64
+    ) raises StatisticsError -> Float64:
+        """Level for unconditional one-sided mass q in [0,rate].
+
+        Raise invalid_probability outside this interval. At zero return
+        the support endpoint, possibly infinite. Overflow gives signed
+        infinity. No mutation.
+        """
+        if not (probability >= 0 and probability <= self._rate):
+            raise StatisticsError.invalid_probability
+        if probability == self._rate:
+            return self._threshold
+        if probability == 0:
+            return self._limit()
+        return self._level(_log_ratio[1](self._rate, probability))
+
+    def return_level(self, period: Float64) raises StatisticsError -> Float64:
+        """Level exceeded once per period observations in the fitted law.
+
+        Require period >= 1/rate or raise invalid_probability. Positive
+        infinity requests the endpoint. Overflow gives signed infinity.
+        """
+        var first = 1 / self._rate
+        if not period >= first:
+            raise StatisticsError.invalid_probability
+        if not isfinite(period):
+            return self._limit()
+        if period == first:
+            return self._threshold
+        return self._level(log1p(period.fma(self._rate, -1)))
+
+    def return_levels[
+        width: Int = 4
+    ](self, periods: ImmSpan[Float64, _]) raises StatisticsError -> List[
+        Float64
+    ]:
+        """Return n levels in order with the same checks as return_level.
+
+        O(1+n) time and owned output, O(1) scratch. Empty gives empty.
+        Use widths 1, 2, 4 or 8. No partial result on failure.
+        """
+        _special_width[width]()
+        comptime V = SIMD[DType.float64, width]
+        var first = 1 / self._rate
+        var levels = List[Float64](length=len(periods), fill=0)
+        var i = 0
+        while len(periods) - i >= width:
+            # The loop guard bounds both the load and store.
+            var t = periods.unsafe_ptr().unsafe_load[width=width](i)
+            if not t.ge(first).reduce_and():
+                raise StatisticsError.invalid_probability
+            var h = log1p(t.fma(V(self._rate), V(-1)))
+            var z = h * V(self._shape)
+            var slow = ~isfinite(t) | z.gt(700)
+            if Self._orient(self._threshold) < 0:
+                slow |= z.lt(-0.5)
+            if slow.reduce_or():
+                for j in range(width):
+                    levels[i + j] = self.return_level(t[j])
+            else:
+                var y = t.eq(first).select(
+                    V(self._threshold), self._ordinary[width](h)
+                )
+                levels.unsafe_ptr().unsafe_store(i, y)
+            i += width
+        while i < len(periods):
+            levels[i] = self.return_level(periods[i])
+            i += 1
+        return levels^
+
+    def tail_probability(
+        self, level: Float64
+    ) raises StatisticsError -> Float64:
+        """Unconditional one-sided mass beyond level, zero at a finite bound.
+
+        Require level on the modeled side including the cutoff. Reject NaN
+        with nonfinite_input and the other side with invalid_rule. Infinity
+        on the chosen side gives zero. Does not mutate the model.
+        """
+        var x = Self._orient(level)
+        var u = Self._orient(self._threshold)
+        if isnan(x):
+            raise StatisticsError.nonfinite_input
+        if x < u:
+            raise StatisticsError.invalid_rule
+        if x == u:
+            return self._rate
+        if not isfinite(x):
+            return 0
+        var y = _Wide(x) + _Wide(-u)
+        var d = y / _Wide(self._scale)
+        var xi = self._shape
+        var h: Float64
+        if xi == 0:
+            h = d.value()
+        else:
+            var r = d * _Wide(abs(xi))
+            var v = r.value()
+            if v < 1e-8:
+                h = d.value() * (1 + (0.5 if xi < 0 else -0.5) * v)
+            elif xi < 0 and v > 0.5:
+                var rem = _remainder(self._scale, xi, x, u)
+                if rem.fraction <= 0:
+                    return 0
+                h = _log_wide(rem / _Wide(self._scale)) / xi
+            elif not isfinite(v):
+                h = _log_wide(r) / xi
+            else:
+                h = log1p(-v if xi < 0 else v) / xi
+        return self._rate * _wide_exp[1](-h)

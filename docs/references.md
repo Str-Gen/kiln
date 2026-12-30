@@ -12034,3 +12034,34 @@ three empirical results and the two model parameters
 by bits, recording overflow of either parameter as one
 rejection. All 40,875 fields agreed, including 85 rejected
 fits.
+
+For E328 reuse the E327 stream and fit. Extract
+`tag::pot_quantile<Side>` with `quantile_probability`
+equal to q = 2⁻ʲ for lower and 1−q for upper, j = 3,…,22.
+Compare to Kiln at q and periods 2ʲ, scalar and four
+period widths. All 245,760 levels passed within
+6.6×10⁻¹⁶ times max(1, |reference|) against a 3×10⁻¹²
+limit. Maximum absolute error after mapping the rounded
+level back to a probability was 2.82×10⁻¹⁵ or less.
+Relative error reached 1.18×10⁻⁸ near a finite bound.
+
+Check the limits separately with
+[Boost.Multiprecision cpp_bin_float_100](https://github.com/boostorg/multiprecision/blob/a585504efa59a27ab9c1a2d4f1daca6b152f6588/include/boost/multiprecision/cpp_bin_float.hpp)
+and the [direct formulas](threshold-tails.md#e328--return-levels-and-probabilities).
+
+* Rate 2⁻ᵏ for k = 0,1,7,23,61,512,1022.
+* Probability 2⁻ⁿ with n = min(k+j,1074) for j =
+  1,2,7,51,193,777,1023,1074.
+* Shapes −100, −1, −0.5, −10⁻²⁰⁰, −10⁻¹⁰, 0,
+  10⁻¹⁸, 1/8, 1, 2, 10 and 100 as binary64.
+* Scales 2ᵉ at e = −1022,−700,0,700,1023. Cutoffs
+  −β/2, 0 and β/2. Compare upper and mirrored lower
+  quantiles and, when n ≤ 1023, finite periods 2ⁿ.
+* Also test upper probabilities at cutoff 0 for levels
+  2 raised respectively to −1074,−1022,−600,−60,0,500,700
+  and 1023 in the same order as the eight j values.
+
+Require matching infinity signs and error ≤ 5×10⁻¹²
+times the absolute reference plus two minimum subnormals.
+For inverse levels use the larger magnitude of the cutoff
+and reference as the scale. All 10,080 rows passed.

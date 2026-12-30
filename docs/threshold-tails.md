@@ -132,3 +132,68 @@ Run `pixi run test-tail-fit` for the
 [synthetic fits](../tests/test_tail_fit.mojo) and
 `pixi run example-tail-fit` for a
 [small sample](../examples/tail_fit.mojo).
+
+## E328 · Return levels and probabilities
+
+All calls borrow the model and leave it unchanged. For
+the upper side let y = x−u. For the lower side use y = u−x.
+The generalized Pareto survival curve assigns unconditional
+tail mass p exp(−h) to a level, with
+
+```text
+h = log1p(ξ y/β)/ξ      for ξ ≠ 0
+h = y/β                 for ξ = 0
+```
+
+At negative shape, y ≥ −β/ξ is at or beyond the endpoint
+and has probability zero. For ξ ≥ 0 the tail is unbounded.
+A moment fit need not put every observation inside its
+estimated support. Check the fit before extrapolating.
+
+* `tail_probability(x)` returns mass beyond a level on the
+  chosen side, including p at u and zero at the corresponding
+  infinity. Reject NaN with `nonfinite_input` and the opposite
+  side with `invalid_rule`.
+* `tail_quantile(q)` takes an **unconditional one-sided
+  probability** in [0,p], so small upper-tail values need
+  no subtraction from one. Return u at p and the support
+  endpoint at zero. Unbounded endpoints and out-of-range
+  results give signed infinity.
+* `return_level(T)` uses an expected recurrence period of
+  T **observations**. Require T ≥ the binary64 value of
+  1/p, mapping that finite boundary exactly to u and
+  positive infinity to the endpoint. Neither independent
+  observations nor units of calendar time are inferred.
+  Reject invalid periods and probabilities, including NaN,
+  with `invalid_probability`.
+* `return_levels[w](periods)` owns the levels in input
+  order. Empty gives empty. No partial result on failure.
+  Choose width 1, 2, 4 (default) or 8. Use O(1+n) time and
+  output space and O(1) scratch. Scalar calls use O(1)
+  time and storage.
+
+Invert the survival curve with h = log(p/q) or log(pT).
+Use log1p on small differences, including the fused residual
+of pT−1. Then y = β expm1(ξh)/ξ, with limit βh. For
+|ξh| < 10⁻⁸ use h(1+ξh/2) for the factor before β, so even
+underflow of ξh preserves the exponential limit. The next
+relative term is at most about 1.7×10⁻¹⁷. Compute complete
+groups together and retry exceptional groups individually.
+
+Large positive exponents use a quarter exponent and two
+squarings with separate binary scales. For a negative
+shape and a cutoff that can cancel the endpoint, separate
+the endpoint and its remaining gap for ξh < −0.5. Signed
+product bins retain the exact numerator of the endpoint
+and of β+ξy near the support boundary. The last division
+and transcendental functions still round. Magnitudes
+of ξh beyond 2,600 imply an infinite positive excess
+or a negligible gap since the ratio of two positive
+binary64 values is between 2⁻²⁰⁹⁸ and 2²⁰⁹⁸. Near a
+finite bound, rounding x can strongly affect the recovered
+probability even if the absolute error is small.
+
+Run `pixi run test-return-level` for the
+[limits and inverse checks](../tests/test_return_level.mojo)
+and `pixi run example-return-level` for
+[observation periods](../examples/return_level.mojo).
