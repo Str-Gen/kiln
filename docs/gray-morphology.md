@@ -41,8 +41,8 @@ which element the next comparison will read.
 ## Verification
 
 At `751ddd4` the [Boost.GIL comparison](references.md#boostgil-grayscale-morphology)
-matched all 11,000 output bytes for shared square,
-odd windows. The native tests also check even and
+matched all 116,978 output bytes across two panels
+of odd square windows. The native tests also check even and
 asymmetric rectangles, idempotence, the bound by
 the input, empty axes, Int.max window width, and
 preservation of reversed rows and padding.

@@ -13098,7 +13098,15 @@ height 1, 3, 7 and 11. Pixel i is
 all-ones square kernels of side 1, 3, 5 and 9,
 passing the total coefficient count to the iterator
 constructor of `detail::kernel_2d<int>`. All 11,000
-bytes of `opening` agreed with E393. Independent native
-rectangular models include even footprints, reversed
-rows and padded spans. The pinned standard library
-supplies list storage, borrowed spans and SIMD arithmetic.
+bytes of `opening` agreed with E393.
+
+Repeat with widths 7, 65 and 257, height equal to
+one plus half the width rounded down, and square
+windows of side 3, 7 and 15. Use the same pixel
+formula with a 64-bit index and start one pixel
+into a contiguous buffer. All 105,978 additional
+output bytes agreed. The independent [level-set
+comparison](gray-morphology.md#verification) also
+covers even footprints, reversed rows and padded
+spans. The pinned standard library supplies list
+storage, borrowed spans and SIMD arithmetic.
