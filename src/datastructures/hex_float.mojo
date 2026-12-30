@@ -61,24 +61,41 @@ struct _Parts(ImplicitlyCopyable):
         )
 
 
+struct _Layout[dtype: DType]:
+    comptime short = Self.dtype == DType.float32
+    comptime word = DType.uint32 if Self.short else DType.uint64
+    comptime sign = 31 if Self.short else 63
+    comptime fraction = 23 if Self.short else 52
+    comptime bias = 127 if Self.short else 1023
+    comptime last = 2 * Self.bias + 1
+    comptime places = (Self.fraction + 3) // 4
+    comptime capacity = 14 if Self.short else 22
+
+
 def _parts[dtype: DType](x: Scalar[dtype]) raises HexFloatError -> _Parts:
-    comptime assert dtype == DType.float32, "expected binary32"
-    var bits = bitcast[.uint32](x)
-    var field = Int((bits >> 23) & 255)
-    if field == 255:
+    comptime assert dtype in (
+        DType.float32,
+        DType.float64,
+    ), "expected binary32 or binary64"
+    comptime F = _Layout[dtype]
+    var bits = UInt64(bitcast[F.word](x))
+    var field = Int((bits >> UInt64(F.fraction)) & UInt64(F.last))
+    if field == F.last:
         raise HexFloatError.nonfinite()
-    # Six complete hex digits retain 23 fraction bits and one low zero.
-    var fraction = UInt64(bits & 0x7FFFFF) << 1
-    var exponent = max(field, 1) - 127
+    # Pad the raw fraction below its least significant bit to a whole nibble.
+    var fraction = (bits & ((UInt64(1) << UInt64(F.fraction)) - 1)) << UInt64(
+        4 * F.places - F.fraction
+    )
+    var exponent = max(field, 1) - F.bias
     var places = 0
     if fraction:
         var drop = Int(count_trailing_zeros(fraction)) // 4
-        places = 6 - drop
+        places = F.places - drop
         fraction >>= UInt64(4 * drop)
     elif field == 0:
         exponent = 0
     return _Parts(
-        bits >> 31 != 0,
+        bits >> UInt64(F.sign) != 0,
         UInt8(field != 0),
         fraction,
         places,
@@ -90,7 +107,7 @@ def _parts[dtype: DType](x: Scalar[dtype]) raises HexFloatError -> _Parts:
 def hex_float_string[
     dtype: DType, //, width: Int = 1, upper: Bool = False
 ](value: Scalar[dtype]) raises HexFloatError -> String:
-    """Return owned exact ASCII text for a finite binary32 value.
+    """Return owned exact ASCII text for a finite binary32 or binary64 value.
 
     Preserve signed zero. O(1) work and space for fixed precision.
     Width 1, 4 or 8 bounds the digit group. Use upper for capitals.
@@ -98,7 +115,7 @@ def hex_float_string[
     """
     _width[width]()
     var parts = _parts(value)
-    var storage = Array[UInt8, 14](uninitialized=True)
+    var storage = Array[UInt8, _Layout[dtype].capacity](uninitialized=True)
     parts.write[width, upper](Span(storage))
     # Exactly this prefix was filled with ASCII digits and punctuation.
     return String(unsafe_from_utf8=Span(storage)[: parts.length()])

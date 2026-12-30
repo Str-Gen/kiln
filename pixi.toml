@@ -1169,6 +1169,7 @@ example-e-series = { depends-on = [
     "example-noncentral-beta-sampler",
     "example-noncentral-t-sampler",
     "example-hex-float32",
+    "example-hex-float64",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1512,6 +1513,7 @@ test-e-series = { depends-on = [
     "test-noncentral-beta-sampler",
     "test-noncentral-t-sampler",
     "test-hex-float32",
+    "test-hex-float64",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1731,6 +1733,8 @@ example-noncentral-t-sampler = "mojo run --fp-mode contract=off -I src examples/
 test-noncentral-t-sampler = "mojo run --fp-mode contract=off -I src tests/test_noncentral_t_sampler.mojo"
 example-hex-float32 = "mojo run --fp-mode contract=off -I src examples/hex_float32.mojo"
 test-hex-float32 = "mojo run --fp-mode contract=off -I src tests/test_hex_float32.mojo"
+example-hex-float64 = "mojo run --fp-mode contract=off -I src examples/hex_float64.mojo"
+test-hex-float64 = "mojo run --fp-mode contract=off -I src tests/test_hex_float64.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

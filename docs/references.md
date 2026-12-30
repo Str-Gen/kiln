@@ -12301,3 +12301,11 @@ Boost code and supplying the sign separately matched
 all 136,658 strings. The native oracle independently
 rescales exact dyadics and extracts digits by repeated
 multiplication by sixteen and standard library `hex`.
+
+E342 repeats the same panel using all finite
+binary64 exponent fields and the entire 64-bit state.
+Of 180,126 strings, 44 direct Boost outputs differed,
+all negative subnormals with the same exponent issue.
+Every magnitude-plus-sign result agreed. Rerunning
+all 136,658 E341 cases after sharing the compile-time
+layout also passed.

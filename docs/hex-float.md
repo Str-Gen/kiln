@@ -46,3 +46,27 @@ Run `pixi run test-hex-float32` for the
 [exponent and arithmetic model](../tests/test_hex_float32.mojo)
 and `pixi run example-hex-float32` for
 [adjacent values](../examples/hex_float32.mojo).
+
+## E342 · Binary64 strings
+
+The same `hex_float_string` accepts a `Float64`.
+Select the unsigned word, masks, bias and output
+capacity from the input dtype at compile time. The
+eleven exponent bits now have bias 1023, and the
+52 fraction bits already make thirteen hexadecimal
+digits. The minimum exponent for a nonzero subnormal
+is −1022 under this convention. The largest possible
+text uses 22 bytes, including both signs. The same
+finite restriction, ownership, case controls, width
+choices and O(1) bounds apply.
+
+For example, the adjacent values around one are
+`1.fffffffffffffp-1` and `1.0000000000001p+0`.
+The least negative nonzero magnitude prints as
+`-0.0000000000001p-1022`. Preserving its zero
+leading digit is essential to the value.
+
+Run `pixi run test-hex-float64` for the
+[binary64 checks](../tests/test_hex_float64.mojo)
+and `pixi run example-hex-float64` to
+[inspect a stored tenth](../examples/hex_float64.mojo).
