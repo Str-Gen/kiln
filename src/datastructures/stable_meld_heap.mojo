@@ -42,18 +42,21 @@ struct StableMeldHeap[T: Movable & Deinitable](Movable, Sized):
     var _roots: List[Optional[Self.Link]]
     var _size: Int
     var _next: Int
+    # Rank of the earliest minimum, or -1 when empty.
+    var _top: Int
 
     def __init__(out self):
         """Create an empty queue in O(1)."""
         self._roots = List[Optional[Self.Link]]()
         self._size = 0
         self._next = 0
+        self._top = -1
 
     def __len__(self) -> Int:
         """Count live entries in O(1)."""
         return self._size
 
-    def _carry(mut self, var rank: Int, var tree: Self.Link):
+    def _carry(mut self, var rank: Int, var tree: Self.Link) -> Int:
         while rank < len(self._roots) and self._roots[rank]:
             var other = self._roots[rank].take()
             if other[].before(tree[]):
@@ -66,6 +69,7 @@ struct StableMeldHeap[T: Movable & Deinitable](Movable, Sized):
         while rank >= len(self._roots):
             self._roots.append(None)
         self._roots[rank] = tree^
+        return rank
 
     def push(mut self, priority: Int, var value: Self.T) raises:
         """Consume a value. O(log(n+2)). Reject exhausted serials before mutation.
@@ -73,9 +77,25 @@ struct StableMeldHeap[T: Movable & Deinitable](Movable, Sized):
         if self._next == Int.max:
             raise Error("stable heap serial exhausted")
         var entry = MeldEntry[Self.T](priority, value^)
-        self._carry(0, OwnedPointer(Self.Tree(entry^, self._next, None, None)))
+        var rank = self._carry(
+            0, OwnedPointer(Self.Tree(entry^, self._next, None, None))
+        )
+        # A carry through the old minimum leaves its slot empty and
+        # includes it in the new tree. Otherwise compare the two roots.
+        if (
+            self._top < 0
+            or not self._roots[self._top]
+            or self._roots[rank]
+            .value()[]
+            .before(self._roots[self._top].value()[])
+        ):
+            self._top = rank
         self._size += 1
         self._next += 1
+
+    def insert(mut self, priority: Int, var value: Self.T) raises:
+        """Consume a value, as push does. O(log(n+2))."""
+        self.push(priority, value^)
 
     def meld(mut self, mut donor: Self) raises:
         """Transfer all entries from a distinct donor and leave it empty.
@@ -92,14 +112,20 @@ struct StableMeldHeap[T: Movable & Deinitable](Movable, Sized):
             if donor._roots[r]:
                 var root = donor._roots[r].take()
                 root[].offset += self._next
-                self._carry(r, root^)
+                _ = self._carry(r, root^)
         self._size += donor._size
         self._next += donor._next
         donor._roots.clear()
         donor._size = 0
         donor._next = 0
+        donor._top = -1
+        self._top = self._best()
 
-    def _best(self) raises -> Int:
+    def union(mut self, mut donor: Self) raises:
+        """Transfer all entries, as meld does. O(1+log(n+m+1))."""
+        self.meld(donor)
+
+    def _best(self) -> Int:
         var best = -1
         for i in range(len(self._roots)):
             if self._roots[i] and (
@@ -107,20 +133,27 @@ struct StableMeldHeap[T: Movable & Deinitable](Movable, Sized):
                 or self._roots[i].value()[].before(self._roots[best].value()[])
             ):
                 best = i
-        if best < 0:
-            raise Error("empty stable meld heap")
         return best
 
     def peek(
         self,
     ) raises -> ref[self._roots[0].value()[].entry] MeldEntry[Self.T]:
-        """Borrow the earliest minimum in O(log(n+1)). Raise on empty."""
-        var i = self._best()
-        return self._roots[i].value()[].entry
+        """Borrow the earliest minimum in O(1). Raise on empty."""
+        if self._top < 0:
+            raise Error("empty stable meld heap")
+        return self._roots[self._top].value()[].entry
+
+    def minimum(
+        self,
+    ) raises -> ref[self._roots[0].value()[].entry] MeldEntry[Self.T]:
+        """Borrow the earliest minimum in O(1), as peek does."""
+        return self.peek()
 
     def pop(mut self) raises -> MeldEntry[Self.T]:
         """Move out the earliest minimum in O(log(n+1)). Reject empty."""
-        var rank = self._best()
+        if self._top < 0:
+            raise Error("empty stable meld heap")
+        var rank = self._top
         var owner = self._roots[rank].take()
         var root = owner^.into_inner()
         while rank:
@@ -128,10 +161,15 @@ struct StableMeldHeap[T: Movable & Deinitable](Movable, Sized):
             var child = root.child.take()
             swap(child[].sibling, root.child)
             child[].offset += root.offset
-            self._carry(rank, child^)
+            _ = self._carry(rank, child^)
         self._size -= 1
         while self._roots and not self._roots[len(self._roots) - 1]:
             _ = self._roots.pop()
         if not self._size:
             self._next = 0
+        self._top = self._best()
         return root^.take_entry()
+
+    def extract_min(mut self) raises -> MeldEntry[Self.T]:
+        """Move out the earliest minimum, as pop does. O(log(n+1))."""
+        return self.pop()

@@ -142,5 +142,23 @@ def test_empty_receiver_high_first_rank() raises:
         assert_equal(len(b), 0)
 
 
+def test_textbook_names_and_cached_minimum() raises:
+    var a = Q()
+    var b = Q()
+    for i in range(200):
+        a.insert(100 - i // 2, i)
+        # Ties keep the first of each equal pair on top.
+        assert_equal(a.minimum().value, i // 2 * 2)
+    b.insert(-1, 200)
+    b.insert(1, 201)
+    a.union(b)
+    assert_equal(a.minimum().value, 200)
+    assert_equal(a.extract_min().value, 200)
+    # The receiver comes first among the two entries of priority 1.
+    assert_equal(a.minimum().value, 198)
+    with assert_raises():
+        _ = b.minimum()
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

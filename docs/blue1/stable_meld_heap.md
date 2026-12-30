@@ -10,7 +10,9 @@ moving or destruction. `receiver.meld(donor)` transfers a distinct
 donor, leaving it empty and reusable. The surviving insertion
 orders concatenate, receiver before donor. Equal priorities follow
 that order, independent of the order in which the two owners were
-originally populated. Later insertions follow both.
+originally populated. Later insertions follow both. The textbook
+names `insert`, `minimum`, `extract_min` and `union` are available for
+`push`, `peek`, `pop` and `meld`.
 
 ## Forest and serials
 
@@ -43,8 +45,8 @@ fits and conversion to an absolute serial stays representable.
 ## Cost and checks
 
 Count unit-cost moves and require successful allocations. Empty
-construction and length cost O(1). Push, pop and peek take
-O(1+log(n+1)) worst case. Meld takes O(1+log(n+m+1)). Every
+construction, length and peek cost O(1). The heap remembers the rank
+of its best root. Push and pop take O(1+log(n+1)) worst case. Meld takes O(1+log(n+m+1)). Every
 link reduces the number of trees by one, so even all the carry
 chains together take at most the initial number of trees.
 Geometric root table growth has the same total bound. There are
