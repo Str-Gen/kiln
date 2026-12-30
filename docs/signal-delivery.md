@@ -28,3 +28,19 @@ Detach shared storage before any list mutation. Old snapshots
 only traverse their retained order and check current eligibility.
 For n stored records an update costs O(1+n) time and up to O(n)
 extra space when an active snapshot retains the old order.
+
+## F286 · A single invocation
+
+Pass `once=True` to connect for a one-shot link. The default is
+false. Emit and visit first check eligibility. Immediately before
+the first invocation, disconnect the link. The callback receives
+an already disconnected identity and still returns its owned result.
+A nested emission cannot run the callback again. A callback or
+consumer error leaves the disconnection committed.
+
+Blocking the link, ending an earlier visit or raising before its
+turn leaves the link untouched. Moving the registration to another
+group preserves the flag. An empty delivery still returns no result.
+One-shot delivery costs O(1) additional time per eligible slot and
+constant extra space. The same collection rules apply to the
+disconnected record as after an explicit disconnect.

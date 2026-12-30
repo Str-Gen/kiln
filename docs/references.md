@@ -11772,3 +11772,10 @@ Record the event, ID and current connection status for each call
 by the recurrence h ← 65599h + field modulo 2⁶⁴ from zero.
 Return event plus ID. All 32,768 rows of last result, cumulative
 trace, live count and connected ID bitmask matched.
+
+For F286 keep the same generator and log. When i mod 5 is one,
+replace the chosen ID with a one-shot link at the computed position.
+For another step whose chosen link has already disconnected,
+insert an ordinary listener. In Boost disconnect the extended
+connection before logging or otherwise processing a one-shot call.
+All 32,768 rows agreed, including eligibility and live counts.

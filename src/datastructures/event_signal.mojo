@@ -7,6 +7,7 @@ struct _Status(Movable):
     # A negative counter closes every link on owner destruction.
     var count: ArcPointer[Int]
     var active: Bool
+    var once: Bool
     var blockers: Int
     var group: Int
 
@@ -197,12 +198,15 @@ struct Signal[
         *,
         group: Int = 0,
         front: Bool = False,
+        once: Bool = False,
     ) -> Connection:
         """Insert a noncapturing callback at the back or front of a group.
 
         Pass the signal, mutable caller state, borrowed event and current
         link to the callback. Allow repeated registrations. O(n) worst
         case. The new link is visible on the next or a nested delivery.
+        With once, disconnect immediately before the first eligible call,
+        even if the callback raises.
         """
         var n = len(self._slots[])
         if n >= 32 and len(self) <= n // 2:
@@ -211,7 +215,9 @@ struct Signal[
             self._slots = ArcPointer[Self._Slots](self._slots[].copy())
         var lo = self._position(group, front)
         var link = Connection(
-            ArcPointer[_Status](_Status(self._count.copy(), True, 0, group))
+            ArcPointer[_Status](
+                _Status(self._count.copy(), True, once, 0, group)
+            )
         )
         self._slots[].insert(lo, _Slot[Self.Callback](callback, link.copy()))
         self._count[] += 1
@@ -265,6 +271,8 @@ struct Signal[
         var snapshot = self._slots.copy()
         for slot in snapshot[]:
             if not slot.link.blocked():
+                if slot.link._status[].once:
+                    slot.link.disconnect()
                 if not consume(slot.call(self, state, event, slot.link)):
                     return False
         return True
