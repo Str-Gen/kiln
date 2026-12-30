@@ -1,7 +1,7 @@
 """Double-ended heap. See docs/blue1/min_max_heap.md."""
 
 from std.bit import bit_width
-from .heaps import _heap_less
+from .priority_heap import _heap_less
 
 
 struct MinMaxHeap[
