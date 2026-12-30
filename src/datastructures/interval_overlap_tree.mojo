@@ -373,28 +373,36 @@ struct IntervalOverlapTree[T: Copyable & Deinitable & Comparable](
         """CLRS INTERVAL-SEARCH; same contract and cost as find_any_overlap."""
         return self.find_any_overlap(low, high)
 
+    def _reaches(self, link: _Link, low: Self.T) -> Bool:
+        # Whether some interval in this subtree ends at or after low.
+        return Bool(link) and not (self._node(link)[].max_high < low)
+
     def all_overlaps(
         self, low: Self.T, high: Self.T
     ) raises -> List[IntervalRecord[Self.T]]:
-        """Copy all witnesses ordered by (low,ID); O(n+1) worst-case traversal.
+        """Copy all k witnesses ordered by (low,ID).
 
-        Output O(k); O(1) traversal space. Invalid queries raise; empty returns
-        an empty list. No O(log n + k) output-sensitive bound is claimed.
+        O(min(n, (k+1) log(n+1))) worst-case time, O(k) output and O(1)
+        traversal space. Invalid queries raise; empty returns an empty list.
         """
         Self._check_interval(low, high)
         var result = List[IntervalRecord[Self.T]]()
         var current = self._root
-        if not current:
+        if not self._reaches(current, low):
             return result^
-        while self._child(current, False):
+        while self._reaches(self._child(current, False), low):
             current = self._child(current, False)
+        # In-order walk over the subtrees that reach low. Records come in
+        # ascending low, so the first one past high ends the search.
         while current:
             var node = self._node(current)
-            if not (node[].key.high < low) and not (high < node[].key.low):
+            if high < node[].key.low:
+                break
+            if not (node[].key.high < low):
                 result.append(node[].key.copy())
-            if node[].right:
+            if self._reaches(node[].right, low):
                 current = node[].right
-                while self._child(current, False):
+                while self._reaches(self._child(current, False), low):
                     current = self._child(current, False)
             else:
                 var parent = node[].parent

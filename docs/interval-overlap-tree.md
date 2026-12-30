@@ -40,7 +40,7 @@ integer conversion, default endpoint, or numeric minimum/maximum is needed.
 | `remove(id)` | True exactly when that record was removed; all absent/invalid IDs return False | O(log(n+1)) |
 | `find_any_overlap(low, high)` | Independent `Optional[IntervalRecord[T]]`; None if no witness | O(log(n+1)) |
 | `delete(id)`, `search_overlap(low, high)` | Textbook names for `remove` and `find_any_overlap` | Same as those |
-| `all_overlaps(low, high)` | Independent `List[IntervalRecord[T]]`, ascending (low,ID) order | O(n+1), O(k) output |
+| `all_overlaps(low, high)` | Independent `List[IntervalRecord[T]]`, ascending (low,ID) order | O(min(n, (k+1) log(n+1))), O(k) output |
 | `len(tree)` | Live record count | O(1) |
 | `clear()` | Release all nodes in both trees; preserve ID counter | O(n+1) |
 | `copy()` | Independent nodes, endpoint values, metadata, ID index and counter | O(n+1) |
@@ -117,11 +117,13 @@ the left branch does not miss a witness in the right branch. The algorithm
 visits one root-to-leaf path, proving the logarithmic bound. Equality is kept
 in the left-selection and overlap tests, preserving closed-endpoint contact.
 
-All-overlaps deliberately traverses the entire tree in order via parent links.
-Each edge is traversed a constant number of times, yielding O(n+1) worst-case
-work and O(1) traversal space. Copying k results and geometrically growing their
-List costs O(k) total under constant-cost values/allocation; k <= n.
-No O(log n + k) claim is made for this algorithm.
+All-overlaps walks the tree in order via parent links, but skips every subtree
+whose maximum is below q.low and stops at the first record with low above
+q.high. Each subtree it enters holds an interval reaching q.low. That interval
+is either reported or lies past q.high, where the walk ends. So every
+root-to-record path walked is paid for by one of the k results or by the final
+stop. The cost is O((k+1) log(n+1)), and never more than O(n+1) because each
+edge is used at most twice. Traversal space is O(1).
 
 ## Costs and ownership boundary
 

@@ -1,4 +1,5 @@
 """Closed-interval linear model, red-black/augmentation and ownership checks."""
+from std.memory import ArcPointer
 from std.testing import (
     assert_equal,
     assert_true,
@@ -342,6 +343,46 @@ def test_small_permutations() raises:
                 for low in range(-1, 7):
                     for high in range(low, 7):
                         check_query(tree, live, low, high)
+
+
+@fieldwise_init
+struct Counted(Comparable, Copyable, Movable):
+    var value: Int
+    var comparisons: ArcPointer[Int]
+
+    def __lt__(self, other: Self) -> Bool:
+        self.comparisons[] += 1
+        return self.value < other.value
+
+    def __eq__(self, other: Self) -> Bool:
+        return self.value == other.value
+
+
+def test_all_overlaps_skips_unrelated_records() raises:
+    comptime N = 4096
+    var calls = ArcPointer(0)
+    # Disjoint unit intervals: [4i, 4i+1]. One long interval joins later.
+    var tree = IntervalOverlapTree[Counted]()
+    for i in range(N):
+        var j = i * 1237 % N
+        _ = tree.insert(Counted(4 * j, calls), Counted(4 * j + 1, calls))
+    for step in range(2):
+        for start in [-9, 0, 2, 4 * (N // 2) + 2, 4 * N - 4, 4 * N + 9]:
+            for width in [0, 1, 9, 400]:
+                var expected = 0
+                for i in range(N):
+                    expected += Int(
+                        4 * i <= start + width and start <= 4 * i + 1
+                    )
+                expected += Int(step and start <= 4 * N and start + width >= 0)
+                calls[] = 0
+                var found = tree.all_overlaps(
+                    Counted(start, calls), Counted(start + width, calls)
+                )
+                # Three comparisons at each of 2 log2(n+1) levels, plus slack.
+                assert_true(calls[] <= 100 * (expected + 1))
+                assert_equal(len(found), expected)
+        _ = tree.insert(Counted(0, calls), Counted(4 * N, calls))
 
 
 def main() raises:
