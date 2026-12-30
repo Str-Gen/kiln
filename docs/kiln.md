@@ -123,6 +123,7 @@ stems. The initializer remains the compatibility layer.
 | F289–F292 Aligned scratch | `alignment`, `aligned_scratch` | [Typed windows, checked layouts, aligned scratch and reuse](aligned-scratch.md) |
 | F293–F296 Tuple calls | `tuple_calls` | [Borrowed unpacking, move-only permutations, prefix binding and fused calls](tuple-calls.md) |
 | F297–F300 Sample sorting | `sample_sort` | [Sampled splitters, scalar and SIMD histograms, stable distribution and parallel sorting](sample-sort.md) |
+| F301–F304 URI authority fields | `uri_editor` | [Encoded user, password, literal host and port edits](uri-fields.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

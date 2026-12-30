@@ -133,6 +133,10 @@ Check each numerical contract for floating-point options such as
 | [Count values in ordered bands](sample-sort.md#f298--count-values-by-bucket) | `example-bucket-counts` |
 | [Group movable records by key](sample-sort.md#f299--scatter-into-contiguous-buckets) | `example-sample-scatter` |
 | [Sort tagged rows with a worker budget](sample-sort.md#f300--sort-by-projected-scalar-keys) | `example-sample-sort` |
+| [Change the user and drop userinfo](uri-fields.md#f301--encoded-user) | `example-uri-user` |
+| [Preserve empty passwords](uri-fields.md#f302--encoded-password) | `example-uri-password` |
+| [Replace a bracketed host](uri-fields.md#f303--encoded-host) | `example-uri-host` |
+| [Edit a port without losing leading zeros](uri-fields.md#f304--port-spelling) | `example-uri-port` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
