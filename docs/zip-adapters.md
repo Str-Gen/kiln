@@ -186,3 +186,44 @@ storage, O(1) length and copy costs, O(1+c) time and owned output
 per row, O(1+rc) time per traversal and O(1) additional space.
 These bounds exclude policy and element costs. A policy must leave
 the inputs unchanged during row creation.
+
+## F348 · Bounded row projection
+
+`project_rows_into(view, output, transform, start=0)` borrows an indexed
+row view, a disjoint mutable output span and a transform. Use
+`type_of(view).Row` as the callback argument type. Start at a logical
+row in [0,len(view)] or raise `ViewError.invalid_start` before any
+effects. Write at most min(len(view)−start, len(output)) consecutive
+results at output position zero and return the number written. Neither
+an empty page nor start at the end calls the transform or padding
+policy. Resume at start plus the returned count. Leave later output
+cells untouched.
+
+Produce one row, call the transform once with that borrowed row, then
+replace one initialized output cell by moving in the result. If the
+transform raises, propagate the error and keep the completed prefix.
+The failing slot and later cells remain unchanged. Other callback
+effects remain. Do not resize or replace sources during a call.
+For k chosen rows use O(1+k) work plus row creation, transform and
+assignment costs, holding one row and result at a time.
+
+`project_three_into[width](triples, output, operation, start=0)` uses
+the same paging rules for numeric padded triples. The
+`LaneTripleTransform` must act independently on corresponding lanes
+with no side effects. Associated First, Second, Third and Output
+dtypes must match the spans. Each width w call does O(w) work and
+agrees lane by lane with width one. Use powers of two through 64,
+default one. A full output group can straddle a source end. Load
+only live lanes over the corresponding fill. Process the final
+short output group scalarly. With width w this takes O(1+k) time
+and O(w) scratch. Every output lies in one full group or the tail,
+and no group extends past the requested page.
+
+Choose a movable, deinitializable output type for scalar projection.
+With a throwing callback the function uses Mojo's general error type,
+including a wrapped invalid-start error. Numeric projection uses
+typed `ViewError`. When the callback argument type embeds the origin
+of local column storage, Mojo 1.3.0 can report aliasing between the
+view and callback. Accept the columns by immutable parameter and
+form the view and callback in that scope, as in the
+[paging test](../tests/test_project_rows.mojo).

@@ -280,6 +280,11 @@ from .reverse_search import (
 from .partition_queries import partition_point, partitioned_until
 from .sorted_until import sorted_until
 from .zip_view import ZipView, zip_view, ZipPolicy, LanePairTransform, zip_lanes
+from .project_rows import (
+    LaneTripleTransform,
+    project_rows_into,
+    project_three_into,
+)
 from .zip_columns import zip_columns, ColumnPadding, padded_columns
 from .zip_adapters import (
     padded_zip,

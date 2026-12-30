@@ -12962,3 +12962,35 @@ join of missing values −1000−100j−i, then combining four ranges.
 Compare every row. The harness computes the missing values before
 zipping. Native event logs check the lazy policy's ordered calls,
 which have no identified direct Boost counterpart.
+
+F348 uses the F345 construction. Start at a chosen row, truncate to
+a bounded output and compute 3a−b+2c. Compare written counts and
+all slots including prefix and suffix guards. The output limit,
+callbacks and resume index are harness logic. Use the scalar row
+transform and direct index formulas as independent native models.
+For each shape use starts zero, half the longest length rounded
+down and the longest length itself. Capacities are 0, 1, 7, 8, 9
+and 20. Compare the 88,434 pages including duplicate start choices
+against native width eight. Initialize each output slot and both
+outer guard slots to −9,999.
+
+### Bounded triple timing procedure
+
+Run [project_rows.mojo](../benchmarks/project_rows.mojo) and the
+[separate Boost implementation](#multi-column-zip-comparisons)
+with [common settings](f-series/verification.md). For n of 7, 65,
+4,099, 65,539 and 1,048,583 use Int32 inputs at offsets 1, 3 and
+5 with values 19i, 7i and 5i at physical index i. Fills are 13, 97
+and 8. Mode 0 has three full columns. Mode 1 lengths are n, n div 3
+and zero. Mode 2 lengths are n, n div 2 and n−3. Write the full
+page except in mode 2 where start is n div 7 and capacity is
+1 + n div 2. Use a preallocated output at offset one. Compute
+3a−b+2c. Build views and fill ranges once and construct Boost zip
+iterators over the joined ranges per call. Advance to the requested
+start. Keep output live and consume count plus first, middle and
+last results. Verify all cells separately before retained timing.
+
+Use max(2,8192 div n) repetitions. Rotate native scalar callback
+(width label 0), independent widths 1, 4, 8, 16, 32 and 64 by one
+place per sample. For native allocation probes take sizes 65 and
+4,099 and one sample at one then two repetitions.

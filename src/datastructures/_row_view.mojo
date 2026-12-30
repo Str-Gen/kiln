@@ -47,6 +47,7 @@ struct _RowView[R: _RowSource](
     """An indexed row view with a shared domain check and exact iterator bounds.
     """
 
+    comptime Row = Self.R.Row
     comptime IteratorType[m: Bool, //, o: Origin[mut=m]]: Iterator = _Rows[
         _Borrow[Self.R, o]
     ]
