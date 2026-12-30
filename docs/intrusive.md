@@ -95,3 +95,21 @@ Follow the old successor of every visited member, exchanging
 predecessor and successor in that hook. Every old edge is
 therefore present in reverse. Exchange the endpoints to finish.
 For n members use O(1+n) time and O(1) scratch.
+
+## F394 · Rotate a list
+
+`view.rotate[hook](group, steps=1)` rotates right for positive
+steps and left for negative steps. One step puts the last record
+first. Every Int is valid, including its minimum. No rotation
+is needed for zero, a multiple of the size, an empty list or a
+singleton. Validate the group before any edit. An invalid group
+raises `HookError.invalid_group`. The hook defaults to zero.
+Payloads, indices, addresses, owners and other hooks remain
+unchanged. Only neighbors and endpoints can change.
+
+Reduce the distance modulo the size n without negating the
+original value. For normalized right distance r, walk to the
+cut from the nearer endpoint, close the old ends and open at
+the cut. Each of the two runs retains its order. This takes
+O(1+min(r,n−r)) time and O(1) space for a nonempty list and
+constant time and space for an empty one.

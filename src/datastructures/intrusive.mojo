@@ -287,6 +287,39 @@ struct IntrusiveLists[T: Movable & Deinitable, hooks: Int, o: MutOrigin](
             i = next
         self._heads[k] = _Head(head.last, head.first, head.count)
 
+    def rotate[
+        hook: Int = 0
+    ](mut self, group: Int, steps: Int = 1) raises HookError:
+        """Rotate right for positive steps, left for negative steps.
+
+        Check group first. Keep records and all other hooks in place,
+        including on empty lists. For normalized right shift r and
+        size n, use O(1+min(r,n-r)) time and constant scratch.
+        """
+        var k = self._head[hook](group)
+        var head = self._heads[k]
+        if head.count < 2:
+            return
+        var right = steps % head.count
+        if right < 0:
+            right += head.count
+        if right == 0:
+            return
+        var left = head.count - right
+        var pivot: Int
+        if right <= left:
+            pivot = head.last
+            for _ in range(1, right):
+                pivot = self._nodes[pivot]._links[hook].prev
+        else:
+            pivot = head.first
+            for _ in range(left):
+                pivot = self._nodes[pivot]._links[hook].following
+        var last = self._nodes[pivot]._links[hook].prev
+        self._join[hook](k, head.last, head.first)
+        self._join[hook](k, _END, pivot)
+        self._join[hook](k, last, _END)
+
     def splice_before[
         hook: Int = 0
     ](

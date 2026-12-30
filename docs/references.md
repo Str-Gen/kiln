@@ -13909,3 +13909,11 @@ Reverse the first. Compare both sizes and every forward and
 backward ID with Boost list::reverse. All 8,385 traces agreed.
 Native tests also reverse a second hook independently, follow
 reversals with splices and unlinks, and compare with List.reverse.
+
+For F394 put every alternating sequence above in the first
+list. For each n and each signed shift from −n through n,
+call shift_forward for negative amounts and shift_backwards
+otherwise, passing the magnitude. Compare both directions.
+All 16,641 traces agreed. Compare signed rotations with the
+pinned Deque on nonempty data with spare capacity. Check the
+full Int range and empty lists against modular index arithmetic.
