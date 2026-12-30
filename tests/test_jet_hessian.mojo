@@ -158,5 +158,20 @@ def test_axis_shape_and_late_errors() raises:
         _ = hessian_batch[_Order, 8](mixed)
 
 
+def test_first_failing_row_in_each_tail() raises:
+    comptime E = DifferentiationError
+    for n in range(2, 19):
+        for k in range(n - 1):
+            var data = List[Float64](length=n, fill=1)
+            data[k] = -1
+            data[k + 1] = 1000
+            with assert_raises(error=E.domain_error()):
+                _ = hessian_batch[_Order, 8](data)
+            data[k] = 1000
+            data[k + 1] = -1
+            with assert_raises(error=E.nonfinite_result()):
+                _ = hessian_batch[_Order, 8](data)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

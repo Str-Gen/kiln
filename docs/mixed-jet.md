@@ -142,8 +142,10 @@ the expression. This avoids eagerly storing d complete jets.
 
 Widths 1 (default), 2, 4 and 8 are supported. Each complete group
 gathers columns at offsets (row+lane)d+j, all within the checked
-span. Extract lanes in order and process remaining rows at width
-one. No padding or vector alignment is required. A failing group
+span. Extract lanes in order. Halve the group size when fewer
+rows remain, down to one. Each smaller size is used at most once.
+For example seven rows at width eight use groups of four, two
+and one. No padding or vector alignment is required. A failing group
 is evaluated again at width one in input order. This reports the
 first scalar error even if a later row failed at an earlier node
 of the expression. If only vector evaluation fails, propagate

@@ -91,8 +91,8 @@ def hessian_batch[
     """Evaluate F on complete row-major points and own the jets in row order.
 
     Require d columns, finite coordinates and representable output storage.
-    Width is 1, 2, 4 or 8. Empty input returns no jets. Borrow without
-    mutation. Discard all results on failure. For n rows take O(1+nd²)
+    Use width 1, 2, 4 or 8, narrowing for tails. Empty input returns no jets.
+    Borrow without mutation. Discard all results on failure. For n rows take O(1+nd²)
     work, O(nd²) output and O(d²) scratch at fixed width, plus F costs.
     """
     comptime d = F.dimension
@@ -105,19 +105,22 @@ def hessian_batch[
         raise DifferentiationError.invalid_shape()
     var outp = List[MixedJet[d]](capacity=n)
     var i = 0
-    comptime if width > 1:
-        while n - i >= width:
-            try:
-                var lanes = _rows[F, width](data, i * d)
-                for k in range(width):
-                    outp.append(lanes._lane(k))
-            except err:
-                # A later row may fail at an earlier expression node.
-                # Preserve the first scalar failure for a pure expression.
-                for k in range(width):
-                    _ = _rows[F, 1](data, (i + k) * d)
-                raise err
-            i += width
+    # Consume the binary expansion of the tail without padding or
+    # evaluating the expression on inactive coordinates.
+    comptime for group in [8, 4, 2]:
+        comptime if group <= width:
+            while n - i >= group:
+                try:
+                    var lanes = _rows[F, group](data, i * d)
+                    for k in range(group):
+                        outp.append(lanes._lane(k))
+                except err:
+                    # A later row may fail at an earlier expression node.
+                    # Preserve the first scalar failure for a pure expression.
+                    for k in range(group):
+                        _ = _rows[F, 1](data, (i + k) * d)
+                    raise err
+                i += group
     while i < n:
         outp.append(_rows[F, 1](data, i * d))
         i += 1
