@@ -25,7 +25,8 @@ entries stays in the subtree of their lowest common ancestor
 and visits that ancestor at least once. Preorder numbers strictly
 increase from ancestor to descendant. Thus the **minimum preorder
 number** in the segment identifies the ancestor, without a separate
-argmin on depths. Query the closed range between them. Subtract the shared root path twice to get distance.
+argmin on depths. Query the closed range between the two entries.
+Subtract the shared root path twice to get distance.
 
 Split the tour into blocks of 64 entries. A
 [sparse table](../range-queries.md) over the block minima has n/32
@@ -41,7 +42,8 @@ pairs with independent parent walks and BinaryLiftingLCA on every
 increasing parent forest through seven vertices and reversed labels.
 They also cover a 65,537-vertex path, forests spanning several
 blocks and all ranges of tours around the block size. The pinned stdlib supplies
-List and Span. No matching Boost operation was identified.
+List and Span. No matching Boost operation was identified. The
+[query timings](horizon.md#d97) predate the block index.
 
 During review, an initial fused constructor hung or failed a
 bounds check on the pinned build. The replacement explicitly keeps
