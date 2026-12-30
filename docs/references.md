@@ -11011,3 +11011,13 @@ outermost, using the inverse permutation to locate each original
 axis. Use ascending flags where the corresponding output axis
 is not reversed. Every one of the 201,600 address and value pairs
 agreed.
+
+For signed selection borrow shape (7,11) at offset 4,096 and
+reindex to (−3,5) after choosing each of four axis directions.
+Use every valid start and every pair of nonzero steps with
+magnitudes up to four and five respectively. For Boost take
+`index_range(start,finish,step)` with finish one past the last
+label for a positive step or one before the first for a negative
+step. In Mojo enumerate until outside the axis to get the count.
+Compare the two output extents and all positions in zero-based
+order. All 24,640 shapes and 176,352 address and value pairs agreed.

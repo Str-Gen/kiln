@@ -83,3 +83,39 @@ The [tests](../tests/test_reversed_tensor.mojo) compare explicit
 flat indices, all eight direction masks at rank three, padding,
 alias writes and widths 1 through 16 by powers of two. Run
 `pixi run test-reversed-tensor` and `pixi run example-reversed-tensor`.
+
+## E275 · Signed strides
+
+`v.slice(start,counts,steps)` takes three `Array[Int,r]` arguments.
+For each axis independently, start is a label, count is the
+number of positions and step is a signed increment in label units.
+Select start + j × step for j in [0,count). Return a zero-based
+IndexedTensorView. Call `reindexed` to choose another label range.
+The operation costs O(r) time and metadata. No cell is read or
+written. Ordinary TensorView slices retain their positive-step
+requirement.
+
+Reject zero steps with `invalid_step`, negative counts with
+`invalid_shape` and invalid positions with `index_out_of_bounds`.
+Check each axis even when another axis is empty. A zero count
+permits start anywhere from b through b+n if representable. It
+requires no address calculation. A positive count needs a valid
+first label. With p = start−b and h = count−1 > 0, require
+
+- step ≤ ⌊(n−1−p)/h⌋ when positive
+- step ≥ −⌊p/h⌋ when negative.
+
+These conditions put both endpoints and therefore all selected
+positions in range. They avoid multiplying invalid inputs and
+never negate Int.min. Steps of any nonzero magnitude work for
+singletons. Each axis selects distinct coordinates monotonically.
+Thus the product selects distinct parent cells, with no change in
+alias guarantees. Compute a new physical step only if a pair of
+neighbors exists. This product fits because it is a difference of
+two live indices. Empty results keep the original physical base
+and have all strides zero.
+
+Run `pixi run example-signed-tensor-slice` and
+`pixi run test-signed-tensor-slice` for [short exhaustive intervals,
+reversal composition, unused strides and packing through the
+last physical cell](../tests/test_signed_tensor_slice.mojo).

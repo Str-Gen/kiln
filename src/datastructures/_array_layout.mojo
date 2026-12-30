@@ -90,6 +90,60 @@ struct _ArrayLayout[rank: Int](Copyable, Movable):
             index += v * self.step[i]
         return index
 
+    def sliced[
+        signed_steps: Bool
+    ](
+        self,
+        bases: Array[Int, Self.rank],
+        start: Array[Int, Self.rank],
+        counts: Array[Int, Self.rank],
+        steps: Array[Int, Self.rank],
+    ) raises ArrayError -> Self:
+        # bases are checked labels for this shape. Validate every axis
+        # even when another axis has no selected elements.
+        var empty = False
+        for i in range(Self.rank):
+            var n = self.shape[i]
+            var b = bases[i]
+            var s = steps[i]
+            if s == 0 or (not signed_steps and s < 0):
+                raise ArrayError.invalid_step
+            if counts[i] < 0:
+                raise ArrayError.invalid_shape
+            if start[i] < b:
+                raise ArrayError.index_out_of_bounds
+            if counts[i] == 0:
+                # The exclusive endpoint need not be representable.
+                if b <= Int.max - n and start[i] > b + n:
+                    raise ArrayError.index_out_of_bounds
+                empty = True
+                continue
+            if n == 0 or start[i] > b + (n - 1):
+                raise ArrayError.index_out_of_bounds
+            if counts[i] > 1:
+                # Bound the step before forming a displacement. This
+                # comparison never needs the magnitude of Int.min.
+                var p = start[i] - b
+                var hops = counts[i] - 1
+                if s < 0:
+                    if s < -(p // hops):
+                        raise ArrayError.index_out_of_bounds
+                elif s > (n - 1 - p) // hops:
+                    raise ArrayError.index_out_of_bounds
+
+        var v = self.copy()
+        v.count = 0 if empty else 1
+        for i in range(Self.rank):
+            v.shape[i] = counts[i]
+            v.count *= counts[i]
+            if not empty:
+                v.base += (start[i] - bases[i]) * self.step[i]
+            # A used step is a difference of two live span indices.
+            v.step[i] = (
+                self.step[i] * steps[i] if not empty and counts[i] > 1 else 0
+            )
+        return v^
+
 
 def _element_limit[T: AnyType]() -> Int:
     return Int.max // max(1, size_of[T]())

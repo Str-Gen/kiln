@@ -1102,6 +1102,7 @@ example-e-series = { depends-on = [
     "example-float-cast-lanes",
     "example-indexed-tensor",
     "example-reversed-tensor",
+    "example-signed-tensor-slice",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1378,6 +1379,7 @@ test-e-series = { depends-on = [
     "test-float-cast-lanes",
     "test-indexed-tensor",
     "test-reversed-tensor",
+    "test-signed-tensor-slice",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1463,6 +1465,8 @@ example-indexed-tensor = "mojo run --fp-mode contract=off -I src examples/indexe
 test-indexed-tensor = "mojo run --fp-mode contract=off -I src tests/test_indexed_tensor.mojo"
 example-reversed-tensor = "mojo run --fp-mode contract=off -I src examples/reversed_tensor.mojo"
 test-reversed-tensor = "mojo run --fp-mode contract=off -I src tests/test_reversed_tensor.mojo"
+example-signed-tensor-slice = "mojo run --fp-mode contract=off -I src examples/signed_tensor_slice.mojo"
+test-signed-tensor-slice = "mojo run --fp-mode contract=off -I src tests/test_signed_tensor_slice.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

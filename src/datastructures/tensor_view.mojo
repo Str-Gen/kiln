@@ -131,34 +131,9 @@ struct TensorView[
         for empty results. An empty axis permits a start through its
         endpoint. O(rank) time and storage, no cell reads or writes.
         """
-        var empty = False
-        for i in range(Self.rank):
-            var n = self._layout.shape[i]
-            if steps[i] <= 0:
-                raise ArrayError.invalid_step
-            if counts[i] < 0:
-                raise ArrayError.invalid_shape
-            if start[i] < 0 or start[i] > n:
-                raise ArrayError.index_out_of_bounds
-            if counts[i] == 0:
-                empty = True
-            elif (
-                start[i] == n or counts[i] - 1 > (n - 1 - start[i]) // steps[i]
-            ):
-                raise ArrayError.index_out_of_bounds
-        var v = self._layout.copy()
-        v.count = 0 if empty else 1
-        for i in range(Self.rank):
-            v.shape[i] = counts[i]
-            v.count *= counts[i]
-            if not empty:
-                v.base += start[i] * self._layout.step[i]
-            # For two live cells the new step is their representable
-            # address difference. Never multiply unused strides.
-            v.step[i] = (
-                self._layout.step[i] * steps[i] if not empty
-                and counts[i] > 1 else 0
-            )
+        var v = self._layout.sliced[False](
+            Array[Int, Self.rank](fill=0), start, counts, steps
+        )
         return Self(self._data, _validated=v)
 
     def matrix(

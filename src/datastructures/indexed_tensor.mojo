@@ -174,3 +174,19 @@ struct IndexedTensorView[
             v.base += (v.shape[axis] - 1) * step
             v.step[axis] = -step
         return Self(self._data, self._bases, _validated=v)
+
+    def slice(
+        self,
+        start: Array[Int, Self.rank],
+        counts: Array[Int, Self.rank],
+        steps: Array[Int, Self.rank],
+    ) raises ArrayError -> Self __accesses(none Self.origin):
+        """Borrow a zero-based subarray in O(rank) time and metadata.
+
+        Select start + j*steps for 0 <= j < counts on each axis.
+        Require valid labels, nonnegative counts and nonzero steps.
+        Zero counts allow a start through the exclusive upper endpoint.
+        Validate all axes even for an empty result.
+        """
+        var v = self._layout.sliced[True](self._bases, start, counts, steps)
+        return Self(self._data, Array[Int, Self.rank](fill=0), _validated=v)
