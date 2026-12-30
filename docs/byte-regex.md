@@ -95,7 +95,8 @@ the existing [Boyer–Moore matcher](byte-search.md) and linear scans.
 See [Wave 26](f-series/review-wave26.md) for invariants, the tradeoff
 between the two scan directions and the measured workloads.
 
-Search over at least 64 bytes can skip gaps when no path continues.
+Search over at least 64 bytes can skip gaps after two successive
+empty frontiers. This avoids vector probes for isolated misses.
 The entry closure follows all zero-width transitions, treating anchors
 as always satisfied. If it reaches acceptance, a class, a wildcard or
 more than three distinct literals, use ordinary scanning. Otherwise

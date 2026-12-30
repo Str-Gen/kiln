@@ -174,8 +174,9 @@ def _scan[
             i += 1
         comptime if not whole:
             # With no continuation, only a new origin could match. Never
-            # apply this shortcut when the empty path can reach acceptance.
-            if not len(following) and entry.enabled:
+            # probe across a live path. Require two idle boundaries (only
+            # the newly appended origin) to avoid probing isolated gaps.
+            if not len(following) and entry.enabled and len(current) == 1:
                 comptime if collect:
                     var offset = _find_lane[_WIDTH, True, True](
                         data[start:i], entry
