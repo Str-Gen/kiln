@@ -11060,3 +11060,11 @@ compare size delta and every key/value pair. Then erase keys below
 from the fixture at Kiln widths 1, 8, 16, 32 and 64. All 4,500
 rows matched. Native tests compare Dict.setdefault and measure zero
 payload copies for duplicate insertions.
+
+For F250 repeat the entire F249 sequence in two fresh tables per
+configuration. In the first call insert_or_assign on each input
+pair. In the second use the iterator and insertion flag from insert
+and on duplicates set the value to `(19*old + incoming) % 100003`.
+All 9,000 states matched. Native checks compare last-value assignment
+against Dict.update and cross-check duplicate callbacks against a
+separate indexed array and a full trace of arguments.

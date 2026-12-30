@@ -333,12 +333,51 @@ struct HashMap[
         O(1+len(rows)) with O(1) scratch except rehashes. See
         docs/hash-batches.md for worst cases and hash assumptions.
         """
+
+        def keep(
+            key: Self.K, mut current: Self.V, row: HashEntry[Self.K, Self.V]
+        ):
+            pass
+
+        return self.insert_range(rows, on_duplicate=keep)
+
+    def insert_or_assign_range(
+        mut self, rows: ImmSpan[HashEntry[Self.K, Self.V], _]
+    ) raises -> Int:
+        """Insert in order, copying only the replacement value on hits.
+
+        Preserve the first key and last value. Same return count,
+        bounds, empty and capacity rules as insert_range.
+        """
+
+        def assign(
+            key: Self.K, mut current: Self.V, row: HashEntry[Self.K, Self.V]
+        ):
+            current = row.value.copy()
+
+        return self.insert_range(rows, on_duplicate=assign)
+
+    def insert_range(
+        mut self,
+        rows: ImmSpan[HashEntry[Self.K, Self.V], _],
+        *,
+        on_duplicate: Some[def(Self.K, mut Self.V, HashEntry[Self.K, Self.V])],
+    ) raises -> Int:
+        """Insert missing pairs and combine every hit once in input order.
+
+        Borrow the resident key, mutable value and incoming row for the
+        call only. Do not reenter this map. Same costs and rules as
+        keep-first insertion plus callback costs. Return new-key count.
+        """
         self._check_batch(len(rows))
         var before = self._size
         for row in rows:
             var digest = Self.hash_key(row.key)
             var found, index = self._prepare(row.key, digest)
-            if not found:
+            if found:
+                ref resident = self._slots[index].entry.value()
+                on_duplicate(resident.key, resident.value, row)
+            else:
                 self._insert_at(index, digest, row.copy())
         return self._size - before
 

@@ -41,3 +41,24 @@ additional cleanup. Worst-case total O(1+mD+D²) includes adversarial
 reinsertion during rebuilds, or O(1+mD) without a rebuild.
 Scratch is O(1) plus O(C+D) temporary slots during a rebuild.
 Add actual hash, equality and element lifecycle costs.
+
+## F250 · Resolve duplicates in input order
+
+[Example](../examples/hash_duplicates.mojo) · [Tests](../tests/test_hash_duplicates.mojo)
+
+`insert_or_assign_range(rows)` gives each key its last supplied value.
+The first representative key remains in place. Copy a complete row on
+a miss and just the value on a hit. For aggregation, call
+`insert_range(rows, on_duplicate=combine)`. Define a nonthrowing
+`combine(key: K, mut current: V, row: HashEntry[K,V])`. The inputs
+are the original representative key, its mutable value and the
+incoming borrowed row. Do not retain these borrows, alter a key or
+reenter the map. The callback may update external state.
+
+Both operations return the number of new keys and have the same
+empty, preflight, ownership and complexity rules as F249. Add one
+callback or assignment per hit. A miss copies its row without invoking
+combine. After each row the table equals a sequential left fold of
+the processed prefix. No associativity or commutativity is required.
+A SIMD probe only locates a key. Callbacks run exactly once per hit
+in input order, even when other rows trigger a rebuild.
