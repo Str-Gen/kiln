@@ -14286,3 +14286,22 @@ Use max(2, floor(8192/n)) repetitions per sample. Fold the output
 length then bytes at zero, half-length rounded down and the last
 position in base 257. Sum modulo 2^64. For allocation checks include
 setup at n = 23 and 1025, one sample and then one extra repetition.
+
+### Numeric IP prefixes
+
+Inspect [Boost.Asio](https://github.com/boostorg/asio/tree/b97820897acb0b02bd6a8cb88762311e652e4079)
+`b97820897acb0b02bd6a8cb88762311e652e4079` under Boost HEAD
+`b814cc4b177ee46477139c5a2f4e9af5c80b4e43`, Boost Software
+License 1.0, `include/boost/asio/ip/network_v{4,6}.hpp` and
+`impl/network_v{4,6}.ipp`. Compare numeric values only, with
+zero IPv6 scope. Use Asio's explicit canonical() before equality
+and text output since its constructor preserves host bits.
+The pinned std.net.addr Ipv4Addr and Ipv6Addr cover address
+values and network-order octets. No corresponding prefix type
+was found. Test masks and inclusion with independent bit loops.
+
+- F417 takes i from 0 to 255 and x = 2654435761i modulo 2^32.
+  For every valid length compare canonical network, broadcast,
+  netmask, strict subnet and equality with the canonical prefix
+  of length i mod 33 after toggling bit i mod 32, numbering from
+  least significant. Check all 8,448 rows.
