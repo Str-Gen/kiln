@@ -1218,7 +1218,7 @@ from .text_fields import (
     join_bytes_if,
 )
 from .ip_address import IPAddressError, IPv4Address, IPv6Address
-from .ip_network import IPv4Network, IPPrefixError
+from .ip_network import IPv4Network, IPv6Network, IPPrefixError
 from .elapsed_time import TimerError, WallTimer, format_elapsed, ProgressDisplay
 from .graph_augmentation import (
     connecting_edges,

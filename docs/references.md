@@ -14305,3 +14305,10 @@ was found. Test masks and inclusion with independent bit loops.
   netmask, strict subnet and equality with the canonical prefix
   of length i mod 33 after toggling bit i mod 32, numbering from
   least significant. Check all 8,448 rows.
+- F418 uses all 129 lengths for i from 0 to 63. Set octet j to
+  (109i + 73j + ij) mod 256. For the other prefix toggle bit
+  i mod 8 of octet i mod 16, most significant bit first, and
+  use length 13i mod 129. Compare all network octets, strict
+  inclusion and equality for all 8,256 cases. Compute the upper
+  endpoint independently. Asio host iteration has different
+  endpoint conventions.

@@ -1,5 +1,8 @@
 """Canonical, inclusive IP prefix values. No network access."""
-from .ip_address import IPv4Address
+from std.memory import bitcast
+from std.sys import Endian
+from .endian_batch import _reorder
+from .ip_address import IPv4Address, IPv6Address
 
 
 union IPPrefixError(Equatable, ImplicitlyCopyable, Writable):
@@ -96,3 +99,21 @@ struct _Network[L: _Layout](Equatable, ImplicitlyCopyable):
 
 comptime IPv4Network = _Network[_V4]
 """IPv4 prefix with length 0 through 32 and host bits cleared."""
+
+
+struct _V6(_Layout):
+    comptime Address = IPv6Address
+    comptime word = DType.uint128
+    comptime bits = 128
+
+    @staticmethod
+    def read(address: IPv6Address) -> UInt128:
+        return _reorder[Endian.big](bitcast[.uint128, 1](address.octets()))
+
+    @staticmethod
+    def make(x: UInt128) -> IPv6Address:
+        return IPv6Address(bitcast[.uint8, 16](_reorder[Endian.big](x)))
+
+
+comptime IPv6Network = _Network[_V6]
+"""IPv6 prefix with length 0 through 128 and host bits cleared."""
