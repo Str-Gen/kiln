@@ -13803,3 +13803,10 @@ warnwarn for mode 0 and mixed WaRnWaRn otherwise. Leave mode 3
 all misses. The driver fixes the four lengths and repetitions.
 For debugger allocation counts keep lengths 17 and 257, one
 retained sample and one then two repetitions in every mode.
+
+For the SIMD case-folded literal change, run the seven expressions
+and 130 offsets in [the sparse checks](../tests/test_regex_ignore_case.mojo)
+with Boost icase and POSIX single-line iteration. All 910 lists of
+ranges agreed. On each CPU compare optimized and original binaries
+in four alternating pairs, dropping the first pair before computing
+the 21-sample medians. Keep the same inputs and checksums as above.

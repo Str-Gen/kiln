@@ -79,6 +79,7 @@ struct _State(ImplicitlyCopyable):
     # Nonnegative codes are literal bytes or 256 + class index.
     var code: Int
     var next: Int
+    # Second branch, signed tag, original folded letter or -1.
     var other: Int
 
 
@@ -283,14 +284,16 @@ struct _Program(Copyable, Movable):
             elif c == 46:
                 c = _ANY
             i += 1
+        var folded = -1
         if ignore_case and 97 <= (c | 32) <= 122:
+            folded = c
             var letters = BitSet[256]()
             letters.set(c)
             letters.set(c ^ 32)
             c = 256 + len(self.masks)
             self.masks.append(letters^)
         var n = len(self.states)
-        self.states.append(_State(c, -1, -1))
+        self.states.append(_State(c, -1, folded))
         return _Fragment(n, n, n, c if 0 <= c < 256 else -1)
 
     def _link(mut self, a: _Fragment, to: Int):

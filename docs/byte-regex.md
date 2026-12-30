@@ -99,7 +99,8 @@ between the two scan directions and the measured workloads.
 Search over at least 64 bytes can skip gaps after two successive
 empty frontiers. This avoids vector probes for isolated misses.
 The entry closure follows all zero-width transitions, treating anchors
-as always satisfied. If it reaches acceptance, a class, a wildcard or
+as always satisfied. A case-folded ASCII literal adds both spellings
+to the set. If it reaches acceptance, a bracket or escape class, a wildcard or
 more than three distinct literals, use ordinary scanning. Otherwise
 every match must start with one of those literals in the direction
 of the scan. Use a lane predicate to find the next candidate, working

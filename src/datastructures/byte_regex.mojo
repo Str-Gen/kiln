@@ -42,6 +42,23 @@ struct _EntryBytes(ImplicitlyCopyable, LanePredicate):
     var c: UInt8
     var enabled: Bool
 
+    @inline(.always)
+    def add(mut self, x: UInt8, mut count: Int) -> Bool:
+        if not count:
+            self.a = x
+            self.b = x
+            self.c = x
+        elif x == self.a or x == self.b or x == self.c:
+            return True
+        elif count == 1:
+            self.b = x
+        elif count == 2:
+            self.c = x
+        else:
+            return False
+        count += 1
+        return True
+
     def matches[width: Int](self, x: SIMD[.uint8, width]) -> SIMD[.bool, width]:
         return x.eq(self.a) | x.eq(self.b) | x.eq(self.c)
 
@@ -67,21 +84,17 @@ def _entry_bytes(
             stack.append(state.next)
             stack.append(state.other)
         elif 0 <= c < 256:
-            var x = UInt8(c)
-            if not count:
-                result.a = x
-                result.b = x
-                result.c = x
-            elif x == result.a or x == result.b or x == result.c:
-                continue
-            elif count == 1:
-                result.b = x
-            elif count == 2:
-                result.c = x
-            else:
+            if not result.add(UInt8(c), count):
                 stack.clear()
                 return result
-            count += 1
+        elif c >= 256 and state.other >= 0:
+            # Exactly these two bytes form the compiled literal mask.
+            var letter = UInt8(state.other)
+            if not result.add(letter, count) or not result.add(
+                letter ^ 32, count
+            ):
+                stack.clear()
+                return result
         else:
             # Empty matches, classes and wildcards need the ordinary scan.
             stack.clear()

@@ -96,5 +96,42 @@ def test_ascii_stdlib_and_unaligned_tails() raises:
         assert_equal(copy.find_first(bytes, n + 1).value(), found[1])
 
 
+def test_sparse_folded_entries_and_fallbacks() raises:
+    for pattern in [
+        "\\b(?:warn){1,2}\\b",
+        "(?:warn|#)",
+        "(?:warn|help)",
+        "(?:warn|[a-k])",
+        "(?:w|W|w)arn",
+        "\\x57ar\\x4e",
+        "(?:x{0}|w)arn",
+    ]:
+        var rx = ByteRegex(pattern, state_limit=64, ignore_case=True)
+        for offset in range(130):
+            var bytes = List[UInt8](length=304, fill=33)
+            var word = StringSpan("WaRn!#HeLp!Ann!arn!wArN").as_bytes()
+            for j in range(len(word)):
+                bytes[1 + offset + j] = word[j]
+            var data = ImmSpan(bytes)[1:]
+            # The short, isolated window uses the ordinary state scan.
+            var expected = rx.find_all(data[offset : offset + len(word)])
+            var actual = rx.find_all(data)
+            assert_equal(len(actual), len(expected))
+            for j in range(len(expected)):
+                var span = expected[j]
+                assert_equal(
+                    actual[j],
+                    ByteRange(span.start + offset, span.stop + offset),
+                )
+            assert_equal(rx.find_first(data).value(), actual[0])
+            var short = rx.find_first(
+                data[offset : offset + len(word)], 1
+            ).value()
+            assert_equal(
+                rx.find_first(data, offset + 1).value(),
+                ByteRange(short.start + offset, short.stop + offset),
+            )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
