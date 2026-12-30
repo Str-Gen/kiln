@@ -300,6 +300,7 @@ def _quotient_digit(
     return q, r
 
 
+@inline(.always)
 def _product_divide(
     a: UInt128, b: UInt128, d: UInt128
 ) raises WideIntegerError -> Tuple[UInt128, UInt128]:
@@ -310,6 +311,14 @@ def _product_divide(
         raise WideIntegerError.overflow
     if not high:
         return low // d, low % d
+    return _divide_long(high, low, d)
+
+
+# Keep normalization outside the much smaller single-word division path.
+@inline(.never)
+def _divide_long(
+    var high: UInt128, var low: UInt128, d: UInt128
+) -> Tuple[UInt128, UInt128]:
     if (d & (d - 1)) == 0:
         var bits = count_trailing_zeros(d)
         # d=1 is already resolved by the high-word checks.
