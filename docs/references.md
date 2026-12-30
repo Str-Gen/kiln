@@ -10934,3 +10934,21 @@ Increment on a tie with odd retained coefficient. Restore scale
 and sign, then compare the binary64 bits after widening. All
 122,880 cases agreed, including 102,884 successful conversions
 and 65,536 direct Boost calls.
+
+For the nine floating pairs reset u to the same seed per pair.
+For q = 0…65535 generate one word. Take q itself as raw binary16.
+For the wider source let F be 256 or 2048 exponent fields. Use
+q mod F for the field and the low bit of floor(q/F) for sign.
+For h = floor(q/(2F)) mod 8, take fraction 0, 1, all ones minus
+one, all ones for h = 0…3. Otherwise use the low fraction bits
+of the word. Compare all finite float/double pairs directly to
+`boost::numeric_cast`, including its directional exceptions.
+
+Use the same Multiprecision header with checked unsigned 128-bit
+integers. Decode the source as an integer coefficient times a
+power of two. Compare at the exact finite endpoint and align the
+coefficient to the destination binade or subnormal spacing. Divide
+by a power of two, using the remainder to round ties to even.
+Restore the original sign bit even on zero. All 589,824 cases
+agreed, with 493,136 successes, 7,008 nonfinite errors and 89,680
+overflows. The 261,568 eligible Boost comparisons all agreed.

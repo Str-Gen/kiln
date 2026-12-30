@@ -25,3 +25,17 @@ the source type before conversion. This rejects 65,505 even though
 it would round to a finite half value. Direct conversion also
 avoids losing the low bit of 2⁶³+2³⁹+1 through binary64 before
 rounding it to binary32.
+
+## Floating inputs
+
+[Direct narrowing](../examples/float_narrowing.mojo) · [Midpoint tests](../tests/test_float_narrowing.mojo)
+
+The same scalar operation accepts any of the three target formats
+as a source. Reject infinity and NaN with `nonfinite(0)` even for
+identity and widening conversions. Check exact finite endpoints
+before narrowing, using the destination maximum widened into the
+source format. Both endpoints fit exactly. Round once, allowing
+subnormals and underflow to signed zero. Preserve the sign of
+zero even across widening. The same constant work and space
+bounds apply. Scalar casts and the pinned stdlib's `SIMD.cast`
+agree for finite in-range inputs.
