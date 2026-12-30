@@ -173,6 +173,10 @@ Check each numerical contract for floating-point options such as
 | [Guard an edit with a JSON test](json-patch.md#f338--testing-an-edit-precondition) | `example-json-test` |
 | [Read a JSON Patch plan](json-patch.md#f339--decoding-a-patch) | `example-json-decode-patch` |
 | [Emit bounded JSON Patch text](json-patch.md#f340--encoding-a-patch) | `example-json-encode-patch` |
+| [Decompose Windows drive and share names](windows-path.md#f341--drive-and-network-roots) | `example-windows-path` |
+| [Borrow filename components](windows-path.md#f342--borrowed-components) | `example-windows-parts` |
+| [Join a drive-relative suffix](windows-path.md#f343--joining-paths) | `example-windows-join` |
+| [Normalize paths without filesystem access](windows-path.md#f344--lexical-normalization) | `example-windows-normal` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
