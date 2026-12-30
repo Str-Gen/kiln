@@ -12150,3 +12150,22 @@ prior index, new index, signed shift, low and high
 endpoints and new cell count. For i divisible by 1024
 also emit all counts in bin order. All 524,358 integer
 fields matched exactly.
+
+For E334 use the E333 stream of integer keys k with
+`axis::regular<double>` and the growth option. Start
+five bins from −0.5 to 0.75 with step 1/4. Sample
+(k+0.5)/4, strictly inside a bin. Multiply endpoints
+by four and round to integers for reporting. All
+524,358 fields agreed.
+
+Check boundaries separately. For n = 1,…,512 on n bins
+from 0 to n compare `index(j)` at j = 0,…,n. Kiln
+returned j for all 131,840 inputs, including the upper
+sentinel. With no overflow option Boost's nonmutating
+lookup includes the upper endpoint in the last bin for
+all 512 lengths. Its growth update uses a separate rule.
+At 4,560 interior points the evaluation of (j/n)×n in
+binary64 produced a value just below j and Boost
+returned j−1, first at n = 22 and j = 15. Kiln checks
+the actual rounded boundaries. The native suite verifies
+both lookup and growth against the exact integer model.

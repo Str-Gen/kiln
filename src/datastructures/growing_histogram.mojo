@@ -1,5 +1,6 @@
 """Axes that extend without reclassifying old bins. See docs/growing-histograms.md."""
 
+from std.math import abs, floor, isfinite
 from std.sys import size_of
 from .binning_axis import BinningAxis
 from .histogram_nd import HistogramError, HistogramAccumulator, CountBins
@@ -89,6 +90,121 @@ struct GrowingIntegerAxis(GrowingAxis, ImplicitlyCopyable):
         self._low = low
         self._high = high
         return AxisGrowth(x - low, shift)
+
+
+struct GrowingRegularAxis(GrowingAxis, ImplicitlyCopyable):
+    """Fixed-origin, half-open binary64 bins. O(1) space.
+
+    Edges are rounded once from origin + k*step. See
+    docs/growing-histograms.md for the representable grid.
+    """
+
+    comptime Coordinate = Float64
+    comptime ordered = True
+    comptime _bound = 1 << 51
+    var _origin: Float64
+    var _width: Float64
+    var _first: Int
+    var _stop: Int
+
+    def __init__(
+        out self, origin: Float64, step: Float64, bins: Int
+    ) raises HistogramError:
+        """Start with 1..2^51 bins from origin with finite positive step.
+
+        Require finite endpoints and |origin| <= 2^49 step. Raise
+        invalid_axis on failure. O(1) time.
+        """
+        if (
+            bins < 1
+            or bins > Self._bound
+            or not isfinite(origin)
+            or not isfinite(step)
+            or step <= 0
+            or abs(origin) > Float64(1 << 49) * step
+            or not isfinite(Float64(bins).fma(step, origin))
+        ):
+            raise HistogramError.invalid_axis
+        self._origin = origin
+        self._width = step
+        self._first = 0
+        self._stop = bins
+
+    def has_underflow(self) -> Bool:
+        """No underflow cell. O(1)."""
+        return False
+
+    def has_overflow(self) -> Bool:
+        """No overflow cell. O(1)."""
+        return False
+
+    def __len__(self) -> Int:
+        """Current number of bins in O(1)."""
+        return self._stop - self._first
+
+    def step(self) -> Float64:
+        """Nominal distance between consecutive edges, in O(1)."""
+        return self._width
+
+    def _boundary(self, k: Int) -> Float64:
+        return Float64(k).fma(self._width, self._origin)
+
+    def edge(self, i: Int) raises HistogramError -> Float64:
+        """Read edge i in O(1). Reject i outside [0,B] with invalid_index."""
+        if i < 0 or i > len(self):
+            raise HistogramError.invalid_index
+        return self._boundary(self._first + i)
+
+    def _locate(self, x: Float64, var lo: Int, var hi: Int) -> Int:
+        # Keep boundary(lo) <= x < boundary(hi). A rounded quotient
+        # only suggests a bin. Check both edges before accepting it.
+        var q = (x - self._origin) / self._width
+        if Float64(lo) <= q < Float64(hi):
+            var k = Int(floor(q))
+            if self._boundary(k) <= x < self._boundary(k + 1):
+                return k
+        while hi - lo > 1:
+            var m = lo + (hi - lo) // 2
+            if x < self._boundary(m):
+                hi = m
+            else:
+                lo = m
+        return lo
+
+    def index(self, x: Float64) -> Int:
+        """Classify without growth. Return -1 below, B above or for NaN.
+
+        O(log(1+B)) worst case, at most 52 bisections.
+        """
+        if x < self._boundary(self._first):
+            return -1
+        if not x < self._boundary(self._stop):
+            return len(self)
+        return self._locate(x, self._first, self._stop) - self._first
+
+    def update(
+        mut self, x: Float64, limit: Int = Int.max
+    ) raises HistogramError -> AxisGrowth:
+        """Admit finite x or raise invalid_axis. At most 52 bisections.
+
+        Keep all grid indices within ±2^51, finite endpoints and length
+        <= limit. Raise storage_bounds otherwise. No change on error.
+        """
+        if not isfinite(x):
+            raise HistogramError.invalid_axis
+        if x < self._boundary(-Self._bound) or x >= self._boundary(Self._bound):
+            raise HistogramError.storage_bounds
+        var k = self._locate(x, -Self._bound, Self._bound)
+        var lo = min(self._first, k)
+        var hi = max(self._stop, k + 1)
+        if hi - lo > limit or not (
+            isfinite(self._boundary(lo)) and isfinite(self._boundary(hi))
+        ):
+            raise HistogramError.storage_bounds
+        var shift = (self._first - lo) - (hi - self._stop)
+        self._first = lo
+        self._stop = hi
+        return AxisGrowth(k - lo, shift)
 
 
 struct GrowingHistogram[A: GrowingAxis, P: HistogramAccumulator = CountBins](

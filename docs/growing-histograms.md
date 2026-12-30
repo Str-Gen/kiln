@@ -83,3 +83,49 @@ Run `pixi run test-growing-integer` for [dictionary and
 transaction checks](../tests/test_growing_integer.mojo)
 and `pixi run example-growing-integer` for
 [temperature counts](../examples/growing_integer.mojo).
+
+## E334 · Fixed-origin regular growth
+
+`GrowingRegularAxis(origin, step, bins)` starts at grid
+indices 0 through bins−1. For absolute grid index k use
+
+```text
+edge(k) = round_to_binary64(origin + k × step)
+```
+
+A fused multiply-add computes that value with one
+rounding. The half-open bin starts at this edge and
+ends at the next. Growth changes only the range of
+indices, so it leaves every old edge fixed. In the
+public API, `edge(i)` takes an index relative to the
+current first edge. Require 0 ≤ i ≤ B or raise
+`invalid_index`. `step()` returns the nominal step.
+The difference of rounded consecutive edges can vary.
+
+Require 1 ≤ bins ≤ 2⁵¹, a positive finite step, finite
+endpoints and |origin| ≤ 2⁴⁹ step. Otherwise raise
+`invalid_axis`. Throughout growth require |k| ≤ 2⁵¹
+for both ends. These conservative bounds ensure strict
+ordering. The exact magnitude of any edge is at most
+(2⁵¹+2⁴⁹) step. For normal results the maximum rounding
+error is at most 2⁻⁵³ times this magnitude, or 5/16 of a
+step. In the subnormal range the sum is exact since both
+inputs are integer multiples of the smallest subnormal.
+Thus adjacent finite edges remain distinct.
+
+`index(x)` returns B for NaN. `update(x, limit)` rejects
+nonfinite x with `invalid_axis`. Exceeding the grid,
+the limit or the finite endpoint range raises
+`storage_bounds`. For both operations a floored quotient
+suggests an index. Accept only if both edge comparisons
+succeed. Otherwise bisect between a lower edge ≤ x and
+an upper edge > x, preserving that invariant until they
+are consecutive. This also handles overflow of x−origin.
+Indexing takes O(log(1+B)) worst-case time. An update
+takes at most 52 bisections over the bounded grid.
+Other operations use O(1) time and the axis O(1) space.
+
+Run `pixi run test-growing-regular` for [edge scans and
+relocation](../tests/test_growing_regular.mojo) and
+`pixi run example-growing-regular` for
+[latency bins](../examples/growing_regular.mojo).
