@@ -102,6 +102,10 @@ Check each numerical contract for floating-point options such as
 | [Sample a Cauchy law](law-sampling.md) | `example-cauchy-sampler` |
 | [Draw from a lognormal law](law-sampling.md) | `example-lognormal-sampler` |
 | [Choose a phase and waiting time](law-sampling.md) | `example-hyperexponential-sampler` |
+| [Expand an Engel series](alternative-quadrature.md) | `example-engel-expansion` |
+| [Recover a Lüroth cylinder](alternative-quadrature.md) | `example-luroth-expansion` |
+| [Integrate over the unit square](alternative-quadrature.md) | `example-unit-square` |
+| [Estimate a box integral](alternative-quadrature.md) | `example-monte-carlo-box` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

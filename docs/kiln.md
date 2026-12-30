@@ -50,6 +50,7 @@ stems. The initializer remains the compatibility layer.
 | exact counting | exact_counting | [Exact counting](exact-counting.md) |
 | interpolation | cardinal_b_spline, uniform_splines, vector_barycentric | [Uniform splines and vector curves](uniform-splines.md) |
 | law sampling | law_sampling | [Sampling from existing laws](law-sampling.md) |
+| alternative quadrature | series_expansion, unit_square, monte_carlo_box | [Alternative expansions and quadrature](alternative-quadrature.md) |
 | binary64 diagnostics | float_steps | [Representable steps, spacing and comparisons](float-steps.md) |
 | special functions | _special, _float_pair, gamma_functions, _psi, digamma, trigamma, polygamma | [Signed log gamma, ratios and derivatives](gamma-functions.md) |
 | probability kernels | _gamma_density, _gaussian_coordinates, _probability, incomplete_gamma, incomplete_beta, inverse_error, owens_t | [Incomplete integrals, quantiles and normal tails](probability-kernels.md) |
