@@ -113,3 +113,7 @@ constructors also accept 2, 4, 8, 16, 32 and 64 byte lanes. For example,
 SIMD checks full groups only. A percent sign is complete if the next
 two positions are hex digits. The first exceptional lane returns to
 scalar validation, including a valid escape straddling a boundary.
+
+Use [URIEditor](uri-editor.md) to edit the scheme, authority, path or
+query of an entire reference and guard component boundaries. The
+individual editors here work on segments or pairs.

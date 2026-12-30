@@ -69,6 +69,10 @@ Check each numerical contract for floating-point options such as
 | [Insert an escaped object key](json-edits.md#f234--insert-a-new-member) | `example-json-insert-member` |
 | [Insert before an array element](json-edits.md#f235--insert-an-array-element) | `example-json-insert-element` |
 | [Remove a task and resolve its successor](json-edits.md#f236--erase-one-subtree) | `example-json-erase` |
+| [Set or remove a URI scheme](uri-editor.md#f237--scheme) | `example-uri-scheme` |
+| [Replace a URI authority](uri-editor.md#f238--authority) | `example-uri-authority` |
+| [Protect path delimiters](uri-editor.md#f239--path) | `example-uri-path` |
+| [Set a query and keep the fragment](uri-editor.md#f240--query) | `example-uri-query` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
