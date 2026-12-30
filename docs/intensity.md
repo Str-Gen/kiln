@@ -47,3 +47,29 @@ gathers. It has no matching operation. Run
 enumerate 6,889 distribution pairs and independently minimize
 cross-multiplied distances. They also cover self-matching, empty
 axes, padding, reverse rows, all byte keys and widths 1 to 16.
+
+## E282 · Match color channels
+
+`match_color_histogram[8](source, reference)` accepts any pair of
+[ColorView](color.md) layouts. Compute three independent E281 maps
+in canonical red, green and blue order. Use straight byte values,
+including RGB from fully transparent pixels. Disregard reference
+alpha and copy source alpha exactly if present. Return a new
+packed byte list in **source** order, with no padding. Neither view
+is modified. Views may alias. An empty source returns no bytes.
+An empty reference with nonempty source raises
+`ImageError.invalid_histogram()`.
+
+Both input passes increment three counters per pixel. The final
+pass uses the existing color deinterleave and packing operations
+for full groups. Scalar processing handles tails. With width 1
+(default), 2, 4, 8 or 16 the bounds are O(N+M+256) work and
+O(256) extra space beyond the output of three or four bytes per
+source pixel. No temporary channel planes are needed.
+
+Run `pixi run test-color-histogram-match` and
+`pixi run example-color-histogram-match`. The
+[tests](../tests/test_color_histogram_match.mojo) compare against
+scalar split planes and gray matching on all 16 order pairs.
+They vary row direction, offset and tails, check guards and
+ownership, match an image to itself and verify alpha independence.

@@ -2,6 +2,7 @@
 
 from std.collections import Array
 from .raster import GrayView
+from .color import ColorView, _Pixels, _width
 from .image_analysis import ImageError, _Histogram, _histogram, _Magnitude
 
 
@@ -127,3 +128,72 @@ def match_histogram[
     list. A nonempty source requires a nonempty reference.
     """
     return histogram_match_map(source, reference).apply[width](source)
+
+
+def _rgb_counts(
+    image: ColorView[_],
+) -> Array[_Histogram, 3] __accesses(imm image.origin):
+    var counts = Array[_Histogram, 3](fill=_Histogram(fill=0))
+    var step = image.order().channels()
+    var red = 2 if image.order()._blue_first() else 0
+    var blue = 2 - red
+    for y in range(image.height()):
+        var row = image._bytes._row(y).as_imm()
+        for x in range(image.width()):
+            var p = x * step
+            counts[0][Int(row[p + red])] += 1
+            counts[1][Int(row[p + 1])] += 1
+            counts[2][Int(row[p + blue])] += 1
+    return counts^
+
+
+def match_color_histogram[
+    width: Int = 1
+](source: ColorView[_], reference: ColorView[_]) raises ImageError -> List[
+    UInt8
+] __accesses(imm source.origin, imm reference.origin):
+    """Match straight RGB independently, preserving source layout and alpha.
+
+    Use the occupied-bin rule and empty handling of histogram_match_map.
+    Include transparent pixels, ignoring reference alpha. Borrow N and M
+    pixels unchanged and return packed bytes in source row order. O(N+M+256)
+    work and O(256) extra space at widths 1, 2, 4, 8 and 16.
+    """
+    _width[width]()
+    var n = source.width() * source.height()
+    if not n:
+        return List[UInt8]()
+    var m = reference.width() * reference.height()
+    if not m:
+        raise ImageError.invalid_histogram()
+    var a = _rgb_counts(source)
+    var b = _rgb_counts(reference)
+    var red = _match_levels(a[0], n, b[0], m)
+    var green = _match_levels(a[1], n, b[1], m)
+    var blue = _match_levels(a[2], n, b[2], m)
+    var order = source.order()
+    var step = order.channels()
+    var r = 2 if order._blue_first() else 0
+    var outp = List[UInt8](length=n * step, fill=0)
+    for y in range(source.height()):
+        var row = source._bytes._row(y).as_imm()
+        var base = y * source.width()
+        var x = 0
+        comptime if width > 1:
+            while source.width() - x >= width:
+                # The row and packed destination both contain a whole group.
+                var v = _Pixels[width].load(row, x, order)
+                v.r = red._lookup(v.r)
+                v.g = green._lookup(v.g)
+                v.b = blue._lookup(v.b)
+                v.store(Span(outp), base + x, order)
+                x += width
+        for i in range(x, source.width()):
+            var p = i * step
+            var q = (base + i) * step
+            outp[q + r] = red[row[p + r]]
+            outp[q + 1] = green[row[p + 1]]
+            outp[q + (2 - r)] = blue[row[p + (2 - r)]]
+            if step == 4:
+                outp[q + 3] = row[p + 3]
+    return outp^

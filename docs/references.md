@@ -11129,3 +11129,13 @@ check the destination sum and apply its map in source order. The
 power-of-two sample sizes ensure exact CDF scaling in binary64.
 All 52,176 output bytes matched width eight on AMD. Unused levels
 and empty distributions are tested with the native model.
+
+For E282 reset u to 20261230 and use the same generator, always
+reducing the high word modulo 256. At q = 0…511 select source
+and reference orders by q mod 4 and floor(q/4) mod 4 respectively
+in RGB, BGR, RGBA, BGRA order. Generate all source bytes followed
+by all reference bytes, with N = 2^(floor(q/16) mod 9) and
+M = 2^(floor(q/48) mod 8). Copy the source. Run the same guarded
+sparse matching procedure three times for red, green and blue and
+overwrite just those channels. All 87,584 bytes agreed with the
+native width-eight result including retained alpha.

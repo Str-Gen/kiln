@@ -116,7 +116,12 @@ from .batch_processing import (
     external_sort_slot_bytes,
     external_stable_sort,
 )
-from .intensity import IntensityMap, histogram_match_map, match_histogram
+from .intensity import (
+    IntensityMap,
+    histogram_match_map,
+    match_histogram,
+    match_color_histogram,
+)
 from .image_analysis import (
     squared_distance_transform,
     NoSeeds,
