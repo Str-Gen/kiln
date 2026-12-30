@@ -12890,3 +12890,9 @@ Generate 27 possible starts (empty, 1–3 separators, drives, names,
 devices and NT/UNC prefixes) followed by two independently selected
 tails from 17 short strings including dot names, folders and separator
 runs. Compare all 7,803 observations, including repeated spellings.
+
+F342 repeats the 7,803 inputs and compares the complete iterator
+output. Boost iterates the directory as a generic slash. Replace
+that one element with its source spelling from root_directory()
+for comparison to the native borrowed span. Include empty final
+components. Check all seven widths and owner invalidation in Mojo.

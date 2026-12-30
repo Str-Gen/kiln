@@ -39,3 +39,21 @@ owner move, replacement or drop.
 | `/a` | empty | `/` | `a` | no |
 | `//host/share` | `//host/share` | empty | empty | no |
 | `//host/share/x` | `//host/share` | `/` | `x` | yes |
+
+## F342 · Borrowed components
+
+Use `path.parts[width]()` to iterate once with O(1) initial time
+and auxiliary storage. First yield the nonempty root name and, if
+present, the original one-byte directory. Then yield nonempty names
+between runs of separators. Keep dot names unchanged. A trailing run
+after a name produces one empty component. Empty input yields none.
+Each span borrows the path independently of iterator advancement.
+Finish using spans and iterators before moving or replacing the path.
+
+Width one is the default scalar scan. Powers of two through 64 select
+a byte mask for both separators. Only complete groups are loaded.
+Set bits are consumed from the lowest address and the last partial
+group is scanned scalarly. Advancing past a separator run cannot hide
+an intervening filename. Each byte belongs to a bounded number of
+scans, for O(1+n) time over a complete traversal. A single advance
+can visit a long name or separator run.

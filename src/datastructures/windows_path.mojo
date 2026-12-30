@@ -1,6 +1,9 @@
 """Lexical Windows paths on every host. See docs/windows-path.md."""
 
 from std.collections import ImmSpan
+from std.iter import IterableOwned, Iterator, StopIteration
+from ._lane_search import _Hits
+from .stable_partition import LanePredicate
 
 
 enum WindowsPathError(Equatable, ImplicitlyCopyable, Writable):
@@ -98,6 +101,63 @@ def _check(text: StringSpan) raises WindowsPathError:
         raise WindowsPathError.embedded_nul
 
 
+@fieldwise_init
+struct _Separator(LanePredicate):
+    comptime dtype = DType.uint8
+
+    def matches[width: Int](self, x: SIMD[.uint8, width]) -> SIMD[.bool, width]:
+        return x.eq(47) | x.eq(92)
+
+
+@fieldwise_init
+struct _WindowsParts[width: Int, o: ImmOrigin](
+    IterableOwned, Iterator, Movable
+):
+    comptime Element = StringSpan[Self.o]
+    comptime IteratorOwnedType = Self
+    var _text: Self.Element
+    var _root: _Root
+    var _at: Int
+    var _hits: _Hits[Self.width]
+
+    def __iter__(var self) -> Self:
+        return self^
+
+    def bounds(self) -> Tuple[Int, Optional[Int]]:
+        if self._at == -3:
+            return 0, {0}
+        return 0, None
+
+    @inline(.always)
+    def __next__(mut self) raises StopIteration -> Self.Element:
+        var b = self._text.as_bytes()
+        if self._at < 0:
+            if self._at == -3:
+                raise StopIteration()
+            var name = self._root.name
+            if self._at == -2:
+                self._at = -1
+                if name:
+                    return self._text[byte=:name]
+            self._at = self._root.after
+            if self._at == len(b):
+                self._at = -3
+            if self._root.after != name:
+                return self._text[byte = name : name + 1]
+            if self._at < 0:
+                raise StopIteration()
+        var start = self._at
+        var end = self._hits.next(b, start, _Separator())
+        if end == len(b):
+            self._at = -3
+        else:
+            self._at = end + 1
+            while self._at < len(b) and _separator(b[self._at]):
+                self._at += 1
+            # At the end, yield an empty name on the next call.
+        return self._text[byte=start:end]
+
+
 struct WindowsPath(Copyable, Equatable, Movable, Writable):
     """Own exact UTF-8 spelling and cache two byte offsets into it.
 
@@ -160,3 +220,19 @@ struct WindowsPath(Copyable, Equatable, Movable, Writable):
     ) -> StringSpan[String._InteriorOrigin[origin_of(self._text)]]:
         """Borrow the possibly empty suffix past all root separators in O(1)."""
         return StringSpan(self._text)[byte = self._root.after :]
+
+    def parts[
+        width: Int = 1
+    ](
+        self,
+    ) -> _WindowsParts[
+        width, String._InteriorOrigin[origin_of(self._text)]
+    ]:
+        """Iterate borrowed root and names in linear time with O(1) space.
+
+        O(1) setup. Empty input yields nothing. A final separator
+        after a name produces an empty last filename. Keep the owner
+        unchanged while using the cursor or its results.
+        """
+        comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid path width"
+        return {StringSpan(self._text), self._root, -2, _Hits[width]()}
