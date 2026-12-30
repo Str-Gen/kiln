@@ -11,11 +11,11 @@ union IPAddressError(Equatable, ImplicitlyCopyable, Writable):
 
 
 struct _Text:
-    var data: Array[UInt8, 39]
+    var data: Array[UInt8, 43]
     var size: Int
 
     def __init__(out self):
-        self.data = Array[UInt8, 39](fill=0)
+        self.data = Array[UInt8, 43](fill=0)
         self.size = 0
 
     @inline(.always)
@@ -28,12 +28,15 @@ struct _Text:
         comptime for j in range(4):
             comptime if j:
                 self.append(46)
-            var x = UInt8(word >> UInt32(24 - j * 8))
-            if x >= 100:
-                self.append(48 + x // 100)
-            if x >= 10:
-                self.append(48 + (x // 10) % 10)
-            self.append(48 + x % 10)
+            self.decimal(UInt8(word >> UInt32(24 - j * 8)))
+
+    @inline(.always)
+    def decimal(mut self, x: UInt8):
+        if x >= 100:
+            self.append(48 + x // 100)
+        if x >= 10:
+            self.append(48 + (x // 10) % 10)
+        self.append(48 + x % 10)
 
     @inline(.always)
     def group(mut self, x: UInt16):
@@ -55,8 +58,17 @@ struct _Text:
     @inline(.always)
     def emit(self, mut writer: Some[Writer]):
         # SAFETY: the initialized prefix consists only of ASCII digits,
-        # hexadecimal letters, dots and colons.
+        # hexadecimal letters, dots, colons and an optional slash.
         writer.write(StringSpan(unsafe_from_utf8=Span(self.data)[: self.size]))
+
+
+trait _Host(Deinitable, ImplicitlyCopyable):
+    @staticmethod
+    def parse(data: ImmSpan[UInt8, _]) raises IPAddressError -> Self:
+        ...
+
+    def _render(self) -> _Text:
+        ...
 
 
 def _quad(raw: ImmSpan[UInt8, _], base: Int) raises IPAddressError -> UInt32:
@@ -85,7 +97,7 @@ def _quad(raw: ImmSpan[UInt8, _], base: Int) raises IPAddressError -> UInt32:
 
 
 @fieldwise_init
-struct IPv4Address(Equatable, ImplicitlyCopyable, Writable):
+struct IPv4Address(Equatable, Writable, _Host):
     """Own a network-order value with the first decimal octet in bits 31..24.
 
     Parse only four decimal octets without leading zeros. All operations
@@ -114,17 +126,19 @@ struct IPv4Address(Equatable, ImplicitlyCopyable, Writable):
     def __eq__(self, other: Self) -> Bool:
         return self.value == other.value
 
-    def format_to(self, output: MutSpan[UInt8, _]) raises IPAddressError -> Int:
-        """Write 7 to 15 bytes. No terminator or mutation on short output."""
+    @inline(.always)
+    def _render(self) -> _Text:
         var t = _Text()
         t.dotted(self.value)
-        return t.store(output)
+        return t^
+
+    def format_to(self, output: MutSpan[UInt8, _]) raises IPAddressError -> Int:
+        """Write 7 to 15 bytes. No terminator or mutation on short output."""
+        return self._render().store(output)
 
     def write_to(self, mut writer: Some[Writer]):
         """Write the decimal spelling."""
-        var t = _Text()
-        t.dotted(self.value)
-        t.emit(writer)
+        self._render().emit(writer)
 
 
 def _six(raw: ImmSpan[UInt8, _]) raises IPAddressError -> SIMD[.uint8, 16]:
@@ -189,7 +203,7 @@ def _six(raw: ImmSpan[UInt8, _]) raises IPAddressError -> SIMD[.uint8, 16]:
 
 
 @fieldwise_init
-struct IPv6Address(Equatable, ImplicitlyCopyable, Writable):
+struct IPv6Address(Equatable, Writable, _Host):
     """Own 16 network-order octets. Literal syntax excludes brackets and zones.
 
     Accept one optional nonempty compressed gap and a final dotted quad.

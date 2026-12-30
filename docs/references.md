@@ -14312,3 +14312,13 @@ was found. Test masks and inclusion with independent bit loops.
   inclusion and equality for all 8,256 cases. Compute the upper
   endpoint independently. Asio host iteration has different
   endpoint conventions.
+- F419 reuses the 16,704 source addresses and lengths in F417
+  and F418. Compare a native write, parse and second write
+  against canonical Asio network_v4.to_string and canonical
+  Asio IPv6 network bytes formatted by
+  [Boost.URL](https://github.com/boostorg/url/tree/7129f9c84d21c98bd158a0a08fac357e7f41876c)
+  `7129f9c84d21c98bd158a0a08fac357e7f41876c`,
+  `include/boost/url/ipv6_address.hpp` and `src/ipv6_address.cpp`
+  under the same license, then slash and decimal length. Asio
+  delegates IPv6 address spelling to the platform. Use URL's
+  explicit convention for single zero runs and dotted suffixes.

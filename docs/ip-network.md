@@ -30,3 +30,23 @@ constant bounds as IPv4Network. The first octet contains the
 most significant bits. There is no scope ID. An IPv4-mapped
 address still belongs to the IPv6 family. The two types cannot
 be mixed in queries.
+
+## F419 · Canonical text and short destinations
+
+Both types accept `parse(text)` and `parse(bytes)`. Require an
+unbracketed numeric address, one slash and a decimal length without
+a sign or redundant leading zeros. Preserve address error offsets.
+For an invalid suffix, `IPAddressError.invalid(i)` marks the first
+invalid byte, including the first digit exceeding the width, or
+end of input if the slash or length is missing. Parsing takes O(n)
+time to locate the delimiter and O(1) scratch. No borrowed input
+survives the call.
+
+Writing via `String(prefix)` or `prefix.format_to(output)` uses
+the canonical network's [address spelling](ip-address.md#output)
+followed by a slash and the length. Reserve at most 18 bytes for
+IPv4 or 43 for IPv6. Return the number of bytes, leave the suffix
+intact and omit a terminator. On a short or empty span raise
+`IPAddressError.output_full(required)` before any write. Rendering
+takes bounded work and constant scratch, excluding the writer's
+own costs.

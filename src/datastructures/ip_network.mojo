@@ -1,8 +1,9 @@
 """Canonical, inclusive IP prefix values. No network access."""
+from std.collections import ImmSpan, MutSpan
 from std.memory import bitcast
 from std.sys import Endian
 from .endian_batch import _reorder
-from .ip_address import IPv4Address, IPv6Address
+from .ip_address import IPv4Address, IPv6Address, IPAddressError, _Text, _Host
 
 
 union IPPrefixError(Equatable, ImplicitlyCopyable, Writable):
@@ -12,7 +13,7 @@ union IPPrefixError(Equatable, ImplicitlyCopyable, Writable):
 
 
 trait _Layout:
-    comptime Address: ImplicitlyCopyable & Deinitable
+    comptime Address: _Host
     comptime word: DType
     comptime bits: Int
 
@@ -39,10 +40,10 @@ struct _V4(_Layout):
         return IPv4Address(x)
 
 
-struct _Network[L: _Layout](Equatable, ImplicitlyCopyable):
+struct _Network[L: _Layout](Equatable, ImplicitlyCopyable, Writable):
     """An owned inclusive prefix with host bits cleared.
 
-    All operations take constant time and space. Queries return values
+    Except for the linear text scan, operations take constant time and space. Queries return values
     without retaining references or changing the prefix.
     """
 
@@ -67,6 +68,54 @@ struct _Network[L: _Layout](Equatable, ImplicitlyCopyable):
     def _mask(n: Int) -> Self._Word:
         # Never shift by the full width, even for the universal prefix.
         return Self._Word.max << Self._Word(Self.L.bits - n) if n else 0
+
+    @staticmethod
+    def parse(data: ImmSpan[UInt8, _]) raises IPAddressError -> Self:
+        """Parse address/length in O(n) time and O(1) space.
+
+        Reject missing components, signs and leading zeros by byte offset.
+        The input is never retained.
+        """
+        var sep = 0
+        while sep < len(data) and data[sep] != 47:
+            sep += 1
+        var a = Self.Address.parse(data[:sep])
+        if len(data) - sep < 2:
+            raise IPAddressError.invalid(len(data))
+        var length = 0
+        for i in range(sep + 1, len(data)):
+            var c = data[i]
+            if c < 48 or c > 57 or (i > sep + 1 and not length):
+                raise IPAddressError.invalid(i)
+            length = length * 10 + Int(c) - 48
+            if length > Self.L.bits:
+                raise IPAddressError.invalid(i)
+        # The digit loop has already validated the full length.
+        try:
+            return Self(a, length)
+        except:
+            raise IPAddressError.invalid(len(data) - 1)
+
+    @staticmethod
+    def parse(text: StringSpan) raises IPAddressError -> Self:
+        """Parse a complete string without trimming. O(n) time and O(1) space.
+        """
+        return Self.parse(text.as_bytes())
+
+    def _render(self) -> _Text:
+        var t = self.network()._render()
+        t.append(47)
+        t.decimal(UInt8(self._length))
+        return t^
+
+    def format_to(self, output: MutSpan[UInt8, _]) raises IPAddressError -> Int:
+        """Write canonical ASCII and return its size. A short span stays intact.
+        """
+        return self._render().store(output)
+
+    def write_to(self, mut writer: Some[Writer]):
+        """Write canonical network, slash and decimal length."""
+        self._render().emit(writer)
 
     def prefix_length(self) -> Int:
         """Return the number of fixed high bits."""
