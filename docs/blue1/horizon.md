@@ -3282,7 +3282,8 @@ on both machines. The native method deliberately bounds the
 vertex count and spends exponential time and storage. Treat
 it as a small-instance oracle. Both hosts agreed on the
 264-line objective trace and 108 timing keys after validating
-witnesses independently.
+witnesses independently. These timings and the vertex bound describe
+the subset recurrence that the O(n³) blossom method has replaced.
 
 | n / case | Intel Mojo | Intel Boost | AMD Mojo | AMD Boost |
 |---|---:|---:|---:|---:|
