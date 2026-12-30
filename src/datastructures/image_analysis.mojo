@@ -9,10 +9,11 @@ comptime _Magnitude = SIMD[DType.uint128, 1]
 comptime _Histogram = Array[Int, 256]
 
 
-def _histogram(image: GrayView[_]) -> _Histogram:
+def _histogram(image: GrayView[_]) -> _Histogram __accesses(imm image.origin):
     var counts = _Histogram(fill=0)
     if image.width():
-        for row in image.rows():
+        for y in range(image.height()):
+            var row = image._row(y).as_imm()
             for value in row:
                 counts[Int(value)] += 1
     return counts^

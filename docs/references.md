@@ -11094,3 +11094,38 @@ numerator and denominator and catch `zero_determinant_error`.
 All 18,715 entries of 728 inverse matrices agreed. All 40
 singular cases were rejected. The QVM subset covered 2,617
 entries and 18 singular cases.
+
+## Boost.GIL intensity maps
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [GIL](https://github.com/boostorg/gil/tree/9f4045a3cd8925cb66079cb38ef56584927ad1e2/include/boost/gil)
+at the linked commits under the
+[Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use `histogram.hpp` and `image_processing/histogram_matching.hpp`.
+Build as in the [matrix panel](#boostqvm-exact-integer-matrices).
+The pinned Mojo standard library has no image matching routine.
+
+The comparison uses a **guarded adapter**. The upstream histogram
+overload looks up the next key even when the current key is
+already last. Copy the header into the ignored harness with
+its license intact. At line 101 prepend
+`start + 1 < std::ptrdiff_t(ref_keys.size()) &&` to the comparison
+inside the if condition, followed by one space. Include this copy
+directly. Omit the GIL umbrella header and verify dependencies
+with `-MD`. The resulting SHA-256 is
+`99499d70794266e64b059c406b7d02b8e8bfd3fd84e3b36f4079266b9a41c649`.
+Discard the initial run whose include order selected the original
+header. All results below for matching refer to the adapter.
+
+Initialize u = 20261230 and use the [tail recurrence](#boostaccumulators-weighted-tails)
+continuously. For q = 0…511 take N = 2^(q mod 10) and
+M = 2^(floor(q/10) mod 10). Take the high 32 bits of each new u
+modulo 256. For the N source values instead reduce modulo four
+when q is divisible by four. For the following M reference values
+reduce modulo five when q is divisible by five. Build sparse
+`histogram<uint8_t>` counts by incrementing `h(value)` once per
+sample. Call the three-histogram overload of `histogram_matching`,
+check the destination sum and apply its map in source order. The
+power-of-two sample sizes ensure exact CDF scaling in binary64.
+All 52,176 output bytes matched width eight on AMD. Unused levels
+and empty distributions are tested with the native model.
