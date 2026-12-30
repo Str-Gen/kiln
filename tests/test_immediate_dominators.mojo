@@ -130,5 +130,67 @@ def test_bad_entry() raises:
             _ = immediate_dominators(CSRGraph(3, []), root)
 
 
+def _by_deletion(g: AdjacencyListGraph, root: Int) raises -> List[Int]:
+    # The closest strict dominator is the one with most dominators itself.
+    var n = g.vertex_count()
+    var strict = List[List[Int]](length=n, fill=List[Int]())
+    var reachable = List[Bool](length=n, fill=False)
+    for excluded in range(-1, n):
+        var seen = List[Bool](length=n, fill=False)
+        var pending = List[Int]()
+        if excluded != root:
+            pending.append(root)
+            seen[root] = True
+        while pending:
+            var u = pending.pop()
+            for v in g.neighbors(u):
+                if v != excluded and not seen[v]:
+                    seen[v] = True
+                    pending.append(v)
+        if excluded == -1:
+            reachable = seen^
+            continue
+        for v in range(n):
+            if reachable[v] and not seen[v] and v != excluded:
+                strict[v].append(excluded)
+    var result = List[Int](length=n, fill=-1)
+    result[root] = root
+    for v in range(n):
+        for u in strict[v]:
+            if result[v] == -1 or len(strict[u]) > len(strict[result[v]]):
+                result[v] = u
+    return result^
+
+
+def test_balanced_links_on_larger_shapes() raises:
+    # Chains, random trees, complete binary trees and combs, with back,
+    # cross and forward arcs, reach every case of the chain rebuilding.
+    var state = UInt64(4502)
+    for shape in range(4):
+        for n in [2, 3, 17, 64, 130]:
+            for extra in [0, n // 4, n, 3 * n]:
+                var g = AdjacencyListGraph(n)
+                for i in range(1, n):
+                    state = state * 6364136223846793005 + 1442695040888963407
+                    var p = i - 1
+                    if shape == 1:
+                        p = Int((state >> 33) % UInt64(i))
+                    elif shape == 2:
+                        p = (i - 1) // 2
+                    elif shape == 3:
+                        p = i - 1 if i % 2 else max(0, i - 2)
+                    g.add_edge(p, i)
+                for _ in range(extra):
+                    state = state * 6364136223846793005 + 1442695040888963407
+                    g.add_edge(
+                        Int((state >> 33) % UInt64(n)),
+                        Int((state >> 13) % UInt64(n)),
+                    )
+                for root in [0, n // 2]:
+                    assert_equal(
+                        immediate_dominators(g, root), _by_deletion(g, root)
+                    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
