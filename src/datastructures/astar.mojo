@@ -1,7 +1,12 @@
 """Checked point-to-point shortest paths with consistent heuristics."""
 
 from std.sys import size_of
-from .indexed_priority_queue import IndexedPriorityQueue, PriorityEntry
+from .dijkstra_queue import (
+    FibonacciDijkstraQueue,
+    VertexQueuePolicy,
+    _PolicyQueue,
+)
+from .indexed_priority_queue import PriorityEntry
 from .weighted_graph_algorithms import (
     WeightedEdge,
     _check_weighted_input,
@@ -53,14 +58,18 @@ def _check_query(
         raise Error("A* queue is too large")
 
 
-def astar(
+def astar[
+    Queue: VertexQueuePolicy = FibonacciDijkstraQueue
+](
     vertex_count: Int, edges: List[WeightedEdge], source: Int, goal: Int
 ) raises -> AStarResult:
     """Search with h=0, borrowing a List under the checked span contract."""
-    return astar(vertex_count, Span(edges), source, goal)
+    return astar[Queue](vertex_count, Span(edges), source, goal)
 
 
-def astar(
+def astar[
+    Queue: VertexQueuePolicy = FibonacciDijkstraQueue
+](
     vertex_count: Int, edges: ImmSpan[WeightedEdge, _], source: Int, goal: Int
 ) raises -> AStarResult:
     """Search with h=0. Same contract as the heuristic overload."""
@@ -68,12 +77,14 @@ def astar(
     _check_query(n, edges, source, goal)
     # Zero is consistent for every validated edge.
     var offsets, indices = _weighted_adjacency(n, edges)
-    return _search(
+    return _search[Queue](
         n, edges, source, goal, List[Int64](length=n, fill=0), offsets, indices
     )
 
 
-def astar(
+def astar[
+    Queue: VertexQueuePolicy = FibonacciDijkstraQueue
+](
     vertex_count: Int,
     edges: List[WeightedEdge],
     source: Int,
@@ -81,10 +92,12 @@ def astar(
     heuristic: Some[def(Int) -> Int64],
 ) raises -> AStarResult:
     """Borrow a List with the same contract as the checked span overload."""
-    return astar(vertex_count, Span(edges), source, goal, heuristic)
+    return astar[Queue](vertex_count, Span(edges), source, goal, heuristic)
 
 
-def astar(
+def astar[
+    Queue: VertexQueuePolicy = FibonacciDijkstraQueue
+](
     vertex_count: Int,
     edges: ImmSpan[WeightedEdge, _],
     source: Int,
@@ -100,8 +113,10 @@ def astar(
     Borrow without mutation. Return distance zero and one vertex if source
     equals goal. See docs/astar.md for ties and the unreachable result.
 
-    O((V+E) log(V+1)) worst case plus V heuristic evaluations. O(V)
-    search and path space beyond O(V+E) adjacency preparation.
+    O(E+V log(V+1)) worst case plus V heuristic evaluations, with the
+    default Fibonacci queue. IndexedDijkstraQueue selects a binary heap,
+    taking O((V+E) log(V+1)). Neither changes the result. O(V) search and
+    path space beyond O(V+E) adjacency preparation.
     """
     var n = vertex_count
     _check_query(n, edges, source, goal)
@@ -117,10 +132,12 @@ def astar(
         ):
             raise Error("inconsistent A* heuristic")
     var offsets, indices = _weighted_adjacency(n, edges)
-    return _search(n, edges, source, goal, h, offsets, indices)
+    return _search[Queue](n, edges, source, goal, h, offsets, indices)
 
 
-def _search(
+def _search[
+    Queue: VertexQueuePolicy
+](
     n: Int,
     edges: ImmSpan[WeightedEdge, _],
     source: Int,
@@ -133,12 +150,12 @@ def _search(
     # final and cannot improve again, even across a zero-weight cycle.
     var costs = List[_Wide](length=n, fill=_Wide.max)
     var parent = List[Int](length=n, fill=-1)
-    var queue = IndexedPriorityQueue[_Priority](n)
+    var queue = _PolicyQueue[_Priority, Queue](n)
     var settled = 0
     var examined = 0
     var relaxations = 0
     costs[source] = 0
-    queue.insert(source, _Priority(_Wide(h[source]), h[source]))
+    queue.improve(source, _Priority(_Wide(h[source]), h[source]))
     while len(queue):
         var u = queue.pop_min().id
         settled += 1
@@ -166,15 +183,10 @@ def _search(
             # At most V nonnegative Int64 edges plus one estimate fit Wide.
             var candidate = costs[u] + _Wide(edge.weight)
             if candidate < costs[v]:
-                var first = costs[v] == _Wide.max
                 costs[v] = candidate
                 parent[v] = index
                 relaxations += 1
-                var priority = _Priority(candidate + _Wide(h[v]), h[v])
-                if first:
-                    queue.insert(v, priority)
-                else:
-                    queue.change_priority(v, priority)
+                queue.improve(v, _Priority(candidate + _Wide(h[v]), h[v]))
     return AStarResult(
         None, List[Int](), List[Int](), settled, examined, relaxations
     )

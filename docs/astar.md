@@ -24,7 +24,7 @@ IDs in [0,V). Zero weights, loops and parallel arcs are valid.
   List or span. A trivial path contains one vertex and no edges.
   Only an unrepresentable optimal distance to this goal raises for cost
   overflow. A high-cost detour or unrelated vertex is harmless.
-- `settled` counts removals from the indexed heap, including the goal.
+- `settled` counts removals from the queue, including the goal.
   `examined_edges` counts outgoing arcs scanned, including loops.
   `relaxations` counts strict improvements, including first discovery
   by an arc. Input is borrowed and unchanged. Results own all path data.
@@ -32,7 +32,7 @@ IDs in [0,V). Zero weights, loops and parallel arcs are valid.
 - The frontier contains one entry per discovered, unsettled vertex.
   Its priority is (g+h, h, vertex ID). Scan arcs in input order and keep
   the first witness on equal cost. Every predecessor is already settled.
-  This takes O((V+E) log(V+1)) worst-case time on valid nonempty graphs,
+  This takes O(E+V log(V+1)) worst-case time on valid nonempty graphs,
   plus heuristic work, and O(V) search space beyond adjacency.
 
 ## Why the first goal pop suffices
@@ -58,7 +58,9 @@ Validation, estimate caching and compressed adjacency preparation take
 O(V+E) plus callback time. The default zero-fills the table and skips consistency
 checks since all weights are checked nonnegative. Search initializes
 O(V) state, pops at most V times and examines at most E arcs, each
-triggering at most one logarithmic heap operation. Geometric buffer
+triggering at most one insertion or decrease in amortized O(1).
+`astar[IndexedDijkstraQueue](...)` uses a binary heap instead, for
+O((V+E) log(V+1)) with the same result and counts. Geometric buffer
 growth costs O(V) in total. Reconstruction follows and reverses the
 parent chain in O(k+1) time and space for k returned vertices. Results
 copy in O(k+1) and move in O(1). Allocation follows stdlib List.
@@ -90,7 +92,8 @@ include fresh search arrays, heap, path reconstruction and destruction.
 Use Boost's visitor as in the trace and precompute the same estimates.
 Tie order and visitor exception overhead differ. Lazy labels use the
 same adjacency, wide costs and tie order, with up to O(E+1) heap entries.
-Settled is the public Kiln count.
+Settled is the public Kiln count. These timings describe the indexed
+binary heap, which was the default when they were taken.
 
 | CPU w case | Boost | Initial | Public | Indexed | Stdlib lazy | Settled |
 |---|---|---|---|---|---|---|

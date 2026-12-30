@@ -9,7 +9,13 @@ from std.testing import (
     assert_raises,
     assert_true,
 )
-from datastructures import AStarResult, WeightedEdge, astar, dijkstra
+from datastructures import (
+    AStarResult,
+    WeightedEdge,
+    astar,
+    dijkstra,
+    IndexedDijkstraQueue,
+)
 
 comptime Wide = SIMD[DType.int128, 1]
 
@@ -310,6 +316,43 @@ def test_long_path_many_decreases() raises:
     verify(result, 4097, edges, 0, 4096, 4096)
     assert_equal(result.settled, 4097)
     assert_true(result.relaxations >= 8190)
+
+
+def _shaped(shape: Int, n: Int) -> List[WeightedEdge]:
+    # Shape zero is a random multigraph with zero weights. Shape one makes
+    # each spine vertex decrease every later key, the binary heap's worst case.
+    var edges = List[WeightedEdge]()
+    if shape:
+        for u in range(n):
+            if u + 1 < n:
+                edges.append(WeightedEdge(u, u + 1, 1))
+            for v in range(n - 1, u + 1, -1):
+                edges.append(
+                    WeightedEdge(u, v, Int64(3 * n * n - 2 * n * u - v))
+                )
+        return edges^
+    var state = UInt64(n + 977)
+    for _ in range(4 * n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var u = Int((state >> 33) % UInt64(n))
+        var v = Int((state >> 17) % UInt64(n))
+        edges.append(WeightedEdge(u, v, Int64((state >> 48) % 6)))
+    return edges^
+
+
+def test_queue_choice_keeps_paths_and_counts() raises:
+    for shape in range(2):
+        for n in [1, 2, 3, 17, 90]:
+            var edges = _shaped(shape, n)
+            for goal in range(n):
+                var a = astar(n, edges, 0, goal)
+                var b = astar[IndexedDijkstraQueue](n, edges, 0, goal)
+                var expected = dijkstra(n, edges, 0).distances[goal]
+                assert_equal(a.distance.or_else(-1), expected)
+                assert_equal(b.distance.or_else(-1), expected)
+                assert_equal(a.edge_indices, b.edge_indices)
+                assert_equal(a.settled, b.settled)
+                assert_equal(a.relaxations, b.relaxations)
 
 
 def main() raises:
