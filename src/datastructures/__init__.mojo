@@ -291,6 +291,7 @@ from .project_rows import (
 from .cartesian import (
     cartesian_size,
     cartesian_pairs,
+    cartesian_triples,
     cartesian_index,
     cartesian_coordinates,
 )

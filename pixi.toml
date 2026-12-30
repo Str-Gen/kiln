@@ -405,6 +405,7 @@ test-f-series = { depends-on = [
     "test-intrusive-sort",
     "test-cartesian-pairs",
     "test-cartesian-index",
+    "test-cartesian-triples",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -805,6 +806,7 @@ example-f-series = { depends-on = [
     "example-intrusive-sort",
     "example-cartesian-pairs",
     "example-cartesian-index",
+    "example-cartesian-triples",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1602,6 +1604,8 @@ test-cartesian-pairs = "mojo run -I src tests/test_cartesian_pairs.mojo"
 example-cartesian-pairs = "mojo run -I src examples/cartesian_pairs.mojo"
 test-cartesian-index = "mojo run -I src tests/test_cartesian_index.mojo"
 example-cartesian-index = "mojo run -I src examples/cartesian_index.mojo"
+test-cartesian-triples = "mojo run -I src tests/test_cartesian_triples.mojo"
+example-cartesian-triples = "mojo run -I src examples/cartesian_triples.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

@@ -14002,3 +14002,12 @@ addresses relative to each base with the Kiln ordinal and inverse
 coordinates. All 278,784 cases agreed. Check invalid positions
 natively, including empty factors. The last row of a 65,539-square
 view exercises a position above 2^32 with linear backing storage.
+
+For F399 enumerate all 1,331 triples of lengths from zero
+through ten. Use decimal index strings from position zero,
+signed integers equal to three times the index from position
+one, and unsigned bytes equal to the index plus two from
+position two. Borrow all three references in each Boost tuple.
+Every ordered value trace agreed. Native tests additionally
+check identity, mixed mutability, exact inverse coordinates and
+a zero axis combined with otherwise overflowing sizes.

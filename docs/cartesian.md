@@ -41,3 +41,22 @@ For inner length n the flat position is i·n+j. Both coordinates
 are checked before arithmetic, so every intermediate result fits
 the checked total size. The unique quotient and remainder by n
 recover the pair for each valid flat index.
+
+## F399 · Product of three ranges
+
+`cartesian_triples(a,b,c)` borrows three spans or three
+StridedView values under the same ownership, aliasing and
+invalidation rules as the pair view. Each row has `first()`,
+`second()` and `third()`. The last factor advances fastest.
+The product is empty when any factor is empty, even if the
+other two sizes would overflow on their own.
+
+`cartesian_size(m,n,p)` rejects negative lengths first, then
+checks for zero and finally checks each multiplication.
+`cartesian_index(view,i,j,k)` returns (i·n+j)·p+k and
+`cartesian_coordinates(view,position)` reverses the mapping
+by splitting off the final coordinate and then the second.
+All three coordinates must be valid before multiplication.
+Construction, copies, checked indexing, conversions and each
+iterator step take O(1) time and space. Traversal takes O(1+mnp)
+time. Error cases and empty behavior follow F397 and F398.
