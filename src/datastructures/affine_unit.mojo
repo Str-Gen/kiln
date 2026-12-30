@@ -150,6 +150,37 @@ struct _Point[System: _Basis, n: Int, d: Int, o: Int, p: Int, *powers: Int](
         """
         return unit.point(Self.Unit().convert(self._reading, unit))
 
+    def __sub__[
+        m: Int, e: Int, u: Int, v: Int, *other: Int
+    ](
+        self, rhs: _Point[Self.System, m, e, u, v, *other]
+    ) raises RationalError -> Self.Delta:
+        """Return the exact displacement in the left point's linear unit.
+
+        Require equal dimensions. Neither point changes. As for conversion,
+        only overflow of the reduced result fails. A wide fallback can
+        allocate. See docs/affine-units.md for costs.
+        """
+        comptime assert (
+            Self.Dim == Dimension[Self.System, *other]
+        ), "incompatible affine dimensions"
+        comptime if Self.Unit == _Affine[Self.System, m, e, u, v, *other]:
+            return Self.Delta(self._reading - rhs._reading)
+        else:
+            try:
+                var y = rhs.to(Self.Unit())
+                return Self.Delta(self._reading - y._reading)
+            except:
+                # The right point's coordinate can be unrepresentable
+                # even though its displacement from this point fits.
+                try:
+                    var y = _absolute[
+                        m, e, u, v, Self.n, Self.d, Self.o, Self.p
+                    ](rhs._reading)
+                    return Self.Delta(_narrow(_expand(self._reading) - y))
+                except:
+                    raise RationalError.overflow
+
     def __eq__(self, other: Self) -> Bool:
         """Compare points expressed in the same unit."""
         return self._reading == other._reading

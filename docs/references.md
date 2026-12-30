@@ -12913,3 +12913,10 @@ directions. Compare the six reduced pairs with
 Kiln including direct A↔B conversion. All 196,620
 components matched. A separate probe required a
 dimension mismatch to fail at compile time.
+
+For E379 subtract absolute quantities using the E378
+inputs. Compare A(x)−B(y) in A ticks, B(y)−A(x) in B
+ticks, the coherent difference in frame units and
+A(x)−A(y). Convert the right quantity to the correct
+coordinate through frame before Boost subtraction.
+All 131,080 components matched.

@@ -67,3 +67,24 @@ fractions, so bit length stays O(log(1+M)) with
 a fixed bound for these types. See the [temperature
 conversion](../examples/affine_conversion.mojo) and
 [exact checks](../tests/test_affine_conversion.mojo).
+
+## E379 · Subtract points
+
+`a - b` returns the displacement from b to a in
+the **left point's linear unit**. Both must have
+the same dimension and system. The inputs are
+borrowed and the result owns one rational. For
+example, boiling minus freezing in Celsius gives
+100 kelvin, while reversing the order and using
+Fahrenheit first gives −180 Fahrenheit degrees.
+The two displacements sum to zero after scaling.
+
+In the same unit, subtract the readings directly.
+Otherwise convert b to a's coordinate and subtract.
+The common origin then cancels. If the converted
+coordinate overflows, compute that expression in
+wide fractions before narrowing the difference.
+As in E378, only an unrepresentable reduced answer
+raises overflow, with the same work and storage bounds.
+See the [sensor readings](../examples/point_difference.mojo)
+and [difference tests](../tests/test_point_difference.mojo).
