@@ -13,8 +13,9 @@ view origins so a source can also serve as its own reference.
 The AMD wave at `3e265e2` passed 3,308 tests, three standalone
 checks, 750 examples and eight package consumers. At `308d333`
 all 19 cases and four examples passed from source on both hosts
-and from the Intel package. Generic x86-64 and AddressSanitizer
-runs passed on AMD. All eight AArch64 Linux objects compiled.
+and from both packages. The optimized AMD wave passed 3,309
+tests, three standalone checks, 750 examples and eight package
+consumers. Generic x86-64 and AddressSanitizer runs passed on AMD. All eight AArch64 Linux objects compiled.
 Arm execution remains unverified. Separate compile probes rejected
 invalid widths 3 for map application and 32 for tiled blending.
 
