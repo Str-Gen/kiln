@@ -118,6 +118,10 @@ Check each numerical contract for floating-point options such as
 | [Check floating-point narrowing](float-conversion.md) | `example-float-narrowing` |
 | [Choose exact or saturating casts](float-conversion.md) | `example-float-cast-mode` |
 | [Inspect active conversion lanes](float-conversion.md) | `example-float-cast-lanes` |
+| [Address a tile with signed coordinates](indexed-tensor.md) | `example-indexed-tensor` |
+| [Reverse a tensor axis](indexed-tensor.md) | `example-reversed-tensor` |
+| [Take a signed tensor slice](indexed-tensor.md) | `example-signed-tensor-slice` |
+| [Borrow a plane from a tensor](indexed-tensor.md) | `example-tensor-plane` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

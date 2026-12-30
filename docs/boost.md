@@ -66,7 +66,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `multi_array` | Implemented | [Fixed-rank arrays, borrowed slices and permutations](multi-array.md) | Negative strides at arbitrary rank, nonzero index bases |
+| `multi_array` | Implemented | [Signed array views](indexed-tensor.md), [Fixed-rank arrays, borrowed slices and permutations](multi-array.md) | General storage-order constructors and iterators |
 | `qvm` | Implemented | [Fixed vectors](e-series/fixed-vector.md), [matrix views](e-series/static-matrix.md), [small inverses](e-series/small-inverse.md), [quaternions](e-series/quaternion.md) and [SLERP](e-series/slerp.md) | General fixed-size matrix algebra |
 | `numeric/ublas`, `numeric/odeint` | Implemented | [Dense](dense-matrix.md) and [sparse](sparse-matrix.md) matrices, [compressed vectors](sparse-vector.md), [sparse products](sparse-products.md), [complex compressed rows and adjoints](complex-sparse.md), [transposed bands and triangular solves](banded-triangular.md), [packed symmetric and Hermitian matrices](packed-matrix.md), [tensor contractions](tensor-products.md), [solvers](linear-systems.md), [Dopri5 and velocity Verlet](time-stepping.md), [fixed-step methods](explicit-steps.md), [adaptive integration](adaptive-integration.md) and [symplectic and stiff steps](stiff-steps.md) | Adaptive stiff solvers |
 
