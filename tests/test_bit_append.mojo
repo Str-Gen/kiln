@@ -60,5 +60,22 @@ def test_pop_and_mixed_orders() raises:
     check_bits(bits, model)
 
 
+def test_shifted_group_remainders() raises:
+    var words = List[UInt64](capacity=89)
+    var s = UInt64(20261230)
+    for _ in range(89):
+        s = s * 6364136223846793005 + 1442695040888963407
+        words.append(s)
+    for order in [BitOrder.lsb_first, BitOrder.msb_first]:
+        for origin in range(8):
+            for m in range(1, 81):
+                var src = ImmSpan(words)[origin : origin + m]
+                var bits = DynamicBitSet(13, True)
+                var model = List[Bool](length=13, fill=True)
+                bits.append_blocks[8](src, order)
+                _append_model(model, src, order)
+                check_bits(bits, model)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

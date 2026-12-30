@@ -2,6 +2,7 @@
 
 from std.bit import bit_reverse, pop_count, count_trailing_zeros
 from std.collections import ImmSpan, MutSpan, Span
+from std.sys import simd_width_of
 
 
 enum BitOrder(Equatable, ImplicitlyCopyable, Writable):
@@ -131,7 +132,15 @@ def _write_blocks[
 ](src: ImmSpan[UInt64, _], dst: MutSpan[UInt64, _], r: Int):
     var end = len(dst) - len(dst) % width
     var ptr = dst.unsafe_ptr()
-    for i in range(0, end, width):
+    var start = 0
+    comptime if shifted and width == 8 and simd_width_of[UInt64]() == 4:
+        # Schedule pairs of groups together on 256-bit targets. Both
+        # shifted loads fit because src has one extra word.
+        start = end - end % (2 * width)
+        for i in range(0, start, 2 * width):
+            var pair = _pack_blocks[2 * width, reverse, True](src, i, r)
+            ptr.unsafe_store[width=2 * width, alignment=8](i, pair)
+    for i in range(start, end, width):
         var word = _pack_blocks[width, reverse, shifted](src, i, r)
         ptr.unsafe_store[width=width, alignment=8](i, word)
     for i in range(end, len(dst)):
