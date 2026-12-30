@@ -98,3 +98,14 @@ finds a two-byte parent or removes every byte it visits through the
 previous name. Each emitted byte can be removed at most once.
 For n input bytes use O(1+n) time and output capacity with O(1)
 auxiliary storage, including the component scan. Widths match parts.
+
+## F429 · Filename
+
+`filename[width]()` borrows the final component of the original
+UTF-8 spelling. Exclude the root, including a drive without a
+directory and a complete UNC share. Empty paths, roots and
+paths ending in either separator yield an empty span at the end.
+Keep dot components literally. End the borrow before the owner
+moves, changes or drops. Search the relative bytes backward in
+O(1 + filename bytes + width) work and O(width) scratch using
+1 (scalar default), 2, 4, 8, 16, 32 or 64 lanes.

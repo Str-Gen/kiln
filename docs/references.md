@@ -14487,3 +14487,21 @@ target port byte length in base 257 for reads. For writes
 use byte count, then first, middle and last byte. Sum modulo
 2^64. For allocations include setup at n = 1 and 33 with
 one sample at one and then two repetitions.
+
+### Windows filename controls
+
+Use the [Windows lexical setup](#windows-lexical-paths) with
+[Boost.Filesystem](https://github.com/boostorg/filesystem/tree/3caed883713842f40299884e2940b61ee4f7b393)
+`3caed883713842f40299884e2940b61ee4f7b393` at Boost HEAD
+`b814cc4b177ee46477139c5a2f4e9af5c80b4e43`, BSL 1.0,
+`src/path.cpp` and `include/boost/filesystem/path.hpp`.
+Use the same v4 Linux lexical control and ASCII limitation.
+Check common slash inputs against pinned std.pathlib.Path and
+Windows-only behavior and UTF-8 boundaries with native fixtures.
+
+Take all 27 F341 roots followed by every ordered pair of the
+17 F341 tails extended with .log, ..q, ..., x., a..b, .t.k,
+a.b:c and /d.e/f. Compare the original input and equal byte
+spelling of each result on 16,875 paths, native width 16.
+
+- F429 compares filename(), including empty and trailing cases.

@@ -2,7 +2,7 @@
 
 from std.collections import ImmSpan
 from std.iter import IterableOwned, Iterator, StopIteration
-from ._lane_search import _Hits
+from ._lane_search import _Hits, _find_lane
 from .stable_partition import LanePredicate
 
 
@@ -251,6 +251,22 @@ struct WindowsPath(Copyable, Equatable, Movable, Writable):
     ) -> StringSpan[String._InteriorOrigin[origin_of(self._text)]]:
         """Borrow the possibly empty suffix past all root separators in O(1)."""
         return StringSpan(self._text)[byte = self._root.after :]
+
+    def _filename_start[width: Int](self) -> Int:
+        comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid path width"
+        var tail = self.relative_path().as_bytes()
+        var i = _find_lane[width, True, True](tail, _Separator())
+        return self._root.after + (0 if i == len(tail) else i + 1)
+
+    def filename[
+        width: Int = 1
+    ](self) -> StringSpan[String._InteriorOrigin[origin_of(self._text)]]:
+        """Borrow the last name until move or drop, using parts widths.
+
+        Empty, root and trailing separator yield the empty suffix.
+        O(1 + filename bytes + width) work and O(width) scratch.
+        """
+        return StringSpan(self._text)[byte = self._filename_start[width]() :]
 
     def parts[
         width: Int = 1
