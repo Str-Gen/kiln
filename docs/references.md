@@ -11509,3 +11509,37 @@ a number and a NaN. In the last case the ordering falls
 through to the quantum test. Retain the independent order
 table as the contract and exclude NaNs from shared total-order
 timings.
+
+For E304 read `cfenv.hpp`, `decimal64_t.hpp`,
+`detail/cmath/fma.hpp` and `detail/cmath/frexp10.hpp`. Select
+`rounding_mode::fe_dec_to_nearest`. Form the following list of
+positive values and append their negations in the same order.
+
+1. Zeros at exponents 0 and −398, then 1, 0.5 and 2.
+2. The smallest positive subnormal, the largest finite value
+   and infinity.
+3. Quiet NaN with payload 42 and signaling NaN with payload 7.
+
+For every ordered pair evaluate sum, difference, product and
+quotient. For each third value evaluate `fma` on the triple.
+Then generate 16,385 triples from the E301 recurrence reset
+to 20261230. Use one state per operand. Take magnitude modulo
+10¹⁶, exponent (state shifted right 12) mod 768 minus 398
+and sign from the top bit. For i starting at zero, at multiples
+of 7 replace x by list item i mod 20. At multiples of 11 replace
+y by item floor(i/11) mod 20. At multiples of 13 replace z by
+item floor(i/13) mod 20. Repeat the same four binary operations
+and one fused operation per triple.
+
+Compare kind, sign, magnitude or payload and exponent. Remove
+trailing zeros on nonzero finite results from `frexp10` and
+use zero exponent for zeros and specials. All 81,925 generated
+results and 9,492 of the 9,600 table results agreed. The
+108 differences all returned quiet NaNs. In 32 cases of
+zero times infinity plus a quiet diagnostic, Boost returned
+the invalid-form NaN. In 76 cases with a signaling addend
+and a prior signaling operand, the result signs differed.
+Kiln consistently chooses the first signaling operand and
+gives input diagnostics priority. Test this rule separately
+with distinct diagnostics at each position. Keep these cases
+out of shared arithmetic timings.

@@ -135,3 +135,52 @@ Run `pixi run test-decimal-order` and `pixi run example-decimal-order`.
 The [tests](../tests/test_decimal_order.mojo) exercise a fixed
 ordering table, all 12,288 power-of-ten representations for
 each sign and small exact Int128 alignments.
+
+## E304 · Arithmetic
+
+All operations return a fresh value without exceptions, dynamic
+rounding modes, status flags or changes to operands. First quiet
+and return the first signaling NaN in argument order, preserving
+its payload and sign. Otherwise propagate the first quiet NaN.
+This rule precedes invalid-form checks, including in `fma`. An
+invalid form without an input NaN gives positive quiet NaN with
+payload zero. For example, `-0 / -0` is invalid.
+
+| Operation | Special cases after NaN propagation |
+|---|---|
+| `x + y` | Opposite infinities are invalid. Any other infinity determines the result. Exact cancellation gives +0 except for two negative zeros. |
+| `x - y` | Add the opposite of y after handling diagnostics with their original signs. |
+| `x * y` | Zero times infinity is invalid. All other infinite products are infinite. |
+| `x / y` | Zero over zero and infinity over infinity are invalid. Otherwise a zero divisor or infinite numerator gives infinity. A finite numerator over infinity gives zero at exponent −398. |
+| `x.fma(y,z)` | Zero times infinity is invalid, as is an infinite product plus the opposite infinity. Any other infinite term fixes the result. A product of two finite values is exact before addition, even outside the final representable range. |
+
+The product and quotient signs are the exclusive-or of operand
+signs, including on zero and infinity results. A fused sum uses
+the same rules for exact zero as addition, taking the product
+sign before considering the addend. Preserve the sign of a
+nonzero exact result that rounds to zero. A finite result that
+overflows rounds to infinity of its sign.
+
+### Why the sign survives rounding
+
+Use [finite decimal64](decimal64.md) for all finite arithmetic
+after excluding division by zero. The same preferred exponents
+and nearest-even rounding apply. No nonzero sum of two finite
+inputs can fall below the finest unit, since both are multiples
+of that unit. A sum can overflow only with like signs. In a
+fused overflow the exact product determines the sign since the
+addend alone cannot cross the finite bound.
+
+A fused product may be as fine as 10⁻⁷⁹⁶. When the result
+rounds to zero with opposing signs, compare the two exact
+magnitudes. Handle zero terms directly. For nonzero terms,
+compare exponents plus digit counts. If tied, align the
+significands to the longer digit count, at most 32 places.
+A nonzero difference takes the larger magnitude's sign. Exact
+opposites give +0. Every path uses O(1) bounded work and
+scratch space. All integer intermediates fit Int128.
+
+Run `pixi run test-decimal-arithmetic` and
+`pixi run example-decimal-arithmetic`. See the [sign tables
+and exact residual tests](../tests/test_decimal_arithmetic.mojo)
+and [arithmetic example](../examples/decimal_arithmetic.mojo).

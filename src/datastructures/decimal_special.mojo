@@ -8,6 +8,7 @@ from .decimal64 import (
     _MAX_Q,
     _pow10,
     _compare,
+    _digits,
 )
 
 
@@ -238,6 +239,166 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
         var x = self
         x._negative = not self._negative
         return x
+
+    @staticmethod
+    def _invalid() -> Self:
+        return Self(_kind=DecimalKind.quiet_nan, _payload=0, _negative=False)
+
+    @staticmethod
+    def _propagate(*args: Self) -> Self:
+        # Prefer the first signal, otherwise the first quiet diagnostic.
+        for x in args:
+            if x._kind == DecimalKind.signaling_nan:
+                return Self(
+                    _kind=DecimalKind.quiet_nan,
+                    _payload=x._magnitude,
+                    _negative=x._negative,
+                )
+        for x in args:
+            if x._kind == DecimalKind.quiet_nan:
+                return x
+        return Self._invalid()
+
+    def _is_zero(self) -> Bool:
+        return self.is_finite() and self._magnitude == 0
+
+    def _ordered_sum(self, other: Self) -> Self:
+        if self.is_infinite():
+            if other.is_infinite() and self._negative != other._negative:
+                return Self._invalid()
+            return self
+        if other.is_infinite():
+            return other
+        try:
+            return Self(
+                self._finite() + other._finite(),
+                negative_zero=self._negative and other._negative,
+            )
+        except:
+            # Only same-sign operands can overflow a finite sum.
+            return Self.infinity(negative=self._negative)
+
+    def __add__(self, other: Self) -> Self:
+        """Add once at decimal64 precision. Opposite infinities give NaN.
+
+        Exact cancellation gives +0, except a sum of two negative zeros.
+        Preserve the first signaling diagnostic or else the first quiet one.
+        """
+        if self.is_nan() or other.is_nan():
+            return Self._propagate(self, other)
+        return self._ordered_sum(other)
+
+    def __sub__(self, other: Self) -> Self:
+        """Subtract as addition of the opposite after propagating NaNs.
+
+        A NaN in the second operand retains its original sign.
+        """
+        if self.is_nan() or other.is_nan():
+            return Self._propagate(self, other)
+        return self._ordered_sum(-other)
+
+    def __mul__(self, other: Self) -> Self:
+        """Multiply with exclusive-or sign, also at underflow or overflow.
+
+        Propagate diagnostics first. Zero times infinity gives a quiet NaN.
+        """
+        if self.is_nan() or other.is_nan():
+            return Self._propagate(self, other)
+        var negative = self._negative != other._negative
+        if self.is_infinite() or other.is_infinite():
+            if self._is_zero() or other._is_zero():
+                return Self._invalid()
+            return Self.infinity(negative=negative)
+        try:
+            return Self(
+                self._finite() * other._finite(), negative_zero=negative
+            )
+        except:
+            return Self.infinity(negative=negative)
+
+    def __truediv__(self, other: Self) -> Self:
+        """Divide with exclusive-or sign, after propagating diagnostics.
+
+        Zero over zero and infinity over infinity give a quiet NaN.
+        Other zero divisors give infinity. A finite numerator over
+        infinity gives signed zero at the finest exponent.
+        """
+        if self.is_nan() or other.is_nan():
+            return Self._propagate(self, other)
+        var negative = self._negative != other._negative
+        if other.is_infinite():
+            if self.is_infinite():
+                return Self._invalid()
+            return Self.zero(_MIN_Q, negative=negative)
+        if other._is_zero():
+            if self._is_zero():
+                return Self._invalid()
+            return Self.infinity(negative=negative)
+        if self.is_infinite():
+            return Self.infinity(negative=negative)
+        try:
+            return Self(
+                self._finite() / other._finite(), negative_zero=negative
+            )
+        except:
+            # A zero divisor was already excluded.
+            return Self.infinity(negative=negative)
+
+    def _negative_fused_zero(self, multiplier: Self, addend: Self) -> Bool:
+        # Only called after a finite fused result rounded to zero. Recover
+        # the sign of the exact sum, resolving opposite-sign ties to +0.
+        var sign = self._negative != multiplier._negative
+        if sign == addend._negative:
+            return sign
+        var product = Int128(self._magnitude) * Int128(multiplier._magnitude)
+        var add = Int128(addend._magnitude)
+        if product == 0:
+            return add != 0 and addend._negative
+        if add == 0:
+            return sign
+        var p = _digits(product)
+        var a = _digits(add)
+        var left = Int(self._exponent) + Int(multiplier._exponent) + p
+        var right = Int(addend._exponent) + a
+        if left != right:
+            return sign if left > right else addend._negative
+        # Equal leading powers require at most 32 digits of alignment.
+        if p < a:
+            product *= _pow10(a - p)
+        elif a < p:
+            add *= _pow10(p - a)
+        if product == add:
+            return False
+        return sign if product > add else addend._negative
+
+    def fma(self, multiplier: Self, addend: Self) -> Self:
+        """Round the exact product plus addend once. Propagate NaNs first.
+
+        Zero times infinity or opposing infinite terms give quiet NaN.
+        A finite product can cancel a large addend before overflow.
+        """
+        if self.is_nan() or multiplier.is_nan() or addend.is_nan():
+            return Self._propagate(self, multiplier, addend)
+        if self.is_infinite() or multiplier.is_infinite():
+            var product = self * multiplier
+            if product.is_nan():
+                return product
+            return product._ordered_sum(addend)
+        if addend.is_infinite():
+            return addend
+        try:
+            var x = self._finite().fma(multiplier._finite(), addend._finite())
+            if x.coefficient() == 0:
+                return Self(
+                    x,
+                    negative_zero=self._negative_fused_zero(multiplier, addend),
+                )
+            return Self(x)
+        except:
+            # A finite addend alone cannot cross the overflow boundary.
+            return Self.infinity(
+                negative=self._negative != multiplier._negative
+            )
 
     @staticmethod
     def parse(text: StringSpan) raises DecimalSpecialError -> Self:
