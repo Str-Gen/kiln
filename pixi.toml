@@ -1202,6 +1202,7 @@ example-e-series = { depends-on = [
     "example-energy-spectrum",
     "example-mixed-coarsen",
     "example-mixed-rebin",
+    "example-mixed-permutation",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1578,6 +1579,7 @@ test-e-series = { depends-on = [
     "test-energy-spectrum",
     "test-mixed-coarsen",
     "test-mixed-rebin",
+    "test-mixed-permutation",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1863,6 +1865,8 @@ example-mixed-coarsen = "mojo run --fp-mode contract=off -I src examples/mixed_c
 test-mixed-coarsen = "mojo run --fp-mode contract=off -I src tests/test_mixed_coarsen.mojo"
 example-mixed-rebin = "mojo run --fp-mode contract=off -I src examples/mixed_rebin.mojo"
 test-mixed-rebin = "mojo run --fp-mode contract=off -I src tests/test_mixed_rebin.mojo"
+example-mixed-permutation = "mojo run --fp-mode contract=off -I src examples/mixed_permutation.mojo"
+test-mixed-permutation = "mojo run --fp-mode contract=off -I src tests/test_mixed_permutation.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

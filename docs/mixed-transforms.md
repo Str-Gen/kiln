@@ -80,3 +80,40 @@ order. A merge error in either output abandons both.
 
 See [the incomplete block](../examples/mixed_rebin.mojo)
 and [policy and overflow tests](../tests/test_mixed_rebin.mojo).
+
+## E375 · Transfer a permuted table
+
+Use `h^.permute[2,0,1]()` to consume a rank-three
+table, retaining every stored cell and flow. Supply
+every dimension exactly once at compile time. The
+result type is `type_of(h).Selection[2,0,1]` in this
+example. The call consumes the original even on error.
+Use [projection](mixed-histogram.md#e296--project-or-reorder-axes)
+when retaining the input or dropping dimensions.
+
+Copy the classifiers with their current windows and
+flags. Transfer the underlying list to the new checked
+layout and move each summary to its new position.
+There is no merge, even with an order-sensitive policy.
+A storage validation failure raises `storage_bounds`.
+Permuting a valid shape preserves the product of its
+extents, including zero.
+
+Every physical coordinate has one unique image in
+the permuted shape. Decode an old row-major offset
+by successive quotient and remainder. Weight each
+coordinate by the destination stride of that axis.
+The resulting map is bijective, hence decomposes into
+disjoint cycles. Carry one cell along a cycle, saving
+its successor before writing and marking each old
+position visited. Stop when the start position is
+reached. No other cycle needs a saved value from this
+one. Empty shapes and physically unchanged layouts
+skip the cycles.
+
+For s cells and rank r, use O(r(1+s)) time plus axis
+copies. The result uses the original cell allocation.
+Temporary storage costs O(r) metadata, a constant
+number of cells and at most ceil(s/64) bitset words.
+See the [channel-major example](../examples/mixed_permutation.mojo)
+and [allocation and cycle tests](../tests/test_mixed_permutation.mojo).

@@ -12858,3 +12858,11 @@ with default flows. All 28,650 fields matched. Test
 short final groups, exact-only rejection, zero
 result bins, disabled flows and discarded mass
 separately in Mojo.
+
+For E375 use all 24 full permutations from E296
+with `coverage::all`. Compare the E373 field triples
+with a consuming permutation of an independent
+table. All 252,000 fields matched. Boost projection
+creates a new table. Check storage reuse separately
+on the native side by recording the numeric cell
+address before the move and after the inverse.

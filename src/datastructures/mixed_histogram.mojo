@@ -7,6 +7,7 @@ from .histogram_crop import ExcludedMass
 from .rebinned_histogram import RebinRemainder
 from .mixed_axes import MixedAxes
 from .multi_array import MultiArray
+from .dynamic_bitset import DynamicBitSet
 
 
 def _fold_row[
@@ -65,6 +66,43 @@ def _merge_row[
         i += 1
 
 
+def _permute_cells[
+    P: HistogramAccumulator, rank: Int
+](
+    mut cells: List[P.Cell], shape: Array[Int, rank], steps: Array[Int, rank]
+) raises:
+    if len(cells) <= 1:
+        return
+    var stride = 1
+    var ordered = True
+    for d in range(rank - 1, -1, -1):
+        if shape[d] > 1 and steps[d] != stride:
+            ordered = False
+        stride *= shape[d]
+    if ordered:
+        return
+    var seen = DynamicBitSet(len(cells))
+    for start in range(len(cells)):
+        if seen.test(start):
+            continue
+        var j = start
+        var held = cells[j]
+        while True:
+            seen.set(j)
+            var next_pos = 0
+            var old = j
+            for d in range(rank - 1, 0, -1):
+                next_pos += (old % shape[d]) * steps[d]
+                old //= shape[d]
+            next_pos += old * steps[0]
+            var saved = cells[next_pos]
+            cells[next_pos] = held
+            held = saved
+            j = next_pos
+            if j == start:
+                break
+
+
 @fieldwise_init
 struct FlowBins(ImplicitlyCopyable):
     """Select optional physical slots for one dimension in O(1)."""
@@ -110,6 +148,18 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
         O(r+s) time and space beyond the axes for constant-cost cells.
         An empty dimension gives zero storage.
         """
+        var dims = Self._shape(axes, flows)
+        self._schema = axes^
+        self._flows = flows.copy()
+        try:
+            self._cells = Self._Storage(dims, fill=Self.P.empty())
+        except:
+            raise HistogramError.storage_bounds
+
+    @staticmethod
+    def _shape(
+        axes: Self.Schema, flows: Self.Flows
+    ) raises HistogramError -> Self.Indices:
         var dims = axes.bins()
         comptime for d in range(Self.rank):
             var flags = flows[d]
@@ -119,12 +169,7 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
             if dims[d] > Int.max - extra:
                 raise HistogramError.storage_bounds
             dims[d] += extra
-        self._schema = axes^
-        self._flows = flows.copy()
-        try:
-            self._cells = Self._Storage(dims, fill=Self.P.empty())
-        except:
-            raise HistogramError.storage_bounds
+        return dims^
 
     def __len__(self) -> Int:
         """Return the number of stored cells, including flows, in O(1)."""
@@ -326,18 +371,9 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
         *dims.MapToType[Self._Axis](), P=Self.P
     ]
 
-    def project[
-        *dims: Int, width: Int = 1
-    ](self, *, inner: Bool = False) raises HistogramError -> Self.Selection[
-        *dims
-    ]:
-        """Keep distinct dimensions in the requested order, summing the rest.
-
-        Require a nonempty selection. Set inner to drop source cells
-        with any flow index. Copy selected axes, retaining windows and
-        flags. Merge in source order without mutation, even on failure.
-        See docs/mixed-histogram.md for bounds and examples.
-        """
+    def _selection[
+        *dims: Int
+    ](self) -> Tuple[Self.Selection[*dims].Schema, Self.Selection[*dims].Flows]:
         comptime assert dims.length > 0, "select at least one dimension"
         comptime for i in range(dims.length):
             comptime assert (
@@ -363,6 +399,67 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
             axes._group[i] = self._schema._group[dims[i]]
             axes._sizes[i] = self._schema._sizes[dims[i]]
             flags[i] = self._flows[dims[i]]
+        return axes^, flags^
+
+    def __init__(
+        out self,
+        var axes: Self.Schema,
+        flows: Self.Flows,
+        *,
+        var _storage: List[Self.P.Cell],
+    ) raises HistogramError:
+        # Internal ownership transfer. Recheck shape and exact storage
+        # length without allocating a second cell table.
+        var dims = Self._shape(axes, flows)
+        self._schema = axes^
+        self._flows = flows.copy()
+        try:
+            self._cells = Self._Storage(dims, _storage^)
+        except:
+            raise HistogramError.storage_bounds
+
+    def permute[
+        *dims: Int
+    ](var self) raises HistogramError -> Self.Selection[*dims]:
+        """Consume this table and permute all axes, reusing cell storage.
+
+        Supply every dimension exactly once. Copy classifiers. Move every
+        stored cell, including flows, without calling the merge policy.
+        O(rank*(1+s)) time plus copies and ceil(s/64) temporary words
+        for s cells. See docs/mixed-transforms.md.
+        """
+        comptime assert (
+            dims.length == Self.rank
+        ), "permutation must use every axis"
+        comptime R = Self.Selection[*dims]
+        var (axes, flags) = self._selection[*dims]()
+        var shape = self.shape()
+        var data = List[Self.P.Cell]()
+        swap(data, self._cells._data)
+        var dst = R(axes^, flags, _storage=data^)
+        var steps = Self.Indices(fill=0)
+        comptime for i in range(dims.length):
+            steps[dims[i]] = dst._cells._layout.step[i]
+        try:
+            _permute_cells[Self.P, Self.rank](dst._cells._data, shape, steps)
+        except:
+            raise HistogramError.storage_bounds
+        return dst^
+
+    def project[
+        *dims: Int, width: Int = 1
+    ](self, *, inner: Bool = False) raises HistogramError -> Self.Selection[
+        *dims
+    ]:
+        """Keep distinct dimensions in the requested order, summing the rest.
+
+        Require a nonempty selection. Set inner to drop source cells
+        with any flow index. Copy selected axes, retaining windows and
+        flags. Merge in source order without mutation, even on failure.
+        See docs/mixed-histogram.md for bounds and examples.
+        """
+        comptime R = Self.Selection[*dims]
+        var (axes, flags) = self._selection[*dims]()
         var dst = R(axes^, flags)
         if not len(self):
             return dst^
