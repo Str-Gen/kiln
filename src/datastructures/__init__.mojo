@@ -206,6 +206,7 @@ from .sequences import (
     SequenceError,
     longest_common_subsequence,
     common_subsequence_length,
+    lcs_length,
     longest_increasing_subsequence,
     increasing_subsequence_length,
 )

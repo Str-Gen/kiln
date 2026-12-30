@@ -79,7 +79,7 @@ still stores one parent per input.
 
 ## C66 · Longest common subsequence
 
-`common_subsequence_length` returns L. `longest_common_subsequence`
+`common_subsequence_length`, or `lcs_length`, returns L. `longest_common_subsequence`
 returns L pairs of matching positions, strictly increasing in
 each coordinate. Either empty gives zero or an empty list. Use
 the longer operand as the first axis (first argument on ties),

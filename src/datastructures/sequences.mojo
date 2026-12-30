@@ -163,6 +163,11 @@ def common_subsequence_length[
     return (len(a) - unmatched + len(b)) // 2
 
 
+def lcs_length[T: Equatable](a: ImmSpan[T, _], b: ImmSpan[T, _]) -> Int:
+    """Textbook name (CLRS 14.4) for common_subsequence_length."""
+    return common_subsequence_length(a, b)
+
+
 @fieldwise_init
 struct _Row(Movable):
     # Costs at consecutive columns, starting at one.

@@ -14,6 +14,7 @@ from datastructures import (
     SequenceError,
     longest_common_subsequence,
     common_subsequence_length,
+    lcs_length,
     longest_increasing_subsequence,
     increasing_subsequence_length,
 )
@@ -129,6 +130,7 @@ def _verify_common(
     var pairs = longest_common_subsequence(a, b)
     assert_equal(len(pairs), expected)
     assert_equal(common_subsequence_length(a, b), expected)
+    assert_equal(lcs_length(a, b), expected)
     var left = -1
     var right = -1
     for i in range(len(pairs)):
