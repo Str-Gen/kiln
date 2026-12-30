@@ -136,17 +136,18 @@ struct AddressablePairingHeap[
             raise PairingHeapError.empty
         return Self.Handle(WeakPointer[Self.Node](downgrade=self._root.value()))
 
-    def _owns(self, node: Self.Link) -> Bool:
-        var identity = node[].owner.copy()
-        while identity[].parent:
-            var parent = identity[].parent.value().copy()
-            identity = parent^
+    def _owns(self, identity: ArcPointer[_Owner]) -> Bool:
+        # The upgraded node owns the full chain. Borrow each parent
+        # without touching its reference counts. Strictly increasing
+        # ranks bound the depth by the logarithm of joined generations.
+        if identity[].parent:
+            return self._owns(identity[].parent.value())
         return identity is self._owner
 
     def contains(self, key: Self.Handle) -> Bool:
         """Check membership in O(1+log g) for g joined owner generations."""
         var node = key._node.try_upgrade()
-        return Bool(node) and self._owns(node.value())
+        return Bool(node) and self._owns(node.value()[].owner)
 
     def meld(mut self, mut donor: Self) raises PairingHeapError:
         """Transfer all entries from a distinct donor in O(1).
@@ -196,7 +197,7 @@ struct AddressablePairingHeap[
         var link = key._node.try_upgrade()
         if not link:
             raise PairingHeapError.expired
-        if not self._owns(link.value()):
+        if not self._owns(link.value()[].owner):
             raise PairingHeapError.foreign
         return link.take()
 

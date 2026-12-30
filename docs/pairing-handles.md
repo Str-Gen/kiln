@@ -60,7 +60,8 @@ can swap identities with their donors. A rank increase combines
 two groups of equal rank, so a group of rank r has seen at least
 2^r identity generations. Ranks strictly increase towards the root.
 For g generations in the handle's group, checking a live handle
-costs O(1+log g). Expired handles cost O(1). An expired node's weak
+costs O(1+log g). The parent walk borrows each identity and
+uses at most O(1+log g) stack. Expired handles cost O(1). An expired node's weak
 reference cannot refer to a new allocation at the same address.
 
 Live storage is O(1+n+u) for n entries and u retained identity
@@ -91,7 +92,8 @@ Splicing that slot to the successor repairs both directions.
 
 The lookup costs O(1+log g). Add O(1) link work on improvement or
 equivalence, or O(1+d) for d children on reduction, worst O(n).
-Scratch space is O(1). The operation allocates no new nodes.
+Link scratch is O(1) in addition to the lookup stack. The operation
+allocates no new nodes.
 
 ## F259 · Erase by handle
 
@@ -125,7 +127,7 @@ O(1+log g) stack.
   projection must neither retain the borrow nor change the queue.
   A stale or foreign key raises the same typed error as update
   without invoking project. O(1+log g) time plus the projection,
-  with constant scratch outside project.
+  with O(1+log g) lookup stack outside project.
 - `heap.clear()` drops every live value and expires its handles
   using the same iterative traversal as heap destruction. The heap
   stays usable. O(1+n+u) work and O(1+log g) release stack, O(1)

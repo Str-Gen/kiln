@@ -55,6 +55,10 @@ def test_empty_and_reuse() raises:
     assert_false(c.contains(key) or c.contains(fresh))
 
 
+def _value(x: Int) -> Int:
+    return x
+
+
 def test_balanced_merges_and_binary_heap() raises:
     var queues = List[Heap]()
     var keys = List[PairingHandle[Int]]()
@@ -76,6 +80,11 @@ def test_balanced_merges_and_binary_heap() raises:
                 assert_true(queues[i].contains(keys[k]))
                 assert_false(b.contains(keys[k]))
         step *= 2
+    for i in range(len(keys)):
+        var expected = (29 * (i // 7) + 13 * (i % 7)) % 31
+        assert_equal(queues[0].read(keys[i], _value), expected)
+        with assert_raises(error=PairingHeapError.foreign):
+            _ = queues[1].read(keys[i], _value)
     while len(std):
         assert_equal(len(queues[0]), len(std))
         assert_equal(queues[0].peek(), std.peek())
