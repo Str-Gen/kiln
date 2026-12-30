@@ -21,6 +21,7 @@ the buffer, even after clear. T may allocate independently.
 | `len(b)`, `b.capacity()` | Live count n and fixed C | O(1) |
 | `append(x)`, `appendleft(x)` | Consume x at the named end and return an Optional | O(1) |
 | `pop()`, `popleft()` | Transfer rightmost or leftmost out, raise unchanged if empty | O(1) |
+| `enqueue(x)`, `dequeue()` | Textbook queue names for `append` and `popleft` | O(1) |
 | [`rotate(steps)`](pointer-ring.md#f247--rotate-either-ring) | Positive right, negative left, empty unchanged | O(1) when full, otherwise O(1+shorter rotation) |
 | `b[i]` | Borrow with owner's mutability, raise outside [0,n) | O(1) |
 | `chunks()` | Two read-only contiguous spans in logical order, possibly empty | O(1) |

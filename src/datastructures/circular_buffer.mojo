@@ -136,6 +136,17 @@ struct CircularBuffer[T: Movable & Deinitable](
         """O(1) push left. Return displaced right, input at C=0, else None."""
         return self._push[True](value^)
 
+    def enqueue(mut self, var value: Self.T) -> Optional[Self.T]:
+        """Push right. Textbook queue name for append.
+
+        A full buffer accepts the value and returns the displaced oldest one.
+        """
+        return self.append(value^)
+
+    def dequeue(mut self) raises -> Self.T:
+        """Transfer the oldest value. Textbook queue name for popleft."""
+        return self.popleft()
+
     def _push[left: Bool](mut self, var value: Self.T) -> Optional[Self.T]:
         var cap = self.capacity()
         if cap == 0:
