@@ -1,7 +1,7 @@
 """Extended decimal64 values. See docs/decimal-special.md."""
 
 from std.collections import ImmSpan
-from .decimal64 import Decimal64, Decimal64Error, _MIN_Q, _MAX_Q
+from .decimal64 import Decimal64, Decimal64Error, _MIN_Q, _MAX_Q, _pow10
 
 
 enum DecimalKind(Equatable, ImplicitlyCopyable, Writable):
@@ -11,6 +11,20 @@ enum DecimalKind(Equatable, ImplicitlyCopyable, Writable):
     case infinity
     case quiet_nan
     case signaling_nan
+
+
+enum DecimalClass(Equatable, ImplicitlyCopyable, Writable):
+    """Sign-independent class. Both NaN kinds remain distinct."""
+
+    case zero
+    case subnormal
+    case normal
+    case infinity
+    case quiet_nan
+    case signaling_nan
+
+
+comptime _MIN_NORMAL = _MIN_Q + 15
 
 
 enum DecimalSpecialError(Equatable, ImplicitlyCopyable, Writable):
@@ -90,16 +104,45 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
         """Get the stored kind without quieting a signaling NaN."""
         return self._kind
 
+    def is_finite(self) -> Bool:
+        """Return True for zero, subnormal and normal values."""
+        return self._kind == DecimalKind.finite
+
+    def is_nan(self) -> Bool:
+        """Return True for either kind of NaN, preserving any signal."""
+        return (
+            self._kind == DecimalKind.quiet_nan
+            or self._kind == DecimalKind.signaling_nan
+        )
+
+    def is_infinite(self) -> Bool:
+        """Return True only for either signed infinity."""
+        return self._kind == DecimalKind.infinity
+
+    def classify(self) -> DecimalClass:
+        """Classify by magnitude, including cohorts of the smallest normal."""
+        if self.is_finite():
+            if self._magnitude == 0:
+                return DecimalClass.zero
+            var q = Int(self._exponent)
+            if q < _MIN_NORMAL and self._magnitude < Int(
+                _pow10(_MIN_NORMAL - q)
+            ):
+                return DecimalClass.subnormal
+            return DecimalClass.normal
+        if self.is_infinite():
+            return DecimalClass.infinity
+        if self._kind == DecimalKind.quiet_nan:
+            return DecimalClass.quiet_nan
+        return DecimalClass.signaling_nan
+
     def is_negative(self) -> Bool:
         """Get the sign bit, also for zero and NaNs."""
         return self._negative
 
     def payload(self) -> Optional[Int]:
         """Get the NaN payload, including zero, or None for other kinds."""
-        if (
-            self._kind == DecimalKind.quiet_nan
-            or self._kind == DecimalKind.signaling_nan
-        ):
+        if self.is_nan():
             return self._magnitude
         return None
 
@@ -184,3 +227,88 @@ struct ExtendedDecimal64(ImplicitlyCopyable, Writable):
         writer.write("NaN")
         if self._magnitude:
             writer.write(self._magnitude)
+
+
+@fieldwise_init
+struct DecimalClassCounts(ImplicitlyCopyable):
+    """One exact count for each decimal class, independent of sign."""
+
+    var zeros: Int
+    var subnormals: Int
+    var normals: Int
+    var infinities: Int
+    var quiet_nans: Int
+    var signaling_nans: Int
+
+    def _add(mut self, c: DecimalClass):
+        if c == DecimalClass.normal:
+            self.normals += 1
+        elif c == DecimalClass.zero:
+            self.zeros += 1
+        elif c == DecimalClass.subnormal:
+            self.subnormals += 1
+        elif c == DecimalClass.infinity:
+            self.infinities += 1
+        elif c == DecimalClass.quiet_nan:
+            self.quiet_nans += 1
+        else:
+            self.signaling_nans += 1
+
+
+def decimal_class_counts[
+    width: Int = 1
+](values: ImmSpan[ExtendedDecimal64, _]) -> DecimalClassCounts:
+    """Count classes in O(n) time and O(width) space, allocating nothing.
+
+    Accept width 1 (scalar), 2, 4, 8 or 16. Borrow without modification,
+    return zeros on empty input, and keep both NaN classes distinct.
+    """
+    comptime assert width in (1, 2, 4, 8, 16), "invalid decimal class width"
+    var counts = DecimalClassCounts(0, 0, 0, 0, 0, 0)
+    var i = 0
+    comptime if width > 1:
+        comptime V = SIMD[.int, width]
+        comptime M = SIMD[.bool, width]
+        var zero = V(0)
+        var normal = V(0)
+        var subnormal = V(0)
+        var infinity = V(0)
+        var quiet = V(0)
+        while len(values) - i >= width:
+            var mag = V(0)
+            var threshold = V(0)
+            var finite = M(fill=False)
+            var inf = M(fill=False)
+            var qnan = M(fill=False)
+            comptime for lane in range(width):
+                var x = values[i + lane]
+                mag[lane] = x._magnitude
+                threshold[lane] = Int(
+                    _pow10(max(0, _MIN_NORMAL - Int(x._exponent)))
+                )
+                finite[lane] = x.is_finite()
+                inf[lane] = x.is_infinite()
+                qnan[lane] = x._kind == DecimalKind.quiet_nan
+            zero += (finite & mag.eq(0)).cast[.int]()
+            normal += (finite & mag.ge(threshold)).cast[.int]()
+            subnormal += (finite & mag.gt(0) & mag.lt(threshold)).cast[.int]()
+            infinity += inf.cast[.int]()
+            quiet += qnan.cast[.int]()
+            i += width
+        counts.zeros = Int(zero.reduce_add())
+        counts.normals = Int(normal.reduce_add())
+        counts.subnormals = Int(subnormal.reduce_add())
+        counts.infinities = Int(infinity.reduce_add())
+        counts.quiet_nans = Int(quiet.reduce_add())
+        counts.signaling_nans = (
+            i
+            - counts.zeros
+            - counts.normals
+            - counts.subnormals
+            - counts.infinities
+            - counts.quiet_nans
+        )
+    while i < len(values):
+        counts._add(values[i].classify())
+        i += 1
+    return counts

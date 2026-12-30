@@ -11472,3 +11472,14 @@ unary negation for negative specials. Compare kind, sign bit,
 `read_payload` (zero outside NaNs) and finite `quantexpd64`
 (zero outside finite values). Require exact native text round
 trips independently. All 137,240 fields agreed.
+
+For E302 use `detail/cmath/fpclassify.hpp`, splitting the NaN
+class with `issignaling`. Seed the same recurrence with 20261230.
+For each sign and quantum in E301 order visit zero and, for
+p = 10⁰…10¹⁵, magnitudes p, 10p−1 and p + (next state mod 9p).
+Use unsigned coefficients and explicit sign. After each sign's
+finite values append its infinity and quiet then signaling
+NaNs at payloads 0 and 10¹⁵−1. Compare class, `isfinite`,
+`isinf` and `isnan` for all 75,274 values. All 301,096 fields
+agreed. Cross-check the six class totals at widths 1, 2, 4,
+8 and 16 separately and require width three to fail compilation.

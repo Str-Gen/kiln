@@ -66,3 +66,34 @@ classifiers and formatting. Kiln's finite decimal64 is the direct
 overlap for the finite fields. Run `pixi run test-decimal-special`
 and `pixi run example-decimal-special` for the
 [checks](../tests/test_decimal_special.mojo).
+
+## E302 · Classification
+
+`is_finite()`, `is_infinite()` and `is_nan()` partition the
+input domain. `classify()` returns a `DecimalClass` of `zero`,
+`subnormal`, `normal`, `infinity`, `quiet_nan` or `signaling_nan`.
+These observations have constant cost, ignore the sign and
+preserve signaling NaNs. They do not perform binary conversion.
+
+The smallest normal is 10⁻³⁸³. For a finite nonzero magnitude
+m × 10ᑫ, compare m against 10^max(0,−383−q). With q ≥ −398 this
+takes a single lookup among sixteen powers. The test respects
+every representation of the same number. Zero is separate.
+
+`decimal_class_counts[width](values)` borrows an immutable span,
+returning six Int fields `zeros`, `subnormals`, `normals`,
+`infinities`, `quiet_nans` and `signaling_nans` in a
+`DecimalClassCounts`. Empty inputs give all zeros. The scalar
+default uses `classify()`. Widths 2, 4, 8 and 16 gather fields
+of full groups, evaluate five disjoint masks and subtract their
+counts from the prefix length to obtain the signaling count.
+Each partial sum is bounded by the span length. Process any
+remaining elements individually. This takes O(n) worst-case
+time and O(width) temporary space without heap allocation,
+alignment assumptions or retained references.
+
+The [tests](../tests/test_decimal_classify.mojo) compare shared
+predicates with the pinned binary `std.math` classifiers on
+common categories. Decimal subnormal limits use a separate
+digit-count model. Run `pixi run test-decimal-classify` and
+`pixi run example-decimal-classify`.
