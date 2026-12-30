@@ -132,6 +132,26 @@ struct OrderedSplitters[Order: SampleOrder](Copyable, Movable):
         """
         return _bucket_counts(self.cuts(), values, Self._before)
 
+    def scatter(self, values: MutSpan[Self.Key, _]) -> List[Int]:
+        """Stably group values in place and return b+1 bucket boundaries.
+
+        All boundaries are zero on empty input. Positions can change.
+        O(b+n(1+log b)) work, n temporary indices, no record copies.
+        """
+        return _scatter_keys(self.cuts(), values, Self._before)
+
+    def scatter[
+        U: Movable
+    ](
+        self, values: MutSpan[U, _], *, key: Some[def(U) raises -> Self.Key]
+    ) raises -> List[Int]:
+        """Group as above with one key call per record, in input order.
+
+        No calls for empty input. Errors leave positions intact. Supports
+        move-only records and adds only the projection costs.
+        """
+        return _scatter_projected(self.cuts(), values, Self._before, key)
+
 
 def _bucket_counts[
     T: AnyType
@@ -214,10 +234,7 @@ struct SampleSplitters[
         All boundaries are zero on empty input. Positions can change.
         O(b+n(1+log b)) work, n temporary indices, no record copies.
         """
-        var labels = List[Int](capacity=len(values))
-        for i in range(len(values)):
-            labels.append(self.bucket(values[i]))
-        return _distribute(values, labels^, self.bucket_count())
+        return _scatter_keys(self.cuts(), values, Self._before)
 
     def scatter[
         U: Movable
@@ -229,10 +246,33 @@ struct SampleSplitters[
         No calls for empty input. Errors leave positions intact. Supports
         move-only records and adds only the projection costs.
         """
-        var labels = List[Int](capacity=len(values))
-        for i in range(len(values)):
-            labels.append(self.bucket(key(values[i])))
-        return _distribute(values, labels^, self.bucket_count())
+        return _scatter_projected(self.cuts(), values, Self._before, key)
+
+
+def _scatter_keys[
+    T: Movable
+](
+    cuts: ImmSpan[T, _], values: MutSpan[T, _], less: Some[def(T, T) -> Bool]
+) -> List[Int]:
+    var labels = List[Int](capacity=len(values))
+    for i in range(len(values)):
+        labels.append(_bound_index(cuts, values[i], less))
+    return _distribute(values, labels^, len(cuts) + 1)
+
+
+def _scatter_projected[
+    T: Movable & Deinitable, U: Movable
+](
+    cuts: ImmSpan[T, _],
+    values: MutSpan[U, _],
+    less: Some[def(T, T) -> Bool],
+    key: Some[def(U) raises -> T],
+) raises -> List[Int]:
+    # Finish all fallible work before the first record transfer.
+    var labels = List[Int](capacity=len(values))
+    for i in range(len(values)):
+        labels.append(_bound_index(cuts, key(values[i]), less))
+    return _distribute(values, labels^, len(cuts) + 1)
 
 
 def _distribute[

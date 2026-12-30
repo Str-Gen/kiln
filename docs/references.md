@@ -13213,3 +13213,10 @@ with spinsort, advance one cursor across the cuts for each record
 in sorted order and assign the resulting bucket to its original
 position. Compare the full histogram and all input-order labels.
 All 15,480 plans agreed, including empty and repeated-cut buckets.
+
+F363 uses the F362 labels. Apply stable spinsort by label to a
+fresh copy of the original records for each plan. Compare cumulative
+endpoints beginning at zero and the complete sequence of tags.
+Discard the initial control run which sorted the input in place
+across successive policies. With a fresh source, all 15,480 cases
+agreed. Independently grouping the F362 labels gave the same traces.

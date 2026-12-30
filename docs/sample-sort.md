@@ -180,3 +180,22 @@ zeros for empty buckets. Empty input yields all zeros. Use
 O(b+n(1+log b)) work and O(1) space beyond the result. Both
 operations borrow inputs without mutation or retaining references.
 Each comparison has the cost of the supplied order policy.
+
+## F363 · Group records by comparator
+
+`plan.scatter(values)` and `plan.scatter(values, key=project)`
+stably group keys or move-only records into comparator buckets.
+Use a mutable span. The projection borrows a record and returns
+an owned key. It is called once per record in input order. On
+error, prior projection effects remain and all records retain
+their positions. Empty input makes no calls.
+
+Return b+1 offsets starting at zero and ending at n. The half-open
+range between offsets i and i+1 holds bucket i. Empty buckets
+share adjacent offsets, including an all-zero result on empty
+input. The [F299 distribution](#f299--scatter-into-contiguous-buckets)
+assigns increasing destinations in input order, then applies the
+permutation without copying records. Positions and borrows into
+the records may change. Storage outside the span is untouched.
+Use O(b+n(1+log b)) work and O(n) scratch beyond the offsets,
+excluding user comparisons, projections and record operations.
