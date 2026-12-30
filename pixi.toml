@@ -1197,6 +1197,7 @@ example-e-series = { depends-on = [
     "example-csr-transpose-solve",
     "example-csr-batch-solve",
     "example-circular-convolution",
+    "example-circular-correlation",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1568,6 +1569,7 @@ test-e-series = { depends-on = [
     "test-csr-transpose-solve",
     "test-csr-batch-solve",
     "test-circular-convolution",
+    "test-circular-correlation",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1843,6 +1845,8 @@ example-csr-batch-solve = "mojo run --fp-mode contract=off -I src examples/csr_b
 test-csr-batch-solve = "mojo run --fp-mode contract=off -I src tests/test_csr_batch_solve.mojo"
 example-circular-convolution = "mojo run --fp-mode contract=off -I src examples/circular_convolution.mojo"
 test-circular-convolution = "mojo run --fp-mode contract=off -I src tests/test_circular_convolution.mojo"
+example-circular-correlation = "mojo run --fp-mode contract=off -I src examples/circular_correlation.mojo"
+test-circular-correlation = "mojo run --fp-mode contract=off -I src tests/test_circular_correlation.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

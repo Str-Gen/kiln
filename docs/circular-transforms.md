@@ -41,3 +41,18 @@ constant workspace beyond the plan and output. One-shot
 calls also allocate the plan. Empty inputs take O(1).
 See the [periodic smoother](../examples/circular_convolution.mojo)
 and [direct sums](../tests/test_circular_convolution.mojo).
+
+## E370 · Circular cross-correlation
+
+`circular_correlation[w](a, b)`, `plan.correlate(a, b)`
+and `plan.correlate_into(a, b, dst)` use the E369 lengths,
+ownership, errors and costs. The unnormalized sum at
+lag k is a[j] b[(j+k) mod n] summed over one period.
+A copy of a delayed by k samples in b therefore aligns
+at k. Replacing a[j] by a[(−j) mod n] in the convolution
+gives exactly this sum by the substitution i = −j mod n.
+Perform the reversal while loading the scaled input.
+Lag zero stays at index zero.
+
+See the [delay estimate](../examples/circular_correlation.mojo)
+and [sign and symmetry tests](../tests/test_circular_correlation.mojo).

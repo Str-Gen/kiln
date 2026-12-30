@@ -12809,3 +12809,8 @@ at the original period against Kiln's packed square and
 time-domain fold. Allow 10⁻¹¹ times the larger of one
 and the product of the absolute input sums. All 442,392
 outputs passed within 5.76×10⁻¹⁷ on that scale.
+
+For E370 conjugate the first spectrum in the E369
+procedure before multiplication. The positive lag
+advances b. All 442,392 outputs passed at the same
+tolerance within 3.47×10⁻¹⁷ on the same scale.

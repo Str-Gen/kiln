@@ -444,14 +444,28 @@ def _peak(x: ImmSpan[Float64, _]) raises FFTError -> Float64:
     return peak
 
 
-def _embed(mut outbuf: List[Float64], x: ImmSpan[Float64, _], e: Int):
+def _sample[
+    reverse: Bool, cyclic: Bool
+](x: ImmSpan[Float64, _], j: Int) -> Float64:
+    comptime if reverse:
+        comptime if cyclic:
+            return x[0] if j == 0 else x[len(x) - j]
+        else:
+            return x[len(x) - 1 - j]
+    else:
+        return x[j]
+
+
+def _embed[
+    reverse: Bool = False, cyclic: Bool = False
+](mut outbuf: List[Float64], x: ImmSpan[Float64, _], e: Int):
     if -1022 <= -e <= 1023:
         var scale = ldexp(Float64(1), Int32(-e))
         for j in range(len(x)):
-            outbuf[j] = x[j] * scale
+            outbuf[j] = _sample[reverse, cyclic](x, j) * scale
     else:
         for j in range(len(x)):
-            outbuf[j] = _rescale(x[j], -e)
+            outbuf[j] = _rescale(_sample[reverse, cyclic](x, j), -e)
     for j in range(len(x), len(outbuf)):
         outbuf[j] = 0
 
@@ -496,7 +510,7 @@ struct ConvolutionPlan[width: Int = 4](Movable):
             im.unsafe_store[width=w](i, (a + a) * b)
 
     def _compute[
-        cyclic: Bool = False
+        cyclic: Bool = False, correlate: Bool = False
     ](
         mut self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _], count: Int
     ) raises FFTError:
@@ -519,7 +533,7 @@ struct ConvolutionPlan[width: Int = 4](Movable):
         # of the circular square of (a+i*b) is twice the desired product.
         var ea = Int(frexp(x)[1])
         var eb = Int(frexp(y)[1])
-        _embed(self._data.real, a, ea)
+        _embed[correlate, cyclic](self._data.real, a, ea)
         _embed(self._data.imag, b, eb)
         self._roots.transform_permuted[False](self._data)
         var m = len(self._data.real)
@@ -631,12 +645,12 @@ struct CircularPlan[width: Int = 4](Movable, Sized):
         """Return the period in O(1)."""
         return self._n
 
-    def _compute(
-        mut self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
-    ) raises FFTError:
+    def _compute[
+        correlate: Bool = False
+    ](mut self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]) raises FFTError:
         if len(a) != self._n or len(b) != self._n:
             raise FFTError.length
-        self._product._compute[True](a, b, self._n)
+        self._product._compute[True, correlate](a, b, self._n)
 
     def convolve(
         mut self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
@@ -660,9 +674,42 @@ struct CircularPlan[width: Int = 4](Movable, Sized):
 
         Raise length on a destination mismatch. O(1) space beyond the plan.
         """
+        self._write[False](a, b, dst)
+
+    def correlate(
+        mut self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
+    ) raises FFTError -> List[Float64]:
+        """Borrow n real samples each. Return an owned n-point correlation.
+
+        Lag k sums a[j]*b[(j+k) mod n]. Same errors and O(n log(1+n))
+        time as convolve. Constant scratch beyond the plan.
+        """
+        self._compute[True](a, b)
+        return self._product._result(self._n)
+
+    def correlate_into(
+        mut self,
+        a: ImmSpan[Float64, _],
+        b: ImmSpan[Float64, _],
+        dst: MutSpan[Float64, _],
+    ) raises FFTError:
+        """As correlate, writing a disjoint n-sample destination on success.
+
+        Raise length on a destination mismatch. O(1) space beyond the plan.
+        """
+        self._write[True](a, b, dst)
+
+    def _write[
+        correlate: Bool
+    ](
+        mut self,
+        a: ImmSpan[Float64, _],
+        b: ImmSpan[Float64, _],
+        dst: MutSpan[Float64, _],
+    ) raises FFTError:
         if len(dst) != self._n:
             raise FFTError.length
-        self._compute(a, b)
+        self._compute[correlate](a, b)
         for i in range(self._n):
             dst[i] = self._product._data.real[i]
 
@@ -683,3 +730,21 @@ def circular_convolution[
         return List[Float64]()
     var plan = CircularPlan[width](len(a))
     return plan.convolve(a, b)
+
+
+def circular_correlation[
+    width: Int = 4
+](a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]) raises FFTError -> List[
+    Float64
+]:
+    """Borrow equal real sequences. Return their owned circular correlation.
+
+    Two empty inputs give empty. Otherwise use CircularPlan.correlate
+    with its errors and n <= 2^52. O(1+n log(1+n)) time and O(1+n) space.
+    """
+    if len(a) != len(b):
+        raise FFTError.length
+    if not len(a):
+        return List[Float64]()
+    var plan = CircularPlan[width](len(a))
+    return plan.correlate(a, b)

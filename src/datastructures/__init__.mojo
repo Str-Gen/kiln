@@ -1448,6 +1448,7 @@ from .fourier import (
     linear_convolution,
     CircularPlan,
     circular_convolution,
+    circular_correlation,
 )
 from .jacobi import jacobi, jacobi_many
 from .spherical_harmonic import spherical_harmonic, spherical_harmonic_many
