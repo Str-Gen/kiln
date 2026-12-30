@@ -1,9 +1,6 @@
 """INFO streams over borrowed UTF-8. See docs/property-info.md."""
 
-from std.bit import count_trailing_zeros
-from std.collections import ImmSpan
-from ._lane_mask import _lane_mask
-from ._lane_search import _Equals, _find_lane
+from ._lane_search import _Equals, _find_lane, _Hits
 from .property_tree import PropertyKind, PropertyTree
 from .stable_partition import LanePredicate
 
@@ -86,49 +83,6 @@ struct _Delimiter[run: _Run](LanePredicate):
             return c.eq(0) | c.eq(10) | c.eq(34) | c.eq(92)
         else:
             return c.eq(0) | c.eq(10)
-
-
-struct _Hits[width: Int](Movable):
-    # Scans monotonically with the same predicate and byte span.
-    # Retain other hits from a group when the first one was consumed.
-    var after: Int
-    var pending: UInt64
-
-    def __init__(out self):
-        self.after = 0
-        self.pending = 0
-
-    @inline(.always)
-    def next[
-        P: LanePredicate
-    ](mut self, data: ImmSpan[UInt8, _], start: Int, test: P) -> Int:
-        comptime assert P.dtype == DType.uint8
-        var i = start
-        comptime if Self.width > 1:
-            var src = data.unsafe_ptr()
-            while True:
-                while self.pending:
-                    var pos = (
-                        self.after
-                        - Self.width
-                        + Int(count_trailing_zeros(self.pending))
-                    )
-                    self.pending &= self.pending - 1
-                    # An escaped byte is content even if the mask marks it.
-                    if pos >= start:
-                        return pos
-                i = max(self.after, start)
-                if i > len(data) - Self.width:
-                    break
-                # SAFETY: the entire group fits. UInt8 requires only byte alignment.
-                var group = src.unsafe_load[width=Self.width](i)
-                self.after = i + Self.width
-                self.pending = _lane_mask(
-                    test.matches[Self.width](
-                        rebind[SIMD[P.dtype, Self.width]](group)
-                    )
-                )
-        return i + _find_lane[1, True](data[i:], test)
 
 
 def _space(c: UInt8) -> Bool:

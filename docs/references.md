@@ -12299,3 +12299,29 @@ or indexing (0 in the width column), the Mojo view (1) and the
 Boost composition above (−2). Use max(3, ⌊65536/n⌋) repetitions.
 The allocation probes use the same cases with one then two
 repetitions of a single measured sample, no warmup.
+
+## XML property trees
+
+Use [Boost.PropertyTree](https://github.com/boostorg/property_tree/tree/7a7b02b09d38c542ff84d10c14eafdabc21105f1)
+at `7a7b02b09d38c542ff84d10c14eafdabc21105f1` under the
+[Boost Software License 1.0 and common build protocol](#boostgraph-augmentation-and-clustering).
+Relevant files under `include/boost/property_tree/` are `xml_parser.hpp`,
+`detail/rapidxml.hpp`, `detail/xml_parser_read_rapidxml.hpp`,
+`detail/xml_parser_flags.hpp`, `detail/xml_parser_write.hpp` and
+`detail/xml_parser_utils.hpp`. The comparison targets legal common
+inputs. The [XML specification](https://www.w3.org/TR/REC-xml/)
+defines character validity, names, references and normalization.
+Boost accepts some unknown entities and mismatches, and preserves
+some literal whitespace that XML normalizes. Check those cases
+independently. Pinned Mojo StringSpan supplies byte slices and UTF-8
+iteration, with `chr` as a reference for decoded scalars. No XML
+parser was identified in the pinned standard library.
+
+For F313 enumerate triples over `a`, é, 東京, 🙂, the five
+predefined references, decimal references 9, 10, 13 and 00032,
+hexadecimal references 41, D7FF and e000, decimal 128578,
+hexadecimal 10FFFF and `&amp;lt;`. Put the same concatenation in
+a double-quoted attribute and in character data on x. Compare
+Boost `read_xml` against `unescape_xml` at widths 16 and 32. Fold
+each byte length then decoded UTF-8 bytes, text first, using
+h ← 65599h + field from zero modulo 2⁶⁴. All 6,859 rows matched.

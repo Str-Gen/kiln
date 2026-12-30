@@ -1156,6 +1156,7 @@ from .bounded_selection import (
     consume,
     consume_if,
 )
+from .property_xml import XMLError, unescape_xml
 from .property_tree import (
     PropertyTree,
     PropertyKind,
