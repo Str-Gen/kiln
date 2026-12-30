@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E320 and
-F001–F204. The next groups are [spherical paths](../prompts/e-persistent.md#wave-81--spherical-paths)
+for supported subsets and gaps by module. Kiln implements E001–E324 and
+F001–F204. The next groups are [threshold tails](../prompts/e-persistent.md#wave-82--threshold-tails)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -71,6 +71,7 @@ are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
 | [Sparse matrix transforms](../prompts/e-persistent.md#wave-78--sparse-matrix-transforms) | E309–E312 [Signed diagonals, scaling and transposed products](e-series/review-wave78.md) | [Ordering and storage](sparse-transforms.md) |
 | [Adaptive Rosenbrock integration](../prompts/e-persistent.md#wave-79--adaptive-rosenbrock-integration) | E313–E316 [Trial solves, feedback and cubic snapshots](e-series/review-wave79.md) | [Ownership and error control](rosenbrock-control.md) |
 | [Orthogonal polygon overlays](../prompts/e-persistent.md#wave-80--orthogonal-polygon-overlays) | E317–E320 [Parity rings, counted rectangles and region algebra](e-series/review-wave80.md) | [Exact set operations](orthogonal-overlay.md) |
+| [Spherical paths](../prompts/e-persistent.md#wave-81--spherical-paths) | E321–E324 [Distance, headings and great-circle projections](e-series/review-wave81.md) | [Spherical route geometry](spherical-paths.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed

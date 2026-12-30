@@ -166,6 +166,10 @@ Check each numerical contract for floating-point options such as
 | [Measure an intersection](orthogonal-overlay.md) | `example-orthogonal-intersection` |
 | [Subtract a courtyard](orthogonal-overlay.md) | `example-orthogonal-difference` |
 | [Compare floor plans](orthogonal-overlay.md) | `example-orthogonal-xor` |
+| [Measure spherical distances](spherical-paths.md) | `example-spherical-distance` |
+| [Find departure and arrival headings](spherical-paths.md) | `example-spherical-bearing` |
+| [Sample a transpacific arc](spherical-paths.md) | `example-spherical-interpolation` |
+| [Project onto a short route](spherical-paths.md) | `example-cross-track` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
