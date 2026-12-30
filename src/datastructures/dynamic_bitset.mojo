@@ -346,6 +346,29 @@ struct DynamicBitSet(Copyable, Movable, Sized):
         self._check_size(other)
         return _count_words[width, True](Span(self._words), Span(other._words))
 
+    def intersects[width: Int = 1](self, other: Self) -> Bool:
+        """Test for a shared one. Empty gives False. Lengths may differ.
+
+        Read-only, including aliases. O(1+min(k1,k2)) worst-case work,
+        O(width) scratch. Power-of-two width through 64, scalar default.
+        """
+        comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid block width"
+        var n = min(len(self._words), len(other._words))
+        var end = n - n % width
+        var a = self._words.unsafe_ptr()
+        var b = other._words.unsafe_ptr()
+        # SAFETY: both word arrays cover [0, end). Zero padding in
+        # the shorter operand excludes any bits outside its length.
+        for i in range(0, end, width):
+            var x = a.unsafe_load[width=width, alignment=8](i)
+            var y = b.unsafe_load[width=width, alignment=8](i)
+            if (x & y).reduce_or() != 0:
+                return True
+        for i in range(end, n):
+            if self._words[i] & other._words[i]:
+                return True
+        return False
+
     def any(self) -> Bool:
         """Return whether a bit is set, O(k); empty returns False."""
         for i in range(len(self._words)):

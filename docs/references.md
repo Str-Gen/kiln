@@ -13295,3 +13295,43 @@ blocks from the F365 stream, and checks size, count, any and
 the F365 checksum. For msb_first reverse each block with a C++
 bit loop before Boost append. Use a range offset by one word,
 native width eight and both orders. All 34,320 observations agreed.
+
+F368 uses all pairs of lengths m, n from zero through 257. In
+the first set keep indices congruent to one modulo three. In the
+second keep every other position and every index at least m.
+Compare intersects in each direction, repeat after setting the
+second set's last bit if present and test the first set against
+itself. All 66,564 five-decision traces agreed.
+
+### Bit growth timing procedure
+
+Run [bit_growth.mojo](../benchmarks/bit_growth.mojo) and the
+[Boost.DynamicBitset control](#dynamic-bitset-growth-and-intersection)
+with the [shared settings](f-series/verification.md). For n of 1,
+17, 257, 4,099 and 65,539 words, use n consecutive F365 values
+after one unused word. For construction consume the full result
+through a compiler barrier and check the length followed by bits
+at zero, half the length rounded down and the last position,
+doubling and adding each bit. Include destruction. For draining,
+prepare a separate packed copy per repetition before timing.
+Multiply by 65599 and add each popped bit in order, starting at
+zero modulo 2⁶⁴. Use max(1,2048 div n) repetitions for pushing
+all bits low first (mode 0) and draining (1).
+
+Append the whole word span to an empty owner (2) or to thirteen
+ones (3, 4). Mode 4 uses msb_first. Compose Boost append with a
+[Boost.Iterator](https://github.com/boostorg/iterator/tree/9340e6ebdf17e487faf990b9d2ec7abd6cbac180)
+transform iterator from the same superproject at
+`9340e6ebdf17e487faf990b9d2ec7abd6cbac180`, Boost Software
+License 1.0, `include/boost/iterator/transform_iterator.hpp`.
+Swap adjacent bits, pairs and nibbles within bytes and reverse
+the eight bytes. Use max(2,65536 div n) repetitions.
+
+Prebuild 64n−3 ones opposite a bitset 71 positions longer with
+one bit set at index 64n−3. Check intersections after additionally
+setting bit zero (5), the last shared bit (6) or neither (7).
+Consume the Boolean. Use 65,536 repetitions for an immediate match
+and max(4,262144 div n) otherwise. Sum results over repetitions
+for every mode. Labels give native width or −2 for Boost. Test all
+seven widths for modes 2–7. For native allocation probes use n of
+17 and 257 and one sample at one then two repetitions.

@@ -182,3 +182,19 @@ Use O(width) scratch and add m words. Geometric List growth gives
 O(1+m) amortized work in an append sequence starting from empty.
 A reallocation with k existing words can take O(1+k+m) time and
 peak space. The input need only live through this call.
+
+## F368 · Detect a shared bit
+
+`a.intersects[width](b)` returns true exactly when both bitsets
+have a one at the same logical index. Different lengths are valid.
+An empty operand gives false. The bitsets may alias and remain
+unchanged. No borrow escapes. As for append, supported widths
+are powers of two from 1 through 64, with a scalar default.
+
+Check pairs of words through the shorter storage. Zero padding in
+the shorter operand excludes any bits beyond the common prefix.
+Reduce each full group of pairwise ANDs by OR, returning early on
+a nonzero result. Finish the remaining words individually. Use
+O(width) scratch and no allocation. For a fixed width, take O(1)
+time for an immediate match, O(1+min(k₁,k₂)) in the worst case
+for word counts k₁ and k₂.
