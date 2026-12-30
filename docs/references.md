@@ -12264,3 +12264,40 @@ absolute CDF errors were below 0.002200 for Kiln
 and 0.002153 for Boost. For supplied inputs compare
 the defining expression independently in Mojo. A
 separate build at width three must fail.
+
+## Boost.Charconv hexadecimal floats
+
+Use [Boost.Charconv](https://github.com/boostorg/charconv/tree/cca644c37d2b1d39e347fbea0766d0e328d4a6f5)
+from Boost `b814cc4b177ee46477139c5a2f4e9af5c80b4e43`
+under BSL-1.0, with its headers and `src/to_chars.cpp`,
+`src/to_chars_float_impl.hpp`, `src/from_chars.cpp` and
+`src/from_chars_float_impl.hpp`. Compile the corresponding
+implementation with the panel in the same pinned header
+tree as the [integer checks](#boostcharconv-128-bit-integers).
+For E341 use `boost::charconv::to_chars` with
+`chars_format::hex`, unspecified precision and 128-byte
+scratch. Compare every output byte. Repeat at Kiln
+widths 1, 4 and 8, including uppercase against the
+capitalized scalar result.
+
+Let M be the fraction mask. For each finite exponent
+field and both signs use fractions 0, 1, 2, 3, M,
+M−1, M−2, ⌊M/2⌋, ⌊M/2⌋+1, 0x1400, 0xabc000 & M
+and 0x51230. Then start unsigned 64-bit state at
+20261230 and repeat 131,072 times, setting
+s = 6364136223846793005s + 1442695040888963407
+modulo 2⁶⁴. Use the high 32 bits for binary32.
+Skip infinities and NaNs.
+
+Of 136,658 binary32 strings, direct Boost output
+differed at 290 negative subnormals. In
+`src/to_chars_float_impl.hpp`, `extract_exp` shifts
+the word including its sign. The subsequent zero
+field check in `to_chars_hex` misses these subnormals.
+For bits 0x80000001 Boost wrote `-1.000002p-127`.
+The exact value is −2⁻¹⁴⁹, or `-0.000002p-126`.
+Formatting the magnitude with the same unmodified
+Boost code and supplying the sign separately matched
+all 136,658 strings. The native oracle independently
+rescales exact dyadics and extracts digits by repeated
+multiplication by sixteen and standard library `hex`.

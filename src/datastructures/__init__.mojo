@@ -655,6 +655,7 @@ from .decimal import (
 )
 from .crc import CRC, CRCSpec, CRCModel, CRCError, CRC32, CRC32C, CRC64ECMA
 from .hex_codec import HexError, hex_encode, hex_decode
+from .hex_float import hex_float_string, HexFloatError
 from .integer_text import (
     IntegerTextError,
     parse_integer,

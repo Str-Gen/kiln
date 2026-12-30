@@ -322,3 +322,18 @@ Boost.Random draws.
 | E338 | Noncentral F and log ratio draws. | Keep the original normalization and verify both tails. |
 | E339 | Noncentral beta proportions and complementary shares. | Verify paired replay, extreme asymmetry and quantiles. |
 | E340 | Signed noncentral Student draws. | Check normal shifts, central streams and sign probabilities. |
+
+## Wave 86 · Hexadecimal floating point
+
+Preserve finite IEEE encodings, including the sign
+of zero, in a compact byte representation. Share
+integer digit primitives. Compare exact formatting
+and parsing with Boost.Charconv. Use independent
+arithmetic and bit models to resolve disagreements.
+
+| ID | Contract | Check |
+|---|---|---|
+| E341 | Exact binary32 string in lower or upper case. | Every exponent, all fraction positions, signed subnormals and zeros. |
+| E342 | Exact binary64 string using the same API. | Extreme exponents, neighboring doubles, trailing nibbles and sign. |
+| E343 | Atomic bounded writes for both types. | All short capacities, offset buffers, guards and nonfinite errors. |
+| E344 | Prefix parser rounded once to the target type. | Ties, overflow, subnormals, long mantissas and exact round trips. |

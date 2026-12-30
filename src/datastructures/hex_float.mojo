@@ -1,0 +1,104 @@
+"""Exact hexadecimal text for finite binary floating-point values."""
+
+from std.bit import count_trailing_zeros
+from std.collections import MutSpan
+from std.memory import bitcast
+from .integer_text import _count, _write
+
+
+union HexFloatError(Equatable, ImplicitlyCopyable, Writable):
+    """A hexadecimal floating-point conversion failed."""
+
+    case nonfinite()
+
+
+def _width[width: Int]():
+    comptime assert width in (1, 4, 8), "invalid hexadecimal float width"
+
+
+@fieldwise_init
+struct _Parts(ImplicitlyCopyable):
+    var negative: Bool
+    var leading: UInt8
+    var fraction: UInt64
+    var places: Int
+    var exponent: Int
+    var digits: Int
+
+    def length(self) -> Int:
+        return (
+            3
+            + Int(self.negative)
+            + Int(self.places != 0)
+            + self.places
+            + self.digits
+        )
+
+    def write[width: Int, upper: Bool](self, dst: MutSpan[UInt8, _]):
+        # The caller guarantees length() bytes. Integer digit groups
+        # fill the entire supplied slice, preserving leading zeros.
+        var i = Int(self.negative)
+        if self.negative:
+            dst[0] = 45
+        dst[i] = self.leading + 48
+        i += 1
+        if self.places:
+            dst[i] = 46
+            i += 1
+            var tail = dst[i : i + self.places]
+            comptime if width == 8:
+                if self.places < 8:
+                    _write[4, upper](self.fraction, 16, tail)
+                else:
+                    _write[8, upper](self.fraction, 16, tail)
+            else:
+                _write[width, upper](self.fraction, 16, tail)
+            i += self.places
+        dst[i] = 80 if upper else 112
+        dst[i + 1] = 45 if self.exponent < 0 else 43
+        _write[1, False](
+            UInt64(abs(self.exponent)), 10, dst[i + 2 : i + 2 + self.digits]
+        )
+
+
+def _parts[dtype: DType](x: Scalar[dtype]) raises HexFloatError -> _Parts:
+    comptime assert dtype == DType.float32, "expected binary32"
+    var bits = bitcast[.uint32](x)
+    var field = Int((bits >> 23) & 255)
+    if field == 255:
+        raise HexFloatError.nonfinite()
+    # Six complete hex digits retain 23 fraction bits and one low zero.
+    var fraction = UInt64(bits & 0x7FFFFF) << 1
+    var exponent = max(field, 1) - 127
+    var places = 0
+    if fraction:
+        var drop = Int(count_trailing_zeros(fraction)) // 4
+        places = 6 - drop
+        fraction >>= UInt64(4 * drop)
+    elif field == 0:
+        exponent = 0
+    return _Parts(
+        bits >> 31 != 0,
+        UInt8(field != 0),
+        fraction,
+        places,
+        exponent,
+        _count(UInt64(abs(exponent)), 10),
+    )
+
+
+def hex_float_string[
+    dtype: DType, //, width: Int = 1, upper: Bool = False
+](value: Scalar[dtype]) raises HexFloatError -> String:
+    """Return owned exact ASCII text for a finite binary32 value.
+
+    Preserve signed zero. O(1) work and space for fixed precision.
+    Width 1, 4 or 8 bounds the digit group. Use upper for capitals.
+    No 0x prefix. Reject infinity and NaN with nonfinite().
+    """
+    _width[width]()
+    var parts = _parts(value)
+    var storage = Array[UInt8, 14](uninitialized=True)
+    parts.write[width, upper](Span(storage))
+    # Exactly this prefix was filled with ASCII digits and punctuation.
+    return String(unsafe_from_utf8=Span(storage)[: parts.length()])
