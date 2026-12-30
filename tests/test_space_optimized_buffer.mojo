@@ -134,5 +134,31 @@ def test_moves_and_destruction() raises:
         assert_equal(v, 1)
 
 
+def test_enqueue_and_dequeue() raises:
+    var q = SpaceOptimizedBuffer[Int](30)
+    with assert_raises():
+        _ = q.dequeue()
+    var state = UInt64(12)
+    var added = 0
+    var removed = 0
+    for _ in range(2000):
+        state = state * 6364136223846793005 + 1442695040888963407
+        if len(q) < 30 and (state >> 63 or added == removed):
+            assert_false(q.enqueue(added))
+            added += 1
+        else:
+            assert_equal(q.dequeue(), removed)
+            removed += 1
+        assert_equal(len(q), added - removed)
+
+
+def test_enqueue_displaces_oldest() raises:
+    var q = SpaceOptimizedBuffer[Int](2)
+    _ = q.enqueue(1)
+    _ = q.enqueue(2)
+    assert_equal(q.enqueue(3).value(), 1)
+    assert_equal(q.dequeue(), 2)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

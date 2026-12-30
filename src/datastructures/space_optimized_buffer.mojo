@@ -110,6 +110,17 @@ struct SpaceOptimizedBuffer[T: Movable & Deinitable](
         self._shrink()
         return value^
 
+    def enqueue(mut self, var value: Self.T) raises -> Optional[Self.T]:
+        """Push right. Textbook queue name for append.
+
+        A full buffer accepts the value and returns the displaced oldest one.
+        """
+        return self.append(value^)
+
+    def dequeue(mut self) raises -> Self.T:
+        """Move out the oldest value. Textbook queue name for popleft."""
+        return self.popleft()
+
     def clear(mut self) raises:
         """Destroy n values and restore the minimum reservation in O(n+1)."""
         self._buffer.clear()

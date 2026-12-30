@@ -62,7 +62,8 @@ has that many slots. At all times,
 victim at the logical limit. At zero capacity they return the input.
 Otherwise an insertion with space returns `None`. `pop` and `popleft`
 move out the last and first element respectively, raising on empty.
-Read or modify `q[i]` in O(1) with 0 ≤ i < len(q). Out-of-range
+`enqueue` and `dequeue` are the textbook queue names for `append` and
+`popleft`. Read or modify `q[i]` in O(1) with 0 ≤ i < len(q). Out-of-range
 access raises. `clear` destroys all live elements and restores the
 minimum reservation. Copying is available when T is copyable and
 duplicates the live elements into an equal reservation.
