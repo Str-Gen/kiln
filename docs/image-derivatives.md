@@ -123,3 +123,42 @@ Run `pixi run test-hessian-response` for the
 [direct box oracle](../tests/test_hessian_response.mojo)
 and `pixi run example-hessian-response` for
 [a saddle](../examples/hessian_response.mojo).
+
+## E348 · Harris corners
+
+`harris_response[lanes=4](image, radius=1, k=0.04)`
+reads a `SobelGradient` and returns a new row-major
+`List[Float64]`. Use the same centered windows,
+shape, radius, width and storage rules as E347.
+Choose finite k in [0,¼]. Invalid k or a negative
+radius raises `RasterError.invalid_kernel()`, even
+on empty input. There is no nonmaximum suppression
+or corner threshold.
+
+Sum dx², dx·dy and dy² across the box as A, B and C.
+Use (AC−B²−k(A+C)²)/S², the determinant of the
+mean structure tensor minus k times its squared
+trace. The implementation evaluates the penalty
+as (k × trace) × trace. In exact arithmetic a flat
+window scores zero, a nonzero rank-one tensor scores
+negative for positive k, and two equal positive
+eigenvalues score positive for k below ¼. Decisions
+near zero can be sensitive to binary64 rounding.
+
+The shared column filter asks its input for three
+entries per pixel. The gradient implementation forms
+them on demand by widening each first derivative
+to a signed 32-bit lane before multiplication.
+Each absolute product is at most 1,040,400. The
+fitting area limit is ⌊2^53/1040400⌋ to make each
+entry sum exact in binary64. The signed integer
+trace fits in 64 bits and converts once. The
+Hessian implementation loads the three planes
+directly and omits the trace calculation at compile
+time. Both methods have the same linear work bound
+and one-row auxiliary storage even at large radii.
+
+Run `pixi run test-harris-response` for the
+[direct tensor oracle](../tests/test_harris_response.mojo)
+and `pixi run example-harris-response` for
+[a corner and an edge](../examples/harris_response.mojo).

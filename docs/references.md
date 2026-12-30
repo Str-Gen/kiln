@@ -12418,3 +12418,18 @@ determinant of the box mean. Every product before
 that division is an exactly representable integer
 on this panel. All 949,536 binary64 encodings
 agreed exactly at all five Kiln widths.
+
+E348 uses E345 gradients and `compute_tensor_entries`.
+Check each binary32 tensor entry against the exact
+signed integer product first. Then call
+`compute_harris_responses` on these planes with
+the E347 kernels, a zeroed gray32f output and
+k = 0.04 in each target precision. Normalize in
+binary64 as for E347. Boost accumulates and scores
+in binary32. Independently sum the trace in binary64
+and divide by the window area to obtain T. Require
+absolute error ≤ 2×10^−6 T² + 10^−4, exact zeros
+at zero trace and matching native widths. All
+949,536 records passed with a maximum error below
+3.89×10^−8 T² at positive T. Native tests include
+a 99×99 window with an entry sum exceeding 2^32.

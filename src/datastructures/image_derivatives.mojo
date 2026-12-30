@@ -104,7 +104,27 @@ def _sobel[
             x += 1
 
 
-struct SobelGradient[lanes: Int = 8](Copyable, Movable):
+trait _Fields:
+    """Three symmetric matrix entries from a packed run of pixels."""
+
+    comptime _bound: Int
+    comptime _penalty: Bool
+
+    def width(self) -> Int:
+        ...
+
+    def height(self) -> Int:
+        ...
+
+    def _entries[
+        w: Int
+    ](self, at: Int) -> Tuple[
+        SIMD[.int64, w], SIMD[.int64, w], SIMD[.int64, w]
+    ]:
+        ...
+
+
+struct SobelGradient[lanes: Int = 8](Copyable, Movable, _Fields):
     """Owned unnormalized Sobel dx and dy planes in row-major order.
 
     Positive x points right and positive y down. Read a GrayView in
@@ -159,24 +179,24 @@ struct SobelGradient[lanes: Int = 8](Copyable, Movable):
         """Borrow all vertical differences in O(1), empty for no pixels."""
         return self._dy[:]
 
+    comptime _bound = 1020 * 1020
+    comptime _penalty = True
 
-trait _Fields:
-    """Three symmetric matrix entries from a packed run of pixels."""
-
-    comptime _bound: Int
-
-    def width(self) -> Int:
-        ...
-
-    def height(self) -> Int:
-        ...
-
+    @inline(.always)
     def _entries[
         w: Int
     ](self, at: Int) -> Tuple[
         SIMD[.int64, w], SIMD[.int64, w], SIMD[.int64, w]
     ]:
-        ...
+        # Widen signed differences before forming structure tensor entries.
+        # The box filter requests only complete runs within a packed row.
+        var dx = self._dx.unsafe_ptr().unsafe_load[width=w](at).cast[.int32]()
+        var dy = self._dy.unsafe_ptr().unsafe_load[width=w](at).cast[.int32]()
+        return (
+            (dx * dx).cast[.int64](),
+            (dx * dy).cast[.int64](),
+            (dy * dy).cast[.int64](),
+        )
 
 
 struct SobelHessian[lanes: Int = 8](Copyable, Movable, _Fields):
@@ -249,6 +269,7 @@ struct SobelHessian[lanes: Int = 8](Copyable, Movable, _Fields):
         return self._yy[:]
 
     comptime _bound = 8160
+    comptime _penalty = False
 
     @inline(.always)
     def _entries[
@@ -300,8 +321,15 @@ struct _Columns:
             self._add[1, add](data, base, x)
             x += 1
 
-    def write(
-        self, mut result: List[Float64], base: Int, side: Int, divisor: Float64
+    def write[
+        penalty: Bool
+    ](
+        self,
+        mut result: List[Float64],
+        base: Int,
+        side: Int,
+        divisor: Float64,
+        k: Float64,
     ):
         var a = Int64(0)
         var b = Int64(0)
@@ -317,14 +345,16 @@ struct _Columns:
                 a += self.sums[i + side] - self.sums[i]
                 b += self.sums[cols + i + side] - self.sums[cols + i]
                 c += self.sums[2 * cols + i + side] - self.sums[2 * cols + i]
-            result[base + x] = (
-                Float64(a) * Float64(c) - Float64(b) * Float64(b)
-            ) / divisor
+            var score = Float64(a) * Float64(c) - Float64(b) * Float64(b)
+            comptime if penalty:
+                var trace = Float64(a + c)
+                score -= k * trace * trace
+            result[base + x] = score / divisor
 
 
 def _response[
     F: _Fields, //, lanes: Int
-](data: F, r: Int) raises RasterError -> List[Float64]:
+](data: F, r: Int, k: Float64) raises RasterError -> List[Float64]:
     comptime assert lanes in (1, 2, 4, 8, 16), "invalid image response width"
     if r < 0:
         raise RasterError.invalid_kernel()
@@ -348,7 +378,7 @@ def _response[
         if y > r:
             sums.row[lanes, False](data, y - r - 1)
         sums.row[lanes, True](data, y + r)
-        sums.write(result, y * cols + r, side, divisor)
+        sums.write[F._penalty](result, y * cols + r, side, divisor, k)
     return result^
 
 
@@ -362,4 +392,21 @@ def hessian_response[
     fitting square whose area exceeds 2^53 // 8160 or storage limits.
     Read only. O(1+N) time and result space, O(1+columns) workspace.
     """
-    return _response[lanes](image, radius)
+    return _response[lanes](image, radius, 0)
+
+
+def harris_response[
+    w: Int, //, lanes: Int = 4
+](
+    image: SobelGradient[w], radius: Int = 1, k: Float64 = 0.04
+) raises RasterError -> List[Float64]:
+    """Return Harris scores of mean gradient outer products in row order.
+
+    Read only. Use a nonnegative radius, 0 <= k <= 1/4, and 1, 2, 4,
+    8 or 16 lanes. Zero incomplete windows. Reject fitting areas above
+    2^53 // 1040400 and unrepresentable buffers. O(1+N) work and
+    owned result space, O(1+columns) workspace. Empty for zero pixels.
+    """
+    if not (0 <= k <= 0.25):
+        raise RasterError.invalid_kernel()
+    return _response[lanes](image, radius, k)

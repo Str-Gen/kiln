@@ -147,7 +147,12 @@ from .color import (
     interleave_rgb,
     convert_color,
 )
-from .image_derivatives import SobelGradient, SobelHessian, hessian_response
+from .image_derivatives import (
+    SobelGradient,
+    SobelHessian,
+    hessian_response,
+    harris_response,
+)
 from .raster import (
     bilinear_resize,
     EdgeMode,
