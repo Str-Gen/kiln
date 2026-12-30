@@ -137,7 +137,11 @@ struct RootedForest(Copyable, Movable, Sized):
 
 
 struct BinaryLiftingLCA(Copyable, Movable):
-    """Static LCA index: O(n log(n+1)+1) build/copy/storage; no recursion."""
+    """Static LCA index: O(n log(n+1)+1) build/copy/storage; no recursion.
+
+    LevelAncestor answers ancestor queries, and EulerLCA lca queries, in O(1)
+    after an O(n+1) build.
+    """
 
     var _forest: RootedForest
     var _up: List[Int]

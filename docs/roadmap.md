@@ -507,7 +507,8 @@ No comparative performance result is claimed for any variant.
 `BinaryLiftingLCA` provides O(n log(n+1)+1) preprocessing/storage and
 O(log(n+1)) queries. `HeavyLightDecomposition` maps vertex paths and subtrees
 to ranges; `HeavyLightTree[M]` answers ordered, noncommutative path aggregates,
-subtree queries and point assignment in O(log(n+1)). See [contracts and validation](tree-queries.md). Boost comparison
+subtree queries and point assignment in O(log(n+1)). [`LevelAncestor`](level-ancestor.md)
+finds kth ancestors in O(1) after an O(n+1) build. See [contracts and validation](tree-queries.md). Boost comparison
 is deferred pending a suitable public counterpart; no speed claim is made.
 
 

@@ -3493,6 +3493,7 @@ test-horizon-blue1 = { depends-on = [
     "test-stable-meld-heap",
     "test-bucket-queue",
     "test-euler-lca",
+    "test-level-ancestor",
     "test-rerooted-sums",
     "test-lazy-path-sums",
     "test-virtual-tree",
@@ -3624,6 +3625,7 @@ example-horizon-blue1 = { depends-on = [
     "example-stable-meld-heap",
     "example-bucket-queue",
     "example-euler-lca",
+    "example-level-ancestor",
     "example-rerooted-sums",
     "example-lazy-path-sums",
     "example-virtual-tree",
@@ -3852,6 +3854,8 @@ test-bucket-queue = "mojo run -I src tests/test_bucket_queue.mojo"
 example-bucket-queue = "mojo run -I src examples/bucket_queue.mojo"
 test-euler-lca = "mojo run -I src tests/test_euler_lca.mojo"
 example-euler-lca = "mojo run -I src examples/euler_lca.mojo"
+test-level-ancestor = "mojo run -I src tests/test_level_ancestor.mojo"
+example-level-ancestor = "mojo run -I src examples/level_ancestor.mojo"
 test-rerooted-sums = "mojo run -I src tests/test_rerooted_sums.mojo"
 example-rerooted-sums = "mojo run -I src examples/rerooted_sums.mojo"
 test-lazy-path-sums = "mojo run -I src tests/test_lazy_path_sums.mojo"

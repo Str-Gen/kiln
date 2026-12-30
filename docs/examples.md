@@ -805,7 +805,8 @@ path reconstruction and explicit global negative-cycle behavior. See the
 queries. `HeavyLightTree[M]` supports ordered path/subtree aggregates and point
 assignment using SegmentTree; decomposition ranges also work with FenwickTree.
 See the [contract](tree-queries.md), `pixi run test-tree-queries`, and
-`pixi run example-tree-paths`.
+`pixi run example-tree-paths`. `LevelAncestor` returns the kth ancestor in
+O(1); see the [contract](level-ancestor.md) and `pixi run example-level-ancestor`.
 
 </details>
 

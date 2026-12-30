@@ -24,7 +24,9 @@ Invalid vertex IDs always raise, including every vertex query on an empty forest
   `position`, inverse `vertex_at`, and `subtree_range`. `len` is vertex count.
 - `BinaryLiftingLCA`: `ancestor(v,k)` returns an optional kth ancestor; k=0
   returns v, negative k raises, and beyond-root distances return None.
-  `lca(u,v)` returns None across components and v for `(v,v)`.
+  `lca(u,v)` returns None across components and v for `(v,v)`. For O(1)
+  queries after an O(n+1) build use [LevelAncestor](level-ancestor.md) for
+  ancestors and [EulerLCA](blue1/euler_lca.md) for common ancestors.
 - `HeavyLightDecomposition`: `position`, `subtree_range`, `lca(u,v)` with
   the same results as `BinaryLiftingLCA`, `forest()`, which borrows the
   topology until the decomposition moves or ends (`.copy()` gives an
