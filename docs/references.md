@@ -13460,3 +13460,9 @@ ui.mode. Take five entries with replacement from `X_HOST=top`,
 `X_HoSt=`, `X_FONT_NAME=a=b`, `X_FONT-NAME=x#y`, `X_uI.MoDe=abc`,
 `x_HOST=no`, `X_=also` and `OTHER=none`. Use prefix `X_`. All
 32,768 occurrence sequences agreed on size, names and values.
+
+F374 uses the same five-entry inputs. Map X_HOST and x_HOST to
+host, X_FONT_NAME and X_FONT-NAME to font-name and X_ to ui.mode.
+Skip other names with a missing result or an empty string. Check
+that each side calls the mapper exactly five times. All 32,768
+traces agreed. Native failure tests check the exact visited prefix.

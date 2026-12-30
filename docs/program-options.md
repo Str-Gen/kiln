@@ -238,3 +238,20 @@ O(1+B) work for B total input bytes plus pair count, assuming bounded hash-table
 load and ordinary hash distribution. Include prefix length in B.
 Use O(1+R) owned output for R bytes and records and O(1+L) scratch
 for maximum pair length L.
+
+## F374 · Map environment names
+
+Call `schema.environment(entries, map_name=mapper)` to provide a
+custom mapping. The callable borrows each input name as a String
+and returns an owned Optional of String. None and the empty string
+both skip the entry. Other results must be exact declared long
+names, without prefix stripping, lowercasing or alias matching.
+A callback may raise.
+
+Visit each reached pair exactly once, in encounter order, even
+for repeated or empty names. Check the mapped name and value
+before the next callback. On any failure stop, retain prior
+callback effects and return no partial source. There are no calls
+on empty input. F373 positions, ownership, flag and source-priority
+rules apply. Include returned names in its byte and scratch bounds
+and add callback costs. No input or callable is retained.

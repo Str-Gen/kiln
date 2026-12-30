@@ -573,6 +573,28 @@ struct OptionSchema(Copyable, Movable, Sized):
             self._setting(suffix.lower(), entries[i][1], i, result)
         return result^
 
+    def environment(
+        self,
+        entries: ImmSpan[Tuple[String, String], _],
+        *,
+        map_name: Some[def(String) raises -> Optional[String]],
+    ) raises -> OptionSource:
+        """Map names in order. Skip absent and empty names returned by map_name.
+
+        Call once for each reached pair, stopping on error. Keep previous
+        callback effects. Use exact declared names and F373 flag rules.
+        Expected linear cost in input and mapped bytes plus entry count
+        and calls. Empty returns an empty source. No borrows escape.
+        """
+        var result = OptionSource()
+        for i in range(len(entries)):
+            var key = map_name(entries[i][0])
+            if not key:
+                continue
+            if key.value().byte_length():
+                self._setting(key.value(), entries[i][1], i, result)
+        return result^
+
     def config(self, source: StringSpan) raises OptionError -> OptionSource:
         """Read assignments, sections and # comments from borrowed text.
 
