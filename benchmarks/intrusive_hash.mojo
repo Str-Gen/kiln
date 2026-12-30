@@ -30,9 +30,9 @@ def _case[digest: def(Int) thin -> UInt64](n: Int, pattern: Int) raises:
         var sums = [UInt64(0), UInt64(0), UInt64(0), UInt64(0)]
         var standard_ns = 0
         for _ in range(reps):
-            var table = IntrusiveHash[Int, Int, 1, origin_of(rows[0]), digest](
-                Span(rows), buckets=initial
-            )
+            var table = IntrusiveHash[
+                Int, Int, 1, origin_of(rows[0]), digest, grow=False
+            ](Span(rows), buckets=initial)
             var start = perf_counter_ns()
             var linked = 0
             for i in range(n):

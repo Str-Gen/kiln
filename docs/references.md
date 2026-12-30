@@ -10486,7 +10486,7 @@ and [borrows records](intrusive-hash.md) like Boost.
 ### Intrusive hash timing procedure
 
 Use the [driver](../benchmarks/intrusive_hash.mojo) and the F217
-hook setup with one active index. For n = 16, 256, 1024, 4096 and
+hook setup with one active index and `grow=False`. For n = 16, 256, 1024, 4096 and
 65536, payload i has key 331i mod n. Mode 10p + s uses p = 0 for
 n buckets and p = 1 for n/8 buckets, hashing x to
 11400714819323198485x mod 2⁶⁴. Through n = 1024 also use p = 2,

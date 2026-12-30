@@ -12,7 +12,9 @@ to the key. These fields use O(H) space per slot. Initialization moves
 in both arguments and takes O(H) work plus move costs.
 
 `IntrusiveHash(Span(rows), buckets=b)` claims a fixed mutable span and
-allocates b empty bucket heads for each hook. Default b is 8. Require
+allocates b empty bucket heads for each hook. Default b is 8. Each hook
+grows on its own as members arrive. For caller-managed buckets, as in
+Boost.Intrusive, set the last compile-time parameter to `grow=False`. Require
 b > 0 and a representable byte size per head array. Invalid counts
 raise `HookError.invalid_range`. Allocation must fit available memory.
 An overlapping claim raises `HookError.already_bound` before any slot
@@ -44,7 +46,8 @@ Return true on insertion and false on a conflicting key in another
 slot. Repeating the same slot raises `HookError.already_linked`.
 `unlink[h](i)` removes one linked slot or raises
 `HookError.wrong_owner` if detached. `clear[h]()` detaches the entire
-index, including the empty case. These operations preserve all other
+index, including the empty case. `delete[h](i)` is the textbook name
+for unlink. These operations preserve all other
 memberships and leave records in place. Invalid indices and rejected
 edits change nothing. Each key may therefore identify a different slot
 in each index.
@@ -57,13 +60,23 @@ bucket at digest mod b. Compare cached digests before key equality.
 Only after excluding a duplicate, prepend in constant time and repair
 the former head's backlink. Keeping both neighbors makes unlink by slot
 O(1) even under adversarial collisions. Neither unlink nor clear hashes
-keys. No edit copies payloads or allocates storage.
+keys. No edit copies payloads. Only a growing insertion allocates.
 
 For n linked records, insertion takes one hash and at most n equality
-checks. Under simple uniform hashing, expected work is O(1 + n/b)
-for constant-cost keys. Worst case is O(1 + n). Buckets do not grow
-automatically. Clear visits each bucket and each member once, taking
-O(b + n). All three operations use O(1) auxiliary space.
+checks. A new key that would leave more members than buckets first
+rehashes its hook to max(2b, n+1) buckets from the cached digests.
+Rejected insertions never resize. Slot numbers, addresses and other
+hooks stay fixed, but bucket numbers change. Since b at least doubles,
+the O(b + n) rebuilds sum to O(1) amortized per insertion. A rebuild
+after a caller's shrink is charged to that `rehash` call, which already
+visited every member. Load stays at most one, so under simple uniform
+hashing insertion takes expected amortized O(1) work for constant-cost
+keys. Worst case is O(1 + n).
+
+With `grow=False` buckets change only through `rehash`. Expected work
+is then O(1 + n/b), and insertion uses O(1) auxiliary space. Clear
+visits each bucket and each member once, taking O(b + n). Unlink and
+clear use O(1) auxiliary space.
 
 ## F219 · Lookup and buckets
 
@@ -71,11 +84,13 @@ O(b + n). All three operations use O(1) auxiliary space.
 · [Invalidation probe](../tests/compile_fail/intrusive_hash_stale.mojo)
 
 `find[h](key)` returns the matching slot or `None` if absent or empty.
+`search[h](key)` is its textbook name.
 `bucket[h](key)` returns the bucket number even on a miss. Both borrow
 the query for one hash only. Find traverses exactly the one possible
 chain up to a hit or its end. It checks full cached digests before key
 equality, so distinct keys with identical digests remain distinct.
-Use the insertion lookup bounds. Bucket computation costs O(1) plus
+With growth this takes expected O(1) work, otherwise O(1 + n/b), and
+O(1 + n) in the worst case. Bucket computation costs O(1) plus
 the hash.
 
 `bucket_slots[h](j)` borrows the current chain of slot numbers in
@@ -93,7 +108,8 @@ keys nor compares them. Both reject j outside [0,b) with
 [Example](../examples/intrusive_hash_rehash.mojo) · [Tests](../tests/test_intrusive_hash_rehash.mojo)
 
 `rehash[h](b)` requests exactly b buckets for index h, including a
-shrink below the member count. Validate b as at construction. An invalid
+shrink below the member count. With growth on, such a shrink lasts
+until the next new key. Validate b as at construction. An invalid
 request raises `HookError.invalid_range` without changing the table.
 Requesting the current count does no work beyond the check. Empty
 indices can grow or shrink. All slot numbers and addresses remain

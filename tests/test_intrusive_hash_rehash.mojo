@@ -19,7 +19,7 @@ def _collide(x: Int) -> UInt64:
 
 def _orders[
     h: Int
-](table: IntrusiveHash[Int, Int, 2, _, _]) raises -> List[Int]:
+](table: IntrusiveHash[Int, Int, 2, _, _, grow=_]) raises -> List[Int]:
     var slots = List[Int]()
     for group in range(table.bucket_count[h]()):
         for slot in table.bucket_slots[h](group):
@@ -35,9 +35,9 @@ def _resize[digest: def(Int) thin -> UInt64]() raises:
     for i in range(67):
         keys.append((37 * i) % 59)
         rows.append(Row(keys[i], i))
-    var table = IntrusiveHash[Int, Int, 2, origin_of(rows[0]), digest](
-        Span(rows), buckets=7
-    )
+    var table = IntrusiveHash[
+        Int, Int, 2, origin_of(rows[0]), digest, grow=False
+    ](Span(rows), buckets=7)
     var primary = Dict[Int, Int]()
     var other = Dict[Int, Int]()
     for i in range(59):

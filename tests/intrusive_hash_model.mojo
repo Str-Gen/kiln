@@ -8,7 +8,7 @@ from datastructures import IntrusiveHash
 def check_hash[
     V: Movable & Deinitable, //, h: Int
 ](
-    table: IntrusiveHash[Int, V, 2, _, _],
+    table: IntrusiveHash[Int, V, 2, _, _, grow=_],
     keys: List[Int],
     expected: Dict[Int, Int],
 ) raises:

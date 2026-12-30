@@ -61,12 +61,16 @@ struct IntrusiveHash[
     hooks: Int,
     o: MutOrigin,
     hash_key: def(K) thin -> UInt64 = _default_hash[K],
+    grow: Bool = True,
 ](Movable):
     """Borrow a fixed mutable record span for H independent unique indices.
 
     Keep record positions and keys stable. Equal keys must have equal
     hashes. Use pure hashing and equality. Invalid slot indices raise
     HookError.invalid_index. Operations affect hook zero by default.
+
+    Each hook doubles its buckets when its members would outnumber them.
+    Set grow to False to leave every bucket count to rehash.
     """
 
     var _nodes: MutSpan[HashNode[Self.K, Self.V, Self.hooks], Self.o]
@@ -166,13 +170,16 @@ struct IntrusiveHash[
         self._heads[hook][bucket] = i
 
     def insert[hook: Int = 0](mut self, i: Int) raises HookError -> Bool:
-        """Link slot i unless an equal key is present. Never grow the table.
+        """Link slot i unless an equal key is present.
 
         A linked slot raises already_linked. A different slot with the
         same key stays detached and returns False. An empty index accepts
-        any valid slot. Use O(1) space, one hash and expected O(1 + n/b)
-        work under uniform hashing, O(1 + n) worst case, for constant-cost
-        keys, n members and b buckets. Other hooks remain unchanged.
+        any valid slot. For constant-cost keys and n members, use one
+        hash and expected amortized O(1) work under uniform hashing,
+        O(1 + n) worst case. Growth reuses cached hashes, keeps slots and
+        records in place and invalidates bucket numbers. With grow=False
+        the expected work is O(1 + n/b) for b buckets, in O(1) space.
+        Other hooks remain unchanged.
         """
         if self.linked[hook](i):
             raise HookError.already_linked
@@ -182,6 +189,12 @@ struct IntrusiveHash[
             return False
         # The key and hash policy are identical for all memberships.
         self._nodes[i]._digest = digest
+        comptime if Self.grow:
+            var buckets = self.bucket_count[hook]()
+            if self._sizes[hook] >= buckets:
+                # A caller may have shrunk far below the member count.
+                self.rehash[hook](max(2 * buckets, self._sizes[hook] + 1))
+                bucket = self._bucket[hook](digest)
         self._prepend[hook](i, bucket)
         self._sizes[hook] += 1
         return True
@@ -203,6 +216,10 @@ struct IntrusiveHash[
             self._nodes[link.following]._links[hook].prev = link.prev
         self._nodes[i]._links[hook] = _Chain(_END, _END, _END)
         self._sizes[hook] -= 1
+
+    def delete[hook: Int = 0](mut self, i: Int) raises HookError:
+        """Detach a linked slot. Textbook name for unlink."""
+        self.unlink[hook](i)
 
     def clear[hook: Int = 0](mut self):
         """Detach all members of one index without touching other hooks.
@@ -237,12 +254,19 @@ struct IntrusiveHash[
 
         Borrow the key for one hash. With constant-time keys, uniform
         hashing and n members in b buckets, use expected O(1 + n/b)
-        work, O(1 + n) worst case and O(1) scratch.
+        work, O(1 + n) worst case and O(1) scratch. Growth keeps n <= b,
+        so this is expected O(1) unless a caller shrinks the table.
         """
         _check_hook[hook, Self.hooks]()
         var digest = Self.hash_key(key)
         var group = self._bucket[hook](digest)
         return _position(self._find[hook](key, digest, group))
+
+    def search[
+        hook: Int = 0
+    ](self, key: Self.K) -> Optional[Int] __accesses(imm Self.o):
+        """Return a slot or None on a miss. Textbook name for find."""
+        return self.find[hook](key)
 
     def bucket_slots[
         hook: Int = 0
@@ -276,6 +300,9 @@ struct IntrusiveHash[
 
     def rehash[hook: Int = 0](mut self, buckets: Int) raises HookError:
         """Set the exact bucket count, including on an empty index.
+
+        A count below the size lasts until the next insertion of a new
+        key, or for good with grow=False.
 
         Reject unrepresentable or nonpositive counts with invalid_range.
         Equal counts are a no-op. Other hooks and slot identities stay

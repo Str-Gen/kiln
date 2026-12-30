@@ -26,9 +26,9 @@ def test_all_bucket_contents() raises:
         keys.append((37 * i) % 83)
         rows.append(Row(keys[i], i))
     for b in [1, 2, 3, 5, 16, 29, 128]:
-        var table = IntrusiveHash[Int, Int, 2, origin_of(rows[0]), _identity](
-            Span(rows), buckets=b
-        )
+        var table = IntrusiveHash[
+            Int, Int, 2, origin_of(rows[0]), _identity, grow=False
+        ](Span(rows), buckets=b)
         for bad in [Int.min, -1, b, Int.max]:
             with assert_raises(error=HookError.invalid_index):
                 _ = table.bucket_size(bad)
@@ -111,9 +111,9 @@ def test_move_only_keys_and_digest_filter() raises:
     var rows = List[HashNode[_Key, Int]]()
     for i in range(51):
         rows.append(HashNode(_Key(i, hashes, comparisons), i))
-    var table = IntrusiveHash[_Key, Int, 1, origin_of(rows[0]), _digest](
-        Span(rows), buckets=1
-    )
+    var table = IntrusiveHash[
+        _Key, Int, 1, origin_of(rows[0]), _digest, grow=False
+    ](Span(rows), buckets=1)
     for i in range(51):
         assert_true(table.insert(i))
     assert_equal(hashes[], 51)
