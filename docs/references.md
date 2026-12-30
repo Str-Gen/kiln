@@ -13725,3 +13725,18 @@ and captures for the following twelve expressions.
 All 39,360 traces agreed. Native tests include the last captured
 a, sibling numbers, nearest enclosing numbered parent, a raw
 NUL alternative and 12,000 nested noncapturing groups.
+
+For F386 take all words of lengths zero to six over a, underscore,
+exclamation and NUL, least significant base-four digit first.
+Compare every disjoint capture span with the Boost iterator for
+these ten patterns.
+
+```text
+\b          \B          \b(\w+)\b           \b(a)\B     \B(a)\b
+(\B)!(\b)   \b(\w)(?:!|\b)   \B(!+)\B   (\b)\w+(\b)   \B(.)\B
+```
+
+All 54,610 traces agreed. Native checks exercise every individual
+byte, each absolute search start on short inputs and unaligned
+long searches at both sides of vector boundaries. The predicate
+uses the same ASCII word membership as the class escape.

@@ -7,8 +7,7 @@ from ._regex_compile import (
     _FORK,
     _CHOICE,
     _TAG,
-    _BEGIN,
-    _END,
+    _assertion_holds,
     _ANY,
 )
 from .byte_split import ByteRange
@@ -147,9 +146,7 @@ struct _CaptureWorkspace(Movable):
                                 spans[k].stop = i
                             pc = step.next
                             continue
-                        if (code == _BEGIN and i == 0) or (
-                            code == _END and i == len(data)
-                        ):
+                        if _assertion_holds(code, data, i):
                             pc = step.next
                             continue
                         if code == _ACCEPT and i == hit.stop:

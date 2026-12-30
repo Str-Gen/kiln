@@ -125,3 +125,21 @@ fragment preserves the expression language and branch priority.
 Nesting stays iterative. Ownership, empty input, search order
 and bounds follow the preceding sections and the
 [capture rules](regex-captures.md).
+
+## F386 · ASCII word boundaries
+
+Outside a class, `\b` tests the boundary at the current position
+without consuming input. It succeeds exactly when the byte on
+one side is in `\w` and the other is not. ASCII letters, digits
+and underscore are word bytes. Outside the complete input, use
+nonword sentinels. An absolute search start never changes the
+left neighbor. `\B` is the complement, so it matches on the
+empty input. Non-ASCII UTF-8 bytes and NUL are nonword bytes.
+
+Neither assertion can take a direct quantifier. Grouping and
+capturing the zero-width result are allowed. The class grammar
+still rejects these two escapes. For a literal backspace use
+`\x08`. All matching passes test the original input at the same
+absolute offset, including capture reconstruction. Each test
+costs constant time and space. Empty hits use the normal disjoint
+iteration rule, and failure leaves all borrowed inputs unchanged.

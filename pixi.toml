@@ -392,6 +392,7 @@ test-f-series = { depends-on = [
     "test-erase-children",
     "test-clone-subtree",
     "test-regex-noncapturing",
+    "test-regex-boundaries",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -779,6 +780,7 @@ example-f-series = { depends-on = [
     "example-erase-children",
     "example-clone-subtree",
     "example-regex-noncapturing",
+    "example-regex-boundaries",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1550,6 +1552,8 @@ test-clone-subtree = "mojo run -I src tests/test_clone_subtree.mojo"
 example-clone-subtree = "mojo run -I src examples/clone_subtree.mojo"
 test-regex-noncapturing = "mojo run -I src tests/test_regex_noncapturing.mojo"
 example-regex-noncapturing = "mojo run -I src examples/regex_noncapturing.mojo"
+test-regex-boundaries = "mojo run -I src tests/test_regex_boundaries.mojo"
+example-regex-boundaries = "mojo run -I src examples/regex_boundaries.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

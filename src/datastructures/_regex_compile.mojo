@@ -38,6 +38,33 @@ comptime _END = -4
 comptime _ANY = -5
 comptime _CHOICE = -6
 comptime _TAG = -7
+comptime _BOUNDARY = -8
+comptime _NONBOUNDARY = -9
+
+
+@inline(.always)
+def _word(c: Int) -> Bool:
+    return 48 <= c <= 57 or 65 <= c <= 90 or 97 <= c <= 122 or c == 95
+
+
+@inline(.always)
+def _assertion(code: Int) -> Bool:
+    return (
+        code == _BEGIN
+        or code == _END
+        or code == _BOUNDARY
+        or code == _NONBOUNDARY
+    )
+
+
+@inline(.always)
+def _assertion_holds(code: Int, data: ImmSpan[UInt8, _], i: Int) -> Bool:
+    if code == _BOUNDARY or code == _NONBOUNDARY:
+        # i is absolute even in the reverse and capture passes.
+        var left = i > 0 and _word(Int(data[i - 1]))
+        var right = i < len(data) and _word(Int(data[i]))
+        return (left != right) == (code == _BOUNDARY)
+    return (code == _BEGIN and i == 0) or (code == _END and i == len(data))
 
 
 @fieldwise_init
@@ -113,9 +140,8 @@ def _escaped(p: ImmSpan[UInt8, _], mut i: Int) raises RegexError -> Int:
 def _special(mut mask: BitSet[256], key: Int):
     var low = key | 32
     for i in range(256):
-        var word = 65 <= i <= 90 or 97 <= i <= 122 or i == 95
         var yes = (9 <= i <= 13 or i == 32) if low == 115 else (
-            48 <= i <= 57 or (low == 119 and word)
+            _word(i) if low == 119 else 48 <= i <= 57
         )
         if yes != (key < 97):
             mask.set(i)
@@ -177,6 +203,9 @@ struct _Program(Copyable, Movable):
         if c == 91:
             c = 256 + len(self.masks)
             self.masks.append(_class(p, i))
+        elif c == 92 and i + 1 < len(p) and (p[i + 1] == 98 or p[i + 1] == 66):
+            c = _BOUNDARY if p[i + 1] == 98 else _NONBOUNDARY
+            i += 2
         elif c == 92:
             c = _escaped(p, i)
             if c >= 256:
@@ -304,7 +333,7 @@ struct _Program(Copyable, Movable):
             else:
                 term = self._atom(p, i)
             if i < len(p) and _quantifier(p[i]):
-                if c == 94 or c == 36:
+                if c != 41 and _assertion(self.states[term.entry].code):
                     raise RegexError.quantifier(i)
                 term = self._repeat(term, p[i], c == 41 and not reverse)
                 i += 1

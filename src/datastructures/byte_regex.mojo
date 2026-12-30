@@ -11,6 +11,8 @@ from ._regex_compile import (
     _FORK,
     _CHOICE,
     _TAG,
+    _assertion,
+    _assertion_holds,
     _BEGIN,
     _END,
     _ANY,
@@ -59,7 +61,7 @@ def _entry_bytes(
         seen[pc] = -2
         var state = program.states[pc]
         var c = state.code
-        if c == _TAG or c == _BEGIN or c == _END:
+        if c == _TAG or _assertion(c):
             stack.append(state.next)
         elif c == _CHOICE or c == _FORK:
             stack.append(state.next)
@@ -143,7 +145,7 @@ def _scan[
                         stack.append(step.other)
                         pc = step.next
                         continue
-                    if (code == _BEGIN and i == 0) or (code == _END and i == n):
+                    if _assertion_holds(code, data, i):
                         pc = step.next
                         continue
                     if code == _ACCEPT:
