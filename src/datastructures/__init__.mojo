@@ -1167,6 +1167,7 @@ from .tuple_calls import (
     bind_front,
     fused,
     tuple_join,
+    tuple_pairs,
     unpack,
 )
 from .sequence_builder import BuilderError, SequenceBuilder

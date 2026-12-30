@@ -37,3 +37,19 @@ Joining, copying the view, reading its length and accessing a field
 each take constant time and space. The view stores two pointers.
 Compile-time type concatenation and index selection perform no
 field copies, transfers, allocation or run-time branching.
+
+## F355 · Traverse pairs of fields
+
+`tuple_pairs(left, right, visit)` requires tuples of equal arity n.
+For each index i in ascending order call `visit[i](left[i], right[i])`
+with two borrows. Each pair can have different types. Use the
+corresponding tuple's `Ts[i]` in the callback signature. The
+compile-time index permits a separate operation at each position.
+Empty inputs perform no calls. A thrown error escapes immediately.
+Effects through the failing call remain visible. Neither tuple is
+consumed or modified, and the same tuple may be passed twice.
+
+The unrolled loop visits each pair exactly once on success. It
+does O(1+n) work, stores no result array and uses O(1) runtime
+scratch outside the visitor. Generated calls scale with arity.
+Keep the inputs unchanged for the duration of the operation.

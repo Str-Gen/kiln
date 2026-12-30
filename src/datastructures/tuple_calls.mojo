@@ -234,3 +234,24 @@ def tuple_join[
     the final use of the view or its fields. Neither operand is consumed.
     """
     return {Pointer(to=left), Pointer(to=right)}
+
+
+comptime _At[P: __TupleLike, i: Int] = TypeList[
+    Trait=AnyType, P.__element_types
+]()[i]
+
+
+def tuple_pairs[
+    A: __TupleLike,
+    B: __TupleLike,
+    F: def[i: Int](left: _At[A, i], right: _At[B, i]) raises,
+](left: A, right: B, visit: F) raises:
+    """Visit borrowed field pairs in order, stopping at the first error.
+
+    Require equal arity n at compile time. No calls on empty tuples.
+    Keep prior effects on failure. O(1+n) time and O(1) runtime storage
+    outside visit. No fields are moved or invalidated.
+    """
+    comptime assert _Arity[A] == _Arity[B], "unequal tuple arities"
+    comptime for i in range(_Arity[A]):
+        visit[i](rebind[_At[A, i]](left[i]), rebind[_At[B, i]](right[i]))

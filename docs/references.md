@@ -13083,3 +13083,9 @@ for_each. Join in both orders, double the prefix, prepend an
 empty tuple to the suffix, append one to the prefix and join
 two empty tuples. All 393,216 records matched. Also compare
 with consuming Tuple.concat on fresh copies in native tests.
+
+F355 pairs each triple with its one-field cyclic left rotation.
+Use Fusion zip and for_each. Starting at zero, update a checksum
+as 17 times the old value plus 257 times the first field plus the
+second. Throw after position zero, one or two or finish normally.
+All 262,144 call counts and ordered prefix checksums agreed.
