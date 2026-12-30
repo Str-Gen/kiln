@@ -12,6 +12,8 @@ union DOTError(Equatable, ImplicitlyCopyable, Writable):
     case unterminated_string(Int)
     case unterminated_comment(Int)
     case no_parent()
+    case index(Int)
+    case short_chain()
 
 
 enum DOTTokenKind(Equatable, ImplicitlyCopyable, Writable):

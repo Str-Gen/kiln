@@ -65,3 +65,44 @@ adds the cost of scanning its capacity. Snapshots take time and space
 linear in retained map capacity plus copied text. Memory holds the
 three maps, active history and marks plus retained container capacity.
 There is no full schema copy on scope entry.
+
+## F335 · Named nodes and chains
+
+`DOTTopology(directed, strict=False)` starts with zero nodes and
+edges. It owns all data and copies deeply. The O(1) accessors
+`directed()`, `strict()`, `node_count()` and `edge_count()` report
+the chosen options and logical sizes. `index(name)` returns a dense
+ID or None. IDs follow first appearance and distinguish exact UTF-8
+spellings, including empty names. Use `node(i)` and `edge(i)` for
+read-only records. End these borrows before any mutation, move or
+drop. Both require zero-based indices below the corresponding count
+or raise `DOTError.index(i)`. They take O(1) time and space.
+
+`add_node(name, defaults, attrs)` returns the ID. Copy node defaults
+only on first creation and then apply explicit attributes.
+`add_chain(names, defaults, attrs)` requires at least two names and
+rejects shorter inputs before mutation. It creates missing nodes
+from left to right with current node defaults. Each consecutive pair
+gets the edge defaults and explicit attributes. Return the number of
+new edges. Both operations borrow all inputs for the call. The last
+two parameters default to empty settings.
+
+Ordinary graphs preserve loops and parallel edges in encounter order.
+In strict mode index the ordered pair for directed edges or the pair
+of sorted IDs for undirected edges. A repeated pair keeps its original
+orientation, position and defaults. Apply only the new explicit
+attributes. A loop has one possible pair. Thus each strict index
+entry points to precisely the first occurrence of that connection.
+
+`adjacency()` returns an independent [adjacency list](graph-storage.md)
+in O(1+V+E) time and space, preserving incidence order. Include one
+reverse incidence for each undirected non-loop. Require representable
+sizes. As in CLRS fourth edition §20.1, an isolate retains an empty row.
+
+For ordinary hashing expect O(1+name bytes) per lookup. For m supplied
+names expect amortized O(1+m) work plus their total bytes and all
+dictionary scanning and copying, including defaults and explicit
+attributes applied to each record. Colliding keys can require a full
+table scan. New nodes and edges use O(1) amortized words per record
+plus owned names, attributes and dictionary capacity. An individual
+growth can relocate an entire list or rebuild a hash table.

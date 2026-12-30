@@ -12716,3 +12716,22 @@ and node y=q with edge x=j and y=p. Apply at the root, in a child,
 in a grandchild and again at the root. Record an arc on two new
 nodes after each change and after leaving the grandchild. All 4,096
 sequences agreed on x and y for each source and arc.
+
+For F335 compare ordinary graph and digraph chains through Boost's
+`parse_graphviz_from_string`. Compare node identity by name because
+Boost's node table is sorted. Check edge order, attributes, loops
+and duplicates. Strict mode is tested separately against the
+[DOT language](https://graphviz.org/doc/info/lang.html). Boost's
+`do_edge` suppresses loops, checks only an ordered pair even when
+undirected and discards later explicit attributes for duplicates.
+Kiln updates a single connection in that case.
+For each orientation use every seven-name chain over a, b and c.
+Set node x=q, edge y=w and chain z=b. Check the distinct node count
+and each edge's source name, target name, source x and edge y and z.
+All 4,374 chains agreed.
+
+The sixteen F333 lexemes in order are `StRiCt`, `GRAPH`, `digraph`,
+`nOdE`, `Edge`, `subgraph`, `N7`, `-2.`, `.5`, `"node"`,
+`"x" + "y"`, `"a\\"b"`, `{`, `}`, `--` and `->`. Separate the
+first two terms by a block comment and the last two by a line comment
+and LF. All 4,096 token sequences agreed.
