@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E252 and
-F001–F204. The next groups are [sampling from existing laws](../prompts/e-numerics.md#wave-64--sampling-from-existing-laws)
+for supported subsets and gaps by module. Kiln implements E001–E256 and
+F001–F204. The next groups are [alternative expansions and quadrature](../prompts/e-numerics.md#wave-65--alternative-expansions-and-quadrature)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -53,6 +53,7 @@ are complete. The [next numerical queue](../prompts/e-numerics.md) covers E233�
 | [Conditioning and convergence](../prompts/e-numerics.md#wave-61--conditioning-and-convergence) | E241–E244 [sum and evaluation conditioning, AGM and centered fractions](e-series/review-wave61.md) | [Exact rounding and budgets](conditioning.md) |
 | [Exact counting](../prompts/e-numerics.md#wave-62--exact-counting) | E245–E248 [factorials, signed products, binomial coefficients and Fibonacci numbers](e-series/review-wave62.md) | [Bit budgets and word costs](exact-counting.md) |
 | [Uniform splines and vector curves](../prompts/e-numerics.md#wave-63--uniform-splines-and-vector-curves) | E249–E252 [cardinal basis, quadratic and quintic interpolation and vector barycentric curves](e-series/review-wave63.md) | [Knot and derivative conventions](uniform-splines.md) |
+| [Sampling from existing laws](../prompts/e-numerics.md#wave-64--sampling-from-existing-laws) | E253–E256 [Laplace, Cauchy, lognormal and hyperexponential draws](e-series/review-wave64.md) | [Open units, order and tails](law-sampling.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed
