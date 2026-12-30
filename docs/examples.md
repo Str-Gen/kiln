@@ -129,6 +129,10 @@ Check each numerical contract for floating-point options such as
 | [Permute a heterogeneous tuple](tuple-calls.md#f294--permute-owned-arguments) | `example-tuple-permutation` |
 | [Bind a tuple of arguments](tuple-calls.md#f295--bind-a-tuple-prefix) | `example-tuple-partial` |
 | [Adapt a function to one tuple](tuple-calls.md#f296--fuse-the-call-signature) | `example-tuple-fused` |
+| [Choose midpoint samples](sample-sort.md#f297--choose-reproducible-splitters) | `example-sample-splitters` |
+| [Count values in ordered bands](sample-sort.md#f298--count-values-by-bucket) | `example-bucket-counts` |
+| [Group movable records by key](sample-sort.md#f299--scatter-into-contiguous-buckets) | `example-sample-scatter` |
+| [Sort tagged rows with a worker budget](sample-sort.md#f300--sort-by-projected-scalar-keys) | `example-sample-sort` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
