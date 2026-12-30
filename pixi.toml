@@ -390,6 +390,7 @@ test-f-series = { depends-on = [
     "test-reverse-children",
     "test-sort-children",
     "test-erase-children",
+    "test-clone-subtree",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -775,6 +776,7 @@ example-f-series = { depends-on = [
     "example-reverse-children",
     "example-sort-children",
     "example-erase-children",
+    "example-clone-subtree",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1542,6 +1544,8 @@ test-sort-children = "mojo run -I src tests/test_sort_children.mojo"
 example-sort-children = "mojo run -I src examples/sort_children.mojo"
 test-erase-children = "mojo run -I src tests/test_erase_children.mojo"
 example-erase-children = "mojo run -I src examples/erase_children.mojo"
+test-clone-subtree = "mojo run -I src tests/test_clone_subtree.mojo"
+example-clone-subtree = "mojo run -I src examples/clone_subtree.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

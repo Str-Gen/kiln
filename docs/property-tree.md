@@ -167,3 +167,24 @@ For d direct children, b bytes of their names and r total removed
 nodes, use expected O(1+d+b+r) time and O(1+d+b+r) worst-case
 scratch, plus destruction costs. Charge extra comparisons for hash
 collisions as in F381. The arena can reuse vacant slots.
+
+## F384 · Clone a detached subtree
+
+`tree.clone_subtree(position)` returns a new independent
+PropertyTree. Its unnamed root owns the selected node's data
+and serialization hint. The incoming name belongs to the old
+parent's child list and is omitted. Each descendant keeps its
+name, data, kind and sibling order, including repeated names.
+Cloning a leaf gives one node. Cloning the root is equivalent to
+`tree.copy()`. Stale or foreign positions raise
+`PropertyError.invalid_node` without changing the source.
+
+No position is shared between the two trees. Either tree can
+be edited, moved or dropped independently. A stack of old and
+new parent pairs drives copying, so a deep chain uses no recursive
+calls. Append children to each new parent in source order. The
+new slot assigned at append points back to the new parent. Defer
+the new child pair for processing exactly when it has descendants.
+This copies each included node once and no siblings of the selected
+root. Expected O(n+b) time and storage for the n copied nodes and
+b copied string bytes, plus extra collision comparisons as in F381.

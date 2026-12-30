@@ -13662,3 +13662,37 @@ erase_children including the direct match count, complete surviving
 sequence and each nested value. All 15,680 traces agreed. Native
 fixtures also check every removal mask over eight siblings, slot
 reuse, repeated index updates and a chain of 30,000 descendants.
+
+F384 makes each F381 row a subtree with data section and a sibling
+with the same incoming name. Copy the first subtree with the
+ptree copy constructor or clone_subtree. Clear or drop the original
+and compare root data and all nested fields. All 3,920 traces agreed.
+The native suite additionally clones all 512 possible starting
+positions in a tree built using the LCG in test_clone_subtree
+and checks a 30,000-deep chain.
+
+### Property edit timing procedure
+
+Use [property_edits.mojo](../benchmarks/property_edits.mojo) and
+the [same Boost controls](#property-tree-sibling-edits) with the
+[shared settings](f-series/verification.md). For n of 7, 31, 32,
+65, 257 and 4,099, give each row i a literal decimal name 7i mod 13,
+data 100000+i and a child z with data i. For modes 10–13 prefix
+each row name with 64 copies of x. No random seed. Each sample
+uses max(1, floor(768/n)) repetitions.
+
+Prepare one fresh copy per repetition before timing the edits.
+Time reverse (0), stable name sort (1) and erasure of all rows
+whose name is the prefix followed by 0 (2). For Boost sort use
+the fixed-width data as the secondary ascending order, preserving
+the input order of ties. Boost sorts its sequenced index. Mojo
+sorts IDs and maintains first-match lookup. For mode 3 time
+cloning from the prebuilt root and destroying each result. Modes
+10–13 follow the same procedure with the longer keys.
+
+Consume the edited object across a compiler barrier. Start with
+the direct erase count (zero for other modes), multiply by 65599
+and add child count. Repeat for each byte of a copy of the first
+and last child data if present. Sum results modulo 2^64. Reduced
+allocation runs use n of 7 and 32 with one sample and one then
+two repetitions. Counts include building all fresh inputs.

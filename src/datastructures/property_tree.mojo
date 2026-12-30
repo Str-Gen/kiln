@@ -94,17 +94,31 @@ struct PropertyTree(Copyable, Movable, Sized):
     def __init__(out self, *, copy: Self):
         """Iteratively copy n live nodes and b string bytes in expected O(n+b).
         """
-        self = Self(copy._node(0).value.copy(), kind=copy._node(0).kind)
-        var stack: List[Tuple[Int, Int]] = [(0, 0)]
+        self = copy._clone(0)
+
+    def clone_subtree(self, position: SlotKey) raises PropertyError -> Self:
+        """Copy the selected node into a fresh tree with an unnamed root.
+
+        Validate the position first. A leaf gives a one-node tree.
+        Copy data, hints and ordered descendants with new positions.
+        Expected O(n+b) time and storage for n nodes and b string bytes.
+        """
+        return self._clone(self._index(position))
+
+    def _clone(self, root: Int) -> Self:
+        ref start = self._node(root)
+        var result = Self(start.value.copy(), kind=start.kind)
+        var stack: List[Tuple[Int, Int]] = [(root, 0)]
         while stack:
             var (old, fresh) = stack.pop()
-            for j in copy._node(old).children:
-                ref item = copy._node(j)
-                var slot = self._append(
+            for j in self._node(old).children:
+                ref item = self._node(j)
+                var slot = result._append(
                     fresh, item.key.copy(), item.value.copy(), item.kind
                 )
                 if item.children:
                     stack.append((j, slot))
+        return result^
 
     def __len__(self) -> Int:
         """Count live nodes including the root in O(1)."""
