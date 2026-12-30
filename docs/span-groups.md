@@ -69,3 +69,31 @@ follow F309. A full pass takes O(n+1) time and O(1) scratch,
 excluding any client operations.
 
 [Example](../examples/adjacent_pairs.mojo) · [Tests](../tests/test_adjacent_pairs.mojo)
+
+## F312 · Flatten one level
+
+`flatten(rows)` accepts a span of lists, a chunk view or a window
+view. It borrows the row storage and all yielded cells. It visits
+rows in order, skipping empty rows, and visits each row from left
+to right. No input rows or only empty rows give no elements.
+Overlapping windows yield repeated references. Mutable lists or
+chunks allow writes through a reference. Keep both outer and inner
+storage live, with no row replacements or size changes throughout
+the traversal.
+
+Construction, view copies and starting a cursor cost O(1) time
+and space. The cursor stores the next row and column. Exhausting
+a row advances the row index once and resets the column to zero.
+Thus a step takes O(e+1) time when it crosses e empty or exhausted
+rows. All r rows with n logical cells take O(1+r+n) time in total
+and O(1) scratch. `bounds()` reports zero and unknown until it
+reaches the end, then exact zero. Exhaustion is permanent.
+
+`count()` sums row lengths in O(1+r) time, raising
+`ViewError.size_overflow` on an unrepresentable total. Subscript i
+subtracts lengths through the row containing i and returns a
+reference with the source origin. Raise `index_out_of_bounds` for
+a negative or missing index. This costs O(1+r) time and O(1)
+scratch. Use iteration for a full traversal.
+
+[Example](../examples/flatten.mojo) · [Tests](../tests/test_flatten.mojo)

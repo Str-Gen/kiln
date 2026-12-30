@@ -318,6 +318,7 @@ test-f-series = { depends-on = [
     "test-sliding-windows",
     "test-chunks",
     "test-adjacent-pairs",
+    "test-flatten",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -631,6 +632,7 @@ example-f-series = { depends-on = [
     "example-sliding-windows",
     "example-chunks",
     "example-adjacent-pairs",
+    "example-flatten",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1254,6 +1256,8 @@ test-chunks = "mojo run -I src tests/test_chunks.mojo"
 example-chunks = "mojo run -I src examples/chunks.mojo"
 test-adjacent-pairs = "mojo run -I src tests/test_adjacent_pairs.mojo"
 example-adjacent-pairs = "mojo run -I src examples/adjacent_pairs.mojo"
+test-flatten = "mojo run -I src tests/test_flatten.mojo"
+example-flatten = "mojo run -I src examples/flatten.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

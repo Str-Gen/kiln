@@ -12275,3 +12275,27 @@ first cell to the second. Compare counts and fold the entire
 updated backing array with the F309 recurrence. All 3,598
 cases matched. Also compare with pinned Mojo zip on shifted
 unit-stride spans and a separate list of signed offsets.
+
+F312 composes four binary joins from Range
+`include/boost/range/join.hpp` to flatten five vectors, preserving
+the intermediate ranges. Enumerate the 1,024 tuples of lengths
+zero through three. Cell j of row i starts at 17i + j. Add the
+zero-based visit index in place. Compare counts and fold all
+updated values in traversal order then all original rows in
+storage order with the F309 recurrence. All 1,024 records matched.
+
+### Borrowed group timing procedure
+
+Build [span_groups](../benchmarks/span_groups.mojo) and a
+Boost.Range control under the [F-series measurement protocol](f-series/verification.md).
+Lengths 7, 65, 257, 4,099 and 65,539 use the F309 generator with
+unsigned 64-bit cells and a one-cell offset. Separately prepare five
+vectors split at 0, ⌊n/3⌋, ⌊n/3⌋, ⌊n/2⌋ and n. Time construction
+of the borrowing adapter and one full traversal. Sum all values
+in width-five windows with step two (0), chunks of eight including
+the tail (1), or the five joined rows (3). For adjacent pairs (2)
+sum 37 times the first plus the second. Use direct nested loops
+or indexing (0 in the width column), the Mojo view (1) and the
+Boost composition above (−2). Use max(3, ⌊65536/n⌋) repetitions.
+The allocation probes use the same cases with one then two
+repetitions of a single measured sample, no warmup.

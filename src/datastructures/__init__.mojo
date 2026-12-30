@@ -299,6 +299,7 @@ from .adjacent_filtered import (
 from .uniqued import uniqued, unique_lanes
 from .strided_view import StridedView, ViewError, pack_strided
 from .span_groups import sliding_windows, chunks, adjacent_pairs
+from .flatten import flatten
 from .sparse_matrix import BandedMatrix, CSRMatrix, SparseEntry
 from .dense_matrix import (
     LUFactorization,
