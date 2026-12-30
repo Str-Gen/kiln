@@ -221,6 +221,71 @@ def test_wildcards_scalars_and_reuse() raises:
     assert_true(all_text.matches(stars))
 
 
+def _wildcard_rows(pattern: List[Int], text: List[Int]) -> Bool:
+    # Reachable pattern positions after each scalar. -1 is '?', -2 is '*'.
+    var row = List[Bool](length=len(pattern) + 1, fill=False)
+    row[0] = True
+    for j in range(len(pattern)):
+        row[j + 1] = row[j] and pattern[j] == -2
+    for value in text:
+        var next = List[Bool](length=len(pattern) + 1, fill=False)
+        for j in range(len(pattern)):
+            if pattern[j] == -2:
+                next[j + 1] = next[j] or row[j + 1]
+            else:
+                next[j + 1] = row[j] and pattern[j] in (-1, value)
+        row = next^
+    return row[len(pattern)]
+
+
+def test_wildcards_long_repetitive_pieces() raises:
+    # Few distinct scalars of every UTF-8 width make long partial matches.
+    var alphabet: List[Int] = [97, 0xE9, 0x4E16, 0x1F600]
+    var seed = UInt64(8301)
+
+    def draw(bound: Int) {mut seed} -> Int:
+        seed = seed * 6364136223846793005 + 1442695040888963407
+        return Int((seed >> 33) % UInt64(bound))
+
+    var hits = 0
+    for trial in range(6000):
+        var symbols = 1 + trial % 4
+        var tokens = List[Int]()
+        var pattern = String()
+        for _ in range(draw(14)):
+            var kind = draw(8)
+            if kind == 0:
+                tokens.append(-1)
+                pattern.write("?")
+            elif kind <= 2:
+                tokens.append(-2)
+                pattern.write("*")
+            else:
+                var value = alphabet[draw(symbols)]
+                tokens.append(value)
+                pattern.write(chr(value))
+        var compiled = WildcardPattern(pattern)
+        for _ in range(4):
+            var values = List[Int]()
+            var text = String()
+            for _ in range(draw(24)):
+                var value = alphabet[draw(symbols)]
+                values.append(value)
+                text.write(chr(value))
+            var expected = _wildcard_rows(tokens, values)
+            hits += Int(expected)
+            assert_equal(compiled.matches(text), expected)
+    assert_true(1000 < hits and hits < 23000)
+    # Overlapping fixed ends, and long borders that fail at the last symbol.
+    assert_true(not WildcardPattern("aba*ba").matches("abab"))
+    assert_true(WildcardPattern("aba*ba").matches("ababa"))
+    var run = String("é") * 5000
+    assert_true(WildcardPattern("*" + run + "*").matches(run))
+    assert_true(not WildcardPattern("*" + run + "a*").matches(run + run))
+    assert_true(WildcardPattern("*" + run + "a*").matches(run + run + "a"))
+    assert_true(not WildcardPattern("*" + run + "?*").matches(run))
+
+
 def _spliced(source: String, edits: ImmSpan[TextEdit, _]) -> String:
     var current = source.copy()
     for i in range(len(edits) - 1, -1, -1):

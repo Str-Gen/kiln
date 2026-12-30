@@ -101,33 +101,39 @@ Preflight token count and syntax before allocation, then emit
 literal scalars and two negative operator codes. Adjacent stars
 collapse since any split of a sequence between them is allowed.
 A quoted star stays literal. For m pattern scalars retain 8t
-bytes for t≤m tokens and no source references. Construction
-costs O(1+m) with constant scratch. Copies cost O(1+t), moves
-and token count O(1).
+bytes for t≤m tokens and no source references. Each piece between
+two stars that has no question mark is also compiled as a
+[KMP pattern](kmp.md) over its UTF-8 bytes. Construction takes
+O(1+m) time and space. Copies cost O(1+t), moves and token count O(1).
 
-Apply dynamic programming (CLRS fourth edition, chapter 14).
-After each text prefix, row j records whether the first j tokens
-match it. Initially only empty and all-star prefixes match.
-A literal or question mark requires the previous diagonal entry
-and matching the new scalar. A star either consumes nothing
-(current left) or another scalar (previous above). Save the old
-diagonal before each overwrite. For n text scalars this takes
-O((1+n)(1+t)) time and t+1 local Boolean cells. No recursion
-or mutation of the compiled pattern.
+Match the tokens before the first star at the start of the text
+and those after the last star at its end, without overlap. In
+between, find the pieces from left to right and take the leftmost
+occurrence of each. An exchange argument shows that this is safe.
+Moving a piece's occurrence left only leaves more text for the
+rest. A UTF-8 encoding never occurs at a position inside another
+scalar, so byte offsets from KMP are scalar boundaries.
+
+For b text bytes this takes O(1+b+t) worst-case time if no
+question mark lies between two stars. A piece with question marks
+is compared at each start, for O(1+t+b(1+u)) time in general, where
+u is the longest such piece. Scratch is constant. No recursion or
+mutation of the compiled pattern.
 
 Exhaust 3,906 patterns through length five over a, b and the
 three special symbols. Reject 651 dangling escapes. Compare
 507,780 matches against direct recursive expansion on all texts
 through length three over the same alphabet. Check literal,
 prefix, suffix and substring overlap with the pinned String API.
-Include combining marks, NUL, source replacement and 65,539
-adjacent stars. The [Boost.Regex comparison](references.md#c83--rolling-wildcard-matching)
+Compare 24,000 seeded matches with a table of reachable positions
+using scalars of one to four bytes. Include combining marks, NUL,
+source replacement and 65,539 adjacent stars. The [Boost.Regex comparison](references.md#c83--rolling-wildcard-matching)
 on Intel also matched 260,400 decisions on a finite alphabet
 including β, LF and 😀 and 130 invalid markers. This check is
 pending on AMD.
 
-At n=17 the patterns retain 16, 528 and 8 token bytes
-respectively. Reuse won 14/15 groups on each CPU. For the
+These timings describe an earlier table-based matcher. At n=17 the
+patterns retain 16, 528 and 8 token bytes respectively. Reuse won 14/15 groups on each CPU. For the
 escaped question mark at 65,539 scalars, fresh construction
 had the lower median by 60.5 ns on AMD and 989.5 ns on Intel.
 The AMD difference was smaller than either MAD.
