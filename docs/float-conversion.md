@@ -39,3 +39,25 @@ subnormals and underflow to signed zero. Preserve the sign of
 zero even across widening. The same constant work and space
 bounds apply. Scalar casts and the pinned stdlib's `SIMD.cast`
 agree for finite in-range inputs.
+
+## Precision and overflow policies
+
+[Policy example](../examples/float_cast_mode.mojo) · [Grid and clipping tests](../tests/test_float_cast_mode.mojo)
+
+`checked_float_cast[target, mode](x)` selects a `FloatCastMode`
+at compile time. Every mode rejects infinity and NaN. The cost,
+ownership and signed-zero behavior are unchanged.
+
+| Mode | Finite out of range | In range but not representable |
+|---|---|---|
+| `.nearest` (default) | Directional error | Round once, ties to even |
+| `.exact` | Directional error | `NumericConversionError.inexact(0)` |
+| `.saturating` | Clip to the nearer finite endpoint | Round once, ties to even |
+
+A finite float is exactly representable if widening its narrowed
+value recovers the source. Integers need a different check because
+the rounded result may lie outside the source range. Count bits
+from the least set bit of the magnitude through the greatest.
+That span must fit the precision including the implicit leading
+one. Zero always fits. For instance, −2¹²⁷ is exact in binary32,
+while UInt64.max rounds up to 2⁶⁴.

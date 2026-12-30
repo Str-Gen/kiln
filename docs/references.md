@@ -10952,3 +10952,14 @@ by a power of two, using the remainder to round ties to even.
 Restore the original sign bit even on zero. All 589,824 cases
 agreed, with 493,136 successes, 7,008 nonfinite errors and 89,680
 overflows. The 261,568 eligible Boost comparisons all agreed.
+
+Repeat both destination panels under `.exact` and `.saturating`.
+For integers shift the rounded coefficient back and compare the
+result with the original magnitude. For floats test for any nonzero
+residue before rounding. Reject all nonfinites and handle finite
+overflow before inexactness. Replace a finite overflow by the
+signed endpoint only in saturating mode. No directly equivalent
+built-in Boost policies were identified for these two modes.
+All 712,704 pairs of results agreed with the Multiprecision model.
+The integer panel rejected 33,118 in-range values as inexact, the
+floating panel 104,020.

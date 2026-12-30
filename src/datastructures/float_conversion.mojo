@@ -1,8 +1,21 @@
 """Finite-range casts to the three IEEE binary floating formats."""
 
+from std.bit import count_leading_zeros, count_trailing_zeros
 from std.math import isfinite
 from std.sys import bit_width_of
 from .numeric_cast import NumericConversionError
+
+
+enum FloatCastMode(Equatable, ImplicitlyCopyable):
+    """Compile-time precision and finite range policy. Reject all nonfinites.
+
+    Nearest accepts in-range rounding, exact rejects it and saturating
+    also clips out-of-range values before rounding.
+    """
+
+    case nearest
+    case exact
+    case saturating
 
 
 def _check_types[source: DType, target: DType]():
@@ -51,17 +64,39 @@ def _outside[
     return below, above
 
 
+@inline(.always)
+def _lost_precision[
+    source: DType, target: DType, w: Int
+](x: SIMD[source, w], y: SIMD[target, w]) -> SIMD[.bool, w]:
+    # Only called with finite inputs inside the target range.
+    comptime bits = bit_width_of[source]()
+    comptime precision = DType.mantissa_width[target]() + 1
+    comptime if source.is_floating_point():
+        comptime if bits > bit_width_of[target]():
+            return y.cast[source]().ne(x)
+    elif bits - Int(source.is_signed()) > precision:
+        # The bit pattern of a signed minimum is its unsigned
+        # magnitude as well. Modular negation covers this case.
+        var m = x
+        comptime if source.is_signed():
+            m = x.lt(0).select(-x, x)
+        var unused = count_leading_zeros(m) + count_trailing_zeros(m)
+        return unused.lt(SIMD[source, w](Scalar[source](bits - precision)))
+    return SIMD[.bool, w](fill=False)
+
+
 def checked_float_cast[
-    source: DType, //, target: DType
+    source: DType, //, target: DType, mode: FloatCastMode = .nearest
 ](value: Scalar[source]) raises NumericConversionError -> Scalar[target]:
     """Convert a finite scalar to Float16, Float32 or Float64.
 
     Accept any of those formats or an 8 to 128 bit signed or unsigned
     integer. Reject NaN and infinity with nonfinite(0). Preserve signed
-    zero and allow underflow to signed zero.
-    Check the exact input against the finite target interval. Raise
-    directional overflow at index zero or round to nearest, ties to
-    even. Return a new scalar in O(1) work and space. No mutation.
+    zero. Clip finite overflow for .saturating, otherwise report
+    directional overflow at index zero. Round in range to nearest,
+    ties to even. For .exact raise inexact(0) if rounding would
+    change the value, including underflow to zero. Return a new
+    scalar in O(1) work and space. No mutation.
     """
     _check_types[source, target]()
     comptime if source.is_floating_point():
@@ -69,7 +104,15 @@ def checked_float_cast[
             raise NumericConversionError.nonfinite(0)
     var below, above = _outside[target, source, 1](value)
     if below:
+        comptime if mode == FloatCastMode.saturating:
+            return -Scalar[target].max_finite
         raise NumericConversionError.negative_overflow(0)
     if above:
+        comptime if mode == FloatCastMode.saturating:
+            return Scalar[target].max_finite
         raise NumericConversionError.positive_overflow(0)
-    return value.cast[target]()
+    var y = value.cast[target]()
+    comptime if mode == FloatCastMode.exact:
+        if _lost_precision[source, target, 1](value, y):
+            raise NumericConversionError.inexact(0)
+    return y
