@@ -12615,3 +12615,22 @@ For the exact 6,144 cases, take four successive two-bit fields from
 the low end of each byte. Fields 0–3 select no prefix, `--items=`,
 `-I` and `-o` for the decimal token index. Append `--` and zero
 through three tokens `-I0`, `-I1`, `-I2` in order.
+
+F330 declares `level,l` as a string with default `none` and implicit
+value `auto`, `quiet,q` as a switch and `file` as all remaining
+positionals. Use exact Unix names. Enumerate four-token words over
+`--level`, `-l`, `--level=3`, `-l5`, `-q`, `text`, `--` and
+`--quiet`. Compare successful values, default status, positional
+order and rejection of repeated winning scalars or flags. Exercise
+negative numbers, empty values, composing options and config priority
+independently in native tests.
+
+For F330 compare the parsed occurrence stream separately, expanding
+a bare level to auto and a switch to 1. All 4,096 streams agreed.
+Resolution agreed on 1,380 accepted and 2,212 rejected inputs. In
+504 other cases Boost accepted a repeated level ending with a bare
+occurrence. Its `typed_value::xparse` in
+`include/boost/program_options/detail/value_semantic.hpp` assigns
+the implicit value directly, bypassing normal duplicate validation.
+Kiln consistently applies the F096 repetition rule to all scalars.
+Retain the raw resolution difference and test both spellings in Mojo.

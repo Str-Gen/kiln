@@ -75,6 +75,7 @@ struct _Declaration(Copyable, Movable):
     var kind: OptionKind
     var required: Bool
     var fallback: Optional[String]
+    var implicit_value: Optional[String]
 
     def record(self, mut output: OptionSource, var value: String, pos: Int):
         output._entries.append(
@@ -165,15 +166,20 @@ def _name(name: StringSpan) -> Bool:
     return not start
 
 
-def _next(args: ImmSpan[String, _], mut i: Int) raises OptionError -> String:
-    if i + 1 == len(args):
-        raise OptionError.missing_value(i)
-    ref token = args[i + 1]
-    var b = token.as_bytes()
-    if len(b) >= 2 and b[0] == 45 and (b[1] == 45 or _letter(b[1])):
-        raise OptionError.missing_value(i)
-    i += 1
-    return token.copy()
+def _next(
+    args: ImmSpan[String, _], mut i: Int, implicit_value: Optional[String]
+) raises OptionError -> String:
+    if i + 1 < len(args):
+        ref token = args[i + 1]
+        var b = token.as_bytes()
+        if len(b) < 2 or b[0] != 45 or (b[1] != 45 and not _letter(b[1])):
+            i += 1
+            return token.copy()
+    # Leave an option-looking token for the next parse step, including
+    # the terminator. An empty implicit string is still a supplied value.
+    if implicit_value:
+        return implicit_value.value().copy()
+    raise OptionError.missing_value(i)
 
 
 def _flag(text: StringSpan, line: Int) raises OptionError -> String:
@@ -227,11 +233,14 @@ struct OptionSchema(Copyable, Movable, Sized):
         kind: OptionKind = OptionKind.value,
         required: Bool = False,
         var default_value: Optional[String] = None,
+        var implicit_value: Optional[String] = None,
     ) raises OptionError:
         """Own one declaration after all checks, preserving prior rules on error.
 
         Use ASCII dotted names and an optional one-letter alias.
-        A flag defaults to zero. Required values cannot have defaults.
+        A flag defaults to zero and rejects implicit values. Required
+        values cannot have defaults. A bare option lacking a following
+        value uses implicit_value, even if it is an empty string.
         Expected amortized O(1 + name bytes), excluding the input value.
         """
         if not _name(name):
@@ -239,9 +248,10 @@ struct OptionSchema(Copyable, Movable, Sized):
         var b = short.as_bytes()
         if b and (len(b) != 1 or not _letter(b[0])):
             raise OptionError.invalid_short()
-        if (kind == OptionKind.flag and (required or default_value)) or (
-            required and default_value
-        ):
+        if (
+            kind == OptionKind.flag
+            and (required or default_value or implicit_value)
+        ) or (required and default_value):
             raise OptionError.invalid_declaration()
         var key = String(name)
         if key in self._names:
@@ -253,7 +263,9 @@ struct OptionSchema(Copyable, Movable, Sized):
         if b:
             self._short[b[0]] = len(self)
         self._names[key.copy()] = len(self)
-        self._rules.append(_Declaration(key^, kind, required, default_value^))
+        self._rules.append(
+            _Declaration(key^, kind, required, default_value^, implicit_value^)
+        )
 
     def positional(
         mut self, name: StringSpan, count: Int = 1
@@ -331,7 +343,9 @@ struct OptionSchema(Copyable, Movable, Sized):
                         raise OptionError.missing_value(pos)
                     rule.record(outbox, String(token[byte = end + 1 :]), pos)
                 else:
-                    rule.record(outbox, _next(args, i), pos)
+                    rule.record(
+                        outbox, _next(args, i, rule.implicit_value), pos
+                    )
             else:
                 for j in range(1, len(bytes)):
                     var id = self._short.get(bytes[j], -1)
@@ -344,7 +358,9 @@ struct OptionSchema(Copyable, Movable, Sized):
                     if j + 1 < len(bytes):
                         rule.record(outbox, String(token[byte = j + 1 :]), pos)
                     else:
-                        rule.record(outbox, _next(args, i), pos)
+                        rule.record(
+                            outbox, _next(args, i, rule.implicit_value), pos
+                        )
                     break
             i += 1
         return outbox^

@@ -136,3 +136,27 @@ above. Bound occurrences carry the declared name and kind and their
 original token positions. They participate in normal repetition,
 composition and precedence checks, and are omitted from
 `OptionValues.positionals`. The inputs and bindings remain reusable.
+
+## F330 · Implicit command-line values
+
+Declare `implicit_value=String("auto")` for a scalar or composing
+option. A flag already supplies its own value and rejects this
+setting. A bare option still consumes the next ordinary token, even
+if it is empty, the word `-`, a negative number or a candidate
+positional argument. At end of input or before another option or
+`--`, the bare option instead emits a copy of the implicit value.
+An attached value wins. An empty attached long value is still an
+error. Spelling a grouped short option consumes the rest of the
+group as its value, just like any other value-taking alias.
+
+An implicit occurrence counts as explicit for required options,
+source priority and repetition. A default is used only if the
+option is absent. Configuration text and positional bindings always
+supply their own values. The implicit string is owned by the schema
+and may itself be empty. Include the bytes copied for each expansion
+in the usual parsing and storage bounds.
+
+For example, `--level=3 --level` resolves to an error when the second
+spelling supplies an implicit value. The winning source still contains
+two scalar occurrences. [Boost.ProgramOptions](references.md#program-options-extensions)
+can replace the first value in this case.
