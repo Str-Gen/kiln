@@ -1174,6 +1174,7 @@ example-e-series = { depends-on = [
     "example-parse-hex-float",
     "example-sobel-gradient",
     "example-sobel-hessian",
+    "example-hessian-response",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1522,6 +1523,7 @@ test-e-series = { depends-on = [
     "test-parse-hex-float",
     "test-sobel-gradient",
     "test-sobel-hessian",
+    "test-hessian-response",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1751,6 +1753,8 @@ example-sobel-gradient = "mojo run --fp-mode contract=off -I src examples/sobel_
 test-sobel-gradient = "mojo run --fp-mode contract=off -I src tests/test_sobel_gradient.mojo"
 example-sobel-hessian = "mojo run --fp-mode contract=off -I src examples/sobel_hessian.mojo"
 test-sobel-hessian = "mojo run --fp-mode contract=off -I src tests/test_sobel_hessian.mojo"
+example-hessian-response = "mojo run --fp-mode contract=off -I src examples/hessian_response.mojo"
+test-hessian-response = "mojo run --fp-mode contract=off -I src tests/test_hessian_response.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

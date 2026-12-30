@@ -160,7 +160,26 @@ struct SobelGradient[lanes: Int = 8](Copyable, Movable):
         return self._dy[:]
 
 
-struct SobelHessian[lanes: Int = 8](Copyable, Movable):
+trait _Fields:
+    """Three symmetric matrix entries from a packed run of pixels."""
+
+    comptime _bound: Int
+
+    def width(self) -> Int:
+        ...
+
+    def height(self) -> Int:
+        ...
+
+    def _entries[
+        w: Int
+    ](self, at: Int) -> Tuple[
+        SIMD[.int64, w], SIMD[.int64, w], SIMD[.int64, w]
+    ]:
+        ...
+
+
+struct SobelHessian[lanes: Int = 8](Copyable, Movable, _Fields):
     """Owned signed second differences from a Sobel gradient.
 
     Apply the same border convention to the first derivative planes.
@@ -228,3 +247,119 @@ struct SobelHessian[lanes: Int = 8](Copyable, Movable):
     def dyy(self) -> ImmSpan[Int16, origin_of(self._yy[0])]:
         """Borrow all vertical second differences in O(1), possibly empty."""
         return self._yy[:]
+
+    comptime _bound = 8160
+
+    @inline(.always)
+    def _entries[
+        w: Int
+    ](self, at: Int) -> Tuple[
+        SIMD[.int64, w], SIMD[.int64, w], SIMD[.int64, w]
+    ]:
+        # Called only on full runs within a packed row.
+        return (
+            self._xx.unsafe_ptr().unsafe_load[width=w](at).cast[.int64](),
+            self._xy.unsafe_ptr().unsafe_load[width=w](at).cast[.int64](),
+            self._yy.unsafe_ptr().unsafe_load[width=w](at).cast[.int64](),
+        )
+
+
+struct _Columns:
+    """One packed plane per matrix entry, each just one row long."""
+
+    var sums: List[Int64]
+    var cols: Int
+
+    def __init__(out self, cols: Int) raises RasterError:
+        self.cols = cols
+        self.sums = List[Int64](length=_raster_count(cols, 3, 8), fill=0)
+
+    @inline(.always)
+    def _add[
+        F: _Fields, //, w: Int, add: Bool
+    ](mut self, data: F, base: Int, x: Int):
+        var a, b, c = data._entries[w](base + x)
+        var dest = self.sums.unsafe_ptr()
+        # The caller admits w columns within each of the three planes.
+        comptime for j in range(3):
+            var at = j * self.cols + x
+            var previous = dest.unsafe_load[width=w](at)
+            var term = (a, b, c)[j]
+            comptime if add:
+                dest.unsafe_store(at, previous + term)
+            else:
+                dest.unsafe_store(at, previous - term)
+
+    def row[F: _Fields, //, w: Int, add: Bool](mut self, data: F, y: Int):
+        var base = y * self.cols
+        var x = 0
+        while self.cols - x >= w:
+            self._add[w, add](data, base, x)
+            x += w
+        while x < self.cols:
+            self._add[1, add](data, base, x)
+            x += 1
+
+    def write(
+        self, mut result: List[Float64], base: Int, side: Int, divisor: Float64
+    ):
+        var a = Int64(0)
+        var b = Int64(0)
+        var c = Int64(0)
+        var cols = self.cols
+        for j in range(side):
+            a += self.sums[j]
+            b += self.sums[cols + j]
+            c += self.sums[2 * cols + j]
+        for x in range(cols - side + 1):
+            if x:
+                var i = x - 1
+                a += self.sums[i + side] - self.sums[i]
+                b += self.sums[cols + i + side] - self.sums[cols + i]
+                c += self.sums[2 * cols + i + side] - self.sums[2 * cols + i]
+            result[base + x] = (
+                Float64(a) * Float64(c) - Float64(b) * Float64(b)
+            ) / divisor
+
+
+def _response[
+    F: _Fields, //, lanes: Int
+](data: F, r: Int) raises RasterError -> List[Float64]:
+    comptime assert lanes in (1, 2, 4, 8, 16), "invalid image response width"
+    if r < 0:
+        raise RasterError.invalid_kernel()
+    var cols = data.width()
+    var rows = data.height()
+    var count = _raster_count(cols, rows, 8)
+    var small = min(cols, rows)
+    if small == 0 or r > (small - 1) // 2:
+        return List[Float64](length=count, fill=0)
+    # A fitting square cannot exceed the checked image area.
+    var side = 2 * r + 1
+    var area = side * side
+    if area > (1 << 53) // F._bound:
+        raise RasterError.output_too_large()
+    var divisor = Float64(area) * Float64(area)
+    var sums = _Columns(cols)
+    var result = List[Float64](length=count, fill=0)
+    for y in range(side - 1):
+        sums.row[lanes, True](data, y)
+    for y in range(r, rows - r):
+        if y > r:
+            sums.row[lanes, False](data, y - r - 1)
+        sums.row[lanes, True](data, y + r)
+        sums.write(result, y * cols + r, side, divisor)
+    return result^
+
+
+def hessian_response[
+    w: Int, //, lanes: Int = 4
+](image: SobelHessian[w], radius: Int = 0) raises RasterError -> List[Float64]:
+    """Return determinants of box-mean Hessians in a new row-major list.
+
+    Use a nonnegative radius, zero on incomplete windows, an empty
+    result for zero pixels and widths 1, 2, 4, 8 or 16. Reject a
+    fitting square whose area exceeds 2^53 // 8160 or storage limits.
+    Read only. O(1+N) time and result space, O(1+columns) workspace.
+    """
+    return _response[lanes](image, radius)

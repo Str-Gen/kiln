@@ -12406,3 +12406,15 @@ dxx, dxy, dyy. Compare all three signed 16-bit
 outputs at every pixel. All 712,152 entries agreed
 exactly with all five widths. Repeat E345 after
 sharing the signed and unsigned stencil code.
+
+For E347 use those three planes with
+`compute_hessian_responses`, a square
+`detail::kernel_2d<float>` of ones centered
+at radius r, and a double-channel gray destination
+initialized to zero. Use r = 0, 1, 2 and 3. Skip
+the call when the kernel is larger than the image.
+Divide each result by (2r+1)^4 to obtain the
+determinant of the box mean. Every product before
+that division is an exactly representable integer
+on this panel. All 949,536 binary64 encodings
+agreed exactly at all five Kiln widths.

@@ -78,3 +78,48 @@ time. Run `pixi run test-sobel-hessian` for
 [direct models](../tests/test_sobel_hessian.mojo)
 and `pixi run example-sobel-hessian` for
 [a quadratic example](../examples/sobel_hessian.mojo).
+
+## E347 · Hessian response
+
+`hessian_response[lanes=4](image, radius=0)` reads
+a `SobelHessian` and returns a fresh packed
+`List[Float64]` with the same row order. For each
+pixel where a centered (2r+1)×(2r+1) window fits,
+let A, B and C be the sums of dxx, dxy and dyy
+respectively and S the pixel count in the window.
+Return (AC−B²)/S², the determinant of the mean
+matrix. The sign distinguishes same-sign from
+opposite-sign curvature. At radius zero this
+uses the unsmoothed matrix. A window may include
+matrix entries computed from extended image edges.
+The response itself uses complete windows only.
+
+An incomplete window gets zero. Empty input yields
+an empty list. Test for a fit before forming the
+diameter so an oversized radius is safe. Reject
+negative radii with `RasterError.invalid_kernel()`.
+Reject any unrepresentable result or workspace
+size or a fitting area above ⌊2^53/8160⌋ with
+`RasterError.output_too_large()`. These limits
+make each signed 64-bit entry sum exactly convertible
+to binary64. Products and division use binary64
+rounding, including in the scalar path.
+
+Keep three sums per column. Insert the first
+2r+1 rows, then remove the departing row before
+inserting the next. Each column now covers precisely
+the required vertical range. Starting from the first
+2r+1 columns, slide the box one column at a time,
+adding the entering column and removing the departing
+one. The difference of any two column sums fits
+within twice the sum bound. Row updates use full
+groups of 1, 2, 4, 8 or 16 columns and scalar tails.
+Each row enters once and leaves at most once.
+The initial horizontal sum costs at most one row
+per output row. Total work is O(1+N), including
+result initialization. Extra storage is O(1+width).
+
+Run `pixi run test-hessian-response` for the
+[direct box oracle](../tests/test_hessian_response.mojo)
+and `pixi run example-hessian-response` for
+[a saddle](../examples/hessian_response.mojo).
