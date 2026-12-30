@@ -11948,3 +11948,17 @@ radians measured as twice the arcsine of half the
 Cartesian chord. All 330,240 points were within 1.3×10⁻¹⁵.
 Test exact endpoints, constant paths, antipodes, reversal
 and near-antipodal rotations independently.
+
+For E324 include `distance_cross_track.hpp` using the
+E323 trigonometric overloads. For Q = P(823i+731j+999)
+compare `strategy::distance::cross_track<long double,D>`
+with unit radius and long-double haversine strategy D
+against both traversal orders of the shorter arc and
+the separation from the returned closest point. Use a
+3×10⁻¹² radian absolute limit. All 198,144 distances were
+within 10⁻¹⁵ radians. Require the fraction in [0,1].
+The unsigned point-to-segment strategy has no output
+for signed distance to the unbounded great circle.
+Compare the sine of that angle with the independent
+Cartesian dot product Q·(A×B)/|A×B|. All 66,048 values
+agreed within 3×10⁻¹⁴ against a 3×10⁻¹² limit.

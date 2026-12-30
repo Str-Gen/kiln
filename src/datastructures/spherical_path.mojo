@@ -340,3 +340,68 @@ struct GreatCircleArc(ImplicitlyCopyable):
             result.append(self.at(fractions[i]))
             i += 1
         return result^
+
+    def _track(self, v: _Frame[1]) -> Tuple[Float64, Float64]:
+        # Tangent and left normal in the oriented great-circle frame.
+        var along = v.east * self._east + v.north * self._north
+        var left = v.north * self._east - v.east * self._north
+        return along, atan2(left, hypot(v.up, along))
+
+    def cross_track(
+        self, point: SphericalPoint, radius: Float64 = 1
+    ) raises SphericalError -> Float64:
+        """Signed distance to the full great circle. Left is positive.
+
+        Raise ambiguous for a constant arc. Require positive finite
+        radius. Raise overflow if the scaled result is not finite.
+        """
+        if self._a == self._b:
+            raise SphericalError.ambiguous
+        if point == self._a or point == self._b:
+            return _scaled(0, radius)
+        var v = self._origin.project[1](point._lon, point._lat)
+        var (_, angle) = self._track(v)
+        return _scaled(angle, radius)
+
+    def _nearest(self, point: SphericalPoint) -> Tuple[Float64, Float64]:
+        if point == self._a:
+            return 0.0, 0.0
+        if point == self._b:
+            return 0.0, 1.0
+        var v = self._origin.project[1](point._lon, point._lat)
+        if self._angle == 0:
+            return v.angle(), 0.0
+        var (along, h) = self._track(v)
+        if along == 0 and v.up == 0:
+            return abs(h), 0.0
+        if along >= 0:
+            var delta = atan2(abs(along), v.up)
+            if delta <= self._angle:
+                return abs(h), delta / self._angle
+        # A foot outside the short arc leaves two candidate endpoints.
+        # An angle behind the start may still be nearer the end.
+        var a = v.angle()
+        var b = self._b.central_angle(point)
+        if b < a:
+            return b, 1.0
+        return a, 0.0
+
+    def distance_to(
+        self, point: SphericalPoint, radius: Float64 = 1
+    ) raises SphericalError -> Float64:
+        """Distance to the finite arc or its only point if constant.
+
+        Require positive finite radius. Raise overflow on nonfinite output.
+        """
+        var (d, _) = self._nearest(point)
+        return _scaled(d, radius)
+
+    def closest(
+        self, point: SphericalPoint
+    ) raises SphericalError -> Tuple[SphericalPoint, Float64]:
+        """Nearest position and its fraction in [0,1].
+
+        Return the start and zero for a constant arc or computed tie.
+        """
+        var (_, t) = self._nearest(point)
+        return self.at(t), t

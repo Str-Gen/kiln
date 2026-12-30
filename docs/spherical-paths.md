@@ -133,3 +133,42 @@ Run `pixi run test-spherical-interpolation` for the
 [sine blend and path checks](../tests/test_spherical_interpolation.mojo)
 and `pixi run example-spherical-interpolation` for
 [a Pacific crossing](../examples/spherical_interpolation.mojo).
+
+## E324 · Great-circle and segment distances
+
+These queries borrow a position P and use O(1) time and
+space. Scaled queries have the same default radius, range
+and overflow checks as `SphericalPoint.distance`.
+
+* `arc.cross_track(p, radius)` measures signed distance to
+  the full great circle. Positive means left of travel.
+  For example, north is positive on an eastbound equator.
+  A constant arc gives `ambiguous` before radius validation.
+* `arc.distance_to(p, radius)` returns the nonnegative
+  shortest distance to the finite arc. A constant arc
+  returns the distance to its only point.
+* `arc.closest(p)` returns a position by value and its arc
+  fraction. Prefer the start at an exact computed tie or
+  for a constant arc. As with other floating queries the
+  chosen minimizer may change near a tie.
+
+Let A and T be the initial unit vector and tangent.
+The left normal is N = A × T. Write x, y and z for the
+components of P along A, T and N. The signed angle is
+atan2(z, hypot(x,y)). Its magnitude is the distance to
+the complete great circle on the unit sphere.
+
+The nearest point on the finite arc maximizes the dot
+product x cos δ + y sin δ over [0,θ]. When x and y both
+vanish all positions tie. Otherwise the unconstrained
+maximum occurs at atan2(y,x) modulo a full turn. If that
+angle is on the arc, use it for the fraction and the
+absolute cross-track angle for the distance. Otherwise
+the only possible maxima are the two endpoints. Compare
+both even when the projection is behind the start, since
+the end can be closer across the other side of the sphere.
+
+Run `pixi run test-cross-track` for the
+[normal and sampled checks](../tests/test_cross_track.mojo)
+and `pixi run example-cross-track` for a
+[projection past the end](../examples/cross_track.mojo).
