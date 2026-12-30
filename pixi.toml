@@ -3447,6 +3447,7 @@ test-horizon-blue1 = { depends-on = [
     "test-polygon-centroid",
     "test-segment-projection",
     "test-polyline-index",
+    "test-any-segments-intersect",
     "test-ring-simplicity",
     "test-ring-convexity",
     "test-clip-segment",
@@ -3577,6 +3578,7 @@ example-horizon-blue1 = { depends-on = [
     "example-polygon-centroid",
     "example-segment-projection",
     "example-polyline-index",
+    "example-any-segments-intersect",
     "example-ring-simplicity",
     "example-ring-convexity",
     "example-clip-segment",
@@ -3758,6 +3760,8 @@ test-segment-projection = "mojo run -I src tests/test_segment_projection.mojo"
 example-segment-projection = "mojo run -I src examples/segment_projection.mojo"
 test-polyline-index = "mojo run --fp-mode contract=off -I src tests/test_polyline_index.mojo"
 example-polyline-index = "mojo run --fp-mode contract=off -I src examples/polyline_index.mojo"
+test-any-segments-intersect = "mojo run -I src tests/test_any_segments_intersect.mojo"
+example-any-segments-intersect = "mojo run -I src examples/any_segments_intersect.mojo"
 test-ring-simplicity = "mojo run -I src tests/test_ring_simplicity.mojo"
 example-ring-simplicity = "mojo run -I src examples/ring_simplicity.mojo"
 test-ring-convexity = "mojo run -I src tests/test_ring_convexity.mojo"
