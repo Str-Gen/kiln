@@ -1,5 +1,8 @@
 """INFO streams over borrowed UTF-8. See docs/property-info.md."""
 
+from std.bit import count_trailing_zeros
+from std.collections import ImmSpan
+from ._lane_mask import _lane_mask
 from ._lane_search import _Equals, _find_lane
 from .property_tree import PropertyKind, PropertyTree
 from .stable_partition import LanePredicate
@@ -85,6 +88,49 @@ struct _Delimiter[run: _Run](LanePredicate):
             return c.eq(0) | c.eq(10)
 
 
+struct _Hits[width: Int](Movable):
+    # Scans monotonically with the same predicate and byte span.
+    # Retain other hits from a group when the first one was consumed.
+    var after: Int
+    var pending: UInt64
+
+    def __init__(out self):
+        self.after = 0
+        self.pending = 0
+
+    @inline(.always)
+    def next[
+        P: LanePredicate
+    ](mut self, data: ImmSpan[UInt8, _], start: Int, test: P) -> Int:
+        comptime assert P.dtype == DType.uint8
+        var i = start
+        comptime if Self.width > 1:
+            var src = data.unsafe_ptr()
+            while True:
+                while self.pending:
+                    var pos = (
+                        self.after
+                        - Self.width
+                        + Int(count_trailing_zeros(self.pending))
+                    )
+                    self.pending &= self.pending - 1
+                    # An escaped byte is content even if the mask marks it.
+                    if pos >= start:
+                        return pos
+                i = max(self.after, start)
+                if i > len(data) - Self.width:
+                    break
+                # SAFETY: the entire group fits. UInt8 requires only byte alignment.
+                var group = src.unsafe_load[width=Self.width](i)
+                self.after = i + Self.width
+                self.pending = _lane_mask(
+                    test.matches[Self.width](
+                        rebind[SIMD[P.dtype, Self.width]](group)
+                    )
+                )
+        return i + _find_lane[1, True](data[i:], test)
+
+
 def _space(c: UInt8) -> Bool:
     return c == 32 or (9 <= c and c <= 13)
 
@@ -152,8 +198,9 @@ struct INFOLexer[o: ImmOrigin](Copyable, Movable):
         elif raw[i] == 34:
             kind = INFOTokenKind.quoted
             i += 1
+            var hits = _Hits[width]()
             while True:
-                i += _find_lane[width, True](raw[i:], _Delimiter[_Run.quoted]())
+                i = hits.next(raw, i, _Delimiter[_Run.quoted]())
                 if i == n or raw[i] == 10:
                     raise INFOError.unterminated(i)
                 if raw[i] == 0:
@@ -202,19 +249,27 @@ def _expand[
     comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid INFO width"
     var raw = text.as_bytes()
     var i = 0
-    var letters = StringSpan("0abfnrtv\"'\\").as_bytes()
-    var decoded = StringSpan("\0\x07\x08\x0c\n\r\t\x0b\"'\\")
+    var letters = StringSpan("0abfnrtv").as_bytes()
+    var decoded = StringSpan("\0\x07\x08\x0c\n\r\t\x0b")
+    var hits = _Hits[width]()
     while i < len(raw):
-        var slash = i + _find_lane[width, True](
-            raw[i:], _Equals[DType.uint8](92)
-        )
+        var slash = hits.next(raw, i, _Equals[DType.uint8](92))
+        if i == 0 and slash < len(raw) and not out:
+            # One bound for this fragment. Never force exact growth
+            # on every continuation of an already nonempty string.
+            out.reserve_bytes(len(raw))
         out.write(text[byte=i:slash])
         if slash == len(raw):
             return
         var k = 0
         if slash + 1 == len(raw):
             raise INFOError.bad_escape(base + slash)
-        while k < len(letters) and letters[k] != raw[slash + 1]:
+        var letter = raw[slash + 1]
+        if letter == 34 or letter == 92 or letter == 39:
+            out.write(text[byte = slash + 1 : slash + 2])
+            i = slash + 2
+            continue
+        while k < len(letters) and letters[k] != letter:
             k += 1
         if k == len(letters):
             raise INFOError.bad_escape(base + slash)
@@ -333,8 +388,9 @@ struct _Output(Movable):
         comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid INFO width"
         var raw = text.as_bytes()
         var i = 0
+        var hits = _Hits[width]()
         while i < len(raw):
-            var pos = i + _find_lane[width, True](raw[i:], _NeedsEscape())
+            var pos = hits.next(raw, i, _NeedsEscape())
             self.put(text[byte=i:pos])
             if pos == len(raw):
                 break

@@ -129,5 +129,30 @@ def test_many_fragments() raises:
     assert_equal(tree.value(tree.child(tree.root(), 1)), "done")
 
 
+def _dense[width: Int]() raises:
+    for pad in range(65):
+        for slashes in range(9):
+            var prefix = String("x") * pad
+            var body = String(prefix, String("\\") * slashes, '"\n;🙂')
+            var wire = String(prefix, String("\\\\") * slashes, '\\"\\n;🙂')
+            var document = String('k "', wire, wire, wire, '" z 1')
+            var tree = read_property_info[width](document)
+            assert_equal(
+                tree.value(tree.child(tree.root(), 0)), String(body, body, body)
+            )
+            assert_equal(tree.value(tree.child(tree.root(), 1)), "1")
+            assert_equal(escape_info[width](body), wire)
+            var cursor = INFOLexer(StringSpan(document))
+            _ = cursor.next[width]()
+            var quoted = cursor.next[width]().value()
+            assert_equal(quoted.end, 4 + 3 * wire.byte_length())
+            assert_equal(cursor.next[width]().value().raw, "z")
+
+
+def test_adjacent_delimiters() raises:
+    comptime for p in range(7):
+        _dense[1 << p]()
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

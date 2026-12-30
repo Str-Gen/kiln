@@ -138,3 +138,18 @@ O(1+h) traversal space and O(1+B) result space at fixed width.
 Output can be quadratic in the number of nodes on a chain.
 Indent zero keeps its size linear in nodes and text. Check the
 remaining budget before multiplying indentation by depth.
+
+### Delimiters in dense fields
+
+The grouped quote, decode and escape loops keep one pending bit
+per hit in the last full group. Consume the lowest set bit first.
+The next requested position can skip a protected quote or backslash.
+Discard any such bit before returning the next hit. The end of the
+last group is the lower bound for the next load, so a group with
+several delimiters is scanned just once. Short tails use scalar
+comparisons. Width one keeps no pending hits.
+
+For the first escaped fragment, reserve the raw byte count in the
+empty output since decoding cannot expand it. Subsequent fragments
+use geometric growth. Reallocating to an exact cumulative size for
+each continuation could make a long chain quadratic.
