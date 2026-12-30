@@ -66,3 +66,27 @@ selected vertices. Store O(1+V+e) for the result with e surviving
 arcs and O(1+V) extra for row starts. Geometric growth can briefly
 require another O(e) words. Ownership, access requirements and
 failure behavior follow F369.
+
+## F371 · Copy vertices reachable from a source
+
+`reachable_graph(graph, source)` requires a valid original vertex
+ID. Every source is invalid for an empty graph. A valid source
+is always new vertex zero, including when isolated. Number the
+remaining vertices in outgoing breadth-first discovery order.
+Unreachable labels are −1. Retain every outgoing arc of the
+reached vertices, including non-tree, parallel and loop arcs.
+
+Use the new-to-old table as the FIFO queue. Its consumed prefix
+has complete output rows. Each label is assigned exactly once,
+immediately before enqueueing. Each newly discovered target is
+therefore reachable and receives the next available ID. Conversely
+every reachable vertex is discovered by processing its predecessor
+on a shortest path, as in CLRS fourth edition §20.2. The destination
+of each copied arc has a label before the arc is appended. This
+builds the copy in one scan of reachable rows without temporary
+parent or distance arrays.
+
+As for F370, read every degree to locate original positions but
+only inspect endpoints in copied rows. For e reachable arcs use
+O(1+V+e) worst-case work and peak storage. The inputs are borrowed
+for the call and unchanged. F369 access and failure rules apply.

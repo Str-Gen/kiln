@@ -377,6 +377,7 @@ test-f-series = { depends-on = [
     "test-bit-intersects",
     "test-relabel-graph",
     "test-induced-graph",
+    "test-reachable-graph",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -749,6 +750,7 @@ example-f-series = { depends-on = [
     "example-bit-intersects",
     "example-relabel-graph",
     "example-induced-graph",
+    "example-reachable-graph",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1490,6 +1492,8 @@ test-relabel-graph = "mojo run -I src tests/test_relabel_graph.mojo"
 example-relabel-graph = "mojo run -I src examples/relabel_graph.mojo"
 test-induced-graph = "mojo run -I src tests/test_induced_graph.mojo"
 example-induced-graph = "mojo run -I src examples/induced_graph.mojo"
+test-reachable-graph = "mojo run -I src tests/test_reachable_graph.mojo"
+example-reachable-graph = "mojo run -I src examples/reachable_graph.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

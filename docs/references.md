@@ -13374,3 +13374,13 @@ then use copy_graph with vertex_copy and edge_copy for original
 IDs. Permute the result to the selected order. All 33,280 traces
 agreed. A separate native graph exposes 50 million arcs in an
 omitted row and rejects attempted reads of those neighbors.
+
+F371 uses each of the four possible sources in every F369 graph.
+Use copy_component with explicit vertex_copy and edge_copy callbacks
+to keep the original IDs. Take its copied vertex sequence in order,
+without a permutation. All 2,048 traces agreed. With GCC 13.3 the
+three-argument overload at this revision failed to instantiate
+because copy.hpp line 549 names make_vertex_copier and
+make_edge_copier without the detail namespace. The named-parameter
+overload works with the original headers. See
+`profiling/F371/amd/{trace,named}.build`.

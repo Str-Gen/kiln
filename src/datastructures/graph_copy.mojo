@@ -51,7 +51,10 @@ struct GraphCopy(Copyable, Movable):
             raise Error("copied arc index out of bounds")
         return self._positions[self._graph._offsets[vertex] + index]
 
-    def _pack[G: DirectedGraph, //, induced: Bool](mut self, source: G) raises:
+    def _pack[
+        G: DirectedGraph, //, induced: Bool = False, discover: Bool = False
+    ](mut self, source: G) raises:
+        comptime assert not (induced and discover)
         var n = len(self._labels)
         var starts = List[Int](capacity=n + 1)
         starts.append(0)
@@ -67,7 +70,11 @@ struct GraphCopy(Copyable, Movable):
         if len(self._vertices) == n:
             self._graph._destinations.reserve(self._original_edges)
             self._positions.reserve(self._original_edges)
-        for u in self._vertices:
+        # For a reachable copy, new-to-old IDs double as the FIFO.
+        var head = 0
+        while head < len(self._vertices):
+            var u = self._vertices[head]
+            head += 1
             var base = starts[u]
             for i in range(starts[u + 1] - base):
                 var v = source.neighbor_at(u, i)
@@ -77,6 +84,11 @@ struct GraphCopy(Copyable, Movable):
                 comptime if induced:
                     if label < 0:
                         continue
+                elif discover:
+                    if label < 0:
+                        label = len(self._vertices)
+                        self._labels[v] = label
+                        self._vertices.append(v)
                 self._graph._destinations.append(label)
                 self._positions.append(base + i)
             self._graph._offsets.append(len(self._positions))
@@ -108,7 +120,7 @@ def relabel_graph[
     var result = GraphCopy()
     result._vertices = _inverse(n, labels)
     result._labels.extend(labels)
-    result._pack[False](graph)
+    result._pack(graph)
     return result^
 
 
@@ -128,5 +140,26 @@ def induced_graph[
     var result = GraphCopy()
     result._labels = _inverse(n, vertices)
     result._vertices.extend(vertices)
-    result._pack[True](graph)
+    result._pack[induced=True](graph)
+    return result^
+
+
+def reachable_graph[
+    G: DirectedGraph
+](graph: G, source: Int) raises -> GraphCopy:
+    """Copy reachable rows in BFS order, starting with source as zero.
+
+    Reject invalid sizes and sources, including all sources on empty.
+    Require stable access to degrees and reached rows. No changes or
+    escaping borrows. O(1+V+e) worst-case work and space for e reached
+    arcs. Preserve every arc, including non-tree arcs and duplicates.
+    """
+    var n = graph.vertex_count()
+    if n > _MAX_VERTICES or source < 0 or source >= n:
+        raise Error("invalid graph copy source or size")
+    var result = GraphCopy()
+    result._labels = List[Int](length=n, fill=-1)
+    result._labels[source] = 0
+    result._vertices.append(source)
+    result._pack[discover=True](graph)
     return result^
