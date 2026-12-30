@@ -130,6 +130,10 @@ Check each numerical contract for floating-point options such as
 | [Match BGRA to an RGB reference](intensity.md) | `example-color-histogram-match` |
 | [Limit contrast with an integer cap](intensity.md) | `example-clipped-histogram` |
 | [Interpolate local equalizers](intensity.md) | `example-adaptive-equalization` |
+| [Coordinate and mixed seeds](mixed-jet.md) | `example-mixed-jet` |
+| [Product and quotient rules](mixed-jet.md) | `example-mixed-product` |
+| [Composition with a cubic](mixed-jet.md) | `example-mixed-composition` |
+| [Hessian batches](mixed-jet.md) | `example-jet-hessian` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

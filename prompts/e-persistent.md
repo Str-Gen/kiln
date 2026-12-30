@@ -100,9 +100,24 @@ jet with a symmetric Hessian and independent SIMD lanes.
 | E287 | Composition with a twice differentiable primitive | Compare with elementary functions, Taylor restrictions and a custom policy. |
 | E288 | Extract the Hessian of a scalar expression at one or more points | Analytic polynomials, symmetry, unaligned rows and every tail. |
 
+## Wave 73 · Interval elementary functions
+
+Build on [closed real intervals](../docs/real-intervals.md) with
+outward binary64 bounds. The [Boost.Interval elementary operations](https://github.com/boostorg/interval/blob/45c33f547d458f3177131010203db93724faedfb/include/boost/numeric/interval/transc.hpp)
+provide a policy-based counterpart. Derive enclosures independently
+of system elementary rounding. Cover unbounded domains, empty sets
+and all finite binary64 exponents.
+
+| ID | Contract | Check |
+|---|---|---|
+| E289 | Natural exponential | Prove reduction bounds, test tiny inputs, overflow and subnormal transitions. |
+| E290 | Natural logarithm over the positive part | Check powers of two, adjacent values around one and domain cuts. |
+| E291 | Sine in radians | Certify quadrant reduction, test huge arguments and extrema. |
+| E292 | Cosine in radians | Include endpoints near zero and half turns, symmetry and wrapped extrema. |
+
 ## Following priorities
 
-Continue E289–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E293–E328 in [table order](persistent.md#blue1--24-waves).
 Add detailed contracts here as gaps are checked. When four rows
 remain, append eight new four-operation waves, keeping the IDs
 unique and prioritizing recurring uses, prerequisites and strong

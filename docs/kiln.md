@@ -94,6 +94,7 @@ stems. The initializer remains the compatibility layer.
 | indexed tensors | indexed_tensor | [Signed array views](indexed-tensor.md) |
 | exact matrices | exact_matrix | [Exact fixed matrices](exact-matrix.md) |
 | intensity maps | intensity, adaptive_equalization | [Histogram matching and adaptive equalization](intensity.md) |
+| mixed derivatives | mixed_jet, jet_hessian | [Mixed partial derivatives](mixed-jet.md) |
 | graph metrics | degree_centrality, sloan_ordering, edge_coloring, mean_cycle | [Counts, ordering, colors and exact cycle witnesses](graph-metrics.md) |
 | polylines | polyline_transform, polyline_distance | [Vertex selection, subdivision and discrete distances](polyline-geometry.md) |
 | byte expressions | byte_regex, _regex_compile | [Compile, match, locate and replace byte patterns](byte-regex.md) |
