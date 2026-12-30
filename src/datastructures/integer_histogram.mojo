@@ -5,7 +5,7 @@ from .binning_axis import BinningAxis
 from .histogram import _add_count
 
 
-struct IntegerAxis(BinningAxis, ImplicitlyCopyable):
+struct IntegerAxis(BinningAxis, Equatable, ImplicitlyCopyable):
     """Fixed half-open Int domain with distinct underflow and overflow.
 
     All operations and copies take O(1) time and storage.
@@ -31,6 +31,10 @@ struct IntegerAxis(BinningAxis, ImplicitlyCopyable):
             raise Error("integer axis too long")
         self._low = low
         self._high = high
+
+    def __eq__(self, other: Self) -> Bool:
+        """Compare the two endpoints in O(1)."""
+        return self._low == other._low and self._high == other._high
 
     def __len__(self) -> Int:
         """Return the number of regular bins."""

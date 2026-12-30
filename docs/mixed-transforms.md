@@ -117,3 +117,39 @@ Temporary storage costs O(r) metadata, a constant
 number of cells and at most ceil(s/64) bitset words.
 See the [channel-major example](../examples/mixed_permutation.mojo)
 and [allocation and cycle tests](../tests/test_mixed_permutation.mojo).
+
+## E376 · Merge compatible tables
+
+For the same mixed table type, `a.compatible(b)` checks
+classifier equality, original windows, grouping, bin
+counts and stored flow flags. Equal shapes alone do
+not determine how samples were classified. An unchanged
+full-window slice is compatible with the original.
+
+Each axis must conform to `Equatable` for these operations.
+Integer axes compare both endpoints. Floating regular axes
+compare original bounds and bin counts, grouping, window
+and default flows, all in constant time. Variable axes
+compare every edge and category axes compare every label
+in order, in O(B) comparisons for B bins. Floating
+comparison uses exact equality with signed zeros equal.
+For a custom classifier, equality must guarantee matching
+classification. Other mixed operations continue to accept
+axes without equality.
+
+`a.merged[w](b)` creates an independent copy of a.
+Reject incompatible axes with `invalid_axis` before
+copying cells. Combine each left summary with the
+corresponding right summary in that order. Include flows,
+allow self-merge and return an empty cell array when
+the compatible layouts are empty. Any merge failure
+abandons the result. Neither input is mutated. Use
+the E373 widths and checked additions. Matching metadata
+makes physical offsets coincide, so each output cell
+has exactly one pair of contributors.
+
+Compatibility costs O(r) plus classifier comparisons.
+Merging costs O(r+s) time and space plus classifier
+comparison and copying. See [shards](../examples/mixed_merge.mojo),
+[merge failures](../tests/test_mixed_merge.mojo) and
+[ordered summaries](../tests/test_mixed_histogram.mojo).

@@ -12866,3 +12866,11 @@ table. All 252,000 fields matched. Boost projection
 creates a new table. Check storage reuse separately
 on the native side by recording the numeric cell
 address before the move and after the inverse.
+
+For E376 split the E373 stream into observations
+with odd and even indices. Use `histogram::operator+=`
+on the first table with the second as its argument.
+Compare to `merged[8]`, in both cases for counts
+and weights. All 10,500 fields agreed. Native tests
+add differing layouts of the same size, each width
+and tail, overflow and a rightmost-nonempty policy.

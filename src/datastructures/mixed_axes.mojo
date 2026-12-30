@@ -8,7 +8,7 @@ from .histogram_nd import HistogramError
 from .variable_histogram import _edge_index, _validated_edges
 
 
-struct VariableAxis(BinningAxis):
+struct VariableAxis(BinningAxis, Equatable):
     """Own B+1 finite, strictly increasing edges. Copy in O(B) time and space.
     """
 
@@ -23,6 +23,10 @@ struct VariableAxis(BinningAxis):
             self._edges = _validated_edges(edges, size_of[Float64]())
         except:
             raise HistogramError.invalid_axis
+
+    def __eq__(self, other: Self) -> Bool:
+        """Compare every ordered edge exactly in O(B) time."""
+        return self._edges == other._edges
 
     def __len__(self) -> Int:
         """Number of regular bins in O(1)."""
@@ -39,7 +43,9 @@ struct VariableAxis(BinningAxis):
         return self._edges[i]
 
 
-struct CategoryAxis[K: Copyable & Deinitable & Equatable](BinningAxis):
+struct CategoryAxis[K: Copyable & Deinitable & Equatable](
+    BinningAxis, Equatable
+):
     """Own distinct labels in insertion order. No underflow bin."""
 
     comptime Coordinate = Self.K
@@ -53,6 +59,10 @@ struct CategoryAxis[K: Copyable & Deinitable & Equatable](BinningAxis):
             self._labels = _copy_labels(labels)
         except:
             raise HistogramError.invalid_axis
+
+    def __eq__(self, other: Self) -> Bool:
+        """Compare labels in order using at most B equality tests."""
+        return self._labels == other._labels
 
     def __len__(self) -> Int:
         """Number of known labels in O(1)."""

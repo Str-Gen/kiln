@@ -173,6 +173,24 @@ struct _Last(HistogramAccumulator):
         return a
 
 
+def test_ordered_transforms() raises:
+    var a = MixedHistogram[IntegerAxis, P=_Last](
+        MixedAxes((IntegerAxis(0, 5),))
+    )
+    var b = a.copy()
+    for i in range(4, -1, -1):
+        _ = a.fill((i,), i + 1)
+    _ = b.fill((0,), 27)
+    assert_equal(a.merged[8](b).at([0]), 27)
+    assert_equal(b.merged[8](a).at([0]), 1)
+    var (g, _) = a.rebin[0, 8](2)
+    assert_equal(g.at([0]), 2)
+    assert_equal(g.at([1]), 4)
+    assert_equal(g.at([2]), 5)
+    var p = g^.permute[0]()
+    assert_equal(p.total(), 5)
+
+
 def test_ordered_total() raises:
     var h = MixedHistogram[IntegerAxis, CategoryAxis[Int], P=_Last](
         MixedAxes((IntegerAxis(0, 2), CategoryAxis[Int]([0, 1])))

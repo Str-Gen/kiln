@@ -237,6 +237,43 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
         """Fill with the unit amount, under the same checks and bounds."""
         return self.fill(point, Self.P.unit())
 
+    def compatible(self, other: Self) -> Bool:
+        """Compare axis definitions, windows, grouping and actual flow flags.
+
+        Require Equatable classifiers. O(rank) plus classifier equality.
+        Only metadata is read. Empty tables follow the same rules.
+        """
+        comptime for d in range(Self.rank):
+            comptime assert conforms_to(
+                Self.Axes[d], Equatable
+            ), "mixed merge requires equatable axes"
+            if (
+                self._flows[d].underflow != other._flows[d].underflow
+                or self._flows[d].overflow != other._flows[d].overflow
+                or self._schema._first[d] != other._schema._first[d]
+                or self._schema._stop[d] != other._schema._stop[d]
+                or self._schema._group[d] != other._schema._group[d]
+                or self._schema._sizes[d] != other._schema._sizes[d]
+                or not (self._schema._axes[d] == other._schema._axes[d])
+            ):
+                return False
+        return True
+
+    def merged[width: Int = 1](self, other: Self) raises HistogramError -> Self:
+        """Append matching summaries to an independent copy of this table.
+
+        Require compatible axes, else invalid_axis. Allow self-merge.
+        Leave both inputs unchanged on all paths. O(rank+s) work and
+        storage plus classifier comparison and copying for s cells.
+        """
+        if not self.compatible(other):
+            raise HistogramError.invalid_axis
+        var dst = self.copy()
+        _merge_row[Self.P, width](
+            dst._cells._data, 0, other._cells._data, 0, len(self)
+        )
+        return dst^
+
     def total(self) raises HistogramError -> Self.P.Output:
         """Merge every stored cell in row-major order, starting at empty.
 

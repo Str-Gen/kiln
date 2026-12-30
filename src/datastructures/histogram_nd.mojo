@@ -129,7 +129,7 @@ struct WeightedBins(HistogramAccumulator):
         return a.totals()
 
 
-struct HistogramAxis(BinningAxis, ImplicitlyCopyable):
+struct HistogramAxis(BinningAxis, Equatable, ImplicitlyCopyable):
     """Regular [low, high) bins with optional flow storage. O(1) per call.
 
     Keep the original classifier after grouping to preserve its decisions
@@ -165,6 +165,19 @@ struct HistogramAxis(BinningAxis, ImplicitlyCopyable):
         self._bins = bins
         self._underflow = underflow
         self._overflow = overflow
+
+    def __eq__(self, other: Self) -> Bool:
+        """Compare original bounds, grouping and flow defaults in O(1)."""
+        return (
+            self._base._low == other._base._low
+            and self._base._high == other._base._high
+            and self._base._bins == other._base._bins
+            and self._first == other._first
+            and self._factor == other._factor
+            and self._bins == other._bins
+            and self._underflow == other._underflow
+            and self._overflow == other._overflow
+        )
 
     def __len__(self) -> Int:
         """Return the number of regular bins."""
