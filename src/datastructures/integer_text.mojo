@@ -7,6 +7,7 @@ from std.math import iota
 from std.memory import bitcast
 from std.sys import Endian, bit_width_of
 from ._ascii_digits import _digits, _symbols
+from .integer_128 import _magnitude
 
 
 union IntegerTextError(Equatable, ImplicitlyCopyable, Writable):
@@ -22,6 +23,10 @@ def _validate[dtype: DType, width: Int](base: Int) raises IntegerTextError:
     comptime assert (
         dtype.is_integral() and 8 <= bit_width_of[dtype]() <= 64
     ), "integer text requires an 8 to 64 bit integer"
+    _check_radix[width](base)
+
+
+def _check_radix[width: Int](base: Int) raises IntegerTextError:
     comptime assert width in (
         1,
         8,
@@ -262,3 +267,79 @@ def format_integer[
         dst[0] = 45
     _write[width, upper](magnitude, radix, dst[Int(negative) : count])
     return count
+
+
+def _group_powers() -> Array[Tuple[UInt64, Int], 37]:
+    # Largest base^k representable in a 64-bit word. Generate once,
+    # including the digit width for zero padding in lower groups.
+    var table = Array[Tuple[UInt64, Int], 37](fill=(UInt64(0), 0))
+    for base in range(2, 37):
+        var radix = UInt64(base)
+        var power = radix
+        var k = 1
+        while power <= UInt64.max // radix:
+            power *= radix
+            k += 1
+        table[base] = (power, k)
+    return table^
+
+
+def _write_wide[
+    width: Int, upper: Bool
+](
+    var value: UInt128, negative: Bool, dst: MutSpan[UInt8, _], base: Int
+) raises IntegerTextError -> Int:
+    _check_radix[width](base)
+    comptime table = _group_powers()
+    ref groups = global_constant[table]()
+    var (power, k) = groups[base]
+    var radix = UInt64(base)
+
+    # power > UInt64.max / 36 > 2^58, so two divisions suffice
+    # to leave a top word below 2^64. Extract low groups first.
+    var low = Array[UInt64, 2](fill=0)
+    var count = 0
+    while value > UInt128(UInt64.max):
+        var next: UInt128
+        if radix & (radix - 1) == 0:
+            next = value >> UInt128(count_trailing_zeros(power))
+        elif radix == 10:
+            next = value // 10000000000000000000
+        else:
+            next = value // UInt128(power)
+        low[count] = UInt64(value - next * UInt128(power))
+        value = next
+        count += 1
+    var leading = _count(UInt64(value), radix)
+    var length = Int(negative) + leading + count * k
+    if len(dst) < length:
+        raise IntegerTextError.buffer_too_small(length)
+    if negative:
+        dst[0] = 45
+    var start = Int(negative)
+    _write[width, upper](UInt64(value), radix, dst[start : start + leading])
+    start += leading
+    while count > 0:
+        count -= 1
+        _write[width, upper](low[count], radix, dst[start : start + k])
+        start += k
+    return length
+
+
+def integer_string[
+    dtype: DType, //, width: Int = 1, upper: Bool = False
+](value: Scalar[dtype], base: Int = 10) raises IntegerTextError -> String:
+    """Own the minimal signed 128-bit spelling in a runtime base 2..36.
+
+    Use a leading minus for negative values, one digit for zero and
+    lowercase letters unless upper is set. No prefix or padding.
+    Reject invalid bases. O(d) time and owned bytes for d digits,
+    O(1) scratch. Width 1, 8, 16 or 32 bounds the digit group.
+    """
+    comptime assert dtype == DType.int128, "expected a signed 128-bit integer"
+    var storage = Array[UInt8, 129](uninitialized=True)
+    var n = _write_wide[width, upper](
+        _magnitude(rebind[Int128](value)), value < 0, Span(storage), base
+    )
+    # SAFETY: exactly this prefix was filled with ASCII digits and sign.
+    return String(unsafe_from_utf8=Span(storage)[:n])

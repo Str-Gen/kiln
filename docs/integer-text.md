@@ -88,3 +88,43 @@ compare decimal strings and unprefixed `hex`. The separate
 [model](../tests/integer_text_model.mojo) uses signed 128-bit repeated
 division for all bases. See [Boost.Charconv](references.md#byte-text-panels)
 and the [wave review](f-series/review-wave02.md) for the comparison domain.
+
+## E297 · Signed 128-bit strings
+
+Use `integer_string[16, True](reading, 16)` as in the
+[signed example](../examples/signed_128_text.mojo) to return
+an owned, uppercase hexadecimal string. The 128-bit scalar type
+is inferred. The same runtime bases, digit cases and widths as
+for [bounded writing](#writing) apply. The defaults are decimal,
+lowercase and scalar. Invalid bases raise `IntegerTextError.invalid_base()`.
+Zero yields one zero. The only possible sign is a minus. No
+terminator or padding is part of the resulting string.
+
+The pinned standard library in `std/builtin/format_int.mojo` and
+`std/simd.mojo` already writes integral scalars. The public
+`bin`, `oct`, `hex` and decimal `String` conversions overlap at
+four bases. The [signed tests](../tests/test_signed_128_text.mojo)
+compare these directly with prefixes disabled, then use
+[BigInt](big-integer.md) for all 35 bases. Construct the model
+from two unsigned words and subtract 2¹²⁸ for negative input.
+Run `pixi run test-signed-128-text` and
+`pixi run example-signed-128-text`.
+
+Convert an Int128 to its magnitude by interpreting its bits as
+unsigned and subtracting from zero for a negative input. This
+works at −2¹²⁷. For each base b the compiler generates the largest
+power p = bᵏ that fits in UInt64. Dividing by p extracts k low
+digits. Use a shift for powers of two. Store the remainder, replace
+the magnitude by its quotient and repeat until the quotient fits
+in one word. Since p > (2⁶⁴−1)/36 > 2⁵⁸, at most two divisions
+are needed. A value that fits immediately needs neither.
+
+The original magnitude is the leading word followed by the
+saved groups in reverse extraction order, each weighted by the
+corresponding power of p. Write the leader minimally. Give the
+existing digit kernel exactly k output places for each saved
+group, retaining any internal zeros. In power-of-two bases, the
+largest shift in each such group is below 64. Use at most 129
+bytes of local character storage, enough for a sign and 128 binary
+digits. For d output bytes allow O(d) time and owned result space,
+O(1) scratch and no retained borrows.

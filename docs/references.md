@@ -11383,3 +11383,29 @@ triple in projected axis order with flows, even if excluded
 from input traversal. All 577,092 fields agreed for 128 selections
 and coverage modes. Compile probes rejected empty, negative,
 out-of-range and repeated selections and width three.
+
+## Boost.Charconv 128-bit integers
+
+Use the [Boost superproject](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Boost.Charconv](https://github.com/boostorg/charconv/tree/cca644c37d2b1d39e347fbea0766d0e328d4a6f5/include/boost/charconv)
+under the [Boost Software License 1.0](https://github.com/boostorg/boost/blob/b814cc4b177ee46477139c5a2f4e9af5c80b4e43/LICENSE_1_0.txt).
+Use the [exact matrix build procedure](#boostqvm-exact-integer-matrices).
+The [earlier integer panels](#arbitrary-base-integers) cover
+8–64 bits. For 128 bits read `to_chars.hpp`, `from_chars.hpp`,
+`detail/to_chars_integer_impl.hpp` and
+`detail/from_chars_integer_impl.hpp`. These integer overloads
+are header-only. Require `BOOST_CHARCONV_HAS_INT128`.
+
+Start from state 20261230 and use the [tail recurrence](#boostaccumulators-weighted-tails).
+For each base 2 through 36 in order, and each i = 0…1,024,
+take two whole successive states as the high and low halves of
+a 128-bit word. Override the first six words in each base with
+0, 2¹²⁷, 2¹²⁷−1, 2¹²⁸−1, 2⁶⁴ and 2⁶⁴−1, in order.
+Continue the recurrence across bases.
+
+For E297 interpret the word as two's complement
+`boost::int128_type`. Write `to_chars` into 129 available bytes,
+requiring success. Compare the exact spelling and a second copy
+with letters converted to ASCII uppercase. Check both cases at
+widths 1, 8, 16 and 32. All 71,750 strings agreed. Compile probes
+reject width four and a floating-point source.
