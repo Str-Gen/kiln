@@ -59,7 +59,7 @@ struct _RowView[R: _RowSource](
         return self._count
 
     def __getitem__(self, i: Int) raises ViewError -> Self.R.Row:
-        """Produce one row in O(1) plus element costs. Reject invalid indices.
+        """Check in O(1) then pay the source row cost. Reject invalid indices.
         """
         if i < 0 or i >= self._count:
             raise ViewError.index_out_of_bounds

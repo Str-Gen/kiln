@@ -353,6 +353,7 @@ test-f-series = { depends-on = [
     "test-windows-normal",
     "test-padded-zip-three",
     "test-zip-columns",
+    "test-padded-columns",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -701,6 +702,7 @@ example-f-series = { depends-on = [
     "example-windows-normal",
     "example-padded-zip-three",
     "example-zip-columns",
+    "example-padded-columns",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1394,6 +1396,8 @@ test-padded-zip-three = "mojo run -I src tests/test_padded_zip_three.mojo"
 example-padded-zip-three = "mojo run -I src examples/padded_zip_three.mojo"
 test-zip-columns = "mojo run -I src tests/test_zip_columns.mojo"
 example-zip-columns = "mojo run -I src examples/zip_columns.mojo"
+test-padded-columns = "mojo run -I src tests/test_padded_columns.mojo"
+example-padded-columns = "mojo run -I src examples/padded_columns.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

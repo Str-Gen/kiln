@@ -12956,3 +12956,9 @@ values 100j+i at column j, position i. Use iterator_range_core.hpp
 to clip runs. Replace each first-column cell with the corresponding
 row sum. Compare every modified row and the complete first column.
 Native tests also change a column's length between cell borrows.
+
+F347 uses the F346 shapes, extending each column with a Boost.Range
+join of missing values −1000−100j−i, then combining four ranges.
+Compare every row. The harness computes the missing values before
+zipping. Native event logs check the lazy policy's ordered calls,
+which have no identified direct Boost counterpart.

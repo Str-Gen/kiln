@@ -161,3 +161,28 @@ O(1) time and space. Cursors have exact bounds and remain exhausted.
 Borrowed iteration keeps the view live. Consuming iteration moves
 the view into the cursor. Visiting all cells takes O(1+rc) time
 and O(1) space for r rows.
+
+## F347 · Padding policies
+
+`padded_columns(columns, policy^)` takes a `ColumnPadding` policy and
+borrows a span of lists of its copyable `Element` type. The convenience
+form `padded_columns(columns, fill=x^)` takes a constant fill value.
+No columns or all empty columns give no rows. The longest initial
+length fixes the height. The outer storage must stay stationary.
+An inner list can change length between reads as in
+[zip_columns](#f346--multiway-zip).
+
+Indexing and iteration produce owned lists. At row i, visit columns
+j from left to right. Copy the current cell when present. Otherwise
+call `policy.fill(i, j)` once and take the result. The constant form
+copies its fill. Accessing a row again repeats this work. Invalid
+indices raise `ViewError.index_out_of_bounds` before any calls.
+Cursor bounds are exact. Exhaustion and view construction make no
+fill calls. A view copy copies the policy. Borrowed iteration keeps
+it in place and consuming iteration moves it into the cursor.
+
+For c columns and r rows use O(1+c) construction time, O(1) view
+storage, O(1) length and copy costs, O(1+c) time and owned output
+per row, O(1+rc) time per traversal and O(1) additional space.
+These bounds exclude policy and element costs. A policy must leave
+the inputs unchanged during row creation.
