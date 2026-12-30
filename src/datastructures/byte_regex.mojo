@@ -238,6 +238,7 @@ struct ByteRegex(Copyable, Movable):
 
     See docs/byte-regex.md for grammar and errors. A query borrows
     its input only for the call. All offsets are byte positions.
+    In query bounds m includes any expanded states from counts.
     """
 
     var _groups: List[RegexGroup]
@@ -246,16 +247,28 @@ struct ByteRegex(Copyable, Movable):
     var _literal: Optional[ArcPointer[BoyerMoorePattern]]
 
     def __init__(
-        out self, pattern: ImmSpan[UInt8, _], *, ignore_case: Bool = False
+        out self,
+        pattern: ImmSpan[UInt8, _],
+        *,
+        ignore_case: Bool = False,
+        state_limit: Int = 0,
     ) raises RegexError:
-        """Compile m pattern bytes in O(m+1) time and space.
+        """Compile m bytes and s emitted states in O(m+s+1) time and space.
+
+        A positive state_limit bounds each program and enables
+        counted repetition. Zero keeps the uncounted grammar.
+        Reject negative limits. See docs/byte-regex.md for errors.
 
         When ignore_case is true, fold ASCII letters in literals
         and classes during compilation. Preserve original offsets.
         """
         var groups = List[RegexGroup]()
         self._forward = _Program(
-            pattern, groups, reverse=False, ignore_case=ignore_case
+            pattern,
+            groups,
+            reverse=False,
+            ignore_case=ignore_case,
+            state_limit=state_limit,
         )
         self._literal = None
         if _plain(self._forward):
@@ -269,15 +282,25 @@ struct ByteRegex(Copyable, Movable):
             self._reverse = _Program()
         else:
             self._reverse = _Program(
-                pattern, groups, reverse=True, ignore_case=ignore_case
+                pattern,
+                groups,
+                reverse=True,
+                ignore_case=ignore_case,
+                state_limit=state_limit,
             )
         self._groups = groups^
 
     def __init__(
-        out self, pattern: StringSpan, *, ignore_case: Bool = False
+        out self,
+        pattern: StringSpan,
+        *,
+        ignore_case: Bool = False,
+        state_limit: Int = 0,
     ) raises RegexError:
         """Compile UTF-8 bytes with the same rules as a raw pattern."""
-        self = Self(pattern.as_bytes(), ignore_case=ignore_case)
+        self = Self(
+            pattern.as_bytes(), ignore_case=ignore_case, state_limit=state_limit
+        )
 
     def group_count(self) -> Int:
         """Return the number of capture groups in O(1), zero for no groups."""

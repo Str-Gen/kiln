@@ -51,8 +51,8 @@ very beginning. A dot in a class is literal.
 
 The empty pattern matches at every boundary. Groups and alternatives
 must contain a term. Quantify a single atom or a group. Directly
-quantifying an anchor or stacking quantifiers is invalid. The grammar
-omits counted and lazy repetitions, pattern backreferences,
+quantifying an anchor or stacking quantifiers is invalid. [Counted repetition](#f388--counted-repetition) requires an
+explicit state budget. The grammar omits lazy repetition, pattern backreferences,
 lookaround, inline flags, locale processing and POSIX named classes.
 
 ## Searching and replacing
@@ -162,3 +162,39 @@ needed. Captured ranges, replacement references and unmatched
 text refer to the original bytes. The fixed alphabet preserves
 compilation, ownership and query bounds. Empty patterns continue
 to match at every boundary.
+
+## F388 · Counted repetition
+
+A positive keyword `state_limit` on either ByteRegex constructor
+permits greedy counts. `x{m}` matches exactly m copies, `x{m,n}`
+from m through n copies and `x{m,}` at least m. Use nonnegative
+ASCII decimal integers with no spaces. A leading zero is allowed.
+An upper bound must be at least the lower bound. Counts bind to
+one atom or group. Do not stack them with another quantifier or
+apply them directly to anchors or word boundaries. Escaped braces
+and braces inside character classes still denote literal bytes.
+
+The default `state_limit=0` keeps the original uncounted grammar
+and the unsupported brace diagnostic. A negative limit raises
+`invalid_limit()`. With counts enabled, `bad_count(i)` points to
+the opening brace of a malformed or descending count. A missing
+operand or a stacked quantifier raises `quantifier(i)`. Decimal
+overflow or an insufficient state budget raises `too_large()`.
+No partial expression escapes on failure.
+
+The limit counts compiled Thompson states in **each** direction,
+including acceptance, atom and group states, alternatives and
+forks. Even a zero count charges its original body, bypassing it
+with an empty transition. Compile `a{2,4}` with at least seven
+states, one for acceptance, four literals and two optional forks.
+Keep the limit appropriate for the available memory. Allocator
+failure follows the pinned collections.
+
+A group is numbered once, independent of how many copies compile.
+Repeated tags refer to the same group. The last participating
+iteration supplies the span. A zero-count body never participates.
+Whole-match preference, empty advances, original byte positions,
+ownership and invalidation follow the existing rules. For m source
+bytes and s emitted states, use O(1+m+s) compilation work and space
+for the fixed alphabet. Replace m in query bounds by m+s. Comparisons
+and captures do not expand the source expression at query time.

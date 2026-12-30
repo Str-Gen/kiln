@@ -10,6 +10,7 @@ union RegexError(Equatable, ImplicitlyCopyable, Writable):
     """
 
     case escape(Int)
+    case bad_count(Int)
     case bad_class(Int)
     case bad_range(Int)
     case group(Int)
@@ -40,6 +41,7 @@ comptime _CHOICE = -6
 comptime _TAG = -7
 comptime _BOUNDARY = -8
 comptime _NONBOUNDARY = -9
+comptime _JUMP = -10
 
 
 @inline(.always)
@@ -54,6 +56,7 @@ def _assertion(code: Int) -> Bool:
         or code == _END
         or code == _BOUNDARY
         or code == _NONBOUNDARY
+        or code == _JUMP
     )
 
 
@@ -64,7 +67,11 @@ def _assertion_holds(code: Int, data: ImmSpan[UInt8, _], i: Int) -> Bool:
         var left = i > 0 and _word(Int(data[i - 1]))
         var right = i < len(data) and _word(Int(data[i]))
         return (left != right) == (code == _BOUNDARY)
-    return (code == _BEGIN and i == 0) or (code == _END and i == len(data))
+    return (
+        code == _JUMP
+        or (code == _BEGIN and i == 0)
+        or (code == _END and i == len(data))
+    )
 
 
 @fieldwise_init
@@ -87,15 +94,21 @@ struct _Fragment(ImplicitlyCopyable):
 struct _Frame(ImplicitlyCopyable):
     var opened: Int
     var number: Int
+    var begin: Int
     var emit_tags: Bool
     var choices: _Fragment
     var sequence: _Fragment
 
     def __init__(
-        out self, opened: Int, number: Int = 0, emit_tags: Bool = False
+        out self,
+        opened: Int,
+        number: Int = 0,
+        emit_tags: Bool = False,
+        begin: Int = 0,
     ):
         self.number = number
         self.emit_tags = emit_tags
+        self.begin = begin
         self.opened = opened
         self.choices = _Fragment(-1, -1, -1, -1)
         self.sequence = self.choices
@@ -198,6 +211,43 @@ def _quantifier(c: UInt8) -> Bool:
     return c == 42 or c == 43 or c == 63
 
 
+def _decimal_count(
+    p: ImmSpan[UInt8, _], mut i: Int, opening: Int
+) raises RegexError -> Int:
+    var start = i
+    var x = 0
+    while i < len(p) and 48 <= p[i] <= 57:
+        var digit = Int(p[i]) - 48
+        if x > (Int.max - digit) // 10:
+            raise RegexError.too_large()
+        x = 10 * x + digit
+        i += 1
+    if i == start:
+        raise RegexError.bad_count(opening)
+    return x
+
+
+def _counts(
+    p: ImmSpan[UInt8, _], mut i: Int
+) raises RegexError -> Tuple[Int, Int]:
+    var opening = i
+    i += 1
+    var low = _decimal_count(p, i, opening)
+    var high = low
+    if i < len(p) and p[i] == 44:
+        i += 1
+        if i < len(p) and p[i] == 125:
+            high = -1
+        else:
+            high = _decimal_count(p, i, opening)
+            if high < low:
+                raise RegexError.bad_count(opening)
+    if i == len(p) or p[i] != 125:
+        raise RegexError.bad_count(opening)
+    i += 1
+    return (low, high)
+
+
 struct _Program(Copyable, Movable):
     var states: List[_State]
     var masks: List[BitSet[256]]
@@ -287,6 +337,63 @@ struct _Program(Copyable, Movable):
             a.entry if op == 43 else n, n, n, a.required if op == 43 else -1
         )
 
+    def _counted(
+        mut self,
+        atom: _Fragment,
+        begin: Int,
+        low: Int,
+        high: Int,
+        grouped: Bool,
+        limit: Int,
+    ) raises RegexError -> _Fragment:
+        # Everything emitted since the opening token belongs to this
+        # fragment. Its pending links have not yet been patched.
+        var size = len(self.states) - begin
+        if high == 0:
+            # Keep the original charge against the budget, even for
+            # nested zero counts. No capture inside this body can fire.
+            self.states[begin] = _State(_JUMP, -1, -1)
+            return _Fragment(begin, begin, begin, -1)
+        var copies = high if high >= 0 else max(1, low)
+        var forks = high - low if high >= 0 else 1 + Int(low == 0 and grouped)
+        var available = limit - len(self.states)
+        if forks > available or copies - 1 > (available - forks) // size:
+            raise RegexError.too_large()
+
+        # Copy the unpatched template before joining any two pieces.
+        # Only branches use other as a state ID. Group numbers and
+        # byte-class indices are shared by all copies.
+        for j in range(1, copies):
+            var delta = j * size
+            for index in range(begin, begin + size):
+                var state = self.states[index]
+                if state.next >= 0:
+                    state.next += delta
+                if state.code == _CHOICE or state.code == _FORK:
+                    state.other += delta
+                self.states.append(state)
+
+        var result = atom
+        for j in range(copies):
+            var delta = j * size
+            var piece = _Fragment(
+                atom.entry + delta,
+                atom.head + delta,
+                atom.tail + delta,
+                atom.required,
+            )
+            if high < 0 and j == copies - 1:
+                piece = self._repeat(piece, UInt8(43 if low else 42), grouped)
+            elif j >= low:
+                piece = self._repeat(piece, 63, grouped)
+            if not j:
+                result = piece
+            else:
+                self._link(result, piece.entry)
+                result.head = piece.head
+                result.tail = piece.tail
+        return result
+
     def __init__(out self):
         self.states = List[_State]()
         self.masks = List[BitSet[256]]()
@@ -300,9 +407,16 @@ struct _Program(Copyable, Movable):
         *,
         reverse: Bool,
         ignore_case: Bool,
+        state_limit: Int,
     ) raises RegexError:
-        # At most 2m+1 states, m classes and m frames. A grouped star
-        # can use two forks. The largest of these byte bounds is frames.
+        # Without counts there are at most 2m+1 states, m classes
+        # and m frames. Counts have a separate checked state budget.
+        if state_limit < 0:
+            raise RegexError.invalid_limit()
+        var limit = min(
+            state_limit if state_limit else Int.max,
+            Int.max // size_of[_State](),
+        )
         if len(p) >= Int.max // size_of[_Frame]():
             raise RegexError.too_large()
         self = Self()
@@ -313,7 +427,12 @@ struct _Program(Copyable, Movable):
         var frame = _Frame(-1)
         var i = 0
         while i < len(p):
+            var begin = len(self.states)
+            if begin > limit:
+                raise RegexError.too_large()
             var c = p[i]
+            if c == 123 and state_limit:
+                raise RegexError.quantifier(i)
             if c == 40:
                 stack.append(frame)
                 var bare = len(p) - i >= 3 and p[i + 1] == 63 and p[i + 2] == 58
@@ -321,9 +440,9 @@ struct _Program(Copyable, Movable):
                 # capture. Reverse scanning needs no capture tags.
                 if not reverse and not bare:
                     groups.append(RegexGroup(ByteRange(i, i), frame.number))
-                    frame = _Frame(i, len(groups), True)
+                    frame = _Frame(i, len(groups), True, begin)
                 else:
-                    frame = _Frame(i, frame.number)
+                    frame = _Frame(i, frame.number, False, begin)
                 i += 3 if bare else 1
                 continue
             if c == 124:
@@ -339,6 +458,7 @@ struct _Program(Copyable, Movable):
                     raise RegexError.group(i)
                 if frame.sequence.entry < 0:
                     raise RegexError.empty_branch(i)
+                begin = frame.begin
                 term = self._choice(frame)
                 if frame.emit_tags:
                     groups[frame.number - 1].pattern.stop = i + 1
@@ -347,11 +467,18 @@ struct _Program(Copyable, Movable):
                 i += 1
             else:
                 term = self._atom(p, i, ignore_case)
-            if i < len(p) and _quantifier(p[i]):
+            if i < len(p) and (
+                _quantifier(p[i]) or (state_limit and p[i] == 123)
+            ):
                 if c != 41 and _assertion(self.states[term.entry].code):
                     raise RegexError.quantifier(i)
-                term = self._repeat(term, p[i], c == 41 and not reverse)
-                i += 1
+                var grouped = c == 41 and not reverse
+                if p[i] == 123:
+                    var low, high = _counts(p, i)
+                    term = self._counted(term, begin, low, high, grouped, limit)
+                else:
+                    term = self._repeat(term, p[i], grouped)
+                    i += 1
             # A literal required by either side of concatenation is
             # necessary for a match. Union only keeps a common byte.
             if frame.sequence.required < 0:
@@ -370,6 +497,8 @@ struct _Program(Copyable, Movable):
         if frame.sequence.entry < 0:
             raise RegexError.empty_branch(len(p) - 1)
         var all = self._choice(frame)
+        if len(self.states) > limit:
+            raise RegexError.too_large()
         self._link(all, 0)
         self.entry = all.entry
         self.required = all.required

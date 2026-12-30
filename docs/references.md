@@ -13753,3 +13753,53 @@ All 54,610 disjoint capture traces agreed. Native checks compare
 all 65,536 pairs of byte values with an independent folding table,
 verify ranges and complements, and compare lowercase ASCII literal
 search against the pinned string module across unaligned tails.
+
+For F388 follow F385 with `state_limit=256` for Kiln and these
+fifteen expressions. All 49,200 full-match and group traces agreed.
+
+```text
+a{2}                ab{0,2}c            (?:a|b){1,3}
+(a){2,4}            ((a)|b){1,3}        (ab){2,}
+(ab){0,}            (?:ab+){2,}         ((a|bb){1,2}c){1,2}
+a{0,0}(b){1,2}      (a?){3}             [a-b]{2,3}c{0,1}
+(a{0,2})(b{0,2})    ((a)b?){1,2}(c*)    ((?:a|bb){0,2})c
+```
+
+Also repeat F386 on these eleven expressions with the same limit.
+
+```text
+a{2,4}   (a){0,}   ((a_){1,2}){2,3}   (?:a{2,4}){2,3}
+(a!){0,2}  ((?:a|_){1,2}!){0,2}  (a){0}(_){1,3}
+(a_?){2,3}   (?:a|_){1,4}\b   (?:a|_){0}   (\x00){2,}
+```
+
+All 60,071 sequences of whole spans agreed with POSIX mode.
+60,070 agreed including captures. On `a_a_a_` with the third
+expression Boost chose [2,6) for the last outer group. Kiln's
+[priority rule](regex-captures.md) consumes two pairs first
+and leaves [4,6). Keep that case in the suite. Repeating without
+match_posix gives the same [4,6) in Boost. Its ordinary iterator
+also emits an empty match immediately after a nonempty one on
+8,611 inputs. Removing only such adjacent empties in the ordinary
+iterator makes all 60,071 traces identical for these patterns.
+The native suite additionally checks independent greedy ranges,
+budget and grammar errors, NUL and 0xff and nested copies.
+
+### Regex syntax timing procedure
+
+Run [regex_syntax](../benchmarks/regex_syntax.mojo) and the
+[dual-host procedure](f-series/verification.md) with one CPU.
+Use `\b(?:warn){1,2}\b` in normal single-line POSIX iteration,
+enabling ASCII case folding and icase in the C locale for
+modes 1–3. Mode 0 stays case sensitive. Use Kiln limit 64.
+Compile and consume one plus the capture count separately
+(modes 10 and 11). Reuse compiled expressions for disjoint
+searches. Collect all half-open ranges in owned contiguous
+storage before hashing both endpoints plus one in base 257
+modulo 2^64. Offset input by one byte, fill with exclamation
+marks and overlay eight bytes every 257 bytes (modes 0 and 1)
+or nine bytes (mode 2), truncating at the end. Use lowercase
+warnwarn for mode 0 and mixed WaRnWaRn otherwise. Leave mode 3
+all misses. The driver fixes the four lengths and repetitions.
+For debugger allocation counts keep lengths 17 and 257, one
+retained sample and one then two repetitions in every mode.
