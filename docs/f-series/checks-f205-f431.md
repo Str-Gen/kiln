@@ -18,9 +18,11 @@ following totals.
 | Scope | Revision | Result |
 |---|---|---|
 | AMD source suite | `1c65448` | 927 test runners, 3,776 reported cases, 925 examples |
+| AMD suite using only the compiled package | `1c65448` | Same 927 test runners and 925 examples, all 3,776 reported cases passed |
 | AMD format and package | `1c65448` | 2,959 files unchanged, 1,635 unique exports imported from both source and package |
 | AMD optimized drivers | `1c65448` | 324 built |
 | AMD all 227 new pairs | `1c65448` | 748 cases under AddressSanitizer and again on generic x86-64, 908 ARM objects, 117 expected compile failures |
+| AMD earlier clients | `1c65448` | 205 test runners, 824 reported cases under AddressSanitizer and again on generic x86-64 |
 | AMD recent changes | `1c65448` | F417–F431 tested and run as examples against the package, 207 portability and diagnostic checks |
 | Intel source suite | `c0c05a3` | Through F416, 912 test runners, 3,740 reported cases, 910 examples |
 | Intel format and package | `c0c05a3` | 2,916 files unchanged, 1,624 unique exports, ten export and package checks |
@@ -33,7 +35,20 @@ dependency graph. The wave runner expands those two graphs and
 uses one compiler thread per leaf. For a serial replay run the
 two aggregate commands in the linked procedure.
 
-For the last Intel pass we identified the changes since
+For the additional 205 earlier runners, select clients mentioning
+changed modules, their exports or dependent modules since the
+starting revision. Exclude the 227 new runners. The selection is
+conservative and includes some incidental name matches. One
+earlier runner checks invariants without printing a case count.
+
+The source and package runs reported identical test names and
+counts per runner. Of 925 examples, 924 had byte-identical output.
+The existing [wall timer](../../examples/wall_timer.mojo) printed
+30 ns from source and 20 ns from the package. Its result depends
+on the interval between live clock reads. All 227 new examples
+also had byte-identical output across the two CPUs.
+
+For the last Intel group we identified the changes since
 `c0c05a3` and followed imports through 17 library modules,
 including the URI and Graphviz clients of modified helpers.
 The 104 selected source tasks included every new pair. Both
