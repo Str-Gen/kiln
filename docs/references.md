@@ -12160,3 +12160,22 @@ validation, otherwise just one. Time max(2, floor(4096/n))
 repetitions per sample, summing the returned values. To count
 allocations use just lengths 3, 65 and 1027, no warmup and one
 sample with one then two repetitions, keeping all setup checks.
+
+## Composed Boost.JSON edits
+
+Use [the F233–F236 headers, exact revisions, license and build
+procedure](#boostjson-document-edits). Boost.JSON has no identified
+direct patch batch API. Its `set_at_pointer` options can create
+intermediate nodes or replace array elements. Instead resolve an
+existing parent with `value::at_pointer`, update or append a member
+with `object::insert_or_assign` or insert before an array iterator
+with `array::insert`. Preserve the source by working on a copy.
+Use the same compact serializer comparison and limits on inputs.
+Check failure offsets and ambiguous names separately in Mojo.
+Use pinned `List.insert`, `List.pop` and `Dict` for direct local
+models. Pinned Mojo has no matching document patch engine.
+
+For F305 use the 65 F233 documents. Add `{"v":[true,-7]}` at
+the root, `/tail`, `/n~0~1`, `/-`, every index of `/a~1b` through
+its length inclusive, and `/a~1b/-` in independent trials. Assign
+the whole value for the root. All 2,470 serializations matched.

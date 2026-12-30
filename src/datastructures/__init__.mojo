@@ -755,6 +755,7 @@ from .url import (
     percent_encode,
 )
 from .json_edit import (
+    json_add,
     json_replace,
     json_insert_member,
     json_insert_element,

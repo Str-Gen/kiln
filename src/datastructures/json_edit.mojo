@@ -108,6 +108,10 @@ def json_replace(
     time. O(p+s+1) total space.
     """
     var i = json_pointer(doc, path)
+    return _replace(doc, i, value)
+
+
+def _replace(doc: JSONDocument, i: Int, value: JSONDocument) -> JSONDocument:
     if i == 0:
         return value.copy()
     var end = _past(doc, i)
@@ -179,8 +183,18 @@ def json_insert_element(
     ref target = doc._nodes[parent]
     if target.kind != JSONKind.array:
         raise JSONPointerError.not_array(start)
+    return _insert_element(doc, parent, raw[start:], start, value)
+
+
+def _insert_element(
+    doc: JSONDocument,
+    parent: Int,
+    token: ImmSpan[UInt8, _],
+    start: Int,
+    value: JSONDocument,
+) raises JSONPointerError -> JSONDocument:
+    ref target = doc._nodes[parent]
     ref children = doc._branches[target.branch].children
-    var token = raw[start:]
     var i = len(children) if len(token) == 1 and token[0] == 45 else _index(
         token, start
     )
@@ -208,3 +222,31 @@ def json_erase(
     builder.prefix(doc, parent, i, -1)
     builder.copy_range(doc, stop, len(doc))
     return builder^.finish()
+
+
+def json_add(
+    doc: JSONDocument, path: StringSpan, value: JSONDocument
+) raises JSONPointerError -> JSONDocument:
+    """Insert an element, set a member or replace the root on an empty path.
+
+    Require an existing parent for nonroot paths. A final dash appends
+    on arrays. Return a detached snapshot without mutating either input.
+    For p path bytes, output size s, replaced depth d and largest object
+    m, O(p+d+s+1) expected, O(d+(m+1)(p+s+1)) worst time. O(p+s+1) space.
+    """
+    var raw = path.as_bytes()
+    if not raw:
+        return value.copy()
+    var parent, start = _parent(doc, raw)
+    var kind = doc._nodes[parent].kind
+    if kind == JSONKind.array:
+        return _insert_element(doc, parent, raw[start:], start, value)
+    if kind != JSONKind.object:
+        raise JSONPointerError.scalar(start)
+    var name = _name(raw[start:])
+    var at = doc._lookup(parent, name)
+    if at == -1:
+        raise JSONPointerError.ambiguous_key(start)
+    if at == -2:
+        return _insert(doc, parent, _past(doc, parent), value, name)
+    return _replace(doc, at, value)
