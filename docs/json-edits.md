@@ -38,3 +38,25 @@ collisions. Output storage is O(s+1). Temporary path and builder
 space is O(k+h+1) for longest token k and output depth h, excluding
 container growth during construction. The root shortcut copies
 the value in O(s+1) time and space.
+
+## F234 · Insert a new member
+
+[Example](../examples/json_insert_member.mojo) · [Tests](../tests/test_json_insert_member.mojo)
+
+`json_insert_member(doc, path, value)` uses the last pointer token
+as the new object key. Validate all escapes first. Resolve the parent
+as a read, require an object, decode the final name once and require
+absence. Append to the object's ordered entries. The empty key, dash,
+decimal strings, embedded NUL and non-ASCII names are ordinary keys.
+A bare slash inserts the empty name on the root object.
+
+The empty path raises `JSONPointerError.no_parent()`. A nonobject
+parent gives `not_object`. Existing unique and duplicate names give
+`key_exists` and `ambiguous_key` respectively. These errors point at
+the start of the final token. Intermediate failures retain the normal
+pointer errors. No missing intermediate parent is created.
+
+Insert the new subtree just past the parent's former descendants.
+Increasing only its child count by one holds that frame open until
+the appended node arrives. Apply the F233 bounds with d = 0, since
+the original descendants are all part of the output.

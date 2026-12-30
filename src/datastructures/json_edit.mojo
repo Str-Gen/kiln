@@ -1,5 +1,12 @@
 """Transactional edits of preorder JSON trees. See docs/json-edits.md."""
-from .json_pointer import JSONPointerError, json_pointer
+from std.collections import ImmSpan
+from .json_pointer import (
+    JSONPointerError,
+    json_pointer,
+    _name,
+    _validate,
+    _resolve,
+)
 from .json_tree import JSONDocument, JSONKind, _DocumentStorage, _Node, _Branch
 
 
@@ -64,6 +71,17 @@ struct _Builder(Movable):
                 count = len(doc._branches[node.branch].children)
             self.append(node, node.name, count)
 
+    def prefix(
+        mut self, doc: JSONDocument, parent: Int, stop: Int, adjust: Int
+    ):
+        # Only the immediate parent's direct child count changes.
+        self.copy_range(doc, 0, parent)
+        ref node = doc._nodes[parent]
+        self.append(
+            node, node.name, len(doc._branches[node.branch].children) + adjust
+        )
+        self.copy_range(doc, parent + 1, stop)
+
     def graft(mut self, value: JSONDocument, name: String):
         ref root = value._nodes[0]
         var count = 0
@@ -96,3 +114,49 @@ def json_replace(
     builder.graft(value, doc._nodes[i].name)
     builder.copy_range(doc, end, len(doc))
     return builder^.finish()
+
+
+def _parent(
+    doc: JSONDocument, raw: ImmSpan[UInt8, _]
+) raises JSONPointerError -> Tuple[Int, Int]:
+    _validate(raw)
+    if not raw:
+        raise JSONPointerError.no_parent()
+    var i = len(raw) - 1
+    while raw[i] != 47:
+        i -= 1
+    return (_resolve(doc, raw[:i]), i + 1)
+
+
+def _insert(
+    doc: JSONDocument, parent: Int, at: Int, value: JSONDocument, name: String
+) -> JSONDocument:
+    var builder = _Builder(len(doc) + len(value))
+    builder.prefix(doc, parent, at, 1)
+    builder.graft(value, name)
+    builder.copy_range(doc, at, len(doc))
+    return builder^.finish()
+
+
+def json_insert_member(
+    doc: JSONDocument, path: StringSpan, value: JSONDocument
+) raises JSONPointerError -> JSONDocument:
+    """Append a fresh name at a nonempty pointer to an absent object member.
+
+    The parent must exist. Borrow inputs, preserve both and return a
+    separate snapshot. For path length p, output size s and largest
+    object m, O(p+s+1) expected, O((p+s+1)(m+1)) worst time. O(p+s+1)
+    total space. See docs/json-edits.md for error cases and offsets.
+    """
+    var raw = path.as_bytes()
+    var (parent, start) = _parent(doc, raw)
+    ref target = doc._nodes[parent]
+    if target.kind != JSONKind.object:
+        raise JSONPointerError.not_object(start)
+    var name = _name(raw[start:])
+    ref table = doc._tables[doc._branches[target.branch].table]
+    if case .some(index) = table.find(name):
+        if index < 0:
+            raise JSONPointerError.ambiguous_key(start)
+        raise JSONPointerError.key_exists(start)
+    return _insert(doc, parent, _past(doc, parent), value, name)

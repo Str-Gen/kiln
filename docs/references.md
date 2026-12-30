@@ -10737,3 +10737,12 @@ equal to `{"x~":[i,false],"tag":-i}` where i starts at zero.
 Replace the root, `/a~1b`, each `/a~1b/i` and each
 `/a~1b/i/x~0/0` with −5, null, `[]` and `{"a":[false,7]}`.
 All 17,160 trees matched.
+
+F234 uses [object.hpp](https://github.com/boostorg/json/blob/053d6ae58d5d593fa4fb9ab3194bb08b88d6a09a/include/boost/json/object.hpp)
+and `impl/object.ipp`. For length 0…5 enumerate keys over
+`a/~01` in least-significant-digit-first order with zero-based
+rank k within length. Use `{"a/b":[{"head":[0],"other":null}],"z":3}`.
+Resolve `/a~1b/0`, emplace the literal name with value `[k,false]`,
+then attempt the same key again. Pass the escaped name as Kiln's
+final pointer token. Compare both success flags and the resulting
+serialization. All 3,906 rows matched.

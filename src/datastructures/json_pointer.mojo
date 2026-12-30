@@ -1,4 +1,4 @@
-"""Read-only JSON Pointer evaluation. See docs/json.md."""
+"""JSON Pointer evaluation for reads and edits. See docs/json.md."""
 
 from std.collections import ImmSpan
 from .json_tree import JSONAccessError, JSONDocument, JSONKind
@@ -22,6 +22,9 @@ union JSONPointerError(Equatable, ImplicitlyCopyable, Writable):
     case missing_key(Int)
     case ambiguous_key(Int)
     case scalar(Int)
+    case no_parent()
+    case not_object(Int)
+    case key_exists(Int)
 
 
 def _name(raw: ImmSpan[UInt8, _]) -> String:
@@ -78,8 +81,13 @@ def json_pointer(
     O((p+1)(m+1)) with hash collisions and O(k+1) temporary space.
     """
     var bytes = path.as_bytes()
+    _validate(bytes)
+    return _resolve(doc, bytes)
+
+
+def _validate(bytes: ImmSpan[UInt8, _]) raises JSONPointerError:
     if not bytes:
-        return 0
+        return
     if bytes[0] != 47:
         raise JSONPointerError.missing_slash()
     for i in range(1, len(bytes)):
@@ -88,6 +96,11 @@ def json_pointer(
         ):
             raise JSONPointerError.invalid_escape(i)
 
+
+def _resolve(
+    doc: JSONDocument, bytes: ImmSpan[UInt8, _]
+) raises JSONPointerError -> Int:
+    # Called only on complete, validated pointers or token prefixes.
     var node = 0
     var end = 0
     while end < len(bytes):
