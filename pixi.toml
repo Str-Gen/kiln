@@ -1122,6 +1122,7 @@ example-e-series = { depends-on = [
     "example-interval-cos",
     "example-mixed-axes",
     "example-mixed-histogram",
+    "example-mixed-slice",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1418,6 +1419,7 @@ test-e-series = { depends-on = [
     "test-interval-cos",
     "test-mixed-axes",
     "test-mixed-histogram",
+    "test-mixed-slice",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1543,6 +1545,8 @@ example-mixed-axes = "mojo run --fp-mode contract=off -I src examples/mixed_axes
 test-mixed-axes = "mojo run --fp-mode contract=off -I src tests/test_mixed_axes.mojo"
 example-mixed-histogram = "mojo run --fp-mode contract=off -I src examples/mixed_histogram.mojo"
 test-mixed-histogram = "mojo run --fp-mode contract=off -I src tests/test_mixed_histogram.mojo"
+example-mixed-slice = "mojo run --fp-mode contract=off -I src examples/mixed_slice.mojo"
+test-mixed-slice = "mojo run --fp-mode contract=off -I src tests/test_mixed_slice.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

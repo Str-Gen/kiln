@@ -30,7 +30,8 @@ independent. Use a one-element tuple for rank one.
   `indices(point)` returns a new index array, including logical
   flow indices even if a flow is disabled. Neither retains its
   argument. For rank r allow O(r) work and output space plus
-  the cost of the r length queries or classifications.
+  the cost of the r classifications for a point. Axis lengths
+  are captured once during construction.
 - `source_axis[d]()` copies the original axis at zero-based
   compile-time position d. The compiler checks the position.
   Copying a tuple copies each underlying axis independently.
@@ -131,3 +132,57 @@ The [tests](../tests/test_mixed_histogram.mojo) compare every valid
 cell against stdlib Counter for all 32 flow combinations in three
 mixed dimensions. They also cover the regular histogram overlap,
 weight rejection, merge order, overflow, copies and empty storage.
+
+## E295 · Window a dimension
+
+The [midday example](../examples/mixed_slice.mojo) keeps three
+hours and counts observations outside the window. Write
+`var (s, lost) = h.slice[d, width](begin, end, mode)`.
+The result owns its axes and cells independently. The source
+is borrowed and remains usable on success or failure.
+
+Select a zero-based dimension d at compile time. Require
+0 ≤ begin < end ≤ current regular count. Empty windows, including
+any request on a zero-bin dimension, raise `invalid_window`.
+An unrelated zero extent gives an empty result and identity loss.
+`bin_range(d)` returns the half-open interval of original bin
+indices as a pair in O(1). An invalid dimension raises `invalid_axis`.
+
+For future fills, use the original classifier and subtract the
+new origin only inside its window. Nested windows compose by
+adding their begins. This preserves edge rounding and label
+identity even when slicing an already shortened axis. The result
+keeps the previous flow flags. Other dimensions and their flows
+are unchanged. For stored data the modes are as follows.
+
+- `ExcludedMass.to_flows` is the default. Merge all cells below
+  the window into underflow on an ordered axis. Merge all above
+  into overflow. Unordered axes send both sides to overflow.
+  Count old flows among the exclusions. A disabled destination
+  sends its cells to lost.
+- `ExcludedMass.discard` sends all exclusions to lost, including
+  existing flow cells even for a full regular window.
+
+Every source cell contributes to exactly one result cell or to
+lost, the policy output of all discarded cells. Merge each group
+in original row-major order. Checked count totals therefore
+preserve mass whenever representable. Neither mode computes a
+global total. A failed merge, including overflow in lost, discards
+the provisional result and propagates the policy error.
+
+At dimension d every prefix owns consecutive blocks, one per
+physical position, of length equal to its stride. Prefixes and
+suffixes are unchanged in the result. A kept block merges into
+the corresponding complete destination block. For `CountBins`,
+widths 2, 4, 8 and 16 merge independent lanes using only UInt64
+alignment. A wrapped sum is smaller than the first addend in
+exactly the overflowing lanes. Check all lanes before storing.
+Width one (default), tails, lost and other policies merge scalar
+cells. No vector crosses a block end.
+
+For s source and t result cells the work is O(r+s) plus classifier
+copies, as t ≤ s. The result owns O(r+t) storage plus copies of
+the original axes, including their full label and edge lists.
+Scratch beyond the result and policy temporaries is O(r+width).
+Run `pixi run test-mixed-slice` and `pixi run example-mixed-slice`.
+`test-mixed-histogram` also exercises an ordered custom merge.

@@ -11363,3 +11363,13 @@ Use `make_histogram.hpp`, `weight.hpp` and
 flows in nested axis order, last axis fastest. Compare count,
 64 times weight sum and 64 times sum of squares as integers.
 All 10,500 fields agreed exactly.
+
+For E295 reuse both E294 tables. Independently visit every nonempty
+half-open window of each axis, keeping the others unchanged. Compare
+`algorithm::reduce` with `algorithm::slice` in modes `shrink` and
+`crop` against `slice[d,8]` in modes `to_flows` and `discard`.
+Compare the E294 triples for lost first, using differences of
+`algorithm::sum` from `algorithm/sum.hpp`, then for every stored
+output cell. These dyadic sums are exact. All 1,127,982 fields
+agreed across 194 reductions of both tables. Compile probes also
+rejected a nonexistent dimension and width three.

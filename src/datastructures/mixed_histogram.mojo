@@ -3,8 +3,34 @@
 from std.collections import Array
 from .binning_axis import BinningAxis
 from .histogram_nd import HistogramError, HistogramAccumulator, CountBins
+from .histogram_crop import ExcludedMass
 from .mixed_axes import MixedAxes
 from .multi_array import MultiArray
+
+
+def _merge_row[
+    P: HistogramAccumulator, width: Int
+](
+    mut dest: List[P.Cell], pos: Int, src: List[P.Cell], start: Int, n: Int
+) raises HistogramError:
+    # Internal callers prove both contiguous slices fit in disjoint tables.
+    # Only independent count cells can be added in parallel.
+    comptime assert width in (1, 2, 4, 8, 16), "unsupported merge width"
+    var i = 0
+    comptime if P == CountBins and width > 1:
+        var a = rebind[List[UInt64]](dest).unsafe_ptr()
+        var b = rebind[List[UInt64]](src).unsafe_ptr()
+        while i <= n - width:
+            var x = a.unsafe_load[width=width, alignment=8](pos + i)
+            var y = b.unsafe_load[width=width, alignment=8](start + i)
+            var z = x + y
+            if z.lt(x).reduce_or():
+                raise HistogramError.count_overflow
+            a.unsafe_store[width=width, alignment=8](pos + i, z)
+            i += width
+    while i < n:
+        dest[pos + i] = P.merge(dest[pos + i], src[start + i])
+        i += 1
 
 
 @fieldwise_init
@@ -78,12 +104,14 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
 
     def bins(self) -> Self.Indices:
         """Copy regular counts in O(rank)."""
-        var dims = self.shape()
-        for d in range(Self.rank):
-            dims[d] -= Int(self._flows[d].underflow) + Int(
-                self._flows[d].overflow
-            )
-        return dims^
+        return self._schema.bins()
+
+    def bin_range(self, d: Int) raises HistogramError -> Tuple[Int, Int]:
+        """Original half-open regular window for a valid dimension in O(1)."""
+        if d < 0 or d >= Self.rank:
+            raise HistogramError.invalid_axis
+        var first = self._schema._first[d]
+        return first, first + self._schema._sizes[d]
 
     def flows(self, d: Int) raises HistogramError -> FlowBins:
         """Return a copy of the flags for a valid dimension in O(1)."""
@@ -141,3 +169,56 @@ struct MixedHistogram[*Axes: BinningAxis, P: HistogramAccumulator = CountBins](
         for cell in self._cells._data:
             a = Self.P.merge(a, cell)
         return Self.P.result(a)
+
+    def slice[
+        d: Int, width: Int = 1
+    ](
+        self, begin: Int, end: Int, mode: ExcludedMass = ExcludedMass.to_flows
+    ) raises HistogramError -> Tuple[Self, Self.P.Output]:
+        """Keep [begin,end) regular bins of axis d, reporting discarded mass.
+
+        Require 0 <= begin < end <= current bin count. Include the old
+        flows in the excluded set. Either merge into enabled flows or
+        discard. O(rank+s) time plus axis copies and result storage.
+        Errors leave the source unchanged. See docs/mixed-histogram.md.
+        """
+        comptime assert 0 <= d < Self.rank, "invalid slice dimension"
+        if begin < 0 or begin >= end or end > self._schema._sizes[d]:
+            raise HistogramError.invalid_window
+        var axes = self._schema.copy()
+        axes._first[d] += begin
+        var size = end - begin
+        axes._sizes[d] = size
+        var dst = Self(axes^, self._flows)
+        var lost = Self.P.empty()
+        if len(self):
+            var stride = self._cells._layout.step[d]
+            var extent = self._cells._layout.shape[d]
+            var kept = dst._cells._layout.shape[d]
+            var low = Int(self._flows[d].underflow)
+            # Each physical coordinate on d owns one contiguous suffix
+            # per prefix. Traverse prefixes, then d, then the suffix.
+            for row in range(len(self) // (extent * stride)):
+                for i in range(extent):
+                    var start = (row * extent + i) * stride
+                    var j = i - low
+                    var target = -1
+                    if begin <= j < end:
+                        target = j - begin + low
+                    elif mode == ExcludedMass.to_flows:
+                        if Self.Axes[d].ordered and j < begin:
+                            target = low - 1
+                        else:
+                            target = low + size
+                    if 0 <= target < kept:
+                        _merge_row[Self.P, width](
+                            dst._cells._data,
+                            (row * kept + target) * stride,
+                            self._cells._data,
+                            start,
+                            stride,
+                        )
+                    else:
+                        for k in range(start, start + stride):
+                            lost = Self.P.merge(lost, self._cells._data[k])
+        return dst^, Self.P.result(lost)

@@ -77,10 +77,16 @@ struct MixedAxes[*Axes: BinningAxis](Copyable, Movable):
     comptime Point = Tuple[*Self.Axes.Map[Self._Input]()]
     comptime Indices = Array[Int, Self.rank]
     var _axes: Tuple[*Self.Axes]
+    var _first: Self.Indices
+    var _sizes: Self.Indices
 
     def __init__(out self, var axes: Tuple[*Self.Axes]):
-        """Take ownership in one tuple move. No cell storage is allocated."""
+        """Take the tuple and snapshot lengths in one query per axis."""
         comptime assert Self.rank > 0, "mixed axes require positive rank"
+        self._first = Self.Indices(fill=0)
+        self._sizes = Self.Indices(fill=0)
+        comptime for d in range(Self.rank):
+            self._sizes[d] = len(axes[d])
         self._axes = axes^
 
     def source_axis[d: Int](self) -> Self.Axes[d]:
@@ -88,17 +94,19 @@ struct MixedAxes[*Axes: BinningAxis](Copyable, Movable):
         return self._axes[d].copy()
 
     def bins(self) -> Self.Indices:
-        """Copy regular bin counts in O(rank) plus axis length costs."""
-        var b = Self.Indices(fill=0)
-        comptime for d in range(Self.rank):
-            b[d] = len(self._axes[d])
-        return b^
+        """Copy regular bin counts in O(rank)."""
+        return self._sizes.copy()
 
     def indices(self, point: Self.Point) -> Self.Indices:
-        """Borrow a point and return indices in one lookup per dimension."""
+        """Classify once per axis and shift to the current bin windows."""
         var b = Self.Indices(fill=0)
         comptime for d in range(Self.rank):
-            b[d] = self._axes[d].index(
+            var i = self._axes[d].index(
                 rebind[Self.Axes[d].Coordinate](point[d])
             )
+            if i < self._first[d]:
+                b[d] = -1 if Self.Axes[d].ordered else self._sizes[d]
+            else:
+                i -= self._first[d]
+                b[d] = i if i < self._sizes[d] else self._sizes[d]
         return b^

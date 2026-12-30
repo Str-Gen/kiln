@@ -21,6 +21,7 @@ from datastructures import (
     FlowBins,
     MixedHistogram,
     WeightedBins,
+    ExcludedMass,
 )
 
 
@@ -184,6 +185,27 @@ def test_ordered_total() raises:
     assert_equal(h.indices((1, 0)), [1, 0])
     _ = h.fill((3, 0), 23)
     assert_equal(h.total(), 23)
+
+
+def test_ordered_slice() raises:
+    var h = MixedHistogram[IntegerAxis, CategoryAxis[Int], P=_Last](
+        MixedAxes((IntegerAxis(0, 3), CategoryAxis[Int]([2, 4, 6])))
+    )
+    # Fill in reverse physical order. The category overflow receives
+    # the low exclusions followed by the high ones within each row.
+    for i in [3, 2, 1, 0, -1]:
+        _ = h.fill((i, 6), 20 + i)
+        _ = h.fill((i, 4), 30 + i)
+        _ = h.fill((i, 2), 10 + i)
+    var (s, dropped) = h.slice[1, 8](1, 2)
+    assert_equal(dropped, 0)
+    for i in range(-1, 4):
+        assert_equal(s.at([i, 1]), 20 + i)
+    var (_, last) = h.slice[1](1, 2, ExcludedMass.discard)
+    assert_equal(last, 23)
+    var (t, _) = h.slice[0, 4](1, 2)
+    assert_equal(t.at([-1, 1]), 30)
+    assert_equal(t.at([1, 1]), 33)
 
 
 def test_same_axes_as_regular_histogram() raises:
