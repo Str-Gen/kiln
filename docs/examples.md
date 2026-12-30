@@ -197,6 +197,10 @@ Check each numerical contract for floating-point options such as
 | [Find a bucket under a custom order](sample-sort.md#f362--look-up-a-bucket-by-comparator) | `example-ordered-buckets` |
 | [Group by a projected comparator key](sample-sort.md#f363--group-records-by-comparator) | `example-ordered-scatter` |
 | [Sort records by a custom order](sample-sort.md#f364--stable-sorting-by-comparator) | `example-sample-sort-by` |
+| [Append one flag at a word boundary](dynamic-bitset.md#f365--grow-by-one-bit) | `example-bit-push` |
+| [Remove the last flag](dynamic-bitset.md#f366--remove-the-final-bit) | `example-bit-pop` |
+| [Keep a header while appending packed fields](dynamic-bitset.md#f367--append-packed-blocks) | `example-bit-append` |
+| [Test for shared positions across different lengths](dynamic-bitset.md#f368--detect-a-shared-bit) | `example-bit-intersects` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

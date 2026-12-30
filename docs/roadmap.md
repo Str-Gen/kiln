@@ -157,6 +157,7 @@ See the last row for the latest reviewed F-series group.
 | F353–F356 | [Heterogeneous subsequences, borrowed joins, paired visits and folds](tuple-sequences.md) | [Wave 89](f-series/review-wave89.md) |
 | F357–F360 | [Rearming, initial state, conditions and checked resource replacement](scope.md) | [Wave 90](f-series/review-wave90.md) |
 | F361–F364 | [Policy-based cuts, counts, stable grouping and sorting](sample-sort.md) | [Wave 91](f-series/review-wave91.md) |
+| F365–F368 | [Push, pop, append numeric blocks and test for common bits](dynamic-bitset.md) | [Wave 92](f-series/review-wave92.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

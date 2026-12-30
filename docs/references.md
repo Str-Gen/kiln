@@ -13345,6 +13345,13 @@ for every mode. Labels give native width or −2 for Boost. Test all
 seven widths for modes 2–7. For native allocation probes use n of
 17 and 257 and one sample at one then two repetitions.
 
+Recheck the original F368 timings with ten alternating native and
+Boost process pairs. Compare `896a477` with `ec6e3ec` using the
+[F364 paired procedure](#comparator-timing-procedure) on CPU 3.
+After a short four-trio comparison, repeat with ten trios and
+discard the first, yielding 63 samples per variant. Use the same
+inputs, warmup and repetitions in each run. See the [review](f-series/review-wave92.md).
+
 ## Graph copies and property transport
 
 Use [Boost.Graph](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd)
