@@ -153,6 +153,7 @@ stems. The initializer remains the compatibility layer.
 | F409–F412 Breadth-first events | `collect_bfs_events`, `bfs_events`, `bfs_predecessors` | [Ordered events, cancellation, depth limits and predecessor witnesses](bfs-events.md) |
 | F413–F416 Incremental Base64 | `Base64Encoder`, `Base64Decoder`, `ByteTransform` | [Chunk boundaries, strict diagnostics, alphabets and optional padding](base64.md) |
 | F417–F420 Numeric IP prefixes | `IPv4Network`, `IPv6Network` | [Canonical networks, exact text and bounded batch membership](ip-network.md) |
+| F421–F424 Composite archives | `ArchivePair`, `ArchiveTuple`, `ArchiveVariant`, `ArchiveTable` | [Field order, wire tags, item budgets and rollback](archive.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

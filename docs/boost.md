@@ -107,7 +107,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `url`, `json` | Implemented | [URI views, paths, query pairs and escapes](url.md), [normalization, resolution and editing](url-editing.md), [URI component setters](uri-editor.md), [authority fields](uri-fields.md), [IPv4 and IPv6 values](ip-address.md), [incremental JSON, document access, pointers and serialization](json.md), [JSON subtree edits](json-edits.md), [transfers and atomic batches](json-operations.md), [JSON Patch](json-patch.md) and [JSON Merge Patch](json-merge.md) | Streaming merge output |
 | `property_tree` | Implemented | [Ordered children, paths, INI and JSON](property-tree.md), [INFO](property-info.md), [mixed-content XML](property-xml.md) and [sibling edits and subtree copies](property-tree.md#f381--reverse-the-children-of-one-node) | Namespaces and processing instructions |
 | `uuid`, `date_time` | Implemented | [UUID text and bytes](records.md), [Gregorian and ISO week dates](calendar.md), [civil time and ISO timestamps](civil-time.md) | UUID generators, time zones |
-| `serialization` | Implemented | [Typed binary records, versions, sequences and optional fields](archive.md) | Object tracking, shared references and Boost archive compatibility |
+| `serialization` | Implemented | [Typed binary records, versions, sequences and optional fields](archive.md), [pairs, tuples, alternatives and dictionaries](archive.md#f421--pairs) | Object tracking, shared references and Boost archive compatibility |
 
 ## Concurrency and parallelism
 

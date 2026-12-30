@@ -253,6 +253,10 @@ Check each numerical contract for floating-point options such as
 | [Compare IPv6 prefixes](ip-network.md#f418--ipv6-prefixes) | `example-ipv6-network` |
 | [Format and parse network text](ip-network.md#f419--canonical-text-and-short-destinations) | `example-format-network` |
 | [Write prefix membership flags](ip-network.md#f420--batched-membership) | `example-network-matches` |
+| [Encode a pair](archive.md#f421--pairs) | `example-archive-pair` |
+| [Compose heterogeneous fields](archive.md#f422--heterogeneous-tuples) | `example-archive-tuple` |
+| [Select a tagged alternative](archive.md#f423--tagged-alternatives) | `example-archive-variant` |
+| [Restore a counted dictionary](archive.md#f424--counted-dictionaries) | `example-archive-table` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
