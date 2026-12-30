@@ -3809,7 +3809,9 @@ Both configurations reproduced the 30,610-line D41 trace on
 both hosts, with 108 timing keys. At n = 513 in case 2 the
 maximum fell from 15.74 ms to 111.69 µs on Intel and from
 14.19 ms to 90.84 µs on AMD. The medians for case 0 at this
-size increased on both CPUs. Retain the original default.
+size increased on both CPUs. That revision kept the FIFO default.
+The solver now uses highest-label selection with the gap test on by
+default, so the D41 and D42 timings describe replaced code.
 
 | n / case | Intel FIFO | Intel with gap | AMD FIFO | AMD with gap |
 |---|---:|---:|---:|---:|

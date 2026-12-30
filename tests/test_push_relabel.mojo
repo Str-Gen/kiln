@@ -29,7 +29,7 @@ def _check(n: Int, edges: List[E], s: Int, t: Int) raises:
         with assert_raises():
             _ = push_relabel_max_flow(n, edges, s, t)
         with assert_raises():
-            _ = push_relabel_max_flow[use_gap=True](n, edges, s, t)
+            _ = push_relabel_max_flow[use_gap=False](n, edges, s, t)
         return
     var ek = max_flow(n, edges, s, t)
     assert_equal(ek.value, Int64(optimum))
@@ -41,7 +41,7 @@ def _check(n: Int, edges: List[E], s: Int, t: Int) raises:
         edges,
         s,
         t,
-        push_relabel_max_flow[use_gap=True](n, edges, s, t),
+        push_relabel_max_flow[use_gap=False](n, edges, s, t),
         optimum,
         common,
     )
@@ -245,6 +245,11 @@ def test_gap_relabeling_bottlenecks_and_dead_regions() raises:
                 _certificate(n, edges, 0, n - 1, gap, Wide(ek.value))
                 assert_equal(gap.source_side, ek.source_side)
                 assert_equal(gap.cut_edge_indices, ek.cut_edge_indices)
+                var plain = push_relabel_max_flow[use_gap=False](
+                    n, Span(edges), 0, n - 1
+                )
+                _certificate(n, edges, 0, n - 1, plain, Wide(ek.value))
+                assert_equal(plain.source_side, ek.source_side)
 
     var many = List[E]()
     for v in range(1, 1024):
@@ -254,6 +259,74 @@ def test_gap_relabeling_bottlenecks_and_dead_regions() raises:
     var result = push_relabel_max_flow[use_gap=True](1026, many, 0, 1025)
     _certificate(1026, many, 0, 1025, result, Wide(1))
     assert_equal(result.cut_edge_indices, [len(many) - 1])
+
+
+def _compare(n: Int, edges: List[E], s: Int, t: Int) raises:
+    var ek = max_flow(n, edges, s, t)
+    var gap = push_relabel_max_flow(n, edges, s, t)
+    var plain = push_relabel_max_flow[use_gap=False](n, edges, s, t)
+    _certificate(n, edges, s, t, gap, Wide(ek.value))
+    _certificate(n, edges, s, t, plain, Wide(ek.value))
+    assert_equal(gap.source_side, ek.source_side)
+    assert_equal(plain.source_side, ek.source_side)
+    assert_equal(
+        gap.edge_flows, push_relabel_max_flow(n, edges, s, t).edge_flows
+    )
+
+
+def test_layers_grids_and_returned_excess() raises:
+    # These need many relabels, gaps at several heights and repeated exact
+    # labeling, and send most of the first preflow back to the source.
+    var seed = UInt64(7303)
+    for trial in range(36):
+        var kind = trial % 3
+        var width = 2 + trial % 11
+        var depth = 3 + trial // 3
+        var n = width * depth + 2
+        var edges = List[E]()
+        for v in range(width):
+            edges.append(E(n - 2, v, 1000))
+            edges.append(E(width * (depth - 1) + v, n - 1, Int64(1 + v % 3)))
+        for d in range(depth):
+            for v in range(width):
+                var u = d * width + v
+                for j in range(3):
+                    seed = seed * 6364136223846793005 + 1442695040888963407
+                    var word = Int(seed >> 33)
+                    var capacity = Int64(word % 40)
+                    var to: Int
+                    if kind == 0:
+                        # Forward layers with a few arcs that skip back.
+                        to = ((d + 1) % depth) * width + (word >> 8) % width
+                    elif kind == 1:
+                        # A grid with capacities in both directions.
+                        to = u + 1 if j == 0 else u + width
+                        if j == 2:
+                            to = u - 1
+                        if to < 0 or to >= n - 2:
+                            continue
+                    else:
+                        # Narrow middle layers cut off later regions.
+                        to = u + width
+                        if to >= n - 2:
+                            continue
+                        if d == depth // 2:
+                            capacity = 1
+                    edges.append(E(u, to, capacity))
+        _compare(n, edges, n - 2, n - 1)
+        _compare(n, edges, 0, n - 1)
+    # Successively worse detours below a long chain.
+    for n in [3, 4, 5, 40, 300]:
+        var edges = List[E]()
+        for v in range(n - 1):
+            edges.append(E(v, v + 1, Int64(n - v)))
+            edges.append(E(0, v + 1, 2))
+            edges.append(E(v + 1, 0, 1))
+            if v + 2 < n:
+                edges.append(E(v, v + 2, 1))
+                edges.append(E(v + 2, v, 3))
+        _compare(n, edges, 0, n - 1)
+        _compare(n, edges, n - 1, 0)
 
 
 def main() raises:

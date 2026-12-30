@@ -37,8 +37,8 @@ def feasible_circulation(
 
     Validate all endpoints, bounds, sizes and demand length. Infeasibility
     returns a certificate. Empty with empty Lists is feasible. A transformed
-    graph exceeding storage limits raises. O((V+2)^2*(V+E+1)) worst-case
-    time and O(V+E+1) space. No references escape.
+    graph exceeding storage limits raises. With E' = V+E+1, worst-case time
+    is O((V+2)*E' + (V+2)^2*sqrt(E')) and space O(E'). No references escape.
     """
     if n < 0 or n > _MAX_FLOW_VERTICES - 2 or len(demands) != n:
         raise Error("invalid circulation vertex count or demands")

@@ -72,7 +72,8 @@ def max_flow(
     call; no warm start or mutation of input. Raise without a partial result
     exactly when the maximum value exceeds Int64.max. Allocation failure uses
     stdlib behavior. Worst-case O(V+E+VE²+1) time, O(V+E+1) total space.
-    BFS examines paired arcs in input order; equal optima are deterministic
+    BFS examines a row's forward arcs in input order, then its reverse arcs
+    from latest to earliest edge; equal optima are deterministic
     but not promised to match other solvers' edge flows or cut partitions.
     """
     var arcs, offsets, indices = _build_residual(
@@ -158,12 +159,20 @@ def _build_residual(
         offsets[edge.destination + 1] += 1
     for v in range(vertex_count):
         offsets[v + 1] += offsets[v]
-    var cursor = offsets.copy()
+    # Forward arcs come first in input order. Reverse arcs follow, latest
+    # edge first, so returned flow is taken from the latest edges.
+    var front = offsets.copy()
+    var back = List[Int](capacity=vertex_count)
+    for v in range(vertex_count):
+        back.append(offsets[v + 1])
     var indices = List[Int](length=len(arcs), fill=0)
-    for a in range(len(arcs)):
-        var u = arcs[a].source
-        indices[cursor[u]] = a
-        cursor[u] += 1
+    for i in range(len(edges)):
+        var u = edges[i].source
+        var v = edges[i].destination
+        indices[front[u]] = 2 * i
+        front[u] += 1
+        back[v] -= 1
+        indices[back[v]] = 2 * i + 1
 
     return (arcs^, offsets^, indices^)
 

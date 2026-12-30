@@ -1,4 +1,4 @@
-# D41 · FIFO push–relabel
+# D41 · Highest-label push–relabel
 
 [Example](../../examples/push_relabel.mojo) · [Native contracts](../../tests/test_push_relabel.mojo)
 
@@ -27,18 +27,29 @@ Share graph validation, paired allocation and final certificate
 assembly with Edmonds–Karp. Saturate every nonloop arc out of s.
 Excess is inflow minus outflow. Nonterminals have nonnegative
 excess. Set h(s)=V and h(t)=0. A backward BFS from t labels each
-other vertex by residual distance to t or V+1 if unreachable.
-This initialization satisfies h(u) ≤ h(v)+1 on every positive
-residual arc. The source has no nonloop exit at this point.
+other vertex by residual distance to t. A second BFS from s labels
+the rest by V plus the distance to s, and vertices that reach
+neither terminal get 2V−1 and never receive excess. This satisfies
+h(u) ≤ h(v)+1 on every positive residual arc. The source has no
+nonloop exit at this point.
 
-Use a pinned Deque for FIFO discharge. Queue a nonterminal exactly
-when its excess becomes positive. At most V−2 vertices wait.
+Always discharge an active vertex of greatest height, taken from
+an array of intrusive buckets indexed by height.
 Push the smaller of excess and capacity downhill by one level.
 The pair sum stays fixed, the reverse arc is uphill and the
 height inequality persists. A skipped positive arc cannot
 become downhill while its tail height stays fixed. A newly
 positive reverse arc also starts uphill. Thus a cursor per row
-suffices until relabeling.
+suffices until relabeling. A relabel moves the cursor straight to
+the arc that set the new height.
+
+Run in two passes. The first handles only vertices below height V.
+A vertex at height V or more has no residual path to t, so this
+pass already fixes the flow value and the cut. The second pass
+starts from exact distances and returns all remaining excess to s.
+Rows list forward arcs in input order and then reverse arcs from
+the latest edge to the earliest, so flow is returned from the
+latest edges first.
 
 Every active vertex has a residual path back to s. Otherwise its
 residual reachable set excludes s and has positive total excess,
@@ -59,18 +70,22 @@ such a cut outward.
 Each vertex relabels O(V) times. Between two saturating pushes
 on an arc it must be reopened in the opposite direction,
 requiring the head to rise at least two levels. This gives
-O(VE) saturations. Consider the sum of heights of active
-vertices, including one in discharge. Each nonsaturating push
-reduces it by at least one, each saturation increases it by
-O(V) at most, and relabels increase it by O(V²) in total.
-Row rescans cost O(VE) overall. With setup this gives a
-conservative O(1+V+E+V²E) worst-case bound. No dynamic trees
-or periodic global relabels. Auxiliary storage, result size
-and copy time are O(1+V+E).
+O(VE) saturations and O(VE) work on rows. Under highest-label
+selection there are O(V² √E) nonsaturating pushes (Cheriyan and
+Maheshwari, 1989, see also Cheriyan and Mehlhorn, 1999). The bucket cursor falls
+at most as far as heights rise, O(V²) in total.
+
+Heights can lag behind the true distances. Repeat both searches
+once relabels have scanned about 6V+2E entries. Exact distances
+are at least every valid label, so heights never drop, and the
+O(V+E) cost is charged to the relabels that preceded it. With
+setup the worst case is O(1+V+VE+V² √E). On a graph without
+parallel edges the last term dominates. No dynamic trees.
+Auxiliary storage, result size and copy time are O(1+V+E).
 
 Use the existing residual size limits. They cover the V signed
-128-bit excess entries, heights through 2V, paired indices and
-rounded queue capacity. Even E times Int64.max fits signed 128
+128-bit excess entries, buckets for heights below 2V and paired
+indices. Even E times Int64.max fits signed 128
 bits under those bounds. Individual residuals stay within their
 edge capacities. Narrow only the final value. Allocation still
 requires available memory.
@@ -86,39 +101,38 @@ snapshots, a preflow of twice Int64.max and true overflow. The
 pinned stdlib has no matching flow solver. See
 [measurements](horizon.md#d41).
 
-## Optional gap relabeling
+## Gap relabeling
 
-`push_relabel_max_flow[use_gap=True](n,edges,source,sink)`
-retains the input, overflow, flow and cut contracts above. The
-default remains ordinary FIFO. The two modes may distribute flow
-differently. Reachability from s in a maximum-flow residual
+`push_relabel_max_flow[use_gap=False](n,edges,source,sink)`
+turns off the gap test, which is on by default. Input, overflow,
+flow and cut contracts stay the same. The two modes may distribute
+flow differently. Reachability from s in a maximum-flow residual
 network equals the intersection of all minimum source sides,
-so the cut agrees even for nonunique optimal flows. The D42
-reduction continues to use the original discharge order.
+so the cut agrees even for nonunique optimal flows.
 
-In the optional mode, count vertices at each height strictly
-below V. Suppose u exhausts its cursor at height h < V and is
+Keep every vertex below height V in a doubly linked list per
+height. Suppose u exhausts its cursor at height h < V and is
 the only vertex of that height. A positive residual arc leaving
 the band h through V−1 for a lower label could only leave u
 for h−1 by the height inequality. The exhausted cursor excludes
 such an arc. Every residual exit from the band therefore has
-height at least V. Raise the entire band to V+1, removing its
-population entries and resetting its cursors. This preserves
+height at least V. Raise the entire band to V+1, clearing its lists
+and resetting its cursors. This preserves
 the inequality on exits and internal arcs and relaxes it on
 incoming arcs. Source and sink stay fixed. All labels rise
 monotonically. No vertex can enter a second such band once
 raised above V.
 
-An ordinary relabel updates the counts at its old and new
-heights when in range. The gap scan costs O(V) each time but
-moves at least one active nonterminal permanently above V.
-There are at most V distinct such vertices and at most 2E by
-incidence. Thus all scans cost O(VE), the previous row traversal
-bound still applies, and the extra space is O(V). On instances
-without useful gaps these counters and scans can add work.
+Levels below V have no holes: a relabel to h leaves a neighbor at
+h−1, and emptying a level raises all levels above it. The raise can
+therefore stop at the first empty level and costs O(1) per vertex
+moved, O(V) in total. Without the test, the periodic searches find
+the same regions later.
 
 Run both modes through the exhaustive tiny-cut checks and the
-flow and residual validation above. Also validate the gap
-variant against Edmonds–Karp on all 132 D41 benchmark fixtures
-and a graph with 1,023 incoming branches and one unit of exit
-capacity. See the [paired timings](horizon.md#d41-gap-relabeling).
+flow and residual validation above. Also compare both with
+Edmonds–Karp on all 132 D41 benchmark fixtures, layered graphs,
+grids and chains with short cuts (7303), and
+a graph with 1,023 incoming branches and one unit of exit
+capacity. See the [paired timings](horizon.md#d41-gap-relabeling),
+which describe the earlier FIFO implementation.

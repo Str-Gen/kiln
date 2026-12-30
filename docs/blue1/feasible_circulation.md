@@ -58,8 +58,8 @@ of counts plus E against residual graph limits before allocation.
 An original demand needs at most two chunks and each lower bound
 adds at most one per endpoint. Thus the transformed graph has
 V+2 vertices and O(V+E+1) edges. The reduction and recovery are
-linear, storage and copy cost O(V+E+1), solver worst-case time
-O((V+2)²(V+E+1)). Allocation requires available memory.
+linear, storage and copy cost O(V+E+1). With E' = V+E+1 the
+solver takes O((V+2)E' + (V+2)² √E') worst-case time. Allocation requires available memory.
 
 No matching pinned stdlib solver exists. Enumerate all integral
 flows for 256 interval combinations on four edges and 49 demand
