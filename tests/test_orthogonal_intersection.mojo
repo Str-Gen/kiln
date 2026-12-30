@@ -109,5 +109,41 @@ def test_nested_sections_in_both_orders() raises:
             )
 
 
+def test_long_sections_against_short_ones() raises:
+    # Ratios on both sides of the switch from merging to bisection.
+    var state = UInt64(317)
+    var hits = 0
+    var misses = 0
+    for round in range(150):
+        var count = 1 + round % 45
+        var rows = List[IntRect]()
+        for j in range(count):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var tall = 1 + Int((state >> 33) % 3)
+            rows.append(IntRect(0, 5 * j, 60, 5 * j + tall))
+        var few = List[IntRect]()
+        for _ in range(1 + round % 11):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var x = Int((state >> 33) % 70) - 5
+            var y = Int((state >> 43) % UInt64(5 * count + 10)) - 5
+            var high = 1 + Int(state >> 55) % (3 if round & 1 else 40)
+            few.append(IntRect(x, y, x + 1 + round % 4, y + high))
+        var a = OrthogonalPolygonSet.from_rectangles(rows)
+        var b = OrthogonalPolygonSet.from_rectangles(few)
+        var both = a.intersection(b)
+        assert_equal(a.intersection_area(b), both.area())
+        assert_equal(b.intersection_area(a), both.area())
+        assert_equal(a.intersects(b), not both.is_empty())
+        assert_equal(b.intersects(a), not both.is_empty())
+        assert_equal(b.is_subset(a), both == b)
+        assert_true(both.is_subset(a) and both.is_subset(b))
+        assert_equal(
+            a.symmetric_difference_area(b), a.symmetric_difference(b).area()
+        )
+        hits += Int(a.intersects(b))
+        misses += Int(not a.intersects(b))
+    assert_true(hits > 20 and misses > 5)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -7,10 +7,12 @@ from .bounds import upper_bound
 from .convex_hull import IntPoint
 from .interval_set import IntervalRange, IntervalSet
 from .point_in_polygon import PointLocation
-from .rectangle_union import IntRect, _Event, _earlier, _update
+from .rectangle_union import IntRect, _Event, _update
 
 comptime _Limit = 1000000000
 comptime _Length = SIMD[DType.uint128, 1]
+# Bisect a section this many times longer than the other instead of merging.
+comptime _Search = 8
 
 
 enum OrthogonalError(Equatable, ImplicitlyCopyable, Writable):
@@ -121,6 +123,11 @@ def _collect(
     _collect(ys, lengths, 2 * node + 1, mid, hi, edges)
 
 
+def _opens_first(a: _Event, b: _Event) -> Bool:
+    # Each event has nonzero delta. Additions come first within one x.
+    return a.x < b.x or (a.x == b.x and a.delta > b.delta)
+
+
 def _covers(a: ImmSpan[Int, _], b: ImmSpan[Int, _]) -> Bool:
     # Nonempty sections. With one continuous range the two extrema
     # suffice, even when the covered section has arbitrary holes.
@@ -146,6 +153,37 @@ def _common[first: Bool = False](a: ImmSpan[Int, _], b: ImmSpan[Int, _]) -> Int:
     return length
 
 
+@fieldwise_init
+struct _Section[e: ImmOrigin, b: ImmOrigin](ImplicitlyCopyable):
+    # Nonempty y ranges of one strip, and for each the length below it.
+    var edges: ImmSpan[Int, Self.e]
+    var below: ImmSpan[Int, Self.b]
+    var height: Int
+
+    def _length(self, y: Int, k: Int) -> Int:
+        # Covered length under y, the first ordinate to have k at or below.
+        if k & 1:
+            return self.below[k // 2] + y - self.edges[k - 1]
+        return self.below[k // 2] if k < len(self.edges) else self.height
+
+    def common[first: Bool](self, few: ImmSpan[Int, _]) -> Int:
+        # Locate each range of few by bisection, resuming after the last.
+        var length = 0
+        var k = 0
+        for j in range(0, len(few), 2):
+            var lo = few[j]
+            var hi = few[j + 1]
+            k += upper_bound(self.edges[k:], lo)
+            comptime if first:
+                if k & 1 or (k < len(self.edges) and self.edges[k] < hi):
+                    return 1
+            else:
+                length -= self._length(lo, k)
+                k += upper_bound(self.edges[k:], hi)
+                length += self._length(hi, k)
+        return length
+
+
 struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
     """A canonical union of integer-coordinate vertical strips.
 
@@ -156,12 +194,15 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
 
     var _strips: List[_Strip]
     var _edges: List[Int]
+    # For each pair of edges, the length covered below it in its strip.
+    var _below: List[Int]
     var _area: Int
 
     def __init__(out self):
         """Construct an empty set in O(1)."""
         self._strips = List[_Strip]()
         self._edges = List[Int]()
+        self._below = List[Int]()
         self._area = 0
 
     def __init__(out self, rings: List[List[IntPoint]]) raises OrthogonalError:
@@ -222,8 +263,9 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
         """Own the union of borrowed rectangles. Ignore zero area.
 
         Check bounds and orientation even when degenerate. Empty gives
-        empty. For n inputs and r output rectangles use O(1+n²) worst-case
-        work and O(1+n+r) storage. Repeated rectangles count only once.
+        empty. For n inputs and r output rectangles use O(1+(n+r) log(1+n))
+        worst-case work and O(1+n+r) storage. Repeated rectangles count
+        only once.
         """
         if len(rectangles) > Int.max // 128:
             raise OrthogonalError.storage_bounds
@@ -243,20 +285,28 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
         if not len(events):
             return result^
         var ys = _unique_coordinates(ends^)
-        sort[stable=True](events, _earlier)
+        sort(events, _opens_first)
         var cover = List[Int](length=4 * len(ys), fill=0)
         var lengths = cover.copy()
         var edges = List[Int]()
+        var last = events[0].x
         var i = 0
         while i < len(events):
+            # A rectangle ending here cannot be the only cover of cells that
+            # another one adds here. So removals never undo additions, and
+            # the section changes exactly when some update changes its length.
             var x = events[i].x
+            var changed = False
             while i < len(events) and events[i].x == x:
+                var height = lengths[1]
                 _update(ys, cover, lengths, 1, 0, len(ys) - 1, events[i])
+                changed = changed or lengths[1] != height
                 i += 1
-            if i < len(events) and lengths[1]:
+            if changed:
+                result._append(last, x, edges)
                 edges.clear()
                 _collect(ys, lengths, 1, 0, len(ys) - 1, edges)
-                result._append(x, events[i].x, edges)
+                last = x
         return result^
 
     def _append(
@@ -291,6 +341,10 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
         ):
             raise OrthogonalError.storage_bounds
         self._edges.extend(edges)
+        var covered = 0
+        for j in range(0, len(edges), 2):
+            self._below.append(covered)
+            covered += edges[j + 1] - edges[j]
         self._strips.append(
             _Strip(left, right, start, len(self._edges), height)
         )
@@ -489,6 +543,8 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
         return self._overlay[_Both](other)
 
     def _overlap[first: Bool](self, other: Self) -> Int:
+        # One of the two strips ends at each step. Work near the smaller
+        # section can be charged to that strip, hence once to each tile.
         var area = 0
         var i = 0
         var j = 0
@@ -498,19 +554,27 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
             var left = max(a.left, b.left)
             var right = min(a.right, b.right)
             if left < right:
-                var u = self._edges[a.start : a.stop]
-                var v = other._edges[b.start : b.stop]
+                var u = _Section(
+                    self._edges[a.start : a.stop],
+                    self._below[a.start // 2 : a.stop // 2],
+                    a.height,
+                )
+                var v = _Section(
+                    other._edges[b.start : b.stop],
+                    other._below[b.start // 2 : b.stop // 2],
+                    b.height,
+                )
+                var height: Int
+                if len(u.edges) > _Search * len(v.edges):
+                    height = u.common[first](v.edges)
+                elif len(v.edges) > _Search * len(u.edges):
+                    height = v.common[first](u.edges)
+                else:
+                    height = _common[first](u.edges, v.edges)
                 comptime if first:
-                    if _common[True](u, v):
+                    if height:
                         return 1
                 else:
-                    var height: Int
-                    if _covers(u, v):
-                        height = b.height
-                    elif _covers(v, u):
-                        height = a.height
-                    else:
-                        height = _common(u, v)
                     area += (right - left) * height
             # A strip ending at this boundary cannot meet a later
             # strip of the other set. An equal end consumes both.
@@ -521,15 +585,15 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
     def intersects(self, other: Self) -> Bool:
         """Stop on the first shared cell. Empty or boundary-only gives false.
 
-        Read-only, no allocation. O((1+r)(1+s)) worst-case work for
-        r and s tiles, O(1) scratch.
+        Read-only, no allocation. O(1+(r+s) log(2+r+s)) worst-case work
+        for r and s tiles, O(1) scratch.
         """
         return Bool(self._overlap[True](other))
 
     def intersection_area(self, other: Self) -> Int:
         """Return exact area without constructing tiles. Zero for empty.
 
-        Read-only. O((1+r)(1+s)) worst-case work and O(1) scratch.
+        Read-only. O(1+(r+s) log(2+r+s)) worst-case work, O(1) scratch.
         """
         return self._overlap[False](other)
 
@@ -546,14 +610,14 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
     def difference_area(self, other: Self) -> Int:
         """Exact remaining area, zero for an empty left operand.
 
-        Read-only. O((1+r)(1+s)) worst-case work and O(1) scratch.
+        Read-only. O(1+(r+s) log(2+r+s)) worst-case work, O(1) scratch.
         """
         return self._area - self.intersection_area(other)
 
     def is_subset(self, other: Self) -> Bool:
         """Is every occupied cell also in other? Empty is always a subset.
 
-        Read-only. O((1+r)(1+s)) worst-case work and O(1) scratch.
+        Read-only. O(1+(r+s) log(2+r+s)) worst-case work, O(1) scratch.
         """
         if self._area >= other._area:
             return self == other
@@ -569,7 +633,7 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
     def symmetric_difference_area(self, other: Self) -> Int:
         """Measure the cells where coverage differs. Two empty sets give zero.
 
-        No allocation or mutation. O((1+r)(1+s)) worst-case work and
-        O(1) scratch. Both the sum and twice the overlap fit in Int.
+        No allocation or mutation. O(1+(r+s) log(2+r+s)) worst-case work
+        and O(1) scratch. Both the sum and twice the overlap fit in Int.
         """
         return self._area + other._area - 2 * self.intersection_area(other)

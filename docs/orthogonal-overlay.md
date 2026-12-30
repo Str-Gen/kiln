@@ -40,6 +40,7 @@ itself must fit available memory.
 Store strictly ordered nonoverlapping x strips. Each
 strip references a packed sequence of strictly increasing
 y endpoints in pairs and caches their total occupied height.
+Each pair also stores the height covered below it in its strip.
 Intervals include their lower end
 and exclude their upper end. Join touching intervals and
 merge adjacent strips with identical sections. Skip empty
@@ -62,14 +63,18 @@ and O(1+n+r) storage.
 
 For rectangles group the x events of the
 [compressed coverage tree](blue1/rectangle_union.md).
-Process all additions and removals at the same x before
-reading the next slab. Skip zero-length nodes and emit a
-whole covered node at once. Otherwise visit both children
-from bottom to top. Multiplicity makes each removal undo
-its matching insertion. For n rectangles and r output
-tiles the tree uses O(1+n) space and O(1+n log(1+n))
-update time. Traversing up to O(n) nodes per slab gives
-O(1+n²) worst-case work and O(1+n+r) total storage.
+Process all additions at one x, then all removals. A cell
+first covered here is covered by a rectangle that starts
+here and so does not end here. Removals therefore never undo
+additions, and the section changes exactly when some update
+changes the covered length. Only then read the new section.
+Skip zero-length nodes and emit a whole covered node at once.
+Otherwise visit both children from bottom to top. Multiplicity
+makes each removal undo its matching insertion. For n rectangles
+and r output tiles the tree uses O(1+n) space and O(1+n log(1+n))
+update time. Reading k ranges visits O(1+k log(1+n)) nodes, and
+each section read becomes k tiles of the result. The total is
+O(1+(n+r) log(1+n)) worst-case work and O(1+n+r) storage.
 
 ## Measures and queries
 
@@ -155,13 +160,16 @@ the ordered y ranges in the same way. Whenever one interval
 ends first, that interval cannot meet a subsequent one in
 the other stream. A tied end consumes both intervals.
 This visits each positive-area contribution once.
-For a section contained in one interval, the cached
-height gives the shared length in constant time. Thus the
-area of an n by n crossing grid takes O(n) to query while
-materializing n² cells still takes Ω(n²) space and work.
-Stop at the first positive height for the predicate.
-Work is O((1+r)(1+s)) worst case for r and s tiles,
-including a possible grid of crossing strips.
+When one section has over eight times as many ranges, locate
+each range of the shorter one in it by bisection and subtract
+stored heights. So a pair of sections with p ≤ q ranges costs
+O(p log(1+q)). One of the two strips ends with every pair, so
+charge the pair to that strip. It pays for at most its own
+ranges, once. For r and s tiles the total is
+O(1+(r+s) log(2+r+s)) in the worst case. The area of an n by n
+crossing grid takes O(n log n) to query while materializing n²
+cells still takes Ω(n²) space and work. Stop at the first
+positive height for the predicate.
 
 Run `pixi run test-orthogonal-intersection` for the
 [exhaustive masks and interval comparisons](../tests/test_orthogonal_intersection.mojo)
@@ -185,7 +193,7 @@ the remaining area is zero. Every nonempty remainder
 has at least one unit cell. If area(a) ≥ area(b), only
 identical sets can satisfy inclusion. Empty is a subset
 of every set. Both queries leave both inputs unchanged
-and take O((1+r)(1+s)) worst-case work and O(1) scratch.
+and take O(1+(r+s) log(2+r+s)) worst-case work and O(1) scratch.
 
 Run `pixi run test-orthogonal-difference` and
 `pixi run example-orthogonal-difference` for the
@@ -204,8 +212,8 @@ Complexity and storage errors match union.
 two areas minus twice the shared area. This removes both
 copies of every shared cell. Even the intermediate sum
 fits in Int because it is at most 8×10¹⁸. Empty sets cause
-no special cases. Use O((1+r)(1+s)) worst-case work and
-O(1) scratch with no allocation or mutation.
+no special cases. Use O(1+(r+s) log(2+r+s)) worst-case work
+and O(1) scratch with no allocation or mutation.
 
 Run `pixi run test-orthogonal-xor` for the
 [parity and checkerboard checks](../tests/test_orthogonal_xor.mojo)

@@ -218,5 +218,27 @@ def test_touching_walks_retracing_and_redundant_splits() raises:
     assert_true(OrthogonalPolygonSet(degenerate).is_empty())
 
 
+def test_events_that_leave_the_section_alone() raises:
+    var rows = List[IntRect]()
+    for j in range(40):
+        rows.append(IntRect(0, 3 * j, 90, 3 * j + 2))
+    var plain = OrthogonalPolygonSet.from_rectangles(rows)
+    assert_equal(len(plain.rectangles()), 40)
+    # Hidden rectangles, abutting pieces and an exchange at one x.
+    for x in range(0, 90, 3):
+        rows.append(IntRect(x, 0, x + 2, 1))
+        rows.append(IntRect(x, 6, x + 3, 8))
+    assert_true(OrthogonalPolygonSet.from_rectangles(rows) == plain)
+    rows.append(IntRect(-5, 2, 45, 3))
+    rows.append(IntRect(45, 5, 95, 6))
+    var a = OrthogonalPolygonSet.from_rectangles(rows)
+    assert_equal(a.area(), plain.area() + 100)
+    for x in range(-6, 97):
+        check_section(a, x, section(rows, x))
+    check_rectangles(a, rows)
+    rows.reverse()
+    assert_true(OrthogonalPolygonSet.from_rectangles(rows) == a)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
