@@ -82,3 +82,44 @@ The [tests](../tests/test_interval_exp.mojo) include exact integer
 Taylor bounds for both signs, monotonicity, the reduction constant,
 second-order crossings and gradual underflow. The
 [example](../examples/interval_exp.mojo) bounds exponential decay.
+
+## E290 · Natural logarithm
+
+Call `interval_log(x)`. Ignore nonpositive points. A wholly
+nonpositive argument yields empty. When positive arguments can
+approach zero, the lower limit is −∞. Use +∞ for an unbounded
+upper endpoint. On positive finite endpoints use monotonicity.
+
+Write x = 2ᵏm with 3/4 ≤ m < 3/2. Count leading zeros even for
+subnormals to place the leading bit at position 52. Halve the
+normalized mantissa and increment k if it reaches 3/2. Both
+the numerator n and denominator d of m are at most 2⁵³.
+Use the exponential's constant L to enclose Qk log 2 between
+kL+min(k,0) and kL+max(k,0). Here |k| ≤ 1,074. A power of two
+needs no further terms and log(1) returns exactly zero.
+
+Set t = |n−d|/(n+d) ≤ 1/5. Then |log m| = 2 atanh(t).
+Compute floor(Qt) by base-2⁵⁶ long division. Each dividend fits
+below 2¹¹¹. For u = t² evaluate by Horner's rule
+
+    2t (1 + u/3 + u²/5 + … + u²⁵/51).
+
+The omitted tail is at most 2t⁵³/(53(1−u)), less than one
+unit. All intermediate terms are nonnegative. Round each down
+including the compile-time reciprocal coefficients. The error
+in u is below 1.4 units since t is truncated by less than a
+unit. Every exact Horner suffix is at most 25/24. If its inner
+suffix has error below four units, the next error is below
+1.4·25/24 + 4/25 + 2 < 4 units, counting both floors. The
+last multiplication and doubling contribute a total error
+below 2(25/24 + 4/5 + 1) units before the omitted tail.
+Thus the computed magnitude and that value plus eight units
+enclose |log m|. Apply the sign of n−d before combining with
+the k log 2 bounds.
+
+Run `pixi run test-interval-log` and `pixi run example-interval-log`.
+The [tests](../tests/test_interval_log.mojo) use exact rational
+bounds from successive partial sums of log(1+x), all binary
+power exponents, neighboring inputs around one and monotone
+images. The [example](../examples/interval_log.mojo) applies
+the domain cut to a probability that may be zero.

@@ -1,6 +1,8 @@
 """Enclosures using integer reduction. See docs/interval-elementary.md."""
 
 from std.bit import count_leading_zeros
+from std.builtin.globals import global_constant
+from std.collections import Array
 from std.math import abs, inf, nextafter
 from std.memory import bitcast
 from ._exact_products import _Factor
@@ -115,3 +117,71 @@ def interval_exp(x: RealInterval) -> RealInterval:
     if x.lower() == x.upper():
         return first
     return RealInterval(first.lower(), _exp_point(x.upper()).upper())
+
+
+def _odd_reciprocals() -> Array[Int128, 26]:
+    var a = Array[Int128, 26](fill=0)
+    for i in range(26):
+        a[i] = _ONE // Int128(2 * i + 1)
+    return a^
+
+
+def _fraction(n: Int128, d: Int128) -> Int128:
+    # floor(n*Q/d) in two base-2^56 steps for 0 <= n < d < 2^55.
+    var a = n << 56
+    var b = a // d
+    return (b << 56) + (((a - b * d) << 56) // d)
+
+
+def _log_point(x: Float64) -> RealInterval:
+    # Positive finite x. Normalize subnormals explicitly.
+    var f = _Factor(x)
+    var shift = Int(count_leading_zeros(f.mantissa)) - 11
+    var n = Int128(f.mantissa) << Int128(shift)
+    var k = Int128(f.shift - 1022 - shift)
+    var d = Int128(1) << 52
+    if n >= 3 * (d >> 1):
+        d <<= 1
+        k += 1
+    # m=n/d is in [3/4,3/2), so |(m-1)/(m+1)| <= 1/5.
+    var lo = k * _LOG2 + min(k, Int128(0))
+    var hi = k * _LOG2 + max(k, Int128(0))
+    if n != d:
+        var t = _fraction(abs(n - d), n + d)
+        var u = _product(t, t)
+        comptime table = _odd_reciprocals()
+        ref c = global_constant[table]()
+        var y = c[25]
+        for j in range(24, -1, -1):
+            y = c[j] + _product(u, y)
+        var v = 2 * _product(t, y)
+        # All coefficients and nonnegative products were floored.
+        if n > d:
+            lo += v
+            hi += v + 8
+        else:
+            lo -= v + 8
+            hi -= v
+    return RealInterval(_directed[False](lo, 0), _directed[True](hi, 0))
+
+
+def interval_log(x: RealInterval) -> RealInterval:
+    """Enclose natural log on the strictly positive part of x.
+
+    Empty or nonpositive inputs yield empty. When positive arguments
+    approach zero the lower limit is -inf. The upper limit is +inf for
+    unbounded input above. No mutation or retained storage. Constant
+    worst-case time and space for binary64.
+    """
+    if x.upper() <= 0:
+        return RealInterval()
+    var top = inf[.float64]()
+    var low = -top
+    if x.lower() > 0:
+        var first = _log_point(x.lower())
+        if x.lower() == x.upper():
+            return first
+        low = first.lower()
+    if x.upper() == top:
+        return RealInterval(low, top)
+    return RealInterval(low, _log_point(x.upper()).upper())

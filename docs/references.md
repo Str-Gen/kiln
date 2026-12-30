@@ -11283,3 +11283,10 @@ for |x| < 2⁻⁵⁵, x ≤ −1075 and x ≥ 1024 as in the
 Kiln matched all 33,790 pairs. Boost.Interval matched 32,779 and
 missed coverage of 371 pairs. For example, both of its bounds at
 −705.25 were the lower neighbor of the high-precision result.
+
+For E290 take the strictly positive common points, every 2ᵏ
+for k = −1074…1023 and the bit pattern of 1.0 plus each integer
+−4,096…4,096. Use `cpp_bin_float_100` for log. Kiln matched
+all 27,199 bracketing pairs. Boost.Interval contained every
+pair and matched 27,198 exactly. Test domain cuts separately
+in the native suite.
