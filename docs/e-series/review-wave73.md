@@ -12,9 +12,9 @@ the two neighbors of one for log. The proof of containment applies
 to all binary64 inputs. Exact agreement on the panel does not imply
 smallest possible enclosures everywhere.
 
-At `87c408d` the AMD wave passed 3,347 cases, three standalone
-checks, 758 examples and eight package consumers. At `b8a6591` both
-hosts passed the four source runners (20 tests) and examples. Intel
+At both `87c408d` and `b8a6591` the AMD wave passed 3,347 cases,
+three standalone checks, 758 examples and eight package consumers.
+Both hosts passed the four final runners (20 tests) and examples. Intel
 also passed the package consumers. Generic x86-64 and AddressSanitizer
 runs passed on AMD. All eight AArch64 Linux objects compiled. Arm
 execution remains unverified.

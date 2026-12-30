@@ -130,9 +130,24 @@ frequency model and check both retained and lost mass.
 | E295 | Slice a dimension by bin index | Check origins, unknown labels, both flow and discard modes, nested and empty windows. |
 | E296 | Project onto a compile-time selection | Check type order, all and inner coverage, permutations, collisions and overflow. |
 
+## Wave 75 · Integer text
+
+[Boost.Charconv](https://github.com/boostorg/charconv/tree/cca644c37d2b1d39e347fbea0766d0e328d4a6f5/include/boost/charconv)
+has native 128-bit overloads. Extend [bounded integer text](../docs/integer-text.md)
+beyond 64 bits and share the digit kernels. Compare [BigInt](../docs/big-integer.md)
+and the pinned standard library wherever the same grammar applies.
+Keep all bases from 2 to 36 and preserve whole-prefix error positions.
+
+| ID | Contract | Check |
+|---|---|---|
+| E297 | Signed 128-bit spelling at a runtime radix | Include the minimum, adjacent powers and upper and lower case. |
+| E298 | Unsigned 128-bit spelling | Compare both halves of the word and values near the maximum. |
+| E299 | Parse wide signed and unsigned prefixes | Delimiters, very long zeros, range failures, SIMD blocks and tails. |
+| E300 | Bounded wide output | Sweep capacities, keep guards and require no writes on failure. |
+
 ## Following priorities
 
-Continue E297–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E301–E328 in [table order](persistent.md#blue1--24-waves).
 Add detailed contracts here as gaps are checked. When four rows
 remain, append eight new four-operation waves, keeping the IDs
 unique and prioritizing recurring uses, prerequisites and strong

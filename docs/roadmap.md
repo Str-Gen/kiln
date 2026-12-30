@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E292 and
-F001–F204. The next groups are [mixed histograms](../prompts/e-persistent.md#wave-74--mixed-histograms)
+for supported subsets and gaps by module. Kiln implements E001–E296 and
+F001–F204. The next groups are [integer text](../prompts/e-persistent.md#wave-75--integer-text)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -64,6 +64,7 @@ are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
 | [Histogram matching and adaptive equalization](../prompts/e-persistent.md#wave-71--histogram-matching-and-adaptive-equalization) | E281–E284 [Gray and color matching, integer clipping and tiled blending](e-series/review-wave71.md) | [Exact byte maps](intensity.md) |
 | [Mixed partial derivatives](../prompts/e-persistent.md#wave-72--mixed-partial-derivatives) | E285–E288 [Second-order jets, checked composition and Hessian batches](e-series/review-wave72.md) | [Mixed derivative rules](mixed-jet.md) |
 | [Interval elementary functions](../prompts/e-persistent.md#wave-73--interval-elementary-functions) | E289–E292 [Fixed-point enclosures for exp, log, sine and cosine](e-series/review-wave73.md) | [Integer reduction and bounds](interval-elementary.md) |
+| [Mixed histograms](../prompts/e-persistent.md#wave-74--mixed-histograms) | E293–E296 [Typed axes, checked flow storage, slicing and ordered projection](e-series/review-wave74.md) | [Mixed bin contracts](mixed-histogram.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed
