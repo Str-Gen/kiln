@@ -22,6 +22,7 @@ union INFOError(Equatable, ImplicitlyCopyable, Writable):
     case byte_limit(Int)
     case depth_limit(Int)
     case node_limit(Int)
+    case output_limit()
 
 
 enum INFOTokenKind(Equatable, ImplicitlyCopyable, Writable):
@@ -47,6 +48,21 @@ struct INFOToken[o: ImmOrigin](ImplicitlyCopyable):
     var end: Int
     var line: Int
     var continuation: Int
+
+    def _append[width: Int](self, mut out: String) raises INFOError:
+        _expand[width](
+            out, self.raw, self.start + Int(self.kind == INFOTokenKind.quoted)
+        )
+
+    def decoded[width: Int = 1](self) raises INFOError -> String:
+        """Decode one lexer token, reporting a bad slash at its source offset.
+
+        Use only tokens as returned. Preserve empty fields. Return
+        independently owned text in O(1+bytes) time and space.
+        """
+        var out = String()
+        self._append[width](out)
+        return out^
 
 
 enum _Run(Equatable, ImplicitlyCopyable):
@@ -179,8 +195,10 @@ struct INFOLexer[o: ImmOrigin](Copyable, Movable):
         )
 
 
-def _decode[width: Int](mut out: String, token: INFOToken[_]) raises INFOError:
-    var text = token.raw
+def _expand[
+    width: Int
+](mut out: String, text: StringSpan, base: Int) raises INFOError:
+    comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid INFO width"
     var raw = text.as_bytes()
     var i = 0
     var letters = StringSpan("0abfnrtv\"'\\").as_bytes()
@@ -194,15 +212,11 @@ def _decode[width: Int](mut out: String, token: INFOToken[_]) raises INFOError:
             return
         var k = 0
         if slash + 1 == len(raw):
-            raise INFOError.bad_escape(
-                token.start + Int(token.kind == INFOTokenKind.quoted) + slash
-            )
+            raise INFOError.bad_escape(base + slash)
         while k < len(letters) and letters[k] != raw[slash + 1]:
             k += 1
         if k == len(letters):
-            raise INFOError.bad_escape(
-                token.start + Int(token.kind == INFOTokenKind.quoted) + slash
-            )
+            raise INFOError.bad_escape(base + slash)
         out.write(decoded[byte = k : k + 1])
         i = slash + 2
 
@@ -258,7 +272,7 @@ def read_property_info[
             data_line = -1
         elif continuing or token.line == data_line:
             # The last sibling owns the growing string across fragments.
-            _decode[width](tree._node(last).value, token)
+            token._append[width](tree._node(last).value)
             continuing = token.continuation >= 0
             data_line = -1
         else:
@@ -268,8 +282,7 @@ def read_property_info[
                 raise INFOError.depth_limit(token.start)
             if len(tree) - 1 >= max_nodes:
                 raise INFOError.node_limit(token.start)
-            var key = String()
-            _decode[width](key, token)
+            var key = token.decoded[width]()
             last = tree._append(parent, key^, String(), PropertyKind.automatic)
             data_line = token.line
     if continuing:
@@ -277,3 +290,78 @@ def read_property_info[
     if parent:
         raise INFOError.missing_close(source.byte_length())
     return tree^
+
+
+def unescape_info[
+    width: Int = 1
+](fragment: StringSpan) raises INFOError -> String:
+    """Decode INFO escapes in a borrowed fragment without quote processing.
+
+    An incomplete or unknown escape raises at its backslash. Preserve
+    other bytes and empty text. O(1+bytes) work and independent space.
+    """
+    var out = String()
+    _expand[width](out, fragment, 0)
+    return out^
+
+
+@fieldwise_init
+struct _NeedsEscape(LanePredicate):
+    comptime dtype = DType.uint8
+
+    def matches[width: Int](self, c: SIMD[.uint8, width]) -> SIMD[.bool, width]:
+        return c.eq(0) | c.eq(34) | c.eq(92) | (c.ge(7) & c.le(13) & c.ne(9))
+
+
+@fieldwise_init
+struct _Output(Movable):
+    var text: String
+    var limit: Int
+
+    def finish(mut self) -> String:
+        var result = self.text^
+        self.text = String()
+        return result^
+
+    def put(mut self, part: StringSpan) raises INFOError:
+        if part.byte_length() > self.limit - self.text.byte_length():
+            raise INFOError.output_limit()
+        self.text.write(part)
+
+    def escape[width: Int](mut self, text: StringSpan) raises INFOError:
+        comptime assert width in (1, 2, 4, 8, 16, 32, 64), "invalid INFO width"
+        var raw = text.as_bytes()
+        var i = 0
+        while i < len(raw):
+            var pos = i + _find_lane[width, True](raw[i:], _NeedsEscape())
+            self.put(text[byte=i:pos])
+            if pos == len(raw):
+                break
+            var c = raw[pos]
+            if c == 0:
+                self.put("\\0")
+            elif c == 34:
+                self.put('\\"')
+            elif c == 92:
+                self.put("\\\\")
+            else:
+                # The predicate selected a control from 7 to 13 except HT.
+                var offset = 2 * (Int(c) - 7)
+                var codes = StringSpan("\\a\\b\\t\\n\\v\\f\\r")
+                self.put(codes[byte = offset : offset + 2])
+            i = pos + 1
+
+
+def escape_info[
+    width: Int = 1
+](text: StringSpan, *, max_bytes: Int = Int.max) raises INFOError -> String:
+    """Return escaped INFO content without quotes, borrowing input for this call.
+
+    Empty gives empty. Reject negative or exceeded byte limits without
+    publishing a partial string. O(1+bytes) time and independent space.
+    """
+    if max_bytes < 0:
+        raise INFOError.invalid_limit()
+    var output = _Output(String(), max_bytes)
+    output.escape[width](text)
+    return output.finish()

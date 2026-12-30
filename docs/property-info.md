@@ -78,3 +78,32 @@ For b input bytes use O(1+b) expected time and result space, O(1+b²)
 time with adversarial hashing in wide sibling indices. Temporary storage
 includes the current decoded field and tree growth. A continuation
 appends to the same growing buffer in amortized linear total work.
+
+## F275 · Escape and decode fragments
+
+`escape_info[width](text, max_bytes=Int.max)` returns escaped content
+without enclosing quotes. The limit covers encoded bytes. Reject a
+negative limit before scanning. Excess output raises output_limit
+with no partial result. Escape NUL, bell, backspace, form feed, LF,
+CR and vertical tab as backslash followed by 0, a, b, f, n, r and v.
+Prefix a double quote or backslash with a backslash. Leave tab,
+apostrophe and all other characters unchanged, as in Boost.
+
+`unescape_info[width](fragment)` reverses these substitutions and
+also accepts backslash-t and backslash-apostrophe. Copy every other
+literal byte. Fragment conversion alone ignores document syntax,
+including raw quotes, raw NUL, whitespace and semicolons. Unknown
+or incomplete escapes raise bad_escape at the backslash measured
+from the start of the fragment.
+
+`token.decoded[width]()` decodes just one token from INFOLexer.
+Its bad_escape offset is absolute in the original document. Use
+only tokens as returned. A brace decodes to itself. For quoted
+tokens this omits the surrounding quotes and any continuation
+marker. Joining multiple fragments is the reader's job.
+
+All three operations borrow input during the call, return independent
+strings and map empty text to empty text. At fixed width each costs
+O(1+b) time and storage for b input bytes. Each backslash consumes
+exactly its escape letter and produces one ASCII byte. Literal runs
+between escapes stay intact, so the resulting UTF-8 is valid.

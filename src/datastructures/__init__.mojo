@@ -1125,6 +1125,8 @@ from .property_info import (
     INFOTokenKind,
     INFOError,
     read_property_info,
+    escape_info,
+    unescape_info,
 )
 from .property_ini import read_property_ini, write_property_ini
 from .property_json import project_json, write_property_json

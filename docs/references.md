@@ -11551,3 +11551,10 @@ Check 12,000 levels, wide duplicate lists and limits against
 native models. Boost reports line numbers on failure and accepts
 some dangling continuations at end of input. The native reader
 requires a final quoted fragment and reports byte positions.
+
+For F275 use every ordered pair of ASCII bytes from 0 to 127.
+Compare the length and bytes from create_escapes with width 16
+and the recovered bytes from expand_escapes with width 32.
+All 16,384 pairs matched. Native fixtures cover malformed letters,
+an independent alphabet, byte budgets, all seven widths and
+continuation across 4,098 quoted fragments.

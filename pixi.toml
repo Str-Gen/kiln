@@ -281,6 +281,7 @@ test-f-series = { depends-on = [
     "test-graphml-document",
     "test-info-tokens",
     "test-property-info",
+    "test-info-escapes",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -557,6 +558,7 @@ example-f-series = { depends-on = [
     "example-graphml-document",
     "example-info-tokens",
     "example-property-info",
+    "example-info-escapes",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1106,6 +1108,8 @@ test-info-tokens = "mojo run -I src tests/test_info_tokens.mojo"
 example-info-tokens = "mojo run -I src examples/info_tokens.mojo"
 test-property-info = "mojo run -I src tests/test_property_info.mojo"
 example-property-info = "mojo run -I src examples/property_info.mojo"
+test-info-escapes = "mojo run -I src tests/test_info_escapes.mojo"
+example-info-escapes = "mojo run -I src examples/info_escapes.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
