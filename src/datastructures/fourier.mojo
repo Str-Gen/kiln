@@ -495,7 +495,9 @@ struct ConvolutionPlan[width: Int = 4](Movable):
             re.unsafe_store[width=w](i, (a - b) * (a + b))
             im.unsafe_store[width=w](i, (a + a) * b)
 
-    def _compute(
+    def _compute[
+        cyclic: Bool = False
+    ](
         mut self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _], count: Int
     ) raises FFTError:
         if not count:
@@ -526,6 +528,12 @@ struct ConvolutionPlan[width: Int = 4](Movable):
         else:
             self._square[1]()
         self._roots.transform_permuted[True](self._data)
+        comptime if cyclic:
+            if count != m:
+                # The padded product ends at 2*count-2. Combine aliases
+                # at the working scale, before testing for overflow.
+                for j in range(count - 1):
+                    self._data.imag[j] += self._data.imag[j + count]
         var shift = ea + eb - 1 - Int(log2_floor(UInt64(m)))
         if -1022 <= shift <= 1023:
             var undo = ldexp(Float64(1), Int32(shift))
@@ -552,6 +560,9 @@ struct ConvolutionPlan[width: Int = 4](Movable):
         """
         var n = _product_length(len(a), len(b), self._limit)
         self._compute(a, b, n)
+        return self._result(n)
+
+    def _result(self, n: Int) -> List[Float64]:
         var y = List[Float64](capacity=n)
         for i in range(n):
             y.append(self._data.real[i])
@@ -592,3 +603,83 @@ def linear_convolution[
         return List[Float64]()
     var plan = ConvolutionPlan[width](n)
     return plan.apply(a, b)
+
+
+struct CircularPlan[width: Int = 4](Movable, Sized):
+    """Fixed-period real products with owned Fourier scratch.
+
+    Borrow exclusively per call. Results never refer to the inputs or plan.
+    See docs/circular-transforms.md for indexing, scaling and error bounds.
+    """
+
+    var _n: Int
+    var _product: ConvolutionPlan[Self.width]
+
+    def __init__(out self, n: Int) raises FFTError:
+        """Plan 1..2^52 samples or raise length. Require enough memory.
+
+        O(n) time and space. Use width 1, 2, 4 (default) or 8.
+        """
+        if n < 1 or n > 1 << 52:
+            raise FFTError.length
+        self._n = n
+        self._product = ConvolutionPlan[Self.width](
+            n if n & (n - 1) == 0 else 2 * n - 1
+        )
+
+    def __len__(self) -> Int:
+        """Return the period in O(1)."""
+        return self._n
+
+    def _compute(
+        mut self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
+    ) raises FFTError:
+        if len(a) != self._n or len(b) != self._n:
+            raise FFTError.length
+        self._product._compute[True](a, b, self._n)
+
+    def convolve(
+        mut self, a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]
+    ) raises FFTError -> List[Float64]:
+        """Borrow n real samples each. Return an owned n-point cyclic product.
+
+        Bin k sums a[j]*b[(k-j) mod n]. Raise length, nonfinite_input
+        or overflow for mismatched sizes, nonfinite inputs or nonfinite
+        results. O(n log(1+n)) time and constant scratch beyond the plan.
+        """
+        self._compute(a, b)
+        return self._product._result(self._n)
+
+    def convolve_into(
+        mut self,
+        a: ImmSpan[Float64, _],
+        b: ImmSpan[Float64, _],
+        dst: MutSpan[Float64, _],
+    ) raises FFTError:
+        """As convolve, filling a disjoint n-sample destination on success only.
+
+        Raise length on a destination mismatch. O(1) space beyond the plan.
+        """
+        if len(dst) != self._n:
+            raise FFTError.length
+        self._compute(a, b)
+        for i in range(self._n):
+            dst[i] = self._product._data.real[i]
+
+
+def circular_convolution[
+    width: Int = 4
+](a: ImmSpan[Float64, _], b: ImmSpan[Float64, _]) raises FFTError -> List[
+    Float64
+]:
+    """Borrow equal real sequences. Return their owned circular convolution.
+
+    Two empty inputs give empty. Otherwise use CircularPlan.convolve
+    with its errors and n <= 2^52. O(1+n log(1+n)) time and O(1+n) space.
+    """
+    if len(a) != len(b):
+        raise FFTError.length
+    if not len(a):
+        return List[Float64]()
+    var plan = CircularPlan[width](len(a))
+    return plan.convolve(a, b)

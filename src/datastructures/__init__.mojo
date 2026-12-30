@@ -1446,6 +1446,8 @@ from .fourier import (
     RealFFTPlan,
     ConvolutionPlan,
     linear_convolution,
+    CircularPlan,
+    circular_convolution,
 )
 from .jacobi import jacobi, jacobi_many
 from .spherical_harmonic import spherical_harmonic, spherical_harmonic_many

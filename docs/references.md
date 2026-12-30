@@ -12790,3 +12790,22 @@ require all four widths to agree with the planted
 solution and with Boost.uBLAS. All 1,219,000 values
 matched. Test zero extents, partial final groups,
 invalid shapes and overflow separately in Mojo.
+
+## Boost.Math circular transforms
+
+Use the [E329 header, revision, Boost Software License 1.0,
+build and lengths](#boostmath-fourier-transforms). Keep
+all three seeds per length. Use the real and imaginary
+sequences as separate real signals a and b. Run widths
+1, 2, 4 and 8. The pinned standard library exposes complex
+arithmetic, conjugation and squared norms. Use direct sums
+for cyclic and finite-lag products.
+
+For E369 take two independent length-n transforms with
+`boost::math::tools::fft<std::complex<long double>>`.
+Multiply pointwise, take the normalized inverse and retain
+the real parts. This compares a frequency-domain product
+at the original period against Kiln's packed square and
+time-domain fold. Allow 10⁻¹¹ times the larger of one
+and the product of the absolute input sums. All 442,392
+outputs passed within 5.76×10⁻¹⁷ on that scale.

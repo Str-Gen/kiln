@@ -444,3 +444,16 @@ with planted answers and the packed triangular API.
 | E366 | Upper solve with reverse substitution. | Check reverse accumulation, missing pivots and arithmetic failure. |
 | E367 | Apply either transposed system without forming the transpose. | Explicit transpose, solution recovery and order-sensitive cases. |
 | E368 | Solve row-major batches of independent RHS columns. | Scalar equivalence, unaligned tails, empty shapes and all policies. |
+
+## Wave 93 · Circular transforms
+
+Reuse the complex and real [Fourier plans](../docs/fourier-transforms.md).
+Check every sign and lag independently using direct sums,
+then compare with [Boost.Math](../docs/references.md#boostmath-circular-transforms).
+
+| ID | Contract | Independent checks |
+|---|---|---|
+| E369 | Periodic convolution. | Direct cyclic sums, prime periods, impulses and extreme scale separation. |
+| E370 | Circular cross-correlation with positive lag advancing the second input. | Direct lag sums, symmetry and wrapped shifts. |
+| E371 | Linear cross-correlation in ascending lag order. | Overlap-only sums, unequal lengths, self-correlation and empty inputs. |
+| E372 | One-sided energy spectrum. | Explicit DFT norms, odd and even endpoints and Parseval's identity. |
