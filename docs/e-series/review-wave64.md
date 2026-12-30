@@ -11,7 +11,9 @@ This preserves original indices and handles probability totals
 that would overflow a floating sum.
 
 Both Linux hosts ran the four source runners (25 cases) and
-examples. All eight Intel package clients passed. All eight ran on
+examples. Both packages passed all eight clients. The frozen AMD
+suite passed 3,152 cases, three standalone runners and 722 examples.
+All eight new clients also ran on
 AMD under AddressSanitizer and generic x86-64, and compiled to
 AArch64 Linux objects. Arm execution remains unverified. Separate
 probes reject width 16 for all three batched transforms. Independent
