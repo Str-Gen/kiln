@@ -178,6 +178,61 @@ def check_model(
         if found:
             assert_equal(found.value(), longest)
     audit(trie)
+    # The universe is sorted, so neighbors are the nearest stored indices.
+    var least = -1
+    for i in range(len(keys)):
+        var after = trie.successor(keys[len(keys) - 1 - i])
+        assert_equal(Bool(after), least != -1)
+        if after:
+            assert_equal(after.value().key, keys[least])
+            assert_equal(after.value().value, values[least])
+        if values[len(keys) - 1 - i] != -1:
+            least = len(keys) - 1 - i
+    var greatest = -1
+    for i in range(len(keys)):
+        var before = trie.predecessor(keys[i])
+        assert_equal(Bool(before), greatest != -1)
+        if before:
+            assert_equal(before.value().key, keys[greatest])
+            assert_equal(before.value().value, values[greatest])
+        if values[i] != -1:
+            greatest = i
+    if count:
+        assert_equal(trie.minimum().key, keys[least])
+        assert_equal(trie.minimum().value, values[least])
+        assert_equal(trie.maximum().key, keys[greatest])
+        assert_equal(trie.maximum().value, values[greatest])
+    else:
+        with assert_raises():
+            _ = trie.minimum()
+        with assert_raises():
+            _ = trie.maximum()
+
+
+def test_textbook_names_and_ordered_ends() raises:
+    var trie = ByteTrie[Int]()
+    assert_false(trie.predecessor(List[UInt8]()))
+    assert_false(trie.successor(List[UInt8]()))
+    for i in range(256):
+        assert_true(trie.insert([7, UInt8(255 - i)], 255 - i))
+    assert_true(trie.insert([7], -1))
+    assert_equal(trie.search([7, 9]).value(), 9)
+    assert_false(trie.search([8]))
+    assert_equal(trie.minimum().value, -1)
+    assert_equal(trie.maximum().value, 255)
+    var probe: List[UInt8] = [7, 9]
+    assert_equal(trie.successor(Span(probe)).value().value, 10)
+    assert_equal(trie.predecessor(Span(probe)).value().value, 8)
+    assert_equal(trie.search(Span(probe)).value(), 9)
+    assert_true(trie.delete(Span(probe)))
+    assert_false(trie.delete(probe))
+    assert_equal(trie.successor([7, 8, 255]).value().value, 10)
+    assert_equal(trie.predecessor([7, 10]).value().value, 8)
+    assert_equal(trie.predecessor([255]).value().value, 255)
+    assert_equal(trie.predecessor([7, 0]).value().value, -1)
+    assert_false(trie.predecessor([7]))
+    assert_false(trie.successor([7, 255]))
+    audit(trie)
 
 
 def test_deterministic_model() raises:

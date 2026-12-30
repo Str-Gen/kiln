@@ -32,6 +32,11 @@ The example passes UTF-8 byte views directly with `StringSpan.as_bytes()`. Equal
   prefix returns an empty list. Values are not copied by enumeration.
 - `longest_prefix_length(key)` returns the byte length of the longest stored
   prefix, or None. Zero is a successful match when the empty key is stored.
+- `minimum()` and `maximum()` copy the first or last `MapEntry(key, value)` in
+  unsigned byte order and raise on an empty map. `successor(key)` and
+  `predecessor(key)` copy the nearest entry strictly after or before the key, or
+  return None. The key need not be stored.
+- `search` and `delete` are textbook names for `get` and `erase`.
 - `clear()` destroys values and releases the arena, leaving an empty reusable
   root. Repeated clear is valid. `.copy()` is deep with respect to owning
   fields; moves transfer storage.
@@ -84,10 +89,21 @@ nonconstant value copy/move/destruction costs are additional.
 | Membership / get / longest prefix | O(L+1) worst case | O(1) |
 | Insert | O(L+1) amortized; O(H+L+1) worst case | O(H+L+1) during arena growth |
 | Erase | O(L+1) worst case | O(1) |
+| Minimum | O(R+1) worst case | O(1) |
+| Maximum | O(A(R+1)) worst case | O(1) |
+| Successor | O(A(L+1)+R) worst case | O(1) |
+| Predecessor | O(A(L+R+1)) worst case | O(1) |
 | Prefix enumeration | O(P+V+B+K+1) | O(D+1), or O(1) if prefix absent |
 | Clear / destruction | O(H+1) plus live value destruction | O(1) |
 | Copy | O(C+1) plus live value copies | O(C+1) destination storage |
 | Move | O(1) | O(1) |
+
+Here R is the length of the returned key and A the largest number of children
+of a node, at most 256. The value copy is extra. Both neighbor searches follow
+the search path once. The successor starts at the deepest later sibling and then
+takes first children, because every leaf is terminal. The predecessor is the
+last stored prefix or the end of the last earlier sibling's subtree, whichever
+is deeper. Finding a last child scans the sibling chain.
 
 Each lookup/insertion/pruning step scans at most the fixed alphabet size;
 with variable alphabet A the traversal bounds would be O(A L+1).

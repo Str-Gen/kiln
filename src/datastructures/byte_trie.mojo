@@ -1,6 +1,7 @@
 """Uncompressed byte-keyed map; see docs/byte-trie.md for bounds and proofs."""
 
 from std.collections import ImmSpan, Span
+from .ordered_map import MapEntry
 
 
 @fieldwise_init
@@ -41,10 +42,17 @@ struct ByteTrie[T: Copyable & Deinitable](Copyable, Movable, Sized):
         """Number of stored keys, O(1)."""
         return self._size
 
-    def _child(self, parent: Int, label: UInt8) -> Int:
+    def _position(self, parent: Int, label: UInt8) -> Tuple[Int, Int]:
+        # The last child below label and the first one not below it.
+        var previous = -1
         var node = self._nodes[parent].child
         while node != -1 and self._nodes[node].label < label:
+            previous = node
             node = self._nodes[node].sibling
+        return previous, node
+
+    def _child(self, parent: Int, label: UInt8) -> Int:
+        var _, node = self._position(parent, label)
         if node != -1 and self._nodes[node].label == label:
             return node
         return -1
@@ -76,6 +84,14 @@ struct ByteTrie[T: Copyable & Deinitable](Copyable, Movable, Sized):
         if node == -1:
             return None
         return self._nodes[node].value.copy()
+
+    def search(self, key: List[UInt8]) -> Optional[Self.T]:
+        """Textbook name for `get`: same result and cost."""
+        return self.get(Span(key))
+
+    def search(self, key: ImmSpan[UInt8, _]) -> Optional[Self.T]:
+        """Textbook name for `get`: same result and cost."""
+        return self.get(key)
 
     def borrow_value(
         ref self, key: List[UInt8]
@@ -110,11 +126,7 @@ struct ByteTrie[T: Copyable & Deinitable](Copyable, Movable, Sized):
         """
         var parent = 0
         for label in key:
-            var previous = -1
-            var node = self._nodes[parent].child
-            while node != -1 and self._nodes[node].label < label:
-                previous = node
-                node = self._nodes[node].sibling
+            var previous, node = self._position(parent, label)
             if node == -1 or self._nodes[node].label != label:
                 var added: Int
                 var entry = _Node[Self.T](label, parent, -1, node, None)
@@ -173,6 +185,136 @@ struct ByteTrie[T: Copyable & Deinitable](Copyable, Movable, Sized):
             self._free = node
             node = parent
         return True
+
+    def delete(mut self, key: List[UInt8]) -> Bool:
+        """Textbook name for `erase`: same result and cost."""
+        return self.erase(Span(key))
+
+    def delete(mut self, key: ImmSpan[UInt8, _]) -> Bool:
+        """Textbook name for `erase`: same result and cost."""
+        return self.erase(key)
+
+    def _key(self, node: Int) -> List[UInt8]:
+        var length = 0
+        var i = node
+        while i:
+            length += 1
+            i = self._nodes[i].parent
+        var key = List[UInt8](length=length, fill=0)
+        i = node
+        while i:
+            length -= 1
+            key[length] = self._nodes[i].label
+            i = self._nodes[i].parent
+        return key^
+
+    def _least(self, var node: Int) -> MapEntry[List[UInt8], Self.T]:
+        # A key precedes its extensions, and every leaf holds a value.
+        while not self._nodes[node].value:
+            node = self._nodes[node].child
+        return self._entry(node)
+
+    def _greatest(self, var node: Int) -> MapEntry[List[UInt8], Self.T]:
+        var child = self._nodes[node].child
+        while child != -1:
+            node = child
+            child = self._nodes[node].sibling
+            if child == -1:
+                child = self._nodes[node].child
+        return self._entry(node)
+
+    def _entry(self, node: Int) -> MapEntry[List[UInt8], Self.T]:
+        return MapEntry(self._key(node), self._nodes[node].value.value().copy())
+
+    def minimum(self) raises -> MapEntry[List[UInt8], Self.T]:
+        """Copy the entry with the least key in unsigned byte order.
+
+        O(R+1) worst case for a result key of R bytes, plus the value copy.
+        Raise when empty.
+        """
+        if not self._size:
+            raise Error("byte trie is empty")
+        return self._least(0)
+
+    def maximum(self) raises -> MapEntry[List[UInt8], Self.T]:
+        """Copy the entry with the greatest key in unsigned byte order.
+
+        O(A(R+1)) worst case for a result key of R bytes and A <= 256 children
+        per node, plus the value copy. Raise when empty.
+        """
+        if not self._size:
+            raise Error("byte trie is empty")
+        return self._greatest(0)
+
+    def successor(
+        self, key: List[UInt8]
+    ) -> Optional[MapEntry[List[UInt8], Self.T]]:
+        """Borrow List input with the same contract as the span overload."""
+        return self.successor(Span(key))
+
+    def successor(
+        self, key: ImmSpan[UInt8, _]
+    ) -> Optional[MapEntry[List[UInt8], Self.T]]:
+        """Copy the entry with the least key greater than query, or None.
+
+        O(A(L+1)+R) worst case for a result key of R bytes and A <= 256
+        children per node, plus the value copy. The query key need not be
+        present.
+        """
+        var found = -1
+        var node = 0
+        for label in key:
+            var _, child = self._position(node, label)
+            if child == -1:
+                break
+            if self._nodes[child].label != label:
+                found = child
+                break
+            if self._nodes[child].sibling != -1:
+                found = self._nodes[child].sibling
+            node = child
+        else:
+            if self._nodes[node].child != -1:
+                found = self._nodes[node].child
+        if found == -1:
+            return None
+        return self._least(found)
+
+    def predecessor(
+        self, key: List[UInt8]
+    ) -> Optional[MapEntry[List[UInt8], Self.T]]:
+        """Borrow List input with the same contract as the span overload."""
+        return self.predecessor(Span(key))
+
+    def predecessor(
+        self, key: ImmSpan[UInt8, _]
+    ) -> Optional[MapEntry[List[UInt8], Self.T]]:
+        """Copy the entry with the greatest key less than query, or None.
+
+        O(A(L+R+1)) worst case for a result key of R bytes and A <= 256
+        children per node, plus the value copy. The query key need not be
+        present.
+        """
+        # The result ends in the last subtree before the search path, or at
+        # the last stored proper prefix if that lies deeper.
+        var node = 0
+        var subtree = -1
+        var prefix = -1
+        for label in key:
+            var before, child = self._position(node, label)
+            if before != -1:
+                subtree = before
+                prefix = -1
+            elif self._nodes[node].value:
+                prefix = node
+            if child == -1 or self._nodes[child].label != label:
+                break
+            node = child
+        if prefix != -1:
+            return self._entry(prefix)
+        if subtree != -1:
+            return self._greatest(subtree)
+        return None
 
     def keys_with_prefix(self, prefix: List[UInt8]) -> List[List[UInt8]]:
         """Borrow List input with the same contract as the span overload."""
