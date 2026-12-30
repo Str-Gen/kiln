@@ -306,11 +306,7 @@ struct RealFFTPlan[width: Int = 4](Movable, Sized):
     def _forward(mut self, x: ImmSpan[Float64, _]) raises FFTError:
         if len(x) != self._n:
             raise FFTError.length
-        var peak: Float64 = 0
-        for a in x:
-            if not isfinite(a):
-                raise FFTError.nonfinite_input
-            peak = max(peak, abs(a))
+        var peak = _peak[Self.width](x)
         if self._n % 2:
             for j in range(self._n):
                 self._fft._data.real[j] = x[j]
@@ -443,13 +439,24 @@ struct RealFFTPlan[width: Int = 4](Movable, Sized):
                 raise FFTError.overflow
         # Each remaining bin stands for a conjugate pair.
         f *= 2
-        for k in range(1, end):
-            var re = self._fft._data.real[k]
-            var im = self._fft._data.imag[k]
-            var value = re.fma(re * f, im * (im * f))
-            if not isfinite(value):
-                raise FFTError.overflow
-            self._fft._data.real[k] = value
+        var k = 1
+        while end - k >= Self.width:
+            self._pair_energy[Self.width](k, f)
+            k += Self.width
+        comptime if Self.width > 1:
+            while k < end:
+                self._pair_energy[1](k, f)
+                k += 1
+
+    def _pair_energy[w: Int](mut self, k: Int, f: Float64) raises FFTError:
+        # SAFETY: k..k+w are paired frequencies below the packed endpoint.
+        var rp = self._fft._data.real.unsafe_ptr()
+        var re = rp.unsafe_load[width=w](k)
+        var im = self._fft._data.imag.unsafe_ptr().unsafe_load[width=w](k)
+        var value = re.fma(re * f, im * (im * f))
+        if not isfinite(value).reduce_and():
+            raise FFTError.overflow
+        rp.unsafe_store[width=w](k, value)
 
     def _store_energy(self, dst: MutSpan[Float64, _]):
         var end = self.bins()
@@ -508,12 +515,27 @@ def _product_length(a: Int, b: Int, capacity: Int) raises FFTError -> Int:
     return a + b - 1
 
 
-def _peak(x: ImmSpan[Float64, _]) raises FFTError -> Float64:
-    var peak: Float64 = 0
-    for a in x:
-        if not isfinite(a):
-            raise FFTError.nonfinite_input
-        peak = max(peak, abs(a))
+def _peak[w: Int](x: ImmSpan[Float64, _]) raises FFTError -> Float64:
+    # Max of absolute finite values is exact, regardless of lane grouping.
+    var valid = SIMD[.bool, w](fill=True)
+    var peaks = SIMD[.float64, w](0)
+    var i = 0
+    while len(x) - i >= w:
+        # SAFETY: this full group fits inside the borrowed span.
+        var v = x.unsafe_ptr().unsafe_load[width=w](i)
+        valid &= isfinite(v)
+        var magnitude = abs(v)
+        peaks = magnitude.gt(peaks).select(magnitude, peaks)
+        i += w
+    if not valid.reduce_and():
+        raise FFTError.nonfinite_input
+    var peak = peaks.reduce_max()
+    comptime if w > 1:
+        while i < len(x):
+            if not isfinite(x[i]):
+                raise FFTError.nonfinite_input
+            peak = max(peak, abs(x[i]))
+            i += 1
     return peak
 
 
@@ -589,8 +611,8 @@ struct ConvolutionPlan[width: Int = 4](Movable):
     ) raises FFTError:
         if not count:
             return
-        var x = _peak(a)
-        var y = _peak(b)
+        var x = _peak[Self.width](a)
+        var y = _peak[Self.width](b)
         if x == 0 or y == 0:
             for j in range(count):
                 self._data.real[j] = 0
@@ -627,11 +649,24 @@ struct ConvolutionPlan[width: Int = 4](Movable):
         var shift = ea + eb - 1 - Int(log2_floor(UInt64(m)))
         if -1022 <= shift <= 1023:
             var undo = ldexp(Float64(1), Int32(shift))
-            for j in range(count):
-                var v = self._data.imag[j] * undo
-                if not isfinite(v):
+            var j = 0
+            var src = self._data.imag.unsafe_ptr()
+            var dst = self._data.real.unsafe_ptr()
+            while count - j >= Self.width:
+                # SAFETY: both arrays have m >= count entries. Only complete
+                # groups use the vector path, with no alignment assumption.
+                var v = src.unsafe_load[width=Self.width](j) * undo
+                if not isfinite(v).reduce_and():
                     raise FFTError.overflow
-                self._data.real[j] = v
+                dst.unsafe_store[width=Self.width](j, v)
+                j += Self.width
+            comptime if Self.width > 1:
+                while j < count:
+                    var v = self._data.imag[j] * undo
+                    if not isfinite(v):
+                        raise FFTError.overflow
+                    self._data.real[j] = v
+                    j += 1
         else:
             for j in range(count):
                 var v = _rescale(self._data.imag[j], shift)

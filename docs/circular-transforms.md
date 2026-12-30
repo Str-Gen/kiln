@@ -113,3 +113,16 @@ ordinary transform and product roundoff. Very small
 components can underflow. See the [DC and Nyquist
 example](../examples/energy_spectrum.mojo) and [full
 DFT tests](../tests/test_energy_spectrum.mojo).
+
+## Lane independence
+
+Absolute maxima use independent lane maxima followed
+by one maximum across lanes. Finiteness is checked
+separately. For accepted samples this reduction is exact,
+even when both signs of zero occur. Consecutive lanes
+also rescale ordinary products and evaluate paired
+energies. Each lane needs only the components of its
+own bin. Extreme rescaling exponents retain the scalar
+binary-scale helper. No load or store crosses a span
+boundary. Complete groups may start at arbitrary sample
+offsets and scalar code handles the final short group.

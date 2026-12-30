@@ -103,5 +103,24 @@ def test_atomic_failures() raises:
     check(dst, cyclic[False](a, a))
 
 
+def test_nonfinite_positions() raises:
+    var a = samples(21, 3)
+    var b = samples(22, 4)
+    comptime for w in [1, 2, 4, 8]:
+        var p = CircularPlan[w](19)
+        var dst = List[Float64](length=19, fill=12)
+        for j in range(19):
+            var saved = a[j + 1]
+            a[j + 1] = nan[.float64]() if j % 2 else -inf[.float64]()
+            with assert_raises(error=Failure.nonfinite_input):
+                p.convolve_into(a[1:20], b[2:21], dst)
+            with assert_raises(error=Failure.nonfinite_input):
+                p.correlate_into(b[2:21], a[1:20], dst)
+            a[j + 1] = saved
+        for t in dst:
+            assert_equal(t, 12.0)
+        check(p.convolve(a[1:20], b[2:21]), cyclic[False](a[1:20], b[2:21]))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
