@@ -286,6 +286,7 @@ test-f-series = { depends-on = [
     "test-parse-attribute",
     "test-attribute-sequence",
     "test-attribute-optional",
+    "test-attribute-repeat",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -567,6 +568,7 @@ example-f-series = { depends-on = [
     "example-parse-attribute",
     "example-attribute-sequence",
     "example-attribute-optional",
+    "example-attribute-repeat",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1126,6 +1128,8 @@ test-attribute-sequence = "mojo run -I src tests/test_attribute_sequence.mojo"
 example-attribute-sequence = "mojo run -I src examples/attribute_sequence.mojo"
 test-attribute-optional = "mojo run -I src tests/test_attribute_optional.mojo"
 example-attribute-optional = "mojo run -I src examples/attribute_optional.mojo"
+test-attribute-repeat = "mojo run -I src tests/test_attribute_repeat.mojo"
+example-attribute-repeat = "mojo run -I src examples/attribute_repeat.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

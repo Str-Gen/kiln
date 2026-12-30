@@ -11634,3 +11634,42 @@ followed by a required raw byte from ax. Use separate again and
 print −1 for both offsets of an absent optional. All 19,531
 decisions and resulting captures matched. Native checks distinguish
 absent, nested absent, successful empty and full-match failure.
+
+For F280 generate 8,192 strings. After an underscore append ab
+repeated i mod 6 times and eight low-first base-three digits of
+i mapped to ab?. Start at one and compare two repetitions, each
+retaining all component ranges. Require two to five raw bytes in
+ab or one to four raw ab literals. All 16,384 traces agreed,
+including stops at the maximum. Native tests compare all five
+widths on unaligned tails with separate byte and set models.
+They also cover empty children, rollback and error cleanup.
+
+### Attribute timing procedure
+
+Run [parse_attributes.mojo](../benchmarks/parse_attributes.mojo)
+under the [shared procedure](f-series/verification.md) at n =
+7, 65, 257, 4,099 and 65,539. Prepare rules and input outside
+the timed region. Use max(1, floor(4096/n)) repetitions. Match
+starting at offset one after an exclamation mark, keeping the
+entire result alive for consumption. Initially use n copies of
+7 then a question mark.
+
+- In mode 0 collect one raw capture per digit, using the character
+  range 0 to 9. Mode 1 requires at least n+1 matches. In Boost
+  require exactly n+1, the same failed attempt on this data.
+  Mode 2 repeats the mode 0 task with an explicit digit set.
+  Use widths 1, 8, 16, 32 and 64. Consume 137 on failure. On a
+  successful list of m entries use 257m + 17 times the end offset
+  plus the start of the field at floor(m/2).
+- Mode 3 takes a single raw range around the whole zero-or-more
+  digit run at the same widths. Consume 257 times the matched
+  length plus the end offset.
+- Mode 4 uses a different input and width one. After the same
+  prefix append n records in order. Record i has a minus sign
+  for odd i only, one digit (i modulo 10) and a semicolon. Repeat
+  separate tuples of optional sign from plus or minus, digit range
+  and literal semicolon, each retained as a raw capture. Use the
+  mode 0 checksum with the middle record's digit and add one when
+  that record had a sign.
+- For allocation counts keep sizes through 257, skip warmup, use
+  one sample and force one then two repetitions.

@@ -1,8 +1,14 @@
 """Typed byte parser values. See docs/parse-attributes.md."""
+from std.builtin.variadics import TypeList
 from std.collections import ImmSpan
 from .byte_split import ByteRange
 from .byte_parser import (
     ByteParser,
+    ByteBetween,
+    ByteClass,
+    byte_repeat,
+    _WIDTH,
+    _check_width,
     ByteParserError,
     ByteParse,
     ParseExpectation,
@@ -292,3 +298,76 @@ def attribute_optional[P: AttributeParser](var parser: P) -> _Optional[P]:
     moves, one child attempt and space for its optional value.
     """
     return _Optional[P](parser^)
+
+
+def _units[
+    P: ByteParser & Copyable, //, width: Int
+](
+    parser: P, data: ImmSpan[UInt8, _], start: Int, lo: Int, hi: Int
+) raises ByteParserError -> AttributeResult[List[ByteRange]]:
+    # Only for raw one-byte captures. Reuse recognition and its exact
+    # diagnostic before allocating any result storage.
+    var scan = byte_repeat[width](parser.copy(), minimum=lo, maximum=hi)
+    var result = parse_prefix(scan, data, start)
+    if not result:
+        return AttributeResult[List[ByteRange]].miss(result)
+    var spans = List[ByteRange](capacity=result.offset - start)
+    for i in range(start, result.offset):
+        spans.append(ByteRange(i, i + 1))
+    return AttributeResult[List[ByteRange]].match(result.offset, spans^)
+
+
+@fieldwise_init
+struct _Repeat[P: AttributeParser, width: Int](AttributeParser):
+    comptime Attribute = List[Self.P.Attribute]
+    var child: Self.P
+    var lo: Int
+    var hi: Int
+
+    def read(
+        self, data: ImmSpan[UInt8, _], start: Int
+    ) raises ByteParserError -> AttributeResult[Self.Attribute]:
+        comptime if Self.width > 1:
+            comptime Units = TypeList.Of[
+                Trait=ByteParser & Copyable, ByteBetween, ByteClass
+            ]()
+            comptime for i in range(Units.length):
+                comptime T = Units[i]
+                comptime if Self.P == _Capture[T, _Range]:
+                    ref raw = rebind[_Capture[T, _Range]](self.child)
+                    return rebind_var[AttributeResult[Self.Attribute]](
+                        _units[Self.width](
+                            raw.parser, data, start, self.lo, self.hi
+                        )
+                    )
+        var values = Self.Attribute()
+        var pos = start
+        while len(values) < self.hi:
+            var item = parse_attribute(self.child, data, pos)
+            if not item:
+                if len(values) < self.lo:
+                    return AttributeResult[Self.Attribute].miss(item.result)
+                break
+            if pos == item.result.offset:
+                raise ByteParserError.no_progress
+            pos = item.result.offset
+            values.append(item.value.take())
+        return AttributeResult[Self.Attribute].match(pos, values^)
+
+
+def attribute_repeat[
+    P: AttributeParser, //, width: Int = _WIDTH
+](
+    var parser: P, *, minimum: Int = 0, maximum: Int = Int.max
+) raises ByteParserError -> _Repeat[P, width]:
+    """Own parser and greedily collect its attributes up to the maximum.
+
+    Require nonnegative ordered limits. Zero maximum makes no attempt.
+    Empty success raises no_progress. Mismatch below minimum fails with
+    no partial list. O(1) setup beyond moves. O(1+k) list work and space
+    for k hits plus child attempts and the costs of attribute operations.
+    """
+    _check_width[width]()
+    if minimum < 0 or maximum < minimum:
+        raise ByteParserError.invalid_count
+    return _Repeat[P, width](parser^, minimum, maximum)

@@ -995,6 +995,7 @@ from .parse_attributes import (
     attribute_sequence,
     attribute_first,
     attribute_optional,
+    attribute_repeat,
     parse_attribute,
     parse_attribute_next,
 )
