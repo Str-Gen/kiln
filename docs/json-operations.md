@@ -56,3 +56,32 @@ including the selected subtree depth. The returned document owns
 its complete contents.
 
 [Example](../examples/json_copy.mojo) · [Tests](../tests/test_json_copy.mojo)
+
+## F307 · Move a subtree
+
+`json_move(doc, source, path)` reads the source first, then validates
+the destination syntax. Identical paths return an independent copy
+without changing object order, even for the root. Reject moving into
+a proper descendant with `JSONTransferError.descendant()`. This also
+rejects moving the root anywhere except the root. A nonroot value
+can become the new document by moving to the empty path.
+
+For distinct nonroot paths, remove the source first and then apply
+F305 to the remaining document. Destination array indices count
+from zero **after removal**. An array of length n now accepts at
+most n−1 for a move within the array. Use a final dash to append.
+The original tree owns the borrowed value throughout, even if the
+new path replaces its former parent. Source and target errors use
+the same wrappers as F306 and leave the caller's document untouched.
+
+Valid pointers have a unique token encoding. A proper descendant
+starts with the source bytes and a slash at the next byte. This
+distinguishes `/a` from `/ab` and `/a~1b` and counts empty tokens.
+No pointer is rewritten when an array shifts.
+
+For n input size, s output size, p path bytes and largest object
+size m, time is O(1+n+p+s) expected and O((m+1)(1+n+p+s)) worst
+case. Space including the intermediate and result is O(1+n+p+s).
+All traversal is iterative.
+
+[Example](../examples/json_move.mojo) · [Tests](../tests/test_json_move.mojo)

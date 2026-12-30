@@ -757,6 +757,7 @@ from .url import (
 from .json_edit import (
     json_add,
     json_copy,
+    json_move,
     JSONTransferError,
     json_replace,
     json_insert_member,

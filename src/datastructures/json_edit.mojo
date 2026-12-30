@@ -239,10 +239,19 @@ def json_erase(
     m, O(p+d+s+1) expected, O(d+(m+1)(p+s+1)) worst time. O(p+s+1)
     total space.
     """
+    var parent, i = _removal(doc, path)
+    return _erase(doc, parent, i, _past(doc, i))
+
+
+def _removal(
+    doc: JSONDocument, path: StringSpan
+) raises JSONPointerError -> Tuple[Int, Int]:
     var raw = path.as_bytes()
-    var (parent, start) = _parent(doc, raw)
-    var i = _select(doc, parent, raw[start:], start)
-    var stop = _past(doc, i)
+    var parent, start = _parent(doc, raw)
+    return parent, _select(doc, parent, raw[start:], start)
+
+
+def _erase(doc: JSONDocument, parent: Int, i: Int, stop: Int) -> JSONDocument:
     var builder = _Builder(len(doc) - (stop - i))
     builder.prefix(doc, parent, i, -1)
     builder.copy_range(doc, stop, len(doc))
@@ -288,6 +297,7 @@ union JSONTransferError(Equatable, ImplicitlyCopyable, Writable):
 
     case source(JSONPointerError)
     case target(JSONPointerError)
+    case descendant()
 
 
 def json_copy(
@@ -308,5 +318,46 @@ def json_copy(
         raise JSONTransferError.source(err)
     try:
         return _add(doc, path, _Graft(doc, index))
+    except err:
+        raise JSONTransferError.target(err)
+
+
+def json_move(
+    doc: JSONDocument, source: StringSpan, path: StringSpan
+) raises JSONTransferError -> JSONDocument:
+    """Move a subtree, resolving the destination after source removal.
+
+    Check source even for a no-op. Empty names the root. Reject moving
+    into a descendant. Borrow the original and return a detached result.
+    For input and output sizes n,s, p path bytes and largest object m,
+    O(n+s+p+1) expected, O((m+1)(n+s+p+1)) worst time. O(n+s+p+1)
+    total space. See docs/json-operations.md.
+    """
+    var parent = -1
+    var index = 0
+    if source:
+        try:
+            parent, index = _removal(doc, source)
+        except err:
+            raise JSONTransferError.source(err)
+    if source == path:
+        return doc.copy()
+    var raw = path.as_bytes()
+    try:
+        _validate(raw)
+    except err:
+        raise JSONTransferError.target(err)
+    # Valid token encodings are unique. Test the complete token boundary
+    # before removal, even when the next array element would shift here.
+    var n = source.byte_length()
+    if n < len(raw) and raw[n] == 47 and path.startswith(source):
+        raise JSONTransferError.descendant()
+    var value = _Graft(doc, index)
+    if not raw:
+        return _detached(value)
+    debug_assert(parent >= 0)
+    var rest = _erase(doc, parent, index, value.past)
+    try:
+        return _add(rest, path, value)
     except err:
         raise JSONTransferError.target(err)

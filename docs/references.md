@@ -12186,3 +12186,10 @@ Try each destination in a new copy of the input. Use the root,
 `/tail`, `/key~1~0`, all array boundaries through length, and a
 final dash. The copy must precede any insertion which could
 invalidate the array reference. All 14,080 outputs matched.
+
+F307 uses the F306 cases with one change. Erase the source
+from the working array before applying the add. The last legal
+numeric boundary becomes n−1. For identical indices the erase
+and insertion restore the original element. All 13,552 outputs
+matched. Check invalid descendants, root moves, shifted parent
+paths and object member order in the native suite.
