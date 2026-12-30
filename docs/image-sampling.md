@@ -90,3 +90,33 @@ Run `pixi run test-nearest-gray` for the
 [grid and boundary tests](../tests/test_nearest_gray.mojo)
 and `pixi run example-nearest-gray` for
 [a half-pixel tie](../examples/nearest_gray.mojo).
+
+## E355 · Bilinear intensity
+
+`BilinearGray.sample(image,x,y)` returns a binary64
+gray level in [0,255] under the E354 ownership and
+cost rules. Each nonempty axis accepts [−1,n).
+Clamp the two edge fringes to their nearest endpoint.
+In between, split the coordinate into a lower index
+and a fraction. The upper index is one greater.
+The first or last center is also the only neighbor
+on a clamped fringe or singleton axis. Validate
+both axes before reading a pixel.
+
+For fraction u and intensities a,b use the rounded
+difference b−a and the fused expression a+u(b−a).
+Blend both rows horizontally, then vertically and
+clamp the result. In real arithmetic this gives
+the four-corner weights (1−u)(1−v), u(1−v),
+(1−u)v and uv. They are nonnegative and sum to
+one. General floating coordinates can incur
+rounding at each operation. The separate `byte`
+operation clamps to [0,255] and rounds to nearest
+with ties upward, mapping NaN to zero. C120 uses
+an exact rational center grid with its own rounding
+guarantee for arbitrary destination dimensions.
+
+Run `pixi run test-bilinear-gray` for the
+[integer tent and resize comparisons](../tests/test_bilinear_gray.mojo)
+and `pixi run example-bilinear-gray` for
+[a fractional intensity](../examples/bilinear_gray.mojo).

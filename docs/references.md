@@ -12547,3 +12547,15 @@ predecessor of ½ it rounds to index one. Both
 points lie strictly inside the open footprint
 of center zero. Kiln's independent half-step
 tests require index zero at both.
+
+E355 repeats the E354 grid using `bilinear_sampler`
+and a double-channel gray subimage of the unscaled
+byte values. The margin keeps temporary negative
+locator offsets inside the parent. Select a double
+destination to preserve all fractional bits. Check
+that every present intensity times 64 is integral
+on both paths, then compare that integer or a
+negative sentinel for missing. All 319,662 matched,
+including 99,246 missing. Native tests include
+all supported fringes, exact integer tents and
+dyadic comparisons with C120.

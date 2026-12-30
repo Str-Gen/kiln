@@ -187,3 +187,55 @@ struct NearestGray(GraySampler):
     def byte(value: UInt8) -> UInt8:
         """Return the sampled byte unchanged in O(1)."""
         return value
+
+
+@inline(.always)
+def _linear_axis(x: Float64, n: Int) -> Tuple[Int, Int, Float64]:
+    if not (-1 <= x < Float64(Int.max)):
+        return -1, -1, 0
+    var i = Int(max(x, Float64(0)))
+    if i >= n:
+        return -1, -1, 0
+    if x < 0 or i == n - 1:
+        return i, i, 0
+    return i, i + 1, x - Float64(i)
+
+
+@inline(.always)
+def _blend(a: Float64, b: Float64, t: Float64) -> Float64:
+    return fma(t, b - a, a)
+
+
+struct BilinearGray(GraySampler):
+    """Sample the clamped edge fringe or interpolate four gray centers."""
+
+    comptime Value = Float64
+
+    @staticmethod
+    @inline(.always)
+    def sample(image: GrayView[_], x: Float64, y: Float64) -> Optional[Float64]:
+        """Borrow for O(1) time and space. Return an independent intensity.
+
+        On each axis accept [-1,extent), clamping to the first and
+        last centers. Return None outside, on nonfinite inputs or for
+        empty images. Interpolate horizontally, then vertically.
+        """
+        var i, j, u = _linear_axis(x, image.width())
+        var p, q, v = _linear_axis(y, image.height())
+        if i < 0 or p < 0:
+            return None
+        var top = image._row(p)
+        var bottom = image._row(q)
+        var a = _blend(Float64(top[i]), Float64(top[j]), u)
+        var b = _blend(Float64(bottom[i]), Float64(bottom[j]), u)
+        return min(Float64(255), max(Float64(0), _blend(a, b, v)))
+
+    @staticmethod
+    def byte(value: Float64) -> UInt8:
+        """Clamp to [0,255] and round ties up in O(1). Map NaN to zero."""
+        if not value > 0:
+            return 0
+        if value >= 255:
+            return 255
+        var i = Int(value)
+        return UInt8(i + Int(value - Float64(i) >= 0.5))
