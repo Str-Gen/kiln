@@ -11697,3 +11697,22 @@ empty intersection. Compare logical length, stored count and
 each index paired with eight times its value. All 105,658
 records agreed. Separate native checks include extreme offsets,
 duplicate cancellation and subnormal values.
+
+For E310 use the same matrices with `matrix.hpp` and
+`operation_sparse.hpp`. For each p in [1,4,19] put weights
+((13i+7) mod 17 − 8)/4 at indices i divisible by p and
+zero elsewhere. Assemble a square compressed diagonal D,
+omitting zeros. Use `sparse_prod<M>(D,A)` for positive
+dimensions. The initial reference run including zero axes
+terminated in the C++ adapter. The row-major implementation
+uses a temporary of length n and considers index zero even
+on an empty row when n is zero. Use the mathematical empty
+result for a zero axis and test those shapes independently in
+Mojo. Compare shape, stored size and each coordinate with its
+value scaled by 32. Require identical canonical output from
+dense and sparse factors at widths 1, 2, 4, 8 and 16.
+All 106,363 records agreed, including 204 empty-shape headers.
+Compiler probes reject width three and integer factors.
+Use `bitcast[.float64](UInt64(1))` for the least subnormal
+in native tests. The pinned `ldexp(Float64(1), -1074)` gave
+a large negative value in the initial fixture.

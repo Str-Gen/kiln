@@ -38,3 +38,42 @@ use a separate dense model for geometry and duplicates.
 Run `pixi run test-csr-diagonal` and
 `pixi run example-csr-diagonal` for the
 [superdiagonal example](../examples/csr_diagonal.mojo).
+
+## E310 · Row scaling
+
+`csr_scale_rows[width](a, factors)` forms diag(factors) A.
+Supply an `ImmSpan[Float64, _]` or a `SparseVector` whose
+length equals the row count. The sparse overload treats
+missing factors as zero. A zero factor clears that row
+without reading its stored values. Empty shapes are preserved.
+The factors can borrow storage from a.
+
+Check length first or raise `MatrixError.incompatible_shapes()`.
+Validate every dense factor before multiplication, even for
+empty rows. Nonfinite factors raise `nonfinite_input()`.
+Sparse factors are already finite by construction. Multiply
+each surviving entry in binary64, omitting either sign of
+rounded zero, including underflow. Reject nonfinite results
+with `arithmetic_failure()`. No partial result escapes.
+
+The product with a diagonal matrix has at most one term for
+each cell. Thus multiplying in row order preserves the
+strictly increasing columns and introduces no new coordinates.
+The row end offset is the number of values emitted so far.
+A whole SIMD group of nonzero products can be stored directly.
+For a partially live group, visiting set bits in increasing
+order preserves column order. Each row handles its own tail.
+Widths 1 (default), 2, 4, 8 and 16 agree exactly.
+
+For m rows, k stored entries in rows with nonzero factors
+and z surviving products, both overloads take O(1+m+k)
+work. The sparse overload advances one cursor through at
+most m factors. Appending to the two lists is amortized
+constant per entry. Use O(1+m+z) result storage and O(width)
+scratch, allowing temporary list growth within the result
+space bound. No workspace scales with the column count.
+
+Run `pixi run test-csr-scale-rows` for the
+[dense and diagonal-product checks](../tests/test_csr_scale_rows.mojo)
+and `pixi run example-csr-scale-rows` for
+[weighted observations](../examples/csr_scale_rows.mojo).

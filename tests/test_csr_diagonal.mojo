@@ -1,7 +1,7 @@
 """Signed sparse diagonals against dense coordinates and Span search."""
 
 from std.testing import TestSuite, assert_equal, assert_true
-from std.math import ldexp
+from std.memory import bitcast
 from datastructures import CSRMatrix, SparseEntry, csr_diagonal
 
 
@@ -65,7 +65,7 @@ def test_pinned_span_search() raises:
 
 
 def test_signed_limits_and_holes() raises:
-    var tiny = ldexp(Float64(1), -1074)
+    var tiny = bitcast[.float64](UInt64(1))
     var entries: List[SparseEntry] = [
         SparseEntry(1, Int.max - 1, tiny),
         SparseEntry(1, 1, 5),
