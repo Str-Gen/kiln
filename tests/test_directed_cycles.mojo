@@ -228,5 +228,96 @@ def test_prunes_dead_prefix_and_keeps_csr_order() raises:
     assert_equal(all[3], [4])
 
 
+def _random_graph(n: Int, arcs: Int, seed: Int) raises -> AdjacencyListGraph:
+    var g = AdjacencyListGraph(n)
+    var state = UInt64(seed)
+    for _ in range(arcs):
+        state = state * 6364136223846793005 + 1442695040888963407
+        g.add_edge(
+            Int((state >> 33) % UInt64(n)), Int((state >> 13) % UInt64(n))
+        )
+    return g^
+
+
+def _walks(
+    g: AdjacencyListGraph, mut path: List[Int], mut rows: List[List[Int]]
+) raises:
+    # Plain exhaustive search in neighbor order, without any pruning.
+    var u = path[len(path) - 1]
+    for i in range(g.out_degree(u)):
+        var v = g.neighbor_at(u, i)
+        var fresh = v >= path[0]
+        for j in range(i):
+            fresh = fresh and g.neighbor_at(u, j) != v
+        if not fresh:
+            continue
+        if v == path[0]:
+            rows.append(path.copy())
+        elif v not in path:
+            path.append(v)
+            _walks(g, path, rows)
+            _ = path.pop()
+
+
+def test_random_graphs_keep_plain_search_order() raises:
+    for n in range(1, 10):
+        for seed in range(60):
+            var g = _random_graph(n, n + seed % (2 * n + 1), 100 * n + seed)
+            var expected = List[List[Int]]()
+            for root in range(n):
+                var path: List[Int] = [root]
+                _walks(g, path, expected)
+            var actual = List[List[Int]]()
+
+            def save(c: List[Int]) {mut actual} -> Bool:
+                actual.append(c.copy())
+                return True
+
+            var result = directed_cycles(g, save, max_steps=Int.max)
+            assert_equal(result.reported, len(expected))
+            assert_equal(actual, expected)
+            var arcs = g.edge_count()
+            assert_true(result.steps <= (n + arcs) * 3 * (len(expected) + 1))
+
+
+def test_steps_stay_linear_per_cycle() raises:
+    # A two-cycle whose second vertex first enters a dense acyclic block
+    # that returns only to that vertex. A probe per block arc would cost
+    # the whole block each time before the first report.
+    var width = 60
+    var g = AdjacencyListGraph(width + 2)
+    for i in range(2, width + 2):
+        g.add_edge(1, i)
+        for j in range(i + 1, width + 2):
+            g.add_edge(i, j)
+        g.add_edge(i, 1)
+    g.add_edge(1, 0)
+    g.add_edge(0, 1)
+    var count = 0
+
+    def first(c: List[Int]) {mut count} -> Bool:
+        count += 1
+        return False
+
+    var one = directed_cycles(g, first, max_steps=Int.max)
+    assert_equal(one.status, Status.cancelled)
+    assert_true(one.steps <= g.edge_count())
+    # A chain of two-cycles needs one refinement per root.
+    var n = 2000
+    var chain = AdjacencyListGraph(n)
+    for i in range(n - 1):
+        chain.add_edge(i, i + 1)
+        chain.add_edge(i + 1, i)
+
+    def count_all(c: List[Int]) {mut count} -> Bool:
+        count += 1
+        return True
+
+    count = 0
+    var all = directed_cycles(chain, count_all, max_steps=Int.max)
+    assert_equal(count, n - 1)
+    assert_true(all.steps <= 3 * chain.edge_count() * n)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
