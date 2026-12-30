@@ -13056,3 +13056,23 @@ more than eight components all native specializations use binary
 search. Use max(2,8192 div n) repetitions. For native allocation
 probes use sizes 65 and 257 for every mode, one sample and one
 then two repetitions.
+
+## Tuple sequence control procedures
+
+Use [Boost.Fusion](https://github.com/boostorg/fusion/tree/017a8399fd62e81cf11ecea8c4063d055088458e)
+at `017a8399fd62e81cf11ecea8c4063d055088458e`, Boost Software
+License 1.0, with the [existing Boost HEAD and tuple fixture](#boosthof-and-fusion-tuple-calls).
+Read `include/boost/fusion/view/iterator_range/iterator_range.hpp`,
+`iterator/advance.hpp`, `container/vector/convert.hpp`,
+`view/joint_view/joint_view.hpp`, `algorithm/transformation/join.hpp`,
+`algorithm/transformation/zip.hpp` and
+`algorithm/iteration/{for_each,fold}.hpp`. Use the separate
+[build and timing procedure](f-series/verification.md).
+
+F353 compares values and order with conversion of a Fusion iterator
+range to a vector. Take each of the 65,536 triples (a,b,c) in the
+fixture. Compare all ten contiguous half-open slices, including
+four empty slices. Use ordinary values in the external control.
+Native tests compare field types to stdlib TypeList.Slice and
+check destruction of omitted and returned move-only fields.
+All 655,360 slices agreed on length and contents.

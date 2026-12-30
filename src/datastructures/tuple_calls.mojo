@@ -2,6 +2,7 @@
 
 from std.builtin._enum import __TupleLike
 from std.builtin.rebind import downcast
+from std.builtin.variadics import ParameterList
 
 
 @inline(.always)
@@ -79,6 +80,14 @@ struct TuplePermutation[*order: Int]:
                     Self.order[i] != Self.order[j]
                 ), "duplicate field index"
 
+        return Self._extract(fields^)
+
+    @staticmethod
+    def _extract[
+        *Ts: Movable & Deinitable
+    ](var fields: Tuple[*Ts]) -> Self._Result[*Ts]:
+        # Both callers supply distinct in-bounds indices. Partial
+        # selections leave the omitted values owned by their slots.
         comptime Cell[
             T: Movable & Deinitable
         ]: Movable & Deinitable & Defaultable = Optional[T]
@@ -95,6 +104,34 @@ struct TuplePermutation[*order: Int]:
             return slot.take()
 
         return Result(init_with=take)
+
+
+struct TupleSlice[first: Int, stop: Int]:
+    """A contiguous zero-based half-open slice of tuple fields."""
+
+    comptime _Index[i: Int]: Int = Self.first + i
+    comptime _Valid[n: Int] = 0 <= Self.first <= Self.stop <= n
+    # Keep an invalid range out of the return type's field lookup.
+    comptime _Selection[n: Int] = TuplePermutation[
+        *ParameterList.Tabulate[
+            Self.stop - Self.first if Self._Valid[n] else 0,
+            Self._Index[_],
+        ]()
+    ]
+
+    @staticmethod
+    def apply[
+        *Ts: Movable & Deinitable
+    ](var fields: Tuple[*Ts]) -> Self._Selection[Ts.length]._Result[*Ts]:
+        """Consume the tuple and transfer fields in [first, stop) in order.
+
+        Require 0 <= first <= stop <= arity at compile time. Drop
+        unselected fields once. Empty slices return the empty tuple.
+        Use O(1+arity) time and inline slots. End all input borrows
+        before transfer.
+        """
+        comptime assert Self._Valid[Ts.length], "invalid tuple slice"
+        return Self._Selection[Ts.length]._extract(fields^)
 
 
 comptime _Arity[P: __TupleLike] = TypeList[
