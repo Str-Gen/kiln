@@ -31,3 +31,20 @@ and its former neighbor stays separate. Compact the suffix once.
 Worst-case time is O(1+n), with O(1) scratch except O(1+n) storage
 during buffer growth. Appending a separated range in ascending
 order takes amortized O(1).
+
+## F350 · Removal and splitting
+
+`s.remove(cut)` borrows the interval and subtracts it from s.
+Ignore empty and reversed cuts. Empty sets and disjoint cuts stay
+unchanged. Removing a closed singleton inside a component leaves
+open ends on either side. An open cut can leave singleton ends.
+No coordinate adjustments are made.
+
+The affected components form one run. A single overlap can leave
+zero, one or two pieces. Across multiple overlaps only the first
+and last can leave a piece each. Use the
+[interval difference](continuous-intervals.md) on those boundaries,
+drop covered interiors and move the suffix once. Since subtraction
+cannot close an existing gap, no joining step is needed. Worst-case
+time is O(1+n) with O(1) scratch except for O(1+n) possible buffer
+growth on a split. No slots move on disjoint cuts.

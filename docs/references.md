@@ -13014,3 +13014,10 @@ coordinates twice −4 through 4, including every bound policy and
 reversed intervals. Compare the number of segments, both endpoints
 and inclusion flags for all segments in order.
 All 104,976 pairwise unions agreed on the complete segmentation.
+
+F350 builds pairs as for F349, then subtracts a third interval
+using Boost.ICL operator minus-equals. Choose all three
+intervals independently from the 36 possibilities with endpoints
+twice −1, 0 or 1 and four bound choices. Compare canonical segments,
+including point residues. Use longer mixed edit sequences in Mojo.
+All 46,656 add, add and subtract cases agreed.

@@ -356,6 +356,7 @@ test-f-series = { depends-on = [
     "test-padded-columns",
     "test-project-rows",
     "test-continuous-set",
+    "test-continuous-remove",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -707,6 +708,7 @@ example-f-series = { depends-on = [
     "example-padded-columns",
     "example-project-rows",
     "example-continuous-set",
+    "example-continuous-remove",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1406,6 +1408,8 @@ test-project-rows = "mojo run -I src tests/test_project_rows.mojo"
 example-project-rows = "mojo run -I src examples/project_rows.mojo"
 test-continuous-set = "mojo run -I src tests/test_continuous_set.mojo"
 example-continuous-set = "mojo run -I src examples/continuous_set.mojo"
+test-continuous-remove = "mojo run -I src tests/test_continuous_remove.mojo"
+example-continuous-remove = "mojo run -I src examples/continuous_remove.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

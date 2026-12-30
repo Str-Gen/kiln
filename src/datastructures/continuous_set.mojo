@@ -94,3 +94,38 @@ struct ContinuousIntervalSet[T: Comparable & Copyable & Deinitable](
         var joined = self._hull(first, end - 1, part)
         self._items[first] = joined^
         self._erase(first + 1, end)
+
+    def remove(mut self, cut: Self.Interval):
+        """Subtract a borrowed interval. Ignore empty, reversed and disjoint cuts.
+
+        Worst-case O(1+n) time and O(1) scratch except for buffer
+        growth when one component splits into two.
+        """
+        if not cut:
+            return
+        var first = self._first(cut)
+        # A joinable pair can still have no common point.
+        if first < len(self) and self._items[first]._before(cut):
+            first += 1
+        if first == len(self) or cut._before(self._items[first]):
+            return
+        var end = first + 1
+        while end < len(self) and not cut._before(self._items[end]):
+            end += 1
+
+        var left = self._items[first].difference(cut)
+        if len(left) == 2:
+            # Both residues are in the same original component.
+            self._items[first] = left.span()[0].copy()
+            self._items.insert(first + 1, left.span()[1].copy())
+            return
+        var dst = first
+        if len(left):
+            self._items[dst] = left.span()[0].copy()
+            dst += 1
+        if end > first + 1:
+            var right = self._items[end - 1].difference(cut)
+            if len(right):
+                self._items[dst] = right.span()[0].copy()
+                dst += 1
+        self._erase(dst, end)
