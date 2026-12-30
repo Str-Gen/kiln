@@ -39,7 +39,8 @@ itself must fit available memory.
 
 Store strictly ordered nonoverlapping x strips. Each
 strip references a packed sequence of strictly increasing
-y endpoints in pairs. Intervals include their lower end
+y endpoints in pairs and caches their total occupied height.
+Intervals include their lower end
 and exclude their upper end. Join touching intervals and
 merge adjacent strips with identical sections. Skip empty
 strips. These rules give a unique decomposition, so exact
@@ -108,6 +109,19 @@ endpoint lists. Process equal y coordinates simultaneously
 and emit an endpoint only when the union predicate changes.
 This removes internal contacts and preserves alternation.
 
+When one section is absent the result either vanishes or
+copies the other section with its cached height. A single
+continuous interval covering both extrema of another
+section contains all its runs, including any gaps between
+them. The only possible membership states inside that
+interval are then the covering operand alone or both
+operands. Evaluate the rule on those states at compile
+time. If both are kept, copy the covering interval. If
+only the overlap is kept, copy the covered section.
+If neither is kept, emit nothing. Fall back to the full
+merge for a complement inside the interval or partial
+overlap. This also applies to the operations below.
+
 For v endpoint visits in the common refinement, work is
 O(1+v), at worst O((1+r)(1+s)). Each strip of one input can
 be split at most twice per strip of the other. Scratch
@@ -141,6 +155,10 @@ the ordered y ranges in the same way. Whenever one interval
 ends first, that interval cannot meet a subsequent one in
 the other stream. A tied end consumes both intervals.
 This visits each positive-area contribution once.
+For a section contained in one interval, the cached
+height gives the shared length in constant time. Thus the
+area of an n by n crossing grid takes O(n) to query while
+materializing n² cells still takes Ω(n²) space and work.
 Stop at the first positive height for the predicate.
 Work is O((1+r)(1+s)) worst case for r and s tiles,
 including a possible grid of crossing strips.

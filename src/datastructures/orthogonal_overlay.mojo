@@ -34,6 +34,7 @@ struct _Strip(ImplicitlyCopyable):
     var right: Int
     var start: Int
     var stop: Int
+    var height: Int
 
 
 @fieldwise_init
@@ -118,6 +119,12 @@ def _collect(
     var mid = lo + (hi - lo) // 2
     _collect(ys, lengths, 2 * node, lo, mid, edges)
     _collect(ys, lengths, 2 * node + 1, mid, hi, edges)
+
+
+def _covers(a: ImmSpan[Int, _], b: ImmSpan[Int, _]) -> Bool:
+    # Nonempty sections. With one continuous range the two extrema
+    # suffice, even when the covered section has arbitrary holes.
+    return len(a) == 2 and a[0] <= b[0] and b[len(b) - 1] <= a[1]
 
 
 def _common[first: Bool = False](a: ImmSpan[Int, _], b: ImmSpan[Int, _]) -> Int:
@@ -253,13 +260,17 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
         return result^
 
     def _append(
-        mut self, left: Int, right: Int, edges: ImmSpan[Int, _]
+        mut self,
+        left: Int,
+        right: Int,
+        edges: ImmSpan[Int, _],
+        var height: Int = 0,
     ) raises OrthogonalError:
         if not len(edges):
             return
-        var height = 0
-        for j in range(0, len(edges), 2):
-            height += edges[j + 1] - edges[j]
+        if not height:
+            for j in range(0, len(edges), 2):
+                height += edges[j + 1] - edges[j]
         self._area += (right - left) * height
         var n = len(self._strips)
         if n and self._strips[n - 1].right == left:
@@ -280,7 +291,9 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
         ):
             raise OrthogonalError.storage_bounds
         self._edges.extend(edges)
-        self._strips.append(_Strip(left, right, start, len(self._edges)))
+        self._strips.append(
+            _Strip(left, right, start, len(self._edges), height)
+        )
 
     def __eq__(self, other: Self) -> Bool:
         """Compare regions exactly, including two empty sets. O(1+r+s)."""
@@ -306,9 +319,7 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
         var length = _Length(0)
         for i in range(len(self._strips)):
             var s = self._strips[i]
-            var height = 0
-            for j in range(s.start, s.stop, 2):
-                height += self._edges[j + 1] - self._edges[j]
+            var height = s.height
             if i and self._strips[i - 1].right == s.left:
                 var p = self._strips[i - 1]
                 height -= _common(
@@ -385,8 +396,52 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
     def _current(self, i: Int, x: Int) -> _Strip:
         var start = self._left(i)
         if x < start:
-            return _Strip(x, start, 0, 0)
+            return _Strip(x, start, 0, 0, 0)
         return self._strips[i]
+
+    def _combine[
+        R: _Rule
+    ](
+        mut self,
+        x: Int,
+        end: Int,
+        a: ImmSpan[Int, _],
+        ah: Int,
+        b: ImmSpan[Int, _],
+        bh: Int,
+        mut work: List[Int],
+    ) raises OrthogonalError:
+        # A gap contributes no toggles. A covering interval leaves
+        # only two possible states inside the covering section.
+        comptime left = R.inside(True, False)
+        comptime right = R.inside(False, True)
+        comptime both = R.inside(True, True)
+        if not bh:
+            comptime if left:
+                self._append(x, end, a, ah)
+            return
+        if not ah:
+            comptime if right:
+                self._append(x, end, b, bh)
+            return
+        comptime if both or not left:
+            if _covers(a, b):
+                comptime if both:
+                    comptime if left:
+                        self._append(x, end, a, ah)
+                    else:
+                        self._append(x, end, b, bh)
+                return
+        comptime if both or not right:
+            if _covers(b, a):
+                comptime if both:
+                    comptime if right:
+                        self._append(x, end, b, bh)
+                    else:
+                        self._append(x, end, a, ah)
+                return
+        _merge[R](a, b, work)
+        self._append(x, end, work)
 
     def _overlay[R: _Rule](self, other: Self) raises OrthogonalError -> Self:
         var result = Self()
@@ -400,12 +455,15 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
             var end = min(a.right, b.right)
             if end == Int.max:
                 break
-            _merge[R](
+            result._combine[R](
+                x,
+                end,
                 self._edges[a.start : a.stop],
+                a.height,
                 other._edges[b.start : b.stop],
+                b.height,
                 work,
             )
-            result._append(x, end, work)
             i += Int(a.right == end and a.stop > 0)
             j += Int(b.right == end and b.stop > 0)
             x = end
@@ -440,14 +498,19 @@ struct OrthogonalPolygonSet(Copyable, Equatable, Movable):
             var left = max(a.left, b.left)
             var right = min(a.right, b.right)
             if left < right:
-                var height = _common[first](
-                    self._edges[a.start : a.stop],
-                    other._edges[b.start : b.stop],
-                )
+                var u = self._edges[a.start : a.stop]
+                var v = other._edges[b.start : b.stop]
                 comptime if first:
-                    if height:
+                    if _common[True](u, v):
                         return 1
                 else:
+                    var height: Int
+                    if _covers(u, v):
+                        height = b.height
+                    elif _covers(v, u):
+                        height = a.height
+                    else:
+                        height = _common(u, v)
                     area += (right - left) * height
             # A strip ending at this boundary cannot meet a later
             # strip of the other set. An equal end consumes both.

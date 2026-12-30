@@ -86,5 +86,28 @@ def test_crossing_strips() raises:
     assert_equal(len(mosaic.rectangles()), 48 * 48)
 
 
+def test_nested_sections_in_both_orders() raises:
+    for count in [1, 2, 3, 4, 7, 8, 15, 16, 17, 33, 65]:
+        var rows = List[IntRect]()
+        for j in range(count):
+            rows.append(IntRect(-3, 3 * j, 5, 3 * j + 2))
+        var a = OrthogonalPolygonSet.from_rectangles(rows)
+        for extra in range(-1, 2):
+            var b = box(-1, -extra, 3, count * 3 - 1 + extra)
+            var expect = 4 * (2 * count - (2 if extra < 0 else 0))
+            assert_equal(a.intersection_area(b), expect)
+            assert_equal(b.intersection_area(a), expect)
+            assert_equal(a.intersection(b).area(), expect)
+            assert_true(a.intersection(b) == b.intersection(a))
+            assert_equal(a.union(b).area(), a.area() + b.area() - expect)
+            assert_true(b.union(a) == a.union(b))
+            assert_equal(a.difference(b).area(), a.area() - expect)
+            assert_equal(b.difference(a).area(), b.area() - expect)
+            assert_equal(
+                a.symmetric_difference(b).area(),
+                a.area() + b.area() - 2 * expect,
+            )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
