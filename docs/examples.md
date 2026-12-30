@@ -137,6 +137,10 @@ Check each numerical contract for floating-point options such as
 | [Preserve empty passwords](uri-fields.md#f302--encoded-password) | `example-uri-password` |
 | [Replace a bracketed host](uri-fields.md#f303--encoded-host) | `example-uri-host` |
 | [Edit a port without losing leading zeros](uri-fields.md#f304--port-spelling) | `example-uri-port` |
+| [Add a member or insert an element](json-operations.md#f305--add-at-a-pointer) | `example-json-add` |
+| [Duplicate an existing subtree](json-operations.md#f306--copy-a-subtree) | `example-json-copy` |
+| [Move to a post-removal index](json-operations.md#f307--move-a-subtree) | `example-json-move` |
+| [Apply a reusable JSON plan](json-operations.md#f308--atomic-batches) | `example-json-apply` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

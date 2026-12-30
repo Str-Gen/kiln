@@ -142,6 +142,7 @@ See the last row for the latest reviewed F-series group.
 | F293–F296 | [Borrowed unpacking, move-only permutations, prefix binding and fused calls](tuple-calls.md) | [Wave 74](f-series/review-wave74.md) |
 | F297–F300 | [Sampled splitters, scalar and SIMD histograms, stable distribution and parallel sorting](sample-sort.md) | [Wave 75](f-series/review-wave75.md) |
 | F301–F304 | [Encoded user, password, literal host and port edits](uri-fields.md) | [Wave 76](f-series/review-wave76.md) |
+| F305–F308 | [Pointer add, subtree copy, move and atomic batches](json-operations.md) | [Wave 77](f-series/review-wave77.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).
