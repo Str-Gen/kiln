@@ -83,5 +83,31 @@ def test_deep_and_invalid() raises:
         raise Error("bad pointer accepted")
 
 
+def test_small_object_transitions() raises:
+    for s in ["", "π", "a/b", "~1", "x", "0"]:
+        var key = String(s)
+        var path = String("/") + key.replace("~", "~0").replace("/", "~1")
+        var begin = String('{"') + key + '":{"inner":true}}'
+        var doc = document(begin)
+        var other = document("17")
+        for _ in range(3):
+            var two = json_insert_member(doc, "/second", other)
+            check(two, String('{"') + key + '":{"inner":true},"second":17}')
+            check(json_erase(two, path), '{"second":17}')
+            doc = json_erase(two, "/second")
+            check(doc, begin)
+            with assert_raises(error=JSONPointerError.key_exists(1)):
+                _ = json_insert_member(doc, path, other)
+            var empty = json_erase(doc, path)
+            check(empty, "{}")
+            doc = json_insert_member(empty, path, document('{"inner":true}'))
+            check(doc, begin)
+    var duplicate = document('{"same":0,"\\u0073ame":1,"after":2}')
+    var saved = json_erase(duplicate, "/after")
+    check(saved, '{"same":0,"same":1}')
+    with assert_raises(error=JSONPointerError.ambiguous_key(1)):
+        _ = json_pointer(saved, "/same")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

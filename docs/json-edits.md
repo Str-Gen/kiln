@@ -28,7 +28,9 @@ children. A pending frame counts the remaining direct children and
 closes as soon as the last one attaches. Earlier sibling subtrees
 have already exhausted their own counts. Therefore each next node
 attaches to the correct parent. Rebuild object tables from decoded
-names, marking repeated names ambiguous. Never carry old indices
+names, marking repeated names ambiguous. A declared count of zero
+or one needs no table. Lookup can compare the only possible key
+directly. Reevaluate that choice after each edit. Never carry old indices
 into the new tree.
 
 For p path bytes, d levels in the removed subtree, output size s

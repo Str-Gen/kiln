@@ -131,16 +131,19 @@ container indices. Each new value appends exactly one node and, except
 for the root, one reference from the current parent. Push its child
 list only after linking to the parent. Closing tokens pop one frame.
 Consequently nodes are in preorder and every subtree is contiguous.
-A key before the colon always names the next new node. A per-object
-Dict maps decoded keys to those indices or −1 for ambiguity. The
-absent sentinel −2 cannot collide with either. UTF-8 runs end at ASCII
+A key before the colon always names the next new node. Zero or one
+member needs only a child count and at most one name comparison.
+On the second key create a Dict seeded with the first decoded name
+and index before checking for duplicates. Keep the table for all
+larger objects, storing a child index or −1 for ambiguity. The absent
+sentinel −2 cannot collide with either. UTF-8 runs end at ASCII
 boundaries. Four-hex-digit escapes have already been validated and
 paired surrogates reconstruct scalars by combining their ten-bit
 offsets and adding 65,536. On any failure all scratch lists remain
 local and no partially built result escapes.
 
 For b input bytes and v values, retain v node descriptors, v−1 child
-indices, a list per container, a Dict per object and at most one extra
+indices, a list per container, a Dict per object of size ≥2 and at most one extra
 copy of each distinct name per object. Text occupies O(b) bytes.
 Construction also holds O(b) tokens and O(depth) stack state. Expected
 O(b+1) total work with well-distributed hashes, O((b+1)²) worst case

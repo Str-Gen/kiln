@@ -56,6 +56,7 @@ struct _Node(Copyable, Movable):
 @fieldwise_init
 struct _Branch(Copyable, Movable):
     var children: List[Int]
+    # Only objects with two or more members require a hash table.
     var table: Int
 
 
@@ -166,7 +167,18 @@ struct JSONDocument(Copyable, Movable, Sized):
             var index = len(nodes)
             if t == JSONTokenKind.key:
                 name = _decode(raw)
-                var table = branches[stack[len(stack) - 1]].table
+                ref parent = branches[stack[len(stack) - 1]]
+                if not parent.children:
+                    # The next node stores this key. Defer the table until
+                    # a second name actually needs a duplicate check.
+                    continue
+                if parent.table < 0:
+                    var first = parent.children[0]
+                    var names = Dict[String, Int]()
+                    names[nodes[first].name.copy()] = first
+                    parent.table = len(tables)
+                    tables.append(names^)
+                var table = parent.table
                 if name in tables[table]:
                     if duplicates == JSONDuplicates.reject:
                         raise JSONError.duplicate_key(token.start)
@@ -184,16 +196,13 @@ struct JSONDocument(Copyable, Movable, Sized):
                 t == JSONTokenKind.object_start
                 or t == JSONTokenKind.array_start
             ):
-                var table = -1
                 if t == JSONTokenKind.object_start:
                     kind = JSONKind.object
-                    table = len(tables)
-                    tables.append(Dict[String, Int]())
                 else:
                     kind = JSONKind.array
                 branch = len(branches)
                 stack.append(branch)
-                branches.append(_Branch(List[Int](), table))
+                branches.append(_Branch(List[Int](), -1))
             elif t == JSONTokenKind.string:
                 kind = JSONKind.string
                 value = _decode(raw)
@@ -256,6 +265,17 @@ struct JSONDocument(Copyable, Movable, Sized):
             raise JSONAccessError.not_object
         return self._nodes[self.child(node, position)].name.copy()
 
+    def _lookup(self, node: Int, key: String) -> Int:
+        # Caller has checked that node names an object.
+        ref branch = self._branches[self._nodes[node].branch]
+        if branch.table >= 0:
+            return self._tables[branch.table].get(key, -2)
+        if branch.children:
+            var first = branch.children[0]
+            if self._nodes[first].name == key:
+                return first
+        return -2
+
     def member(self, node: Int, key: String) raises JSONAccessError -> Int:
         """Look up one decoded name. Require a valid object and a unique match.
 
@@ -264,8 +284,7 @@ struct JSONDocument(Copyable, Movable, Sized):
         """
         if self.kind(node) != JSONKind.object:
             raise JSONAccessError.not_object
-        var table = self._branches[self._nodes[node].branch].table
-        var index = self._tables[table].get(key, -2)
+        var index = self._lookup(node, key)
         if index == -2:
             raise JSONAccessError.missing_key
         if index == -1:

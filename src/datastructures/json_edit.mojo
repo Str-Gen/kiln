@@ -55,7 +55,7 @@ struct _Builder(Movable):
         if node.branch >= 0:
             b = len(self.data.branches)
             var slot = -1
-            if node.kind == JSONKind.object:
+            if node.kind == JSONKind.object and count > 1:
                 slot = len(self.data.tables)
                 self.data.tables.append(Dict[String, Int]())
             self.data.branches.append(_Branch(List[Int](capacity=count), slot))
@@ -156,8 +156,8 @@ def json_insert_member(
     if target.kind != JSONKind.object:
         raise JSONPointerError.not_object(start)
     var name = _name(raw[start:])
-    ref table = doc._tables[doc._branches[target.branch].table]
-    if case .some(index) = table.find(name):
+    var index = doc._lookup(parent, name)
+    if index != -2:
         if index < 0:
             raise JSONPointerError.ambiguous_key(start)
         raise JSONPointerError.key_exists(start)
