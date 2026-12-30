@@ -13187,3 +13187,23 @@ or cleaned tickets in order from zero by multiplying by 65599 and
 adding the next value modulo 2⁶⁴. Use max(1,32768 div n) repetitions.
 For native allocation probes use n of 65 and 257, one sample and
 one then two repetitions.
+
+## Comparator sampling controls
+
+Use the [Boost.Sort sample fixture](#boostsort-sampling) and
+[shared settings](f-series/verification.md) with Boost.Sort
+[efabef7d89b81f6ce6bf84c143942d672b49dea1](https://github.com/boostorg/sort/tree/efabef7d89b81f6ce6bf84c143942d672b49dea1),
+Boost Software License 1.0. Inspect the comparator paths in
+`include/boost/sort/{sample_sort/sample_sort,spinsort/spinsort}.hpp`.
+The milestones and internal bucket counts remain private.
+Use explicit sampling and Boost spinsort as a control for those
+operations. Native tests compare with stable insertion sort and
+with the pinned stable stdlib comparator sort.
+
+For F361 use lengths 0 through 128 and all four F297 input modes.
+Tag each key with its zero-based position. Use 1, 2, 8, 17 and
+129 requested buckets and oversampling factors 1 and 3. Order by
+ascending key, descending key or ascending key modulo five. Compare
+the number of buckets and each selected tag in order, preserving
+the stable choice among equivalent values.
+All 15,480 plans agreed on bucket count and every cut tag.

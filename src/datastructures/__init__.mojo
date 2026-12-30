@@ -195,6 +195,8 @@ from .streaming import (
 )
 from .integer_sort import integer_sort
 from .sample_sort import (
+    SampleOrder,
+    OrderedSplitters,
     SampleSortError,
     SampleSplitters,
     bucket_counts_simd,

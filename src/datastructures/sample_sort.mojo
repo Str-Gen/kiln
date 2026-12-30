@@ -18,6 +18,105 @@ enum SampleSortError(Equatable, ImplicitlyCopyable, Writable):
     case unordered_key
 
 
+def _select_cuts[
+    T: Copyable & Deinitable
+](
+    values: ImmSpan[T, _],
+    buckets: Int,
+    oversample: Int,
+    less: Some[def(T, T) -> Bool],
+) raises SampleSortError -> List[T]:
+    if buckets < 1 or oversample < 1:
+        raise SampleSortError.invalid_size
+    var n = len(values)
+    var b = max(1, min(n, buckets))
+    var result = List[T](capacity=b - 1)
+    if b == 1:
+        return result^
+
+    # No overflow even if both caller-supplied sizes equal Int.max.
+    var m = n if oversample > n // b else b * oversample
+    var sample = List[T](capacity=m)
+    for j in range(m):
+        # floor((2j+1)n/(2m)) with a single widened product.
+        var index = Int((Int128(j) * Int128(n) + Int128(n // 2)) // Int128(m))
+        sample.append(values[index].copy())
+    sort[stable=True](sample, less)
+    for i in range(1, b):
+        var rank = Int((Int128(i) * Int128(m) - 1) // Int128(b))
+        result.append(sample[rank].copy())
+    return result^
+
+
+def _copy_cuts[
+    T: Copyable & Deinitable
+](
+    cuts: ImmSpan[T, _], less: Some[def(T, T) -> Bool]
+) raises SampleSortError -> List[T]:
+    var result = List[T](capacity=len(cuts))
+    for i in range(len(cuts)):
+        if i and less(cuts[i], cuts[i - 1]):
+            raise SampleSortError.unordered_cuts
+        result.append(cuts[i].copy())
+    return result^
+
+
+trait SampleOrder:
+    """A pure strict weak ordering for potentially non-comparable keys."""
+
+    comptime Key: Copyable & Deinitable
+    """An owned key type supporting independent copies."""
+
+    @staticmethod
+    def less(a: Self.Key, b: Self.Key) -> Bool:
+        """Return whether a strictly precedes b, without retaining either."""
+        ...
+
+
+struct OrderedSplitters[Order: SampleOrder](Copyable, Movable):
+    """Own b-1 cuts under a fixed order. Copy in O(b), move in O(1)."""
+
+    comptime Key = Self.Order.Key
+    var _cuts: List[Self.Key]
+
+    @staticmethod
+    @inline(.always)
+    def _before(a: Self.Key, b: Self.Key) -> Bool:
+        return Self.Order.less(a, b)
+
+    def __init__(
+        out self,
+        values: ImmSpan[Self.Key, _],
+        buckets: Int,
+        *,
+        oversample: Int = 8,
+    ) raises SampleSortError:
+        """Sample ordered cuts as for SampleSplitters, using Order.less.
+
+        Require positive sizes. Empty input yields one bucket. With m
+        samples take O(1+m log(m+1)) work and O(m) scratch. No input
+        borrow escapes.
+        """
+        self._cuts = _select_cuts(values, buckets, oversample, Self._before)
+
+    def __init__(
+        out self, *, cuts: ImmSpan[Self.Key, _]
+    ) raises SampleSortError:
+        """Copy k cuts and reject inversions in O(1+k) work and space.
+
+        Accept equivalent cuts. Empty input yields one bucket.
+        """
+        self._cuts = _copy_cuts(cuts, Self._before)
+
+    def cuts(self) -> ImmSpan[Self.Key, origin_of(self._cuts[0])]:
+        """Borrow all cuts until move or drop in O(1). May be empty."""
+        return self._cuts
+
+    def bucket_count(self) -> Int:
+        """Return one plus the number of cuts in O(1)."""
+        return len(self._cuts) + 1
+
+
 struct SampleSplitters[
     T: Comparable & Copyable & Deinitable, *, descending: Bool = False
 ](Copyable, Movable):
@@ -49,38 +148,14 @@ struct SampleSplitters[
         min(n, b*oversample) spaced samples. O(1+m log(m+1)) work and
         O(m) temporary space plus the b-1 owned cuts.
         """
-        if buckets < 1 or oversample < 1:
-            raise SampleSortError.invalid_size
-        var n = len(values)
-        var b = max(1, min(n, buckets))
-        self._cuts = List[Self.T](capacity=b - 1)
-        if b == 1:
-            return
-
-        # No overflow even if both caller-supplied sizes equal Int.max.
-        var m = n if oversample > n // b else b * oversample
-        var sample = List[Self.T](capacity=m)
-        for j in range(m):
-            # floor((2j+1)n/(2m)) with a single widened product.
-            var index = Int(
-                (Int128(j) * Int128(n) + Int128(n // 2)) // Int128(m)
-            )
-            sample.append(values[index].copy())
-        sort[stable=True](sample, Self._before)
-        for i in range(1, b):
-            var rank = Int((Int128(i) * Int128(m) - 1) // Int128(b))
-            self._cuts.append(sample[rank].copy())
+        self._cuts = _select_cuts(values, buckets, oversample, Self._before)
 
     def __init__(out self, *, cuts: ImmSpan[Self.T, _]) raises SampleSortError:
         """Copy already ordered cuts in O(1+k) work and space for k cuts.
 
         Empty creates one bucket. Allow repeats and reject inversions.
         """
-        self._cuts = List[Self.T](capacity=len(cuts))
-        for i in range(len(cuts)):
-            if i and Self._before(cuts[i], cuts[i - 1]):
-                raise SampleSortError.unordered_cuts
-            self._cuts.append(cuts[i].copy())
+        self._cuts = _copy_cuts(cuts, Self._before)
 
     def cuts(self) -> ImmSpan[Self.T, origin_of(self._cuts[0])]:
         """Borrow all cuts until move or drop in O(1). May be empty."""

@@ -143,3 +143,25 @@ nearly all the elements. Sampling gives no worst-case parallel
 speedup guarantee. Storage is O(n+pb), including local merge
 scratch whose total length is at most n. The input itself is
 never copied. Keys and indices can be copied.
+
+## F361 · Sample by comparator
+
+Implement `SampleOrder` with an associated copyable, destructible
+`Key` and a static non-raising `less(a, b) -> Bool`. Use a pure,
+deterministic strict weak order. Equivalence means that neither
+value precedes the other. The key type need not implement equality
+or natural order. A policy type fixes the order for the plan's
+whole lifetime. No policy instance or runtime dispatch is needed.
+
+`OrderedSplitters[Order](values, buckets, oversample=8)` and
+`OrderedSplitters[Order](cuts=values)` use the
+[F297 sampling algorithm](#f297--choose-reproducible-splitters),
+parameter checks, bounds and ownership rules. The stable sample
+sort preserves source order for equivalent keys. Explicit cuts
+may be equivalent in any order. Reject only a strict inversion.
+For b buckets and m samples, selection costs O(1+m log(m+1))
+time and O(m) scratch. Explicit cuts or copying the plan cost
+O(b) time and space. Empty input yields one bucket and no cuts.
+Moving a plan takes O(1) time. `bucket_count()` and `cuts()` are
+constant-time reads. Finish using the borrowed cuts before moving
+or dropping the plan. Neither constructor retains input borrows.
