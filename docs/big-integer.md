@@ -77,7 +77,7 @@ Let m and n count 32-bit words. Write d for the digit or byte count.
 | Copy, magnitude, unary minus, hash | O(n+1) | O(n+1) for values, O(1) for hash |
 | Compare | O(1 + min(m,n)) | O(1) |
 | Add or subtract | O(1 + m + n) | O(1 + m + n) |
-| Multiply | O(1 + mn) | O(1 + m + n) |
+| Multiply, M(m,n) | O(n log m) for long inputs, see below | O(1 + m + n) |
 | Byte transfer or text in bases 2, 4, 8, 16, 32 | O(d+1) | O(d+1) |
 | Other text bases | O(1 + d²) | O(d+1) |
 | Divide m words by n words | O(m+n+1 + max(0,m−n+1)n) | O(m+n+1) |
@@ -85,6 +85,13 @@ Let m and n count 32-bit words. Write d for the digit or byte count.
 | Shift right or complement | O(n+1) | O(n+1) |
 | Binary bitwise operation | O(m+n+1) | O(m+n+1) |
 | Square root and residual | O(1+n²) | O(n+1) |
+
+For m ≤ n words, multiplication uses the O(mn) schoolbook method below
+64 words in the shorter factor, Karatsuba's O(n m^0.585) method up to
+6,144 words and then a transform modulo 2⁶⁴ − 2³² + 1 in O(n log m).
+The transform holds products up to 2³¹ words. Karatsuba halves larger
+factors until they fit. Longer factors are cut into blocks near the
+size of the shorter one.
 
 [Division, bits and roots](e-series/review-wave38.md) ·
 [Implementation and measurements](e-series/review-wave37.md) ·

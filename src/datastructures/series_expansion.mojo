@@ -2,7 +2,8 @@
 
 from std.collections import ImmSpan
 from ._big_division import _divide_words
-from ._big_words import _difference_words, _multiply_add_word, _product_words
+from ._big_product import _product_words
+from ._big_words import _difference_words, _multiply_add_word
 from .big_integer import BigInt
 from .big_rational import BigRational, _cancel
 

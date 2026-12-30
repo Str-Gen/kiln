@@ -1,6 +1,15 @@
 from std.collections import Span
 from std.testing import TestSuite, assert_equal
 from datastructures import BigInt
+from datastructures._big_product import (
+    _KARATSUBA_LIMBS,
+    _SQUARE_KARATSUBA_LIMBS,
+    _TRANSFORM_LIMBS,
+    _karatsuba,
+    _multiply_blocks,
+    _multiply_limbs,
+    _transform_product,
+)
 
 
 def product(a: UInt64, b: UInt64) -> BigInt:
@@ -45,6 +54,117 @@ def test_long_carries_and_unbalanced_operands() raises:
             assert_equal(q * x, x * q)
             assert_equal(x * BigInt(), BigInt())
     assert_equal((q * q).to_string(16), "fffffffffffffffe0000000000000001")
+
+
+def limbs(count: Int, mut seed: UInt64) -> List[UInt64]:
+    # Mix long runs of zero and one bits with random limbs.
+    var result = List[UInt64](capacity=count)
+    for _ in range(count):
+        seed = seed * UInt64(6364136223846793005) + 1442695040888963407
+        var kind = (seed >> 60) % 4
+        if kind == 0:
+            result.append(0)
+        elif kind == 1:
+            result.append(UInt64.max)
+        else:
+            result.append(seed ^ (seed >> 29))
+    return result^
+
+
+def model(x: List[UInt64], y: List[UInt64]) -> List[UInt64]:
+    # Column sums over base-2^16 digits, with one final carry pass.
+    var n = len(x) + len(y)
+    var low = List[UInt64](length=4 * n, fill=0)
+    var a = List[UInt64]()
+    var b = List[UInt64]()
+    for value in x:
+        for k in range(4):
+            a.append((value >> UInt64(16 * k)) & 0xFFFF)
+    for value in y:
+        for k in range(4):
+            b.append((value >> UInt64(16 * k)) & 0xFFFF)
+    for i in range(len(a)):
+        for j in range(len(b)):
+            low[i + j] += a[i] * b[j]
+    var result = List[UInt64](length=n, fill=0)
+    var carry = UInt64(0)
+    for i in range(4 * n):
+        carry += low[i]
+        result[i // 4] |= (carry & 0xFFFF) << UInt64(16 * (i % 4))
+        carry >>= 16
+    return result^
+
+
+def test_every_tier_against_column_sums() raises:
+    var seed = UInt64(20261230)
+    for size in range(1, 71):
+        var x = limbs(size, seed)
+        var y = limbs(size, seed)
+        var expected = model(x, y)
+        var square = model(x, x)
+        var z = List[UInt64](length=2 * size, fill=7)
+        _transform_product[False](Span(z), Span(x), Span(y))
+        assert_equal(z, expected)
+        _transform_product[True](Span(z), Span(x), Span(x))
+        assert_equal(z, square)
+        _multiply_limbs[False](Span(z), Span(x), Span(y))
+        assert_equal(z, expected)
+        _multiply_limbs[True](Span(z), Span(x), Span(x))
+        assert_equal(z, square)
+        if size > 1:
+            _karatsuba[False](Span(z), Span(x), Span(y))
+            assert_equal(z, expected)
+            _karatsuba[True](Span(z), Span(x), Span(x))
+            assert_equal(z, square)
+        var longer = limbs(3 * size + size // 2, seed)
+        var wide = List[UInt64](length=size + len(longer), fill=7)
+        var both = model(x, longer)
+        _multiply_blocks(Span(wide), Span(x), Span(longer), size)
+        assert_equal(wide, both)
+        _transform_product[False](Span(wide), Span(x), Span(longer))
+        assert_equal(wide, both)
+
+
+def test_cutoffs_and_unbalanced_lengths() raises:
+    var seed = UInt64(77)
+    for m in [
+        _KARATSUBA_LIMBS - 1,
+        _KARATSUBA_LIMBS,
+        _KARATSUBA_LIMBS + 1,
+        _SQUARE_KARATSUBA_LIMBS - 1,
+        _SQUARE_KARATSUBA_LIMBS,
+        _SQUARE_KARATSUBA_LIMBS + 1,
+        257,
+    ]:
+        for n in [m, m + 1, 2 * m - 1, 2 * m, 3 * m + 5, 600]:
+            var x = limbs(m, seed)
+            var y = limbs(n, seed)
+            var z = List[UInt64](length=m + n, fill=7)
+            _multiply_limbs[False](Span(z), Span(x), Span(y))
+            assert_equal(z, model(x, y))
+    for m, n in [
+        (_TRANSFORM_LIMBS - 1, _TRANSFORM_LIMBS - 1),
+        (_TRANSFORM_LIMBS, _TRANSFORM_LIMBS),
+        (_TRANSFORM_LIMBS, 4 * _TRANSFORM_LIMBS + 9),
+    ]:
+        var x = limbs(m, seed)
+        var y = limbs(n, seed)
+        var z = List[UInt64](length=m + n, fill=7)
+        _multiply_limbs[False](Span(z), Span(x), Span(y))
+        assert_equal(z, model(x, y))
+
+
+def test_largest_coefficients() raises:
+    # (2^k-1)^2 = 2^2k - 2^(k+1) + 1 maximizes every digit product.
+    var one = BigInt(1)
+    for size in [1024, 3071, 3072, 4096, 4097, 6144]:
+        var power = one << (64 * size)
+        var x = power - one
+        var y = x.copy()
+        var expected = (one << (128 * size)) - power - power + one
+        assert_equal(x * x, expected)
+        assert_equal(x * y, expected)
+        assert_equal(x * -y, -expected)
 
 
 def test_factorial() raises:

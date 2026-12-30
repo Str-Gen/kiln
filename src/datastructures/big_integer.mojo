@@ -16,10 +16,10 @@ from ._big_words import (
     _compare_words,
     _sum_words,
     _difference_words,
-    _product_words,
     _multiply_add_word,
     _divide_word,
 )
+from ._big_product import _product_words
 
 
 enum BigIntError(Equatable, ImplicitlyCopyable, Writable):
@@ -225,7 +225,13 @@ struct BigInt(Boolable, Comparable, Copyable, Hashable, Movable, Writable):
         return self._combine(other, not other._negative)
 
     def __mul__(self, other: Self) -> Self:
-        """Multiply m by n words in O(1+mn) time and O(m+n) storage."""
+        """Multiply m by n words, m <= n, in O(m+n) storage.
+
+        Worst case O(1+mn) for short factors, O(n m^0.585) by Karatsuba
+        and O(n log m) by a modular transform once m reaches a few
+        thousand words. Past 2^31 words in total, Karatsuba splits down
+        to the transform. Squaring takes about two thirds of the time.
+        """
         var negative = self._negative != other._negative
         if len(self._words) <= len(other._words):
             return Self(

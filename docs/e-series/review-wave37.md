@@ -14,6 +14,9 @@ Signed addition selects magnitude addition or a larger-minus-smaller
 subtraction. The borrow comes from bit 63 of the wrapped difference
 between 32-bit digits and the incoming borrow.
 
+Products now use Karatsuba and a modular transform for long factors,
+so the multiplication timings below describe the replaced schoolbook code.
+
 For radix B, a product plus the existing digit and carry is at most
 (B−1)² + 2(B−1) = B²−1. Use 64-bit intermediates for 32-bit words.
 With at least twelve words in both inputs, combine pairs explicitly

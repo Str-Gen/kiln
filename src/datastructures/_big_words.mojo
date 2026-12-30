@@ -56,25 +56,6 @@ def _pair_words(a: List[UInt32]) -> List[UInt64]:
     return outbuf^
 
 
-def _paired_product(a: List[UInt32], b: List[UInt32]) -> List[UInt32]:
-    # The same bound used by the single-word loop, with B=2^64.
-    # Pack explicitly, independent of host alignment and byte order.
-    var x = _pair_words(a)
-    var y = _pair_words(b)
-    var z = List[UInt64](length=len(x) + len(y), fill=0)
-    for i in range(len(x)):
-        var digit = UInt128(x[i])
-        if digit == 0:
-            continue
-        var carry = UInt128(0)
-        for j in range(len(y)):
-            carry += digit * UInt128(y[j]) + UInt128(z[i + j])
-            z[i + j] = UInt64(carry)
-            carry >>= 64
-        z[i + len(y)] = UInt64(carry)
-    return _unpair_words(z)
-
-
 def _unpair_words(z: List[UInt64]) -> List[UInt32]:
     var words = List[UInt32](capacity=2 * len(z))
     for value in z:
@@ -82,27 +63,6 @@ def _unpair_words(z: List[UInt64]) -> List[UInt32]:
         words.append(UInt32(value >> 32))
     _trim(words)
     return words^
-
-
-def _product_words(a: List[UInt32], b: List[UInt32]) -> List[UInt32]:
-    if not a or not b:
-        return List[UInt32]()
-    if len(a) >= 12:
-        return _paired_product(a, b)
-    var result = List[UInt32](length=len(a) + len(b), fill=0)
-    for i in range(len(a)):
-        var coefficient = UInt64(a[i])
-        if coefficient == 0:
-            continue
-        var carry = UInt64(0)
-        # With B=2^32, (B-1)^2 + (B-1) + (B-1) = UInt64.max.
-        for j in range(len(b)):
-            carry += coefficient * UInt64(b[j]) + UInt64(result[i + j])
-            result[i + j] = UInt32(carry)
-            carry >>= 32
-        result[i + len(b)] = UInt32(carry)
-    _trim(result)
-    return result^
 
 
 def _multiply_add_word(mut words: List[UInt32], factor: UInt32, addend: UInt32):
