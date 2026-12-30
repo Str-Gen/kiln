@@ -104,3 +104,70 @@ def exact_minor[M: MatrixRead](matrix: M, row: Int, col: Int) raises -> BigInt:
         var data = _read_square[k](matrix, row, col)
         var d = _prefixes[k](data)
         return d[(1 << k) - 1].copy()
+
+
+def exact_cofactor[
+    M: MatrixRead
+](matrix: M, row: Int, col: Int) raises -> BigInt:
+    """Return the chosen minor times (-1)^(row+col).
+
+    Same input, ownership, read order, errors and cost as exact_minor.
+    The sole cofactor of a 1-by-1 matrix is 1, including at zero.
+    """
+    var d = exact_minor(matrix, row, col)
+    if (row + col) & 1:
+        return -d
+    return d^
+
+
+def _add_term(mut total: BigInt, left: BigInt, right: BigInt, negative: Bool):
+    if right:
+        var term = left * right
+        total = total - term if negative else total + term
+
+
+def _cofactors[
+    n: Int
+](data: Array[BigInt, n * n], prefix: Array[BigInt, 1 << n]) -> Array[
+    Array[BigInt, n], n
+]:
+    # The derivative with respect to a cell is its signed cofactor.
+    # Propagate each D[mask] coefficient to its predecessors and cells.
+    var result = Array[Array[BigInt, n], n](
+        fill=Array[BigInt, n](fill=BigInt())
+    )
+    var tail = Array[BigInt, 1 << n](fill=BigInt())
+    tail[(1 << n) - 1] = BigInt(1)
+    for mask in range((1 << n) - 1, 0, -1):
+        if not tail[mask]:
+            continue
+        var weight = BigInt()
+        swap(weight, tail[mask])
+        var row = Int(pop_count(UInt64(mask))) - 1
+        var negative = Bool(row & 1)
+        var pending = mask
+        while pending:
+            var col = Int(count_trailing_zeros(UInt64(pending)))
+            var prev = mask ^ (1 << col)
+            # Even a zero cell can have a nonzero cofactor.
+            _add_term(result[row][col], weight, prefix[prev], negative)
+            if prev:
+                _add_term(tail[prev], weight, data[row * n + col], negative)
+            negative = not negative
+            pending &= pending - 1
+    return result^
+
+
+def exact_cofactors[
+    M: MatrixRead
+](matrix: M) raises -> Array[Array[BigInt, M.rows], M.rows]:
+    """Own all signed cofactors in row order, including for singular inputs.
+
+    Same shape, types and errors as exact_determinant. Read each cell
+    once in row order without mutation. Size one returns [[1]].
+    O(n*2^n) integer operations and O(n*n+2^n) stored integers.
+    """
+    _check_exact[M]()
+    var data = _read_square[M.rows](matrix)
+    var d = _prefixes[M.rows](data)
+    return _cofactors[M.rows](data, d)

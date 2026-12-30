@@ -64,3 +64,41 @@ Run `pixi run test-exact-minor` and `pixi run example-exact-minor`.
 the independent permutation expansion, check all supported sizes,
 large cancellations, strided aliases and exactly which cells are
 read. See the [Boost reference](references.md#boostqvm-exact-integer-matrices).
+
+## E278 · Cofactors
+
+`exact_cofactor(a,i,j)` gives (−1)^(i+j) times the selected
+minor with the same checks, work and read order.
+`exact_cofactors(a)` returns a nested row-major Array of all
+signed cofactors. It reads all n² inputs once in order, even at
+size one where the result is [[1]]. These operations apply to
+singular inputs. Return independently owned BigInts and propagate
+read errors. The full table has the same asymptotic time and space
+bounds as a single determinant.
+
+To see why, regard each D[S] as a polynomial of the cells.
+The coefficient of a given cell in det(A) is its cofactor by
+expansion along that row. Differentiate the subset recurrence
+in reverse mask order. Maintain the accumulated derivative T[S]
+of the final determinant with respect to D[S]. Start with one
+on the full mask and zero elsewhere. For each term with sign e
+and predecessor P = S without c, accumulate
+
+```text
+C[r,c] += e × T[S] × D[P]
+T[P]   += e × T[S] × a[r,c]
+```
+
+All incoming contributions to T[S] come from larger masks and
+are complete when S is processed. The constant D[∅] needs no
+derivative. Zero T[S] permits skipping the entire state. A zero
+cell alone does not permit skipping its cofactor update. The
+reverse pass touches each edge at most once and uses one extra
+table. Each partial sum groups signed permutation products from
+disjoint rows, so the determinant's word bound still suffices.
+
+Run `pixi run test-exact-cofactors` and
+`pixi run example-exact-cofactors`. The [tests](../tests/test_exact_cofactors.mojo)
+cover all binary 3×3 matrices, independent two-by-two formulas,
+row and column expansions, singular matrices with a nonzero
+cofactor, zero matrices and failed source reads.

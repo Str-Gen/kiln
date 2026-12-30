@@ -11067,3 +11067,10 @@ with QVM `determinant` on signed 64-bit matrices. All intermediates
 fit for this bounded panel. All 20,352 results agreed, including
 5,760 direct QVM calls. Negative probes rejected rectangular,
 nine-row and floating input matrices.
+
+Repeat the panel for signed cofactors. Apply the checkerboard sign
+to each reference minor and check both the individual Mojo result
+and the entire table. For q < 64 at n = 3, 4 and 5, also evaluate
+QVM's internal `qvm_detail::cofactor_impl` on Int64 inputs. Its
+generic helper requires subdeterminants of size at least two.
+All 19,584 entries matched, including 3,200 internal QVM results.
