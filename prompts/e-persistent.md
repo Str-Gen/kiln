@@ -22,9 +22,25 @@ binary-rational boundary checks.
 | E267 | Means of associated variates | Preserve each sample's columns and arrival order across replacements. Check columnwise and relative means. |
 | E268 | Coherent interpolation | Include only the requested fraction of the last row. Check exact crossings and agreement under integer expansion. |
 
+## Wave 68 · Checked numeric conversions
+
+[Numeric Conversion](https://github.com/boostorg/numeric_conversion/tree/d1b479f7a4aa54d8ffb93d8dc4ee0c24670210d8/include/boost/numeric/conversion)
+checks bounds before casting between ordinary machine types. Kiln's
+[integer destination helpers](../docs/numeric-conversion.md) and
+the pinned stdlib's integral `SIMD.try_cast` leave floating
+destinations open. Extend the typed error convention to IEEE
+binary16, binary32 and binary64.
+
+| ID | Contract | Check |
+|---|---|---|
+| E269 | Signed and unsigned integer inputs through 128 bits | Halfway neighbors and exact finite endpoints, including values rounding onto a power of two. |
+| E270 | Floating inputs with direct narrowing | Test signed zeros, nonfinites and the normal/subnormal transition. Detect double rounding. |
+| E271 | Compile-time exact and saturating conversions | Compare mathematical representability and endpoint clipping independently of the cast result. |
+| E272 | Active SIMD conversion masks and owned span output | Cover scalar equivalence, arbitrary inactive lanes, misalignment, short tails and first-error order. |
+
 ## Following priorities
 
-Continue E269–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E273–E328 in [table order](persistent.md#blue1--24-waves).
 Add detailed contracts here as gaps are checked. When four rows
 remain, append eight new four-operation waves, keeping the IDs
 unique and prioritizing recurring uses, prerequisites and strong

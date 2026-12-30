@@ -110,6 +110,10 @@ Check each numerical contract for floating-point options such as
 | [Compute complete and incomplete D](elliptic-complements.md) | `example-ellint-d` |
 | [Compare Jacobi zeta across periods](elliptic-complements.md) | `example-jacobi-zeta` |
 | [Track the advance of Heuman’s lambda](elliptic-complements.md) | `example-heuman-lambda` |
+| [Select a weighted boundary row](weighted-tails.md) | `example-weighted-tail-cut` |
+| [Average whole tail observations](weighted-tails.md) | `example-weighted-tail-mean` |
+| [Track associated tail columns](weighted-tails.md) | `example-weighted-tail-variates` |
+| [Interpolate at the exact requested mass](weighted-tails.md) | `example-coherent-tail` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

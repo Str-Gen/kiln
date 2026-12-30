@@ -31,6 +31,7 @@ stems. The initializer remains the compatibility layer.
 | streaming quantiles | quantile_markers | [Joint and weighted P² estimates and CDFs](quantile-markers.md) |
 | streaming density and tails | streaming_tails | [Calibrated probability histograms and exact tails](streaming-tails.md) |
 | weighted statistics | weighted_moments | [Covariance, raw moments, skewness and excess](weighted-moments.md) |
+| weighted tails | weighted_tails | [Weighted tails](weighted-tails.md) |
 | signal measurements | signal_metrics | [Gini, Hoyer and signal-to-noise estimates](signal-metrics.md) |
 | log transforms | log_transforms | [Logistic functions and addition in log space](log-transforms.md) |
 | elementary differences | elementary_differences | [Perturbed powers, roots and cardinal hyperbolic sine](elementary-differences.md) |
