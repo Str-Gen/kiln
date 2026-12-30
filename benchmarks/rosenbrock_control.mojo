@@ -31,6 +31,56 @@ def _observe(x: Float64) -> Int:
     return Int(x * 128 + 0.172)
 
 
+def _coupling[full: Bool](i: Int, j: Int) -> Float64:
+    if i == j:
+        return _rate(i)
+    comptime if full:
+        return Float64(((31 * i + 5) * (23 * j + 7)) % 59 - 29) / 128
+    else:
+        return 0.125 if abs(i - j) == 1 else Float64(0)
+
+
+def _coupled[
+    w: Int, full: Bool
+](x: List[Float64], tag: StringSpan, steps: Int) raises:
+    var n = len(x)
+
+    def system(t: Float64, y: List[Float64], mut dy: List[Float64]):
+        for i in range(len(y)):
+            var total = Float64(0)
+            comptime if full:
+                for k in range(len(y)):
+                    total = _coupling[full](i, k) * y[k] + total
+            else:
+                for k in range(max(0, i - 1), min(len(y), i + 2)):
+                    total = _coupling[full](i, k) * y[k] + total
+            dy[i] = total
+
+    def jac(
+        t: Float64,
+        y: List[Float64],
+        mut j: List[Float64],
+        mut ft: List[Float64],
+    ):
+        for i in range(len(y)):
+            for k in range(len(y)):
+                j[i * len(y) + k] = _coupling[full](i, k)
+            ft[i] = 0
+
+    var a = StiffStepper[w](0, x)
+
+    def trial(i: Int) {mut a, n} -> Int:
+        try:
+            _ = a.rosenbrock_trial(system, jac, 0.03125)
+            keep(a)
+            return _observe(a.trial_state()[i % n])
+        except:
+            abort("coupled trial")
+
+    comptime name = "dense" if full else "tridiagonal"
+    measure(name, n, tag, steps, trial)
+
+
 def _run[w: Int](n: Int) raises:
     var x = List[Float64](capacity=n)
     for i in range(n):
@@ -130,6 +180,8 @@ def _run[w: Int](n: Int) raises:
             abort("advance")
 
     measure("advance", n, tag, steps, advance)
+    _coupled[w, False](x, tag, steps)
+    _coupled[w, True](x, tag, steps)
 
 
 def main() raises:
