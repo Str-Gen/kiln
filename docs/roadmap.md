@@ -159,6 +159,7 @@ See the last row for the latest reviewed F-series group.
 | F361–F364 | [Policy-based cuts, counts, stable grouping and sorting](sample-sort.md) | [Wave 91](f-series/review-wave91.md) |
 | F365–F368 | [Push, pop, append numeric blocks and test for common bits](dynamic-bitset.md) | [Wave 92](f-series/review-wave92.md) |
 | F369–F372 | [Relabeling, ordered selections, reachable rows and transported properties](graph-copy.md) | [Wave 93](f-series/review-wave93.md) |
+| F373–F376 | [Explicit environment pairs, command splitting and option descriptions](program-options.md) | [Wave 94](f-series/review-wave94.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

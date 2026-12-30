@@ -205,6 +205,10 @@ Check each numerical contract for floating-point options such as
 | [Copy a vertex selection](graph-copy.md#f370--copy-a-vertex-induced-subgraph) | `example-induced-graph` |
 | [Copy reachable rows](graph-copy.md#f371--copy-vertices-reachable-from-a-source) | `example-reachable-graph` |
 | [Transport graph properties](graph-copy.md#f372--transport-vertex-and-arc-properties) | `example-graph-properties` |
+| [Collect prefixed settings](program-options.md#f373--environment-options-by-prefix) | `example-environment-options` |
+| [Map environment names](program-options.md#f374--map-environment-names) | `example-mapped-environment` |
+| [Split a quoted command](program-options.md#f375--split-quoted-command-arguments) | `example-split-command-line` |
+| [Format option help](program-options.md#f376--describe-registered-options) | `example-option-help` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
