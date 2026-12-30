@@ -4,7 +4,7 @@ from datastructures import PolynomialField, PrimePolynomialField
 
 
 struct EagerField[modulus: UInt64](PolynomialField):
-    """Prime field that divides by products at every size."""
+    """Prime field that uses products at every size."""
 
     comptime Value = UInt64
     comptime Base = PrimePolynomialField[Self.modulus]
@@ -43,6 +43,10 @@ struct EagerField[modulus: UInt64](PolynomialField):
 
     @staticmethod
     def division_cutoff() -> Int:
+        return 1
+
+    @staticmethod
+    def gcd_cutoff() -> Int:
         return 1
 
 

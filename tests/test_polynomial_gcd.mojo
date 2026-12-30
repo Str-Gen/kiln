@@ -8,6 +8,8 @@ from datastructures import (
     polynomial_divmod,
     polynomial_gcd,
 )
+from datastructures.polynomial import _HALF_GCD_TERMS, _half_gcd
+from polynomial_model import EagerField, terms
 
 
 def test_known_factors() raises:
@@ -45,6 +47,135 @@ def test_zero_and_units() raises:
     gcd = polynomial_gcd(p, q)
     assert_equal(gcd.degree(), 0)
     assert_equal(gcd.coefficient(0), UInt64(1))
+
+
+def check_halves[modulus: UInt64](a: List[UInt64], b: List[UInt64]) raises:
+    # Euclid's algorithm over the same residues is the independent model.
+    comptime F = Polynomial[PrimePolynomialField[modulus]]
+    comptime E = Polynomial[EagerField[modulus]]
+    var expected = polynomial_gcd(F(Span(a)), F(Span(b)))
+    for swapped in [False, True]:
+        var x = E(Span(b if swapped else a))
+        var y = E(Span(a if swapped else b))
+        var g = polynomial_gcd(x, y)
+        assert_equal(g._coefficients, expected._coefficients)
+
+
+def times[
+    modulus: UInt64
+](a: List[UInt64], b: List[UInt64]) raises -> List[UInt64]:
+    comptime F = Polynomial[PrimePolynomialField[modulus]]
+    return F(Span(a)).multiply(F(Span(b)))._coefficients.copy()
+
+
+def check_pairs[modulus: UInt64]() raises:
+    var seed = modulus
+    for m in range(0, 34):
+        for n in [0, 1, 2, m, m + 1, m + 2, 2 * m, 3 * m + 1]:
+            for sparse in [False, True]:
+                var a = terms(m, modulus, sparse, seed)
+                var b = terms(n, modulus, not sparse, seed)
+                var g = terms(1 + m // 2, modulus, sparse, seed)
+                check_halves[modulus](a, b)
+                # Equal operands, a multiple, and a common factor.
+                check_halves[modulus](a, a)
+                check_halves[modulus](a, times[modulus](a, b))
+                check_halves[modulus](
+                    times[modulus](a, g), times[modulus](b, g)
+                )
+
+
+def test_halves_match_euclid() raises:
+    check_pairs[2]()
+    check_pairs[3]()
+    check_pairs[65537]()
+    check_pairs[4294967291]()
+
+
+def test_halves_by_quotient_degrees() raises:
+    # Linear quotients give the longest remainder sequence. Longer ones
+    # drop several degrees at once on both sides of the splits.
+    comptime p = 101
+    comptime P = Polynomial[PrimePolynomialField[p]]
+    var seed = UInt64(5)
+    for rounds in [10, 30, 70]:
+        for drop in [2, 3, 9, rounds]:
+            for place in range(rounds // 5 + 1):
+                var x = P(Span(terms(3, p, False, seed)))
+                var y = P()
+                for i in range(rounds):
+                    var size = drop if i % (rounds // 5 + 1) == place else 2
+                    var q = P(Span(terms(size, p, False, seed)))
+                    var next = q.multiply(x).add(y)
+                    y = x^
+                    x = next^
+                check_halves[p](x._coefficients, y._coefficients)
+
+
+def check_reduction[modulus: UInt64](n: Int, m: Int, sparse: Bool) raises:
+    # The matrix has determinant 1 or -1, gives the reduced pair, and that
+    # pair is the one of Euclid's algorithm at half the degree.
+    comptime P = Polynomial[EagerField[modulus]]
+    var seed = UInt64(n * 100 + m)
+    var a = P(Span(terms(n, modulus, sparse, seed)))
+    var b = P(Span(terms(m, modulus, False, seed)))
+    var x = a.copy()
+    var y = b.copy()
+    var r = _half_gcd(x, y)
+    var u = r.a.multiply(a).add(r.b.multiply(b))
+    var v = r.c.multiply(a).add(r.d.multiply(b))
+    assert_equal(u._coefficients, x._coefficients)
+    assert_equal(v._coefficients, y._coefficients)
+    var unit = r.a.multiply(r.d).subtract(r.b.multiply(r.c))
+    assert_equal(unit.degree(), 0)
+    assert_true(unit.coefficient(0) in (UInt64(1), modulus - 1))
+    var half = n // 2
+    while len(b) > half:
+        var rest = polynomial_divmod(a, b)[1].copy()
+        a = b^
+        b = rest^
+    assert_equal(a._coefficients, x._coefficients)
+    assert_equal(b._coefficients, y._coefficients)
+
+
+def test_half_reduction() raises:
+    for n in range(1, 50):
+        for m in [0, 1, n // 2, n // 2 + 1, n - 2, n - 1]:
+            if 0 <= m < n:
+                for sparse in [False, True]:
+                    check_reduction[2](n, m, sparse)
+                    check_reduction[7](n, m, sparse)
+                    check_reduction[4294967291](n, m, sparse)
+
+
+def check_common_factor[modulus: UInt64](n: Int, m: Int) raises:
+    # The cofactors u and u v + 1 are coprime, so f is the exact answer.
+    comptime P = Polynomial[PrimePolynomialField[modulus]]
+    var seed = UInt64(n + m)
+    var half = terms(m // 2, modulus, False, seed)
+    half[len(half) - 1] = 1
+    var f = P(Span(half))
+    var u = P(Span(terms(m - m // 2 + 1, modulus, False, seed)))
+    var v = P(Span(terms(n - m + 1, modulus, False, seed)))
+    var one: Array[UInt64, 1] = [1]
+    var a = u.multiply(f)
+    var b = u.multiply(v).add(P(Span(one))).multiply(f)
+    assert_equal(len(a), m)
+    assert_equal(polynomial_gcd(a, b)._coefficients, f._coefficients)
+    assert_equal(polynomial_gcd(b, a)._coefficients, f._coefficients)
+
+
+def test_long_operands_across_cutoff() raises:
+    comptime cut = _HALF_GCD_TERMS
+    for n, m in [
+        (cut - 1, cut - 1),
+        (cut, cut),
+        (cut + 1, cut),
+        (2 * cut + 3, 2 * cut + 1),
+        (4 * cut, cut + 5),
+    ]:
+        check_common_factor[2](n, m)
+        check_common_factor[4294967291](n, m)
 
 
 def _digits(code: Int) -> Array[UInt64, 3]:

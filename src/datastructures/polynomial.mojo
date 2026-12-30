@@ -16,6 +16,8 @@ comptime _TRANSFORM_TERMS = 96
 comptime _SPLIT_TRANSFORM_TERMS = 256
 # Terms in the divisor and quotient where Newton division beats long division.
 comptime _DIVISION_TERMS = 768
+# Terms in the shorter operand where half-gcds beat Euclid's algorithm.
+comptime _HALF_GCD_TERMS = 6000
 
 
 def _direct_product[
@@ -425,6 +427,15 @@ trait PolynomialField(PolynomialRing):
         """
         return Int.max
 
+    @staticmethod
+    def gcd_cutoff() -> Int:
+        """Fewest terms in the shorter operand for a gcd by recursive halves.
+
+        The default always uses Euclid's algorithm. A field may return a
+        smaller positive count under the conditions of division_cutoff.
+        """
+        return Int.max
+
 
 def _coefficient_prime(p: UInt64) -> Bool:
     if p < 2 or p > 4294967291:
@@ -518,6 +529,10 @@ struct PrimePolynomialField[modulus: UInt64](
     @staticmethod
     def division_cutoff() -> Int:
         return _DIVISION_TERMS
+
+    @staticmethod
+    def gcd_cutoff() -> Int:
+        return _HALF_GCD_TERMS
 
     @staticmethod
     def divide(a: UInt64, b: UInt64) raises -> UInt64:
@@ -653,13 +668,142 @@ def polynomial_divmod[
     return quotient^, remainder^
 
 
+struct _Cofactors[F: PolynomialField](Movable):
+    """Matrix with (x', y') = [a b; c d] (x, y) and determinant 1 or -1."""
+
+    var a: Polynomial[Self.F]
+    var b: Polynomial[Self.F]
+    var c: Polynomial[Self.F]
+    var d: Polynomial[Self.F]
+
+    def __init__(out self) raises:
+        var one = Polynomial[Self.F]()
+        one._coefficients.append(Self.F.one())
+        self.a = one.copy()
+        self.b = Polynomial[Self.F]()
+        self.c = Polynomial[Self.F]()
+        self.d = one^
+
+    def is_identity(self) -> Bool:
+        # Every division step makes b nonzero.
+        return len(self.b) == 0
+
+    def then(mut self, var next: Self) raises:
+        """Apply the matrix of a later reduction."""
+        if next.is_identity():
+            return
+        var a = next.a.multiply(self.a).add(next.b.multiply(self.c))
+        var b = next.a.multiply(self.b).add(next.b.multiply(self.d))
+        var c = next.c.multiply(self.a).add(next.d.multiply(self.c))
+        self.d = next.c.multiply(self.b).add(next.d.multiply(self.d))
+        self.a = a^
+        self.b = b^
+        self.c = c^
+
+
+def _slice_polynomial[
+    F: PolynomialField
+](x: Polynomial[F], start: Int, end: Int) raises -> Polynomial[F]:
+    var result = Polynomial[F]()
+    for i in range(start, min(end, len(x))):
+        result._coefficients.append(x._coefficients[i].copy())
+    result._trim()
+    return result^
+
+
+def _join_polynomial[
+    F: PolynomialField
+](var low: Polynomial[F], high: Polynomial[F], split: Int) raises -> Polynomial[
+    F
+]:
+    # low + x^split high
+    if len(high) == 0:
+        return low^
+    while len(low) < split + len(high):
+        low._coefficients.append(F.zero())
+    for i in range(len(high)):
+        low._coefficients[split + i] = F.add(
+            low._coefficients[split + i], high._coefficients[i]
+        )
+    low._trim()
+    return low^
+
+
+def _divide_step[
+    F: PolynomialField, //, keep_matrix: Bool = True
+](mut x: Polynomial[F], mut y: Polynomial[F], mut m: _Cofactors[F]) raises:
+    # Replace (x, y) by (y, x mod y).
+    var q = _reduce_polynomial[True](x, y)
+    swap(x, y)
+    comptime if keep_matrix:
+        var c = m.a.subtract(q.multiply(m.c))
+        var d = m.b.subtract(q.multiply(m.d))
+        swap(m.a, m.c)
+        swap(m.b, m.d)
+        m.c = c^
+        m.d = d^
+
+
+def _reduce_top[
+    F: PolynomialField
+](mut x: Polynomial[F], mut y: Polynomial[F], split: Int) raises -> _Cofactors[
+    F
+]:
+    # Reduce x and y by the matrix of their terms from split up. If its
+    # results have degrees e >= half > f, its entries have degree at most
+    # half, so the terms below split cannot reach degree split + half.
+    var high = _slice_polynomial(x, split, len(x))
+    var low = _slice_polynomial(y, split, len(y))
+    var m = _half_gcd(high, low)
+    if not m.is_identity():
+        var x0 = _slice_polynomial(x, 0, split)
+        var y0 = _slice_polynomial(y, 0, split)
+        x = _join_polynomial(
+            m.a.multiply(x0).add(m.b.multiply(y0)), high, split
+        )
+        y = _join_polynomial(m.c.multiply(x0).add(m.d.multiply(y0)), low, split)
+    return m^
+
+
+def _half_gcd[
+    F: PolynomialField, //, keep_matrix: Bool = True
+](mut x: Polynomial[F], mut y: Polynomial[F]) raises -> _Cofactors[F]:
+    """Divide until deg(x) >= half > deg(y) for half = ceil(deg(x) / 2).
+
+    Require deg(x) > deg(y). The pairs are those of Euclid's algorithm.
+    Two calls on half the degree, one division and O(1) products take
+    O(M(n) log n) time for n terms, with O(log n) recursion depth.
+    """
+    var m = _Cofactors[F]()
+    var half = len(x) // 2
+    if len(y) <= half:
+        return m^
+    # Matrices of polynomials pay off earlier within the recursion.
+    if len(x) < max(4, F.gcd_cutoff() // 4):
+        while len(y) > half:
+            _divide_step[keep_matrix](x, y, m)
+        return m^
+    m = _reduce_top(x, y, half)
+    if len(y) > half:
+        _divide_step[keep_matrix](x, y, m)
+        if len(y) > half:
+            # The terms from here up have degree 2 (deg(x) - half).
+            var next = _reduce_top(x, y, 2 * half - x.degree())
+            comptime if keep_matrix:
+                m.then(next^)
+    return m^
+
+
 def polynomial_gcd[
     F: PolynomialField
 ](left: Polynomial[F], right: Polynomial[F]) raises -> Polynomial[F]:
     """Return the monic gcd over an exact field, with gcd(0,0) = 0.
 
-    For n and m coefficients, use O(n*m + n + m + 1) field operations
-    and O(n+m+1) owned storage. The inputs are unchanged.
+    For n >= m coefficients, use O(nm + n + 1) field operations by Euclid's
+    algorithm. A prime field switches to recursive half-gcds from m = 6000
+    on, for O(n/m M(m) + M(m) log m) time, where M(m) = O(m log m) is the
+    time to multiply m terms. Owned storage is O(n+m+1). The inputs are
+    unchanged.
     """
     var a = left.copy()
     var b = right.copy()
@@ -668,6 +812,8 @@ def polynomial_gcd[
     while len(b) != 0:
         _ = _reduce_polynomial[False](a, b)
         swap(a, b)
+        if len(b) >= F.gcd_cutoff():
+            _ = _half_gcd[False](a, b)
     if len(a) != 0:
         var inverse = F.divide(F.one(), a._coefficients[len(a) - 1])
         for i in range(len(a)):
