@@ -6,7 +6,7 @@ from .stable_partition import LanePredicate
 
 
 union INFOError(Equatable, ImplicitlyCopyable, Writable):
-    """Malformed INFO input with a zero-based byte offset."""
+    """Format or limit error. Input positions are zero-based byte offsets."""
 
     case directive(Int)
     case nul(Int)
@@ -23,6 +23,7 @@ union INFOError(Equatable, ImplicitlyCopyable, Writable):
     case depth_limit(Int)
     case node_limit(Int)
     case output_limit()
+    case root_value()
 
 
 enum INFOTokenKind(Equatable, ImplicitlyCopyable, Writable):
@@ -365,3 +366,102 @@ def escape_info[
     var output = _Output(String(), max_bytes)
     output.escape[width](text)
     return output.finish()
+
+
+@fieldwise_init
+struct _NeedsQuotes(LanePredicate):
+    comptime dtype = DType.uint8
+
+    def matches[width: Int](self, c: SIMD[.uint8, width]) -> SIMD[.bool, width]:
+        # Other whitespace (LF, CR, VT and FF) will be escaped.
+        return c.eq(9) | c.eq(32) | c.eq(34) | c.eq(59) | c.eq(123) | c.eq(125)
+
+
+def _field[
+    width: Int, key: Bool
+](
+    mut out: _Output, text: StringSpan, quoted_key: Bool = False
+) raises INFOError -> Bool:
+    var raw = text.as_bytes()
+    var quote = len(raw) == 0
+    if not quote:
+        comptime if key:
+            # Never emit a line-leading directive.
+            quote = raw[0] == 35
+        else:
+            # A backslash after a quoted key is a continuation marker.
+            quote = quoted_key and Bool(_NeedsEscape().matches[1](raw[0]))
+        quote = quote or _find_lane[width, True, False, False](
+            raw, _NeedsQuotes()
+        ) < len(raw)
+    if quote:
+        out.put('"')
+    out.escape[width](text)
+    if quote:
+        out.put('"')
+    return quote
+
+
+def _indent(mut out: _Output, count: Int, depth: Int) raises INFOError:
+    if depth and count > (out.limit - out.text.byte_length()) // depth:
+        raise INFOError.output_limit()
+    var left = depth * count
+    var spaces = StringSpan(
+        "                                                                "
+    )
+    while left >= spaces.byte_length():
+        out.put(spaces)
+        left -= spaces.byte_length()
+    if left:
+        out.put(spaces[byte=:left])
+
+
+def write_property_info[
+    width: Int = 1
+](
+    tree: PropertyTree,
+    *,
+    indent: Int = 4,
+    max_bytes: Int = Int.max,
+) raises INFOError -> String:
+    """Write all children in order, preserving mixed values and repeated keys.
+
+    Borrow the tree and ignore serialization hints. Require empty root
+    data and nonnegative limits. Empty gives empty. Return a complete
+    owned string or raise. O(1+nodes+output bytes) time and O(1+depth)
+    traversal scratch for fixed width, excluding the growing output.
+    """
+    if indent < 0 or max_bytes < 0:
+        raise INFOError.invalid_limit()
+    if tree._node(0).value:
+        raise INFOError.root_value()
+    var out = _Output(String(), max_bytes)
+    var resume = List[Int]()
+    var parent = 0
+    var child = 0
+    while True:
+        ref siblings = tree._node(parent).children
+        if child == len(siblings):
+            if not parent:
+                break
+            child = resume.pop()
+            parent = tree._node(parent).parent
+            _indent(out, indent, len(resume))
+            out.put("}\n")
+            continue
+        var i = siblings[child]
+        child += 1
+        ref item = tree._node(i)
+        _indent(out, indent, len(resume))
+        var quoted = _field[width, True](out, item.key)
+        if item.value or not item.children:
+            out.put(" ")
+            _ = _field[width, False](out, item.value, quoted)
+        out.put("\n")
+        if item.children:
+            _indent(out, indent, len(resume))
+            out.put("{\n")
+            resume.append(child)
+            parent = i
+            child = 0
+    return out.finish()

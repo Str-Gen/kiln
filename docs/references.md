@@ -11558,3 +11558,42 @@ and the recovered bytes from expand_escapes with width 32.
 All 16,384 pairs matched. Native fixtures cover malformed letters,
 an independent alphabet, byte budgets, all seven widths and
 continuation across 4,098 quoted fragments.
+
+For F276 serialize the F274 documents with write_info and space
+indent equal to the document number modulo seven. All 25,600
+lines matched width 32 byte for byte. Separately write a single
+`#flag` key with value local, then a key containing one space
+between one and two with value a backslash followed by file.
+Boost's own read_info rejected both outputs as a directive and
+an unexpected backslash respectively. The native writer quotes
+these fields. Native round trips include the cross product of
+25 names and values at every width, every insufficient output
+budget for a fixed document and a 12,000-level chain.
+
+### INFO timing procedure
+
+Run [property_info.mojo](../benchmarks/property_info.mojo) under the
+[shared procedure](f-series/verification.md) at 7, 65, 257 and 4,099
+children, repeating each case max(1, floor(256/n)) times. Use
+widths 1, 16, 32 and 64. Use the default four-space indentation.
+The group named group has data header and n children. Child i
+has key k followed by decimal i modulo 37. Use these value profiles.
+
+- Modes 0 and 1 use decimal i.
+- Modes 2 and 3 use 257 copies of x with LF at positions congruent
+  to 3 modulo 101, escaped as backslash-n.
+- Modes 4 and 5 use 257 copies of x with double quote at positions
+  congruent to 1 modulo 5. Escape the quotes and enclose the value
+  in double quotes.
+
+In each case ensure serialization reproduces the complete input
+before timing. Even modes parse into a fresh tree with the input
+byte length as the limit and drop the tree. Use an istream over
+a borrowed get area for Boost. Copy the last value and consume
+its checksum plus 257 times the group child count. Odd modes write
+an already built tree into a new String or ostringstream and consume
+the complete output's checksum, moving the result out of the C++
+stream. For B bytes the checksum is B plus the sum of (17k+1)
+times the byte at floor(kB/8), k from 1 through 7. Use the two
+smallest sizes with no warmup and a single sample for aligned
+allocation counts, forcing one then two repetitions.

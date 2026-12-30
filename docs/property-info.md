@@ -107,3 +107,34 @@ strings and map empty text to empty text. At fixed width each costs
 O(1+b) time and storage for b input bytes. Each backslash consumes
 exactly its escape letter and produces one ASCII byte. Literal runs
 between escapes stay intact, so the resulting UTF-8 is valid.
+
+## F276 · Write a document
+
+`write_property_info[width](tree, indent=4, max_bytes=Int.max)`
+returns a complete, independently owned string. It borrows without
+changing the tree or invalidating handles. Empty root gives empty
+output. Check nonnegative indentation and byte limit before rejecting
+nonempty root data (root_value). INFO has no place for that data.
+It preserves the ordered keys, values and children. It cannot
+encode PropertyKind hints. Reading assigns automatic to every node.
+An exceeded budget raises output_limit without returning a prefix.
+
+Write one entry per LF-terminated line. Write each nonempty group
+inside braces on separate lines, with indent spaces per level.
+An empty leaf value is a quoted empty string. Omit an empty value
+on a node with children. Quote an empty key and any field whose
+escaped spelling contains space, tab, double quote, braces or
+semicolon. Quote keys beginning with hash to avoid directives.
+After a quoted key, also quote a value whose first encoded byte is a
+backslash to avoid confusion with continuation. These last two cases
+repair ambiguities in Boost's output.
+
+An explicit stack holds the next sibling position in each ancestor.
+On descent the writer has emitted the entry and opening brace.
+On ascent it emits the matching closing brace before resuming the
+saved position. Visit each child exactly once. For n nodes, h levels
+and B output bytes (including indentation), use O(1+n+B) work,
+O(1+h) traversal space and O(1+B) result space at fixed width.
+Output can be quadratic in the number of nodes on a chain.
+Indent zero keeps its size linear in nodes and text. Check the
+remaining budget before multiplying indentation by depth.

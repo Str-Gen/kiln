@@ -1125,6 +1125,7 @@ from .property_info import (
     INFOTokenKind,
     INFOError,
     read_property_info,
+    write_property_info,
     escape_info,
     unescape_info,
 )
