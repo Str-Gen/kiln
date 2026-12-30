@@ -58,32 +58,36 @@ struct _FlatCursor[T: Movable, outer: Origin, nested: Bool, R: _GroupSource](
             return 0, {0}
         return 0, None
 
-    def _step(mut self) raises StopIteration -> Int:
+    @inline(.always)
+    def _step(mut self) raises StopIteration -> Self.R.Row:
+        # Return the checked row so both origin specializations can use
+        # it without recomputing the span or caching a borrow.
         while self._outer < self._source._count():
-            if self._inner < len(self._source._span(self._outer)):
+            var row = self._source._span(self._outer)
+            if self._inner < len(row):
                 self._inner += 1
-                return self._inner - 1
+                return row
             self._outer += 1
             self._inner = 0
         raise StopIteration()
 
+    @inline(.always)
     def __next__(
         mut self,
     ) raises StopIteration -> ref[
         List[Self.T]._InteriorOrigin[Self.outer]
     ] Self.T where Self.nested:
-        var col = self._step()
+        var row = self._step()
         return rebind[Span[Self.T, List[Self.T]._InteriorOrigin[Self.outer]]](
-            self._source._span(self._outer)
-        )[col]
+            row
+        )[self._inner - 1]
 
+    @inline(.always)
     def __next__(
         mut self,
     ) raises StopIteration -> ref[Self.outer] Self.T where not Self.nested:
-        var col = self._step()
-        return rebind[Span[Self.T, Self.outer]](
-            self._source._span(self._outer)
-        )[col]
+        var row = self._step()
+        return rebind[Span[Self.T, Self.outer]](row)[self._inner - 1]
 
 
 # Iterator needs an unconditional __next__ for each Copyable type. Give
@@ -99,6 +103,7 @@ struct _ReadLists[T: Copyable, o: Origin, R: _GroupSource](
     def bounds(self) -> Tuple[Int, Optional[Int]]:
         return self.cursor.bounds()
 
+    @inline(.always)
     def __next__(
         mut self,
     ) raises StopIteration -> ref[List[Self.T]._InteriorOrigin[Self.o]] Self.T:
@@ -115,6 +120,7 @@ struct _ReadGroups[T: Copyable, o: Origin, R: _GroupSource](
     def bounds(self) -> Tuple[Int, Optional[Int]]:
         return self.cursor.bounds()
 
+    @inline(.always)
     def __next__(mut self) raises StopIteration -> ref[Self.o] Self.T:
         return self.cursor.__next__()
 
