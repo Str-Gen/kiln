@@ -68,3 +68,10 @@ independent groups with a scalar tail. No additional alignment
 is required. Each lane applies the same high-bit mask and
 compares with the canonical network. The sum per group cannot
 exceed 16 and the total is bounded by the input length.
+
+For IPv6 vector groups, compare the two 64-bit halves separately.
+Express the mask and network in the same byte order as the input
+and require both comparisons to hold in each lane. This is equivalent
+to comparing all 128 bits because applying the same byte permutation
+to both operands commutes with bitwise AND and preserves equality.
+Scalar membership continues to use a single UInt128 mask.

@@ -59,5 +59,27 @@ def test_duplicates() raises:
     assert_equal(p.count_matches[16](ImmSpan(many)), len(many))
 
 
+def test_both_halves() raises:
+    for p in range(129):
+        var x = SIMD[DType.uint8, 16](0)
+        for j in range(16):
+            x[j] = UInt8(197 * j + p * 17)
+        var a = IPv6Address(x)
+        var prefix = IPv6Network(a, p)
+        var data = List[IPv6Address](capacity=131)
+        data.append(prefix.last_address())
+        for i in range(128):
+            var y = x
+            y[i // 8] ^= UInt8(128) >> UInt8(i % 8)
+            data.append(IPv6Address(y))
+        data.append(a)
+        var flags = List[UInt8](length=len(data), fill=2)
+        comptime for w in [1, 2, 4, 8, 16]:
+            assert_equal(prefix.count_matches[w](ImmSpan(data)), 130 - p)
+            _ = prefix.matches_into[w](ImmSpan(data), MutSpan(flags))
+            for i in range(len(data)):
+                assert_equal(Int(flags[i]), Int(i == 0 or i > p))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

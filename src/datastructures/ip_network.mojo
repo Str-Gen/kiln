@@ -144,10 +144,26 @@ struct _Network[L: _Layout](Equatable, ImplicitlyCopyable, Writable):
         self, addresses: ImmSpan[Self.Address, _], i: Int, mask: Self._Word
     ) -> SIMD[.uint8, w]:
         comptime assert w in (1, 2, 4, 8, 16), "invalid IP prefix batch width"
-        var words = SIMD[Self.L.word, w](0)
-        comptime for j in range(w):
-            words[j] = Self.L.read(addresses[i + j])
-        return (words & mask).eq(self._base).cast[.uint8]()
+        comptime if Self.Address == IPv6Address:
+            # Compare the two native halves in place. Transform the fixed
+            # mask and network once, without reordering individual inputs.
+            var masks = bitcast[.uint64, 2](_reorder[Endian.big](mask))
+            var base = bitcast[.uint64, 2](_reorder[Endian.big](self._base))
+            var a = SIMD[.uint64, w](0)
+            var b = SIMD[.uint64, w](0)
+            comptime for j in range(w):
+                ref address = rebind[IPv6Address](addresses[i + j])
+                var halves = bitcast[.uint64, 2](address.octets())
+                a[j] = halves[0]
+                b[j] = halves[1]
+            return (
+                (a & masks[0]).eq(base[0]) & (b & masks[1]).eq(base[1])
+            ).cast[.uint8]()
+        else:
+            var words = SIMD[Self.L.word, w](0)
+            comptime for j in range(w):
+                words[j] = Self.L.read(addresses[i + j])
+            return (words & mask).eq(self._base).cast[.uint8]()
 
     def count_matches[
         width: Int = 1
