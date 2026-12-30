@@ -23,6 +23,12 @@ print(matches.to_list())  # [7]
   member; duplicate insertion leaves the set unchanged. `remove(id)` returns
   whether it removed a member; absent removal is a no-op.
 - `id in bitmap` is read-only membership; empty membership is false.
+- `search(id)` and `delete(id)` are the textbook names for `in` and `remove`.
+- `minimum()` and `maximum()` raise on an empty set. `successor(id)` and
+  `predecessor(id)` return the nearest strictly greater or smaller member, or
+  `None`. `rank(id)` counts members strictly less than id. For all of these
+  id need not be present. `select(k)` returns the member of zero-based rank k
+  and raises outside `[0, len(bitmap))`.
 - `union(other)` / `|` and `intersection(other)` / `&` return independent sets.
   Inputs may be the same object. Empty is union's identity and intersection's
   absorbing element. Neither input is mutated.
@@ -75,6 +81,9 @@ cardinalities, `b` the number of bitmap containers, `n` total cardinality, and
 |---|---|
 | Empty construction, length, move | O(1) |
 | Membership | O(log(k+1)+log(a+1)) for arrays; O(log(k+1)) for bitmaps |
+| Minimum, maximum | O(log(a+1)) for arrays; O(W) for bitmaps |
+| Successor, predecessor | O(log(k+1)+log(a+1)) for arrays; O(log(k+1)+W) for bitmaps |
+| Rank, select | O(k+log(a+1)) for arrays; O(k+W) for bitmaps |
 | Existing array insertion/removal | O(log(k+1)+a+1), including shifts/growth |
 | Existing bitmap insertion/removal without conversion | O(log(k+1)) |
 | Promotion/demotion | Additional O(W+a+1) |

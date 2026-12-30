@@ -1,6 +1,6 @@
 """Compressed set contracts against unpacked Boolean models."""
 from std.bit import pop_count
-from std.testing import assert_equal, assert_true, TestSuite
+from std.testing import assert_equal, assert_raises, assert_true, TestSuite
 from datastructures import RoaringBitmap
 
 
@@ -212,6 +212,85 @@ def test_dense_intersection_normalization_and_directory_growth() raises:
     assert_equal(len(many), 512)
     for i in range(1024):
         assert_equal((UInt32(i) << 16) in many, i % 2 != 0)
+
+
+def order_queries(bits: RoaringBitmap, probes: List[UInt32]) raises:
+    # The ascending snapshot is the model. Scan it for every probe.
+    var members = bits.to_list()
+    var n = len(members)
+    if n:
+        assert_equal(bits.minimum(), members[0])
+        assert_equal(bits.maximum(), members[n - 1])
+    for probe in probes:
+        var below = 0
+        for x in members:
+            below += Int(x < probe)
+        var here = below < n and members[below] == probe
+        assert_equal(bits.search(probe), here)
+        assert_equal(bits.rank(probe), below)
+        var before = bits.predecessor(probe)
+        assert_equal(Bool(before), below > 0)
+        if before:
+            assert_equal(before.value(), members[below - 1])
+        var at = below + Int(here)
+        var after = bits.successor(probe)
+        assert_equal(Bool(after), at < n)
+        if after:
+            assert_equal(after.value(), members[at])
+    for i in range(0, n, 1 + n // 500):
+        assert_equal(bits.select(i), members[i])
+        assert_equal(bits.rank(members[i]), i)
+    if n:
+        assert_equal(bits.select(n - 1), members[n - 1])
+    for k in [-1, n, Int.min, Int.max]:
+        with assert_raises():
+            _ = bits.select(k)
+
+
+def test_order_queries() raises:
+    var empty = RoaringBitmap()
+    with assert_raises():
+        _ = empty.minimum()
+    with assert_raises():
+        _ = empty.maximum()
+    var edges: List[UInt32] = [
+        0,
+        1,
+        63,
+        64,
+        65535,
+        65536,
+        65537,
+        131071,
+        131072,
+        4294901759,
+        4294901760,
+        4294967294,
+        4294967295,
+    ]
+    order_queries(empty, edges)
+    var bits = RoaringBitmap()
+    for x in edges:
+        _ = bits.insert(x)
+        order_queries(bits, edges)
+    assert_true(bits.delete(0))
+    assert_true(bits.delete(4294967295))
+    order_queries(bits, edges)
+    # Add dense containers around a sparse one, with gaps of whole words.
+    var probes = edges.copy()
+    var state = UInt64(8)
+    for i in range(9000):
+        _ = bits.insert(UInt32(3 * 65536 + 1000 + i * 5))
+        _ = bits.insert(UInt32(9 * 65536 + i + 200 * (i // 100)))
+        state = state * 6364136223846793005 + 1442695040888963407
+        if i % 90 == 0:
+            _ = bits.insert(UInt32(5 * 65536) + UInt32((state >> 32) % 65536))
+            probes.append(UInt32((state >> 40) % (11 * 65536)))
+    for key in range(2, 12):
+        for low in [0, 999, 1000, 1001, 45995, 45996, 65535]:
+            probes.append(UInt32(key * 65536 + low))
+    invariant(bits)
+    order_queries(bits, probes)
 
 
 def main() raises:
