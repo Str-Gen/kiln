@@ -135,6 +135,7 @@ stems. The initializer remains the compatibility layer.
 | F337–F340 JSON Patch | `json_equal`, `json_test`, `json_decode_patch`, `json_encode_patch` | [Exact decimal equality, test guards and patch wire format](json-patch.md) |
 | F341–F344 Windows paths | `WindowsPath`, `WindowsPathError` | [Drive and network roots, components, joining and normalization](windows-path.md) |
 | F345–F348 Multi-column zip | `padded_zip_three`, `zip_columns`, `padded_columns`, `project_rows_into`, `project_three_into` | [Padded triples, dynamic columns and bounded projections](zip-adapters.md) |
+| F349–F352 Mixed-bound interval sets | `ContinuousIntervalSet`, `count_interval_members` | [Continuous insertion, removal, intersection and membership](continuous-sets.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

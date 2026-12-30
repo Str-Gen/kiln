@@ -181,6 +181,10 @@ Check each numerical contract for floating-point options such as
 | [Write through a dynamic zip](zip-adapters.md#f346--multiway-zip) | `example-zip-columns` |
 | [Generate fills by row and column](zip-adapters.md#f347--padding-policies) | `example-padded-columns` |
 | [Project rows into bounded pages](zip-adapters.md#f348--bounded-row-projection) | `example-project-rows` |
+| [Join open and closed intervals](continuous-sets.md#f349--canonical-insertion) | `example-continuous-set` |
+| [Cut out an open interval](continuous-sets.md#f350--removal-and-splitting) | `example-continuous-remove` |
+| [Intersect disjoint ranges](continuous-sets.md#f351--whole-set-intersection) | `example-continuous-intersection` |
+| [Count covered points](continuous-sets.md#f352--membership) | `example-continuous-membership` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
