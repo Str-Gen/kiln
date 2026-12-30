@@ -122,3 +122,29 @@ mode. An infinite rounded ratio raises `arithmetic_overflow`.
 Absolute means remain available in either case. Cut errors take
 precedence. Queries take O(dk+log(r+1)) time for k included rows,
 O(d) output and O(1) bounded arithmetic scratch.
+
+## Coherent interpolation
+
+[Example](../examples/coherent_tail.mojo) · [Expanded integer rows](../tests/test_coherent_tail.mojo)
+
+`coherent_mean(p)` and `coherent_variate_means(p, relative=False)`
+use only the requested mass of the final row. All earlier weights
+are included in full. At exact crossings these results agree with
+the whole-row methods. The same validity, error, ownership and
+cost bounds apply. Columns follow the same stable order as their
+parent observations, including when a tie straddles the boundary.
+
+Write p = P/2ᵇ in lowest terms and measure weights and values
+in units of 2⁻¹⁰⁷⁴. Set T = WP or W(2ᵇ−P) for the upper tail.
+If S is the total before the cut and A is a weighted dot product
+on that prefix, use the integer numerator
+
+    A × 2ᵇ + x × (T − S × 2ᵇ)
+
+for crossing value x. The remainder is strictly positive and at
+most the final weight times 2ᵇ by the definition of the cut.
+Divide by T and restore the value unit for absolute means, or
+divide column and sample numerators for relative means. All
+intermediate work is exact. Even a target below the smallest
+subnormal has a nonzero denominator. At most 1,074 additional
+scale bits are required.

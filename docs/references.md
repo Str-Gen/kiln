@@ -10883,3 +10883,15 @@ zero denominators. In the exponent panel use (w, −x, (i mod 9)−5)
 and the same midpoint search, with 2¹⁰²⁴ for the neighbor above the
 largest finite number. All bits and errors in the two panels
 matched the integer models, including 1,627 relative overflows.
+
+For coherent weighted interpolation, `tail_mean.hpp` supplies
+a unit-weight estimator and `weighted_tail_mean.hpp` supplies
+the whole-row estimator. No equivalent weighted fractional
+operation was identified. Defer that direct comparison. Repeat
+the two variate panels with an independent budget scan. Multiply
+the quarter units by 16 or the exponent-panel units by 2¹⁰⁷⁴
+and consume the lesser of each row weight and the unused budget.
+Check the sample and each column, absolute and relative, with the
+same integer midpoint rule. All 59,392 queries agreed, including
+1,554 relative overflows. The native tests also duplicate integral
+weights into individual rows and compare against `TailSummary.mean`.

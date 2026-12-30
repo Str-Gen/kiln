@@ -1095,6 +1095,7 @@ example-e-series = { depends-on = [
     "example-weighted-tail-cut",
     "example-weighted-tail-mean",
     "example-weighted-tail-variates",
+    "example-coherent-tail",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1364,6 +1365,7 @@ test-e-series = { depends-on = [
     "test-weighted-tail-cut",
     "test-weighted-tail-mean",
     "test-weighted-tail-variates",
+    "test-coherent-tail",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1435,6 +1437,8 @@ example-weighted-tail-mean = "mojo run --fp-mode contract=off -I src examples/we
 test-weighted-tail-mean = "mojo run --fp-mode contract=off -I src tests/test_weighted_tail_mean.mojo"
 example-weighted-tail-variates = "mojo run --fp-mode contract=off -I src examples/weighted_tail_variates.mojo"
 test-weighted-tail-variates = "mojo run --fp-mode contract=off -I src tests/test_weighted_tail_variates.mojo"
+example-coherent-tail = "mojo run --fp-mode contract=off -I src examples/coherent_tail.mojo"
+test-coherent-tail = "mojo run --fp-mode contract=off -I src tests/test_coherent_tail.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"

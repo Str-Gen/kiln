@@ -3,7 +3,7 @@
 from std.collections import MutSpan
 from std.math import isfinite
 from std.sys import size_of
-from ._big_division import _right_words
+from ._big_division import _left_words, _right_words
 from ._exact_products import (
     _Bins,
     _Factor,
@@ -11,7 +11,12 @@ from ._exact_products import (
     _magnitude,
     _round_bins,
 )
-from ._weight_grid import _CumulativeWeights, _WeightBoundary, _unit_of
+from ._weight_grid import (
+    _CumulativeWeights,
+    _WeightBoundary,
+    _unit_of,
+    _integer_weight,
+)
 from .big_integer import BigInt
 from .big_rational import _ratio_to_float64
 from .bounds import lower_bound
@@ -52,6 +57,28 @@ def _signed_total[n: Int](mut bins: Array[Int128, n]) -> BigInt:
     var total = _integer(bins, 0, top)
     total._negative = negative
     return total^
+
+
+def _shifted(value: BigInt, bits: Int) -> BigInt:
+    return BigInt(
+        _words=_left_words(value._words, bits), negative=value._negative
+    )
+
+
+@fieldwise_init
+struct _LastWeight(Movable):
+    # Portion of the final row in units of 2^(-1074-shift).
+    var shift: Int
+    var remainder: BigInt
+
+    def include(self, dot: BigInt, value: Float64) -> BigInt:
+        var scaled = _shifted(dot, self.shift)
+        if not value:
+            return scaled^
+        var f = _Factor(value)
+        var product = self.remainder * BigInt.from_unsigned(f.mantissa)
+        var term = _shifted(product, f.shift)
+        return scaled - term if f.sign < 0 else scaled + term
 
 
 struct WeightedTailStats[columns: Int = 0](Copyable, Movable, Sized):
@@ -280,11 +307,39 @@ struct WeightedTailSummary[columns: Int = 0](Copyable, Movable, Sized):
         Same errors as cut. Round once, with +0 for an exact zero.
         O(rank+log(r+1)) time and O(1) bounded scratch. No mutation.
         """
+        return self._mean[False](p)
+
+    def coherent_mean(self, p: Float64) raises StatisticsError -> Float64:
+        """Average just the requested mass through cut(p).
+
+        Use the exact fraction of the last row, then round once with
+        +0 for an exact zero. Same errors and costs as whole_mean(p).
+        """
+        return self._mean[True](p)
+
+    def _portion(self, p: Float64, mut mass: BigInt) -> _LastWeight:
+        # p = P / 2^shift. Replace the prefix mass with the requested
+        # mass on this finer grid. Upper queries subtract before rounding.
+        var unit = _unit_of(_Factor(p))
+        var shift = 1074 - unit
+        var target = self._mass * _integer_weight(p, unit)
+        if self._upper:
+            target = _shifted(self._mass, shift) - target
+        var remaining = target - _shifted(mass, shift)
+        mass = target^
+        return _LastWeight(shift, remaining^)
+
+    def _mean[
+        coherent: Bool
+    ](self, p: Float64) raises StatisticsError -> Float64:
         var end = self._position(p)
         if self._rows[0].key == self._rows[end].key:
             var x = self._rows[end].key
             return x if x else 0
-        var mass, dot = self._prefix(end + 1)
+        var mass, dot = self._prefix(end + Int(not coherent))
+        comptime if coherent:
+            var last = self._portion(p, mass)
+            dot = last.include(dot, self._rows[end].key)
         return _ratio_to_float64(dot, mass, -1074)
 
     def _column(self, stop: Int, column: Int) -> BigInt:
@@ -308,8 +363,33 @@ struct WeightedTailSummary[columns: Int = 0](Copyable, Movable, Sized):
         ratio raises arithmetic_overflow. Same cut errors. No mutation.
         O(d*rank+log(r+1)) time, O(d) result, O(1) bounded scratch.
         """
-        var stop = self._position(p) + 1
+        return self._means[False](p, relative)
+
+    def coherent_variate_means(
+        self, p: Float64, *, relative: Bool = False
+    ) raises StatisticsError -> Array[Float64, Self.columns] where (
+        Self.columns > 0
+    ):
+        """Average associated columns on the same mass as coherent_mean.
+
+        Return owned absolute means or relative contributions. Use the
+        same checks, errors and costs as variate_means.
+        """
+        return self._means[True](p, relative)
+
+    def _means[
+        coherent: Bool
+    ](self, p: Float64, relative: Bool) raises StatisticsError -> Array[
+        Float64, Self.columns
+    ]:
+        var end = self._position(p)
+        var stop = end + Int(not coherent)
         var mass, score = self._prefix(stop)
+        var last = _LastWeight(0, BigInt())
+        comptime if coherent:
+            last = self._portion(p, mass)
+            if relative:
+                score = last.include(score, self._rows[end].key)
         if relative and not score:
             raise StatisticsError.zero_tail_mean
         var negative = score._negative
@@ -317,6 +397,8 @@ struct WeightedTailSummary[columns: Int = 0](Copyable, Movable, Sized):
         var result = Array[Float64, Self.columns](fill=0)
         for j in range(Self.columns):
             var dot = self._column(stop, j)
+            comptime if coherent:
+                dot = last.include(dot, self._rows[end].columns[j])
             if relative:
                 if negative and dot:
                     dot._negative = not dot._negative
