@@ -1166,6 +1166,7 @@ from .digital_net import (
 )
 from .faure import FaureSequence
 from .random_sampler import RandomSampler
+from .law_sampling import LaplaceSampler
 from .tail_sampling import (
     StudentsTSampler,
     WeibullSampler,

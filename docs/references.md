@@ -10507,3 +10507,31 @@ budgets 2×10⁻¹⁰ and 2×10⁻⁸. The exponent-scaled implementation's
 Repeating the vector panel with normalized signed weights and
 width one gave maximum differences of 4.27×10⁻¹⁴ and 4.02×10⁻¹³
 or less across the same 116,022 coordinate pairs.
+
+### Boost.Random draws from existing laws
+
+Use the [E233 setup](#numerical-panels-from-e233), including
+Boost Software License 1.0, with Boost.Random
+`edf1d832230b608ab633d9e0756469a309430b68` and Boost.Math
+`4786dccb6968cc60996879e6eefd19bcc8ad0f10`. Use double precision.
+Separate deterministic comparisons and distribution checks.
+For the latter generate 131,072 draws with Kiln MT19937 and with
+[Boost mt19937](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/mersenne_twister.hpp),
+each freshly seeded with 20261230. At the analytic quantiles for
+p = 0.01, 0.25, 0.5, 0.75 and 0.99 require the number ≤ the quantile
+to lie within 7√(np(1−p))+8 of np. Do not equate streams when the
+samplers consume different bits. For coordinate comparisons use
+the error |Kiln−reference|/max(1,|reference|).
+
+For [Laplace](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/laplace_distribution.hpp)
+use a = 1.5, b = 2.25. Compare `from_unit` to
+[Boost.Math quantile](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/distributions/laplace.hpp)
+on u = (i+1/2)/16384 for i = 0,…,16383. Maximum normalized error
+was 6.67×10⁻¹⁶ or less against a 2×10⁻¹³ budget. The maximum
+absolute standardized frequency deviations were 1.40 for Kiln and
+2.08 for Boost or less. Boost's stream replay used a fresh unit-rate
+[exponential](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/exponential_distribution.hpp)
+then [uniform_01](https://github.com/boostorg/random/blob/edf1d832230b608ab633d9e0756469a309430b68/include/boost/random/uniform_01.hpp)
+below 1/2 for the negative sign. All draws and the next word
+735454622 matched that replay. Kiln tests its midpoint consumption
+independently, including a non-power-of-two source.
