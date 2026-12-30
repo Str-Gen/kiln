@@ -109,23 +109,28 @@ def _resolve(
         end = start
         while end < len(bytes) and bytes[end] != 47:
             end += 1
-        var token = bytes[start:end]
-        var kind = doc._nodes[node].kind
-        if kind == JSONKind.object:
-            try:
-                node = doc.member(node, _name(token))
-            except err:
-                if err == JSONAccessError.ambiguous_key:
-                    raise JSONPointerError.ambiguous_key(start)
-                # By induction node denotes an existing object.
-                raise JSONPointerError.missing_key(start)
-        elif kind == JSONKind.array:
-            # Decoding any escape yields a non-digit. Reject at the tilde.
-            var index = _index(token, start)
-            ref children = doc._branches[doc._nodes[node].branch].children
-            if index >= len(children):
-                raise JSONPointerError.index_out_of_range(start)
-            node = children[index]
-        else:
-            raise JSONPointerError.scalar(start)
+        node = _select(doc, node, bytes[start:end], start)
     return node
+
+
+def _select(
+    doc: JSONDocument, node: Int, token: ImmSpan[UInt8, _], start: Int
+) raises JSONPointerError -> Int:
+    var kind = doc._nodes[node].kind
+    if kind == JSONKind.object:
+        try:
+            return doc.member(node, _name(token))
+        except err:
+            if err == JSONAccessError.ambiguous_key:
+                raise JSONPointerError.ambiguous_key(start)
+            # By induction node denotes an existing object.
+            raise JSONPointerError.missing_key(start)
+    elif kind == JSONKind.array:
+        # Decoding any escape yields a non-digit. Reject at the tilde.
+        var index = _index(token, start)
+        ref children = doc._branches[doc._nodes[node].branch].children
+        if index >= len(children):
+            raise JSONPointerError.index_out_of_range(start)
+        return children[index]
+    else:
+        raise JSONPointerError.scalar(start)

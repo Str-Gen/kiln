@@ -7,6 +7,7 @@ from .json_pointer import (
     _name,
     _validate,
     _resolve,
+    _select,
 )
 from .json_tree import JSONDocument, JSONKind, _DocumentStorage, _Node, _Branch
 
@@ -187,3 +188,23 @@ def json_insert_element(
         raise JSONPointerError.index_out_of_range(start)
     var at = children[i] if i < len(children) else _past(doc, parent)
     return _insert(doc, parent, at, value, String())
+
+
+def json_erase(
+    doc: JSONDocument, path: StringSpan
+) raises JSONPointerError -> JSONDocument:
+    """Remove a unique existing nonroot subtree from a new snapshot.
+
+    Preserve the source and survivor order. Empty path raises no_parent.
+    For path length p, removed depth d, output size s and largest object
+    m, O(p+d+s+1) expected, O(d+(m+1)(p+s+1)) worst time. O(p+s+1)
+    total space.
+    """
+    var raw = path.as_bytes()
+    var (parent, start) = _parent(doc, raw)
+    var i = _select(doc, parent, raw[start:], start)
+    var stop = _past(doc, i)
+    var builder = _Builder(len(doc) - (stop - i))
+    builder.prefix(doc, parent, i, -1)
+    builder.copy_range(doc, stop, len(doc))
+    return builder^.finish()

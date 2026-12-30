@@ -78,3 +78,20 @@ For insertion before an existing element, the child's preorder index
 is the split point. For append use the end of the parent's subtree.
 As in F234 change only one direct count. The suffix keeps its order
 after the new element. Time and space follow F234.
+
+## F236 · Erase one subtree
+
+[Example](../examples/json_erase.mojo) · [Tests](../tests/test_json_erase.mojo)
+
+`json_erase(doc, path)` removes one existing array element or unique
+object member with all of its descendants. Preserve the relative order
+of every survivor. Removing the last child leaves an empty container.
+Reject an empty path with `no_parent()`, since a document must retain
+a root. Otherwise require a successful pointer read, including the
+usual rules for dash and ambiguous names. Read errors leave the input
+untouched. No intermediate containers are removed automatically.
+
+Use the F233 bounds. Reduce the parent's direct count by one before
+copying its remaining children. Omit the target's contiguous subtree.
+A removed array element shifts the subsequent indices down by one.
+A removed object key is absent from the newly built lookup table.

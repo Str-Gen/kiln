@@ -10754,3 +10754,30 @@ dash. Give Boost the corresponding iterator, including end for both
 appends. All 8,840 serialized trees matched. Native checks compare
 pinned List.insert and exercise failed index validation, offsets and
 self-insertion separately.
+
+F236 uses the same object and array headers. For each F233 input
+remove each root member, then separately each array element in
+`/a~1b` and each of that element's two keys. Use `stable_erase`
+for Boost objects to keep the surviving key order. All 6,370
+serialized trees matched. Compare pinned List.pop at each index,
+check inverse edits, missing names and deep removal natively.
+
+### JSON edit timing procedure
+
+Run [json_edits.mojo](../benchmarks/json_edits.mojo) under the
+[measurement protocol](f-series/verification.md) with n = 1, 17,
+257 and 4099. The source is `{"rows":[…],"tail":true}` with
+element i equal to `{"x":i}`. Use `{"x":-1}` as the new value and
+j = floor(n/2). Measure complete parse (0), deep copy (1), replace
+`/rows/j/x` (2), add `/rows/j/y` (3), insert before `/rows/j`
+(4) and erase `/rows/j` (5). Use max(2, floor(512/n)) repetitions.
+Prebuild input, paths and parsed values outside the loop.
+
+Produce an independent owned result each time. Boost starts a modifying
+operation with a deep copy, resolves the parent and uses the known
+terminal key or index for insertion or removal. Kiln validates the
+entire pointer and rebuilds preorder indices. This comparison includes
+those different lookup costs and numeric representations. Consume
+the row count. Except for erase also fold the child counts of row j
+and field x at radix 257. Include destruction. Compare complete trees
+separately as above.

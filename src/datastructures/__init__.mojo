@@ -706,7 +706,12 @@ from .url import (
     percent_decode,
     percent_encode,
 )
-from .json_edit import json_replace, json_insert_member, json_insert_element
+from .json_edit import (
+    json_replace,
+    json_insert_member,
+    json_insert_element,
+    json_erase,
+)
 from .json_pointer import JSONPointerError, json_pointer
 from .json_serializer import JSONSerializer
 from .json_tree import (
