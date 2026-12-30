@@ -5,6 +5,8 @@ from std.testing import (
     assert_raises,
     TestSuite,
 )
+from std.bit import bit_width
+from datastructures.tree_queries import _path_trees
 from datastructures import (
     RootedForest,
     BinaryLiftingLCA,
@@ -159,6 +161,96 @@ def test_models() raises:
             else:
                 parents.append(Int(state % UInt64(v)))
         check_forest(parents)
+
+
+struct Affine(Monoid):
+    """Compose x -> a*x+b modulo a prime, first map applied first."""
+
+    comptime Value = List[Int]
+    comptime P = 998244353
+
+    @staticmethod
+    def identity() -> List[Int]:
+        return [1, 0]
+
+    @staticmethod
+    def combine(left: List[Int], right: List[Int]) -> List[Int]:
+        return [
+            left[0] * right[0] % Self.P,
+            (left[1] * right[0] + right[1]) % Self.P,
+        ]
+
+
+def random_forest(shape: Int, n: Int, mut state: UInt64) -> List[Int]:
+    # Chains, brooms, combs, binary trees and random attachments.
+    var parents = List[Int](length=n, fill=-1)
+    for v in range(1, n):
+        state = state * 6364136223846793005 + 1442695040888963407
+        var r = Int(state >> 33)
+        if shape == 0:
+            parents[v] = v - 1
+        elif shape == 1:
+            parents[v] = v - 1 if v <= n // 2 else r % (n // 2 + 1)
+        elif shape == 2:
+            parents[v] = v - 2 if v % 2 == 0 else v - 1
+        elif shape == 3:
+            parents[v] = (v - 1) // 2
+        elif shape == 4:
+            parents[v] = r % v
+        elif r % 97:
+            parents[v] = max(0, v - 1 - r % 5)
+    return parents^
+
+
+def test_ordered_paths_after_updates_on_larger_shapes() raises:
+    var state = UInt64(2601)
+    for shape in range(6):
+        for n in [63, 64, 65, 700]:
+            var parents = random_forest(shape, n, state)
+            var values = List[List[Int]]()
+            for v in range(n):
+                values.append([v % 13 + 2, v])
+            var tree = HeavyLightTree[Affine](parents, values)
+            for step in range(400):
+                state = state * 6364136223846793005 + 1442695040888963407
+                var u = Int(state >> 34) % n
+                var v = Int(state >> 13) % n
+                if step % 2:
+                    values[u] = [step + 2, v]
+                    tree.set(u, values[u])
+                var path = model_path(parents, u, v)
+                if not len(path):
+                    with assert_raises():
+                        _ = tree.query_path(u, v)
+                    continue
+                var expected = Affine.identity()
+                for w in path:
+                    expected = Affine.combine(expected, values[w])
+                assert_equal(tree.query_path(u, v), expected)
+
+
+def test_search_trees_stay_shallow_across_heavy_paths() raises:
+    var state = UInt64(77)
+    for shape in range(6):
+        for n in [1, 2, 3, 64, 1000, 4096]:
+            var parents = random_forest(shape, n, state)
+            var forest = RootedForest(parents)
+            var links = _path_trees(forest)
+            for v in range(n):
+                var steps = 0
+                var u = v
+                while u != -1:
+                    var i = forest.position(u)
+                    while links[i].parent != -1:
+                        var p = links[i].parent
+                        assert_true(links[p].level > links[i].level)
+                        assert_equal(
+                            links[p].left if i < p else links[p].right, i
+                        )
+                        i = p
+                        steps += 1
+                    u = forest.parent(forest._head[u])
+                assert_true(steps < Int(bit_width(n)))
 
 
 def test_invalid_and_copy() raises:

@@ -83,15 +83,29 @@ ancestor cannot be selected on only one side.
 | HLD path ranges | O(log(n+1)) | O(log(n+1)) output |
 | Aggregate build/copy | O(n+1) | O(n+1) |
 | Aggregate len/get | O(1) | O(1) value slots |
-| Aggregate set / subtree query | O(log(n+1)) | O(1) value slots |
-| Aggregate path query | O(log²(n+1)) | O(log(n+1)) ranges |
+| Aggregate set / path query / subtree query | O(log(n+1)) | O(1) value slots |
 
 Bounds assume constant-cost values, copies and monoid operations; strings in
 tests deliberately exercise ownership and ordering but incur additional byte
 costs. List appends have amortized constant growth cost; complete construction
-and query bounds include their total growth work. Two segment trees store
-forward and globally reversed preorder to aggregate both directions without
-assuming an inverse. The topology alone also supports Fenwick range sums, as
+and query bounds include their total growth work.
+
+The aggregate keeps one binary search tree per heavy path, ordered by depth. A
+vertex weighs one plus the sizes of its light subtrees. Laying the weights of a
+path of total S end to end on (0,S] gives each vertex an interval. Its level is
+the largest power of two that divides a point in the interval. Between two
+points of equal power lies one of a higher power, so the vertex of highest
+level is a unique root and both sides follow recursively. The root's exponent
+is at most log2(S), and a vertex of weight w has an exponent of at least
+⌊log2(w)⌋. A path of total S hangs below a vertex of weight above S. The climbs
+of a whole root path therefore telescope to at most log2(n) steps, plus one
+move for each of the O(log n) light edges. A stack builds all trees in O(n+1).
+
+Each search node holds its subtree's aggregate in both directions, so no
+inverse is assumed. A path query climbs from both endpoints and appends or
+prepends one vertex and one search subtree per step. Assignment repairs one
+search tree and one leaf of the preorder segment tree that answers subtree
+queries. The topology alone also supports Fenwick range sums, as
 the example demonstrates. No performance advantage is claimed.
 
 ## Validation and overlap
@@ -100,7 +114,9 @@ Durable tests compare every vertex pair against independent parent-walk paths
 on chains, stars, deterministic branching forests, isolated vertices and
 non-topologically numbered input. They check exact ordered ranges, LCA,
 ancestors, subtree membership, sums/minima/owning string concatenation, point
-assignments, copies, malformed input and a 50,000-vertex chain.
+assignments, copies, malformed input and a 50,000-vertex chain. Seeded updates on chains,
+brooms, combs, binary trees and random forests compare composed affine maps in
+path order, and the search trees are checked against the log2(n) step bound.
 
 Inspected pinned 1.1.0 stdlib `collections/__init__.mojo`, `collections/list.mojo`
 and `algorithm/__init__.mojo`: List and Optional supply storage/results; no

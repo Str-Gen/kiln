@@ -4,6 +4,7 @@ See docs/tree-queries.md for contracts, invariants and complexity proofs.
 """
 from .segment_tree import SegmentTree
 from .monoid import Monoid
+from std.bit import bit_width
 from std.collections import ImmSpan, Span
 from std.sys import size_of
 
@@ -273,16 +274,19 @@ struct HeavyLightDecomposition(Copyable, Movable):
                 v = self._forest._parents[hv]
         return u if self._forest._depth[u] <= self._forest._depth[v] else v
 
+    def _require_path(self, first: Int, second: Int) raises:
+        self._forest._check(first)
+        self._forest._check(second)
+        if self._forest._root[first] != self._forest._root[second]:
+            raise Error("path endpoints are disconnected")
+
     def path_ranges(self, first: Int, second: Int) raises -> List[PathRange]:
         """Owned ordered ranges from first to second, including both endpoints.
 
         O(log(n+1)) time/output space. Invalid IDs or disconnected pairs raise.
         Self-paths contain one vertex. No mutation; returned snapshots persist.
         """
-        self._forest._check(first)
-        self._forest._check(second)
-        if self._forest._root[first] != self._forest._root[second]:
-            raise Error("path endpoints are disconnected")
+        self._require_path(first, second)
         var u = first
         var v = second
         var prefix = List[PathRange]()
@@ -316,17 +320,75 @@ struct HeavyLightDecomposition(Copyable, Movable):
         return prefix^
 
 
+@fieldwise_init
+struct _PathLink(Copyable, Movable):
+    # Neighbors in the search tree of one heavy path, as positions or -1.
+    var parent: Int
+    var left: Int
+    var right: Int
+    var level: Int
+
+
+def _path_trees(forest: RootedForest) -> List[_PathLink]:
+    """Build one search tree on the positions of each heavy path in O(n+1).
+
+    A position weighs one plus the sizes of its light subtrees. Lay the
+    weights of a path of total S end to end on (0,S]. The level of a position
+    is one plus the largest exponent of a power of two dividing a point of
+    its interval. Two points of equal exponent have one of a larger exponent
+    between them. So a parent has a strictly higher level than its children,
+    and equal levels are never ancestors of each other.
+
+    The root's level is at most bit_width(S). A position of weight w has at
+    least the level bit_width(w). The vertex above a path has weight above S,
+    so climbing search trees to the root of the forest takes at most
+    log2(n) parent steps plus log2(n) moves between paths.
+    """
+    var n = len(forest)
+    var links = List[_PathLink](length=n, fill=_PathLink(-1, -1, -1, 0))
+    var spine = List[Int]()
+    for i in range(n):
+        var v = forest._vertices[i]
+        var head = forest._head[v]
+        if v == head:
+            spine.clear()
+        var before = forest._size[head] - forest._size[v]
+        var after = forest._size[head]
+        if i + 1 < n and forest._head[forest._vertices[i + 1]] == head:
+            after -= forest._size[forest._vertices[i + 1]]
+        # The top differing bit of the bounds is set in after, so clearing
+        # the lower bits of after gives the most divisible point.
+        links[i].level = Int(bit_width(before ^ after))
+        var left = -1
+        while (
+            len(spine) and links[spine[len(spine) - 1]].level < links[i].level
+        ):
+            left = spine.pop()
+        if left != -1:
+            links[i].left = left
+            links[left].parent = i
+        if len(spine):
+            links[spine[len(spine) - 1]].right = i
+            links[i].parent = spine[len(spine) - 1]
+        spine.append(i)
+    return links^
+
+
 struct HeavyLightTree[M: Monoid](Copyable, Movable, Sized):
     """Vertex values with point assignment and ordered path/subtree aggregates.
 
-    O(n+1) build/copy/storage; O(log(n+1)) set/subtree query, O(log²(n+1))
-    path query under constant-cost monoid operations. Owns two segment trees
-    to support noncommutative policies in either path direction.
+    O(n+1) build/copy/storage; O(log(n+1)) worst-case set, path query and
+    subtree query under constant-cost monoid operations. Search trees on the
+    heavy paths hold aggregates in both directions, for noncommutative
+    policies. A segment tree over the preorder answers subtree queries.
     """
 
     var _hld: HeavyLightDecomposition
     var _forward: SegmentTree[Self.M]
-    var _backward: SegmentTree[Self.M]
+    var _links: List[_PathLink]
+    # Aggregates of each search subtree by increasing and decreasing position.
+    var _down: List[Self.M.Value]
+    var _up: List[Self.M.Value]
 
     def __init__(
         out self, parents: List[Int], values: List[Self.M.Value]
@@ -345,17 +407,46 @@ struct HeavyLightTree[M: Monoid](Copyable, Movable, Sized):
             raise Error("one value per forest vertex is required")
         self._hld = HeavyLightDecomposition(parents)
         var ordered = List[Self.M.Value](capacity=len(values))
-        var reversed_values = List[Self.M.Value](capacity=len(values))
         for v in self._hld._forest._vertices:
             ordered.append(values[v].copy())
-        for i in range(len(values) - 1, -1, -1):
-            reversed_values.append(ordered[i].copy())
         self._forward = SegmentTree[Self.M](ordered)
-        self._backward = SegmentTree[Self.M](reversed_values)
+        self._links = _path_trees(self._hld._forest)
+        self._up = ordered.copy()
+        self._down = ordered^
+        # Parents come before children, so aggregate in reverse.
+        var order = List[Int](capacity=len(values))
+        for i in range(len(values)):
+            if self._links[i].parent == -1:
+                order.append(i)
+        for k in range(len(values)):
+            ref link = self._links[order[k]]
+            if link.left != -1:
+                order.append(link.left)
+            if link.right != -1:
+                order.append(link.right)
+        for i in reversed(order):
+            self._pull(i)
 
     def __len__(self) -> Int:
         """Read number of vertices in O(1), zero for empty input."""
         return len(self._forward)
+
+    def _value(self, i: Int) -> ref[self._forward._nodes[0]] Self.M.Value:
+        return self._forward._nodes[self._forward._base + i]
+
+    def _pull(mut self, i: Int):
+        var left = self._links[i].left
+        var right = self._links[i].right
+        var down = self._value(i).copy()
+        var up = down.copy()
+        if left != -1:
+            down = Self.M.combine(self._down[left], down)
+            up = Self.M.combine(up, self._up[left])
+        if right != -1:
+            down = Self.M.combine(down, self._down[right])
+            up = Self.M.combine(self._up[right], up)
+        self._down[i] = down^
+        self._up[i] = up^
 
     def get(self, vertex: Int) raises -> Self.M.Value:
         """Independent vertex value copy in O(1); invalid vertex raises."""
@@ -366,31 +457,88 @@ struct HeavyLightTree[M: Monoid](Copyable, Movable, Sized):
 
         Topology and previously returned copies stay valid; input is borrowed.
         """
-        var position = self._hld.position(vertex)
-        self._forward.set(position, value)
-        self._backward.set(len(self) - 1 - position, value)
+        var i = self._hld.position(vertex)
+        self._forward.set(i, value)
+        while i != -1:
+            self._pull(i)
+            i = self._links[i].parent
+
+    def _append[up: Bool](self, mut total: Self.M.Value, i: Int):
+        # Append i and the search subtree on its far side.
+        total = Self.M.combine(total, self._value(i))
+        var next = self._links[i].left if up else self._links[i].right
+        if next != -1:
+            ref side = self._up if up else self._down
+            total = Self.M.combine(total, side[next])
+
+    def _prepend[up: Bool](self, mut total: Self.M.Value, i: Int):
+        # Prepend i and the search subtree on its near side.
+        total = Self.M.combine(self._value(i), total)
+        var next = self._links[i].right if up else self._links[i].left
+        if next != -1:
+            ref side = self._up if up else self._down
+            total = Self.M.combine(side[next], total)
+
+    def _between[
+        up: Bool
+    ](
+        self,
+        first: Int,
+        last: Int,
+        var prefix: Self.M.Value,
+        var suffix: Self.M.Value,
+    ) -> Self.M.Value:
+        # Both positions lie on one heavy path. Climb to the lowest common
+        # ancestor in its search tree. Only that node is above both.
+        var i = first
+        var j = last
+        while i != j:
+            if self._links[i].level < self._links[j].level:
+                if i <= first if up else i >= first:
+                    self._append[up](prefix, i)
+                i = self._links[i].parent
+            else:
+                if j >= last if up else j <= last:
+                    self._prepend[up](suffix, j)
+                j = self._links[j].parent
+        return Self.M.combine(Self.M.combine(prefix, self._value(i)), suffix)
 
     def query_path(self, first: Int, second: Int) raises -> Self.M.Value:
-        """Ordered inclusive path aggregate in O(log²(n+1)), without mutation.
+        """Ordered inclusive path aggregate in O(log(n+1)), without mutation.
 
         Invalid/disconnected endpoints raise. Self-path returns its value.
-        Uses O(log(n+1)) temporary ranges; returns an owning value.
+        Uses O(1) temporary aggregates; returns an owning value.
         """
-        var result = Self.M.identity()
-        var ranges = self._hld.path_ranges(first, second)
-        for part in ranges:
-            if part.reverse:
-                result = Self.M.combine(
-                    result,
-                    self._backward.query(
-                        len(self) - part.end, len(self) - part.start
-                    ),
-                )
+        self._hld._require_path(first, second)
+        ref forest = self._hld._forest
+        var prefix = Self.M.identity()
+        var suffix = Self.M.identity()
+        var u = first
+        var v = second
+        while forest._head[u] != forest._head[v]:
+            var hu = forest._head[u]
+            var hv = forest._head[v]
+            if forest._depth[hu] >= forest._depth[hv]:
+                var start = forest._position[u]
+                var i = start
+                while i != -1:
+                    if i <= start:
+                        self._append[up=True](prefix, i)
+                    i = self._links[i].parent
+                u = forest._parents[hu]
             else:
-                result = Self.M.combine(
-                    result, self._forward.query(part.start, part.end)
-                )
-        return result^
+                var start = forest._position[v]
+                var i = start
+                while i != -1:
+                    if i <= start:
+                        self._prepend[up=False](suffix, i)
+                    i = self._links[i].parent
+                v = forest._parents[hv]
+        var i = forest._position[u]
+        var j = forest._position[v]
+        if i > j:
+            return self._between[up=True](i, j, prefix^, suffix^)
+        return self._between[up=False](i, j, prefix^, suffix^)
 
     def query_subtree(self, vertex: Int) raises -> Self.M.Value:
         """Owning aggregate in heavy-first preorder, including vertex.

@@ -506,9 +506,8 @@ No comparative performance result is claimed for any variant.
 `RootedForest` validates parent forests with iterative traversal;
 `BinaryLiftingLCA` provides O(n log(n+1)+1) preprocessing/storage and
 O(log(n+1)) queries. `HeavyLightDecomposition` maps vertex paths and subtrees
-to ranges; `HeavyLightTree[M]` reuses SegmentTree for ordered, noncommutative
-path aggregates in O(log²(n+1)), subtree queries and point assignment in
-O(log(n+1)). See [contracts and validation](tree-queries.md). Boost comparison
+to ranges; `HeavyLightTree[M]` answers ordered, noncommutative path aggregates,
+subtree queries and point assignment in O(log(n+1)). See [contracts and validation](tree-queries.md). Boost comparison
 is deferred pending a suitable public counterpart; no speed claim is made.
 
 
