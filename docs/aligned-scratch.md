@@ -74,3 +74,42 @@ of two. Thus shifting a finished record by a stride preserves
 every field boundary. Before committing an append, check that
 the new end fits the largest representable multiple of the
 new maximum. This guarantees the final rounding always succeeds.
+
+## F291 · Manage a live prefix
+
+`AlignedScratch[T, minimum](capacity)` owns aligned storage for
+capacity movable, destructible elements. The default minimum is
+64 bytes. Use the same alignment, size and error rules as
+checked_layout. Construction calls no element constructors.
+It takes O(1) work beyond allocation. Memory is O(capacity)
+elements plus alignment overhead. Allocator failure follows
+the standard allocator's abort policy. Moving the owner transfers
+its allocation in O(1) and leaves all element addresses intact.
+
+- `len`, `capacity()` and `remaining()` report the initialized
+  count, total slots and unused tail in O(1). Initially length
+  is zero, even for a nonzero capacity.
+- `span()` borrows just the initialized prefix in O(1), writable
+  through a mutable owner. The span can be empty. End borrows
+  before moving, dropping or changing the length of the owner.
+- `append(value)` consumes one value in O(1) plus its move cost.
+  A full buffer raises no_space and destroys the incoming value.
+- `extend(count, init_with=f)` appends count generated values.
+  Pass the absolute destination index to f in ascending order.
+  Check negative count and insufficient space before any call.
+  A zero count makes no calls. On error destroy all values built
+  by this call, leave the original prefix intact and propagate
+  the error. Other callback effects are visible. Both success
+  and failure cost O(1 + attempted slots) plus user operations.
+- `truncate(n)` requires 0 ≤ n ≤ len and raises invalid_mark
+  otherwise. Discard the suffix from n onward. `clear()` removes
+  every live element without freeing storage. Neither operation
+  grows or reallocates. Empty removals are harmless.
+
+The live length advances only after each successful write. Every
+other slot is uninitialized. On rollback, truncation or destruction
+only the removed live slots are destroyed, once, in increasing
+index order. These operations take O(1 + removed slots) plus
+destructor costs, with O(1) scratch. Trivial destruction needs no
+loop. Removed contents are no longer accessible and bytes are not
+scrubbed.

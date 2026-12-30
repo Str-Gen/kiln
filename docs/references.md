@@ -11853,3 +11853,20 @@ uint8, uint64, float aligned to 32 bytes or a triple of uint16.
 Use align_up for each field offset and final stride, keeping the
 largest alignment. All 65,536 tuples of offset, end position, base
 alignment, stride and size of i records agreed.
+
+For F291 use aligned_allocator of uint64 at 64 bytes for 257
+slots. Repeat the F290 sequence of 65,536 updates without
+periodic resets. Let k be r(19,513). Select by r(33,8).
+
+- Zero clears the live prefix. One truncates to k mod (length + 1).
+- Two writes s at k mod length when nonempty. Three appends
+  k mod 19 values up to the remaining capacity, each equal to
+  257 times the destination index plus i.
+- Four through seven append s if there is space.
+
+Use construct and destroy on each affected element. Check the
+address on nonempty rows and compare length, capacity and a
+rolling checksum of the current values, multiplying by 65599
+then adding each value from a zero start modulo 2⁶⁴. All 65,536
+rows agreed. Native probes cover drops, initializer failure,
+borrowing after clear and the pinned List model.
