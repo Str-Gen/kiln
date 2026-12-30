@@ -149,6 +149,10 @@ Check each numerical contract for floating-point options such as
 | [Borrow XML tokens and inspect offsets](property-xml.md#f314--borrow-xml-tokens) | `example-xml-tokens` |
 | [Read mixed XML content in order](property-xml.md#f315--read-one-document) | `example-property-xml` |
 | [Serialize a property tree to XML](property-xml.md#f316--write-canonical-xml) | `example-write-property-xml` |
+| [Index GraphML keys and validate defaults](read-graphml.md#f317--index-key-declarations) | `example-graphml-declarations` |
+| [Number declared GraphML vertices](read-graphml.md#f318--number-declared-vertices) | `example-graphml-nodes-in` |
+| [Resolve forward GraphML edges](read-graphml.md#f319--resolve-edges-after-numbering-vertices) | `example-graphml-topology` |
+| [Read a typed GraphML document](read-graphml.md#f320--read-a-complete-typed-graph) | `example-read-graphml` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
