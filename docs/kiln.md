@@ -140,6 +140,7 @@ stems. The initializer remains the compatibility layer.
 | F357–F360 Scope guard controls | `ScopeControl`, `on_scope_exit`, `UniqueResource` | [Rearming, initial state, conditions and checked resource replacement](scope.md) |
 | F361–F364 Comparator sampling | `SampleOrder`, `OrderedSplitters`, `sample_sort_by` | [Policy-based cuts, counts, stable grouping and sorting](sample-sort.md) |
 | F365–F368 Packed growth | `DynamicBitSet` | [Push, pop, append numeric blocks and test for common bits](dynamic-bitset.md) |
+| F369–F372 Graph copies | `GraphCopy`, `relabel_graph`, `induced_graph`, `reachable_graph` | [Relabeling, ordered selections, reachable rows and transported properties](graph-copy.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

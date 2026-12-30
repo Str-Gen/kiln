@@ -201,6 +201,10 @@ Check each numerical contract for floating-point options such as
 | [Remove the last flag](dynamic-bitset.md#f366--remove-the-final-bit) | `example-bit-pop` |
 | [Keep a header while appending packed fields](dynamic-bitset.md#f367--append-packed-blocks) | `example-bit-append` |
 | [Test for shared positions across different lengths](dynamic-bitset.md#f368--detect-a-shared-bit) | `example-bit-intersects` |
+| [Relabel graph vertices](graph-copy.md#f369--relabel-the-full-graph) | `example-relabel-graph` |
+| [Copy a vertex selection](graph-copy.md#f370--copy-a-vertex-induced-subgraph) | `example-induced-graph` |
+| [Copy reachable rows](graph-copy.md#f371--copy-vertices-reachable-from-a-source) | `example-reachable-graph` |
+| [Transport graph properties](graph-copy.md#f372--transport-vertex-and-arc-properties) | `example-graph-properties` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
