@@ -24,6 +24,13 @@ Copyable and Deinitable.
   by unsigned bytes, shorter prefix before extensions. Empty
   prefix includes every key. An absent prefix gives an empty
   List. Prefixes ending inside an edge are valid.
+* `minimum()` and `maximum()` copy the first or last
+  `MapEntry(key, value)` in unsigned byte order and raise on an
+  empty map. `successor(key)` and `predecessor(key)` copy the
+  nearest entry strictly after or before the key, or return
+  None. The key need not be stored.
+* `search` and `delete` are textbook names for `get` and
+  `erase`.
 
 ## Compressed representation
 
@@ -88,6 +95,13 @@ edges into full copies of live keys. That stores every shared
 prefix once per key and is not used here. The
 [timings](horizon.md#d81) predate the gaps.
 
+Let R be the length of a returned key and A at most 256 the
+largest number of children of a node. In the worst case the
+minimum costs O(1+R), the maximum O(A(1+R)), the successor
+O(A(1+L)+R) and the predecessor O(A(1+L+R)), plus the value
+copy. The factor A comes from walking a sibling chain. Only
+branching nodes pay it, not every byte of a label.
+
 A subtree with K keys has O(1+K) nodes since all nonterminal
 branch points except possibly its root have degree at least
 two. Enumeration costs O(1+L+K+output bytes), constant traversal
@@ -98,11 +112,12 @@ Allocation must succeed. The fixed alphabet bounds sibling
 work, but long labels and dense sibling chains remain practical
 costs. No vector path is assumed for these variable walks.
 
-Six native cases compare ByteTrie queries and deletion,
+Eight native cases compare ByteTrie queries and deletion,
 including 720 insertion orders with aligned erasures and 4,096
 seeded operations (8101). Cut a 3,000-byte edge near its front,
 near its end and at random with 6,000 short edits, and bound every
-label buffer. Check arity, parent links, sibling
+label buffer. Compare neighbors of stored and absent keys with a
+scan of all keys. Check arity, parent links, sibling
 ordering, reachability and every free slot. Include all 256
 first-byte alternatives below a shared prefix, a 65,537-byte
 label, 2,048 nested prefix levels, nested Optional payloads,

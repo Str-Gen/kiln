@@ -59,12 +59,55 @@ def _audit[T: Copyable & Deinitable](t: RadixMap[T]) raises:
         assert_true(v)
 
 
+def _less(a: List[UInt8], b: List[UInt8]) -> Bool:
+    for i in range(min(len(a), len(b))):
+        if a[i] != b[i]:
+            return a[i] < b[i]
+    return len(a) < len(b)
+
+
+def _check_order(
+    t: RadixMap[Int], keys: List[List[UInt8]], probe: List[UInt8]
+) raises:
+    # Scan all stored keys without assuming that they are sorted.
+    var before = -1
+    var after = -1
+    for i in range(len(keys)):
+        if _less(keys[i], probe):
+            if before == -1 or _less(keys[before], keys[i]):
+                before = i
+        elif _less(probe, keys[i]):
+            if after == -1 or _less(keys[i], keys[after]):
+                after = i
+    var found = t.predecessor(probe)
+    assert_equal(Bool(found), before != -1)
+    if found:
+        assert_equal(found.value().key, keys[before])
+        assert_equal(found.value().value, t.get(keys[before]).value())
+    found = t.successor(probe)
+    assert_equal(Bool(found), after != -1)
+    if found:
+        assert_equal(found.value().key, keys[after])
+        assert_equal(found.value().value, t.get(keys[after]).value())
+
+
 def _check(t: RadixMap[Int], plain: ByteTrie[Int], k: List[UInt8]) raises:
     assert_equal(len(t), len(plain))
     assert_equal(t.get(k), plain.get(k))
     assert_equal(k in t, k in plain)
     assert_equal(t.longest_prefix_length(k), plain.longest_prefix_length(k))
     assert_equal(t.keys_with_prefix(k), plain.keys_with_prefix(k))
+    var keys = plain.keys_with_prefix([])
+    _check_order(t, keys, k)
+    if not len(keys):
+        with assert_raises():
+            _ = t.minimum()
+        with assert_raises():
+            _ = t.maximum()
+        return
+    assert_equal(t.minimum().key, keys[0])
+    assert_equal(t.maximum().key, keys[len(keys) - 1])
+    assert_equal(t.maximum().value, t.get(keys[len(keys) - 1]).value())
 
 
 def test_all_small_insertion_orders_and_edge_splits() raises:
@@ -134,6 +177,37 @@ def test_seeded_mutation_stream_against_uncompressed_trie() raises:
                     t.longest_prefix_length(probe),
                     plain.longest_prefix_length(probe),
                 )
+
+
+def test_neighbors_of_absent_keys_and_textbook_names() raises:
+    var state = UInt64(4077)
+    for size in [0, 1, 2, 3, 20, 200]:
+        var t = RadixMap[Int]()
+        var keys = List[List[UInt8]]()
+        for step in range(size + 500):
+            state = state * 6364136223846793005 + 1442695040888963407
+            var x = Int(state >> 33)
+            var k = List[UInt8]()
+            # Long runs of equal bytes make labels of several bytes.
+            for j in range(x % 6):
+                var byte = UInt8((x >> (8 + 2 * j)) & 3)
+                for _ in range(1 + (x >> (4 + j)) % 2):
+                    k.append(byte * 85)
+            if step < size:
+                if t.insert(Span(k), step):
+                    keys.append(k.copy())
+            else:
+                _check_order(t, keys, k)
+        for k in keys:
+            _check_order(t, keys, k)
+            assert_equal(t.search(k), t.get(k))
+            assert_equal(t.search(Span(k)), t.get(k))
+        if len(keys):
+            var probe = keys.pop()
+            assert_true(t.delete(Span(probe)))
+            assert_false(t.delete(probe))
+            _check_order(t, keys, probe)
+            _audit(t)
 
 
 def test_long_and_high_fanout_paths_reuse_slots() raises:
