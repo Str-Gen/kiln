@@ -5,7 +5,9 @@ and fixed arity ≥2. Ties are arbitrary. push consumes a key and
 returns a StableHandle. update consumes its replacement. erase and
 pop transfer keys out. peek copies the minimum. Empty peek/pop and
 foreign or stale handle updates and erases raise without changing
-the heap. contains is false on invalid handles.
+the heap. contains is false on invalid handles. insert, minimum,
+extract_min and delete are the textbook names for push, peek, pop and
+erase. decrease_key is an update that rejects a greater key.
 
 A fresh ArcPointer token serves as the generation at each push.
 Every swap rewrites both back pointers. Validate the position and

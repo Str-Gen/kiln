@@ -64,6 +64,14 @@ struct HandleHeap[T: Comparable & Copyable & Deinitable, arity: Int = 4](
         self._repair(len(self) - 1)
         return StableHandle(token^)
 
+    def insert(mut self, var key: Self.T) -> StableHandle:
+        """Add a key and return its handle, as push does. O(log(n+1))."""
+        return self.push(key^)
+
+    def minimum(self) raises -> Self.T:
+        """Copy the minimum in O(1), as peek does. Empty raises."""
+        return self.peek()
+
     def peek(self) raises -> Self.T:
         if not len(self):
             raise Error("empty heap")
@@ -75,6 +83,15 @@ struct HandleHeap[T: Comparable & Copyable & Deinitable, arity: Int = 4](
         var i = h._index[]
         self._data[i].key = key^
         self._repair(i)
+
+    def decrease_key(mut self, h: StableHandle, var key: Self.T) raises:
+        """Replace a key by one no greater. O(log(n+1)).
+
+        Reject an invalid handle or a greater key before mutation.
+        """
+        if self.contains(h) and self._data[h._index[]].key < key:
+            raise Error("decrease_key would increase the key")
+        self.update(h, key^)
 
     def _remove(mut self, i: Int) -> Self.T:
         if i != len(self) - 1:
@@ -89,6 +106,14 @@ struct HandleHeap[T: Comparable & Copyable & Deinitable, arity: Int = 4](
         if not self.contains(h):
             raise Error("invalid heap handle")
         return self._remove(h._index[])
+
+    def delete(mut self, h: StableHandle) raises -> Self.T:
+        """Transfer the named key, as erase does. O(log(n+1))."""
+        return self.erase(h)
+
+    def extract_min(mut self) raises -> Self.T:
+        """Transfer the minimum, as pop does. O(log(n+1)). Empty raises."""
+        return self.pop()
 
     def pop(mut self) raises -> Self.T:
         if not len(self):

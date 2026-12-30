@@ -59,5 +59,21 @@ def test_heap() raises:
     exercise[7]()
 
 
+def test_textbook_names() raises:
+    var heap = HandleHeap[Int]()
+    var a = heap.insert(7)
+    var b = heap.insert(9)
+    var c = heap.insert(5)
+    heap.decrease_key(b, 3)
+    with assert_raises():
+        heap.decrease_key(a, 8)
+    assert_equal(heap.minimum(), 3)
+    assert_equal(heap.delete(c), 5)
+    with assert_raises():
+        heap.decrease_key(c, 0)
+    assert_equal(heap.extract_min(), 3)
+    assert_equal(heap.extract_min(), 7)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
