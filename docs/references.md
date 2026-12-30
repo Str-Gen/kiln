@@ -11789,3 +11789,20 @@ where these squares overflow or underflow. Compare moderate
 inputs directly with the pinned standard library's `hypot`
 recurrence and use exact integer sums of squares and
 prescribed sixth corrections for the large values.
+
+For E315 use the first 4,096 E313 systems and both tolerances
+10⁻⁸. Carry a single controller per system through four
+accepted steps with a limit of 64 attempts. Compare each
+`try_step` to a width-eight controlled step with zero retries.
+Feed each solver its own next proposal. Count agreement
+requires identical decisions, cumulative acceptances,
+attempts and callback counts including the Jacobians.
+Check direction exactly and allow absolute 2×10⁻⁸ plus
+5×10⁻⁸ times the larger magnitude for each clock, proposal
+and solution component. Kiln uses the actual time difference
+and scaled RMS accumulation. The reference uses the proposed
+step in the equations and an unscaled sum. All 20,594
+attempts agreed, including 4,210 rejections. All 248,537
+values passed with differences at most 7.16×10⁻⁹.
+Resolution limits, tolerance changes and extreme predictors
+are covered separately by native tests.

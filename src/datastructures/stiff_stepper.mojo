@@ -5,6 +5,9 @@ from std.sys import size_of
 from .dense_matrix import MatrixView, LUFactorization
 from .time_stepping import (
     StepError,
+    ControlledStep,
+    StepStatus,
+    _interior_step,
     _initial,
     _next_time,
     _evaluate,
@@ -233,6 +236,63 @@ def _scaled_error(
     return abs(e) / scale
 
 
+struct _RosenbrockHistory(ImplicitlyCopyable):
+    """Previous accepted step and error, plus a rejection growth cap."""
+
+    var step: Float64
+    var error: Float64
+    var absolute: Float64
+    var relative: Float64
+    var rejected: Bool
+
+    def __init__(out self):
+        self.step = 0
+        self.error = 0
+        self.absolute = 0
+        self.relative = 0
+        self.rejected = False
+
+    def proposal(
+        mut self,
+        h: Float64,
+        ratio: Float64,
+        absolute: Float64,
+        relative: Float64,
+    ) -> Float64:
+        if (
+            absolute != self.absolute
+            or relative != self.relative
+            or (h > 0) != (self.step > 0)
+        ):
+            self.error = 0
+            self.rejected = False
+            self.absolute = absolute
+            self.relative = relative
+        var divisor = sqrt(sqrt(ratio)) / 0.9
+        if ratio > 1:
+            self.rejected = True
+            if self.error == 0:
+                # Remember the sign even before the first acceptance.
+                self.step = h
+            return h / min(Float64(5), divisor)
+        if self.error > 0 and ratio > 0:
+            # sqrt(ratio / sqrt(error)) avoids squaring a tiny ratio.
+            var factor = sqrt(ratio / sqrt(self.error))
+            var scale = self.step / h
+            var predicted = scale * factor
+            if not isfinite(scale) and factor < 1:
+                predicted = (self.step * factor) / h
+            divisor = max(divisor, predicted / 0.9)
+        divisor = min(Float64(5), max(Float64(1) / 6, divisor))
+        if self.rejected:
+            divisor = max(divisor, Float64(1))
+        self.step = h
+        self.error = max(ratio, Float64(0.01))
+        self.rejected = False
+        var next_step = h / divisor
+        return next_step if next_step != 0 and isfinite(next_step) else h
+
+
 struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
     """Own a finite binary64 state and dense Jacobian workspace.
 
@@ -257,6 +317,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
     var _estimated: Bool
     var _pending: Bool
     var _other_time: Float64
+    var _history: _RosenbrockHistory
 
     def __init__(
         out self, time: Float64, state: ImmSpan[Float64, _]
@@ -277,6 +338,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         self._rhs = List[Float64](length=n, fill=0)
         self._stages = Self.Rates(fill=List[Float64]())
         self._other_time = time
+        self._history = _RosenbrockHistory()
         self._estimated = False
         self._pending = False
 
@@ -464,6 +526,7 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         one. Make k+1 derivative calls and one Jacobian call. Raise
         nonconvergence on exhaustion. O(n**3+k*n**2) plus callbacks.
         """
+        self.reset_controller()
         self._estimated = False
         self._pending = False
         _check_tolerances(absolute_tolerance, relative_tolerance)
@@ -570,6 +633,17 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         inspection, acceptance or replacement. O(n**3) work plus
         callbacks and O(n**2) storage including the pivoted LU.
         """
+        self.reset_controller()
+        return self._rosenbrock_trial(system, jacobian, step)
+
+    def _rosenbrock_trial(
+        mut self,
+        system: Some[def(Float64, List[Float64], mut List[Float64])],
+        jacobian: Some[
+            def(Float64, List[Float64], mut List[Float64], mut List[Float64])
+        ],
+        step: Float64,
+    ) raises StepError -> Int:
         self._estimated = False
         self._pending = False
         var target = _next_time(self._time, step)
@@ -655,3 +729,71 @@ struct StiffStepper[width: Int = 1](Copyable, Movable, Sized):
         self._estimated = True
         self._pending = True
         return 6
+
+    def reset_controller(mut self):
+        """Clear feedback in O(1), retaining endpoints, stages and any trial.
+
+        Use when changing the differential equation or its parameters.
+        Direction or tolerance changes reset the history automatically.
+        """
+        self._history = _RosenbrockHistory()
+
+    def controlled_step(
+        mut self,
+        system: Some[def(Float64, List[Float64], mut List[Float64])],
+        jacobian: Some[
+            def(Float64, List[Float64], mut List[Float64], mut List[Float64])
+        ],
+        step: Float64,
+        *,
+        absolute_tolerance: Float64 = 1e-8,
+        relative_tolerance: Float64 = 1e-8,
+        max_retries: Int = 8,
+    ) raises StepError -> ControlledStep:
+        """Commit one Rosenbrock step iff its scaled RMS is at most one.
+
+        Use the trial callback and rms_error tolerance contracts. Keep
+        the system fixed across retries and reset_controller if changing
+        it later. Permit 0 through Int.max//6-1 retries after the first
+        trial. Each trial uses six system and one Jacobian evaluations.
+        Invalidate any old estimate. On rejection keep the old state and
+        time and try a shorter step until exhausted or out of distinct
+        endpoints. Failures propagate without undoing callback effects.
+
+        O(attempts*n**3) work plus callbacks, O(n**2) workspace.
+        """
+        self._estimated = False
+        self._pending = False
+        _check_tolerances(absolute_tolerance, relative_tolerance)
+        if max_retries < 0 or max_retries >= Int.max // 6:
+            raise StepError.invalid_budget()
+        var proposal = step
+        var attempts = 0
+        while True:
+            _ = self._rosenbrock_trial(system, jacobian, proposal)
+            attempts += 1
+            var h = self._other_time - self._time
+            var ratio = self.rms_error(absolute_tolerance, relative_tolerance)
+            proposal = self._history.proposal(
+                h, ratio, absolute_tolerance, relative_tolerance
+            )
+            if ratio <= 1:
+                self.accept()
+                return ControlledStep(
+                    StepStatus.accepted,
+                    h,
+                    proposal,
+                    ratio,
+                    attempts,
+                    6 * attempts,
+                )
+            proposal = _interior_step(self._time, self._other_time, h, proposal)
+            self.discard()
+            if proposal == 0 or attempts > max_retries:
+                var status = (
+                    StepStatus.resolution_limit if proposal
+                    == 0 else StepStatus.exhausted
+                )
+                return ControlledStep(
+                    status, h, proposal, ratio, attempts, 6 * attempts
+                )

@@ -93,3 +93,58 @@ Only the list allocates O(n) output. Use
 [ordered norm and extreme-scale tests](../tests/test_rosenbrock_error.mojo)
 and `pixi run example-rosenbrock-error` for the
 [comparison of the two norms](../examples/rosenbrock_error.mojo).
+
+## E315 · Bounded retries
+
+Use `controlled_step(system,jacobian,h)` for a single
+adaptive advance. Supply the trial callbacks, the initial
+signed step and optional keywords `absolute_tolerance`,
+`relative_tolerance` (both default 10⁻⁸) and `max_retries`
+(default 8). First check the tolerances as for RMS, then
+require 0 ≤ max_retries < Int.max // 6 or raise
+`StepError.invalid_budget()`. Use the same equation
+throughout the retries. Call `reset_controller()` before
+changing equations or parameters. It clears feedback in
+O(1) without altering the solution, trial or estimate.
+A change of direction or tolerances also clears feedback.
+Manual trials, fixed advances and implicit Euler attempts
+start a new history.
+
+Each attempt computes the trial and its RMS error e.
+Accept exactly when e ≤ 1. The returned `ControlledStep`
+contains the final actual signed increment `step`, signed
+proposal `next_step`, final RMS `error_ratio`, `attempts`,
+system `evaluations` and one of three statuses.
+
+| Status | Effect |
+|---|---|
+| `accepted` | Advance once, retaining the stage solves and estimate. Use the proposal as a starting step for the next call. |
+| `exhausted` | Leave time and state unchanged. A smaller proposal is available for a new attempt. |
+| `resolution_limit` | Leave time and state unchanged. No shorter step was found. The proposal is zero. |
+
+Use the positive divisor e^(1/4) / 0.9. On acceptance
+after a previous success with step g and stored error r,
+also compute (g/h) sqrt(e / sqrt(r)) / 0.9. Take the larger
+divisor, clamp to [1/6,5] and divide h by it. The nested
+roots avoid squaring a tiny error. Store r = max(e,0.01)
+only after success. A rejection prevents growth at the next
+success, including across exhausted calls. If the accepted
+proposal overflows or rounds to zero, retain h. The caller
+must still check domain boundaries and clock range.
+
+On rejection discard the trial. If the proposed endpoint
+rounds to either end, try its next representable neighbor
+toward the other end. Retry only with a distinct clock and
+a strictly smaller time difference. Stop after at most
+1 + max_retries attempts. The loop performs six derivative
+calls and one Jacobian call per complete attempt, taking
+O(attempts n³) work plus callbacks and O(n²) workspace.
+Trial errors propagate immediately. Failed calls preserve
+accepted state and time, clear pending stages and retain
+feedback from any completed rejections. Effects of callback
+calls persist.
+
+Run `pixi run test-rosenbrock-control` for the
+[feedback, rollback and convergence checks](../tests/test_rosenbrock_control.mojo)
+and `pixi run example-rosenbrock-control` for a
+[bounded advance to a final time](../examples/rosenbrock_control.mojo).
