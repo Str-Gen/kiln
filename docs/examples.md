@@ -218,6 +218,10 @@ Check each numerical contract for floating-point options such as
 | [Recover a periodic delay](circular-transforms.md) | `example-circular-correlation` |
 | [Match a finite template](circular-transforms.md) | `example-linear-correlation` |
 | [Separate DC and Nyquist energy](circular-transforms.md) | `example-energy-spectrum` |
+| [Group hours into six-hour blocks](mixed-transforms.md) | `example-mixed-coarsen` |
+| [Count a trailing partial group](mixed-transforms.md) | `example-mixed-rebin` |
+| [Transfer to channel-major storage](mixed-transforms.md) | `example-mixed-permutation` |
+| [Merge two independent shards](mixed-transforms.md) | `example-mixed-merge` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |
