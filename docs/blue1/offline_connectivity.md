@@ -23,13 +23,6 @@ follows the native containers.
 
 ## Proof and review
 
-Use the [rollback forest](../rollback-disjoint-set.md), extending
-the union-by-size argument of CLRS 4th ed., §19.3. Path compression
-would introduce unlogged parent changes. Each successful join saves
-the two roots and the child's old size. Undoing in reverse restores
-both roots and the component count. Even a deep traversal needs at
-most n−1 simultaneous successful joins for n positive.
-
 Map each canonical endpoint pair to its current interval and positive
 multiplicity using OrderedMap. Count only query positions when
 recording interval endpoints. Start at the next query when the first
@@ -38,26 +31,34 @@ An unclosed interval ends after the final query. This gives exactly
 the active query set even for many updates between queries. Validate
 all removals, including loops and logs with no queries.
 
-Place each nonloop interval in a binary time tree over the Q queries,
-padding to a power of two. At each level take the unmatched first
-and last nodes and move the aligned interior up one level. The
-disjoint chosen subtrees cover the interval exactly once. On entry
-to each node save the current rollback depth and join its edges.
-The path to a leaf therefore represents precisely that query's
-connectivity. Return from each node by restoring its saved depth.
-Left-first traversal reports answers in the original order.
+Halve the query range repeatedly and contract the graph on the way.
+In a range of queries, an edge alive throughout can be joined for good.
+Then only vertices with a query or with an edge that starts or stops
+inside the range can still matter. Drop all others, adding them to the
+component count. Each kept vertex remembers how many input vertices it
+stands for. A range with q queries and p edge ends inside keeps O(q+p)
+vertices and edges, and its two halves are built from it by a linear
+search. The ranges on one level are disjoint, so a level costs
+O(Q+I) for Q queries and I nonempty nonloop lifetimes. A range of one
+query has no edges left and reads its answer directly. Waiting right
+halves are contracted before the left half is searched. They cover
+disjoint queries, so together they use linear space.
 
-For T events, A additions, P peak distinct active pairs, I nonempty
-nonloop lifetimes and H stored interval references, H is
-O(I log(Q+2)). Allow O(log(Q+2)) index steps even for a long
-interval covered by one aligned node. The total time is
-O(1+n+T log(P+2)+I log(Q+2)+(Q+H) log(n+2)).
-The space bound including results is O(1+n+P+A+Q+H), with
-O(log(Q+2)) recursive frames. If Q=0, skip the forest and tree.
-Check the largest rollback buffer before allocation, reserve A
-intervals, and require room for 4Q List descriptors. This also covers
-the smaller Q-answer buffer on this layout. A tree row stores at most
-A Int indices, with doubled capacity bounded by the lifetime budget.
+Ranges with at most 8192 queries and lifetimes use a faster method with
+a logarithmic factor bounded by that constant. Place each lifetime in a
+binary time tree, taking unmatched first and last nodes on each level.
+On entry to a node join its edges in a forest with union by vertex count
+but no path compression. The path to a leaf then represents exactly that
+query's connectivity. Undo the joins on leaving. This is the scheme of
+the [rollback forest](../rollback-disjoint-set.md), extending the
+union-by-size argument of CLRS 4th ed., §19.3, with a second sum for
+the input vertices. Both methods report answers in the original order.
+
+For T events, A additions and P peak distinct active pairs, the total
+time is O(1+n+T log(P+2)+(Q+I) log(Q+2)). The space bound including
+results is O(1+n+P+A+Q). Recursion occurs only inside the small ranges,
+with at most 14 frames. If Q=0, skip both methods. Check the vertex,
+answer and lifetime buffers before allocation.
 
 Enumerate all 59,049 five-operation words over three nonloop pairs
 and the three operations, retaining every legal trace and an isolate.
@@ -65,5 +66,7 @@ Rebuild by BFS on a raw edge multiset for each query. Include 2,049
 seeded events with loops and reopened intervals (seed 3001), 8,192
 parallel copies removed one by one and every possible single break
 and restoration of a 4,099-vertex chain. Check late invalid removals
-and vertex and array bounds. The [external replay](horizon.md#d30)
-uses snapshot connectivity.
+and vertex and array bounds. Run the same models with the contraction
+down to single queries, and compare both methods on larger logs. The
+[external replay](horizon.md#d30) uses snapshot connectivity. Its
+timings describe the earlier version with one rollback forest.

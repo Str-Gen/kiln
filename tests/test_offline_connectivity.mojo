@@ -2,18 +2,33 @@ from std.collections import Deque
 from std.sys import size_of
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 from datastructures import (
+    ConnectivityAnswer,
     ConnectivityEvent,
     ConnectivityOp,
     RollbackDisjointSet,
     offline_connectivity,
 )
 
+from datastructures.offline_connectivity import _offline_connectivity
+
 comptime E = ConnectivityEvent
 comptime Op = ConnectivityOp
 
 
+def _same(a: List[ConnectivityAnswer], b: List[ConnectivityAnswer]) raises:
+    assert_equal(len(a), len(b))
+    for i in range(len(a)):
+        assert_equal(a[i].time, b[i].time)
+        assert_equal(a[i].connected, b[i].connected)
+        assert_equal(a[i].size_u, b[i].size_u)
+        assert_equal(a[i].size_v, b[i].size_v)
+        assert_equal(a[i].component_count, b[i].component_count)
+
+
 def _check(n: Int, events: List[E]) raises:
     var answers = offline_connectivity(n, events)
+    _same(answers, _offline_connectivity[0](n, events))
+    _same(answers, _offline_connectivity[4](n, events))
     var live = List[Tuple[Int, Int]]()
     var q = 0
     for t in range(len(events)):
@@ -173,6 +188,41 @@ def test_long_path_split_and_restore() raises:
         assert_equal(result[2 * k].connected, True)
         assert_equal(result[2 * k].size_u, n)
         assert_equal(result[2 * k].component_count, 1)
+
+
+def test_contraction_and_undo_agree_on_larger_logs() raises:
+    # Batches of updates between queries, loops, isolates, edges alive for
+    # the whole log and a single query after many updates.
+    var state = UInt64(3002)
+    for shape in range(4):
+        for n in [2, 9, 40, 300]:
+            var log = List[E]()
+            var live = List[Tuple[Int, Int]]()
+            if shape == 3:
+                for i in range(n - 1):
+                    log.append(E(Op.add, i, i + 1))
+            for i in range(900):
+                state = state * 6364136223846793005 + 1442695040888963407
+                var x = Int(state >> 33)
+                var a = x % n
+                var b = (x >> 9) % n
+                var ask = i % 2 == 0
+                if shape == 1:
+                    ask = i % 90 == 0
+                elif shape == 2:
+                    ask = i == 899
+                if ask:
+                    log.append(E(Op.query, a, b))
+                elif live and (x >> 20) % 5 < 2:
+                    var old = live.pop((x >> 5) % len(live))
+                    log.append(E(Op.remove, old[1], old[0]))
+                else:
+                    live.append((a, b))
+                    log.append(E(Op.add, a, b))
+            _check(n, log)
+            _same(
+                offline_connectivity(n, log), _offline_connectivity[64](n, log)
+            )
 
 
 def main() raises:
