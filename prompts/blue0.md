@@ -17,7 +17,9 @@ The merged baseline contains all 128 C assignments. Verify this against
 Resume the first unfinished item in [F001–F040](f-series.md),
 then continue into [F041–F080](f-continuation.md),
 [F081–F120](f-next.md), [F121–F168](f-extensions.md) and
-[F169–F208](f-adapters.md).
+[F169–F208](f-adapters.md). For the 14-hour queue use the
+[persistent waves](persistent.md#blue0--24-waves) followed by the
+[blue0 continuation](f-persistent.md).
 For an older checkout still missing C work, finish those IDs in order first.
 
 For the older work see the [Horizon audit and verification rules](horizon/README.md)
