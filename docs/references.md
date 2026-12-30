@@ -10657,3 +10657,20 @@ partitions. For instance, Boost `match_posix` gives the first
 group in `(a|aa)(a?)` both bytes of `aa`. Boost's ordinary mode
 can also report a final empty iteration for `(a*)*` on `aaa`.
 That nullable loop is checked independently in the native suite.
+
+F231 uses [regex_iterator.hpp](https://github.com/boostorg/regex/blob/a640597d6e118bf76ca2067b629fa1336f58409a/include/boost/regex/v5/regex_iterator.hpp)
+with the default grammar, `match_posix | match_single_line`, and
+the same byte offsets and absent sentinel as F230. Compare *all*
+disjoint hits, including empty ones, on each ternary word through
+length six. All 13,116 sequences agreed for these patterns without
+conflicting subgroup priorities.
+
+```text
+a(b)?(c*)    (a)?(b*)      (a)|(ab)     (^a)|(b$)|(a)
+((a)?b)*     ((a)|(b))+    (a*)(b*)(c?) (a?)(b?)
+(b$)|(^a)    (b(a?)c)      ((ab)|(ba))* ((a*)b)?
+```
+
+For `a(b)?(c*)` the native suite also uses pinned String.find on
+the leading literal followed by an independent optional and run
+scan. Check every possible starting position.

@@ -61,3 +61,28 @@ threads. For s instructions, g groups and peak w consuming paths
 at one position, a length-n match takes O((n+1)(s+1+gw)) time and
 O(s+1+gw) auxiliary space. Here w ≤ s. The stack and rollback logs
 are bounded by s. There is no recursive backtracking.
+
+## F231 · Optional groups in searches
+
+[Example](../examples/regex_optional.mojo) · [Tests](../tests/test_regex_optional.mojo)
+
+`capture_first(data, start=0)` returns a single optional match.
+`capture_all(data, start=0)` returns an owned list of disjoint matches.
+Both accept byte spans and string spans. They select exactly the same
+outer ranges as [find_first and find_all](byte-regex.md#searching-and-replacing).
+Use absolute offsets even when starting later. An invalid start or
+unsuccessful search returns None or an empty list. A nullable pattern
+can produce one empty match on empty input.
+
+Only after choosing the leftmost-longest outer span does the engine
+resolve its subexpressions. It applies the original absolute anchors
+and the F230 priority rule within those boundaries. A group never
+entered has no span. An entered group consuming zero bytes has a
+present span with equal endpoints. Reset participation between hits.
+A group that participated in one hit cannot leak into the next.
+
+For n input bytes use the F230 bounds plus the ordinary search cost.
+The disjoint intervals consume at most n bytes in total and there
+are at most n+1 results. For h hits, all-match extraction adds
+O(h(g+1)) result storage and O(n+1) scratch for the search. It reuses
+the capture banks across hits.

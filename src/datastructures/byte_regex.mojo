@@ -17,7 +17,7 @@ from ._regex_compile import (
     _ACCEPT,
 )
 from .byte_split import ByteRange
-from ._regex_capture import RegexMatch, _capture
+from ._regex_capture import RegexMatch, _CaptureWorkspace
 from ._lane_search import _Equals, _find_lane
 
 
@@ -210,7 +210,8 @@ struct ByteRegex(Copyable, Movable):
             if self.full_match(data):
                 return RegexMatch(hit, [])
             return None
-        return _capture(self._forward, self.group_count(), data, hit)
+        var work = _CaptureWorkspace(self._forward, self.group_count())
+        return work.run(self._forward, data, hit)
 
     def capture_full(self, data: StringSpan) -> Optional[RegexMatch]:
         """Capture the whole UTF-8 byte sequence under the byte-span rules."""
@@ -284,6 +285,54 @@ struct ByteRegex(Copyable, Movable):
     def find_all(self, data: StringSpan, start: Int = 0) -> List[ByteRange]:
         """Find disjoint matches in UTF-8 bytes."""
         return self.find_all(data.as_bytes(), start)
+
+    def capture_first(
+        self, data: ImmSpan[UInt8, _], start: Int = 0
+    ) -> Optional[RegexMatch]:
+        """Capture the leftmost-longest hit. Invalid starts and misses give None.
+
+        Return owned absolute spans. Same costs as capture_full, plus
+        find_first. Empty matches and absolute anchors follow find_first.
+        """
+        if case .some(hit) = self.find_first(data, start):
+            if not self.group_count():
+                return RegexMatch(hit, [])
+            var work = _CaptureWorkspace(self._forward, self.group_count())
+            return work.run(self._forward, data, hit)
+        return None
+
+    def capture_first(
+        self, data: StringSpan, start: Int = 0
+    ) -> Optional[RegexMatch]:
+        """Search UTF-8 bytes under the byte-span capture_first rules."""
+        return self.capture_first(data.as_bytes(), start)
+
+    def capture_all(
+        self, data: ImmSpan[UInt8, _], start: Int = 0
+    ) -> List[RegexMatch]:
+        """Own all disjoint captures, following find_all even for empty hits.
+
+        Invalid starts return no hits. Add capture_full costs to find_all
+        plus O(h(g+1)) owned output for h hits with g groups.
+        """
+        var hits = self.find_all(data, start)
+        var result = List[RegexMatch](capacity=len(hits))
+        if not len(hits):
+            return result^
+        if not self.group_count():
+            for hit in hits:
+                result.append(RegexMatch(hit, []))
+        else:
+            var work = _CaptureWorkspace(self._forward, self.group_count())
+            for hit in hits:
+                # The reverse scan accepts exactly the forward language.
+                var found = work.run(self._forward, data, hit)
+                result.append(found.take())
+        return result^
+
+    def capture_all(self, data: StringSpan, start: Int = 0) -> List[RegexMatch]:
+        """Capture on UTF-8 bytes under the byte-span capture_all rules."""
+        return self.capture_all(data.as_bytes(), start)
 
     def replace(
         self,
