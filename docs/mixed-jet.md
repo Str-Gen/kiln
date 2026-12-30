@@ -73,3 +73,40 @@ cubic, a rational function, arbitrary prior curvature and a Taylor
 expansion along 81 directions through a two-variable expression.
 They also cover zero denominators and derivative overflow with
 finite primal results.
+
+## E287 · Composition
+
+For a smooth scalar function f and jet x, `x.compose[Rule]()`
+calls `Rule.evaluate[width](x.value())` once. Implement
+`UnarySecondDerivative` with a pure static method returning the
+value f(x), slope s and second derivative c in independent
+Float64 vectors. Validate the differentiable domain in the rule
+and raise a `DifferentiationError` on failure. All three returned
+vectors must be finite even for zero input directions. The
+ordinary chain rule applied twice gives
+
+    zᵢ  = s xᵢ
+    zᵢⱼ = s xᵢⱼ + c xᵢ xⱼ.
+
+The same recurrence powers `exp()`, `sin()`, `cos()` and
+`sincos()`. The last returns two owned jets from one sine and
+one cosine evaluation. Use radians. `log()` and `sqrt()` require
+strictly positive inputs even for a constant. For natural log
+use xzᵢ = xᵢ and xzᵢⱼ = xᵢⱼ − zᵢxⱼ. For square root
+use 2zzᵢ = xᵢ and 2zzᵢⱼ = xᵢⱼ − 2zᵢzⱼ. These formulas follow
+by differentiation and avoid forming the local second derivative
+in isolation. A tiny argument with proportionally tiny seeds can
+have finite propagated derivatives.
+
+Each operation returns an independent result with O(d²) work and
+space beyond the primitive evaluation. Domain errors propagate.
+Nonfinite outputs or derivatives raise `nonfinite_result()`.
+The formulas use ordinary lane arithmetic. Products can underflow
+or overflow before a later rescaling.
+
+Run `pixi run test-mixed-composition` and
+`pixi run example-mixed-composition`. The
+[tests](../tests/test_mixed_composition.mojo) compare with pinned
+stdlib elementary functions and analytic derivatives, a quartic
+policy, 81 Taylor directions and a subnormal input of 1e−310.
+The example supplies a cubic.

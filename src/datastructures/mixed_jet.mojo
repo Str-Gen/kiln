@@ -1,7 +1,29 @@
 """Second-order forward differentiation. See docs/mixed-jet.md."""
 
 from std.collections import Array
+from std.math import exp as _exp
+from std.math import log as _log
+from std.math import sqrt as _sqrt
+from std.math import sin as _sin
+from std.math import cos as _cos
 from ._differentiation import DifferentiationError, _check_input, _checked
+
+
+trait UnarySecondDerivative:
+    """Supply a pure twice differentiable primitive for independent lanes.
+
+    Return the value, first and second derivatives in that order. Reject
+    inputs outside the differentiable domain. Use the same rule for every
+    width. The caller checks all three results for finiteness.
+    """
+
+    @staticmethod
+    def evaluate[
+        width: Int
+    ](x: SIMD[.float64, width]) raises DifferentiationError -> Tuple[
+        SIMD[.float64, width], SIMD[.float64, width], SIMD[.float64, width]
+    ]:
+        ...
 
 
 struct MixedJet[dimension: Int, width: Int = 1](Copyable, Movable):
@@ -170,5 +192,86 @@ struct MixedJet[dimension: Int, width: Int = 1](Copyable, Movable):
                 h -= z._first[i] * rhs._first[j]
                 h -= z._first[j] * rhs._first[i]
                 z._second[k] = _checked(h / rhs._value)
+                k += 1
+        return z^
+
+    def _chain(
+        self, value: Self.Vector, slope: Self.Vector, curvature: Self.Vector
+    ) raises DifferentiationError -> Self:
+        var z = Self(_checked(value))
+        _ = _checked(slope)
+        _ = _checked(curvature)
+        var k = 0
+        for i in range(Self.dimension):
+            z._first[i] = _checked(slope * self._first[i])
+            var outer = curvature * self._first[i]
+            for j in range(i + 1):
+                z._second[k] = _checked(
+                    slope * self._second[k] + outer * self._first[j]
+                )
+                k += 1
+        return z^
+
+    def compose[
+        Rule: UnarySecondDerivative
+    ](self) raises DifferentiationError -> Self:
+        """Evaluate Rule once and propagate both derivatives in O(d²) extra work.
+
+        Propagate domain errors. Require all returned lanes finite, even
+        for a zero direction. Reject nonfinite derivative results.
+        """
+        var y, s, c = Rule.evaluate(self._value)
+        return self._chain(y, s, c)
+
+    def exp(self) raises DifferentiationError -> Self:
+        """Compute the exponential in O(d²). Reject overflow."""
+        var y = _exp(self._value)
+        return self._chain(y, y, y)
+
+    def sin(self) raises DifferentiationError -> Self:
+        """Compute sine in radians in O(d²). Reject derivative overflow."""
+        var s = _sin(self._value)
+        return self._chain(s, _cos(self._value), -s)
+
+    def cos(self) raises DifferentiationError -> Self:
+        """Compute cosine in radians in O(d²). Reject derivative overflow."""
+        var c = _cos(self._value)
+        return self._chain(c, -_sin(self._value), -c)
+
+    def sincos(self) raises DifferentiationError -> Tuple[Self, Self]:
+        """Share sine and cosine values in O(d²), with angles in radians."""
+        var s = _sin(self._value)
+        var c = _cos(self._value)
+        return self._chain(s, c, -s), self._chain(c, -s, -c)
+
+    def log(self) raises DifferentiationError -> Self:
+        """Natural log in O(d²). Require strictly positive values in every lane.
+        """
+        if self._value.le(0).reduce_or():
+            raise DifferentiationError.domain_error()
+        var z = Self(_checked(_log(self._value)))
+        var k = 0
+        for i in range(Self.dimension):
+            z._first[i] = _checked(self._first[i] / self._value)
+            for j in range(i + 1):
+                # Differentiate x * z_i = x_i without forming 1/x².
+                var h = self._second[k] - z._first[i] * self._first[j]
+                z._second[k] = _checked(h / self._value)
+                k += 1
+        return z^
+
+    def sqrt(self) raises DifferentiationError -> Self:
+        """Positive square root in O(d²). Require strictly positive input."""
+        if self._value.le(0).reduce_or():
+            raise DifferentiationError.domain_error()
+        var z = Self(_checked(_sqrt(self._value)))
+        var twice = 2 * z._value
+        var k = 0
+        for i in range(Self.dimension):
+            z._first[i] = _checked(self._first[i] / twice)
+            for j in range(i + 1):
+                # Differentiate z² = x and subtract both cross terms.
+                var term = z._first[i] * z._first[j]
+                z._second[k] = _checked((self._second[k] - term - term) / twice)
                 k += 1
         return z^

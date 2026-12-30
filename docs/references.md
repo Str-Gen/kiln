@@ -11230,3 +11230,10 @@ and (xy+x²)/(x²+y²+1) with the stated tolerance. All 49,152
 polynomial fields agreed exactly. Across the 98,304 rational
 fields the respective maximum absolute differences were
 8.89e−16 and 4.45e−16 rounded upward.
+
+For E287 let u = xy+x+7. Compare exp(xy), log(u), sqrt(u), sin(u),
+cos(u) and sin(xy)exp(x+y)+sqrt(log(u)). All 294,912 fields met
+the budget. Maximum absolute differences in order were below
+2.85e−14, 8.89e−16, 3.34e−16, 8.89e−16, 8.89e−16 and 2.85e−14.
+A negative compilation probe rejected a first-order primitive in
+place of a second-order rule.
