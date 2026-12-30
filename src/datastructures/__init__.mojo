@@ -992,7 +992,7 @@ from .string_pool import StringID, StringPool
 from .bloom_filter import BloomFilter
 from .undirected_components import UndirectedEdge, connected_components
 from .bipartite import BipartiteResult, bipartite
-from .dag_paths import dag_paths
+from .dag_paths import dag_paths, dag_shortest_paths
 from .prim import prim
 from .split_interval_set import SplitIntervalSet
 from .split_interval_map import SplitIntervalMap

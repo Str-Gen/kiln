@@ -5,7 +5,12 @@ from std.testing import (
     assert_true,
     assert_false,
 )
-from datastructures import WeightedEdge, dag_paths, bellman_ford
+from datastructures import (
+    WeightedEdge,
+    dag_paths,
+    bellman_ford,
+    dag_shortest_paths,
+)
 
 
 def walk(edges: List[WeightedEdge], u: Int, v: Int) -> Int64:
@@ -32,6 +37,10 @@ def test_all() raises:
         for s in range(4):
             var r = dag_paths(4, edges, s)
             var b = bellman_ford(4, edges, s)
+            var named = dag_shortest_paths(4, edges, s)
+            assert_equal(named.distances, r.distances)
+            assert_equal(named.reachable, r.reachable)
+            assert_equal(named.parent_edges, r.parent_edges)
             assert_equal(r.reachable, b.reachable)
             assert_equal(r.distances, b.distances)
             for v in range(4):
@@ -48,6 +57,11 @@ def test_all() raises:
                         total += edge.weight
                         x = edge.source
                     assert_equal(total, want)
+                    var path = r.path_to(v)
+                    assert_equal(path[0], s)
+                    for i in range(1, len(path)):
+                        assert_equal(r.parents[path[i]], path[i - 1])
+                    assert_equal(path[len(path) - 1], v)
 
 
 def test_limits() raises:

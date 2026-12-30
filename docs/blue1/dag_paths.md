@@ -1,6 +1,7 @@
 # B15 · dag paths
 
-dag_paths(n, edges, source) borrows directed WeightedEdges. Return an
+dag_shortest_paths(n, edges, source), also available as dag_paths,
+borrows directed WeightedEdges. Return an
 owned BellmanFordResult with has_negative_cycle false, reachable flags,
 zero for unreachable distances and −1 for absent parent and edge IDs.
 Signed weights and parallel arcs are valid. Invalid sizes or endpoints,

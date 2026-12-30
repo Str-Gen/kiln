@@ -8,6 +8,17 @@ from .weighted_graph_algorithms import (
 )
 
 
+def dag_shortest_paths(
+    n: Int, edges: List[WeightedEdge], source: Int
+) raises -> BellmanFordResult:
+    """Single-source shortest paths in a DAG, as in CLRS §22.2.
+
+    The same as dag_paths, including O(V+E+1) worst-case time and space
+    and the error for any cycle.
+    """
+    return dag_paths(n, edges, source)
+
+
 def dag_paths(
     n: Int, edges: List[WeightedEdge], source: Int
 ) raises -> BellmanFordResult:
