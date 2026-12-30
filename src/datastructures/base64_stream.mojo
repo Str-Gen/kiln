@@ -3,6 +3,16 @@ from std.collections import ImmSpan, MutSpan
 from .byte_stream import ByteStreamError, StreamProgress
 
 
+enum Base64Alphabet(Equatable, ImplicitlyCopyable, Writable):
+    """Standard (+ and /) or URL-safe (- and _) final symbols."""
+
+    case standard
+    case url
+
+    def __eq__(self, other: Self) -> Bool:
+        return self._get_enum_discriminant() == other._get_enum_discriminant()
+
+
 struct _Pending(Copyable, Movable):
     # At most one group of output waits for space in the next window.
     var data: SIMD[DType.uint8, 4]
@@ -24,18 +34,23 @@ struct _Pending(Copyable, Movable):
             self.first += 1
 
 
-def _symbol(index: UInt32) -> UInt8:
+def _symbol[alphabet: Base64Alphabet](index: UInt32) -> UInt8:
     if index < 26:
         return UInt8(index + 65)
     if index < 52:
         return UInt8(index + 71)
     if index < 62:
         return UInt8(index - 4)
-    return 43 if index == 62 else 47
+    comptime if alphabet == Base64Alphabet.url:
+        return 45 if index == 62 else 95
+    else:
+        return 43 if index == 62 else 47
 
 
-struct Base64Encoder(Copyable, Movable):
-    """Standard padded encoder. Copies snapshot input, output and closing state.
+struct Base64Encoder[alphabet: Base64Alphabet = Base64Alphabet.standard](
+    Copyable, Movable
+):
+    """Padded encoder. Copies snapshot input, output and closing state.
 
     O(1) storage. Use disjoint input and output windows. No span is retained.
     """
@@ -60,12 +75,14 @@ struct Base64Encoder(Copyable, Movable):
         var bits = self._bits << UInt32(8 * (3 - self._count))
         self._pending.first = 0
         self._pending.end = 4
-        self._pending.data[0] = _symbol(bits >> 18)
-        self._pending.data[1] = _symbol((bits >> 12) & 63)
+        self._pending.data[0] = _symbol[Self.alphabet](bits >> 18)
+        self._pending.data[1] = _symbol[Self.alphabet]((bits >> 12) & 63)
         self._pending.data[2] = (
-            _symbol((bits >> 6) & 63) if self._count >= 2 else 61
+            _symbol[Self.alphabet]((bits >> 6) & 63) if self._count >= 2 else 61
         )
-        self._pending.data[3] = _symbol(bits & 63) if self._count == 3 else 61
+        self._pending.data[3] = (
+            _symbol[Self.alphabet](bits & 63) if self._count == 3 else 61
+        )
         self._count = 0
         self._bits = 0
 
@@ -120,21 +137,25 @@ union Base64Error(Equatable, ImplicitlyCopyable, Writable):
     case closed()
 
 
-def _value(c: UInt8) -> Int:
+def _value[alphabet: Base64Alphabet](c: UInt8) -> Int:
     if 65 <= c <= 90:
         return Int(c) - 65
     if 97 <= c <= 122:
         return Int(c) - 71
     if 48 <= c <= 57:
         return Int(c) + 4
-    if c == 43:
+    comptime FIRST: UInt8 = 45 if alphabet == Base64Alphabet.url else 43
+    comptime SECOND: UInt8 = 95 if alphabet == Base64Alphabet.url else 47
+    if c == FIRST:
         return 62
-    if c == 47:
+    if c == SECOND:
         return 63
     return -1
 
 
-struct Base64Decoder(Copyable, Movable):
+struct Base64Decoder[alphabet: Base64Alphabet = Base64Alphabet.standard](
+    Copyable, Movable
+):
     """Strict padded Base64 with bounded output and absolute input offsets.
 
     Copies snapshot all state in O(1). Spans must be disjoint and are
@@ -211,7 +232,7 @@ struct Base64Decoder(Copyable, Movable):
                     self._padded = True
                     self._emit()
             else:
-                var index = _value(c)
+                var index = _value[Self.alphabet](c)
                 if index < 0:
                     self._finishing = True
                     raise Base64Error.invalid_byte(self._offset, progress)

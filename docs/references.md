@@ -14254,3 +14254,9 @@ retry, end of input, invalidation and errors.
   Compare diagnostics independently, including bad padding,
   discarded bits, a failure after prior output and absolute
   positions crossing a chunk boundary.
+- F415 repeats all 2,064 messages with the URL-safe alphabet.
+  Translate plus to hyphen and slash to underscore after Beast
+  encoding, reverse this substitution before Beast decoding.
+  Compare encoded text and every decoded byte. This controls the
+  alphabet by composition. The native suite separately rejects
+  mixtures and compares against a translation of std.base64.

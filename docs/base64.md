@@ -55,3 +55,14 @@ and the same progress. An unfinished group at finish raises
 incomplete at the end offset. Any such failure closes the
 decoder. Feed during finishing or either operation after
 closure raises closed. Empty input is valid.
+
+## F415 · Choose an alphabet
+
+`Base64Encoder[Base64Alphabet.url]()` and
+`Base64Decoder[Base64Alphabet.url]()` use the URL-safe alphabet
+of [RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648.html#section-5).
+The default is Base64Alphabet.standard. Only indices 62 and 63
+differ, using hyphen and underscore in place of plus and slash.
+Each decoder rejects the other two symbols at their byte offset.
+Padding remains required on incomplete groups. All progress,
+empty input, ownership, error and complexity rules are unchanged.
