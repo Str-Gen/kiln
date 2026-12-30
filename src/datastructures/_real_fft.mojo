@@ -142,7 +142,7 @@ struct _Twiddles[width: Int](Movable):
         data.reverse_bits()
         self._combine[inverse](data)
 
-    def convolution[inverse: Bool](self, mut data: _ComplexBuffer):
+    def transform_permuted[inverse: Bool](self, mut data: _ComplexBuffer):
         # A product is pointwise. Leave both forward spectra in the
         # same bit-reversed order and combine directly on the way back.
         comptime if Self.width == 1:

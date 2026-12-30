@@ -63,6 +63,14 @@ transform needs a separate permutation. Width one keeps
 the ordinary input reversal in each transform. Public
 frequency bins always appear in natural order.
 
+For complex power-of-two lengths n ≥ 4, widths above
+one also split on the way in and restore order while
+writing the result. For 0 ≤ j < q = n/4 the reversal of
+the low log₂n bits of j is a multiple of four. The four
+indices j, j+2q, j+q, j+3q map to consecutive bins
+starting at that multiple. The four streams cover the
+entire array without extra permutation storage.
+
 Radix-two plans take O(n) work to construct. Other plans
 take O(n log(1+n)) for the kernel transform. Both require
 O(n) storage since m < 4n. Each call uses O(n log(1+n))

@@ -1,6 +1,6 @@
 """Reusable Fourier plans. See docs/fourier-transforms.md."""
 
-from std.bit import log2_floor
+from std.bit import bit_reverse, log2_floor
 from std.collections import ImmSpan, MutSpan
 from std.complex import ComplexFloat64 as C
 from std.math import abs, isfinite, ldexp, frexp
@@ -83,7 +83,7 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
             phase += 2 * j + 1
             if phase >= 2 * n:
                 phase -= 2 * n
-        self._roots.convolution[False](self._kernel)
+        self._roots.transform_permuted[False](self._kernel)
 
     def __len__(self) -> Int:
         """Return the input and output length in O(1)."""
@@ -109,9 +109,9 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
         for j in range(self._n, padded):
             self._data.real[j] = 0
             self._data.imag[j] = 0
-        self._roots.convolution[False](self._data)
+        self._roots.transform_permuted[False](self._data)
         self._data.multiply[Self.width](self._kernel)
-        self._roots.convolution[True](self._data)
+        self._roots.transform_permuted[True](self._data)
         self._rotate()
 
     def _scale(mut self, scale: Float64):
@@ -128,11 +128,14 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
             for j in range(self._n):
                 self._data.real[j] *= undo
                 self._data.imag[j] *= -undo if inverse else undo
-                if not (
-                    isfinite(self._data.real[j])
-                    and isfinite(self._data.imag[j])
-                ):
-                    raise FFTError.overflow
+            # Only restoring a large input can increase the bound.
+            if scale < 1:
+                for j in range(self._n):
+                    if not (
+                        isfinite(self._data.real[j])
+                        and isfinite(self._data.imag[j])
+                    ):
+                        raise FFTError.overflow
 
     def _compute[inverse: Bool](mut self, x: ImmSpan[C, _]) raises FFTError:
         if len(x) != self._n:
@@ -147,12 +150,35 @@ struct FFTPlan[width: Int = 4](Movable, Sized):
             peak = max(peak, abs(z.re), abs(z.im))
         var scale = _input_scale(peak)
         self._scale(scale)
-        self._transform()
+        if self._scatter():
+            self._roots.transform_permuted[False](self._data)
+        else:
+            self._transform()
         self._finish[inverse](scale)
 
+    def _scatter(self) -> Bool:
+        return (
+            Self.width > 1 and self._n >= 4 and len(self._data.real) == self._n
+        )
+
+    def _bin(self, j: Int) -> C:
+        return C(self._data.real[j], self._data.imag[j])
+
     def _store(self, outbuf: MutSpan[C, _]):
-        for j in range(self._n):
-            outbuf[j] = C(self._data.real[j], self._data.imag[j])
+        if self._scatter():
+            # The two highest input bits become the low output bits.
+            # Read four linear streams and emit complete groups of four.
+            var q = self._n // 4
+            var shift = UInt64(64) - log2_floor(UInt64(self._n))
+            for j in range(q):
+                var k = Int(bit_reverse(UInt64(j)) >> shift)
+                outbuf[k] = self._bin(j)
+                outbuf[k + 1] = self._bin(j + 2 * q)
+                outbuf[k + 2] = self._bin(j + q)
+                outbuf[k + 3] = self._bin(j + 3 * q)
+        else:
+            for j in range(self._n):
+                outbuf[j] = self._bin(j)
 
     def forward(mut self, x: ImmSpan[C, _]) raises FFTError -> List[C]:
         """Unnormalized negative-sign DFT of n finite complex values.
@@ -493,13 +519,13 @@ struct ConvolutionPlan[width: Int = 4](Movable):
         var eb = Int(frexp(y)[1])
         _embed(self._data.real, a, ea)
         _embed(self._data.imag, b, eb)
-        self._roots.convolution[False](self._data)
+        self._roots.transform_permuted[False](self._data)
         var m = len(self._data.real)
         if m >= Self.width:
             self._square[Self.width]()
         else:
             self._square[1]()
-        self._roots.convolution[True](self._data)
+        self._roots.transform_permuted[True](self._data)
         var shift = ea + eb - 1 - Int(log2_floor(UInt64(m)))
         if -1022 <= shift <= 1023:
             var undo = ldexp(Float64(1), Int32(shift))
