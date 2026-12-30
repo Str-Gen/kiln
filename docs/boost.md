@@ -129,7 +129,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 | `program_options` | Implemented | [Command-line options, settings and typed values](program-options.md) | Notifications and custom option styles |
 | `iostreams` | Implemented | [Byte devices, newline filters, counters and tees](byte-streams.md), [incremental line filters](line-filters.md) | File devices and compression |
 | `chrono` | Implemented | [Exact conversions between integer tick periods](civil-time.md) | Host clocks and process time |
-| `signals2` | Implemented | [Ordered callbacks, scoped links, blocking and results](event-signal.md) | Thread-safe calls and stored capturing callbacks |
+| `signals2` | Implemented | [Ordered callbacks, scoped links, blocking and results](event-signal.md), [priorities, one-shot and nested delivery](signal-delivery.md) | Thread-safe calls and stored capturing callbacks |
 | `filesystem` | Implemented | [Lexical POSIX paths and relative routes](posix-path.md) | Directory traversal, Windows roots and file operations |
 | `io` | Implemented | [Quoted fields and joins into writers](positional-format.md#quoted-fields) | Stream state preservation |
 | `timer` | Implemented | [Wall time, decimal seconds and incremental progress](elapsed-time.md) | Process CPU time and automatic reporting |
@@ -139,7 +139,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 
 | Module | Status | Kiln contract | Selected gaps |
 |---|---|---|---|
-| `align` | Implemented | [Checked offsets and subspans, aligned buffers and arenas](alignment.md) | Allocator adaptors |
+| `align` | Implemented | [Checked offsets and subspans, aligned buffers and arenas](alignment.md), [typed windows, layouts and scratch](aligned-scratch.md) | Allocator adaptors |
 | `any`, `optional`, `smart_ptr`, `tuple`, `variant`, `variant2` | Absent | — | — |
 
 ## Functions and expressions

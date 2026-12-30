@@ -119,6 +119,8 @@ stems. The initializer remains the compatibility layer.
 | F273–F276 INFO | `property_info` | [Bounded INFO reading, escaping and writing](property-info.md) |
 | F277–F280 Parser attributes | `parse_attributes` | [Typed captures, tuples, optionals and repetitions](parse-attributes.md) |
 | F281–F284 State history | `state_machine` | [Saved paths, selective reset and event-aware entry](state-history.md) |
+| F285–F288 Signal delivery | `event_signal` | [Priority changes, one-shot listeners, bounded recursion and deferred removal](signal-delivery.md) |
+| F289–F292 Aligned scratch | `alignment`, `aligned_scratch` | [Typed windows, checked layouts, aligned scratch and reuse](aligned-scratch.md) |
 | generation and substitution | substitution | [Lazy replacement, generators and indexed views](substitution.md) |
 | borrowed ranges | borrowed | [Joining, slicing and projecting pairs](borrowed.md) |
 | functions | function_adapters | [Owned function composition and binding](function-adapters.md) |

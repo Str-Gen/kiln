@@ -2,6 +2,8 @@
 
 [Offsets](../examples/alignment.mojo) · [Borrowed bytes](../examples/aligned_subspan.mojo) · [Typed buffer](../examples/aligned_buffer.mojo) · [Arena](../examples/aligned_arena.mojo) · [Review](f-series/review-wave37.md)
 
+See also [typed windows, checked layouts and reusable scratch](aligned-scratch.md).
+
 Choose `aligned_subspan` for a record in existing storage. Use
 `AlignedBuffer` when a whole array needs a specific base address
 alignment. An `AlignedArena` holds many short-lived byte records

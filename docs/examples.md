@@ -117,6 +117,14 @@ Check each numerical contract for floating-point options such as
 | [Restore a nested state](state-history.md#f282--restore-a-leaf) | `example-state-restore` |
 | [Forget the last active leaf](state-history.md#f283--clear-saved-history) | `example-state-reset` |
 | [Initialize states from the triggering event](state-history.md#f284--enter-with-the-triggering-event) | `example-state-entry` |
+| [Change a live priority](signal-delivery.md#f285--change-a-live-priority) | `example-signal-priority` |
+| [Deliver a notification once](signal-delivery.md#f286--a-single-invocation) | `example-signal-once` |
+| [Limit nested callbacks](signal-delivery.md#f287--bound-nested-emission) | `example-signal-depth` |
+| [Finish a nested exchange](signal-delivery.md#f288--disconnect-after-delivery) | `example-signal-retire` |
+| [Find a typed alignment boundary](aligned-scratch.md#f289--partition-at-typed-boundaries) | `example-typed-alignment` |
+| [Lay out a padded record](aligned-scratch.md#f290--compute-a-checked-layout) | `example-checked-layout` |
+| [Initialize a prefix of aligned storage](aligned-scratch.md#f291--manage-a-live-prefix) | `example-aligned-scratch` |
+| [Retain bounded scratch capacity](aligned-scratch.md#f292--grow-and-reuse-scratch-storage) | `example-scratch-reuse` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
