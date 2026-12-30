@@ -7,6 +7,8 @@ not a correctly rounded real norm. Radius boundaries use that upper distance.
 from std.collections import Array, ImmSpan, Span
 from std.math import sqrt
 from std.memory import bitcast
+from .priority_queue import PriorityQueue
+from .selection import nth_element
 
 comptime _INF = bitcast[DType.float64](UInt64(0x7FF0000000000000))
 comptime _MAX_FINITE = bitcast[DType.float64](UInt64(0x7FEFFFFFFFFFFFFF))
@@ -99,16 +101,8 @@ def _before(a: Hit, b: Hit) -> Bool:
     return a.distance < b.distance or (a.distance == b.distance and a.id < b.id)
 
 
-def _insert_hit(mut hits: List[Hit], hit: Hit, limit: Int):
-    if len(hits) == limit and not _before(hit, hits[len(hits) - 1]):
-        return
-    if len(hits) < limit:
-        hits.append(hit)
-    var i = len(hits) - 1
-    while i > 0 and _before(hit, hits[i - 1]):
-        hits[i] = hits[i - 1]
-        i -= 1
-    hits[i] = hit
+def _after(a: Hit, b: Hit) -> Bool:
+    return _before(b, a)
 
 
 @fieldwise_init
@@ -119,6 +113,46 @@ struct _Node[D: Int](Copyable, Movable):
     var end: Int
     var left: Int
     var right: Int
+
+
+def _build[
+    D: Int, leaf_capacity: Int
+](
+    points: ImmSpan[Point[D], _],
+    mut ids: List[Int],
+    mut nodes: List[_Node[D]],
+    lo: Int,
+    hi: Int,
+    depth: Int,
+) raises -> Int:
+    var mid = lo + (hi - lo) // 2
+    if hi - lo > leaf_capacity:
+        var axis = depth % D
+
+        def less(a: Int, b: Int) {imm points, imm axis} -> Bool:
+            var x = points[a].coords[axis]
+            var y = points[b].coords[axis]
+            return x < y or (x == y and a < b)
+
+        nth_element(MutSpan(ids)[lo:hi], mid - lo, less)
+    # An actual descendant is an overflow-free deterministic center. The
+    # median along the split axis keeps the enclosing radius small.
+    var center = points[ids[mid]].copy()
+    var radius = Float64(0)
+    for i in range(lo, hi):
+        radius = max(radius, _distance(center, points[ids[i]]))
+    var node = len(nodes)
+    nodes.append(_Node[D](center^, radius, lo, hi, -1, -1))
+    if hi - lo > leaf_capacity:
+        var left = _build[D, leaf_capacity](
+            points, ids, nodes, lo, mid, depth + 1
+        )
+        var right = _build[D, leaf_capacity](
+            points, ids, nodes, mid, hi, depth + 1
+        )
+        nodes[node].left = left
+        nodes[node].right = right
+    return node
 
 
 struct BallTree[D: Int, leaf_capacity: Int = 16](Copyable, Movable, Sized):
@@ -141,7 +175,7 @@ struct BallTree[D: Int, leaf_capacity: Int = 16](Copyable, Movable, Sized):
 
         D and leaf_capacity must be positive at compile time. Nonfinite input
         raises Error. Input is borrowed and unchanged. Input IDs are its indices.
-        Worst-case O(nD log(n+1) + n log^2(n+1)) build, O(nD) owned storage.
+        Worst-case O(nD log(n+1)) build, O(nD) owned storage.
         Copies are independent, O(nD); moves transfer storage in O(1).
         """
         comptime assert Self.D > 0, "dimension must be positive"
@@ -153,9 +187,10 @@ struct BallTree[D: Int, leaf_capacity: Int = 16](Copyable, Movable, Sized):
             points[i].validate()
             self._points.append(points[i].copy())
             self._ids.append(i)
-        var scratch = self._ids.copy()
         if len(points) > 0:
-            _ = self._build(0, len(points), 0, scratch)
+            _ = _build[Self.D, Self.leaf_capacity](
+                points, self._ids, self._nodes, 0, len(points), 0
+            )
         var packed = List[Point[Self.D]](capacity=len(points))
         for i in range(len(points)):
             packed.append(self._points[self._ids[i]].copy())
@@ -165,100 +200,79 @@ struct BallTree[D: Int, leaf_capacity: Int = 16](Copyable, Movable, Sized):
         """O(1); number of records including duplicates."""
         return len(self._points)
 
-    def _less(self, a: Int, b: Int, axis: Int) -> Bool:
-        var x = self._points[a].coords[axis]
-        var y = self._points[b].coords[axis]
-        return x < y or (x == y and a < b)
-
-    def _sort(mut self, lo: Int, hi: Int, axis: Int, mut scratch: List[Int]):
-        if hi - lo <= 1:
-            return
-        var mid = lo + (hi - lo) // 2
-        self._sort(lo, mid, axis, scratch)
-        self._sort(mid, hi, axis, scratch)
-        var a = lo
-        var b = mid
-        for i in range(lo, hi):
-            if b == hi or (
-                a < mid and self._less(self._ids[a], self._ids[b], axis)
-            ):
-                scratch[i] = self._ids[a]
-                a += 1
-            else:
-                scratch[i] = self._ids[b]
-                b += 1
-        for i in range(lo, hi):
-            self._ids[i] = scratch[i]
-
-    def _build(
-        mut self, lo: Int, hi: Int, depth: Int, mut scratch: List[Int]
-    ) -> Int:
-        # An actual descendant is an overflow-free deterministic center.
-        var center = self._points[self._ids[lo]].copy()
-        var radius = Float64(0)
-        for i in range(lo, hi):
-            radius = max(radius, _distance(center, self._points[self._ids[i]]))
-        var node = len(self._nodes)
-        self._nodes.append(_Node[Self.D](center^, radius, lo, hi, -1, -1))
-        if hi - lo > Self.leaf_capacity:
-            self._sort(lo, hi, depth % Self.D, scratch)
-            var mid = lo + (hi - lo) // 2
-            var left = self._build(lo, mid, depth + 1, scratch)
-            var right = self._build(mid, hi, depth + 1, scratch)
-            self._nodes[node].left = left
-            self._nodes[node].right = right
-        return node
-
     def _lower(self, index: Int, query: Point[Self.D]) -> Float64:
         if self._nodes[index].radius == _INF:
             return 0
         var lower = _distance[Self.D, False](query, self._nodes[index].center)
         return _down(max(Float64(0), lower - self._nodes[index].radius))
 
-    def _visit(
+    def _nearest(
         self,
         index: Int,
         query: Point[Self.D],
         limit: Int,
-        radius: Float64,
-        mut hits: List[Hit],
-    ):
-        var cutoff = radius
-        if len(hits) == limit:
-            cutoff = min(cutoff, hits[len(hits) - 1].distance)
+        mut best: PriorityQueue[Hit, _after],
+    ) raises:
+        """Keep the limit least hits, with the greatest of them on top."""
         # Strict comparison preserves all possible equal-distance, lower-ID ties.
-        if self._lower(index, query) > cutoff:
+        if (
+            len(best) == limit
+            and self._lower(index, query) > best.peek_ref().distance
+        ):
             return
         if self._nodes[index].left < 0:
             for i in range(self._nodes[index].begin, self._nodes[index].end):
-                var id = self._ids[i]
-                var d = _distance(query, self._points[i])
-                if d <= radius:
-                    _insert_hit(hits, Hit(id, d), limit)
+                var hit = Hit(self._ids[i], _distance(query, self._points[i]))
+                if len(best) == limit:
+                    if not _before(hit, best.peek_ref()):
+                        continue
+                    _ = best.pop()
+                best.push(hit)
             return
         var left = self._nodes[index].left
         var right = self._nodes[index].right
         if self._lower(right, query) < self._lower(left, query):
-            var tmp = left
-            left = right
-            right = tmp
-        self._visit(left, query, limit, radius, hits)
-        self._visit(right, query, limit, radius, hits)
+            swap(left, right)
+        self._nearest(left, query, limit, best)
+        self._nearest(right, query, limit, best)
+
+    def _collect(
+        self,
+        index: Int,
+        query: Point[Self.D],
+        radius: Float64,
+        mut hits: List[Hit],
+    ):
+        """Append every hit within the radius in tree order."""
+        if self._lower(index, query) > radius:
+            return
+        if self._nodes[index].left < 0:
+            for i in range(self._nodes[index].begin, self._nodes[index].end):
+                var d = _distance(query, self._points[i])
+                if d <= radius:
+                    hits.append(Hit(self._ids[i], d))
+            return
+        self._collect(self._nodes[index].left, query, radius, hits)
+        self._collect(self._nodes[index].right, query, radius, hits)
 
     def knn(self, query: Point[Self.D], k: Int) raises -> List[Hit]:
         """Owned sorted min(k,n) hits; negative k/nonfinite query raises; k=0 empty.
 
-        No mutation or invalidation. For k>0, O((n+1)D + n min(k,n))
+        No mutation or invalidation. For k>0, O((n+1)D + n log(min(k,n)+1))
         worst-case time and O(D + min(k,n) + log(n+1)) auxiliary storage,
         including output. k=0 takes O(D) validation and O(1) storage.
         """
         query.validate()
         if k < 0:
             raise Error("k must be nonnegative")
-        var hits = List[Hit]()
         var limit = min(k, len(self))
+        var best = PriorityQueue[Hit, _after]()
         if limit > 0:
-            self._visit(0, query, limit, _INF, hits)
+            self._nearest(0, query, limit, best)
+        var hits = List[Hit](capacity=limit)
+        while len(best):
+            hits.append(best.pop())
+        hits.reverse()
         return hits^
 
     def nearest(self, query: Point[Self.D]) raises -> Hit:
@@ -278,8 +292,8 @@ struct BallTree[D: Int, leaf_capacity: Int = 16](Copyable, Movable, Sized):
     ) raises -> List[Hit]:
         """Owned sorted hits with distance <= radius; invalid radius/query raises.
 
-        Radius must be finite and nonnegative. O((n+1)D + m^2) worst-case
-        time, O(D + m + log(n+1)) auxiliary storage including output.
+        Radius must be finite and nonnegative. O((n+1)D + m log(m+1)) worst-case
+        time for m hits, O(D + m + log(n+1)) auxiliary storage including output.
         No mutation or invalidation.
         """
         query.validate()
@@ -287,7 +301,8 @@ struct BallTree[D: Int, leaf_capacity: Int = 16](Copyable, Movable, Sized):
             raise Error("radius must be finite and nonnegative")
         var hits = List[Hit]()
         if len(self) > 0:
-            self._visit(0, query, len(self), radius, hits)
+            self._collect(0, query, radius, hits)
+            sort(hits, _before)
         return hits^
 
 

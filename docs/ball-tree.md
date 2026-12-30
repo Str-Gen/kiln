@@ -130,7 +130,8 @@ signatures were checked directly. Source at the matching release tag shows CPU
 Float64 `sqrt` lowered to `llvm.sqrt`. This proof assumes its correctly rounded
 CPU behavior; there is no empirical-only epsilon multiplier.
 
-A node center is a copied descendant point, so computing it needs no averaging,
+A node center is a copied descendant point, the median record of an internal
+range along its split axis, so computing it needs no averaging,
 summation, division, or center-overflow assumption. Set R to the maximum U from
 that center to every descendant. Consequently its closed real ball encloses every
 descendant. Infinite R represents an unbounded enclosure.
@@ -146,8 +147,10 @@ assume U itself satisfies the triangle inequality.
 ## Hierarchy and algorithms
 
 At each node, compute a center and enclosing radius over its range. If the range
-exceeds leaf capacity, stable-merge-sort its ID permutation by
-`(coordinate[depth % D], original ID)`, then split at the middle rank. Recursively
+exceeds leaf capacity, select the median of its ID permutation by
+`(coordinate[depth % D], original ID)` and split there: smaller keys go left,
+the median and larger keys right. [`nth_element`](../src/datastructures/selection.mojo)
+does this in worst-case linear time and deterministically. Recursively
 build both nonempty halves and record their indices in a flat node list. Coordinate
 cycling is deliberate; no widest-spread subtraction can overflow. Identical points
 and zero-spread dimensions still split by ID and terminate because counts strictly
@@ -160,17 +163,18 @@ Node centers are stored independently of that packing. Root coverage, unique IDs
 child ownership, occupancy, ball enclosure, and balanced partitions are tested.
 
 Queries descend first into the child with smaller conservative bound, then revisit
-the cutoff before descending into the other child. kNN maintains a bounded sorted
-list through insertion; radius queries maintain the same ordering with limit n.
+the cutoff before descending into the other child. kNN keeps the best k hits
+in a max-heap ordered by distance then ID, and pops them in reverse at the end.
+Radius queries append every hit and sort once.
 The exhaustive native oracle uses separate distance code, no tree traversal or
-bounds, and selection sort instead of the implementation's insertion routine.
+bounds, and selection sort instead of the implementation's heap or sort.
 Additional synthetic axis-aligned cases use an integer squared-distance model
 for membership and ranking, independently of the U recurrence.
 
 Algorithmic foundation: CLRS, *Introduction to Algorithms*, **4th edition**,
-Section 2.3.1 (merge sort/divide-and-conquer) and Chapter 9 (rank/median concepts).
+Chapter 6 (heaps) and Chapter 9 (medians and order statistics).
 This is an original ball-tree assembly, not a claimed CLRS ball-tree algorithm or
-a port of Boost's R-tree. Merge-sort correctness follows from sorted subranges;
+a port of Boost's R-tree. Keys are distinct, so the median splits every range uniquely;
 rank splitting establishes termination; enclosure plus the lower-bound argument
 establishes that pruning preserves exhaustive results.
 
@@ -184,21 +188,21 @@ Duplicate-heavy data and infinite enclosures can force full traversal.
 
 | Operation | Time | Space beyond input/tree |
 |---|---|---|
-| Build | O(nD(h+1) + n h log(n+1)); worst O(nD log(n+1) + n log²(n+1)) | O(nD+n+Dh) peak auxiliary, including packing and sort scratch |
+| Build | O(nD(h+1)); worst O(nD log(n+1)) | O(nD+n+Dh) peak auxiliary, including packing |
 | Owned tree | — | O(nD + vD + n + v), hence O(nD) |
 | len | O(1) | O(1) |
 | nearest | O(D(1+V+P)); worst O((n+1)D) | O(D+h), plus one owned hit |
-| kNN, k>0 | O(D(1+V+P) + Pt); worst O((n+1)D + nt) | O(D+h+t), including output |
+| kNN, k>0 | O(D(1+V+P) + P log(t+1)); worst O((n+1)D + n log(t+1)) | O(D+h+t), including output |
 | kNN, k=0 | O(D), validation only | O(1) result storage |
-| radius | O(D(1+V+P) + m²); worst O((n+1)D + m²) | O(D+h+m), including output |
+| radius | O(D(1+V+P) + m log(m+1)); worst O((n+1)D + m log(m+1)) | O(D+h+m), including output |
 | deep copy | O(nD+vD+n+v) | Same size as owned tree |
 | move | O(1), transferring the three list owners | O(1) |
 
-Each build level scans at most n points for radii (O(nD)), and sorts at most n IDs
-with O(log(n+1)) comparisons each; h levels yield the stated bound. Leaf capacity
-at least n avoids sorting and builds in O(nD). Node list growth and packed point
-appends add amortized O(vD+nD) copying work. Result insertion shifts at most t hits;
-radius insertion shifts at most 0+1+...+(m-1). Destruction releases all three owned
+Each build level scans at most n points for radii (O(nD)), and selects medians over
+at most n IDs in O(n) comparisons; h levels yield the stated bound. Leaf capacity
+at least n avoids selection and builds in O(nD). Node list growth and packed point
+appends add amortized O(vD+nD) copying work. Each examined point costs at
+most one heap replacement. Radius hits are sorted once. Destruction releases all three owned
 lists; an element-wise lifecycle upper bound is O(nD+vD+n+v), although these trivial
 coordinate elements can have their destructor work optimized away. Standard
 allocation costs are abstracted throughout. No worst-case logarithmic nearest
@@ -282,7 +286,7 @@ Stdlib source inspected at tag `mojo/v1.1.0`, revision
 `c6fa49f712fe15c99d0461ad2baaf2a15cbc58ce`, under `Mojo/stdlib/std/`:
 `collections/{__init__,list,array}.mojo` and `math/math.mojo`. The collections
 exports contain no ball tree; safe `List` and `Array` provide owning storage.
-`BinaryHeap` exists but is not used by this sorted-list baseline. Inspected sources
+`BinaryHeap` holds the kNN candidates through `PriorityQueue`. Inspected sources
 retain Apache 2.0 with LLVM Exceptions notices. No upstream implementation was
 copied into this module.
 
@@ -298,10 +302,8 @@ Validation platform: Linux x86-64 AMD Ryzen 9 5950X, Mojo 1.1.0 (8189361e),
 CPU scalar code with contraction disabled. The test suite exercises boundary and
 adversarial cases, not every binary64 point set or arbitrarily large dimension.
 
-The upward-distance convention is intentional. Construction re-sorts at each
-level; kNN uses O(nt) result selection and radius queries O(m²) ordering in the
-worst case. These costs and loose descendant-centered balls may be unsuitable
-for some workloads. No worst-case logarithmic query guarantee, latency target,
+The upward-distance convention is intentional. Loose descendant-centered
+balls may be unsuitable for some workloads. No worst-case logarithmic query guarantee, latency target,
 or comparative performance result is asserted. SIMD, approximate search, custom
 metrics, dynamic updates, and concurrency support remain outside this API.
 

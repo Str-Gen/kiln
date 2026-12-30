@@ -297,7 +297,64 @@ def numerical_edges() raises:
     print("passed analytic bounds, raw-bit fuzz, 4097 identical records")
 
 
+def check_splits[
+    D: Int, L: Int
+](tree: BallTree[D, L], index: Int, depth: Int) raises:
+    # Every (coordinate, ID) key on the left precedes every one on the right.
+    var node = tree._nodes[index].copy()
+    if node.left < 0:
+        return
+    var mid = tree._nodes[node.left].end
+    var axis = depth % D
+    var least = mid
+    for i in range(mid, node.end):
+        var x = tree._points[least].coords[axis]
+        var y = tree._points[i].coords[axis]
+        if y < x or (y == x and tree._ids[i] < tree._ids[least]):
+            least = i
+    var x = tree._points[least].coords[axis]
+    for i in range(node.begin, mid):
+        var y = tree._points[i].coords[axis]
+        assert_true(y < x or (y == x and tree._ids[i] < tree._ids[least]))
+    # That least key is the median, whose record is the center.
+    for d in range(D):
+        assert_equal(node.center.coords[d], tree._points[least].coords[d])
+    check_splits(tree, node.right, depth + 1)
+    check_splits(tree, node.left, depth + 1)
+
+
+def larger_inputs[D: Int, L: Int]() raises:
+    # Past the direct-insertion size of the median selection, with many ties,
+    # sorted and reversed coordinates, and k on both sides of n.
+    var state = UInt64(4242)
+    for mode in range(4):
+        for n in [100, 129, 700]:
+            var points = List[Point[D]]()
+            for i in range(n):
+                var coords = Array[Float64, D](fill=0)
+                for d in range(D):
+                    if mode == 0:
+                        coords[d] = Float64(random_int(state) % 5)
+                    elif mode == 1:
+                        coords[d] = Float64(i)
+                    elif mode == 2:
+                        coords[d] = Float64(n - i)
+                    else:
+                        coords[d] = Float64(random_int(state) % 100000)
+                points.append(Point[D](coords^))
+            var tree = BallTree[D, L](points)
+            check_structure(tree, points)
+            check_splits(tree, 0, 0)
+            var query = points[n // 3].copy()
+            check_query(tree, points, query, 3)
+            for k in [n // 2, n - 1, n + 1]:
+                same(tree.knn(query, k), scan(points, query, k, _INF))
+    print("passed larger inputs, dimension", D, "capacity", L)
+
+
 def main() raises:
+    larger_inputs[1, 1]()
+    larger_inputs[2, 16]()
     errors_and_ownership()
     numerical_edges()
     exercise[1, 1]()
