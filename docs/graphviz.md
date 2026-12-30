@@ -81,3 +81,46 @@ A final group can overlap earlier validated bytes but cannot
 overrun either end. Allow O(1+B) work for B input bytes and fixed
 width, O(width) scratch and at most 2B+2 output bytes. Include
 the writer's own costs.
+
+## F268 · Property writers
+
+[Example](../examples/graphviz_properties.mojo) · [Tests](../tests/test_graphviz_properties.mojo)
+
+`write_graphviz(out, graph, properties)` takes an additional
+mutable GraphvizProperties policy. Implement only the methods
+needed. The defaults add nothing. Invoke graph(attrs) once even
+for an empty graph, then node(vertex, attrs) in ID order, then
+edge(edge, attrs) in the order above. Each call receives a fresh
+logical attribute list. All effects occur serially. Do not retain
+the mutable list, reenter the writer or mutate the graph.
+
+GraphOutputEdge is a detached, constant-size descriptor with
+source, target and edge_id. IDs are zero-based in **output order**.
+A CSR ID is the original flat position. Separate parallel arcs
+have separate IDs. Undirected IDs count emitted pairs only. Assign
+[edge properties](property-maps.md) accordingly. Recompute the
+association after graph edits that change that order.
+An edge count that would exceed Int.max raises before that edge.
+
+GraphvizAttributes() starts empty. It is also a standalone Writable
+value. Formatting it repeatedly preserves every assignment.
+
+Use GraphvizAttributes.add(name, value) with borrowed StringSpans.
+Names use letters A–Z or a–z, digits after the first character and
+underscores. Quote DOT keywords regardless of case. Values always
+use the literal label spelling above, including the empty string.
+Additions retain their order, including repeated names. Invalid
+names and values raise without adding anything. A callback can
+handle such an error and continue. A propagated error leaves all
+earlier output and policy effects intact, with no bytes from the
+failed statement and no later callback. Buffer the complete output
+in a separate String if a whole-document commit is required.
+
+The empty list writes nothing. Otherwise surround assignments with
+brackets, separating them with comma and space. Graph attributes
+use a graph statement immediately after the header. Each assignment
+takes amortized O(1+name bytes+value bytes), linear in total across
+a document by geometric buffer growth. A single growth may copy
+earlier attributes. In addition to F266 and policy costs, retain
+O(1+M) scratch for the largest staged statement of M attribute
+bytes. Reuse this buffer. Only complete statements reach the writer.

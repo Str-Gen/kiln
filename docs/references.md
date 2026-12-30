@@ -11388,3 +11388,40 @@ backslashes and translates LF for display. See the format rules
 linked in [Graphviz output](graphviz.md#f267--literal-labels).
 Exercise those differences and rejected controls with the native
 byte model and compare the common subset with the quoted path writer.
+
+For F268 reuse the F266 directed masks. Give the graph a label
+of Case, a space and the decimal mask. Add label node #0 and
+tooltip checked followed by colon, space and double-quoted zero
+to vertex zero. Give vertex two color warm tone. Give each
+edge except IDs congruent to 1 modulo 3 a label of arc, space,
+#, decimal ID, colon, space and the endpoints separated by →.
+Use Boost write_attributes on ordered pairs inside brackets.
+All 512 documents (6,400 lines) agreed. Native tests also cover
+invalid fields, repeated keys and stopping on callback errors.
+
+### Graphviz timing procedure
+
+Run [graphviz.mojo](../benchmarks/graphviz.mojo) under the
+[shared procedure](f-series/verification.md) with n = 7, 65,
+257, 4,099 and 65,539. Consume byte length plus 257 times the
+middle byte (index floor(length/2)), 17 times the first byte
+and three times the last byte.
+
+- Modes 0 and 1 use a fixed directed graph built before timing
+  with vertices 0 through n−1. For i in order append edges to
+  (17i+3) mod n and (i+1) mod n. Use the resulting native CSR
+  and Boost vecS adjacency list. Serialize into a fresh String
+  or ostringstream per repetition. Move out the C++ string.
+  Mode 0 writes the plain document. Mode 1 labels each vertex
+  with Station, a space and its decimal index, each edge with
+  cost 1. Use escape_dot_string in the Boost callbacks. Repeat
+  max(1, floor(512/n)) times.
+- Modes 2–4 quote a borrowed n-byte label at offset one starting
+  with ! followed by x. For mode 3 replace every 257th byte
+  starting at index one with a double quote. Use every eighth
+  byte from that index for mode 4. Compare widths 1, 8, 16, 32
+  and 64 with Boost escape_dot_string on a string_view. Repeat
+  max(1, floor(32768/n)) times. Compare full label output with
+  the scalar spelling before timing.
+- For allocation counts keep sizes through 257, one sample and
+  no warmup. Force one then two repetitions per case.

@@ -274,6 +274,7 @@ test-f-series = { depends-on = [
     "test-graphviz-nodes",
     "test-graphviz-edges",
     "test-graphviz-label",
+    "test-graphviz-properties",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -543,6 +544,7 @@ example-f-series = { depends-on = [
     "example-graphviz-nodes",
     "example-graphviz-edges",
     "example-graphviz-label",
+    "example-graphviz-properties",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1078,6 +1080,8 @@ test-graphviz-edges = "mojo run -I src tests/test_graphviz_edges.mojo"
 example-graphviz-edges = "mojo run -I src examples/graphviz_edges.mojo"
 test-graphviz-label = "mojo run -I src tests/test_graphviz_label.mojo"
 example-graphviz-label = "mojo run -I src examples/graphviz_label.mojo"
+test-graphviz-properties = "mojo run -I src tests/test_graphviz_properties.mojo"
+example-graphviz-properties = "mojo run -I src examples/graphviz_properties.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
