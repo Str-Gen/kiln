@@ -102,20 +102,40 @@ def _interleave[w: Int, block: Int]() -> Array[SIMDLength, w]:
     return mask^
 
 
+@inline(.always)
+def _filter[
+    w: Int, enabled: Bool, soft: Bool
+](x: SIMD[.float64, w], cutoff: Float64) -> SIMD[.float64, w]:
+    comptime if not enabled:
+        return x
+    else:
+        comptime V = SIMD[.float64, w]
+        var a = abs(x)
+        comptime if soft:
+            return copysign(max(V(0), a - V(cutoff)), x)
+        else:
+            return a.gt(V(cutoff)).select(x, V(0))
+
+
 def _synthesize[
-    w: Int
-](src: ImmSpan[Float64, _], dst: MutSpan[Float64, _]) raises HaarError:
+    w: Int, filter: Bool = False, soft: Bool = False
+](
+    lows: ImmSpan[Float64, _],
+    details: ImmSpan[Float64, _],
+    dst: MutSpan[Float64, _],
+    cutoff: Float64 = 0,
+) raises HaarError:
     comptime assert w in (1, 2, 4, 8, 16), "invalid Haar width"
-    var pairs = len(src) // 2
-    var split = len(src) - pairs
+    var pairs = len(details)
+    var split = len(lows)
     var i = 0
     comptime if w > 1:
         while pairs - i >= w:
             # One complete group in each band gives two full registers
             # of output in a separate buffer of the same length.
-            var low = src.unsafe_ptr().unsafe_load[width=w](i)
-            var high = src.unsafe_ptr().unsafe_load[width=w](split + i)
-            var (a, b) = _pair[w](low, high)
+            var low = lows.unsafe_ptr().unsafe_load[width=w](i)
+            var high = details.unsafe_ptr().unsafe_load[width=w](i)
+            var (a, b) = _pair[w](low, _filter[w, filter, soft](high, cutoff))
             dst.unsafe_ptr().unsafe_store(
                 2 * i, a.shuffle[mask=_interleave[w, 0]()](b)
             )
@@ -124,12 +144,14 @@ def _synthesize[
             )
             i += w
     while i < pairs:
-        var (a, b) = _pair[1](src[i], src[split + i])
+        var (a, b) = _pair[1](
+            lows[i], _filter[1, filter, soft](details[i], cutoff)
+        )
         dst[2 * i] = a
         dst[2 * i + 1] = b
         i += 1
     if split > pairs:
-        dst[2 * pairs] = _carry(src[pairs])
+        dst[2 * pairs] = _carry(lows[pairs])
 
 
 def haar_synthesis[
@@ -142,7 +164,8 @@ def haar_synthesis[
     widths and error behavior as haar_analysis.
     """
     var result = List[Float64](length=len(bands), fill=0)
-    _synthesize[width](bands, MutSpan(result))
+    var split = len(bands) - len(bands) // 2
+    _synthesize[width](bands[:split], bands[split:], MutSpan(result))
     return result^
 
 
@@ -217,25 +240,46 @@ struct HaarPyramid[width: Int = 4](Copyable, Movable, Sized):
             _prefix(len(self), level) : _prefix(len(self), level - 1)
         ]
 
-    def _restore(
-        self, var data: List[Float64]
-    ) raises HaarError -> List[Float64]:
+    def _restore[
+        filter: Bool, soft: Bool
+    ](self, cutoff: Float64) raises HaarError -> List[Float64]:
         if self._levels == 0:
+            return self._data.copy()
+        var n = len(self)
+        var data = List[Float64](length=n, fill=0)
+        if self._levels == 1:
+            _synthesize[Self.width, filter, soft](
+                self.approximation(), self.detail(1), MutSpan(data), cutoff
+            )
             return data^
-        var scratch = List[Float64](length=len(data), fill=0)
-        for k in range(self._levels - 1, -1, -1):
-            var size = _prefix(len(data), k)
-            _synthesize[Self.width](data[:size], MutSpan(scratch)[:size])
-            if k > 0:
-                MutSpan(data)[:size].copy_from(scratch[:size])
-        return scratch^
+        var half = List[Float64](length=_prefix(n, 1), fill=0)
+        var length = _prefix(n, self._levels)
+        # Each step produces the low band for the next. Odd levels
+        # write the full-size buffer, so level one finishes there.
+        if self._levels % 2:
+            MutSpan(half)[:length].copy_from(self.approximation())
+        else:
+            MutSpan(data)[:length].copy_from(self.approximation())
+        for level in range(self._levels, 0, -1):
+            var details = self.detail(level)
+            var size = length + len(details)
+            if level % 2:
+                _synthesize[Self.width, filter, soft](
+                    half[:length], details, MutSpan(data)[:size], cutoff
+                )
+            else:
+                _synthesize[Self.width, filter, soft](
+                    data[:length], details, MutSpan(half)[:size], cutoff
+                )
+            length = size
+        return data^
 
     def reconstruct(self) raises HaarError -> List[Float64]:
         """Own n reconstructed samples in O(n+1) time and space.
 
         Preserve all borrows. Empty gives empty. Propagate any overflow.
         """
-        return self._restore(self._data.copy())
+        return self._restore[False, False](0)
 
     def threshold[
         soft: Bool = False
@@ -249,25 +293,4 @@ struct HaarPyramid[width: Int = 4](Copyable, Movable, Sized):
         """
         if not isfinite(cutoff) or cutoff < 0:
             raise HaarError.threshold
-        var data = self._data.copy()
-        var i = _prefix(len(self), self._levels)
-        comptime w = Self.width
-        comptime V = SIMD[.float64, w]
-        while len(data) - i >= w:
-            # Complete disjoint groups inside the copied detail suffix.
-            var x = data.unsafe_ptr().unsafe_load[width=w](i)
-            var magnitude = abs(x)
-            comptime if soft:
-                x = copysign(magnitude - V(cutoff), x)
-            data.unsafe_ptr().unsafe_store(
-                i, magnitude.gt(V(cutoff)).select(x, V(0))
-            )
-            i += w
-        while i < len(data):
-            var x = data[i]
-            if abs(x) <= cutoff:
-                data[i] = 0
-            elif soft:
-                data[i] = copysign(abs(x) - cutoff, x)
-            i += 1
-        return self._restore(data^)
+        return self._restore[True, soft](cutoff)

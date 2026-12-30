@@ -107,8 +107,13 @@ Require a finite, nonnegative cutoff, else raise
 empty operation gives empty. Propagate reconstruction
 overflow. At depth zero the output copies the input.
 
-Process the contiguous detail suffix of a private
-copy exactly once, then synthesize the nested bands.
+Read each detail once as its band enters the synthesis
+kernel, applying the chosen policy in registers. Two
+separate output buffers alternate. Every even level has
+at most ceil(n/2) outputs. Level one is odd and writes
+the final n samples. Only the original approximation
+needs an initial copy for a multilevel reconstruction.
+A single level writes the output directly.
 Costs remain O(n+1) time and space. Orthogonality
 means the squared difference between the original
 and edited signal equals the sum of squared coefficient
