@@ -61,6 +61,10 @@ Check each numerical contract for floating-point options such as
 | [Edit a third column in place](zip-adapters.md#f226--three-way-zip) | `example-zip-three` |
 | [Keep a shared owner alive](zip-adapters.md#f227--shared-owner-traversal) | `example-shared-traversal` |
 | [Retry a failed projection](zip-adapters.md#f228--fallible-indexed-projection) | `example-project-indexed` |
+| [Read a group’s enclosing number](regex-captures.md#f229--capture-numbers) | `example-regex-groups` |
+| [Inspect full-match captures](regex-captures.md#f230--captured-spans) | `example-regex-capture` |
+| [Distinguish absent and empty groups](regex-captures.md#f231--optional-groups-in-searches) | `example-regex-optional` |
+| [Expand matched fields into new text](regex-captures.md#f232--replacement-references) | `example-regex-expand` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |

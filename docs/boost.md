@@ -90,7 +90,7 @@ for the counting rules and [examples by topic](examples.md) for runnable clients
 |---|---|---|---|
 | `static_string` | Implemented | [BoundedString](blue1/bounded_string.md) for bytes | Generic character types |
 | `tokenizer` | Implemented | [Escaped lists](byte-splitting.md#escaped-lists) with separate or packed fields, [lazy character and offset tokens](tokenization.md) | Locale-sensitive classes, custom iterator over a stream |
-| `regex` | Implemented | [Byte expressions, matching, search and replacement](byte-regex.md) | Capture groups and backreferences |
+| `regex` | Implemented | [Byte expressions, matching, search and replacement](byte-regex.md) and [capture groups and replacement references](regex-captures.md) | Pattern backreferences |
 | `locale` | Related | [UTF validation and transcoding](stream-text.md) | Locale-specific collation and casing |
 | `convert`, `lexical_cast` | Implemented | [Whole-field conversions, policies and columns](field-conversion.md) | Locales and arbitrary stream extraction |
 | `parser` | Implemented | [Byte grammar composition, matching, splitting and replacement](byte-parser.md) | Attributes and recursive rules |
