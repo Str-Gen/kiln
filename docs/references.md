@@ -11674,3 +11674,26 @@ and product scale overflow, exponent overflow, negative scales,
 products across systems and an invalid sum used only through
 `type_of`. The native suite also evaluates a derived speed
 times a duration plus a length without intermediate annotations.
+
+## Boost.uBLAS sparse transforms
+
+Follow the [E233 setup](#numerical-panels-from-e233), including
+the superproject pin, license and isolated build flags. Use
+[Boost.uBLAS](https://github.com/boostorg/ublas/tree/212d9b43ad02080bb5a5d8729fcbc2e281516708/include/boost/numeric/ublas)
+`matrix_sparse.hpp`, `matrix_proxy.hpp`, `storage.hpp`
+and `vector_sparse.hpp`. Use a zero-based row-major
+`compressed_matrix<double>`. Start the [generator](#boostdecimal-special-values)
+at 20261230. In nested loops over m, n in [0,1,2,7,8,15,32,63,129]
+and density h in [0,1,5,16], draw one word u per cell in row-major
+order without resetting the state. Let v be ((u shifted right
+24) mod 17) minus 8. Append v/8 only when v is nonzero and
+((u shifted right 56) mod 16) < h. Complete the row offsets.
+
+For E309 visit offsets −m−2 through n+2 inclusive. Use
+`matrix_vector_slice<const M>` with matching unit-stride
+slices from the top or left edge. Collect nonzeros into a
+`compressed_vector<double>`. Return an empty vector for an
+empty intersection. Compare logical length, stored count and
+each index paired with eight times its value. All 105,658
+records agreed. Separate native checks include extreme offsets,
+duplicate cancellation and subnormal values.

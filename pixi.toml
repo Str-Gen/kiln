@@ -1136,6 +1136,7 @@ example-e-series = { depends-on = [
     "example-dimension-algebra",
     "example-exact-unit",
     "example-mixed-quantity",
+    "example-csr-diagonal",
 ] }
 test-e-series = { depends-on = [
     "test-integer-factors",
@@ -1446,6 +1447,7 @@ test-e-series = { depends-on = [
     "test-dimension-algebra",
     "test-exact-unit",
     "test-mixed-quantity",
+    "test-csr-diagonal",
 ] }
 example-sparse-vector = "mojo run --fp-mode contract=off -I src examples/sparse_vector.mojo"
 test-sparse-vector = "mojo run --fp-mode contract=off -I src tests/test_sparse_vector.mojo"
@@ -1599,6 +1601,8 @@ example-exact-unit = "mojo run --fp-mode contract=off -I src examples/exact_unit
 test-exact-unit = "mojo run --fp-mode contract=off -I src tests/test_exact_unit.mojo"
 example-mixed-quantity = "mojo run --fp-mode contract=off -I src examples/mixed_quantity.mojo"
 test-mixed-quantity = "mojo run --fp-mode contract=off -I src tests/test_mixed_quantity.mojo"
+example-csr-diagonal = "mojo run --fp-mode contract=off -I src examples/csr_diagonal.mojo"
+test-csr-diagonal = "mojo run --fp-mode contract=off -I src tests/test_csr_diagonal.mojo"
 test-complex-product = "mojo run --fp-mode contract=off -I src tests/test_complex_product.mojo"
 example-complex-product = "mojo run --fp-mode contract=off -I src examples/complex_product.mojo"
 test-complex-adjoint = "mojo run --fp-mode contract=off -I src tests/test_complex_adjoint.mojo"
