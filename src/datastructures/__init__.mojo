@@ -1400,6 +1400,7 @@ from .chebyshev import (
 )
 from ._real_samples import SIMDRealFunction
 from .chebyshev_transform import chebyshev_interpolate, chebyshev_approximate
+from .fourier import FFTError, FFTPlan
 from .jacobi import jacobi, jacobi_many
 from .spherical_harmonic import spherical_harmonic, spherical_harmonic_many
 

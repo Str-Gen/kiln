@@ -1,4 +1,4 @@
-"""Forward transform of real samples for periodic cardinal interpolation."""
+"""Shared Fourier kernels and one-shot real sample transforms."""
 
 from std.math import cos, sin, pi, iota
 from std.collections import ImmSpan
@@ -205,6 +205,19 @@ def _paired_fft[w: Int](v: ImmSpan[Float64, _]) -> _ComplexBuffer:
     return result^
 
 
+def _chirp_root(phase: Int, n: Int) -> Tuple[Float64, Float64]:
+    # exp(i*pi*phase/n) for a residue in [0,2n).
+    var k = phase if phase <= n else phase - 2 * n
+    var theta = Float64(pi) * (Float64(k) / Float64(n))
+    var c = cos(theta)
+    var s = sin(theta)
+    if k == n:
+        s = 0
+    if abs(k) * 2 == n:
+        c = 0
+    return c, s
+
+
 def _real_fft[w: Int](v: ImmSpan[Float64, _]) -> _ComplexBuffer:
     """Return frequencies 0 through floor(n/2), without normalization.
 
@@ -236,14 +249,7 @@ def _real_fft[w: Int](v: ImmSpan[Float64, _]) -> _ComplexBuffer:
     for j in range(n):
         # j² modulo 2n by odd differences. This avoids overflow and
         # keeps trig arguments within [-pi,pi].
-        var k = phase if phase <= n else phase - 2 * n
-        var theta = Float64(pi) * (Float64(k) / Float64(n))
-        var c = cos(theta)
-        var s = sin(theta)
-        if k == n:
-            s = 0
-        if abs(k) * 2 == n:
-            c = 0
+        var c, s = _chirp_root(phase, n)
         a.real[j] = v[j] * c
         a.imag[j] = -v[j] * s
         if j <= n // 2:

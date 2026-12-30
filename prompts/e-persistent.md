@@ -276,3 +276,18 @@ four remain.
 | 88 | E349–352 | Outward interval sinh, cosh, tanh, atan | Symmetry, interior extrema, limiting values and high-precision containment. |
 | 89 | E353–356 | Affine image mapping, nearest sampling, bilinear sampling, transformed resampling | Exact lattice points, inverse maps, independent four-corner formulas and clipped borders. |
 | 90 | E357–360 | Checked signed and unsigned 128-bit multiply-add, signed and unsigned rounded product division | Exact BigInt products, overwide cancellation, residual signs, minima and ties. |
+
+## Wave 83 · Fourier transforms
+
+Expose reusable plans for finite complex and real samples.
+Use the pinned standard library's `ComplexFloat64` and
+the existing radix-two kernels. Compare to Boost.Math FFTs
+and to independent direct sums. Include both powers of
+two and lengths with large prime factors.
+
+| ID | Contract | Check |
+|---|---|---|
+| E329 | Fixed-length complex FFT with owned scratch, caller output and in-place variants. | Direct sums, Parseval, multiple calls, nonfinite and overflow rollback. |
+| E330 | Normalized inverse transform on the same plan. | Direct positive-sign sums, round trips, conjugate reflection, large intermediates. |
+| E331 | Real half-spectrum forward and inverse, with explicit original length. | Even and odd mirrors, DC and Nyquist constraints, full complex reconstruction. |
+| E332 | Linear convolution of finite real sequences. | Independent nested sums, offset spans, empty factors, impulses and dynamic range. |

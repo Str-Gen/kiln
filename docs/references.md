@@ -12065,3 +12065,30 @@ Require matching infinity signs and error ≤ 5×10⁻¹²
 times the absolute reference plus two minimum subnormals.
 For inverse levels use the larger magnitude of the cutoff
 and reference as the scale. All 10,080 rows passed.
+
+## Boost.Math Fourier transforms
+
+Use [Math tools/fft.hpp](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/tools/fft.hpp)
+at [Boost b814cc4b177ee46477139c5a2f4e9af5c80b4e43](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43).
+Use the [E233 build and Boost Software License 1.0](#numerical-panels-from-e233).
+The pinned Mojo standard library provides complex arithmetic,
+conjugation and squared magnitudes. Use these directly
+for the native quadratic reference and energy checks.
+No public FFT plan was found there.
+
+For E329 construct `boost::math::tools::fft<std::complex<long double>>`
+and call `transform(input,output)`. Instantiate a plan
+per length and reuse it for s = 0,1,2. Use n = 1,…,129,
+201, 251, 255, 256, 257, 353, 511, 512, 513, 701, 997,
+1000, 1024, 1217, 1998, 2048, 4096, 4099 and 8192.
+For j from zero to n−1 use the following components.
+
+```text
+re[j] = (((37j+s) mod 29)−14)/8
+im[j] = (((j²+11j+2s) mod 31)−15)/16
+```
+
+Compare every component at widths 1, 2, 4 and 8. Allow
+10⁻¹¹ times max(1, sum of input magnitudes). All 442,392
+complex bins agreed within 3.33×10⁻¹⁶ on that scale.
+Compile a separate `FFTPlan[16](2)` and require rejection.
