@@ -226,6 +226,10 @@ Check each numerical contract for floating-point options such as
 | [Convert absolute readings](affine-units.md) | `example-affine-conversion` |
 | [Subtract two survey points](affine-units.md) | `example-point-difference` |
 | [Translate a survey point](affine-units.md) | `example-point-translation` |
+| [Map a dateline crossing](spherical-projections.md) | `example-mercator` |
+| [Recover a geographic grid](spherical-projections.md) | `example-inverse-mercator` |
+| [Place a station on a polar chart](spherical-projections.md) | `example-stereographic` |
+| [Invert a polar chart](spherical-projections.md) | `example-inverse-stereographic` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

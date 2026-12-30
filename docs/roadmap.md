@@ -8,8 +8,8 @@ cover both development branches through E232 and F204.
 ## Remaining work
 
 Start with the [Boost and Kiln inventory](../README.md#boost-and-kiln-at-a-glance)
-for supported subsets and gaps by module. Kiln implements E001–E380 and
-F001–F204. The next groups are [spherical projections](../prompts/e-persistent.md#wave-96--spherical-projections)
+for supported subsets and gaps by module. Kiln implements E001–E384 and
+F001–F204. The next groups are [haar transforms](../prompts/e-persistent.md#wave-97--haar-transforms)
 and [graph augmentation and clustering](../prompts/f-adapters.md#wave-52--graph-augmentation-and-clustering).
 Each review describes the tested domain and hardware.
 
@@ -86,6 +86,7 @@ are complete. The [E233–E264 queue](../prompts/e-numerics.md) is complete.
 | [Circular transforms](../prompts/e-persistent.md#wave-93--circular-transforms) | E369–E372 [Periodic products, lag sums and one-sided energy](e-series/review-wave93.md) | [Circular transforms](circular-transforms.md) |
 | [Mixed histogram transforms](../prompts/e-persistent.md#wave-94--mixed-histogram-transforms) | E373–E376 [Exact and partial groups, consuming permutation and checked merge](e-series/review-wave94.md) | [Mixed transforms](mixed-transforms.md) |
 | [Exact affine units](../prompts/e-persistent.md#wave-95--exact-affine-units) | E377–E380 [Canonical coordinates, absolute conversion, difference and translation](e-series/review-wave95.md) | [Affine units](affine-units.md) |
+| [Spherical projections](../prompts/e-persistent.md#wave-96--spherical-projections) | E381–E384 [Principal Mercator and arbitrary-center stereographic maps and inverses](e-series/review-wave96.md) | [Spherical projections](spherical-projections.md) |
 
 Other useful work includes [container gaps](#boost-family-coverage-after-integration),
 [SIMD probing](#track-b-cpu-simd-opportunities) and the proposed
