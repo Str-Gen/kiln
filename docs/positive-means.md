@@ -50,9 +50,9 @@ exponent seen and stores both mantissas in that scale.
 On increasing the scale, multiply the old sum and
 correction by the corresponding nonpositive power of
 two. Otherwise align just the new term. A merge aligns
-both parts of the incoming sum. The stored total is
+both parts of the incoming sum. With normalized fractions the stored total is
 bounded by twice the observation count, apart from
-rounding. Apply the opposite power to the final quotient
+rounding. The block shortcut below has a wider bound. Apply the opposite power to the final quotient
 in bounded steps. Terms negligible relative to the
 largest may underflow during alignment. This is a
 binary64 estimate. The observed range bounds the
@@ -76,8 +76,8 @@ otherwise E389's, including the supported widths.
 Compute exp(Σ w log(x)/Σ w). With w = f·2ᵉ accumulate
 f log(x) and f at common exponent e using the E390
 scaled sums. Their shared maximum exponent cancels on
-division. Both mantissas stay bounded by 745 times
-count apart from rounding. This also handles total
+division. Using normalized weights bounds both mantissas
+by 745 times count apart from rounding. This also handles total
 weight greater than the largest representable number.
 The extrema used for clamping include positive weights
 only.
@@ -99,3 +99,19 @@ are retained through merges. As with E390, very
 small relative contributions can round away.
 
 [Unequal distances](../examples/weighted_harmonic_mean.mojo) · [Tests](../tests/test_weighted_harmonic_mean.mojo)
+
+## Bounded blocks
+
+For a complete group with all required operands in
+[2⁻⁶⁴,2⁶⁴], take the common exponent zero. Use this
+for reciprocal samples in E390, weights in E391
+and weights and samples together in E392. Direct
+positive ratios stay between 2⁻¹²⁸ and 2¹²⁸. A
+weight times a log has magnitude below 745·2⁶⁴.
+The two scales need not match in E392. Mixing the
+two paths remains safe since alignment can only
+scale a mantissa down. Even the wider bound of
+2¹²⁸ times Int.max is far below binary64 overflow.
+A complete positive-weight group can share one
+count check. Fall back to the general path for
+zero weights and when capacity is nearly exhausted.

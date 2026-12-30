@@ -74,5 +74,28 @@ def test_batches_and_errors() raises:
         _ = z.value()
 
 
+def test_transition_between_scales() raises:
+    comptime for b in [1, 2, 4, 8, 16]:
+        var a = samples(65)
+        var w = samples(65)
+        for i in [3, 20, 45, 64]:
+            a[i] = 1e-250 if i < 32 else 1e250
+            w[i] = 1e-250 if i < 32 else 1e250
+        var direct = WeightedHarmonicMean()
+        var merged = WeightedHarmonicMean()
+        var rest = WeightedHarmonicMean()
+        var denom = Float64(0)
+        var mass = Float64(0)
+        for i in range(len(a)):
+            mass += w[i]
+            denom += w[i] / a[i]
+        direct.add_all[b](a, w)
+        merged.add_all[b](a[:33], w[:33])
+        rest.add_all[b](a[33:], w[33:])
+        merged.merge(rest)
+        close(direct.value(), mass / denom)
+        close(merged.value(), mass / denom)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

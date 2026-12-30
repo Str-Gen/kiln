@@ -26,6 +26,14 @@ def _scale(var x: Float64, var e: Int) -> Float64:
     return ldexp(x, Int32(e))
 
 
+@inline(.always)
+def _ordinary[w: Int, //](x: SIMD[.float64, w]) -> Bool:
+    # Products and ratios of two admitted values stay in 2^±128.
+    comptime lo = ldexp(Float64(1), Int32(-64))
+    comptime hi = ldexp(Float64(1), Int32(64))
+    return (x.ge(lo) & x.le(hi)).reduce_and()
+
+
 struct _Sum(ImplicitlyCopyable):
     var power: Int
     var total: Float64
@@ -145,10 +153,15 @@ struct _Positive[geometric: Bool](ImplicitlyCopyable):
                 comptime for j in range(width):
                     result._record(a[j], terms[j], 0)
             else:
-                var parts = frexp(a)
-                var terms = 1 / parts[0]
-                comptime for j in range(width):
-                    result._record(a[j], terms[j], -Int(parts[1][j]))
+                if _ordinary(a):
+                    var reciprocals = 1 / a
+                    comptime for j in range(width):
+                        result._record(a[j], reciprocals[j], 0)
+                else:
+                    var parts = frexp(a)
+                    var terms = 1 / parts[0]
+                    comptime for j in range(width):
+                        result._record(a[j], terms[j], -Int(parts[1][j]))
             i += width
         while i < len(x):
             result.add(x[i])
@@ -212,6 +225,22 @@ struct _Weighted[geometric: Bool](ImplicitlyCopyable):
                     raise PositiveMeanError.sample
                 if not isfinite(weights[j]) or weights[j] < 0:
                     raise PositiveMeanError.weight
+        if (
+            _ordinary(weights)
+            and (Self.geometric or _ordinary(x))
+            and self.count() <= Int.max - w
+        ):
+            # At this scale no decomposition is needed. A positive
+            # full block also needs only one count-capacity check.
+            var values: SIMD[.float64, w]
+            comptime if Self.geometric:
+                values = weights * log(x)
+            else:
+                values = weights / x
+            comptime for j in range(w):
+                self._mass.add(weights[j], 0)
+                self._raw._record(x[j], values[j], 0)
+            return
         var parts = frexp(weights)
         var terms: SIMD[.float64, w]
         var powers = parts[1]
