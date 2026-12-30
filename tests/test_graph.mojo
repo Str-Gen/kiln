@@ -40,6 +40,13 @@ def check_graph(graph: AdjacencyListGraph, model: List[Edge]) raises:
         var neighbors = graph.neighbors(vertex)
         var packed = csr.neighbors(vertex)
         assert_equal(len(neighbors), len(packed))
+        for target in range(graph.vertex_count()):
+            var present = False
+            for edge in model:
+                present = present or (
+                    edge.source == vertex and edge.destination == target
+                )
+            assert_equal(graph.has_edge(vertex, target), present)
         for i in range(len(neighbors)):
             assert_equal(neighbors[i], packed[i])
 
@@ -184,6 +191,11 @@ def test_invalid_endpoints_do_not_mutate() raises:
             graph.add_edge(bad, bad)
         with assert_raises():
             _ = graph.neighbors(bad)
+        for valid in range(3):
+            with assert_raises():
+                _ = graph.has_edge(bad, valid)
+            with assert_raises():
+                _ = graph.has_edge(valid, bad)
         var csr = graph.to_csr()
         with assert_raises():
             _ = csr.neighbors(bad)

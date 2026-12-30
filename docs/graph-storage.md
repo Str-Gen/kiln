@@ -31,6 +31,7 @@ allocator wall-clock latency.
 | `vertex_count()` on either type | Return V, including zero | O(1), no allocation |
 | `edge_count()` on either type | Return E with loops and multiplicity counted | O(1), no allocation |
 | `graph.add_edge(source,destination)` | Validate both endpoints before mutation; append one destination | O(1) amortized; O(d+1) worst-case growth work and transient space |
+| `graph.has_edge(source,destination)` | Scan the source row of an `AdjacencyListGraph` for one edge; validate both endpoints | O(d+1), no allocation |
 | `neighbors(vertex)` on either type | Read-only, nonallocating `Span` in insertion order; invalid ID raises | O(1) view creation and indexed access; O(d) full traversal |
 | `out_degree(vertex)` on either type | Return outgoing count; invalid vertex raises | O(1), no allocation |
 | `neighbor_at(vertex,index)` on either type | Read destination; invalid vertex/index raises, including every index on an isolated row | O(1), no allocation |

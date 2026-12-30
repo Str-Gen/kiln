@@ -91,6 +91,16 @@ struct AdjacencyListGraph(Copyable, DirectedGraph, Movable):
         self._neighbors[source].append(destination)
         self._edge_count += 1
 
+    def has_edge(self, source: Int, destination: Int) raises -> Bool:
+        """Test for at least one edge source -> destination.
+
+        Both IDs must lie in [0,V), else raise. Scan the source row in
+        O(1+outdegree(source)) worst-case time without allocation.
+        """
+        self._check_vertex(source)
+        self._check_vertex(destination)
+        return destination in self._neighbors[source]
+
     def out_degree(self, vertex: Int) raises -> Int:
         """Return outgoing count in O(1); invalid vertex raises, isolated is zero.
         """
