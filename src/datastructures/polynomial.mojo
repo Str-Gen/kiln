@@ -1,8 +1,126 @@
 """Owned, normalized polynomial coefficients with explicit arithmetic policy."""
 
-from std.collections import ImmSpan
+from std.collections import ImmSpan, Span
 from std.math import isfinite
 from std.sys import size_of
+from ._modular_transform import (
+    _MAX_TRANSFORM,
+    _ModularTransform,
+    _PRIME,
+    _mod_add,
+    _mod_multiply,
+)
+
+# Coefficients in the shorter factor where transforms beat the double loop.
+comptime _TRANSFORM_TERMS = 96
+comptime _SPLIT_TRANSFORM_TERMS = 256
+
+
+def _direct_product[
+    R: PolynomialRing
+](a: ImmSpan[R.Value, _], b: ImmSpan[R.Value, _]) raises -> List[R.Value]:
+    # The caller checks that the result length fits.
+    if not len(a) or not len(b):
+        return List[R.Value]()
+    var result = List[R.Value](length=len(a) + (len(b) - 1), fill=R.zero())
+    for i in range(len(a)):
+        for j in range(len(b)):
+            var product = R.multiply(a[i], b[j])
+            result[i + j] = R.add(result[i + j], product)
+    return result^
+
+
+def _residue_block[
+    split: Bool
+](
+    a: ImmSpan[UInt64, _],
+    b: ImmSpan[UInt64, _],
+    modulus: UInt64,
+    transform: _ModularTransform,
+) -> List[UInt64]:
+    var n = transform.size
+
+    def load(
+        x: ImmSpan[UInt64, _], shift: UInt64, mask: UInt64
+    ) {imm} -> List[UInt64]:
+        var values = List[UInt64](length=n, fill=0)
+        for i in range(len(x)):
+            values[i] = (x[i] >> shift) & mask
+        transform.forward(values)
+        return values^
+
+    comptime if split:
+        # x = x0 + 2^16 x1. With at most 2^31 terms every sum below is at
+        # most 2^32 (2^16-1)^2 < p, including the two middle products.
+        var a0 = load(a, 0, 0xFFFF)
+        var a1 = load(a, 16, UInt64.max)
+        var b0 = load(b, 0, 0xFFFF)
+        var b1 = load(b, 16, UInt64.max)
+        for i in range(n):
+            var low = _mod_multiply(a0[i], b0[i])
+            var middle = _mod_add(
+                _mod_multiply(a0[i], b1[i]), _mod_multiply(a1[i], b0[i])
+            )
+            a1[i] = _mod_multiply(a1[i], b1[i])
+            a0[i] = low
+            b0[i] = middle
+        transform.inverse(a0)
+        transform.inverse(b0)
+        transform.inverse(a1)
+        for i in range(n):
+            var high = ((a1[i] % modulus) << 32) % modulus
+            var middle = (b0[i] % modulus) << 16
+            a0[i] = (a0[i] % modulus + middle + high) % modulus
+        return a0^
+    else:
+        var x = load(a, 0, UInt64.max)
+        var y = load(b, 0, UInt64.max)
+        for i in range(n):
+            x[i] = _mod_multiply(x[i], y[i])
+        transform.inverse(x)
+        if modulus != _PRIME:
+            for i in range(n):
+                x[i] %= modulus
+        return x^
+
+
+def _residue_product[
+    split: Bool
+](a: ImmSpan[UInt64, _], b: ImmSpan[UInt64, _], modulus: UInt64) -> List[
+    UInt64
+]:
+    # Require 1 <= len(a) <= len(b), canonical residues and len(a) <= 2^29.
+    # Either modulus is the transform prime, or it is below 2^32 and exact
+    # coefficients of a product stay below that prime once split.
+    # Cut a long factor so transforms have O(len(a)) terms.
+    var width = len(b) if len(b) <= 4 * len(a) else 3 * len(a)
+    var transform = _ModularTransform(len(a) + width - 1)
+    var result = List[UInt64](length=len(a) + len(b) - 1, fill=0)
+    for start in range(0, len(b), width):
+        var block = b[start : min(start + width, len(b))]
+        var part = _residue_block[split](a, block, modulus, transform)
+        for i in range(len(a) + len(block) - 1):
+            var gap = modulus - part[i]
+            var old = result[start + i]
+            result[start + i] = old - gap if old >= gap else old + part[i]
+    return result^
+
+
+def _largest_magnitude(values: ImmSpan[Int64, _]) -> UInt128:
+    var result = UInt128(0)
+    for value in values:
+        result = max(result, UInt128(abs(SIMD[.int128, 1](value))))
+    return result
+
+
+def _signed_residues(values: ImmSpan[Int64, _]) -> List[UInt64]:
+    var result = List[UInt64](capacity=len(values))
+    for value in values:
+        result.append(
+            UInt64(value) if value
+            >= 0 else _PRIME - (UInt64(0) - UInt64(value))
+        )
+    return result^
 
 
 trait PolynomialRing:
@@ -45,6 +163,18 @@ trait PolynomialRing:
     def multiply(a: Self.Value, b: Self.Value) raises -> Self.Value:
         ...
 
+    @staticmethod
+    def convolve(
+        a: ImmSpan[Self.Value, _], b: ImmSpan[Self.Value, _]
+    ) raises -> List[Self.Value]:
+        """Multiply canonical coefficient lists of n and m terms.
+
+        Return all n+m-1 sums of products, or none if either is empty. The
+        caller ensures that this length is representable. The default adds the nm products
+        in order. A ring may override it with an equivalent faster method.
+        """
+        return _direct_product[Self](a, b)
+
 
 struct CheckedIntPolynomialRing(PolynomialRing):
     """Int64 coefficients. Reject any unrepresentable intermediate result."""
@@ -81,6 +211,35 @@ struct CheckedIntPolynomialRing(PolynomialRing):
     @staticmethod
     def multiply(a: Int64, b: Int64) raises -> Int64:
         return Self._narrow(Self._Wide(a) * Self._Wide(b))
+
+    @staticmethod
+    def convolve(
+        a: ImmSpan[Int64, _], b: ImmSpan[Int64, _]
+    ) raises -> List[Int64]:
+        """Multiply in O(m log n) for m >= n terms if no sum can overflow.
+
+        The condition is n max|a| max|b| < 2^63 - 2^31. Otherwise use the
+        O(nm) checked loop, which raises on the first overflow.
+        """
+        var terms = min(len(a), len(b))
+        if not _TRANSFORM_TERMS <= terms <= _MAX_TRANSFORM // 8:
+            return _direct_product[Self](a, b)
+        var bound = _largest_magnitude(a) * _largest_magnitude(b)
+        comptime limit = UInt128(_PRIME // 2)
+        if bound > limit or bound * UInt128(terms) > limit:
+            return _direct_product[Self](a, b)
+        # Signed sums in [-p/2, p/2] are determined by their residue.
+        var x = _signed_residues(a)
+        var y = _signed_residues(b)
+        if len(x) > len(y):
+            swap(x, y)
+        var sums = _residue_product[False](Span(x), Span(y), _PRIME)
+        var result = List[Int64](capacity=len(sums))
+        for value in sums:
+            result.append(
+                Int64(value) if value <= _PRIME // 2 else -Int64(_PRIME - value)
+            )
+        return result^
 
 
 struct FloatPolynomialRing(PolynomialRing):
@@ -207,9 +366,12 @@ struct Polynomial[R: PolynomialRing](Copyable, Movable, Sized):
         return self._combine[True](other)
 
     def multiply(self, other: Self) raises -> Self:
-        """Convolve nonzero inputs in O(n*m) time and O(n+m) result space.
+        """Convolve nonzero inputs with R.convolve in O(n+m) space.
 
-        A zero factor returns zero in O(1). Reject length or size overflow.
+        For n <= m terms a prime field takes O(m log n) time. So do checked
+        integers whose size rules out overflow. Every other case takes
+        O(nm). A zero factor returns zero in O(1). Reject length or size
+        overflow.
         """
         var result = Self()
         if len(self) == 0 or len(other) == 0:
@@ -219,17 +381,9 @@ struct Polynomial[R: PolynomialRing](Copyable, Movable, Sized):
         var count = len(self) + (len(other) - 1)
         if count > Int.max // max(1, size_of[Self.R.Value]()):
             raise Error("polynomial result storage overflow")
-        result._coefficients = List[Self.R.Value](
-            length=count, fill=Self.R.zero()
+        result._coefficients = Self.R.convolve(
+            Span(self._coefficients), Span(other._coefficients)
         )
-        for i in range(len(self)):
-            for j in range(len(other)):
-                var product = Self.R.multiply(
-                    self._coefficients[i], other._coefficients[j]
-                )
-                result._coefficients[i + j] = Self.R.add(
-                    result._coefficients[i + j], product
-                )
         result._trim()
         return result^
 
@@ -327,6 +481,28 @@ struct PrimePolynomialField[modulus: UInt64](
     def multiply(a: UInt64, b: UInt64) raises -> UInt64:
         Self.validate()
         return a * b % Self.modulus
+
+    @staticmethod
+    def convolve(
+        a: ImmSpan[UInt64, _], b: ImmSpan[UInt64, _]
+    ) raises -> List[UInt64]:
+        """Multiply n and m >= n terms in O(m log n) time and O(m) space.
+
+        Use number-theoretic transforms, and the O(nm) loop for few terms.
+        """
+        Self.validate()
+        var terms = min(len(a), len(b))
+        # Without splitting, sums must stay below the transform prime.
+        comptime square = UInt128(Self.modulus - 1) * UInt128(Self.modulus - 1)
+        var split = UInt128(terms) * square >= UInt128(_PRIME)
+        var cutoff = _SPLIT_TRANSFORM_TERMS if split else _TRANSFORM_TERMS
+        if not cutoff <= terms <= _MAX_TRANSFORM // 8:
+            return _direct_product[Self](a, b)
+        var x = a if len(a) <= len(b) else b
+        var y = b if len(a) <= len(b) else a
+        if split:
+            return _residue_product[True](x, y, Self.modulus)
+        return _residue_product[False](x, y, Self.modulus)
 
     @staticmethod
     def divide(a: UInt64, b: UInt64) raises -> UInt64:

@@ -9,6 +9,7 @@ from datastructures import (
     PolynomialRing,
     CheckedIntPolynomialRing,
     FloatPolynomialRing,
+    PrimePolynomialField,
 )
 
 
@@ -209,6 +210,114 @@ def test_owned_coefficients() raises:
     with assert_raises():
         _ = P(Span(a))
     assert_equal(p.evaluate([2])[0], 8)
+
+
+def _check_field[p: UInt64](n: Int, m: Int, mut seed: UInt64) raises:
+    comptime P = Polynomial[PrimePolynomialField[p]]
+    var a = List[UInt64](capacity=n)
+    var b = List[UInt64](capacity=m)
+    for i in range(n + m):
+        seed = seed * 6364136223846793005 + 1442695040888963407
+        # A quarter of the values are the largest residue.
+        var value = p - 1 if (seed >> 62) == 0 else (seed >> 20) % p
+        if i < n:
+            a.append(value)
+        else:
+            b.append(value)
+    # The leading coefficients are units, so no product term is trimmed.
+    a[n - 1] = p - 1
+    b[m - 1] = 1
+    var product = P(Span(a)).multiply(P(Span(b)))
+    assert_equal(len(product), n + m - 1)
+    # Column sums in 128 bits, reduced once.
+    for k in range(n + m - 1):
+        var total = UInt128(0)
+        for i in range(max(0, k - m + 1), min(n, k + 1)):
+            total += UInt128(a[i]) * UInt128(b[k - i])
+        assert_equal(product.coefficient(k), UInt64(total % UInt128(p)))
+
+
+def test_prime_field_transforms() raises:
+    var seed = UInt64(66)
+    for n, m in [
+        (95, 95),
+        (96, 95),
+        (96, 96),
+        (97, 200),
+        (384, 96),
+        (96, 385),
+        (255, 300),
+        (256, 256),
+        (257, 256),
+        (1100, 257),
+        (600, 700),
+    ]:
+        _check_field[2](n, m, seed)
+        _check_field[65537](n, m, seed)
+        _check_field[998244353](n, m, seed)
+        _check_field[4294967291](n, m, seed)
+
+
+def test_checked_transforms_keep_overflow_rules() raises:
+    comptime P = Polynomial[CheckedIntPolynomialRing]
+    # Up to 500 terms of magnitude 2^54 stay below 2^63.
+    for n in [95, 96, 127, 128, 500]:
+        for sign in [Int64(1), -1]:
+            var size = Int64(1) << 27
+            var a = P(Span(List[Int64](length=n, fill=size)))
+            var b = P(Span(List[Int64](length=n + 3, fill=sign * size)))
+            var product = a.multiply(b)
+            for k in range(2 * n + 2):
+                var terms = min(k + 1, min(n, 2 * n + 2 - k))
+                assert_equal(
+                    product.coefficient(k), sign * size * size * Int64(terms)
+                )
+    # 128 terms of magnitude 2^56 reach 2^63 exactly in the middle column.
+    for sign in [Int64(1), -1]:
+        var a = P(Span(List[Int64](length=128, fill=Int64(1) << 28)))
+        var b = P(Span(List[Int64](length=128, fill=sign * (Int64(1) << 28))))
+        if sign > 0:
+            with assert_raises():
+                _ = a.multiply(b)
+        else:
+            assert_equal(a.multiply(b).coefficient(127), Int64.min)
+    # Large values in few places cannot overflow, but fail the size bound.
+    var sparse = List[Int64](length=200, fill=0)
+    sparse[0] = Int64.max
+    sparse[199] = Int64.min
+    var ones = List[Int64](length=150, fill=0)
+    ones[149] = 1
+    var shifted = P(Span(sparse)).multiply(P(Span(ones)))
+    assert_equal(shifted.coefficient(149), Int64.max)
+    assert_equal(shifted.coefficient(348), Int64.min)
+    # A later cancellation still cannot rescue an overflowing sum.
+    var up = List[Int64](length=200, fill=1)
+    var down = List[Int64](length=200, fill=Int64(1) << 62)
+    for i in range(100):
+        down[i] = -(Int64(1) << 62)
+    with assert_raises():
+        _ = P(Span(up)).multiply(P(Span(down)))
+
+
+def test_signed_convolution_across_cutoff() raises:
+    comptime P = Polynomial[CheckedIntPolynomialRing]
+    var seed = UInt64(67)
+    for n, m in [(95, 130), (96, 130), (130, 96), (700, 101)]:
+        var a = List[Int64]()
+        var b = List[Int64]()
+        for i in range(n + m):
+            seed = seed * 6364136223846793005 + 1442695040888963407
+            var value = Int64(seed) >> 36
+            if i < n:
+                a.append(value)
+            else:
+                b.append(value)
+        var product = P(Span(a)).multiply(P(Span(b)))
+        for k in range(n + m - 1):
+            var total = Int64(0)
+            for i in range(max(0, k - m + 1), min(n, k + 1)):
+                total += a[i] * b[k - i]
+            assert_equal(product.coefficient(k), total)
 
 
 def main() raises:
