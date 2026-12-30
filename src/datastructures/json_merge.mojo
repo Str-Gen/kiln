@@ -1,8 +1,10 @@
 """Immutable JSON Merge Patch. See docs/json-merge.md."""
 
+from std.collections import ImmSpan
+from .json import JSONError
 from .json_edit import _Builder, _past
 from .json_equality import _unique
-from .json_tree import JSONDocument, JSONKind, JSONAccessError
+from .json_tree import JSONDocument, JSONKind, JSONAccessError, JSONNumbers
 
 
 def _object(doc: JSONDocument, i: Int) -> Bool:
@@ -62,3 +64,50 @@ def json_merge_patch(
     _unique(source, 0)
     _unique(patch, 0)
     return _merge(source, patch)
+
+
+union JSONMergeError(Equatable, ImplicitlyCopyable, Writable):
+    """Invalid patch JSON or duplicate keys in the source document."""
+
+    case json(JSONError)
+    case ambiguous_source()
+
+
+def _validate_source(source: JSONDocument) raises JSONMergeError:
+    try:
+        _unique(source, 0)
+    except:
+        raise JSONMergeError.ambiguous_source()
+
+
+def json_merge_patch(
+    source: JSONDocument,
+    data: ImmSpan[UInt8, _],
+    max_depth: Int = 128,
+    *,
+    numbers: JSONNumbers = JSONNumbers.lexeme,
+) raises JSONMergeError -> JSONDocument:
+    """Parse one borrowed UTF-8 patch and merge into a fresh snapshot.
+
+    Reject empty, invalid or ambiguous JSON before checking source
+    names. Depth and numeric policy apply to data only. Expected
+    linear time and linear storage in both input sizes.
+    """
+    var patch: JSONDocument
+    try:
+        patch = JSONDocument(data, max_depth, numbers=numbers)
+    except error:
+        raise JSONMergeError.json(error)
+    _validate_source(source)
+    return _merge(source, patch)
+
+
+def json_merge_patch(
+    source: JSONDocument,
+    text: StringSpan,
+    max_depth: Int = 128,
+    *,
+    numbers: JSONNumbers = JSONNumbers.lexeme,
+) raises JSONMergeError -> JSONDocument:
+    """Borrow nonblank text with the byte overload's bounds and errors."""
+    return json_merge_patch(source, text.as_bytes(), max_depth, numbers=numbers)

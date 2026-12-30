@@ -31,3 +31,21 @@ builder consumes them in output order. Each copied subtree spans
 a disjoint interval. Its last-child walk and copy together cost
 linear work in that subtree. There is no recursive call stack.
 Allocation failure follows the pinned collections.
+
+## F390 · Merge UTF-8 input
+
+`json_merge_patch(source, text, max_depth=128, numbers=JSONNumbers.lexeme)`
+accepts a borrowed StringSpan or byte span in place of the patch
+document. Supply the numeric policy by keyword. Parse one JSON
+value first, including across unaligned byte spans. Blank or
+malformed input, invalid UTF-8, duplicate names, depth errors and
+numeric policy failures raise `JSONMergeError.json(error)` with
+the [document parser](json.md) offsets relative to the span.
+Depth zero allows a scalar. A negative limit is invalid. The
+limit and finite-number check apply only to the supplied patch.
+
+After parsing, an ambiguous source raises
+`JSONMergeError.ambiguous_source()`. The result owns all storage
+and retains no references to either input. No partial edits are
+visible on failure. Use the same merge rules and bounds as F389
+with the supplied byte length included in N.

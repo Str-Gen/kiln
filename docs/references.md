@@ -13836,3 +13836,12 @@ members respectively. Compare compact bytes including order.
 All 10,000 agreed. The native tests also check 4,096 flat pair
 combinations, decoded duplicate rejection, all fifteen Appendix A
 examples and 12,000 nested updates.
+
+For F390 use each corpus element as patch text with zero to
+127 spaces before and LF and tab after. Parse it with Boost.JSON
+and apply the same composition to {"a":1,"z":[2],"":true}.
+Compare serialized bytes to the text overload. Compare error
+locations separately with the pinned Kiln document parser on
+every proper prefix of a nested UTF-8 input. Native tests also
+exercise decoded duplicates, finite mode, unaligned spans and
+source ambiguity.
