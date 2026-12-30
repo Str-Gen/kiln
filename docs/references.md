@@ -13071,3 +13071,10 @@ Native checks use exact rational reciprocals for
 small integers and include the smallest positive
 binary64 sample. Both E389 and E390 compare 24,576
 values.
+
+For E391 keep the same x and take weights
+(0.5 + (53k mod 991)/2048) times 2 to the power
+((701k mod 2001)−1000). Feed the log values into
+`tag::weighted_mean` using the `weight` keyword and
+exponentiate. The native count reflects positive
+weights. Also test zero weights and integer replication.

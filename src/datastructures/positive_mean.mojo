@@ -11,6 +11,8 @@ enum PositiveMeanError(Equatable, ImplicitlyCopyable, Writable):
     case empty
     case sample
     case count
+    case weight
+    case length
 
 
 def _scale(var x: Float64, var e: Int) -> Float64:
@@ -150,5 +152,92 @@ struct _Positive[geometric: Bool](ImplicitlyCopyable):
             i += width
         while i < len(x):
             result.add(x[i])
+            i += 1
+        self = result
+
+
+struct WeightedGeometricMean(ImplicitlyCopyable):
+    """Independent constant-size summary over nonnegative weights."""
+
+    var _raw: _Positive[True]
+    var _mass: _Sum
+
+    def __init__(out self):
+        """Start empty in O(1)."""
+        self._raw = _Positive[True]()
+        self._mass = _Sum()
+
+    def count(self) -> Int:
+        """Return the number of positive-weight observations in O(1)."""
+        return self._raw.count()
+
+    def value(self) raises PositiveMeanError -> Float64:
+        """Return the weighted mean in O(1), raising empty at zero mass."""
+        if self.count() == 0:
+            raise PositiveMeanError.empty
+        if self._raw._low == self._raw._high:
+            return self._raw._low
+        var result = exp(self._raw._terms.value() / self._mass.value())
+        return min(self._raw._high, max(self._raw._low, result))
+
+    def merge(mut self, other: Self) raises PositiveMeanError:
+        """Combine in O(1). Reject count overflow before changing either sum."""
+        if other.count() == 0:
+            return
+        self._raw.merge(other._raw)
+        self._mass.add(other._mass.total, other._mass.power)
+        self._mass.add(other._mass.error, other._mass.power)
+
+    def _block[
+        w: Int
+    ](
+        mut self, x: SIMD[.float64, w], weights: SIMD[.float64, w]
+    ) raises PositiveMeanError:
+        if not (
+            isfinite(x) & x.gt(0) & isfinite(weights) & weights.ge(0)
+        ).reduce_and():
+            for j in range(w):
+                if not isfinite(x[j]) or x[j] <= 0:
+                    raise PositiveMeanError.sample
+                if not isfinite(weights[j]) or weights[j] < 0:
+                    raise PositiveMeanError.weight
+        var parts = frexp(weights)
+        var terms = parts[0] * log(x)
+        comptime for j in range(w):
+            if weights[j] != 0:
+                if self.count() == Int.max:
+                    raise PositiveMeanError.count
+                var power = Int(parts[1][j])
+                self._mass.add(parts[0][j], power)
+                self._raw._record(x[j], terms[j], power)
+
+    def add(mut self, x: Float64, weight: Float64) raises PositiveMeanError:
+        """Check finite x>0 and finite weight>=0 in O(1). Ignore zero mass."""
+        self._block[1](x, weight)
+
+    def add_all[
+        width: Int = 4
+    ](
+        mut self, x: ImmSpan[Float64, _], weights: ImmSpan[Float64, _]
+    ) raises PositiveMeanError:
+        """Atomically append n borrowed pairs in O(n+1) time, O(width) scratch.
+
+        Require equal lengths and the scalar domain. Empty does nothing.
+        Choose width 1, 2, 4, 8 or 16. Reject count overflow.
+        """
+        comptime assert width in (1, 2, 4, 8, 16), "invalid mean width"
+        if len(x) != len(weights):
+            raise PositiveMeanError.length
+        var result = self
+        var i = 0
+        while len(x) - i >= width:
+            # Equal lengths and a complete register left in each span.
+            result._block[width](
+                x.unsafe_ptr().unsafe_load[width=width](i),
+                weights.unsafe_ptr().unsafe_load[width=width](i),
+            )
+            i += width
+        while i < len(x):
+            result.add(x[i], weights[i])
             i += 1
         self = result

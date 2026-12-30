@@ -59,3 +59,27 @@ binary64 estimate. The observed range bounds the
 returned result.
 
 [Equal distances](../examples/harmonic_mean.mojo) · [Tests](../tests/test_harmonic_mean.mojo)
+
+## E391 · Weighted geometric mean
+
+`WeightedGeometricMean()` pairs each observation with a
+finite nonnegative weight. Call `add(x, weight)` or
+`add_all[width](xs, weights)`. Both spans must have
+the same length. A length mismatch raises
+`PositiveMeanError.length`, an invalid weight raises
+`PositiveMeanError.weight`. Check the sample even for
+zero weight, then ignore zero mass. Count positive
+weights only. A zero total weight is empty. The query,
+merge, ownership, failure and complexity contracts are
+otherwise E389's, including the supported widths.
+
+Compute exp(Σ w log(x)/Σ w). With w = f·2ᵉ accumulate
+f log(x) and f at common exponent e using the E390
+scaled sums. Their shared maximum exponent cancels on
+division. Both mantissas stay bounded by 745 times
+count apart from rounding. This also handles total
+weight greater than the largest representable number.
+The extrema used for clamping include positive weights
+only.
+
+[Annual factors](../examples/weighted_geometric_mean.mojo) · [Tests](../tests/test_weighted_geometric_mean.mojo)
