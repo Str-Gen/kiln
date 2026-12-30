@@ -2,7 +2,7 @@
 
 from std.collections import ImmSpan
 from std.math import abs, asinh, sin, sinh, atan, isfinite, pi
-from .spherical_path import SphericalPoint, SphericalError, _Rad
+from .spherical_path import SphericalPoint, SphericalError, _Rad, _Origin, _norm
 
 
 @fieldwise_init
@@ -145,3 +145,37 @@ struct Mercator(_Forward, _Inverse):
         # At |y| > 40 the latitude already rounds to the pole.
         var lat = atan(sinh(max(V(-40), min(V(40), y)))) / V(_Rad)
         return lon, min(V(90), max(V(-90), lat))
+
+
+struct Stereographic(_Forward):
+    """Chart tangent at center. An unresolved antipode raises ambiguous."""
+
+    var _center: _Origin
+
+    def __init__(out self, center: SphericalPoint):
+        """Own a constant-size frame at center. O(1)."""
+        self._center = _Origin(center)
+
+    def _forward[
+        w: Int
+    ](
+        self, lon: SIMD[.float64, w], lat: SIMD[.float64, w]
+    ) raises SphericalError -> Tuple[SIMD[.float64, w], SIMD[.float64, w]]:
+        comptime V = SIMD[.float64, w]
+        var p = self._center.project[w](lon, lat)
+        var far = p.up.lt(-0.5)
+        var scale = 2 / far.select(V(1), 1 + p.up)
+        var x = p.east * scale
+        var y = p.north * scale
+        if far.reduce_or():
+            # 1+up loses all significance near the antipode. Cancel
+            # with (east²+north²)/(1-up) before projecting each component.
+            var r = far.select(_norm[w](p.east, p.north), V(1))
+            if r.eq(0).reduce_or():
+                raise SphericalError.ambiguous
+            var k = 2 * (1 - p.up)
+            x = far.select(k * (p.east / r) / r, x)
+            y = far.select(k * (p.north / r) / r, y)
+            if not (isfinite(x) & isfinite(y)).reduce_and():
+                raise SphericalError.overflow
+        return x, y

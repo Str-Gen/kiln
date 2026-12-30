@@ -53,3 +53,26 @@ taking sinh to avoid overflow. An extreme finite northing
 can round to a pole, with canonical longitude zero.
 
 [Grid example](../examples/inverse_mercator.mojo) · [Tests](../tests/test_inverse_mercator.mojo)
+
+## E383 · Stereographic
+
+`Stereographic(center)` owns the center's east, north
+and outward frame. At a pole use longitude zero. The
+origin of the map is the tangent point. For a unit
+vector (e,n,u) in this frame, the line from (0,0,−1)
+through it meets the tangent plane at
+(x,y) = 2(e,n)/(1+u). The distance from the origin is
+2 tan(θ/2), where θ is the central angle.
+
+Near the opposite point evaluate the same projection
+using 1+u = (e²+n²)/(1−u). Divide each tangent component
+by its norm first and divide by the norm again after
+multiplication by 2(1−u). This avoids cancellation when
+u rounds to −1 and avoids squaring a tiny norm. The
+antipode or an unresolved tangent there raises
+`SphericalError.ambiguous`. Nonfinite projected results
+raise `SphericalError.overflow`. An error anywhere
+invalidates a batch. As in other maps, callers should
+allow for the conditioning at the cut.
+
+[Polar station](../examples/stereographic.mojo) · [Tests](../tests/test_stereographic.mojo)

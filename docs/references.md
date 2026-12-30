@@ -12979,3 +12979,13 @@ kernel's `inv` to x,y, convert to degrees and add the
 central meridian. Bound latitude and wrapped longitude
 errors by 5×10⁻¹² degrees. All 330,240 fields per panel
 passed for E381 and E382.
+
+For E383 use E381's point grid and center longitude
+with center latitude ((67i mod 641)−320)/4 degrees.
+Use `detail::stere::base_stere_spheroid` in oblique
+mode with sinX1 and cosX1 of the center latitude,
+akm1 = 2 and phi0 in radians. Call `fwd`. Bound the
+Euclidean difference by 3×10⁻¹¹ times max(1, reference
+radius). The 330,240 fields passed. Test polar frames
+and nearly antipodal directions independently. The
+oblique kernel rejects 1 + dot ≤10⁻¹⁰.
