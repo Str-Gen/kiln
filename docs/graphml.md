@@ -100,3 +100,44 @@ declarations and unique edge IDs in the enclosing document.
 Borrow all inputs only for this call. Use constant scratch and
 O(1+output bytes) work for fixed-width machine integers, plus
 destination costs. Formatting never consumes or clears the data.
+
+## F272 · Write a document
+
+[Example](../examples/graphml_document.mojo) · [Tests](../tests/test_graphml_document.mojo)
+
+`write_graphml(out, graph)` appends one UTF-8 document with graph G,
+even with no vertices. Supply an empty destination for a standalone
+file. Use any [DirectedGraph](graph-storage.md) with stable valid
+rows, or a [SimpleUndirectedGraph](blue1/core_numbers.md). Borrow
+the graph for the call. The same [edge walk](graphviz.md#f266--edges-and-full-documents)
+gives dense output IDs for both formats. List nodes first, including
+isolates. A directed loop has one record and every parallel arc has
+its own. A simple undirected edge is emitted once from the lower
+endpoint. All integer counts must fit Int.
+
+For typed fields use `write_graphml(out, graph, schema, policy)`.
+Only implement the GraphMLProperties callbacks you need. Call
+graph(data) once, then node(vertex, data) for each vertex in ID
+order, then edge(edge, data) in output order. Each receives an
+empty GraphMLData with the matching scope. The mutable policy
+can count calls or read its own maps. Do not retain, replace or
+reenter the record buffer. Do not mutate the graph or schema.
+
+The graph and edge counts use the dense adjacency model of CLRS
+fourth edition §20.1. Before node v the document contains exactly
+nodes [0,v). Before edge i all endpoints are therefore declared and
+the document has exactly edges [0,i). The shared visitor advances
+the counter once per emitted edge. Each field references an earlier
+declaration because key membership checks the schema identity,
+snapshot size and scope. Errors propagate before the affected record
+is emitted. A partial document and earlier policy effects remain.
+Use a scratch String if the whole operation must commit at once.
+Check device-specific write errors separately from the nonthrowing
+Writer interface. The operation retains no borrows.
+
+With K keys and B total output bytes, allow O(1+K+V+E+B) work plus
+user callbacks and destination costs. All internal passes are
+linear, including clearing only present fields. Use O(1+K+M)
+scratch for the largest staged record of M bytes. Live storage
+does not grow with the number of records. Callbacks with ordered
+effects and the graph traversal run on the calling thread.

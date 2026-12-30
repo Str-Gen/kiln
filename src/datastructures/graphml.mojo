@@ -1,7 +1,9 @@
 """Typed GraphML output. See docs/graphml.md."""
 from std.memory import ArcPointer
-from .graph_output import GraphOutputEdge
 from std.math import isfinite
+from .graph import DirectedGraph
+from .graph_output import GraphOutputEdge, _vertex_count, _visit_edges
+from .simple_undirected_graph import SimpleUndirectedGraph
 
 
 def _check_xml(text: StringSpan) raises:
@@ -298,3 +300,116 @@ def write_graphml_edge(
         raise Error("GraphML edge data required")
     _check_edge(vertices, edge)
     _edge(writer, edge, data._body)
+
+
+trait GraphMLProperties:
+    """Ordered callbacks. Add fields to the empty scratch record.
+
+    Do not replace or retain the record. Each default omits all data.
+    A throwing callback stops output before its record is emitted.
+    """
+
+    def graph(mut self, mut data: GraphMLData) raises:
+        """Run once, including on an empty graph."""
+        pass
+
+    def node(mut self, vertex: Int, mut data: GraphMLData) raises:
+        """Run once per vertex in ID order."""
+        pass
+
+    def edge(mut self, edge: GraphOutputEdge, mut data: GraphMLData) raises:
+        """Run once per emitted edge, including parallel copies."""
+        pass
+
+
+@fieldwise_init
+struct _Plain(GraphMLProperties):
+    pass
+
+
+def _check_data(
+    data: GraphMLData, schema: GraphMLSchema, scope: GraphMLScope
+) raises:
+    if (
+        data._scope != scope
+        or not (data._owner is schema._owner)
+        or len(data._seen) != len(schema)
+    ):
+        raise Error("GraphML callback replaced the record context")
+
+
+def write_graphml[
+    G: AnyType
+](mut writer: Some[Writer], graph: G) raises where (
+    conforms_to(G, DirectedGraph) or G == SimpleUndirectedGraph
+):
+    """Append a plain UTF-8 GraphML document, even for an empty graph.
+
+    Borrow the stable graph for this call. Query errors leave a prefix.
+    O(1+V+E+B) work for B output bytes. O(1) scratch beyond the writer.
+    """
+    var policy = _Plain()
+    write_graphml(writer, graph, GraphMLSchema(), policy)
+
+
+def write_graphml[
+    G: AnyType
+](
+    mut writer: Some[Writer],
+    graph: G,
+    schema: GraphMLSchema,
+    mut policy: Some[GraphMLProperties],
+) raises where (conforms_to(G, DirectedGraph) or G == SimpleUndirectedGraph):
+    """Append one GraphML document with typed graph, node and edge data.
+
+    Borrow a stable graph and schema. Invoke graph even if empty.
+    On error stop before the failed record. Earlier effects remain.
+    O(1+keys+V+E+output bytes) work plus callbacks and destination
+    costs. O(1+keys+largest data record) scratch. No retained borrows.
+    """
+    var n = _vertex_count(graph)
+    if n < 0:
+        raise Error("negative GraphML vertex count")
+    writer.write(
+        '<?xml version="1.0" encoding="UTF-8"?>\n',
+        '<graphml xmlns="http://graphml.graphdrawing.org/xmlns" ',
+        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ',
+        'xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns ',
+        'http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">\n',
+        schema,
+    )
+    var data = GraphMLData(schema, GraphMLScope.graph)
+    policy.graph(data)
+    _check_data(data, schema, GraphMLScope.graph)
+    writer.write('  <graph id="G" edgedefault="')
+    comptime if conforms_to(G, DirectedGraph):
+        writer.write("directed")
+    else:
+        writer.write("undirected")
+    writer.write(
+        (
+            '" parse.nodeids="canonical" parse.edgeids="canonical"'
+            ' parse.order="nodesfirst">\n'
+        ),
+        data._body,
+    )
+    data._scope = GraphMLScope.node
+    for v in range(n):
+        data.clear()
+        policy.node(v, data)
+        _check_data(data, schema, GraphMLScope.node)
+        _node(writer, v, data._body)
+
+    data._scope = GraphMLScope.edge
+
+    def emit(
+        e: GraphOutputEdge,
+    ) raises {n, schema, mut writer, mut data, mut policy}:
+        _check_edge(n, e)
+        data.clear()
+        policy.edge(e, data)
+        _check_data(data, schema, GraphMLScope.edge)
+        _edge(writer, e, data._body)
+
+    _visit_edges(graph, emit)
+    writer.write("  </graph>\n</graphml>\n")

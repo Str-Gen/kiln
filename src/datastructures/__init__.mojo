@@ -417,6 +417,8 @@ from .graphml import (
     GraphMLData,
     write_graphml_node,
     write_graphml_edge,
+    GraphMLProperties,
+    write_graphml,
 )
 from .graphviz import (
     GraphvizProperties,

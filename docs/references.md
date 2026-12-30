@@ -11468,3 +11468,37 @@ zero-based edge ID i. Compare the entire edge block including both
 references to n-prefixed nodes. All 2,048 records matched (6,144
 lines). Native tests additionally vary the order, write Int.max
 as an ID and require an unchanged writer on invalid input.
+
+For F272 write the same 512 directed and 1,024 undirected graphs
+as [F266](#boostgraph-graphviz-output). In the directed cases use
+graph string a = A & B, node long b = 11v and edge string c with
+decimal endpoints separated by →. Use no properties in undirected
+graphs. All 1,536 documents (44,800 lines) matched exactly. An
+independent [fixture](../tests/test_graphml_document.mojo) omits
+a vertex field, checks invocation order and fails each callback
+in turn. Only the native suite tries swapping in a foreign buffer.
+
+### GraphML timing procedure
+
+Run [graphml.mojo](../benchmarks/graphml.mojo) with the
+[shared procedure](f-series/verification.md) at n = 7, 65, 257,
+4,099 and 16,387. Use the same two directed edges per vertex as
+the [DOT driver](#graphviz-timing-procedure). Construct CSR or
+Boost adjacency_list, schema and property policies before timing.
+Use function_property_map from
+`include/boost/property_map/function_property_map.hpp` in Boost.
+
+- Mode 0 writes the plain document. Mode 1 supplies node long a
+  as 11 times the vertex ID and edge int b as the sum of endpoint
+  IDs modulo 17.
+- Modes 2 and 3 supply a node string key label. Use 257 bytes of
+  a with ampersand at indices congruent to 3 modulo 101 in mode
+  2. Use z with a less-than sign at indices congruent to 1 modulo
+  5 in mode 3. The native policy lends the string. The corresponding
+  Boost map returns a string value.
+- Repeat each mode max(1, floor(256/n)) times, constructing a fresh
+  String or ostringstream per run. Move out the C++ result. Consume
+  byte length B plus the sum of (17k+1) times the byte at index
+  floor(kB/8) for k = 1 through 7.
+- For allocation counts keep sizes through 257, one sample and
+  no warmup. Force one then two repetitions per case.

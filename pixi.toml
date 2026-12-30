@@ -278,6 +278,7 @@ test-f-series = { depends-on = [
     "test-graphml-keys",
     "test-graphml-nodes",
     "test-graphml-edges",
+    "test-graphml-document",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -551,6 +552,7 @@ example-f-series = { depends-on = [
     "example-graphml-keys",
     "example-graphml-nodes",
     "example-graphml-edges",
+    "example-graphml-document",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1094,6 +1096,8 @@ test-graphml-nodes = "mojo run -I src tests/test_graphml_nodes.mojo"
 example-graphml-nodes = "mojo run -I src examples/graphml_nodes.mojo"
 test-graphml-edges = "mojo run -I src tests/test_graphml_edges.mojo"
 example-graphml-edges = "mojo run -I src examples/graphml_edges.mojo"
+test-graphml-document = "mojo run -I src tests/test_graphml_document.mojo"
+example-graphml-document = "mojo run -I src examples/graphml_document.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",
