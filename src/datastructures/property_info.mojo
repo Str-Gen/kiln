@@ -1,6 +1,7 @@
 """INFO streams over borrowed UTF-8. See docs/property-info.md."""
 
-from ._lane_search import _find_lane
+from ._lane_search import _Equals, _find_lane
+from .property_tree import PropertyKind, PropertyTree
 from .stable_partition import LanePredicate
 
 
@@ -11,6 +12,16 @@ union INFOError(Equatable, ImplicitlyCopyable, Writable):
     case nul(Int)
     case unterminated(Int)
     case after_continuation(Int)
+    case unexpected_open(Int)
+    case unexpected_close(Int)
+    case missing_close(Int)
+    case key_continuation(Int)
+    case expected_fragment(Int)
+    case bad_escape(Int)
+    case invalid_limit()
+    case byte_limit(Int)
+    case depth_limit(Int)
+    case node_limit(Int)
 
 
 enum INFOTokenKind(Equatable, ImplicitlyCopyable, Writable):
@@ -166,3 +177,103 @@ struct INFOLexer[o: ImmOrigin](Copyable, Movable):
             line,
             continuation,
         )
+
+
+def _decode[width: Int](mut out: String, token: INFOToken[_]) raises INFOError:
+    var text = token.raw
+    var raw = text.as_bytes()
+    var i = 0
+    var letters = StringSpan("0abfnrtv\"'\\").as_bytes()
+    var decoded = StringSpan("\0\x07\x08\x0c\n\r\t\x0b\"'\\")
+    while i < len(raw):
+        var slash = i + _find_lane[width, True](
+            raw[i:], _Equals[DType.uint8](92)
+        )
+        out.write(text[byte=i:slash])
+        if slash == len(raw):
+            return
+        var k = 0
+        if slash + 1 == len(raw):
+            raise INFOError.bad_escape(
+                token.start + Int(token.kind == INFOTokenKind.quoted) + slash
+            )
+        while k < len(letters) and letters[k] != raw[slash + 1]:
+            k += 1
+        if k == len(letters):
+            raise INFOError.bad_escape(
+                token.start + Int(token.kind == INFOTokenKind.quoted) + slash
+            )
+        out.write(decoded[byte = k : k + 1])
+        i = slash + 2
+
+
+def read_property_info[
+    width: Int = 1
+](
+    source: StringSpan,
+    *,
+    max_bytes: Int = 1048576,
+    max_nodes: Int = 65536,
+    max_depth: Int = 256,
+) raises INFOError -> PropertyTree:
+    """Parse an owned tree with automatic node kinds, preserving duplicates.
+
+    Borrow input only for this call. Empty input gives just the root.
+    Limits are nonnegative. Root is excluded from node count and at
+    depth zero. Report malformed input or exceeded bounds without a
+    partial result. For b bytes, expected O(1+b) work and space and
+    worst-case O(1+b²) work under hash collisions. No recursion.
+    """
+    if max_bytes < 0 or max_nodes < 0 or max_depth < 0:
+        raise INFOError.invalid_limit()
+    if source.byte_length() > max_bytes:
+        raise INFOError.byte_limit(max_bytes)
+    var lexer = INFOLexer(source)
+    var tree = PropertyTree()
+    var parent = 0
+    var depth = 0
+    var last = -1
+    var data_line = -1
+    var continuing = False
+    while True:
+        var item = lexer.next[width]()
+        if not item:
+            break
+        ref token = item.value()
+        if continuing and token.kind != INFOTokenKind.quoted:
+            raise INFOError.expected_fragment(token.start)
+        if token.kind == INFOTokenKind.opening:
+            if last < 0:
+                raise INFOError.unexpected_open(token.start)
+            parent = last
+            depth += 1
+            last = -1
+            data_line = -1
+        elif token.kind == INFOTokenKind.closing:
+            if not parent:
+                raise INFOError.unexpected_close(token.start)
+            parent = tree._node(parent).parent
+            depth -= 1
+            last = -1
+            data_line = -1
+        elif continuing or token.line == data_line:
+            # The last sibling owns the growing string across fragments.
+            _decode[width](tree._node(last).value, token)
+            continuing = token.continuation >= 0
+            data_line = -1
+        else:
+            if token.continuation >= 0:
+                raise INFOError.key_continuation(token.continuation)
+            if depth >= max_depth:
+                raise INFOError.depth_limit(token.start)
+            if len(tree) - 1 >= max_nodes:
+                raise INFOError.node_limit(token.start)
+            var key = String()
+            _decode[width](key, token)
+            last = tree._append(parent, key^, String(), PropertyKind.automatic)
+            data_line = token.line
+    if continuing:
+        raise INFOError.expected_fragment(source.byte_length())
+    if parent:
+        raise INFOError.missing_close(source.byte_length())
+    return tree^

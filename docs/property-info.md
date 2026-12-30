@@ -42,3 +42,39 @@ Allowed widths are powers of two from 1 through 64. Width one is the
 scalar baseline. Group searches use whole unaligned byte loads within
 the remaining span and handle short inputs in scalar code. Slices cut
 at ASCII boundaries, even when a group ends inside a UTF-8 code point.
+
+## F274 · Read a nested document
+
+`read_property_info[width](source)` borrows input only during the call.
+The returned PropertyTree owns an unnamed root and all keys and values.
+An empty document gives just the root. All nodes have automatic kind.
+Keys are literal, including dots, empty quoted names and duplicates.
+The root holds the ordered top-level entries. An entry can hold both
+data and children. A bare key and an empty quoted value both give
+empty data.
+
+A word or quoted string begins an entry. The next such token on that
+line supplies its value. More pairs can follow. An opening brace attaches
+to the most recent sibling, before or after its value, even across blank
+lines. Closing a group clears that attachment. Only quoted data can
+continue. Join it with the next quoted fragment on a later nonempty,
+noncomment line. The final fragment may be followed by more pairs.
+A missing fragment is an error even at EOF. Escapes work in both bare
+and quoted text. The reader rejects unknown escapes at the backslash.
+
+Check nonnegative max_bytes, max_nodes and max_depth first, then the
+input byte bound. Defaults are 1,048,576 bytes, 65,536 nonroot nodes
+and depth 256 with the root at depth zero. Input overflow reports
+the byte limit. Check each key's depth then the node limit, reporting
+the key's opening byte. A mismatched brace reports its byte. Missing
+closing braces or missing final fragments report input length. No
+partial tree escapes. The filename syntax of Boost is unavailable.
+
+The active parent is the open group's node index. Each child records
+that index, so one parent lookup closes the group. The last sibling
+is reset at either brace and is the only eligible target for another
+open or data fragment. Neither recursion nor an extra stack is needed.
+For b input bytes use O(1+b) expected time and result space, O(1+b²)
+time with adversarial hashing in wide sibling indices. Temporary storage
+includes the current decoded field and tree growth. A continuation
+appends to the same growing buffer in amortized linear total work.

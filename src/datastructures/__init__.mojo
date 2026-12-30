@@ -1119,7 +1119,13 @@ from .property_tree import (
     PropertyError,
     PropertyPath,
 )
-from .property_info import INFOLexer, INFOToken, INFOTokenKind, INFOError
+from .property_info import (
+    INFOLexer,
+    INFOToken,
+    INFOTokenKind,
+    INFOError,
+    read_property_info,
+)
 from .property_ini import read_property_ini, write_property_ini
 from .property_json import project_json, write_property_json
 from .dense_slot_map import DenseSlotMap

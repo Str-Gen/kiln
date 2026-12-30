@@ -11536,3 +11536,18 @@ with tab then space. When i is divisible by three, quote i mod
 267 spaces as data. Otherwise use 1 + i mod 267 copies of z.
 Append a semicolon and comment. All 1,025 pairs agreed on contents
 and offsets at width 32.
+
+For F274 generate 1,024 documents. After a comment, alternate five
+keys between quoted q-semicolon-space-q and α, starting with the
+former. Take successive bit pairs from the document number, low
+bits first. Bit zero enables quoted value "v 1", bit one enables
+the group `{ x 4 "" 5 x { y "" } }` separated by space on even
+positions or CRLF on odd positions, zero based. Use a comment if
+the group is absent. Compare read_info in preorder by depth,
+byte-counted key and value and child count. All 16,384 rows
+including the root summaries agreed at width 32.
+
+Check 12,000 levels, wide duplicate lists and limits against
+native models. Boost reports line numbers on failure and accepts
+some dangling continuations at end of input. The native reader
+requires a final quoted fragment and reports byte positions.
