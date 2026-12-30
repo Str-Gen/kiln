@@ -11923,3 +11923,15 @@ above, all 396,288 values were within 5.8×10⁻¹⁶ after
 conversion of the reference to binary64. The independent
 Mojo Cartesian chord formula also agreed within 9×10⁻¹⁶
 radians for all 66,048 unit angles.
+
+For E322 add `std::atan2` and `std::sqrt` to the overloads
+above and include `azimuth.hpp`. Pass both points in
+radians via `get_as_radian` to the two-output
+`strategy::azimuth::spherical<long double>::apply`.
+Compare the first and second outputs with the departure
+and arrival headings in the direction of travel. Require
+canonical Kiln headings and absolute circular differences
+≤ 3×10⁻¹³ radians. All 132,096 passed within 9×10⁻¹⁶.
+Exercise ambiguous directions separately in the native
+suite because the external strategy returns numbers even
+for indeterminate headings.

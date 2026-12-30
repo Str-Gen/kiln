@@ -71,3 +71,28 @@ Run `pixi run test-spherical-distance` for direct
 [Cartesian chord checks](../tests/test_spherical_distance.mojo)
 and `pixi run example-spherical-distance` for
 [a dateline crossing](../examples/spherical_distance.mojo).
+
+## E322 · Bearings
+
+`a.initial_bearing(b)` and `a.final_bearing(b)` report the
+forward heading at departure and arrival on the shorter
+great-circle arc. Measure clockwise from local north in
+[0,2π) radians. Both use O(1) time and storage. At a pole
+use the frame with longitude zero. East points along
+longitude 90, north along longitude −180 at the north
+pole or 0 at the south pole.
+
+The departure tangent has components proportional to
+(e,n). Take atan2(e,n). For the arrival tangent resolve
+the return direction at b and negate both components.
+Map a rounded full turn back to zero. If both components
+are zero, raise `SphericalError.ambiguous`. This includes
+coincident points, exact antipodes and directions lost to
+underflow. A distance that rounds to π can still have a
+well-resolved direction. Small perturbations of nearly
+antipodal endpoints can change this direction significantly.
+
+Run `pixi run test-spherical-bearing` for the
+[direct tangent checks](../tests/test_spherical_bearing.mojo)
+and `pixi run example-spherical-bearing` for
+[a transatlantic route](../examples/spherical_bearing.mojo).

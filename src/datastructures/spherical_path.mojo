@@ -7,11 +7,12 @@ comptime _Rad = Float64(pi) / 180
 
 
 enum SphericalError(Equatable, ImplicitlyCopyable, Writable):
-    """Invalid position or scale, or a distance too large for Float64."""
+    """Invalid input, unresolved direction or distance overflow."""
 
     case coordinate
     case radius
     case overflow
+    case ambiguous
 
 
 def _check_radius(radius: Float64) raises SphericalError:
@@ -25,6 +26,15 @@ def _scaled(angle: Float64, radius: Float64) raises SphericalError -> Float64:
     if not isfinite(d):
         raise SphericalError.overflow
     return d
+
+
+def _heading(h: Float64) -> Float64:
+    # A tiny westward deviation can round to a full turn.
+    comptime turn = 2 * Float64(pi)
+    if h < 0:
+        var t = h + turn
+        return t if t < turn else 0
+    return h if h > 0 else 0
 
 
 @fieldwise_init
@@ -146,6 +156,34 @@ struct SphericalPoint(Equatable, ImplicitlyCopyable):
         Raise radius for an invalid scale and overflow on nonfinite output.
         """
         return _scaled(self.central_angle(other), radius)
+
+    def _bearing[
+        reverse: Bool
+    ](self, other: Self) raises SphericalError -> Float64:
+        var p = _Origin(self).project[1](other._lon, other._lat)
+        if p.east == 0 and p.north == 0:
+            raise SphericalError.ambiguous
+        comptime if reverse:
+            var h = atan2(-p.east, -p.north)
+            return _heading(h)
+        else:
+            return _heading(atan2(p.east, p.north))
+
+    def initial_bearing(self, other: Self) raises SphericalError -> Float64:
+        """Initial direction on the shorter arc, clockwise from north.
+
+        Return radians in [0,2π). Use the zero meridian at either pole.
+        Raise ambiguous for coincident or antipodal endpoints or an
+        unresolvable tangent.
+        """
+        return self._bearing[False](other)
+
+    def final_bearing(self, other: Self) raises SphericalError -> Float64:
+        """Forward direction on arrival in [0,2π) radians.
+
+        Use the same polar convention and errors as initial_bearing.
+        """
+        return other._bearing[True](self)
 
     def distances[
         width: Int = 4
