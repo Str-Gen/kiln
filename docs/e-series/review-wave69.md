@@ -18,6 +18,9 @@ an immutable projection, an access after moving its owner, fixing
 the last axis and an invalid width. The original AMD wave at
 `4882685` passed 3,270 tests, three standalone checks, 742 examples
 and eight package consumers.
+The optimized packing revision at `74932d8` passed the same
+checks with 3,271 tests including mixed directions, singletons
+and padding at all five widths.
 
 The [Boost.MultiArray panels](../references.md#boostmultiarray-signed-views)
 verified nonzero labels, all axis orders and directions in three
