@@ -10674,3 +10674,33 @@ a(b)?(c*)    (a)?(b*)      (a)|(ab)     (^a)|(b$)|(a)
 For `a(b)?(c*)` the native suite also uses pinned String.find on
 the leading literal followed by an independent optional and run
 scan. Check every possible starting position.
+
+F232 uses [regex_replace.hpp](https://github.com/boostorg/regex/blob/a640597d6e118bf76ca2067b629fa1336f58409a/include/boost/regex/v5/regex_replace.hpp)
+and [regex_format.hpp](https://github.com/boostorg/regex/blob/a640597d6e118bf76ca2067b629fa1336f58409a/include/boost/regex/v5/regex_format.hpp)
+on the F231 inputs. Compare each replacement with and without
+`format_first_only`. Use `$1`, `$2$1`, `[$&]`, `$2$$$1`,
+`$1#$1`, `$0`, `${1}2` and `$1$2$&$$`. The output bytes
+agreed on all 209,856 rows. Validate Kiln's offset errors,
+overflow handling, literal backslashes and output limit separately.
+For plain nonempty literal patterns check pinned String.replace
+with the corresponding constant output.
+
+### Regex capture timing procedure
+
+Run [regex_captures.mojo](../benchmarks/regex_captures.mojo) under
+the [timing protocol](f-series/verification.md). Use the same
+Boost flags as F231, default replacement syntax and byte iterators.
+Mode zero constructs `a(b)?(c*)` and reads the count. Reuse a
+compiled expression for suffix 1 (all whole spans), 2 (all whole
+and group spans) and 3 (replace with `$2$$$1`). Materialize
+detached integer pairs before folding them in order at radix 257,
+adding one to each offset and using zero for both absent endpoints.
+For Boost store a vector of fixed arrays with one or three pairs.
+For replacement hash all bytes of the returned buffer.
+
+Use lengths 17, 257, 4,099 and 65,539. Start with `x` bytes and
+overlay `abccxax` at each multiple of 7 for modes 1–3, of 4,093
+for 11–13, truncating at the end. Leave 21–23 unchanged. Kiln
+takes the span at offset one. Each sample covers 256 constructions
+or max(2, floor(4096/n)) queries. Code 1 denotes native and −2
+Boost. Include allocation, result consumption and destruction.

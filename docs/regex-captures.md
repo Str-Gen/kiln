@@ -86,3 +86,35 @@ The disjoint intervals consume at most n bytes in total and there
 are at most n+1 results. For h hits, all-match extraction adds
 O(h(g+1)) result storage and O(n+1) scratch for the search. It reuses
 the capture banks across hits.
+
+## F232 · Replacement references
+
+[Example](../examples/regex_expand.mojo) · [Tests](../tests/test_regex_expand.mojo)
+
+`replace_groups(data, replacement, first_only=False, limit=Int.max)`
+accepts two byte spans or two string spans. It returns fresh bytes,
+which may split UTF-8 code points. Inputs may overlap. Leave the
+original data untouched and retain no borrows. Match under F231,
+or use just its first hit when requested. Preserve all unmatched
+bytes. On an empty input a nullable pattern still expands once.
+An empty replacement deletes each hit. Existing `replace` always
+treats its replacement as literal bytes.
+
+Use `$$` for one literal dollar, `$&` or `$0` for the whole hit,
+`$1` up to the number of groups for subexpressions, and `${1}2`
+for group one followed by a literal digit. Take the longest run
+of ASCII decimal digits, accepting leading zeros. Absent and
+entered-empty groups both contribute zero bytes. Backslashes are
+literal. Inserted bytes are never scanned again.
+
+Reject a negative byte limit first with `invalid_limit`. Validate
+the entire format before searching, even on a miss. Reject malformed
+or unknown references with `invalid_reference` at the dollar byte.
+Raise `too_large` when output would exceed the limit. Sum unmatched
+length and each expansion using remaining capacity before creating
+the result. This prevents integer overflow and partial output.
+
+For format length f, t parsed parts, h hits and z output bytes, add
+O(f+1+ht+z) time and O(t+1+z) space to the appropriate F231 search.
+Each format byte belongs to a single reference or literal run. Each
+part is sized once and copied once per hit.

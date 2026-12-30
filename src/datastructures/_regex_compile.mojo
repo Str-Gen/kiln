@@ -19,6 +19,7 @@ union RegexError(Equatable, ImplicitlyCopyable, Writable):
     case too_large()
     case invalid_limit()
     case invalid_capture(Int)
+    case invalid_reference(Int)
 
 
 @fieldwise_init

@@ -18,6 +18,7 @@ from ._regex_compile import (
 )
 from .byte_split import ByteRange
 from ._regex_capture import RegexMatch, _CaptureWorkspace
+from ._regex_format import _template, _expand
 from ._lane_search import _Equals, _find_lane
 
 
@@ -370,3 +371,51 @@ struct ByteRegex(Copyable, Movable):
             cursor = hit.stop
         output.extend(data[cursor:])
         return output^
+
+    def replace_groups(
+        self,
+        data: ImmSpan[UInt8, _],
+        replacement: ImmSpan[UInt8, _],
+        *,
+        first_only: Bool = False,
+        limit: Int = Int.max,
+    ) raises RegexError -> List[UInt8]:
+        """Expand $$, $&, $n and ${n} into fresh bytes, even on empty hits.
+
+        Inputs may alias. Check limit, format and final byte count before
+        writing. Missing groups insert nothing. Add O(f+1+ht+z) time and
+        O(t+1+z) space to capture search for f format bytes, t parts, h
+        hits and z output bytes.
+        """
+        if limit < 0:
+            raise RegexError.invalid_limit()
+        var parts = _template(replacement, self.group_count())
+        if not len(parts) or (len(parts) == 1 and parts[0].number < 0):
+            var start = parts[0].literal.start if len(parts) else 0
+            return self.replace(
+                data, replacement[start:], first_only=first_only, limit=limit
+            )
+        var hits = List[RegexMatch]()
+        if first_only:
+            var first = self.capture_first(data)
+            if first:
+                hits.append(first.take())
+        else:
+            hits = self.capture_all(data)
+        return _expand(data, replacement, parts, hits, limit)
+
+    def replace_groups(
+        self,
+        data: StringSpan,
+        replacement: StringSpan,
+        *,
+        first_only: Bool = False,
+        limit: Int = Int.max,
+    ) raises RegexError -> List[UInt8]:
+        """Expand on UTF-8 bytes under the byte-span replace_groups rules."""
+        return self.replace_groups(
+            data.as_bytes(),
+            replacement.as_bytes(),
+            first_only=first_only,
+            limit=limit,
+        )
