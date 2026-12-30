@@ -67,3 +67,37 @@ def cartesian_pairs[
 ]:
     """Borrow two spans with the strided overload's rules and O(1) costs."""
     return cartesian_pairs(StridedView(a, 1), StridedView(b, 1))
+
+
+def _coordinate(i: Int, n: Int) raises ViewError:
+    if i < 0 or i >= n:
+        raise ViewError.index_out_of_bounds
+
+
+def cartesian_index[
+    A: Movable, B: Movable, oa: Origin, ob: Origin
+](
+    view: _RowView[_Product[A, B, oa, ob]], i: Int, j: Int
+) raises ViewError -> Int:
+    """Map two valid logical indices to a flat row in O(1).
+
+    Empty products admit no indices. No payload reads or writes.
+    """
+    var n = len(view._source._b)
+    _coordinate(i, len(view._source._a))
+    _coordinate(j, n)
+    return i * n + j
+
+
+def cartesian_coordinates[
+    A: Movable, B: Movable, oa: Origin, ob: Origin
+](view: _RowView[_Product[A, B, oa, ob]], k: Int) raises ViewError -> Tuple[
+    Int, Int
+]:
+    """Recover both coordinates of a valid flat index in O(1).
+
+    Reject every index for an empty product without touching cells.
+    """
+    _coordinate(k, len(view))
+    var n = len(view._source._b)
+    return k // n, k % n

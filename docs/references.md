@@ -13994,3 +13994,11 @@ three times the index by two. Compute the tuple at each flat
 position by quotient and remainder and compare all rows. All
 1,089 traces agreed. Native checks include signed strides, move-only
 owners and overflow arithmetic without fabricating invalid spans.
+
+F398 visits valid coordinate pairs for those shapes in reverse
+order. Form a Boost transform iterator advanced by the pair's
+flat ordinal. Compare the iterator distance and the two referenced
+addresses relative to each base with the Kiln ordinal and inverse
+coordinates. All 278,784 cases agreed. Check invalid positions
+natively, including empty factors. The last row of a 65,539-square
+view exercises a position above 2^32 with linear backing storage.

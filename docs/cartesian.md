@@ -25,3 +25,19 @@ second logical indices. In particular n cannot be zero on a
 valid access. Construction, copying, indexing and each step
 use constant time and space. Full traversal takes O(1+mn)
 time, with no row storage beyond the current item.
+
+## F398 · Convert positions and coordinates
+
+`cartesian_index(view,i,j)` maps two zero-based logical positions
+to the index of the borrowed row. Pass the result to `view[k]`
+to borrow both original elements. `cartesian_coordinates(view,k)`
+does the inverse. Coordinates follow each factor's traversal
+order even for reversed or sparse strides. Out-of-domain positions,
+negative indices and any access to an empty product raise
+`ViewError.index_out_of_bounds`. Neither operation visits an
+element or changes a borrow. Both use O(1) time and space.
+
+For inner length n the flat position is i·n+j. Both coordinates
+are checked before arithmetic, so every intermediate result fits
+the checked total size. The unique quotient and remainder by n
+recover the pair for each valid flat index.
