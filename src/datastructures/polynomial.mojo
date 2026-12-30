@@ -14,6 +14,8 @@ from ._modular_transform import (
 # Coefficients in the shorter factor where transforms beat the double loop.
 comptime _TRANSFORM_TERMS = 96
 comptime _SPLIT_TRANSFORM_TERMS = 256
+# Terms in the divisor and quotient where Newton division beats long division.
+comptime _DIVISION_TERMS = 768
 
 
 def _direct_product[
@@ -414,6 +416,15 @@ trait PolynomialField(PolynomialRing):
     def divide(a: Self.Value, b: Self.Value) raises -> Self.Value:
         ...
 
+    @staticmethod
+    def division_cutoff() -> Int:
+        """Fewest divisor and quotient terms for division by products.
+
+        The default always uses long division. A field may return a smaller
+        positive count if convolve is exact and faster than the double loop.
+        """
+        return Int.max
+
 
 def _coefficient_prime(p: UInt64) -> Bool:
     if p < 2 or p > 4294967291:
@@ -505,6 +516,10 @@ struct PrimePolynomialField[modulus: UInt64](
         return _residue_product[False](x, y, Self.modulus)
 
     @staticmethod
+    def division_cutoff() -> Int:
+        return _DIVISION_TERMS
+
+    @staticmethod
     def divide(a: UInt64, b: UInt64) raises -> UInt64:
         Self.validate()
         if b == 0:
@@ -523,6 +538,66 @@ struct PrimePolynomialField[modulus: UInt64](
         return result
 
 
+def _reversed_inverse[
+    F: PolynomialField
+](divisor: Polynomial[F], count: Int) raises -> List[F.Value]:
+    # Newton iteration for g with g * f = 1 mod x^count, where f holds the
+    # divisor's coefficients from the leading one down and
+    # 1 <= count <= len(divisor). The precision doubles at each step.
+    var f = List[F.Value](capacity=count)
+    for i in range(count):
+        f.append(divisor._coefficients[len(divisor) - 1 - i].copy())
+    var g = List[F.Value](capacity=count)
+    g.append(F.divide(F.one(), f[0]))
+    while len(g) < count:
+        var known = len(g)
+        var size = min(2 * known, count)
+        # f g = 1 + x^known e, and g - x^known e g has twice the precision.
+        var product = F.convolve(Span(f)[:size], Span(g))
+        var change = F.convolve(
+            Span(product)[known:size], Span(g)[: size - known]
+        )
+        for i in range(size - known):
+            g.append(F.subtract(F.zero(), change[i]))
+    return g^
+
+
+def _reduce_by_products[
+    F: PolynomialField, //, keep_quotient: Bool
+](mut remainder: Polynomial[F], divisor: Polynomial[F]) raises -> Polynomial[F]:
+    # Require len(remainder) >= len(divisor) > 0. One inverse serves blocks
+    # of at most len(divisor) quotient terms, from the highest down. The
+    # leading terms of the remainder and the divisor determine each block.
+    var steps = len(remainder) - len(divisor) + 1
+    var width = min(steps, len(divisor))
+    var inverse = _reversed_inverse(divisor, width)
+    var quotient = Polynomial[F]()
+    comptime if keep_quotient:
+        quotient._coefficients = List[F.Value](length=steps, fill=F.zero())
+    for start in range((steps - 1) // width * width, -1, -width):
+        var count = min(width, steps - start)
+        var length = len(remainder)
+        var top = List[F.Value](capacity=count)
+        for i in range(count):
+            top.append(remainder._coefficients[length - 1 - i].copy())
+        var reversed = F.convolve(Span(top), Span(inverse)[:count])
+        var block = List[F.Value](capacity=count)
+        for i in range(count - 1, -1, -1):
+            block.append(reversed[i].copy())
+        var product = F.convolve(Span(block), Span(divisor._coefficients))
+        # The count leading terms cancel by the choice of the block.
+        remainder._coefficients.shrink(length - count)
+        for i in range(start, length - count):
+            remainder._coefficients[i] = F.subtract(
+                remainder._coefficients[i], product[i - start]
+            )
+        comptime if keep_quotient:
+            for i in range(count):
+                quotient._coefficients[start + i] = block[i].copy()
+    remainder._trim()
+    return quotient^
+
+
 def _reduce_polynomial[
     F: PolynomialField, //, keep_quotient: Bool
 ](mut remainder: Polynomial[F], divisor: Polynomial[F]) raises -> Polynomial[F]:
@@ -532,6 +607,8 @@ def _reduce_polynomial[
     if len(remainder) < len(divisor):
         return quotient^
     var steps = len(remainder) - len(divisor) + 1
+    if min(steps, len(divisor)) >= F.division_cutoff():
+        return _reduce_by_products[keep_quotient](remainder, divisor)
     comptime if keep_quotient:
         quotient._coefficients = List[F.Value](length=steps, fill=F.zero())
     var degree = len(divisor) - 1
@@ -562,9 +639,12 @@ def polynomial_divmod[
 ]:
     """Return exact quotient and remainder without changing either input.
 
-    Require a nonzero divisor. For n >= m coefficients, use O((n-m+1)*m)
-    field operations and O(n) owned space. A shorter dividend gives a
-    zero quotient and an independent copy of the dividend in O(n+1).
+    Require a nonzero divisor. For n >= m coefficients and k = n-m+1
+    quotient terms, long division uses O(km) field operations. A prime field
+    switches to Newton's method when s = min(k,m) reaches 768. That takes
+    O(max(k,m)/s M(s)) time, where M(s) = O(s log s) is the time to multiply
+    s terms. Owned space is O(n). A shorter dividend gives a zero quotient
+    and an independent copy of the dividend in O(n+1).
     """
     if len(divisor) == 0:
         raise Error("polynomial division by zero")

@@ -8,6 +8,8 @@ from datastructures import (
     PrimePolynomialField,
     polynomial_divmod,
 )
+from datastructures.polynomial import _DIVISION_TERMS
+from polynomial_model import EagerField, terms
 
 
 def test_reconstruction() raises:
@@ -103,6 +105,66 @@ struct _Five[broken: Bool = False](PolynomialField):
                 if c * b % 5 == a:
                     return c
         raise Error("undefined field division")
+
+
+def check_products[modulus: UInt64](n: Int, m: Int, sparse: Bool) raises:
+    # Long division over the same residues is the independent model.
+    var seed = UInt64(n * 1009 + m)
+    var a = terms(n, modulus, sparse, seed)
+    var b = terms(m, modulus, sparse, seed)
+    comptime F = PrimePolynomialField[modulus]
+    comptime E = EagerField[modulus]
+    var q, r = polynomial_divmod(Polynomial[E](Span(a)), Polynomial[E](Span(b)))
+    var q0, r0 = polynomial_divmod(
+        Polynomial[F](Span(a)), Polynomial[F](Span(b))
+    )
+    assert_equal(q._coefficients, q0._coefficients)
+    assert_equal(r._coefficients, r0._coefficients)
+
+
+def test_products_match_long_division() raises:
+    for m in range(1, 20):
+        for n in range(0, 64):
+            for sparse in [False, True]:
+                check_products[2](n, m, sparse)
+                check_products[3](n, m, sparse)
+                check_products[4294967291](n, m, sparse)
+    with assert_raises():
+        _ = polynomial_divmod(
+            Polynomial[EagerField[2]](), Polynomial[EagerField[2]]()
+        )
+
+
+def check_reconstruction[modulus: UInt64](k: Int, m: Int) raises:
+    # The product comes from Polynomial.multiply, whose tests are separate.
+    comptime P = Polynomial[PrimePolynomialField[modulus]]
+    var seed = UInt64(k + 3 * m)
+    var q = P(Span(terms(k, modulus, k % 2 == 0, seed)))
+    var b = P(Span(terms(m, modulus, False, seed)))
+    var r = P(Span(terms(m - 1, modulus, m % 2 == 0, seed)))
+    var a = q.multiply(b)
+    var top, rest = polynomial_divmod(a.add(r), b)
+    assert_equal(top._coefficients, q._coefficients)
+    assert_equal(rest._coefficients, r._coefficients)
+    var exact, zero = polynomial_divmod(a, b)
+    assert_equal(exact._coefficients, q._coefficients)
+    assert_equal(len(zero), 0)
+
+
+def test_long_operands_across_cutoff() raises:
+    comptime cut = _DIVISION_TERMS
+    for k, m in [
+        (cut - 1, cut),
+        (cut, cut - 1),
+        (cut, cut),
+        (cut + 1, cut + 1),
+        (3 * cut + 5, cut),
+        (cut, 4 * cut + 1),
+        (2 * cut + 77, 2 * cut + 78),
+    ]:
+        check_reconstruction[2](k, m)
+        check_reconstruction[65537](k, m)
+        check_reconstruction[4294967291](k, m)
 
 
 def test_custom_field_and_constant_divisor() raises:
