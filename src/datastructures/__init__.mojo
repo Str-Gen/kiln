@@ -285,6 +285,7 @@ from .dense_matrix import (
     MatrixView,
     MatrixError,
 )
+from .unit_square import integrate_unit_square, SIMDSquareIntegrand
 from .quadrature import (
     exp_sinh,
     tanh_sinh,

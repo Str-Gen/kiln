@@ -10635,3 +10635,30 @@ a ← d((d+1)a−b), p ← pd(d+1)+d and q ← qd(d+1).
 Compare both endpoints p/q and (p+1)/q, every digit, length
 and completion flag, including the integer part in the 19-term
 cap. All 8,647 cases matched the integer and rational model above.
+
+### Boost.Math square and box integration
+
+Use the same Boost.Math revision and Boost Software License as for
+the [digit panels](#boostmath-digit-expansions).
+[van_den_bos_unit_square](https://github.com/boostorg/math/blob/4786dccb6968cc60996879e6eefd19bcc8ad0f10/include/boost/math/quadrature/van_den_bos_unit_square.hpp)
+uses a reduced nested hierarchy. Kiln uses complete nested Fejér
+tensor grids. Both avoid endpoints. Use tolerance 10⁻¹² for Boost
+and both Kiln tolerances. Count calls and save estimates and errors
+separately. Their nodes, ceilings and roundoff tests differ.
+
+Check xⁱ yʲ for i,j = 0,…,16 and exp(−kx)exp(−ky) for k = 1,…,16
+against 1/((i+1)(j+1)) and (−expm1(−k)/k)² with a 2×10⁻¹¹ absolute
+budget. Both maximum errors were below 5.56×10⁻¹⁷ for these 305
+smooth cases. Kiln reported convergence using 49, 225, 961, 3,969
+or 16,129 calls. Boost used 133, 293, 549, 1,113 or 2,197.
+
+Separately exercise rough cases at the same requested tolerance.
+All three exhausted the available levels (16,129 and 2,197 calls).
+The following absolute observed errors and reported estimates are
+rounded. Neither estimate certifies the result.
+
+| Function | Integral | Kiln error | Estimate | Boost error | Estimate |
+|---|---:|---:|---:|---:|---:|
+| √x √y | 4/9 | 1.81e−7 | 1.26e−6 | 3.61e−7 | 3.80e−6 |
+| abs(x−y) | 1/3 | 1.67e−5 | 5.02e−5 | 5.70e−5 | 2.61e−5 |
+| Indicator x+y < 0.7 | 0.245 | 5.62e−4 | 3.97e−4 | 4.06e−3 | 1.01e−2 |

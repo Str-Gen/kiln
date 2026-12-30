@@ -83,3 +83,73 @@ and O(M) scratch for M words in the largest intermediate. Add one
 [final reduction](big-rational.md) and O(M) result space. Products
 can require O(j W) words even for a small reduced result. Cylinder
 queries have the same bounds with two final reductions.
+
+## Unit-square cubature
+
+[`integrate_unit_square(f)`](../examples/unit_square.mojo) integrates
+a bounded binary64 function over [0,1]² with respect to area. The
+[implementation](../src/datastructures/unit_square.mojo) returns
+a [QuadratureResult](quadrature.md) with value, heuristic error,
+number of evaluated points, number of complete levels and status.
+The scalar callback receives x and y. It is borrowed for this call.
+A nonfinite result raises `QuadratureError.nonfinite_evaluation`
+immediately. Earlier effects remain visible.
+
+Level ℓ, from 1 through 7, uses n = 2^ℓ and all pairs of interior
+coordinates xⱼ = sin²(jπ/(2n)) for 1 ≤ j < n. The 1D weights are
+
+    wⱼ = (2/n) sin(θⱼ) ∑ sin(k θⱼ)/k,
+    θⱼ = jπ/n,  k = 1, 3, …, n−1.
+
+This is Fejér's second rule. The Chebyshev polynomials of the
+second kind evaluated at cos θ are sin(kθ)/sin θ for degree k−1.
+Their integrals after the affine map are 1/k for odd k and zero
+otherwise. Discrete sine orthogonality on the n−1 angles gives
+these weights for degrees through n−2. Symmetry covers the odd
+degree n−1. The first h odd sine terms sum to
+sin²(hθ)/sin θ ≥ 0. Weighting them by strictly decreasing
+reciprocals gives a positive sum by summation by parts. The
+tensor rule integrates polynomials of degree at most n−1 in
+each coordinate in exact arithmetic.
+
+Tabulate the coordinates and weights at compile time. Reflect
+both axes to use identical weights at opposite points. Every
+old node moves to twice its one-based index. Relocate the cached
+values backwards before evaluating new nodes in ascending x then
+y order. Never repeat a point. The product of two axis weights is
+rounded to binary64. Accumulate its products with sampled values
+exactly using the library's signed bins. Divide the rounded total
+by the compensated weight sum and clip to the sampled range to
+preserve the convex hull, including near overflow.
+
+`integrate_unit_square[width](f)` accepts a `SIMDSquareIntegrand`.
+Implement `evaluate[w](x,y)` for the chosen width and width one
+using independent, side-effect-free lanes. Width may be 1 (default),
+2, 4 or 8. Group new points within one row and evaluate tails
+at width one. No fabricated or padded points consume budget.
+Stop on the first group with a nonfinite result.
+
+### Stopping and cost
+
+Require finite nonnegative `absolute_tolerance` and
+`relative_tolerance` (defaults 10⁻¹²), at least one positive,
+relative at most one. Check this before the nonnegative
+`max_evaluations` (default 16,129) and `max_levels` in 1…7
+(default 7). Violations give `invalid_tolerance` or `invalid_budget`
+without calls. Only start a level if its full (n−1)² cumulative
+points fit. With no completed level return zero and infinite error.
+
+From the second level use the larger of the change in estimates
+and 8ε times the largest sampled magnitude, ε = 2⁻⁵². Require two
+successive errors within max(absolute, relative · |value|) for
+`converged`. With only zero observations return `sampled_zero`
+and infinite error at this stop. A single level has infinite error.
+Report `resolution_limit` if the roundoff floor alone prevents
+meeting the tolerance at level seven, otherwise `exhausted` on
+reaching a limit without convergence. The estimate can miss narrow
+features and underestimate the actual error, especially at jumps.
+
+For N evaluated points, cache size is O(1+N). Each level works
+over its own grid a constant number of times. Grid sizes grow
+at least geometrically, so total work is O(1+N) plus integrand
+costs. There are exactly N scalar calls or N evaluated SIMD lanes.
