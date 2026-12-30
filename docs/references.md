@@ -11350,3 +11350,22 @@ Use each container's default hash, tree and allocation policy.
   the bit in mode 5. Expect 33, 1 and 32 per repetition.
 - For allocation counts keep sizes through 257, one sample and
   no warmup. Force one then two repetitions for each mode.
+
+## Boost.Graph Graphviz output
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Graph](https://github.com/boostorg/graph/tree/fca983ec9ddb07bfc89c8da391757e09ca95bdfd)
+at `fca983ec9ddb07bfc89c8da391757e09ca95bdfd`, Boost Software
+License 1.0. See `include/boost/graph/{graphviz,adjacency_list}.hpp`
+for write_graphviz, escape_dot_string, label_writer and attribute
+output. Use the [shared procedure](f-series/verification.md).
+Use adjacency_list with vecS for both the out-edge and vertex
+containers. For directed output use directedS, the default vertex
+index map, graph name G and Unix line endings.
+
+For F265 write graphs with n = 0 through 260 and 100,001 and no
+edges. Surround the Kiln node block with the Boost header and
+footer. The 262 graphs matched byte for byte, including 133,931
+node statements. Native tests check prefix preservation, negative
+sizes, a separate byte count across every decimal width present
+and pinned String formatting.
