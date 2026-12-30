@@ -47,6 +47,10 @@ struct PriorityQueue[T: Copyable & Deinitable, before: def(T, T) thin -> Bool](
         """Consume value; O(log(n+1)) amortized, O(n+1) on buffer growth."""
         self._heap.push(_HeapValue[Self.T, Self.before](value^))
 
+    def insert(mut self, var value: Self.T):
+        """Consume a value, as push does. O(log(n+1)) amortized."""
+        self.push(value^)
+
     def peek(self) raises -> Self.T:
         """Return an independent top copy in O(1); empty raises Error."""
         return self.peek_ref().copy()
@@ -66,6 +70,14 @@ struct PriorityQueue[T: Copyable & Deinitable, before: def(T, T) thin -> Bool](
             raise Error("priority queue is empty")
         var entry = self._heap.pop()
         return entry^.unwrap()
+
+    def minimum(self) raises -> Self.T:
+        """Copy the value ordered first in O(1), as peek does."""
+        return self.peek()
+
+    def extract_min(mut self) raises -> Self.T:
+        """Transfer the value ordered first, as pop does. O(log(n+1))."""
+        return self.pop()
 
     def clear(mut self):
         """Destroy all live values in O(n), retaining stdlib heap capacity."""
