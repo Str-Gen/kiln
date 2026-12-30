@@ -18,6 +18,13 @@ enum StateError(Equatable, ImplicitlyCopyable, Writable):
     case replay_pending
 
 
+enum StateHistory(Equatable, ImplicitlyCopyable, Writable):
+    """The direct child or the complete path down to the saved leaf."""
+
+    case shallow
+    case deep
+
+
 enum DispatchStatus(Equatable, ImplicitlyCopyable, Writable):
     """Disposition of the submitted event, before automatic replay."""
 
@@ -83,6 +90,7 @@ struct _Node(Movable):
     var depth: Int
     var initial: Int
     var last: Int
+    var last_leaf: Int
     var holds: Bool
     var leaving: Bool
     var rules: List[_Rule]
@@ -92,6 +100,7 @@ struct _Node(Movable):
         self.depth = depth
         self.initial = -1
         self.last = -1
+        self.last_leaf = -1
         self.holds = False
         self.leaving = False
         self.rules = []
@@ -221,6 +230,28 @@ struct StateMachine[Actions: StateActions](Movable):
             return None
         return self._leaf
 
+    def remembered(
+        self, state: Int, history: StateHistory = StateHistory.deep
+    ) raises StateError -> Optional[Int]:
+        """Get a saved leaf or child ID in O(1), including while stopped.
+
+        Return None until a direct child has exited successfully.
+        Reject an unknown state. Ignore any new active configuration.
+        """
+        self._check(state)
+        ref node = self._nodes[state]
+        var id = node.last_leaf if history == StateHistory.deep else node.last
+        if id < 0:
+            return None
+        return id
+
+    def _remember(mut self, state: Int) -> Int:
+        var parent = self._nodes[state].parent
+        if parent >= 0:
+            self._nodes[parent].last = state
+            self._nodes[parent].last_leaf = self._leaf
+        return parent
+
     def is_active(self, state: Int) raises StateError -> Bool:
         """Check the active ancestry, including the leaf itself."""
         self._check(state)
@@ -305,10 +336,7 @@ struct StateMachine[Actions: StateActions](Movable):
         var i = self._leaf
         while i >= 0:
             self._nodes[i].holds = False
-            var parent = self._nodes[i].parent
-            if parent >= 0:
-                self._nodes[parent].last = i
-            i = parent
+            i = self._remember(i)
         self._leaf = -1
         self._held = Deque[_Held[Self.Event]](shrink=False)
         self._ready = Deque[Self.Event](shrink=False)
@@ -322,10 +350,7 @@ struct StateMachine[Actions: StateActions](Movable):
                 self._nodes[i].leaving = True
                 self._nodes[i].holds = False
                 release = True
-            var parent = self._nodes[i].parent
-            if parent >= 0:
-                self._nodes[parent].last = i
-            i = parent
+            i = self._remember(i)
         # A parent can keep many events across child transitions.
         # Touch payloads only when at least one deferrer exits.
         if release:

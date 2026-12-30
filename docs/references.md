@@ -11673,3 +11673,29 @@ entire result alive for consumption. Initially use n copies of
   that record had a sign.
 - For allocation counts keep sizes through 257, skip warmup, use
   one sample and force one then two repetitions.
+
+## Boost.Statechart deep history
+
+Use [Boost HEAD](https://github.com/boostorg/boost/tree/b814cc4b177ee46477139c5a2f4e9af5c80b4e43)
+and [Statechart](https://github.com/boostorg/statechart/tree/076a10a15f6b60ba7ca994296c3f1efb3c423b45)
+at `076a10a15f6b60ba7ca994296c3f1efb3c423b45`, Boost Software
+License 1.0. See `include/boost/statechart/{state_machine,simple_state,state,deep_history,shallow_history,transition,event}.hpp`
+and the [shared procedure](f-series/verification.md). Use one
+region per composite, synchronous process_event and external
+transitions. Boost stores a constructor for a previous path
+and exposes no direct read of the saved leaf ID. For F281 observe
+the departing states and their order. Test direct history queries,
+failed callbacks and history across stop with native traces.
+
+Use Run (0) with full history and initial Group (1) with initial
+Idle (2) and sibling Busy (3). Menu (4) is the other child of Run.
+Off (5) is a second root. Command 0 toggles Idle and Busy. Command
+1 switches Group and Menu, always entering Group normally. Command
+2 takes Run to Off. Command 3 returns normally. Ignore unhandled
+events. Log 100 plus ID on entry and 200 plus ID on exit, accumulating
+x ← 65599x + code modulo 2⁶⁴ from zero. Use state constructors and
+exit methods in Boost. Set s to 20261230 and use the recurrence in
+[the older comparison](#booststatechart-hierarchical-dispatch).
+For F281 use its high 31 bits modulo four as the command. Compare
+the leaf and cumulative code after every event and after termination.
+All 32,769 rows agreed.
