@@ -13527,3 +13527,27 @@ multiply by 65,599 and add byte length, then repeat that step for
 each byte. Add results over max(1, floor(4096/n)) repetitions
 modulo 2^64. Probe native aligned allocations separately with
 one sample at 7 and 65 items and one then two repetitions.
+
+## Projected pointer sets
+
+Use [Boost.Pointer Container](https://github.com/boostorg/ptr_container/tree/43d147a4bd1c05a0e669698e2f6137e94eccfe32/include/boost/ptr_container)
+at `43d147a4bd1c05a0e669698e2f6137e94eccfe32`, Boost Software
+License 1.0, with [the pinned headers](f-series/verification.md).
+See `ptr_unordered_set.hpp`, `ptr_set_adapter.hpp`,
+`indirect_fun.hpp` and `detail/{associative,reversible}_ptr_container.hpp`.
+Use ptr_unordered_set with indirect hash and equality on the same
+field as the native projection. Boost hashes the pointee on demand.
+Mojo caches the projected key. Require stable projections and compare
+contents by key, never by bucket number or iteration order. Use
+`std.collections.Set` for direct native comparisons of membership,
+insertion and removal and a dictionary for first representatives.
+
+For F377 take all seven-object streams with keys 0 through 3,
+least significant two bits first. IDs are arrival indices. Hash
+every key to the last bucket value (UInt64.max). Add each owner,
+record the success mask, force rehash (137 buckets in Boost,
+reserve 68 in Mojo at width 16) and read each retained identity
+by key. Check address equality against the original owner,
+destruction counts before and after dropping the set and total
+size. All 16,384 traces agreed. Native negative compilation
+checks that the set cannot lend mutable access to the payload.

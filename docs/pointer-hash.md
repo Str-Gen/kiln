@@ -87,3 +87,33 @@ operations retain source capacity and tombstones, keep both original
 entries on conflict and use O(1) scratch except for destination rehash.
 End borrows from both maps first. Hash and probe policies may differ.
 No key or payload copy is required. Each owner stays unique.
+
+## F377 · Index an owner by a projected key
+
+A `PointerKey` policy declares an `Element` that need only be
+deinitializable, a copyable, equatable and hashable `Key`, and
+a static `key(value)` producing an owned key from a borrow.
+`PointerHashSet[Policy, hash_key, probe_width]` uses the hash and
+width defaults of [PointerHashMap](#f325--fixed-payload-addresses).
+The move-only set starts empty, without allocation. Each slot
+pairs a key with exactly one fixed-address owner whose projection
+equals that key. Require stable, deterministic projection, equality
+and hash, including in the presence of interior mutability.
+
+`add(owner^)` takes an OwnedPointer, projects once, and returns
+true on insertion. On duplicate it destroys the incoming owner,
+keeps the original and returns false. A capacity error consumes
+the argument and leaves the set unchanged. Use expected amortized
+O(1) work plus projection and destruction costs. A rebuilding
+insertion can cost O(1+C+n²) for capacity C and n entries. The
+backing map handles the same load, growth and collision bounds
+as F325. Count independent key storage in addition to the payloads.
+
+`key in s` checks membership and `s[key]` borrows the resident
+object **read-only**, even on a mutable set. Missing keys, including
+on empty input, yield false or raise `PointerContainerError.missing_key`.
+No lookup projects another object. End borrows before mutation,
+move or drop. The set delegates `len`, `capacity`, `reserve`, `keys`
+and `clear` to F325 with the same bounds and empty behavior.
+Growth and moves retain payload addresses. Clearing or dropping
+releases each remaining payload once.

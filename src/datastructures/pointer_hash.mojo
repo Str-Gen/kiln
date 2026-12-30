@@ -172,3 +172,88 @@ struct PointerHashMap[
         capacity check and source scan plus insertion bounds as HashMap.merge.
         """
         return self._owners.merge(source._owners)
+
+
+trait PointerKey:
+    """A stable projection for fixed-address objects."""
+
+    comptime Element: Deinitable
+    """The resident object, possibly immovable."""
+    comptime Key: Copyable & Deinitable & Hashable & Equatable
+    """The independent index key. Equal keys must have equal hashes."""
+
+    @staticmethod
+    def key(value: Self.Element) -> Self.Key:
+        """Return an owned key, stable for the whole residency."""
+        ...
+
+
+struct PointerHashSet[
+    Policy: PointerKey,
+    hash_key: def(Policy.Key) thin -> UInt64 = _default_hash[Policy.Key],
+    probe_width: Int = 1,
+](Movable, Sized):
+    """Own one fixed-address object per projected key.
+
+    End borrows before structural edits, move or drop. Keep the
+    projection stable even through interior mutability. All costs
+    exclude user operations. See PointerHashMap for growth bounds.
+    """
+
+    comptime Key = Self.Policy.Key
+    comptime Element = Self.Policy.Element
+    var _index: PointerHashMap[
+        Self.Key, Self.Element, Self.hash_key, Self.probe_width
+    ]
+
+    def __init__(out self):
+        """Create an empty unallocated set in O(1)."""
+        self._index = PointerHashMap[
+            Self.Key, Self.Element, Self.hash_key, Self.probe_width
+        ]()
+
+    def __len__(self) -> Int:
+        """Return the number of resident objects in O(1)."""
+        return len(self._index)
+
+    def capacity(self) -> Int:
+        """Return the physical slot count in O(1), initially zero."""
+        return self._index.capacity()
+
+    def reserve(mut self, count: Int) raises:
+        """Reserve for count live keys, preserving all object addresses.
+
+        Zero does nothing. Reject invalid counts before mutation.
+        Use PointerHashMap.reserve costs without reprojecting.
+        """
+        self._index.reserve(count)
+
+    def __contains__(self, key: Self.Key) -> Bool:
+        """Test presence. False on empty, expected O(1), worst O(1+capacity)."""
+        return key in self._index
+
+    def __getitem__(
+        self, key: Self.Key
+    ) raises PointerContainerError -> ref[self._index[key]] Self.Element:
+        """Borrow read-only. Raise missing_key on a miss, including empty.
+
+        Borrow key for lookup. Expected O(1), worst O(1+capacity).
+        """
+        return self._index[key]
+
+    def keys(self) -> List[Self.Key]:
+        """Copy keys in unspecified order. Empty on empty, O(1+capacity)."""
+        return self._index.keys()
+
+    def clear(mut self):
+        """Destroy all residents and retain capacity in O(1+capacity)."""
+        self._index.clear()
+
+    def add(mut self, var owner: OwnedPointer[Self.Element]) raises -> Bool:
+        """Consume an owner even on error. Keep the first object per key.
+
+        Return True on insertion, False on duplicate. Project once.
+        Expected amortized O(1), with PointerHashMap.insert bounds.
+        """
+        var key = Self.Policy.key(owner[])
+        return not self._index.insert(key^, owner^)
