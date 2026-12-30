@@ -190,9 +190,26 @@ pivots. General diagonals may contain holes or be empty.
 | E311 | Multiply columns by dense or sparse weights. | Compare with right multiplication and transposition. Include large column domains. |
 | E312 | Apply the transpose to one or more dense right-hand sides. | Compare with ascending-row accumulation and the materialized transpose, including signed strides and zero dimensions. |
 
+## Wave 79 · Adaptive Rosenbrock integration
+
+[E192](../docs/stiff-steps.md) already implements the six
+linear solves, an embedded correction and maximum scaled
+error after a fixed step. Reuse its tableau, checked callbacks
+and single LU factorization. Extend the solver with trial
+control and interpolation. Keep the
+[time-derivative correction](../docs/e-series/review-wave48.md#time-as-a-state-variable)
+for forced systems.
+
+| ID | Contract | Check |
+|---|---|---|
+| E313 | Inspect a trial and its six solved stages before accepting the step. | Check stage equations, rejection by replacement, failed solves, copy independence and equivalence to fixed steps. |
+| E314 | Per-component scaled corrections and robust root-mean-square error. | Independent scaled norms, extreme magnitudes, zero scales, dimensionality and convergence. |
+| E315 | Controlled steps with bounded retries, feedback from accepted errors and a signed step proposal. | Stiff analytic solutions, exhausted retries, direction changes and floating time resolution. |
+| E316 | Owned continuous extensions over successful steps. | Exact endpoints, interior convergence, derivatives, reversed time and lifetime independence. |
+
 ## Following priorities
 
-Continue E313–E328 in [table order](persistent.md#blue1--24-waves).
+Continue E317–E328 in [table order](persistent.md#blue1--24-waves).
 Expand each row here after checking its dependencies.
 
 ## First extension · E329–E360

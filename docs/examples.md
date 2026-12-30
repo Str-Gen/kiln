@@ -154,6 +154,10 @@ Check each numerical contract for floating-point options such as
 | [Derived dimension algebra](custom-dimensions.md) | `example-dimension-algebra` |
 | [Exact unit conversion](custom-dimensions.md) | `example-exact-unit` |
 | [Mixed rational quantities](custom-dimensions.md) | `example-mixed-quantity` |
+| [Signed sparse diagonals](sparse-transforms.md) | `example-csr-diagonal` |
+| [Scale observations by row](sparse-transforms.md) | `example-csr-scale-rows` |
+| [Sparse column weights](sparse-transforms.md) | `example-csr-scale-columns` |
+| [Apply a transposed sparse matrix](sparse-transforms.md) | `example-csr-transpose-product` |
 | [Move by a signed binary64 count](float-steps.md) | `example-float-advance` |
 | [Count representable steps exactly](float-steps.md) | `example-float-distance` |
 | [Find the spacing at a magnitude](float-steps.md) | `example-float-spacing` |

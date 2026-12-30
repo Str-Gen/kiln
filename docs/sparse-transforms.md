@@ -22,13 +22,21 @@ length bound ensures both sums i+t and j+t fit for every
 diagonal entry is exactly a[i+t,j+t]. Appending only nonzeros
 in increasing t gives the canonical representation directly.
 
+First reject an empty row or a column outside its endpoints.
+A strictly increasing row that occupies the whole interval
+gives the position directly. For other rows, try the first
+spacing as a guess. Check bounds and equality at the guessed
+index, then use lower bound on failure. The last column is
+at least the target, so the resulting index is always valid.
+Only rows with at least two entries need a spacing check.
+
 For rₜ stored entries in the corresponding row, binary search
 takes O(log(2+rₜ)) comparisons. Over the diagonal this gives
 O(1+d+Σ log(1+rₜ)) worst-case work. Equal endpoint offsets
 identify an entirely empty row range in O(1). The result
 uses O(1+z) space for z stored diagonal entries and O(1)
 additional scratch. The signature propagates `MatrixError`
-from the checked constructors and indexer. No offset is
+from the checked vector constructor. No offset is
 invalid for a well-formed matrix.
 
 The pinned stdlib supplies `Span.binary_search_by` for sorted
@@ -150,7 +158,10 @@ stores unique columns, so vector updates within a row can
 gather and scatter in parallel without conflicts. Consecutive
 columns permit one contiguous load and store. Multiple right
 sides vectorize across their columns, retaining the same
-source order. Only final values need checking because an
+source order. For each nonempty source row load a tile of
+four, two or one vectors of B once and reuse it across
+the stored entries. Repeat with scalar tiles for any tail.
+Only final values need checking because an
 infinite or NaN accumulator cannot become finite in a later
 FMA with finite multiplicands.
 
