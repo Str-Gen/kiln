@@ -137,6 +137,70 @@ struct _Network[L: _Layout](Equatable, ImplicitlyCopyable, Writable):
         """Include both endpoints. A zero length always matches."""
         return Self.L.read(address) & Self._mask(self._length) == self._base
 
+    @inline(.always)
+    def _matches[
+        w: Int
+    ](
+        self, addresses: ImmSpan[Self.Address, _], i: Int, mask: Self._Word
+    ) -> SIMD[.uint8, w]:
+        comptime assert w in (1, 2, 4, 8, 16), "invalid IP prefix batch width"
+        var words = SIMD[Self.L.word, w](0)
+        comptime for j in range(w):
+            words[j] = Self.L.read(addresses[i + j])
+        return (words & mask).eq(self._base).cast[.uint8]()
+
+    def count_matches[
+        width: Int = 1
+    ](self, addresses: ImmSpan[Self.Address, _]) -> Int:
+        """Count included addresses, including duplicates. Empty returns zero.
+
+        O(n) time and O(width) scratch. Width is 1, 2, 4, 8 or 16.
+        No input is changed or retained.
+        """
+        var mask = Self._mask(self._length)
+        var hits = 0
+        var i = 0
+        comptime if width > 1:
+            while len(addresses) - i >= width:
+                hits += Int(
+                    self._matches[width](addresses, i, mask).reduce_add()
+                )
+                i += width
+        else:
+            comptime assert width == 1, "invalid IP prefix batch width"
+        while i < len(addresses):
+            hits += Int(self.contains(addresses[i]))
+            i += 1
+        return hits
+
+    def matches_into[
+        width: Int = 1
+    ](
+        self, addresses: ImmSpan[Self.Address, _], output: MutSpan[UInt8, _]
+    ) -> Int:
+        """Write membership bytes up to the shorter length, returning that count.
+
+        Use disjoint spans. Empty windows write nothing. Preserve the suffix.
+        O(1 + count) time and O(width) scratch with the same widths as
+        count_matches. Neither window is retained.
+        """
+        var n = min(len(addresses), len(output))
+        var mask = Self._mask(self._length)
+        var i = 0
+        comptime if width > 1:
+            while n - i >= width:
+                # SAFETY: n bounds both windows and a complete group fits.
+                output.unsafe_ptr().unsafe_store[width=width](
+                    i, self._matches[width](addresses, i, mask)
+                )
+                i += width
+        else:
+            comptime assert width == 1, "invalid IP prefix batch width"
+        while i < n:
+            output[i] = UInt8(self.contains(addresses[i]))
+            i += 1
+        return n
+
     def is_subnet_of(self, other: Self) -> Bool:
         """Test strict inclusion. Equal prefixes return False."""
         return self._length > other._length and other.contains(self.network())

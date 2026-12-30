@@ -426,6 +426,7 @@ test-f-series = { depends-on = [
     "test-ipv4-network",
     "test-ipv6-network",
     "test-format-network",
+    "test-network-matches",
 ] }
 example-f-series = { depends-on = [
     "example-hash-probing",
@@ -847,6 +848,7 @@ example-f-series = { depends-on = [
     "example-ipv4-network",
     "example-ipv6-network",
     "example-format-network",
+    "example-network-matches",
 ] }
 test-hash-probing = "mojo run -I src tests/test_hash_probing.mojo"
 example-hash-probing = "mojo run -I src examples/hash_probing.mojo"
@@ -1686,6 +1688,8 @@ test-ipv6-network = "mojo run -I src tests/test_ipv6_network.mojo"
 example-ipv6-network = "mojo run -I src examples/ipv6_network.mojo"
 test-format-network = "mojo run -I src tests/test_format_network.mojo"
 example-format-network = "mojo run -I src examples/format_network.mojo"
+test-network-matches = "mojo run -I src tests/test_network_matches.mojo"
+example-network-matches = "mojo run -I src examples/network_matches.mojo"
 
 example-e-series = { depends-on = [
     "example-integer-factors",

@@ -14322,3 +14322,30 @@ was found. Test masks and inclusion with independent bit loops.
   under the same license, then slash and decimal length. Asio
   delegates IPv6 address spelling to the platform. Use URL's
   explicit convention for single zero runs and dotted suffixes.
+- F420 takes length p = 0…128 for IPv6 and p mod 33 for IPv4.
+  Start from 192.0.2.255 and its IPv4-mapped IPv6 value.
+  For n = 0…67 toggle bit (41i + p) mod 128 of that address
+  for each position i = 0…n−1, most significant bit first,
+  reducing modulo 32 for IPv4. Check 8,772 batches by comparing
+  the two network() values at the selected length. Compare every
+  flag and both counts. Use widths 16 and 4 for IPv4 and IPv6
+  flags respectively, reversing those widths for counts.
+
+### Prefix membership timing procedure
+
+Apply [the common procedure](f-series/verification.md) to
+`benchmarks/network_matches.mojo` and the same Asio composition.
+Use the F420 generator at p = 73 for the input only. Test fixed
+lengths 19 and 73 for IPv4 and IPv6 respectively. Shift the input
+by one address and the initialized output by one byte. Reuse
+the buffers and verify all results before timing. Mode 0 counts
+IPv4 matches and 1 counts IPv6. Modes 2 and 3 write every IPv4
+or IPv6 flag respectively. Test widths 1, 2, 4, 8, 16 against
+the Asio loop with the same network equality test. IPv6 Asio
+values also store a zero scope ID. This is a whole-query cost.
+
+Use n = 7, 65, 4099, 65539 with max(2, floor(32768/n))
+repetitions. Sum counts or, for flags, n followed in base 257
+by output positions 0, floor(n/2) and n−1. Use unsigned 64-bit
+sums. For allocations use one sample including setup at n = 65
+and 4099 with one and then two repetitions.

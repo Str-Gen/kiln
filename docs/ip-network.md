@@ -50,3 +50,21 @@ intact and omit a terminator. On a short or empty span raise
 `IPAddressError.output_full(required)` before any write. Rendering
 takes bounded work and constant scratch, excluding the writer's
 own costs.
+
+## F420 · Batched membership
+
+`count_matches[width](addresses)` returns how many borrowed
+addresses belong to this prefix, counting repeated values.
+`matches_into[width](addresses, output)` tests only the first
+min(input length, output length) addresses and returns that
+number. Write a byte for each in order, 1 for included and 0
+for excluded. Preserve the output suffix. Each empty batch
+returns zero. Input and output must be disjoint, and no spans
+are retained. Neither operation changes the prefix or input.
+
+Both methods take O(1 + number tested) time and O(width)
+scratch. Use 1 for scalar (the default) or 2, 4, 8, 16 for
+independent groups with a scalar tail. No additional alignment
+is required. Each lane applies the same high-bit mask and
+compares with the canonical network. The sum per group cannot
+exceed 16 and the total is bounded by the input length.
