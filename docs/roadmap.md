@@ -168,6 +168,7 @@ See the last row for the latest reviewed F-series group.
 | F397–F400 | [Borrowed products, checked indexing and bounded SIMD projection](cartesian.md) | [Wave 100](f-series/review-wave100.md) |
 | F401–F404 | [Pair extraction, checked replacement, partner exchange and merge](bimap.md) | [Wave 101](f-series/review-wave101.md) |
 | F405–F408 | [Live LRU removal, eviction, capacity and weight changes](cache-edits.md) | [Wave 102](f-series/review-wave102.md) |
+| F409–F412 | [Ordered events, cancellation, depth limits and predecessor witnesses](bfs-events.md) | [Wave 103](f-series/review-wave103.md) |
 
 The E-series owns numerical methods and probability.
 For a single persistent session use the [two-worktree guide](../prompts/paired.md).

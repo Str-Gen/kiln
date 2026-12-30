@@ -241,6 +241,10 @@ Check each numerical contract for floating-point options such as
 | [Evict the least recent key](cache-edits.md#f406--evict-the-oldest-entry) | `example-cache-pop-lru` |
 | [Reduce a live cache limit](cache-edits.md#f407--change-the-count-limit) | `example-cache-capacity` |
 | [Recover a weighted eviction prefix](cache-edits.md#f408--change-the-weight-budget) | `example-cache-budget` |
+| [Collect ordered breadth-first events](bfs-events.md#f409--collect-ordered-events) | `example-collect-bfs-events` |
+| [Cancel a BFS visitor](bfs-events.md#f410--stop-a-visitor) | `example-bfs-events` |
+| [Limit BFS depth](bfs-events.md#f411--bound-the-depth) | `example-bfs-depth` |
+| [Recover exact discovery edges](bfs-events.md#f412--retain-predecessor-edges) | `example-bfs-predecessors` |
 | [Step a stiff system](stiff-steps.md) | `example-rosenbrock4` |
 | [Estimate weighted quantiles together](quantile-markers.md) | `example-weighted-quantiles` |
 | [Read and write typed records](archive.md) | `example-archive-record` |
