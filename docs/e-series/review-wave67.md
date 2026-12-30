@@ -13,13 +13,15 @@ floating data the index may stop on the very first row.
 ## Evidence
 
 All 27 source cases and four examples passed on Intel and AMD.
-The Intel package passed all eight clients. Generic x86-64 and
+Both packages passed all eight clients. Generic x86-64 and
 AddressSanitizer runs also passed and AArch64 Linux objects compiled
 on AMD. Arm execution remains unverified. Four compile probes
 reject negative column counts, missing or mismatched variates and
 a column query on scalar data. The original AMD wave at `8207da5`
 passed 3,226 tests, three standalone checks, 734 examples and
-eight package clients before adding the optional index.
+eight package clients before adding the optional index. The
+indexed revision at `261e6de` passed the same coverage with 3,229
+test cases in the full locked AMD suite.
 
 The exact comparisons cover signed cancellation, dropped rows,
 equal keys, dyadic ties, rounded complements, zero denominators

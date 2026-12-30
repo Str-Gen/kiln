@@ -61,3 +61,42 @@ from the least set bit of the magnitude through the greatest.
 That span must fit the precision including the implicit leading
 one. Zero always fits. For instance, −2¹²⁷ is exact in binary32,
 while UInt64.max rounds up to 2⁶⁴.
+
+## Lane diagnostics and batches
+
+[Active mask example](../examples/float_cast_lanes.mojo) · [Offset and mask tests](../tests/test_float_cast_lanes.mojo)
+
+`float_cast_lanes[target, mode](values, active)` returns an owned
+`FloatCastLanes[target, width, mode]`. Omit the active mask for
+all lanes. Inactive lanes have positive zero and all flags clear.
+Every active input has at most one flag, independent of the mode.
+`below` and `above` classify finite outliers, `nonfinite` covers
+NaN and infinities and `inexact` marks only in-range losses.
+`errors()` selects the lanes rejected by the mode. Rejected lanes
+have positive zero, accepted lanes have their scalar result.
+Both operations take O(width) work and space and never throw.
+
+`checked_float_cast_many[target, width, mode](values)` borrows an
+immutable span, returning an independent list in input order,
+including an empty list for empty input. A result byte count
+exceeding Int.max raises `size_overflow()` before allocation.
+Otherwise report the first rejected input using a zero-based index
+relative to the span. No partial result escapes. Both APIs preserve
+inputs, accept widths 1, 2, 4, 8 and 16 and default to `.nearest`.
+The batch default width is one. Cost is O(n+1) worst-case work and
+output, O(width) scratch.
+
+Each group excludes inactive, nonfinite and out-of-range values
+before the cast. This avoids converting an unrepresentable
+magnitude even when the resulting lane would be ignored. Check
+precision only on the remaining values. Clipping uses the original
+directional flags. Thus each lane has the corresponding scalar
+outcome independently of neighboring data.
+
+Complete groups are loaded and stored with element alignment.
+The final suffix is processed one element at a time. At each step
+the stored prefix agrees with scalar conversion and contains no
+rejected input. On a failure locate the least set bit of the
+rejection mask ordered by lane, then add the prefix length. This
+is the first failing index by the loop invariant method in CLRS,
+*Introduction to Algorithms*, fourth edition, section 2.1.

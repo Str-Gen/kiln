@@ -2,7 +2,9 @@
 
 from std.bit import count_leading_zeros, count_trailing_zeros
 from std.math import isfinite
-from std.sys import bit_width_of
+from std.collections import ImmSpan
+from std.sys import bit_width_of, size_of
+from ._lane_mask import _lane_mask
 from .numeric_cast import NumericConversionError
 
 
@@ -116,3 +118,124 @@ def checked_float_cast[
         if _lost_precision[source, target, 1](value, y):
             raise NumericConversionError.inexact(0)
     return y
+
+
+@fieldwise_init
+struct FloatCastLanes[dtype: DType, width: Int, mode: FloatCastMode = .nearest](
+    ImplicitlyCopyable
+):
+    """Owned floating results and disjoint active-lane classifications.
+
+    Inactive lanes have positive zero and no flags. Rejected lanes
+    have positive zero. The flags describe the input independently of
+    whether the policy allows rounding or saturation.
+    """
+
+    var values: SIMD[Self.dtype, Self.width]
+    var below: SIMD[.bool, Self.width]
+    var above: SIMD[.bool, Self.width]
+    var nonfinite: SIMD[.bool, Self.width]
+    var inexact: SIMD[.bool, Self.width]
+
+    @inline(.always)
+    def errors(self) -> SIMD[.bool, Self.width]:
+        """Return the rejected lanes as an independent O(width) mask."""
+        comptime if Self.mode == FloatCastMode.saturating:
+            return self.nonfinite
+        elif Self.mode == FloatCastMode.exact:
+            return self.below | self.above | self.nonfinite | self.inexact
+        else:
+            return self.below | self.above | self.nonfinite
+
+    @inline(.always)
+    def _check(self, offset: Int) raises NumericConversionError:
+        var failed = self.errors()
+        if failed.reduce_or():
+            var j = Int(count_trailing_zeros(_lane_mask(failed)))
+            if self.nonfinite[j]:
+                raise NumericConversionError.nonfinite(offset + j)
+            if self.below[j]:
+                raise NumericConversionError.negative_overflow(offset + j)
+            if self.above[j]:
+                raise NumericConversionError.positive_overflow(offset + j)
+            raise NumericConversionError.inexact(offset + j)
+
+
+@inline(.always)
+def float_cast_lanes[
+    source: DType,
+    width: SIMDLength,
+    //,
+    target: DType,
+    mode: FloatCastMode = .nearest,
+](
+    values: SIMD[source, width],
+    active: SIMD[.bool, width] = SIMD[.bool, width](fill=True),
+) -> FloatCastLanes[target, width, mode]:
+    """Apply checked_float_cast independently to the active lanes.
+
+    Return owned results and flags instead of raising. Allow widths
+    1, 2, 4, 8 and 16. Inactive and rejected positions have value
+    zero. O(width) work and space. No mutation.
+    """
+    comptime assert Int(width) in (
+        1,
+        2,
+        4,
+        8,
+        16,
+    ), "invalid floating cast width"
+    _check_types[source, target]()
+    comptime T = SIMD[target, width]
+    var live = active & isfinite(values)
+    var lo, hi = _outside[target, source, width](values)
+    var below = live & lo
+    var above = live & hi
+    var valid = live & ~(lo | hi)
+    var clean = valid.select(values, SIMD[source, width](0))
+    var y = clean.cast[target]()
+    var loss = _lost_precision[source, target, width](clean, y)
+    comptime if mode == FloatCastMode.exact:
+        y = loss.select(T(0), y)
+    elif mode == FloatCastMode.saturating:
+        var limit = T(Scalar[target].max_finite)
+        y = below.select(-limit, above.select(limit, y))
+    return {y, below, above, active & ~live, loss}
+
+
+def checked_float_cast_many[
+    source: DType,
+    //,
+    target: DType,
+    width: Int = 1,
+    mode: FloatCastMode = .nearest,
+](values: ImmSpan[Scalar[source], _]) raises NumericConversionError -> List[
+    Scalar[target]
+]:
+    """Convert a borrowed span into an owned list under checked_float_cast.
+
+    Same types and widths as float_cast_lanes. Empty input yields an
+    empty list. Reject byte size overflow first, then the earliest
+    rejected input index. No mutation or partial output on error.
+    O(n+1) work and output space, O(width) scratch.
+    """
+    comptime assert width in (1, 2, 4, 8, 16), "invalid floating cast width"
+    _check_types[source, target]()
+    comptime T = Scalar[target]
+    var n = len(values)
+    if n > Int.max // size_of[T]():
+        raise NumericConversionError.size_overflow()
+    var result = List[T](length=n, fill=0)
+    var src = values.unsafe_ptr()
+    var dst = result.unsafe_ptr()
+    var i = 0
+    comptime for w in [width, 1]:
+        while n - i >= w:
+            # SAFETY: both spans remain alive and contain w elements
+            # from i. No alignment beyond element alignment is needed.
+            var x = src.unsafe_load[width=w](i)
+            var y = float_cast_lanes[target, mode](x)
+            y._check(i)
+            dst.unsafe_store[width=w](i, y.values)
+            i += w
+    return result^

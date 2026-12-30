@@ -10963,3 +10963,17 @@ built-in Boost policies were identified for these two modes.
 All 712,704 pairs of results agreed with the Multiprecision model.
 The integer panel rejected 33,118 in-range values as inexact, the
 floating panel 104,020.
+
+For masks and batches, no equivalent Boost.NumericConversion
+group API was identified. Check against the scalar policy results
+for all 13 sources, three destinations, five widths and three
+policies. On the AMD matrix run use the same generator and draw
+two words for each of 1,025 positions. Start with small integers
+and mix in raw floating patterns, infinity, NaN and integers near
+the binary16 and binary32 endpoints. Skip the first position and
+compare all 1,024 lanes per configuration with inactive holes.
+Use offsets 1 through 970 by 17 and lengths (7 × offset) mod 41
+to check ordered span outputs and first errors. All 585 variants
+agreed. Durable tests also cover the pinned stdlib cast on valid
+inputs, every position of the first invalid value in a short span,
+and inactive lanes with invalid values.
