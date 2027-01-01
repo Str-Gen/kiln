@@ -1,7 +1,7 @@
 # Kiln project map
 
 **Kiln** is the proposed umbrella name. It is short in imports such as
-`kiln.graph`, fits Pyre and Balsa, and can cover both low-level containers
+`kiln.graph`, fits Balsa, and can cover both low-level containers
 and numerical solvers. The project still builds `datastructures.mojoc` and
 consumers still import `datastructures`. Check registry availability before
 publishing. No registry name has been reserved.
