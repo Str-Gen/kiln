@@ -83,3 +83,7 @@ in [pixi.toml](pixi.toml), or use `pixi run test` for the whole suite.
 
 See the [project map](docs/kiln.md), [development guide](AGENTS.md)
 and [other Kiln algorithms](docs/boost.md#other-kiln-algorithms).
+
+## License
+
+Kiln is licensed under [Apache-2.0](LICENSE).
